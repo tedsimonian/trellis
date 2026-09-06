@@ -10,6 +10,8 @@
 
 import type { WeeklyTimeBudget } from '@trellis/domain';
 
+import { STUB_USER } from './stub-user.js';
+
 /**
  * A patch handed to the prototype's own `setState`.
  *
@@ -131,6 +133,40 @@ export type HarnessGarden =
  */
 export type ScrolledTo = 'foot' | { readonly headOf: string };
 
+/**
+ * What a surface is recognised by: one line it draws, or every line of several.
+ *
+ * A string is one line this surface draws and nothing before it does, which is
+ * what almost every surface names and what the check has always been. An array
+ * is every one of them at once, so a page drawing some of them is a page that is
+ * not ready.
+ *
+ * **The array is for a surface whose groups wait on reads of their own**, where
+ * no single line can say the screen is whole: a line out of one group proves
+ * that group arrived and leaves every other group unproven, so the shutter can
+ * open on a screen with a whole group still missing. One line per gated group is
+ * what closes that, and re-gating such a surface on a different single line
+ * would be the same defect narrowed rather than the class of it closed. The You
+ * tab is the surface that has it, and its own entry in `APP_SURFACES` names the
+ * read each of its groups waits on.
+ *
+ * The single-string form behaves exactly as it did before this existed, so a
+ * surface really proved by one line stays one line and no catalogue entry moved
+ * for the widening.
+ */
+export type DrawnWhen = string | readonly [string, ...string[]];
+
+/**
+ * Every line a surface is recognised by, whichever of the two forms it names.
+ *
+ * @param drawnWhen - What the surface says it is recognised by.
+ * @returns The lines, in the order they were written, which is the order they
+ *   are drawn down the screen.
+ */
+export function drawnSentencesOf(drawnWhen: DrawnWhen): readonly [string, ...string[]] {
+  return typeof drawnWhen === 'string' ? [drawnWhen] : drawnWhen;
+}
+
 /** One surface of the app, as it exists on `main` today. */
 export interface AppSurface {
   /** What the harness calls it. The prototype surface of the same name is its counterpart. */
@@ -158,8 +194,11 @@ export interface AppSurface {
    * Checked after the steps and before the shutter, because the tab bar's own
    * labels are on every signed-in screen and a run that watched for one of
    * those could photograph any of them. One did, on 2026-08-11.
+   *
+   * One line, or every line of several where one cannot prove the screen is
+   * whole; `DrawnWhen` says when the second form is the right one.
    */
-  readonly drawnWhen: string;
+  readonly drawnWhen: DrawnWhen;
 
   /**
    * What the device route waits for instead, where `drawnWhen` is seeded data.
@@ -783,49 +822,106 @@ const FIRST_RUN_NOTE = 'You will not be asked for anything else until it is need
 /** The one control on the sign-in screen, which is how its later states are reached. */
 const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 
-/** The account row on the You tab, which is what opens the account screen. */
-const ACCOUNT_ROW = 'Account';
+/**
+ * The account row on the You tab, which is what opens the account screen.
+ *
+ * The gardener's own address, which is what the row is named by since 6
+ * September 2026: the heading over it already says `Account`, so a row called
+ * the same thing said it twice. It is read out of the one module that declares
+ * the stub session rather than written again here, because a second copy of the
+ * address would be a step that presses nothing and the failure it produced
+ * would be a ten-minute wait rather than a sentence.
+ */
+export const ACCOUNT_ROW = STUB_USER.email;
 
 /**
- * The weekly time budget row on the You tab, which is what opens its screen.
+ * The weekly time row on the You tab, which is what opens the bands.
  *
- * The row states the band rather than naming a setting, which is the tab's own
- * rule, so what it is called is the answer the account holds. The surfaces below
- * name that answer through `timeBudgetAt`, so the two cannot disagree.
+ * The row is a name with the band beside it since 6 September 2026, where it
+ * was the band itself before, so this names the row and `pickControl` matches
+ * the answer after it. Which band that is, the surfaces below say through
+ * `timeBudgetAt`.
  */
-const TIME_BUDGET_ROW = 'About 30 minutes a week';
+const TIME_BUDGET_ROW = 'Weekly time';
 
 /**
- * The first row under "Your garden" on the You tab, which opens the city screen.
+ * The first row under `Garden` on the You tab, which opens the city question.
  *
- * The row leads with the city and states the zone under it, as of the captain's
- * decision of 24 August 2026, so this names the word in front of the zone and
- * `clickByName` matches the rest. Naming the city or the zone itself would tie
- * the harness to the garden the app happens to ship with.
+ * The row's own name. It states the place under it, which is whatever a
+ * geocoder called it, so naming the place would tie the harness to the garden
+ * the app happens to ship with. It was the word in front of the zone until 6
+ * September 2026, when the zone came off the row.
  */
-const ZONE_ROW = 'Zone';
+const CITY_ROW = 'City';
 
 /**
- * The daily-message row on the You tab, in each of the two states it can be in.
+ * The row that opens the hours, drawn only while the daily message is on.
  *
- * The row states the answer rather than naming a setting, which is the whole of
- * the tab's rule, so what it is called depends on what the account says. Both
- * are the row's own heading, and `clickByName` matches the caption after it.
+ * The row above it turns over where it stands since 6 September 2026, so
+ * nothing navigates through it and it is named by no step here.
  */
-const DAILY_MESSAGE_ROW = 'One message a day';
-const DAILY_MESSAGE_OFF_ROW = 'Frost warnings only';
+const DELIVERY_TIME_ROW = 'Delivery time';
 
-/** The same row on a phone that will let nothing through, which is its third state. */
-const DAILY_MESSAGE_REFUSED_ROW = 'Notifications are off';
+/**
+ * The row the daily message turns over on, drawn in both of its answers.
+ *
+ * What a picture of the `Notifications` group waits on, because that group is
+ * held back whole until the account has answered and this is its own first row
+ * once the phone is letting messages through.
+ */
+const DAILY_MESSAGE_ROW = 'Daily message';
 
-/** The heading over the hours, which only that screen draws and only while it is on. */
+/**
+ * The row that opens the phone's own notification list, drawn only where it is refusing.
+ *
+ * So it proves the group is drawn and proves it is in that state, which is what
+ * a picture of the refusing tab is of.
+ */
+const PHONE_NOTIFICATIONS_ROW = 'Phone notifications';
+
+/** The heading over the hours, which only that sheet draws. */
 const WHEN_IT_ARRIVES = 'When it arrives';
 
-/** The heading on the card that screen puts up when nothing can be delivered. */
-const NOTIFICATIONS_ARE_OFF_FOR_TRELLIS = 'Notifications are off for Trellis';
+/** The heading over the bands, which only that sheet draws. */
+const HOW_MUCH_TIME = 'How much time do you have?';
 
-/** The answer that stands when it is off, which is the same words the row carries. */
-const FROST_WARNINGS_ONLY = DAILY_MESSAGE_OFF_ROW;
+/**
+ * The last row of the `Notifications` group, drawn in both of that group's states.
+ *
+ * `NotificationsGroup` in `apps/app/src/screens/you-screen.tsx` is held back
+ * whole until the account's own reach has been read, so this is what says that
+ * group arrived. It is the safest row in it to name: the two rows above it are
+ * drawn on what the account and the phone answer, and this one is drawn whether
+ * the phone is letting messages through or refusing them, with only its answer
+ * moving between the two.
+ */
+const FROST_WARNINGS_ROW = 'Frost warnings';
+
+/**
+ * The last row of the You tab's `Display` group.
+ *
+ * What a picture of that group waits on: `DisplayGroup` is held back until both
+ * of the handset's own answers are read, and this is its last row.
+ *
+ * **It proves that group and no other**, which is why the You tab names two rows
+ * beside it. The `Garden` group waits on the account's weekly band and the
+ * `Notifications` group on the account's reach, and neither read is this one, so
+ * a tab recognised by this row alone can be photographed with the whole of
+ * `Notifications` missing and `Garden` cut to its first row.
+ */
+const TEMPERATURE_ROW = 'Temperature';
+
+/** The row naming how the gardener signed in, which nothing else on that screen draws. */
+const SIGNED_IN_WITH = 'Signed in with';
+
+/**
+ * The promise under the one control on the place question.
+ *
+ * Two surfaces draw it, because the question setting up asks at step one is the
+ * question the city row opens: `screens-your-city.html` settles that "nothing
+ * about finding a city is drawn twice".
+ */
+const READ_IT_ONCE = 'I read it once, when you press the button.';
 
 /** The heading over that row, which nothing else on a space draws. */
 const THIS_SPACE = 'This space';
@@ -913,8 +1009,15 @@ const SETTINGS_ROW = 'What I plan this bed against';
  */
 const RESTING_AND_REMOVING = 'Resting and removing';
 
-/** The row that opens the resting screen while the bed is still being tended. */
-const BEING_TENDED_ROW = 'Being tended';
+/**
+ * The row that opens the resting screen, on a bed that is still being tended.
+ *
+ * The row's own name, which is one word in both of its states since 6 September
+ * 2026: the answer is `Yes` or `No` beside it, where the row used to be the
+ * answer itself and read `Being tended` on the bed this is photographed on.
+ * `pickControl` matches the answer after it.
+ */
+const RESTING_ROW = 'Resting';
 
 /** The question that screen asks, which nothing beneath it asks. */
 const AM_I_PLANNING_FOR_THIS_BED = 'Am I planning for this bed?';
@@ -937,18 +1040,6 @@ const SPACE_NAME_ROW = 'What you call this space';
  * picture is of.
  */
 const CALL_IT_THAT = 'Call it that';
-
-/**
- * The one control on the city screen, which only that screen draws.
- *
- * The sentence this used to name went with the rest of the screen on the
- * captain's playtest of 3 September 2026, which left the city, the zone and
- * this control, so the control is what the screen is recognised by now.
- */
-const CHANGE_THE_CITY = 'Change my city';
-
-/** The legend over the address, which only the account screen draws. */
-const SIGNED_IN_AS = 'Signed in as';
 
 /** The one control on the account screen. */
 const SIGN_OUT = 'Sign out';
@@ -1432,12 +1523,22 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // one would take this surface off the device route, and the whole list is
     // what it photographs rather than any one row's answer.
     titledWhen: 'You',
-    // The sentence under the newest row, which waits on the account and is
-    // therefore the last thing on the list to be drawn. The two group headings
-    // that wait on a read are both above it, and the one below waits on nothing.
-    // It was the heading `The app` until 22 August 2026, when that group was
-    // split into what an answer changes and what it is about.
-    drawnWhen: 'How many jobs I hand you in a week',
+    // One row per group that waits on a read of its own, because this tab's
+    // groups arrive separately and no one line says the list is whole:
+    // `gardenRows` answers `[place]` alone until the account's weekly band is
+    // read, `NotificationsGroup` answers nothing until the account's reach is,
+    // and `DisplayGroup` answers nothing until both handset answers are. The
+    // `Account` group carries no read at all, since `accountRows` states the
+    // session that mounted the tree, so it needs no row here and four groups are
+    // drawn where three are named.
+    //
+    // Re-gating on one of the other rows instead was considered and refused: it
+    // proves whichever read that row waits on and leaves the rest unproven, so a
+    // capture with no `Notifications` group at all is still possible. It was the
+    // sentence under the weekly time row until 6 September 2026, when every
+    // sentence under a row on this tab went and the rows became names with their
+    // answers beside them.
+    drawnWhen: [TIME_BUDGET_ROW, FROST_WARNINGS_ROW, TEMPERATURE_ROW],
     steps: ['You'],
   },
   {
@@ -1486,7 +1587,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Resting',
     drawnWhen: AM_I_PLANNING_FOR_THIS_BED,
-    steps: ['Garden', SETTINGS_ROW, BEING_TENDED_ROW],
+    steps: ['Garden', SETTINGS_ROW, RESTING_ROW],
   },
   {
     name: 'garden-name',
@@ -1499,64 +1600,95 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: ['Garden', SPACE_NAME_ROW],
   },
   {
-    name: 'place',
-    summary: 'Which city a new bed is planned against, its zone, and the way to change it.',
+    name: 'city',
+    summary: 'The city a new bed is planned against, one press behind the You tab.',
     signedIn: true,
-    // The place is a screen pushed over the You tab rather than a fifth
-    // destination, and the browser title is the innermost focused route, so this
-    // is what tells a picture of it from a picture of the list beneath.
-    titledWhen: 'Place',
-    drawnWhen: CHANGE_THE_CITY,
-    steps: ['You', ZONE_ROW],
+    // The question is registered as `City` in the You stack, and the browser
+    // title is the innermost focused route, so this is what tells a picture of
+    // it from a picture of the list beneath.
+    titledWhen: 'City',
+    drawnWhen: READ_IT_ONCE,
+    // One press rather than two since 6 September 2026. The row opened a screen
+    // that stated the city and offered one control that opened this question,
+    // so a gardener pressed once to read what the row had already told them.
+    // It was `place` until that day, and it photographed that screen.
+    steps: ['You', CITY_ROW],
   },
   {
-    name: 'time-budget',
-    summary: 'How much time the gardener\u2019s week holds, one step behind the You tab.',
+    name: 'you-time',
+    summary: 'The bands the weekly time row opens, over the You tab.',
     signedIn: true,
     timeBudgetAt: 'thirty_minutes',
-    // The screen is registered as `Time` in the You stack, and the browser title
-    // is the innermost focused route.
-    titledWhen: 'Time',
-    // The question, which is the heading and which setting up's step 6 asks in
-    // the same words. The two are photographed side by side and are meant to be
-    // the same screen with the counter taken off.
-    drawnWhen: 'How much time do you have?',
+    // A sheet over the tab rather than a screen pushed onto the stack, so
+    // nothing is navigated and the title is still the tab's own. It was the
+    // screen `time-budget` until 6 September 2026, which was setting up's step
+    // 6 with the counter taken off, one press behind a row that already stated
+    // the band.
+    titledWhen: 'You',
+    // The heading, which setting up's step 6 asks in the same words, because it
+    // is the same sheet.
+    drawnWhen: HOW_MUCH_TIME,
     steps: ['You', TIME_BUDGET_ROW],
   },
   {
-    name: 'daily-message',
-    summary: 'What the product sends and when, one step behind the You tab.',
+    name: 'you-hour',
+    summary: 'The hours the delivery-time row opens, over the You tab.',
     signedIn: true,
     reachAt: 'on',
-    // The screen is registered as `Message` in the You stack, and the browser
-    // title is the innermost focused route.
-    titledWhen: 'Message',
+    // The same sheet the daily-message screen opened, over the tab that screen
+    // stood behind. It was `daily-message` until 6 September 2026.
+    titledWhen: 'You',
     drawnWhen: WHEN_IT_ARRIVES,
-    steps: ['You', DAILY_MESSAGE_ROW],
+    steps: ['You', DELIVERY_TIME_ROW],
   },
   {
-    name: 'daily-message-off',
-    summary: 'The same screen with the daily message switched off, so no hour is offered.',
+    name: 'you-message-off',
+    summary: 'The You tab with the daily message off, so no hour is offered.',
     signedIn: true,
     reachAt: 'off',
-    titledWhen: 'Message',
-    // The heading over the hours is what goes when the message is off, so the
-    // check is the answer that stands instead. There is no hour to name.
-    drawnWhen: FROST_WARNINGS_ONLY,
-    steps: ['You', DAILY_MESSAGE_OFF_ROW],
+    // A state of the tab rather than of a screen behind it, since 6 September
+    // 2026: the answer turns over on its own row, so the shorter group is what
+    // this state is. It was `daily-message-off`.
+    titledWhen: 'You',
+    // One row per group whose read arrives separately, which is what `you`
+    // names and for the same reason: a row proves the read its own group waits
+    // on and proves nothing about a group it is not in, so a gate on any one of
+    // them can be satisfied while another group is still absent altogether.
+    //
+    // `DAILY_MESSAGE_ROW` is the row this surface names for its own group,
+    // because it is the row the state turns its answer over on, so a picture of
+    // this state that does not draw it is a picture of something else. It was
+    // `TEMPERATURE_ROW` for a day, which is a `Display` row behind an
+    // independent read, so a capture could have satisfied the gate with the
+    // whole `Notifications` group still absent. The device route is owed nothing
+    // either way, because `reachAt` refuses this surface there whatever its gate
+    // says.
+    drawnWhen: [TIME_BUDGET_ROW, DAILY_MESSAGE_ROW, TEMPERATURE_ROW],
+    steps: ['You'],
   },
   {
-    name: 'daily-message-refused',
-    summary: 'The same screen on a phone that will let nothing through.',
+    name: 'you-notifications-off',
+    summary: 'The You tab on a phone that will let nothing through.',
     signedIn: true,
     reachAt: 'on',
     notificationsAt: 'off',
-    titledWhen: 'Message',
-    // The card at the top of the screen, which is the whole of what this state
-    // adds. The heading rather than the sentence, because it is the line the
-    // gardener reads first and the one the row behind it repeats.
-    drawnWhen: NOTIFICATIONS_ARE_OFF_FOR_TRELLIS,
-    steps: ['You', DAILY_MESSAGE_REFUSED_ROW],
+    // The same state one row up: the group opens on the way through to the
+    // phone's own notification list, which is the one fact that overrides
+    // everything under it. It was `daily-message-refused`.
+    titledWhen: 'You',
+    // One row per group whose read arrives separately, for the reason
+    // `you-message-off` above carries: a row proves the read its own group waits
+    // on and proves nothing about a group it is not in.
+    //
+    // `PHONE_NOTIFICATIONS_ROW` is the row this surface names for its own group,
+    // because it is the row only this state draws, where `you-message-off` reads
+    // one its own group always has. It is a row rather than the heading the
+    // group takes here, because the gate is about the rows the picture exists to
+    // show and a heading is drawn over them rather than among them. The device
+    // route is owed nothing either way here too, because `notificationsAt`
+    // refuses this surface there whatever its gate says.
+    drawnWhen: [TIME_BUDGET_ROW, PHONE_NOTIFICATIONS_ROW, TEMPERATURE_ROW],
+    steps: ['You'],
   },
   {
     name: 'account',
@@ -1566,7 +1698,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // destination, and the browser title is the innermost focused route, so this
     // is what tells a picture of the account from a picture of the list beneath.
     titledWhen: 'Account',
-    drawnWhen: SIGNED_IN_AS,
+    drawnWhen: SIGNED_IN_WITH,
     steps: ['You', ACCOUNT_ROW],
   },
   {
@@ -1592,7 +1724,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: 'Onboarding, step one: where do you live.',
     signedIn: true,
     titledWhen: 'Trellis',
-    drawnWhen: 'I read it once, when you press the button.',
+    drawnWhen: READ_IT_ONCE,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Live',
@@ -1884,7 +2016,9 @@ const STATES_THE_JOB: HarnessGarden = 'sowing';
  */
 export function keyedToAJobNobodyStated(surface: AppSurface): boolean {
   if (surface.fixtureGarden === STATES_THE_JOB) return false;
-  return [...surface.steps, surface.drawnWhen].some((words) => JOB_COPY.includes(words));
+  return [...surface.steps, ...drawnSentencesOf(surface.drawnWhen)].some((words) =>
+    JOB_COPY.includes(words),
+  );
 }
 
 /**

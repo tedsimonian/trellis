@@ -11,7 +11,7 @@ import { z } from 'zod';
  * `apps/app/src/log.ts` and no further.
  *
  * **A flag is not one of this product's own decisions.** `PLANS_ARE_IN_FORCE`
- * and `DAILY_MESSAGE_SCREEN` hold a surface back and each is a decision on the
+ * and `ADD_CARD_AT_ONE_SPACE` hold a surface back and each is a decision on the
  * record with a comment saying who took it and when. A service that can be
  * changed from a dashboard is a different thing and does not replace either: it
  * is for a switch somebody has to be able to throw between builds, and the one

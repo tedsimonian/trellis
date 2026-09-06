@@ -668,6 +668,49 @@ export const TIME_BODY =
   'This sets how many jobs I hand you in a week. It does not decide what you can grow.';
 
 /**
+ * Every band in the fewest words that still say what it counts.
+ *
+ * A settings row states its name and its answer on one line, so the answer has
+ * to be short enough to stand beside the name at the narrowest width a
+ * container is drawn at. `About 30 minutes a week` is 187.46dp against a
+ * 196.00dp track with nothing beside it, so the sentence the question is
+ * answered in cannot also be the answer a row states.
+ *
+ * **The four bounded answers below are what the long ones are built from**, so
+ * there is one figure per band and the two forms of it cannot drift: each is
+ * this phrase inside the question's own frame.
+ *
+ * `a week` is what the frame carries and the row's own name carries instead:
+ * a figure that says nothing about what it counts is worse than no figure, and
+ * on a row the name is where that is said.
+ *
+ * The hour bands compose `hoursPhrase` for the reason the long ones do, which
+ * is that it is the one place in this app a count of hours meets its noun.
+ *
+ * **The open band is the one whose two forms differ, and it is a measurement
+ * rather than a taste.** `Weekly time` is 90.54dp at the row's own name step
+ * and `More than 2 hours` is 122.80dp at its answer step, which is 213.34
+ * against a 196.00 track, so the name would wrap and the list a gardener reads
+ * down would grow a two-line row. `Over 2 hours` is 85.40 and the pair is
+ * 175.94. It is the same argument the long answer's own wording was settled by
+ * on 5 September 2026, said about the shorter form: the words that fit are the
+ * words. `More than 2 hours a week` is untouched in the list the row opens,
+ * because that sentence is onboarding step 6's as well and it fits the sheet it
+ * is drawn in; `every-settings-row-fits-one-line.test.ts` is what holds this half and
+ * `every-pick-sheet-label-fits-one-row.test.ts` the other.
+ *
+ * A `Record` over the vocabulary, so a sixth band cannot reach a row with no
+ * words for it.
+ */
+export const TIME_BUDGET_VALUE: Readonly<Record<WeeklyTimeBudget, string>> = {
+  ten_minutes: '10 minutes',
+  thirty_minutes: '30 minutes',
+  one_hour: hoursPhrase(1),
+  two_hours: hoursPhrase(2),
+  hour_plus: `Over ${hoursPhrase(2)}`,
+};
+
+/**
  * The bands, folded into the table below rather than exported one by one.
  *
  * They were three exports until 22 August 2026, when the settings screen behind
@@ -688,15 +731,22 @@ export const TIME_BODY =
  * digits come from rather than from a taste for them: it writes "1 hour" and
  * "2 hours", which is also the form the two minute bands above already take.
  *
- * `MORE_THAN` is what the top band is called and not "or more", because it is
+ * *More than* is what the top band opens on and not "or more", because it is
  * open at the top of a list of five now rather than the third of three, and a
  * band that opens with the same two words as the one under it is one the eye
  * has to finish reading before it can tell them apart.
+ *
+ * It is the one of the five written out rather than composed from
+ * `TIME_BUDGET_VALUE` above, because it is the one whose two forms differ:
+ * the sentence in this list is what onboarding step 6 asks the question with
+ * and the row states a shorter answer, for a reason that file measures. Both
+ * compose `hoursPhrase`, so the figure and its noun still arrive from one
+ * place.
  */
-const TEN_MINUTES = 'About 10 minutes a week';
-const THIRTY_MINUTES = 'About 30 minutes a week';
-const ONE_HOUR = `About ${hoursPhrase(1)} a week`;
-const TWO_HOURS = `About ${hoursPhrase(2)} a week`;
+const TEN_MINUTES = `About ${TIME_BUDGET_VALUE.ten_minutes} a week`;
+const THIRTY_MINUTES = `About ${TIME_BUDGET_VALUE.thirty_minutes} a week`;
+const ONE_HOUR = `About ${TIME_BUDGET_VALUE.one_hour} a week`;
+const TWO_HOURS = `About ${TIME_BUDGET_VALUE.two_hours} a week`;
 const MORE_THAN_TWO_HOURS = `More than ${hoursPhrase(2)} a week`;
 
 /**
@@ -1428,9 +1478,14 @@ export const CONTAINER_PLURAL = {
  * The same two words `containersNamed` in `@trellis/domain` writes for a space
  * whose containers are not all one kind, because it is the same absence: the
  * product knows how many there are and not what they are.
+ *
+ * The plural is `SOME_CONTAINERS` rather than `CONTAINERS`, because a bed's own
+ * settings name a row `Containers` and one export name cannot be both: this one
+ * is a noun inside a counted phrase and is lowercase for it, and that one is a
+ * row's own name.
  */
 export const A_CONTAINER = 'container';
-export const CONTAINERS = 'containers';
+export const SOME_CONTAINERS = 'containers';
 
 /** The same, for the one case where there is only one of them. */
 export const CONTAINER_SINGULAR = {
@@ -1521,9 +1576,9 @@ export const MY_OWN_GUESS = 'my guess';
  * A count of hours with the noun that agrees with it.
  *
  * Hours are not a unit setting, because the word is the same in both systems, so
- * nothing here goes through `formatMeasurement`. `sunRowLabel` in
- * `garden/copy.ts` reads the same figure through this, so the read-back and the
- * space's own settings row cannot come to count hours two different ways.
+ * nothing here goes through `formatMeasurement`. The sun row on a bed's own
+ * settings reads the same figure through this, so the read-back and that row
+ * cannot come to count hours two different ways.
  *
  * `TIME_BUDGET_ANSWER` composes it too, for the same reason rather than for a
  * shared subject: the sun bands count the hours a bed gets and the time bands

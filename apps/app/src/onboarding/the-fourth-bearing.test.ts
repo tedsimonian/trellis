@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { FACING, NOT_SURE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { spaceSettings } from '../garden/space-settings';
 
@@ -82,6 +83,10 @@ describe('a north-facing bed can be described', () => {
    * `BEARING_DEGREES` table of its own until 29 August 2026. North stores nought
    * degrees, which that table did not hold, so a gardener who had just described
    * a north-facing bed read `Not sure which way` on the bed they had described.
+   *
+   * The bearing was the row's own heading until 6 September 2026, so the claim
+   * is about what the row states rather than what it is called: the row is named
+   * `Facing` and the bearing is the answer beside it.
    */
   it('states north back on the bed own settings, rather than not sure', () => {
     const bed = gardenSpaceOf({
@@ -91,7 +96,9 @@ describe('a north-facing bed can be described', () => {
       containers: [{ id: 'bed', label: 'Two raised beds', quantity: 2 }],
     });
     const [planned] = spaceSettings(bed, 2);
-    expect(planned?.rows.map((row) => row.label)).toContain('North facing');
-    expect(planned?.rows.map((row) => row.label)).not.toContain('Not sure which way');
+    const facing = planned?.rows.find((row) => row.label === FACING);
+    const stated = planned?.rows.map((row) => (row.kind === 'stated' ? row.value : null));
+    expect(facing?.kind === 'stated' ? facing.value : null).toBe('North');
+    expect(stated).not.toContain(NOT_SURE);
   });
 });

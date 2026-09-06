@@ -7,6 +7,11 @@ Raised 5 September 2026, out of the captain's playtest of the same day.
 It records a departure from a published figure so that the departure is on the record rather than silent.
 It is not an argument for reversing it: the captain's instruction overrules the card and the app follows the captain.
 
+**Amended 6 September 2026.**
+Two of the screens named below went with the settings work of that day, which are the daily-message screen the measurement was taken off and the city screen.
+The measurement stands exactly as it was taken, because it is evidence about two figures rather than about either screen, and the row's own inset is unchanged by any of it.
+What moved is where a row of this kind now stands, which is the You tab and the Account screen, and the two claims below that name a screen that is gone are corrected where they are made.
+
 ## What the captain read
 
 "Some of the selects looked off-line from the buttons, and that is probably because the buttons themselves have padding inside them and they have a background, whereas some selectors don't have a background, so it looks like the text is not aligned with the buttons."
@@ -74,9 +79,10 @@ The captain named the missing background as part of the cause and it is, but as 
 
 It did not change the row's vertical padding, its height, its chevron or its hairline.
 
-It did not move the city screen, which sits one press behind the same You tab and stated its figures at the account screen's own edge until this change.
-`apps/app/src/screens/place-screen.tsx` insets the whole of its content by 8, the city in the serif and the zone under it alike, and it holds no row at all.
-The heading inset is an alignment to a `PickRow`, so it belongs where rows stand: the account screen's facts are the quiet word over a list that holds one, and this screen's figures stand over nothing.
+It did not move the city screen, which sat one press behind the same You tab and stated its figures at the account screen's own edge until this change.
+`apps/app/src/screens/place-screen.tsx` inset the whole of its content by 8, the city in the serif and the zone under it alike, and it held no row at all.
+The heading inset is an alignment to a `PickRow`, so it belongs where rows stand: the account screen's facts were the quiet word over a list that holds one, and that screen's figures stood over nothing.
+The screen went on 6 September 2026 with the press it cost and the city is a row on the You tab now, so what this paragraph decided not to move is no longer there to be moved.
 Reading it there would use a constant outside the meaning its own name states, and would leave the next reader looking for the rows it lines up with.
 
 It did not move the divider over the plant list on the opened space, because that one is already in line with the names under it.
@@ -104,7 +110,8 @@ Four is `space.2xs`, the smallest step of the scale, so the app derives the head
 What is open is whether the card means that step or a figure that happens to equal it, because only the first survives a change to the row.
 
 **Whether the two screens behind the You tab should share one leading edge of their own.**
-The account screen and the city screen stated their facts at one edge until this change and state them at two now, because one of them holds a row and the other holds none.
+The account screen and the city screen stated their facts at one edge until this change and stated them at two after it, because one of them held a row and the other held none.
+Both of those shapes went on 6 September 2026: the city screen went, and the account screen became a list of rows, so it holds one edge rather than two and the question is now about the tab and the one screen behind it rather than about two screens.
 Neither is wrong about the list it draws, and the row's own relation cannot be said about a screen with no rows in it.
 If a shared leading edge for that tab is wanted, the honest form of it is a layout token of its own rather than the row heading's inset borrowed, and which of the two the system means is the card work's to settle.
 

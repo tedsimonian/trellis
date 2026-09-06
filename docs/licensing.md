@@ -102,9 +102,10 @@ Read out of the two committed files on 3 September 2026: `SourceSerif4-Semibold.
 **Google's mark is governed by the branding guidelines rather than by an attribution screen**, and `apps/app/src/ui/google-button.tsx` is what satisfies them; the section above says so in full.
 
 **Open-Meteo is the one the screen was the only answer to, so the smallest thing that keeps it stays.**
-The Place screen already names Open-Meteo, in the provenance sentence it draws under the figures, and that sentence names no licence and is reachable only by a gardener who already has a garden.
+The Account screen is the only surface in the product that names Open-Meteo, so the credit there is the whole of what meets the obligation rather than the smaller of two namings.
 So the Account screen states the credit: `apps/app/src/attribution-copy.ts` holds the three strings and `apps/app/src/screens/account-screen.tsx` draws them under the version the build is running.
-It is a stated block rather than a row, because there is nothing behind it to open.
+It is a row named `Weather data` since 6 September 2026, with the source as its answer and the licence as the one sentence under it, where it was a legend over a figure with the licence under the pair before that.
+The row opens nothing and draws no mark for one, because there is nothing behind it: the licence stands under it as a caption rather than behind a chevron.
 
 **The fourth is not met, and it is a gate on shipping.**
 Every package in the app's production dependency tree publishes a licence, and the permissive ones ask for the copyright notice and the licence text to travel with a distributed copy: the MIT licence asks for it in as many words, and Apache 2.0 section 4 asks for the licence and any `NOTICE` file beside it.

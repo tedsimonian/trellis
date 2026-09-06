@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useThemed } from '../theme';
 import { BackBar } from './app-bar';
 import { ContentBlock } from './block';
+import { PUSHED_LISTED_BODY_INSET } from './pushed-listed-body-inset';
 import { useFootPadding } from './screen-edges';
 
 /**
@@ -42,10 +43,13 @@ function createStyles(scheme: ColorScheme) {
       paddingTop: tokens.space.lg,
     },
     // The same stage for a screen that is a list. It starts at the top and takes
-    // the list's own gap above it, which is what `OnboardingFrame` draws.
+    // the list's own gap above it, which is what `OnboardingFrame` draws. The
+    // gutter is read from `./pushed-listed-body-inset`, because it is the inset
+    // of every listed body this frame draws and a settings list drawn in here is
+    // measured against the track it decides.
     bodyListed: {
       flexGrow: 1,
-      paddingHorizontal: tokens.layout.screenGutter,
+      paddingHorizontal: PUSHED_LISTED_BODY_INSET,
       paddingTop: tokens.space.md,
     },
     // What is pinned under the list, drawn exactly as the flow frame draws it.

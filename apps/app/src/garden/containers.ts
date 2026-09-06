@@ -12,7 +12,6 @@ import {
   lengthBands,
   type Band,
 } from '../onboarding/bands';
-import { countWord } from '../day/copy';
 import { isTheOnlyContainer } from '../removal/gone';
 import type { AlreadyFilledAnswer } from '../onboarding/answers';
 import { questionsFor, type Question } from '../onboarding/questions';
@@ -20,36 +19,36 @@ import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from '../onb
 
 import {
   ADD_A_CONTAINER,
-  ANOTHER_KIND_IS_ANOTHER,
+  CONTAINER,
   containerRestingClause,
   containerSizeClause,
-  HOW_BIG_EACH_ONE_IS,
-  HOW_DEEP_THE_SOIL_IS,
-  HOW_LONG_EACH_ONE_IS,
-  HOW_MANY_THERE_ARE,
-  HOW_WIDE_EACH_ONE_IS,
+  CONTENTS,
+  DEPTH,
+  KIND,
+  LENGTH,
+  NAME,
   NEEDS_FILLING,
   NOT_SAID_YET,
   NOTHING_IN_THEM_YET,
   plantsGoTooLine,
-  plantsInThemLabel,
+  plantsInThemValue,
+  PLANTS,
+  QUANTITY,
   READY_TO_PLANT,
+  RESTING,
   RESTING_AND_REMOVING,
+  SIZE,
+  SOIL,
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
   THE_ONLY_THING_TO_PLANT_IN,
-  WHAT_IS_IN_THEM,
   WHAT_IS_IN_THIS_BED,
-  WHAT_IT_IS,
-  WHAT_YOU_CALL_THEM,
-  WHETHER_I_PLAN_ANYTHING_FOR_THESE,
-  WHETHER_THERE_IS_SOIL,
-  YOU_ADD_PLANTS_ON_THE_BED,
+  WIDTH,
 } from './copy';
 import { sentenceCase } from './copy';
 import { sizeOfContainer, type ContainerSize } from './edits';
 import type { AskAnswers } from './ask';
-import { containerRestingRowLabel } from './resting';
+import { containerRestingRowValue } from './resting';
 
 /**
  * What there is in a bed to plant in, and what one of those things is.
@@ -63,39 +62,68 @@ import { containerRestingRowLabel } from './resting';
  * and a gardener who takes one of two beds away changes the count rather than
  * removing anything.
  *
- * **The kind is fixed, and the row says why.** A kind decides what fills a
- * container, what fits in it and how deep it goes, so a raised bed turning into
- * a grow bag is not a correction, it is a different container. That is the same
- * split the space's own settings make, one level down.
+ * **The kind is fixed.** A kind decides what fills a container, what fits in it
+ * and how deep it goes, so a raised bed turning into a grow bag is not a
+ * correction, it is a different container. That is the same split the space's
+ * own settings make, one level down.
+ *
+ * **A row is a name and its answer, and nothing else, from 6 September 2026.**
+ * Every row here was its own answer with the question under it, so the screen
+ * read as seven sentences and a gardener looking for what a bed is called had to
+ * read every one of them to find it. The captain played it on 5 September 2026
+ * and asked for settings that state rather than explain, so the name is on the
+ * left and the answer is on the right, exactly as the bed's own settings one
+ * level up. The two rows that keep a caption keep it for a reason each: the name
+ * a gardener typed, because nothing here can measure it against the row, and the
+ * row that takes the group out, because what goes with it is a warning rather
+ * than an answer.
  */
 
 /** One row of a container's own screen, and what pressing it does. */
 export type ContainerRow =
-  /** A fact fixed for the life of the container, with the reason on the row. */
-  | { readonly kind: 'stated'; readonly label: string; readonly caption: string }
-  /** How many of them there are, which opens the four bands the count is asked in. */
-  | { readonly kind: 'count'; readonly label: string; readonly caption: string }
-  /** What the gardener calls them, which opens the naming screen. */
-  | { readonly kind: 'label'; readonly label: string; readonly caption: string }
+  /**
+   * A fact this screen states and does not change.
+   *
+   * It opens nothing, so it carries no hint: a mark promising a destination is
+   * drawn only where one exists.
+   */
+  | { readonly kind: 'stated'; readonly label: string; readonly value: string }
+  /** How many of them there are, which opens the counting panel. */
+  | { readonly kind: 'count'; readonly label: string; readonly value: string }
+  /**
+   * What the gardener calls them, which opens the naming screen.
+   *
+   * The one answer on this screen a gardener typed, so it is written under its
+   * name rather than beside it, which is the rule `space-city.ts` holds for the
+   * bed's own screen: nothing here can measure an answer written outside this
+   * repository against the room the row has.
+   */
+  | { readonly kind: 'name'; readonly label: string; readonly caption: string }
   /** One of the three size answers, which opens that answer's own bands. */
   | {
       readonly kind: 'size';
       /** Which of the three it is, which says which table of bands opens. */
       readonly dimension: 'length' | 'width' | 'depth';
       readonly label: string;
-      readonly caption: string;
+      readonly value: string;
     }
-  /** Whether it holds its fill already, which is one press and no screen. */
+  /** Whether it holds its fill already, which opens the three answers it is asked in. */
   | {
       readonly kind: 'filled';
       readonly label: string;
-      readonly caption: string;
+      readonly value: string;
       /** What the gardener said, or null where nobody has asked. */
       readonly filled: boolean | null;
     }
   /** Whether the product is planning for the group at all, which opens the resting screen. */
-  | { readonly kind: 'resting'; readonly label: string; readonly caption: string }
-  /** Taking the group out, which opens the confirmation, or states why it cannot. */
+  | { readonly kind: 'resting'; readonly label: string; readonly value: string }
+  /**
+   * Taking the group out, which opens the confirmation, or states why it cannot.
+   *
+   * The one row here besides the name that keeps a second line, because what it
+   * says is what the act costs rather than what the answer is; a destructive act
+   * keeps every guard it has.
+   */
   | {
       readonly kind: 'remove';
       readonly label: string;
@@ -207,52 +235,40 @@ function listCaptionFor(space: GardenSpace, container: Container, units: UnitPre
 }
 
 /** What the fill row states, over the three answers the field can hold. */
-function fillLabel(filled: boolean | undefined): string {
+function fillValue(filled: boolean | undefined): string {
   if (filled === undefined) return NOT_SAID_YET;
   return filled ? READY_TO_PLANT : NEEDS_FILLING;
 }
 
 /**
- * How many of a thing there are, as the count row states it.
- *
- * `countWord` is the one spelling of a count in this app, which spells one to
- * nine and states the digits from ten. It carried a table of its own here until
- * 25 August 2026, spelling exactly one, two, three and four because those were
- * the only four answers the count question offered; a bed of seven pots then
- * read *7 of them* beside a bed of three that read *Three of them*, which is one
- * row of one list written two ways. Nothing caps what a gardener builds, so
- * nothing about how a count is spelled may stop at a number either.
- */
-function countLabel(quantity: number): string {
-  return sentenceCase(`${countWord(quantity)} of them`);
-}
-
-/**
  * The first group, which is what the container is and what it is called.
+ *
+ * The count is the digit the container's own record carries rather than a
+ * spelled figure and a phrase after it. It read *Three of them* until 6
+ * September 2026, under a row whose own name was that phrase, so the row said
+ * the same thing twice and a bed of fourteen pots read a digit beside a bed of
+ * three that read a word; the row is named `Quantity` now and states what the
+ * counting panel behind it writes.
  *
  * @param container - The container.
  * @returns The group.
  */
 function whatItIs(container: Container): ContainerGroup {
   return {
-    heading: WHAT_IT_IS,
+    heading: CONTAINER,
     rows: [
-      {
-        kind: 'stated',
-        label: sentenceCase(CONTAINER_KIND_NAMES[container.kind]),
-        caption: ANOTHER_KIND_IS_ANOTHER,
-      },
-      { kind: 'count', label: countLabel(container.quantity), caption: HOW_MANY_THERE_ARE },
-      { kind: 'label', label: container.label, caption: WHAT_YOU_CALL_THEM },
+      { kind: 'stated', label: KIND, value: sentenceCase(CONTAINER_KIND_NAMES[container.kind]) },
+      { kind: 'count', label: QUANTITY, value: String(container.quantity) },
+      { kind: 'name', label: NAME, caption: container.label },
     ],
   };
 }
 
-/** What each of the three size rows is called and what it opens. */
+/** What each of the three size rows is called and what its open end is called. */
 const SIZE_ROWS = [
-  { dimension: 'length', caption: HOW_LONG_EACH_ONE_IS, openHigh: LONGER_THAN },
-  { dimension: 'width', caption: HOW_WIDE_EACH_ONE_IS, openHigh: WIDER_THAN },
-  { dimension: 'depth', caption: HOW_DEEP_THE_SOIL_IS, openHigh: DEEPER_THAN },
+  { dimension: 'length', label: LENGTH, openHigh: LONGER_THAN },
+  { dimension: 'width', label: WIDTH, openHigh: WIDER_THAN },
+  { dimension: 'depth', label: DEPTH, openHigh: DEEPER_THAN },
 ] as const;
 
 /**
@@ -275,7 +291,7 @@ function howBigItIs(container: Container, units: UnitPreferences): ContainerGrou
   const table = (dimension: 'length' | 'width' | 'depth'): readonly Band[] =>
     dimension === 'depth' ? depthBands(units.length) : lengthBands(units.length);
   return {
-    heading: HOW_BIG_EACH_ONE_IS,
+    heading: SIZE,
     rows: SIZE_ROWS.flatMap((row) => {
       const cm = stored[row.dimension];
       if (cm === undefined) return [];
@@ -284,8 +300,8 @@ function howBigItIs(container: Container, units: UnitPreferences): ContainerGrou
         {
           kind: 'size' as const,
           dimension: row.dimension,
-          label: bandLabel(band, units, UNDER, row.openHigh, BAND_JOINER),
-          caption: row.caption,
+          label: row.label,
+          value: bandLabel(band, units, UNDER, row.openHigh, BAND_JOINER),
         },
       ];
     }),
@@ -302,15 +318,15 @@ function howBigItIs(container: Container, units: UnitPreferences): ContainerGrou
 function whatIsInThem(space: GardenSpace, container: Container): ContainerGroup {
   const plants = plantsIn(space, container);
   return {
-    heading: WHAT_IS_IN_THEM,
+    heading: CONTENTS,
     rows: [
       {
         kind: 'filled',
-        label: fillLabel(container.already_filled),
-        caption: WHETHER_THERE_IS_SOIL,
+        label: SOIL,
+        value: fillValue(container.already_filled),
         filled: container.already_filled ?? null,
       },
-      { kind: 'stated', label: plantsInThemLabel(plants), caption: YOU_ADD_PLANTS_ON_THE_BED },
+      { kind: 'stated', label: PLANTS, value: plantsInThemValue(plants) },
     ],
   };
 }
@@ -346,11 +362,7 @@ function restingAndRemoving(space: GardenSpace, container: Container): Container
   return {
     heading: RESTING_AND_REMOVING,
     rows: [
-      {
-        kind: 'resting',
-        label: containerRestingRowLabel(container),
-        caption: WHETHER_I_PLAN_ANYTHING_FOR_THESE,
-      },
+      { kind: 'resting', label: RESTING, value: containerRestingRowValue(container) },
       {
         kind: 'remove',
         label: TAKE_THESE_OUT,

@@ -472,8 +472,8 @@ const NO_SUN_AT_ALL = 0;
  *
  * **Nothing here goes through `formatMeasurement`.** An hour is an hour in both
  * unit systems, so a sun band is one table rather than two and carries no
- * `Measurement`, which is the same reading `sunRowLabel` in `garden/copy.ts`
- * already takes of the same figure.
+ * `Measurement`, which is the same reading the sun row on a bed's own settings
+ * already takes of the same figure through `hoursPhrase`.
  *
  * `not_sure` is last, where every other vocabulary in this flow puts it, and it
  * is a real answer rather than a skip: see `SUN_HOURS`.

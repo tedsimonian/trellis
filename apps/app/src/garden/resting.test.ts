@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { gardenSpaceOf } from './garden.test-helper';
 import {
   restingBand,
-  restingRowLabel,
+  restingRowValue,
   restingScreen,
   restOfferScreen,
   spaceAfterRestAnswer,
@@ -25,9 +25,13 @@ describe('a bed at rest', () => {
     return since === undefined ? space : { ...space, resting_since: since };
   }
 
-  it('says on the row which way round the bed stands', () => {
-    expect(restingRowLabel(bed())).toBe('Being tended');
-    expect(restingRowLabel(bed('2027-05-02'))).toBe('Resting');
+  it('answers the row named Resting rather than naming the state on it', () => {
+    // The row is named `Resting` and the answer beside it is yes or no, which is
+    // the shape every other row on that screen takes since 6 September 2026. It
+    // read `Being tended` and `Resting` as labels until then, so the row's own
+    // name moved with the bed.
+    expect(restingRowValue(bed())).toBe('No');
+    expect(restingRowValue(bed('2027-05-02'))).toBe('Yes');
   });
 
   it('draws no band on a bed that is being tended', () => {

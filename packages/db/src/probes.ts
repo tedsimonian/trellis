@@ -2473,9 +2473,10 @@ const NO_SUCH_PLACE = '99999999-9999-4999-8999-999999999999';
  *
  * `create_garden` mints a `locations` row on every call, and the flow that adds
  * a bed used to be `create_garden` again, so a gardener with four beds had four
- * rows for the one town they typed once. `apps/app/src/you/place.ts` calls that
- * place an account fact and `onboarding/carry-over.ts` never asks for it twice,
- * so the database was disagreeing with the product about what a garden is.
+ * rows for the one town they typed once. `placeFor` in
+ * `apps/app/src/garden/identities.ts` calls that place an account fact and
+ * `onboarding/carry-over.ts` never asks for it twice, so the database was
+ * disagreeing with the product about what a garden is.
  * `0021_add_space.sql` is the write that stops it, and
  * `apps/app/src/garden/one-place-for-every-bed.test.ts` is where three beds are
  * shown ending up with one place.

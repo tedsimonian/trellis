@@ -4,8 +4,7 @@
  * The words for one credit, kept beside `build-copy.ts` rather than in the You
  * tab's own copy and for the same reason: whose measurements the forecast is
  * made of is a fact about the product rather than about the gardener's account,
- * and the Account screen's block is a second drawing of the one
- * `component-sign-out.html` states rather than a row of that tab's list.
+ * so the Account screen states it under a heading of its own.
  *
  * **It is what is left of the notices screen, and it is left because a licence
  * asks for it.** The captain asked for the notices to go on 3 September 2026:
@@ -22,11 +21,12 @@
  * licence asks for the credit wherever the work is shown. So one line stays.
  * `docs/licensing.md` holds the whole of that reading.
  *
- * **The Place screen already names Open-Meteo and that is not the same claim.**
- * It draws the climate cell's own `source_note`, which opens "Derived from
- * Open-Meteo", so the name is said outside this line and the licence is not.
- * That screen is also reached only by a gardener who has a garden, and the
- * credit is owed by the copy rather than by the garden.
+ * **This is the only place in the product that names Open-Meteo, which is why
+ * the licence is said with it here and nowhere else.** No other surface says
+ * whose measurements the weather is made of, so the credit is not the fuller of
+ * two namings: it is the whole of what meets the obligation. The row states the
+ * source and the line under it states the terms, and neither of them can be
+ * moved without the credit going with it.
  *
  * Every sentence here is an extension to the design system, which draws no such
  * line at all. See
@@ -34,10 +34,11 @@
  */
 
 /**
- * The legend over the credit, which says what the name under it is.
+ * The name of the row, which says what the answer beside it is.
  *
- * The same block the address and the version stand in: a legend, and the figure
- * under it.
+ * The same row every other line on the screen is drawn as: a name, and the
+ * answer at the other end of it. It was a legend over a figure until 6
+ * September 2026.
  */
 export const WEATHER_DATA = 'Weather data';
 
@@ -52,5 +53,9 @@ export const WEATHER_SOURCE = 'Open-Meteo';
  * licence together and a licence named with nowhere to read the work is half a
  * credit. The address is written without its scheme, the way a person says it,
  * because nothing on this screen is a link a gardener can press.
+ *
+ * It stands under the row because a licence asks for it rather than because a
+ * row needs explaining, which is what makes it this surface's own exception to
+ * the rule that a row is a name and its answer.
  */
 export const WEATHER_SOURCE_TERMS = 'open-meteo.com, under CC BY 4.0';

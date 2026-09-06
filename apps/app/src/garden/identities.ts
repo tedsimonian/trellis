@@ -295,7 +295,7 @@ export function mintedFor(identities: GardenIdentities, spaceId: string): Minted
  *
  * **Any space's, because where a garden is is an account fact rather than a
  * bed's.** `onboarding/carry-over.ts` never asks a gardener for their town a
- * second time and `you/place.ts` reads the place off the first space, both on
+ * second time and `you/city.ts` reads the place off the first space, both on
  * the design system's own rule that every space of a garden carries the same
  * one. So the first entry that names a place is this garden's place, and the
  * order the ledger happens to be in decides nothing.

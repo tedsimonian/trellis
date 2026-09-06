@@ -1,6 +1,0 @@
-picture sha256:13e71f8f59443e55a28dcb18a4e1e875101d54875f0d4c1e8b1b79632755e749
-
-Your city
-Minneapolis, MN
-Zone 5a
-Change my city

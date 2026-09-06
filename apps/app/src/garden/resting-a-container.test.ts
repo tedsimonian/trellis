@@ -6,7 +6,7 @@ import { NOTHING_PUBLISHED, editsOwed, knownAfter } from './edits';
 import { gardenSpaceOf } from './garden.test-helper';
 import {
   containerAfterRestAnswer,
-  containerRestingRowLabel,
+  containerRestingRowValue,
   containerRestingScreen,
 } from './resting';
 
@@ -61,9 +61,11 @@ describe('one thing in a bed at rest', () => {
     return last;
   }
 
-  it('says on the row which way round the group stands', () => {
-    expect(containerRestingRowLabel(group(bed()))).toBe('Being tended');
-    expect(containerRestingRowLabel(group(bed('2027-05-02')))).toBe('Resting');
+  it('answers the row named Resting rather than naming the state on it', () => {
+    // The bed's own two words one level down, for the reason the bed has them:
+    // the row carries the name and the answer states which way round it is.
+    expect(containerRestingRowValue(group(bed()))).toBe('No');
+    expect(containerRestingRowValue(group(bed('2027-05-02')))).toBe('Yes');
   });
 
   it('asks about the agent own behaviour, in the plural, and marks what stands', () => {

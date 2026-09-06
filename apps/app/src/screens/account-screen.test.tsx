@@ -4,7 +4,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from '../attribution-copy';
-import { NO_VERSION, THIS_VERSION, versionLine } from '../build-copy';
+import { NO_VERSION, VERSION, versionLine } from '../build-copy';
 import type { BuildIdentity } from '../build-identity';
 import { SIGN_OUT_NOT_ANSWERED, WRITE_TIMEOUT_MS, withinTheWaitBudget } from '../removal/budget';
 import { DELETE_ACCOUNT_ROW } from '../removal/copy';
@@ -13,11 +13,13 @@ import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
 import {
   ACCOUNT_TITLE,
+  APP,
   BACK_TO_YOU,
   COULD_NOT_SIGN_YOU_OUT,
+  EMAIL,
+  GOOGLE,
   NO_ADDRESS,
-  SIGNED_IN_AS,
-  SIGNED_IN_WITH_GOOGLE,
+  SIGNED_IN_WITH,
   SIGNING_YOU_OUT,
   SIGN_OUT,
 } from '../you/copy';
@@ -32,6 +34,13 @@ import { AccountScreen } from './account-screen';
  * the control is the outlined one and not the quiet one, the working state is
  * drawn rather than a grey, and the failure is a ruled card above the control
  * rather than a line under it.
+ *
+ * **What the screen states is a list of rows since 6 September 2026**, where it
+ * was three stacked legend-figure-sentence blocks before that, so the cases that
+ * read a type step read the row's own two steps: a name in `titleMedium` and its
+ * answer in `bodyMedium`, which is what `PickRow` draws everywhere else in the
+ * product. Nothing left the screen in that change, and the cases here are what
+ * says so: every figure and the credit are still asserted, one row each.
  *
  * Both palettes, because the outline, the label and the late rule all swap ends
  * between them.
@@ -74,7 +83,7 @@ const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 /** The address the screen states. */
 const ADDRESS = 'gardener@trellis.invalid';
 
-/** The ordinal the block no longer states, kept so a test can prove it does not. */
+/** The ordinal the screen no longer states, kept so a test can prove it does not. */
 const A_VERSION_CODE = '19';
 
 /** The commit it no longer states either, abbreviated the way the old line abbreviated it. */
@@ -89,7 +98,7 @@ const A_SHORT_COMMIT = '88f28ab';
  * that had stopped reading any of them.
  *
  * It carries the ordinal and the commit as well as the version, because what the
- * block draws is now a subset of what it is handed and only an identity holding
+ * row draws is now a subset of what it is handed and only an identity holding
  * all three can prove the other two stayed off the screen.
  */
 const A_BUILD: BuildIdentity = {
@@ -143,6 +152,24 @@ function control(): Drawn {
   return screen.getByRole('button', { name: SIGN_OUT });
 }
 
+/**
+ * The group a named row stands in.
+ *
+ * Walked up from the name rather than queried, because a group carries no text
+ * of its own where it has no heading and that is exactly the case these tests
+ * are about. Three steps: the name sits in the row's body, the body in the row,
+ * and the row in its group.
+ *
+ * @param name - The name of a row in the group.
+ * @param what - What the group is, for the message where a step is not there.
+ * @returns The group.
+ */
+function groupOf(name: string, what: string): Drawn {
+  const body = drawn(screen.getByText(name).parent, `${what} row body`);
+  const row = drawn(body.parent, `${what} row`);
+  return drawn(row.parent, `${what} group`);
+}
+
 describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
   it('titles itself Account, in the serif the bar is set in', async () => {
     await draw(scheme);
@@ -155,25 +182,30 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
     });
   });
 
-  it('names the address under a legend, at the steps the card sets them', async () => {
+  it('names the address on a row, at the two steps a row draws', async () => {
     await draw(scheme);
 
-    expect(styleOf(screen.getByText(SIGNED_IN_AS))).toMatchObject({
-      color: color('text.muted', scheme),
-      fontSize: tokens.type.scale.label.size,
-    });
-    expect(styleOf(screen.getByText(ADDRESS))).toMatchObject({
+    // The name and the answer under it, which is the same row the You tab is
+    // built out of. It was a legend over a figure until 6 September 2026, at
+    // two steps this screen was the only surface to use.
+    expect(styleOf(screen.getByText(EMAIL))).toMatchObject({
       color: color('text.primary', scheme),
       fontSize: tokens.type.scale.titleMedium.size,
     });
+    expect(styleOf(screen.getByText(ADDRESS))).toMatchObject({
+      color: color('text.secondary', scheme),
+      fontSize: tokens.type.scale.bodyMedium.size,
+    });
   });
 
-  it('says how the gardener got here in a sentence, not in the provider’s own word', async () => {
+  it('says how the gardener got here as the row’s own answer', async () => {
     await draw(scheme);
 
-    // The screen printed "via google" until 2026-08-12, which is a machine's
-    // word for it. This is the sentence the sign-in screen already uses.
-    expect(styleOf(screen.getByText(SIGNED_IN_WITH_GOOGLE))).toMatchObject({
+    // The screen printed "via google" until 2026-08-12 and said it in a
+    // sentence of its own until 6 September 2026. It is a name and an answer
+    // now, which is what every other settings row in the product is.
+    expect(screen.getByText(SIGNED_IN_WITH)).toBeTruthy();
+    expect(styleOf(screen.getByText(GOOGLE))).toMatchObject({
       color: color('text.secondary', scheme),
       fontSize: tokens.type.scale.bodyMedium.size,
     });
@@ -194,18 +226,18 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
     // drawing a constant fails here.
     await draw(scheme, neverAnswers, ADDRESS, () => undefined, A_BUILD);
 
-    expect(styleOf(screen.getByText(THIS_VERSION))).toMatchObject({
-      color: color('text.muted', scheme),
-      fontSize: tokens.type.scale.label.size,
-    });
-    expect(styleOf(screen.getByText(versionLine(A_BUILD.version)))).toMatchObject({
+    expect(styleOf(screen.getByText(VERSION))).toMatchObject({
       color: color('text.primary', scheme),
       fontSize: tokens.type.scale.titleMedium.size,
+    });
+    expect(styleOf(screen.getByText(versionLine(A_BUILD.version)))).toMatchObject({
+      color: color('text.secondary', scheme),
+      fontSize: tokens.type.scale.bodyMedium.size,
     });
   });
 
   it('states no build ordinal and no commit, whatever the identity holds', async () => {
-    // The captain's instruction of 3 September 2026: the block states the
+    // The captain's instruction of 3 September 2026: the screen states the
     // version of the build rather than "build 47 or build whatever number".
     // Both discarded figures are still handed to the screen, so this fails the
     // day either one finds its way back onto it.
@@ -215,28 +247,43 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
     expect(screen.queryByText(new RegExp(A_SHORT_COMMIT, 'u'))).toBeNull();
   });
 
-  it('draws that block in the same shape as the address, under it', async () => {
+  it('sorts them into what the account is and what the app is, deletion last', async () => {
     await draw(scheme);
 
-    // The card draws one legend-figure-sentence block and leaves the rest of
-    // the screen open. Each of the three things the screen states is that same
-    // block rather than a new one, and the account is what the screen is about,
-    // so it goes first. The credit comes third, under the version it is a
-    // property of, and the row that ends the account is last, which is what
-    // `component-confirm-destructive.html` asks for: no destructive act is ever
-    // the first thing on a screen.
-    const address = drawn(screen.getByText(SIGNED_IN_AS).parent, 'address block');
-    const list = drawn(address.parent, 'list');
-    expect(list.children).toHaveLength(4);
-    expect(list.children[0]).toBe(address);
-    expect(list.children[1]).toBe(drawn(screen.getByText(THIS_VERSION).parent, 'version block'));
-    expect(list.children[2]).toBe(drawn(screen.getByText(WEATHER_DATA).parent, 'credit block'));
-    expect(list.children[3]).toBe(
+    // Two groups and one row under them. The account is what the screen is
+    // about, so it opens; the version and the credit are facts about the copy
+    // drawing the screen rather than about the account, which is the same
+    // question the You tab's own groups are sorted by. The row that ends the
+    // account is last, which is what `component-confirm-destructive.html` asks
+    // for: no destructive act is ever the first thing on a screen.
+    const account = groupOf(EMAIL, 'account');
+    const app = groupOf(VERSION, 'app');
+    const list = drawn(account.parent, 'list');
+
+    expect(list.children).toHaveLength(3);
+    expect(list.children[0]).toBe(account);
+    expect(list.children[1]).toBe(app);
+    expect(list.children[2]).toBe(
       drawn(
         screen.getByRole('button', { name: new RegExp(DELETE_ACCOUNT_ROW.label, 'u') }),
         'delete row',
       ),
     );
+  });
+
+  it('heads the second group and not the first, because the bar has named it', async () => {
+    await draw(scheme);
+
+    // A heading reading `Account` under a bar reading `Account` is the screen
+    // saying its own name twice, which is what the captain's playtest of 5
+    // September asked for the opposite of. So the first group opens on its own
+    // rows, and the one under it takes the heading that tells the two apart.
+    expect(groupOf(EMAIL, 'account').children).toHaveLength(2);
+    expect(styleOf(screen.getByText(APP))).toMatchObject({
+      color: color('text.muted', scheme),
+      fontSize: tokens.type.scale.labelSmall.size,
+    });
+    expect(groupOf(VERSION, 'app').children[0]).toBe(screen.getByText(APP));
   });
 
   it('states the absence where no copy names a version at all', async () => {
@@ -278,6 +325,27 @@ describe.each(SCHEMES)('the credit the weather data is owed, in %s', (scheme) =>
     expect(screen.getByText(WEATHER_SOURCE_TERMS)).toBeTruthy();
   });
 
+  it('keeps the terms under the row, which no other row on the screen does', async () => {
+    // The one sentence this surface still draws. The licence asks for the
+    // source and the terms together, so those words are the credit rather than
+    // an explanation of the row over them, which is what every other sentence
+    // on this screen was and why the others went.
+    await draw(scheme);
+
+    const app = groupOf(VERSION, 'app');
+    const credit = drawn(
+      drawn(screen.getByText(WEATHER_DATA).parent, 'credit body').parent,
+      'credit row',
+    );
+
+    expect(app.children).toHaveLength(3);
+    expect(app.children[2]).toBe(credit);
+    expect(styleOf(screen.getByText(WEATHER_SOURCE_TERMS))).toMatchObject({
+      color: color('text.secondary', scheme),
+      fontSize: tokens.type.scale.bodyMedium.size,
+    });
+  });
+
   it('states it rather than promising a screen behind it', async () => {
     // The mark follows the handler, so a row here would draw a chevron and a
     // chevron says the screen changes. There is nothing left for it to change
@@ -285,8 +353,8 @@ describe.each(SCHEMES)('the credit the weather data is owed, in %s', (scheme) =>
     await draw(scheme);
 
     expect(styleOf(screen.getByText(WEATHER_DATA))).toMatchObject({
-      color: color('text.muted', scheme),
-      fontSize: tokens.type.scale.label.size,
+      color: color('text.primary', scheme),
+      fontSize: tokens.type.scale.titleMedium.size,
     });
     expect(screen.queryByRole('button', { name: new RegExp(WEATHER_SOURCE, 'u') })).toBeNull();
   });
@@ -354,7 +422,7 @@ describe.each(SCHEMES)('the screen while the sign-out runs, in %s', (scheme) => 
     await userEvent.press(control());
 
     expect(screen.getByText(ADDRESS)).toBeTruthy();
-    expect(screen.getByText(SIGNED_IN_WITH_GOOGLE)).toBeTruthy();
+    expect(screen.getByText(GOOGLE)).toBeTruthy();
   });
 });
 

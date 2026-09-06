@@ -7,6 +7,11 @@ Raised 4 September 2026, out of the captain's playtest of 3 September 2026.
 It records a departure from a published card so that the departure is on the record rather than silent.
 It is not an argument for reversing it: the captain's instruction overrules the card and the app follows the captain.
 
+**Amended 6 September 2026, when the daily-message screen went.**
+The settings work of that day took the screen this row and this sheet stood on: the daily message turns over on the You tab itself, and the hour is a row on that tab opening this same sheet.
+The sheet, the list inside it and every argument below are unchanged by that, so what follows is kept as it was raised and every sentence in it saying what the app draws on the screen is a record of what the app drew until that day.
+`docs/design-requests/2026-09-06-settings-that-read-like-settings.md` is the record of the shape that replaced it.
+
 ## What moved
 
 The fourteen hours moved off the daily-message screen and onto a sheet.
@@ -59,6 +64,7 @@ If the sheet is the answer, the card needs the row: what it states, what its cap
 The conclusion is unchanged and the app still draws the screen top aligned, so nothing here is a defect.
 What has changed is that the card's stated reason names an hour list the screen no longer holds, and the height the two states differ by is now one row rather than fourteen.
 So the rule is right and the sentence supporting it describes a screen that has moved.
+That screen went altogether on 6 September 2026, so the rule now has no surface in the app to be read against: the two answers are a row on a scrolling settings list, and the height its two states differ by is the hour row alone.
 
 **Whether one row and a sheet is the shape for every follow-up of this kind.**
 The daily message is the first place a settings screen has a detail belonging to one of two answers, and the product now answers it twice: the two answers are choice controls in place, and the detail behind one of them is a row that opens a sheet.

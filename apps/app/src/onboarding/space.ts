@@ -28,7 +28,7 @@ import {
   A_CONTAINER,
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
-  CONTAINERS,
+  SOME_CONTAINERS,
   containerPhrase,
 } from './copy';
 import { growingPlantings } from '../garden/already-growing';
@@ -254,7 +254,7 @@ export function spaceLabelFor(kind: ContainerKind, count: number): string {
  * @returns The noun, singular at one and plural above it.
  */
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {
-  if (kind === null) return count === 1 ? A_CONTAINER : CONTAINERS;
+  if (kind === null) return count === 1 ? A_CONTAINER : SOME_CONTAINERS;
   return count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
 }
 

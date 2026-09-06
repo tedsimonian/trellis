@@ -13,6 +13,11 @@ Raised 13 August 2026, building the daily digest, the frost interrupt and the se
 `DAILY_MESSAGE_SCREEN` is on, the row opens the screen and carries the chevron, and `set_digest_preference` has its caller.
 What follows is the request as it was raised, kept because it records what the app did before the card existed and why.
 
+**Amended 6 September 2026, and the screen that answer built is gone.**
+The captain's playtest of 5 September asked the settings for fewer words and fewer presses, so the daily message turns over on the You tab's own row: two answers is the whole vocabulary, the press is itself the change, and the row draws no chevron for it.
+The hour is a row on the same tab opening the sheet that screen already opened, `DAILY_MESSAGE_SCREEN` and `apps/app/src/you/message-entry.ts` went with the screen, and `set_digest_preference` still has its caller.
+So the answer to this item is still route 2 and the card still governs every word; what moved is the surface those words are drawn on, and `docs/design-requests/2026-09-06-settings-that-read-like-settings.md` is the record of it.
+
 **Blocking. This is a decision, not a gap in the vocabulary.**
 
 `component-surfaces.html` draws the daily-message row on the You tab and states what it says.
@@ -140,11 +145,11 @@ A quiet day with nothing at all coming says the title and nothing else.
 ## 8. Where the pictures are
 
 `screens-daily-message.html` is what the pictures are compared against.
-All three states are photographed in both palettes:
+All three states were photographed in both palettes as `daily-message`, `daily-message-off` and `daily-message-refused`, and those three names left the catalogue on 6 September 2026 with the screen.
+The same three states are photographed on the You tab now:
 
 ```
-pnpm shots:app --surface daily-message,daily-message-off,daily-message-refused --out <a fresh directory>
+pnpm shots:app --surface you,you-hour,you-message-off,you-notifications-off --out <a fresh directory>
 ```
 
-The row opens the screen in the shipped app, so nothing stands in for the row itself.
 Two stand-ins sit behind the pictures and neither draws anything: `you/reach-account.harness.ts` answers the account, because the harness seeds a stub session the real project would refuse, and `notify/use-permission.harness.ts` answers the phone, because a browser refuses notifications outright and every picture would otherwise be the refused one.

@@ -15,15 +15,17 @@ import { pinTextFace, servePinnedFace } from './pinned-face.js';
 import { claimFor, computedClaimSource } from './proof.js';
 import { type Repainted } from './repaint.js';
 import {
+  drawnSignalFor,
+  missingFrom,
   readySignalFor,
-  sentenceSignal,
   sentencesIn,
   wrongScreensFor,
   type Signal,
   type WrongScreen,
 } from './ready.js';
 import { closeServer, LOOPBACK, portAnswers } from './server.js';
-import { seasonIsWithheld, type AppSurface } from './surfaces.js';
+import { STUB_USER } from './stub-user.js';
+import { drawnSentencesOf, seasonIsWithheld, type AppSurface } from './surfaces.js';
 import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
 import { writeReading } from './words.js';
 
@@ -297,13 +299,6 @@ const STEP_SETTLE_MS = tokens.motion.duration.settle + SETTLE_MARGIN_MS;
  * storage. 4 102 444 800 is 2100-01-01T00:00:00Z.
  */
 const STUB_SESSION_EXPIRY_SECONDS = 4_102_444_800;
-
-/** Who the stub session says is signed in. Obviously not a person, on purpose. */
-const STUB_USER = {
-  id: '00000000-0000-4000-8000-000000000000',
-  email: 'harness@trellis.invalid',
-  name: 'Visual harness',
-} as const;
 
 /**
  * The Supabase storage key rule, restated from `supabase-js`.
@@ -881,6 +876,27 @@ function whatWasHeldBehind(signal: Signal, page: chrome.PageReading): string {
 }
 
 /**
+ * Which of the sentences a wait wanted the page was not drawing, in the words
+ * the failure prints.
+ *
+ * Said only where more than one was wanted, because a wait on a single sentence
+ * has already named it in `signal.named` and a second copy of it says nothing.
+ * A surface recognised by one row per group that waits on a read of its own is
+ * what this is for: the whole list says the screen was not ready, and the subset
+ * says which group never arrived.
+ *
+ * @param signal - What the app had to show.
+ * @param page - The last reading taken.
+ * @returns The note, or nothing where there is no subset to name.
+ */
+function whatWasMissing(signal: Signal, page: chrome.PageReading): string {
+  if (signal.sentences.length < 2) return '';
+  const missing = signal.missingIn(page);
+  if (missing.length === 0) return '';
+  return ` It was not drawing ${missing.map((one) => JSON.stringify(one)).join(', ')}.`;
+}
+
+/**
  * Waits for one of those two answers, or gives up.
  *
  * **What it says when it gives up is the point.** Every failure this wait can
@@ -930,7 +946,7 @@ async function waitFor(
   }
 
   throw new Error(
-    `${surfaceName} timed out waiting to be ready. It waited ${formatDuration(Date.now() - began)} for ${signal.named} and looked ${countOf(looks, 'time')}.${whatWasHeldBehind(signal, page)}\n${whatThePageShowed(page)}`,
+    `${surfaceName} timed out waiting to be ready. It waited ${formatDuration(Date.now() - began)} for ${signal.named} and looked ${countOf(looks, 'time')}.${whatWasMissing(signal, page)}${whatWasHeldBehind(signal, page)}\n${whatThePageShowed(page)}`,
   );
 }
 
@@ -1225,7 +1241,14 @@ interface CaptureContext {
 async function refuseAnotherStylesheet(surface: AppSurface): Promise<void> {
   const claim = claimFor(surface);
   if (claim === null) return;
-  const drawn = await chrome.evaluate<string>(computedClaimSource(surface.drawnWhen));
+  // The first line the surface names, and that is enough because `claimFor`
+  // answers only for a surface carrying a `noticeAt` and every one of those
+  // names a single line. A surface recognised by one row per gated group has no
+  // geometry claim of its own to read. `surfaces.test.ts` is what holds that,
+  // under `the geometry a notice proves about its own box`, so the day one of
+  // these surfaces is widened it fails there rather than here.
+  const [claimedBy] = drawnSentencesOf(surface.drawnWhen);
+  const drawn = await chrome.evaluate<string>(computedClaimSource(claimedBy));
   if (drawn === claim.is) return;
   throw new Error(
     `${surface.name} would be filed with ${claim.named} reading ${drawn} rather than ${claim.is}. The page is drawing another stylesheet than the one this branch is about.`,
@@ -1397,12 +1420,7 @@ async function shutter(
   const drawn = await trace.measure(
     'drawn',
     async () =>
-      await waitFor(
-        sentenceSignal(surface.drawnWhen),
-        NO_WRONG_SCREENS,
-        surface.name,
-        DRAWN_TIMEOUT_MS,
-      ),
+      await waitFor(drawnSignalFor(surface), NO_WRONG_SCREENS, surface.name, DRAWN_TIMEOUT_MS),
     describeWait,
   );
   if (drawn.title !== surface.titledWhen) {
@@ -1497,9 +1515,10 @@ async function writeTheWords(
   context: CaptureContext,
 ): Promise<number> {
   const words = await chrome.readVisibleWords();
-  if (!words.toLowerCase().includes(surface.drawnWhen.toLowerCase())) {
+  const missing = missingFrom(drawnSentencesOf(surface.drawnWhen), words);
+  if (missing.length > 0) {
     throw new Error(
-      `${surface.name} was photographed and the words read off it do not carry ${JSON.stringify(surface.drawnWhen)}, so the reading is not of the screen in the picture. It read ${JSON.stringify(words.slice(0, PAGE_TEXT_QUOTED))}.`,
+      `${surface.name} was photographed and the words read off it do not carry ${missing.map((one) => JSON.stringify(one)).join(', ')}, so the reading is not of the screen in the picture. It read ${JSON.stringify(words.slice(0, PAGE_TEXT_QUOTED))}.`,
     );
   }
   await writeReading(
