@@ -55,10 +55,10 @@ export interface Pairing {
  * name.
  *
  * Every line is transcribed from the counterpart column of `SURFACES.md`, which
- * has stated all of them since the harness was built. One catalogued surface
- * may be named twice: the design system asks what a bed is for both at setting
- * up and from the garden, and the app draws each of those as a screen of its
- * own.
+ * has stated all of them since the harness was built. Two app surfaces may name
+ * one catalogued surface, because two screens of the app can be judged against
+ * one drawing, and no two do here. The comment above `'onboarding-time'` is
+ * where the pair that did until 5 September 2026 is recorded.
  *
  * `null` is the third answer, and it is for the case the fallback below would
  * otherwise get wrong: a catalogued surface of the same name exists and is

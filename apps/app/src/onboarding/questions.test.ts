@@ -137,9 +137,8 @@ describe('the whole table, which the Garden tab reopens', () => {
   it("asks what is already growing in it last, and on question six's own ordinal", () => {
     // `garden-containers.html` draws the last question as two screens: whether
     // the container already holds its fill, then whether anything is growing in
-    // it. They are one question, so they carry one ordinal, which is what keeps
-    // the counter reading six of six across both rather than promising a
-    // seventh.
+    // it. They are one question, so they carry one ordinal, which is what holds
+    // a counter still across both rather than promising a seventh question.
     for (const exposure of EVERYWHERE) {
       const questions = questionsFor(exposure, 'pot');
       expect(questions.map((one) => one.id).slice(-2)).toStrictEqual([

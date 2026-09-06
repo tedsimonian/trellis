@@ -282,7 +282,7 @@ const TasksStack = createNativeStackNavigator<TasksStackParamList>();
  *
  * **There were five over it until 6 September 2026, and three of them held one
  * question each.** `Place` stated the city and offered a control that opened
- * `City`; `Time` was setting up's step 6 with the counter off; `Message` was
+ * `City`; `Time` was setting up's step 4 with the counter off; `Message` was
  * two answers and an hour. The captain's playtest of 5 September 2026 asked for
  * fewer presses, and a screen whose whole content is one question the row
  * behind it already states the answer to is a press spent reading what the

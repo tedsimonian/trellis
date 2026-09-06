@@ -606,12 +606,13 @@ What the playtest changed is who asks them, and `onboardingQuestionsFor` beside 
 The sun is the third setting up asks and it is asked on a step of its own, drawn by `apps/app/src/screens/onboarding/plan.tsx`, so it is outside that narrowing rather than dropped by it; the other three are reached from the bed's own settings.
 `scenario-four-questions.html` and `garden-containers.html` both moved the count to five on 24 August 2026 and both put the new question last, after the questions about the light: what is in the container before anything is sown.
 How much sun the bed gets took a place among those light questions on 25 August 2026, which is what moved the count to six and pushed that one to question six.
-A place under cover is never asked what is above it, so its five questions carry the ordinals one, two, three, four and six, and `askedNumber` is what keeps the kicker counting one through five.
+A place under cover is never asked what is above it, so its five questions carry the ordinals one, two, three, four and six, and `askedNumber` is what turns that ordinal into the rank a flow counting its own questions prints.
+No screen of setting up prints one since the captain's playtest of 5 September 2026, so the flow that adds a container is the one surface left that does.
 The ordinal is the question's identity, so `QUESTION_LABEL` holds one word for it wherever it is asked and the two cards can name it in their own prose.
 `garden/add-container.ts` reuses the same three of those questions with the counter counting to three, so a container joining a bed is described in the words setting up describes the first one in.
 **One of the six is answered by a panel rather than by a list**, which is how many of them; see "The count question is the counting panel".
 **The last question takes two screens, and the second of them is a list.**
-`Is anything growing in it?` is the second, built on 29 August 2026, and both screens carry ordinal six, which is what keeps the counter reading six of six across the pair and three of three on the flow that adds a container.
+`Is anything growing in it?` is the second, built on 29 August 2026, and both screens carry ordinal six, which is what keeps the flow that adds a container reading three of three across the pair.
 
 **A list of what is already growing is not the shortlist, and the reason the 24 August request gave for not building it does not hold.**
 That request raised setting up as the hard half, on the reading that the container is described on the container step and the list is drawn from a shortlist that reads what the bed is for, which was asked two steps later.

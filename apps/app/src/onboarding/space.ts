@@ -214,7 +214,8 @@ function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSiz
 }
 
 /**
- * What is in the space, in the words the gardener just confirmed.
+ * What is in the space, in the words the gardener answered the container
+ * question in.
  *
  * Three jobs, and they are the same phrase for a reason. It is the container's
  * own label, because a container described as "two raised beds" is described by
@@ -236,10 +237,10 @@ export function spaceLabelFor(kind: ContainerKind, count: number): string {
  * What this many of a container is called, with no number in front of it.
  *
  * The noun half of the phrase above, exported because the counting panel names
- * the thing it is counting under the number and the phrase the gardener
- * confirms two screens later has to be the same words. Two vocabularies for one
- * container is how the question and the read-back come to disagree about the
- * same bed.
+ * the thing it is counting under the number, and the label that container is
+ * then written with is `spaceLabelFor` beside it. Two vocabularies for one
+ * container is how the question and the bed the Garden tab draws afterwards come
+ * to disagree about the same thing.
  *
  * The category word where nobody has said what the container is. The count is
  * asked after the kind on both flows that ask it, so that is the answer to a

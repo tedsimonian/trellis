@@ -43,7 +43,8 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.xs,
       paddingTop: tokens.space.md,
     },
-    // The counter, in the words and at the step setting up's own kicker uses.
+    // The counter, at `labelSmall` in `text.muted`, which is the step and the
+    // ink the design system gives a kicker over a question.
     kicker: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),

@@ -41,9 +41,9 @@ import {
  * Two lists come out of it and they are one wording. `questionsFor` is the whole
  * of what can be asked about a bed and what is around it, and the Garden tab
  * reopens every one of those ten from the bed's own settings.
- * `onboardingQuestionsFor` is the narrower one setting up walks, which is the
- * container and its size and nothing else; see that function for why each of the
- * others left the flow.
+ * `onboardingQuestionsFor` is the narrower one setting up's own container step
+ * walks, which is the container and its size and nothing else; see that function
+ * for why the four that left the flow left it.
  *
  * `scenario-four-questions.html` drew four and stated the count as a contract:
  * "Four questions, and never a fifth." It has been overruled three times.
@@ -61,8 +61,10 @@ import {
  *
  * **The captain overruled it in the other direction on 5 September 2026**, after
  * playing the app: "it is way too many questions and too many words and too much
- * information in general". So setting up asks one of these questions and the
- * rest of them are the Garden tab's.
+ * information in general". So setting up asks three of these six: question one
+ * and question two on its own container step, and question three, the sun, on a
+ * step of its own. What is beside the bed, what is over it and what is in it are
+ * the Garden tab's.
  *
  * A question and a screen are different things and this file names both: one
  * question takes more than one screen where the container is a bed, and the
@@ -238,10 +240,10 @@ const ALREADY_GROWING_OPTIONS: readonly ChoiceOption[] = ALREADY_GROWING_ANSWERS
  *
  * **It carries question six's own ordinal rather than a seventh.** The two
  * screens are one question about what is in the container, which is what
- * `QUESTION_LABEL` already calls it, so the kicker holds still across them
+ * `QUESTION_LABEL` already calls it, so the counter holds still across them
  * exactly as it does across question one's two screens and question two's three.
- * A seventh question would move the count a gardener was promised on the first
- * screen of the flow.
+ * A seventh question would move the count the flow that adds a container
+ * prints, which is the one surface left that prints one at all.
  *
  * **Saying yes opens a list rather than moving the flow on**, which is the one
  * thing about this screen that no other question here does. The flow does not
@@ -417,15 +419,16 @@ export function questionsFor(
 }
 
 /**
- * The screens setting up shows for one question, which is the container alone.
+ * The screens setting up's own container step shows, which is the container and
+ * its size.
  *
  * Setting up asks five things and this is the third of them, in the captain's
  * own words of 5 September 2026: "what the containers you have". So it is the
- * opening pair and the size of one container, and nothing else. Every other
- * screen `questionsFor` builds is asked somewhere the gardener chose to go: the
- * sun is its own step of the flow, and what is beside the bed, what is over it,
- * whether it already holds its fill and what is already growing in it are all
- * reached from the bed's own settings.
+ * opening pair and the size of one container, and nothing else. The sun is
+ * setting up's as well and is a step of its own outside this narrowing. The four
+ * that really left the flow are each asked somewhere the gardener chose to go:
+ * what is beside the bed, what is over it, whether it already holds its fill and
+ * what is already growing in it are all reached from the bed's own settings.
  *
  * It is a narrowing of `questionsFor` rather than a second table, so the two
  * cannot come to word one question differently. `questionsFor` still builds all
@@ -549,11 +552,14 @@ export function countIsCapped(count: number, containersLeft: number | null): boo
  *
  * The ordinal on a question is its identity, so the two cards can name it in
  * their own prose and `QUESTION_LABEL` can hold one word for it wherever it is
- * asked. What the kicker prints is a rank, because a place under cover is never
- * asked what is above it: there its five questions carry the ordinals one, two,
- * three, four and six, and printing the ordinal would read "6 of 5".
+ * asked. What a counter prints is a rank rather than that ordinal, because a
+ * branch asks some of the six and not all of them: the flow that adds a
+ * container asks questions one, two and six, so printing the ordinal there would
+ * read "6 of 3". The Garden tab's own table has the same gap one question wider,
+ * because a place under cover is never asked what is above it and its five
+ * questions carry the ordinals one, two, three, four and six.
  *
- * A question spans more than one screen and the kicker holds still across them,
+ * A question spans more than one screen and the counter holds still across them,
  * which is why the rank is taken over the distinct ordinals rather than over the
  * screens.
  *

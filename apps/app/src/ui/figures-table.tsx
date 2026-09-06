@@ -14,9 +14,9 @@ import { textStyle, useThemed } from '../theme';
  *
  * Nothing here decides anything, and it belongs to no one screen. `day/detail.ts`
  * reads the rows out of a task's justification and the curated record behind it,
- * `onboarding/read-back.ts` reads them off what the gardener just answered, and
- * `removal/ask.ts` counts what a removal takes with it; a figure no source carries
- * never reaches this component at all. The row itself is `figures.ts`.
+ * and `removal/ask.ts` counts what an act would take with it; a figure no source
+ * carries never reaches this component at all. The row itself is `figures.ts`,
+ * which is also where the producers that went are dated.
  */
 
 /**
@@ -33,14 +33,22 @@ import { textStyle, useThemed } from '../theme';
  * which is what holds the longest of the task detail's four questions on one
  * line while leaving the words after a figure room to wrap.
  *
- * **`nameLed`** turns that around for a table whose answers are a date and whose
- * names carry the odds behind it. Three parts to the name is what holds the
- * longest of the place screen's seven on one line.
+ * **`nameLed`** turns that around for a table whose names carry more than its
+ * answers do. Three parts to the name was measured against the place screen's
+ * own rows, whose answers were a date and whose names carried the odds behind
+ * it, and that screen stopped drawing a table on 3 September 2026. What draws it
+ * now is the confirmation that takes something out, whose names are what would
+ * go with the act and whose answers are a count or a day.
  *
- * **`even`** is one share each, which is what the read-back's card draws: its
- * two widest cells are near enough equal ("Two raised beds" against
- * "1.5 m by 1 m"), so a browser gives them a share apiece and every answer
- * starts at the same place.
+ * **`even`** is one share each, and nothing in the app draws it today. It was
+ * the read-back's, whose two widest cells were near enough equal ("Two raised
+ * beds" against "1.5 m by 1 m"), so a browser gave them a share apiece and every
+ * answer started at the same place; the captain's playtest of 5 September 2026
+ * took that screen out of setting up. It is kept rather than removed with its
+ * caller, because this is an exported union on the one component the design
+ * system's `table.data` is drawn by, and narrowing that because one caller went
+ * is API damage that is expensive to undo and cheap to avoid. `coverage.ts`
+ * records an unreached case the same way.
  */
 const COLUMNS = {
   answerLed: { name: 2, answer: 3 },

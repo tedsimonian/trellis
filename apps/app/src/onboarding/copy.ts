@@ -290,23 +290,28 @@ export const IN_A_GREENHOUSE = 'In a greenhouse';
 export const INDOORS = 'Indoors';
 
 /* ---------------------------------------------------------------------------
- * Step 3: the six questions
+ * Step 3: the container, and the six-question table it is drawn from
  * ------------------------------------------------------------------------ */
 
 /**
- * Which of the six is on the screen.
+ * Which question a flow is on, out of the ones that flow asks.
  *
  * The count was the card's own contract: "Anything a fifth question would
  * gather is either computable, or belongs to a later step, or is not needed to
  * plan a first season." The captain has since overruled it twice, and both
  * answers turned on the same test the sentence itself sets: what is in the
  * container is neither computable nor deferrable, and how much sun the bed gets
- * was being computed by assuming it. The count is still a contract; it is six
- * now, and `questions.ts` is the one place that knows so.
+ * was being computed by assuming it. `questions.ts` is the one place that knows
+ * how many questions a space carries.
  *
- * @param question - Which question, one to six.
- * @param total - How many there are, which is six outdoors and five under cover.
- * @returns The kicker over the question.
+ * **Setting up draws no counter at all** since the playtest of 5 September 2026,
+ * so the one caller left in the app is `screens/add-container-screen.tsx`, which
+ * counts to `CONTAINERS_ASK`.
+ *
+ * @param question - Which question the flow is on, counting from one.
+ * @param total - How many that flow asks, which is `CONTAINERS_ASK` on the one
+ *   surface that still asks for a counter.
+ * @returns The counter over the question.
  */
 export function questionCount(question: number, total: number): string {
   return `${String(question)} of ${String(total)}`;
@@ -348,16 +353,19 @@ export const WIDTH = 'Width';
 export const SOIL_DEPTH = 'Soil depth';
 
 /**
- * What each of the six questions is about, which the card draws as a kicker
- * over every screen: "1 of 6 · what and how many".
+ * What each of the six questions is about, which
+ * `scenario-four-questions.html` draws as a kicker over every screen:
+ * "1 of 6 · what and how many".
  *
- * Question one takes two screens and question two takes up to three, and the
- * kicker holds still across all of them. The count is the contract the gardener
- * was given, so the screens inside a question do not count themselves.
+ * Question one takes two screens and question two takes up to three, and a
+ * counter over them holds still across all of them, so the screens inside a
+ * question do not count themselves. No screen of setting up draws one now, and
+ * the flow that adds a container is the one surface in the app that does.
  *
  * It is read by the question's own ordinal rather than by where the question
- * falls in the list, because a place under cover is never asked what is above
- * it and the four it is asked are still these words in this order.
+ * falls in the list, because a branch asks some of these and not all of them: a
+ * place under cover is never asked what is above it, and the five it is asked
+ * are still these words in this order.
  */
 export const QUESTION_LABEL = [
   'what and how many',
@@ -602,7 +610,7 @@ export const TIME_BODY =
  * 175.94. It is the same argument the long answer's own wording was settled by
  * on 5 September 2026, said about the shorter form: the words that fit are the
  * words. `More than 2 hours a week` is untouched in the list the row opens,
- * because that sentence is onboarding step 6's as well and it fits the sheet it
+ * because that sentence is onboarding step 4's as well and it fits the sheet it
  * is drawn in; `every-settings-row-fits-one-line.test.ts` is what holds this half and
  * `every-pick-sheet-label-fits-one-row.test.ts` the other.
  *
@@ -645,7 +653,7 @@ export const TIME_BUDGET_VALUE: Readonly<Record<WeeklyTimeBudget, string>> = {
  *
  * It is the one of the five written out rather than composed from
  * `TIME_BUDGET_VALUE` above, because it is the one whose two forms differ:
- * the sentence in this list is what onboarding step 6 asks the question with
+ * the sentence in this list is what onboarding step 4 asks the question with
  * and the row states a shorter answer, for a reason that file measures. Both
  * compose `hoursPhrase`, so the figure and its noun still arrive from one
  * place.
