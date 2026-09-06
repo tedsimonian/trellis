@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { REPO_ROOT } from '@trellis/config';
 import { describe, expect, it } from 'vitest';
 
+import { claimFor } from './proof.js';
 import {
   APP_SURFACES,
   drawnSentencesOf,
@@ -215,6 +216,48 @@ describe('the scroll before the shutter', () => {
     const scrolled = APP_SURFACES.filter((surface) => surface.scrolledTo !== undefined);
 
     expect(scrolled.map((surface) => surface.name)).toEqual(['garden-index-foot', 'garden-foot']);
+  });
+});
+
+/**
+ * A surface that proves a geometry about its own box names one line, because
+ * that line is what the box is found by.
+ *
+ * `claimFor` in `proof.ts` answers for a surface carrying a `noticeAt` and for no
+ * other one, and `refuseAnotherStylesheet` in `app-web.ts` settles the claim it
+ * answers with by measuring the innermost box that carries a boundary and holds
+ * the surface's own sentence. There is one sentence to hand it, so it takes the
+ * first the surface names.
+ *
+ * That reading is true only while such a surface names one. `drawnWhen` took a
+ * list from 6 September 2026, so a surface whose groups arrive separately can
+ * name one row per gated group, and a claim read off the first of several would
+ * be a measurement of whichever line happened to be written first with nothing
+ * anywhere saying the other lines were not the subject.
+ *
+ * So the claim the read rests on is a property of the catalogue rather than a
+ * sentence above the read, and this is where it is held. It costs no browser and
+ * no server, and it fails on the pull request that widens one of these surfaces
+ * rather than on a capture.
+ */
+describe('the geometry a notice proves about its own box', () => {
+  it('is read off the one line such a surface names, on every surface that proves one', () => {
+    const proving = APP_SURFACES.flatMap((surface) => {
+      const claim = claimFor(surface);
+      return claim === null ? [] : [{ surface, claim }];
+    });
+
+    expect(proving.length).toBeGreaterThan(0);
+
+    const readOffOneOfSeveral = proving.flatMap(({ surface, claim }) => {
+      const lines = drawnSentencesOf(surface.drawnWhen);
+      if (lines.length === 1) return [];
+      return [
+        `${surface.name} names ${lines.length} lines, so ${claim.named} would be measured off the box holding ${lines[0]} and nothing would say the other lines were not the subject. Recognise it by the one line the claim is about, or take its noticeAt off and let its counterpart picture judge it.`,
+      ];
+    });
+
+    expect(readOffOneOfSeveral).toEqual([]);
   });
 });
 

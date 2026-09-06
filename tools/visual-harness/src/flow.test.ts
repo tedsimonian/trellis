@@ -216,7 +216,7 @@ function stepSections(flow: string): readonly { name: string; body: string }[] {
 describe('what a phone can be driven to', () => {
   it('reaches every surface that needs no stand-in', () => {
     expect(DRIVABLE.map((each) => each.name)).toContain('tasks');
-    expect(DRIVABLE.map((each) => each.name)).toContain('account');
+    expect(DRIVABLE.map((each) => each.name)).toContain('city');
     expect(DRIVABLE.map((each) => each.name)).toContain('garden-foot');
   });
 
@@ -224,6 +224,7 @@ describe('what a phone can be driven to', () => {
     ['signin', 'sign the gardener out'],
     ['onboarding-live', 'use-onboarding.harness.ts'],
     ['season-sheet-garden', 'fixture garden'],
+    ['account', "row named by the gardener's own account"],
     ['account-working', 'google-auth.harness.ts'],
     ['you-message-off', 'reach-account.harness.ts'],
     ['you-notifications-off', 'use-permission.harness.ts'],
@@ -377,14 +378,13 @@ describe('a generated flow', () => {
   });
 
   it('proves no destination is current where a bar is under the surface it pushed', () => {
-    expect(flow('account', 'light')).toContain(
+    expect(flow('city', 'light')).toContain(
       '- assertNotVisible:\n    text: "(?i)^(Tasks|Garden|Diary|You)$"\n    selected: true',
     );
   });
 
   it.each([
     ['garden-purpose', 'Garden'],
-    ['account', 'You'],
     ['city', 'You'],
   ])('proves %s came off %s, because a rail stays beside a pushed screen', (name, destination) => {
     // The chrome check used to assert that no destination was current, which
@@ -411,8 +411,8 @@ describe('a generated flow', () => {
     // One dp either side of the token, so the threshold cannot drift without
     // this failing. `railBeside` in `apps/app/src/layout/width.ts` is the app's
     // own reader of the same figure.
-    const below = flow('account', 'light', tokens.layout.bandMediumFrom - 1);
-    const at = flow('account', 'light', tokens.layout.bandMediumFrom);
+    const below = flow('city', 'light', tokens.layout.bandMediumFrom - 1);
+    const at = flow('city', 'light', tokens.layout.bandMediumFrom);
     expect(below).toContain('- assertNotVisible:');
     expect(at).toContain('- assertVisible:\n    text: "(?i)^(You)$"\n    selected: true');
   });
@@ -557,7 +557,7 @@ function maestroInstalled(): boolean {
 const SHAPES: readonly (readonly [string, number])[] = [
   ['tasks', BAR_WIDTH_DP],
   ['garden', BAR_WIDTH_DP],
-  ['account', BAR_WIDTH_DP],
+  ['city', BAR_WIDTH_DP],
   ['garden-foot', BAR_WIDTH_DP],
   ['garden-purpose', BAR_WIDTH_DP],
   ['garden-purpose', RAIL_WIDTH_DP],

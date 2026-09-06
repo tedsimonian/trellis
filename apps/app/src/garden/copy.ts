@@ -1388,11 +1388,12 @@ export const RESTING_CHANGES_NOTHING =
  * the register the resting bed already publishes, and are staged for hand-back
  * in `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md`.
  *
- * Three of the resting bed's own words are reused rather than rewritten:
- * `RESTING` and `BEING_TENDED` are the state on a row and say nothing about a
- * bed, and `YOU_CAN_START_AGAIN` is the promise under the answers and says
- * nothing about one either. Rewriting any of the three would be two spellings of
- * one sentence for two surfaces that mean exactly the same thing by it.
+ * Four of the resting bed's own words are reused rather than rewritten:
+ * `RESTING` is the row's own name and says nothing about a bed, `YES` and `NO`
+ * are the two answers that row can state and say nothing about one either, and
+ * `YOU_CAN_START_AGAIN` is the promise under the answers on the screen behind
+ * it. Rewriting any of the four would be two spellings of one sentence for two
+ * surfaces that mean exactly the same thing by it.
  */
 
 /** The way back off the screen the container's own resting row opens. */

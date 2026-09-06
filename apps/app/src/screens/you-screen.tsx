@@ -17,6 +17,7 @@ import { ContentBlock } from '../ui/block';
 import { HourPickerSheet } from '../ui/hour-picker';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useTabBottomInset } from '../ui/screen-edges';
+import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../ui/statements';
 import { TimeBudgetSheet } from '../ui/time-budget-picker';
 import { nextLengthSystem, nextTemperatureUnit } from '../unit-preferences';
@@ -67,7 +68,7 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  * of it: cleaner, fewer words, fewer presses.** What it was is what the four
  * cards drew: four sentence headings in the product's own first person, rows
  * whose names were the answers they stated, a sentence under most of them
- * explaining the row above, and three of the eight things a gardener can change
+ * explaining the row above, and three of the answers a gardener gives here
  * behind a screen of their own holding one control each. This is that tab
  * rebuilt as the settings list every other product draws.
  *
@@ -96,11 +97,18 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  * row with a screen or a sheet behind it, `onPress` for a row whose press is
  * itself the whole change.
  *
- * **Four answers on this tab live on the account, so four of them can fail.**
- * The two units, the daily message and its hour, and the weekly band, each
- * writing its own column; the city is a device key and the theme is a handset
- * fact. A change that did not land puts its row back where the account still
- * has it and says so on a card above the group it is about, which is where
+ * **The tab draws four failure cards, one per answer whose write can be
+ * refused, and `you-screen.test.tsx` holds a case for each of the four.** Three
+ * of them are the account's, and each stands for the whole of one write rather
+ * than for one column: the two unit rows write a column each and share a card,
+ * the daily message and its hour write two more and share another, and the
+ * weekly band writes its own. The fourth is the city, which is a device key
+ * rather than a column, so what can refuse it is device storage rather than the
+ * account. The theme is the one answer on this tab with no card of its own.
+ *
+ * A change the account would not take puts its row back where the account still
+ * has it, except on the two unit rows, where the press is kept and stays owed.
+ * Either way the card says so above the group it is about, which is where
  * `component-surfaces.html` draws it: over the answers rather than under them,
  * because those answers are the retry it offers, and carrying no control of its
  * own.
@@ -129,16 +137,15 @@ function createStyles(scheme: ColorScheme) {
     block: {
       flex: 1,
     },
-    // The scroll's own content. The card pads it `0 12px 16px`, so the rows sit
-    // closer to the edge than the screen gutter puts anything else: a full-width
-    // list is what makes each row a target rather than a card.
+    // The scroll's own content, inset by `SETTINGS_LIST_INSET`, which is the
+    // card's own `0 12px 16px` read from the module that holds it.
     //
     // The gap is what separates one group from the next, and it is the card's
     // 16dp margin above a heading read as the spacing step it lands on.
     list: {
       gap: tokens.space.md,
       paddingBottom: tokens.space.md,
-      paddingHorizontal: tokens.space.sm,
+      paddingHorizontal: SETTINGS_LIST_INSET,
       paddingTop: tokens.space['2xs'],
     },
     // The gap a failure card leaves under itself, above the group it is about.

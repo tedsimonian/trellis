@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 
 import { type Theme } from './device.js';
-import { drawnSentencesOf, type AppSurface, type ScrolledTo } from './surfaces.js';
+import { ACCOUNT_ROW, drawnSentencesOf, type AppSurface, type ScrolledTo } from './surfaces.js';
 
 /**
  * The script that walks a real phone to one surface, written out of the same
@@ -743,17 +743,21 @@ export function subjectsOf(surface: AppSurface): readonly Subject[] {
 /**
  * Why a surface cannot be reached by driving a phone, when it cannot.
  *
- * Every reason but two is the same fact wearing a different name: a stand-in is
- * chosen by a mark the browser route writes from outside the app before the
+ * Every reason but three is the same fact wearing a different name: a stand-in
+ * is chosen by a mark the browser route writes from outside the app before the
  * bundle loads, and on a phone the store holding those marks is inside the app's
  * own process, so nothing here can write one and the real module runs. The
  * stand-ins are listed one by one anyway, because "which surfaces it cannot
  * reach and why" is a question a reviewer asks about a named surface rather than
  * about a mechanism.
  *
- * The two exceptions are refusals rather than limits. The phone belongs to a
+ * Two of the three are refusals rather than limits. The phone belongs to a
  * gardener, and a harness that borrows it must not sign them out of it or write
  * in their diary.
+ *
+ * The last is neither, and it is the one nothing about the app could lift: a
+ * step is a string this catalogue names, and a row named by the gardener's own
+ * account has no string a phone could be given.
  *
  * The order matters only for the message: a surface that trips two rules is
  * refused with the first, so the two refusals stand ahead of every limit. A
@@ -808,6 +812,10 @@ const CANNOT_DRIVE: readonly {
   {
     holds: (surface) => surface.gardenReadAt !== undefined,
     why: "what the read of the gardener's garden answered is named by `restore.harness.ts` off a mark only the app itself can write on a phone, and without one the read really happens and has an answer of its own",
+  },
+  {
+    holds: (surface) => surface.steps.includes(ACCOUNT_ROW),
+    why: "it is reached through a row named by the gardener's own account, and a step is a string this catalogue writes down: the seeded stub has an address this harness knows, and a phone carries whatever the gardener really signed in with, which nothing here can name. `drawnWhenOnDevice` is no help either, because that says what a surface is recognised by once it has been reached rather than what has to be pressed to reach it",
   },
 ];
 

@@ -87,6 +87,7 @@ import {
 } from '../you/copy';
 import { CHOOSABLE_HOURS } from '../you/reach';
 import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
+import { PUSHED_LIST_INSET, SETTINGS_LIST_INSET } from './settings-list-inset';
 
 /**
  * Every settings row and every heading over one, measured.
@@ -105,12 +106,22 @@ import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
  * measures after it has laid out. So it is measured here, in the real face,
  * against the narrowest width a container is ever drawn at.
  *
- * **It is the You tab and the garden's two settings screens together**, and it
- * was the You tab alone until 6 September 2026, when a bed's own settings and a
- * container's became rows of this same shape. One file rather than three,
- * because it is one rule about one component: the track arithmetic is the same
- * on all three screens, and three copies of it is three places for them to
- * disagree about how wide a row is.
+ * **It is the You tab, the Account screen behind it and the garden's two
+ * settings screens together**, and it was the You tab alone until 6 September
+ * 2026, when a bed's own settings and a container's became rows of this same
+ * shape. One file rather than four, because it is one rule about one component:
+ * all four draw `PickRow`, and four copies of the arithmetic is four places for
+ * them to disagree about how wide a row is.
+ *
+ * **The four sit in two frames and the two frames are not the same width**,
+ * which is why every row and every heading swept below says which of them it is
+ * drawn in. The You tab and the Account screen are lists in their own right and
+ * pad themselves `SETTINGS_LIST_INSET`; a bed's own settings and a container's
+ * are lists inside `PushedScreen`, which pads its body `PUSHED_LIST_INSET`
+ * instead. One track for all four measured every row against the wider of the
+ * two and so allowed a bed's rows and a container's 16dp more than either
+ * really gets, which is a guard that fails open on half the screens it speaks
+ * for.
  *
  * **It is a constraint on the words rather than on the row**, which is why the
  * sweep is over each caller's own vocabulary rather than over a fixture: a band
@@ -147,18 +158,41 @@ import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
  */
 
 /**
- * How much of a row two lines of words really get, in dp, before the mark.
+ * Which of the two frames a row or a heading is drawn in.
  *
- * `layout.containerMin` is the floor `ui/block.tsx` holds every container to.
- * Both lists pad themselves `space.sm` at each edge, which is the card's own
- * `0 12px 16px`, and the row spends `PICK_ROW_INSET` at each edge inside that.
- *
- * The row's own figure is read from the module that holds it rather than
- * restated, which is what that module exists for: the inset moved on 5
- * September 2026 and the guard beside this one went on measuring against the
- * old one because it had written the number down.
+ * `list` is the You tab and the Account screen, each of which is a list in its
+ * own right. `pushed` is a bed's own settings and a container's, each of which
+ * is a list inside `PushedScreen`.
  */
-const ROW_TRACK_DP = tokens.layout.containerMin - 2 * tokens.space.sm - 2 * PICK_ROW_INSET;
+type Frame = 'list' | 'pushed';
+
+/**
+ * What each frame's list pads itself at each edge, in dp.
+ *
+ * Both figures are read from the module the drawings themselves import rather
+ * than restated here, which is what that module exists for: the row's own inset
+ * moved on 5 September 2026 and the guard beside this one went on measuring
+ * against the old one because it had written the number down.
+ */
+const LIST_INSET_DP: Record<Frame, number> = {
+  list: SETTINGS_LIST_INSET,
+  pushed: PUSHED_LIST_INSET,
+};
+
+/**
+ * What is left inside a container once the list and the row have each paid
+ * their own inset at both edges, in dp.
+ *
+ * `layout.containerMin` is the floor `ui/block.tsx` holds every container to,
+ * which is the narrowest a row is ever drawn at.
+ *
+ * @param frame - Which of the two frames the row is drawn in.
+ * @param inset - What the row or the heading spends at each edge inside the list.
+ * @returns The track, in dp.
+ */
+function trackWithin(frame: Frame, inset: number): number {
+  return tokens.layout.containerMin - 2 * LIST_INSET_DP[frame] - 2 * inset;
+}
 
 /**
  * What is left for the words on a row that opens something, in dp.
@@ -166,8 +200,13 @@ const ROW_TRACK_DP = tokens.layout.containerMin - 2 * tokens.space.sm - 2 * PICK
  * The chevron stands after the answer and the row's own `space.sm` gap stands
  * between each pair of things in it, so a row drawing a name, an answer and a
  * mark spends that gap twice.
+ *
+ * @param frame - Which of the two frames the row is drawn in.
+ * @returns The track, in dp.
  */
-const OPENS_TRACK_DP = ROW_TRACK_DP - 2 * tokens.space.sm - tokens.icon.size.sm;
+function opensTrackDp(frame: Frame): number {
+  return trackWithin(frame, PICK_ROW_INSET) - 2 * tokens.space.sm - tokens.icon.size.sm;
+}
 
 /**
  * What is left for the words on a row that draws no mark, in dp.
@@ -175,8 +214,13 @@ const OPENS_TRACK_DP = ROW_TRACK_DP - 2 * tokens.space.sm - tokens.icon.size.sm;
  * `RowMark` returns nothing at all where a row neither opens anything nor
  * stands in a list of answers, so such a row has two children and spends one
  * gap.
+ *
+ * @param frame - Which of the two frames the row is drawn in.
+ * @returns The track, in dp.
  */
-const STATES_TRACK_DP = ROW_TRACK_DP - tokens.space.sm;
+function statesTrackDp(frame: Frame): number {
+  return trackWithin(frame, PICK_ROW_INSET) - tokens.space.sm;
+}
 
 /**
  * What a group's heading gets, in dp.
@@ -186,10 +230,14 @@ const STATES_TRACK_DP = ROW_TRACK_DP - tokens.space.sm;
  * `PICK_ROW_HEADING_INSET` from each edge of the list rather than
  * `PICK_ROW_INSET`, because the card draws it a little left of the names it
  * labels, and that figure is read from the module that holds it for the reason
- * `ROW_TRACK_DP` reads the row's.
+ * `LIST_INSET_DP` reads the two the lists spend.
+ *
+ * @param frame - Which of the two frames the heading is drawn in.
+ * @returns The track, in dp.
  */
-const HEADING_TRACK_DP =
-  tokens.layout.containerMin - 2 * tokens.space.sm - 2 * PICK_ROW_HEADING_INSET;
+function headingTrackDp(frame: Frame): number {
+  return trackWithin(frame, PICK_ROW_HEADING_INSET);
+}
 
 /**
  * The widest count a row is measured stating.
@@ -199,10 +247,10 @@ const HEADING_TRACK_DP =
  * three counts these rows carry, which are the containers in a bed, how many
  * there are of one group, and the plants standing in one of them. So a bound is
  * chosen rather than read, and three digits is it, because what it would take
- * to break the row is measured rather than guessed at: `Containers` is the
- * narrowest of the three and reads 107.32dp of its 196dp track at this figure,
+ * to break the row is measured rather than guessed at: `Containers` leaves the
+ * least room of the three and reads 107.32dp of its 180dp track at this figure,
  * a digit is 9.43dp in this face, and a count would therefore have to reach
- * twelve of them before the name wrapped.
+ * eleven digits before the name wrapped.
  */
 const WIDEST_COUNT = '999';
 
@@ -212,87 +260,102 @@ const UNIT_SETTINGS: readonly UnitPreferences[] = UNIT_SYSTEM_VALUES.map((length
   temperature: 'celsius',
 }));
 
-/** A name and one of the answers it can state. */
-type Row = readonly [name: string, answer: string];
+/** The frame a row is drawn in, its name, and one of the answers it can state. */
+type Row = readonly [frame: Frame, name: string, answer: string];
+
+/** The frame a heading is drawn in, and the heading. */
+type Heading = readonly [frame: Frame, heading: string];
 
 /**
  * Every band one size row can state, in both unit systems.
  *
+ * @param frame - Which of the two frames that row is drawn in.
  * @param name - What the row is called.
  * @param bands - The table that row's answers come from, per unit system.
  * @param openHigh - What the band with no ceiling is called on that row.
  * @returns One row per band per system.
  */
 function sizeRows(
+  frame: Frame,
   name: string,
   bands: (units: UnitPreferences) => readonly Parameters<typeof bandLabel>[0][],
   openHigh: string,
 ): readonly Row[] {
   return UNIT_SETTINGS.flatMap((units) =>
-    bands(units).map((band): Row => [name, bandLabel(band, units, UNDER, openHigh, BAND_JOINER)]),
+    bands(units).map(
+      (band): Row => [frame, name, bandLabel(band, units, UNDER, openHigh, BAND_JOINER)],
+    ),
   );
 }
 
 /** Every row that opens a screen or a sheet and states its answer on the way. */
 const OPENS: readonly Row[] = [
-  ...WEEKLY_TIME_BUDGET_VALUES.map((band): Row => [WEEKLY_TIME, TIME_BUDGET_VALUE[band]]),
-  [PHONE_NOTIFICATIONS, OFF],
-  ...CHOOSABLE_HOURS.map((hour): Row => [DELIVERY_TIME, hourLabel(hour)]),
+  // The You tab.
+  ...WEEKLY_TIME_BUDGET_VALUES.map((band): Row => ['list', WEEKLY_TIME, TIME_BUDGET_VALUE[band]]),
+  ['list', PHONE_NOTIFICATIONS, OFF],
+  ...CHOOSABLE_HOURS.map((hour): Row => ['list', DELIVERY_TIME, hourLabel(hour)]),
   // A bed's own settings. `Setup` states nothing at all, which is a name and a
   // chevron and is measured because the name still has to fit beside the mark.
-  ...SUN_HOURS_ANSWERS.map((answer): Row => [SUN, hoursPhrase(sunHoursFrom(answer))]),
-  [CONTAINERS, WIDEST_COUNT],
-  [SETUP, ''],
+  ...SUN_HOURS_ANSWERS.map((answer): Row => ['pushed', SUN, hoursPhrase(sunHoursFrom(answer))]),
+  ['pushed', CONTAINERS, WIDEST_COUNT],
+  ['pushed', SETUP, ''],
   // Resting is one row on a bed and one on a container, with the same name and
-  // the same two answers on both, so it is measured once.
-  [RESTING, YES],
-  [RESTING, NO],
+  // the same two answers on both, and both screens are drawn in the same frame,
+  // so it is measured once.
+  ['pushed', RESTING, YES],
+  ['pushed', RESTING, NO],
   // A container's own settings.
-  [QUANTITY, WIDEST_COUNT],
-  ...sizeRows(LENGTH, (units) => lengthBands(units.length), LONGER_THAN),
-  ...sizeRows(WIDTH, (units) => lengthBands(units.length), WIDER_THAN),
-  ...sizeRows(DEPTH, (units) => depthBands(units.length), DEEPER_THAN),
-  [SOIL, NOT_SAID_YET],
-  [SOIL, READY_TO_PLANT],
-  [SOIL, NEEDS_FILLING],
+  ['pushed', QUANTITY, WIDEST_COUNT],
+  ...sizeRows('pushed', LENGTH, (units) => lengthBands(units.length), LONGER_THAN),
+  ...sizeRows('pushed', WIDTH, (units) => lengthBands(units.length), WIDER_THAN),
+  ...sizeRows('pushed', DEPTH, (units) => depthBands(units.length), DEEPER_THAN),
+  ['pushed', SOIL, NOT_SAID_YET],
+  ['pushed', SOIL, READY_TO_PLANT],
+  ['pushed', SOIL, NEEDS_FILLING],
 ];
 
 /** Every row that states its answer and draws no mark for it. */
 const STATES: readonly Row[] = [
-  [DAILY_MESSAGE, ON],
-  [DAILY_MESSAGE, OFF],
+  // The You tab.
+  ['list', DAILY_MESSAGE, ON],
+  ['list', DAILY_MESSAGE, OFF],
   // The frost row is drawn in both states and only its answer moves, so both
   // answers are measured: the promise while the phone lets messages through,
   // and what a refusing phone costs.
-  [FROST_WARNINGS, ALWAYS_ON],
-  [FROST_WARNINGS, NOT_DELIVERED],
-  ...THEME_CHOICE_VALUES.map((choice): Row => [THEME, settingValueLabel(choice)]),
-  ...UNIT_SYSTEM_VALUES.map((system): Row => [MEASUREMENTS, settingValueLabel(system)]),
-  ...TEMPERATURE_UNIT_VALUES.map((unit): Row => [TEMPERATURE, settingValueLabel(unit)]),
-  [SIGNED_IN_WITH, GOOGLE],
+  ['list', FROST_WARNINGS, ALWAYS_ON],
+  ['list', FROST_WARNINGS, NOT_DELIVERED],
+  ...THEME_CHOICE_VALUES.map((choice): Row => ['list', THEME, settingValueLabel(choice)]),
+  ...UNIT_SYSTEM_VALUES.map((system): Row => ['list', MEASUREMENTS, settingValueLabel(system)]),
+  ...TEMPERATURE_UNIT_VALUES.map((unit): Row => ['list', TEMPERATURE, settingValueLabel(unit)]),
+  // The account, one press behind it, which is a list of its own in the same
+  // frame the tab is.
+  ['list', SIGNED_IN_WITH, GOOGLE],
   // The version itself is whatever `app.config.ts` carries, which is a figure
   // this repository sets and a phone reads back; what is measured is the answer
   // the row states where no copy names one, because that is the one the words
   // here decide.
-  [VERSION, NO_VERSION],
-  [WEATHER_DATA, WEATHER_SOURCE],
+  ['list', VERSION, NO_VERSION],
+  ['list', WEATHER_DATA, WEATHER_SOURCE],
   // The two facts on a bed that nothing can change, so neither draws a mark.
-  ...EXPOSURE_VALUES.map((exposure): Row => [COVER, coverRowLabel(exposure)]),
+  ...EXPOSURE_VALUES.map((exposure): Row => ['pushed', COVER, coverRowLabel(exposure)]),
   ...ASPECT_ANSWERS.map((answer): Row => [
+    'pushed',
     FACING,
     answer === 'not_sure' ? NOT_SURE : settingValueLabel(BEARING_WORD[answer]),
   ]),
   // The two things fitted in a greenhouse. Each takes `onPress` rather than
   // `onOpen`, because the answer is the whole of the choice and there is no
   // screen behind it, so the row draws no chevron and takes the wider track.
-  [THERMOMETER, FITTED],
-  [THERMOMETER, NOT_FITTED],
-  [VENTS, FITTED],
-  [VENTS, NOT_FITTED],
+  ['pushed', THERMOMETER, FITTED],
+  ['pushed', THERMOMETER, NOT_FITTED],
+  ['pushed', VENTS, FITTED],
+  ['pushed', VENTS, NOT_FITTED],
   // A container's kind, which is the one thing about it that cannot change.
-  ...CONTAINER_KIND_VALUES.map((kind): Row => [KIND, sentenceCase(CONTAINER_KIND_NAMES[kind])]),
-  [PLANTS, NONE],
-  [PLANTS, WIDEST_COUNT],
+  ...CONTAINER_KIND_VALUES.map(
+    (kind): Row => ['pushed', KIND, sentenceCase(CONTAINER_KIND_NAMES[kind])],
+  ),
+  ['pushed', PLANTS, NONE],
+  ['pushed', PLANTS, WIDEST_COUNT],
 ];
 
 /**
@@ -307,24 +370,24 @@ const STATES: readonly Row[] = [
  * bar that has already said the word, so there is nothing there to measure;
  * `App` is the one it does head.
  */
-const HEADINGS: readonly string[] = [
+const HEADINGS: readonly Heading[] = [
   // The You tab.
-  GARDEN,
-  NOTIFICATIONS,
-  NOTIFICATIONS_NONE_DELIVERED,
-  DISPLAY,
-  ACCOUNT,
+  ['list', GARDEN],
+  ['list', NOTIFICATIONS],
+  ['list', NOTIFICATIONS_NONE_DELIVERED],
+  ['list', DISPLAY],
+  ['list', ACCOUNT],
   // The account, one press behind it.
-  APP,
+  ['list', APP],
   // A bed's own settings.
-  CONDITIONS,
-  CONTENTS,
-  GREENHOUSE,
-  RESTING_AND_REMOVING,
+  ['pushed', CONDITIONS],
+  ['pushed', CONTENTS],
+  ['pushed', GREENHOUSE],
+  ['pushed', RESTING_AND_REMOVING],
   // A container's, and the list of them a bed holds.
-  WHAT_IS_IN_THIS_BED,
-  CONTAINER,
-  SIZE,
+  ['pushed', WHAT_IS_IN_THIS_BED],
+  ['pushed', CONTAINER],
+  ['pushed', SIZE],
 ];
 
 /**
@@ -333,18 +396,22 @@ const HEADINGS: readonly string[] = [
  * The name is `titleMedium` and the answer is `bodyMedium`, which is what
  * `PickRow` draws them at.
  *
- * @param row - The name and the answer beside it.
+ * @param name - What the row is called.
+ * @param answer - What it states beside the name.
  * @returns The width the two really take.
  */
-function rowWidth([name, answer]: Row): number {
+function rowWidth(name: string, answer: string): number {
   return drawnTextWidth(name, 'titleMedium') + drawnTextWidth(answer, 'bodyMedium');
 }
 
 describe('a row that opens something', () => {
   it('states its answer beside its name on one line, with the chevron after it', () => {
     // The rows that do not fit rather than the first of them, so a wording
-    // change that breaks two is reported as two.
-    const tooWide = OPENS.filter((row) => rowWidth(row) > OPENS_TRACK_DP);
+    // change that breaks two is reported as two, and each is measured against
+    // the track of the screen it is really drawn on.
+    const tooWide = OPENS.filter(
+      ([frame, name, answer]) => rowWidth(name, answer) > opensTrackDp(frame),
+    );
 
     expect(tooWide).toStrictEqual([]);
   });
@@ -352,7 +419,9 @@ describe('a row that opens something', () => {
 
 describe('a row that states an answer and leads nowhere', () => {
   it('states it beside its name on one line', () => {
-    const tooWide = STATES.filter((row) => rowWidth(row) > STATES_TRACK_DP);
+    const tooWide = STATES.filter(
+      ([frame, name, answer]) => rowWidth(name, answer) > statesTrackDp(frame),
+    );
 
     expect(tooWide).toStrictEqual([]);
   });
@@ -361,7 +430,7 @@ describe('a row that states an answer and leads nowhere', () => {
 describe('a heading over a group of rows', () => {
   it('stands on one line, because a wrapped heading is the same broken list a wrapped name is', () => {
     const tooWide = HEADINGS.filter(
-      (heading) => drawnTextWidth(heading, 'labelSmall') > HEADING_TRACK_DP,
+      ([frame, heading]) => drawnTextWidth(heading, 'labelSmall') > headingTrackDp(frame),
     );
 
     expect(tooWide).toStrictEqual([]);

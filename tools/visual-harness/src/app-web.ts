@@ -1244,7 +1244,9 @@ async function refuseAnotherStylesheet(surface: AppSurface): Promise<void> {
   // The first line the surface names, and that is enough because `claimFor`
   // answers only for a surface carrying a `noticeAt` and every one of those
   // names a single line. A surface recognised by one row per gated group has no
-  // geometry claim of its own to read.
+  // geometry claim of its own to read. `surfaces.test.ts` is what holds that,
+  // under `the geometry a notice proves about its own box`, so the day one of
+  // these surfaces is widened it fails there rather than here.
   const [claimedBy] = drawnSentencesOf(surface.drawnWhen);
   const drawn = await chrome.evaluate<string>(computedClaimSource(claimedBy));
   if (drawn === claim.is) return;

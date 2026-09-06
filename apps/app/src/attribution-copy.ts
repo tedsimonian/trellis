@@ -21,11 +21,12 @@
  * licence asks for the credit wherever the work is shown. So one line stays.
  * `docs/licensing.md` holds the whole of that reading.
  *
- * **The Place screen already names Open-Meteo and that is not the same claim.**
- * It draws the climate cell's own `source_note`, which opens "Derived from
- * Open-Meteo", so the name is said outside this line and the licence is not.
- * That screen is also reached only by a gardener who has a garden, and the
- * credit is owed by the copy rather than by the garden.
+ * **This is the only place in the product that names Open-Meteo, which is why
+ * the licence is said with it here and nowhere else.** No other surface says
+ * whose measurements the weather is made of, so the credit is not the fuller of
+ * two namings: it is the whole of what meets the obligation. The row states the
+ * source and the line under it states the terms, and neither of them can be
+ * moved without the credit going with it.
  *
  * Every sentence here is an extension to the design system, which draws no such
  * line at all. See

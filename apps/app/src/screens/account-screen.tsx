@@ -15,6 +15,7 @@ import { ContentBlock } from '../ui/block';
 import { OutlineButton } from '../ui/controls';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
+import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../ui/statements';
 import {
   ACCOUNT_TITLE,
@@ -112,13 +113,14 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
     },
     // The card pads the scroll `0 12px 16px`, which is the same list geometry
-    // the You tab draws, and the rows in it are now the same rows. The gap is
-    // what separates one group from the next, at the step the You tab already
-    // puts between two groups of its own list.
+    // the You tab draws, and the rows in it are now the same rows, so the inset
+    // is the one `SETTINGS_LIST_INSET` holds for both. The gap is what separates
+    // one group from the next, at the step the You tab already puts between two
+    // groups of its own list.
     list: {
       gap: tokens.space.md,
       paddingBottom: tokens.space.md,
-      paddingHorizontal: tokens.space.sm,
+      paddingHorizontal: SETTINGS_LIST_INSET,
       paddingTop: tokens.space.xs,
     },
     // The one block the screen is drawn in: the bar, the rows and the control

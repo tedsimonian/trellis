@@ -303,7 +303,7 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 13 of the 69 and refuses the other 56 by name.
+It reaches 12 of the 69 and refuses the other 57 by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
@@ -322,7 +322,6 @@ It reaches 13 of the 69 and refuses the other 56 by name.
 | `garden-settings` | The bed's own settings, over the garden.                  |
 | `garden-resting`  | Whether the product plans for that bed at all.            |
 | `city`            | The You tab, then the row that names the city.            |
-| `account`         | The You tab's last row.                                   |
 
 **Refused, grouped by the reason.**
 
@@ -341,14 +340,20 @@ A surface that trips two rules is counted once, under the first that holds, whic
 | 1     | `diary-loading`                                                                                                                                                                                          | The diary is held unread off a mark only the app itself can write on a phone.                                                                   |
 | 1     | `diary-filed`                                                                                                                                                                                            | Reaching it answers one of the captain's own jobs, which files a real entry in their real diary.                                                |
 | 1     | `garden-out-of-reach`                                                                                                                                                                                    | What the read of the garden answered is named off a mark only the app can write, and without one the read really happens.                       |
+| 1     | `account`                                                                                                                                                                                                | It is reached through a row named by the gardener's own account, so the step this catalogue writes is the seeded stub's address.                |
 
-50 of the 56 are the same fact wearing different clothes.
+50 of the 57 are the same fact wearing different clothes.
 The browser route reaches a stand-in by writing a mark into `localStorage` from outside the app, before the bundle loads.
 A phone has that store too, because `harness-device-storage.harness.ts` installs one under the harness flag, but it lives inside the app's own process, so every mark still reads as absent and the stand-in delegates to the real module and draws the real thing.
 Lifting that is a change to the app, not to this harness: a mark would have to arrive from outside, such as through an intent extra on the launch, and `use-onboarding.harness.ts` is where it would start.
 
-The other six are refused because the cost is the captain's rather than the harness's, and no change to the app makes them free.
+Six of the rest are refused because the cost is the captain's rather than the harness's, and no change to the app makes them free.
 Five of them would sign the captain out of their own garden and the sixth would write in their diary.
+
+`account` is the last one, and it is neither of those.
+The account row was named `Account` until 6 September 2026 and is named by the gardener's own address now, so what this catalogue writes as the step is the seeded stub's address: a phone carries whatever the gardener really signed in with, and nothing here can name it.
+It is not a thing `drawnWhenOnDevice` could answer, because that says what a surface is recognised by once it has been reached and this is about what has to be pressed to reach it.
+`account-working` and `account-failed` press the same row and are refused one rule earlier, by the sign-in stand-in behind them.
 
 **Two of them are recognised by something other than the web route's sentence.**
 `drawnWhen` describes a surface as the browser route stages it, on the seeded Minneapolis garden.

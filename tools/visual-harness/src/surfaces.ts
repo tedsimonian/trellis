@@ -832,7 +832,7 @@ const CONTINUE_WITH_GOOGLE = 'Continue with Google';
  * address would be a step that presses nothing and the failure it produced
  * would be a ten-minute wait rather than a sentence.
  */
-const ACCOUNT_ROW = STUB_USER.email;
+export const ACCOUNT_ROW = STUB_USER.email;
 
 /**
  * The weekly time row on the You tab, which is what opens the bands.
@@ -1654,6 +1654,17 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // tab. It was `TEMPERATURE_ROW` for a day, which is a `Display` row behind
     // an independent read, so a capture could have satisfied the gate with the
     // whole `Notifications` group still absent.
+    //
+    // **It is one row wide on purpose, and what that leaves open is written
+    // down rather than hidden.** This row proves the read `NotificationsGroup`
+    // waits on and proves nothing about the two groups it is not in, so this
+    // surface can still be photographed with `Garden` short of its second row
+    // or with `Display` missing altogether. The mechanism that would close it
+    // is beside it: `you` names one row per gated group. Widening these two is
+    // deferred by firstmate's decision of 6 September 2026, which bounds this
+    // branch to that mechanism plus the one surface that reads it. The device
+    // route is owed nothing by the deferral, because `reachAt` refuses this
+    // surface there whatever its gate says.
     drawnWhen: DAILY_MESSAGE_ROW,
     steps: ['You'],
   },
@@ -1671,6 +1682,16 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // of its own group. It is a row rather than the heading the group takes
     // here, because the gate is about the rows the picture exists to show and a
     // heading is drawn over them rather than among them.
+    //
+    // **One row wide on purpose too, and it costs exactly what
+    // `you-message-off` costs.** The row proves the read `NotificationsGroup`
+    // waits on and says nothing about `Garden` or `Display`, so this surface
+    // can still be photographed with `Garden` short of its second row or with
+    // `Display` missing. `you` carries the mechanism that would close it, and
+    // widening these two is deferred by firstmate's decision of 6 September
+    // 2026 to keep this branch a mechanism widening plus the one surface that
+    // reads it. The device route is owed nothing by the deferral either, because
+    // `notificationsAt` refuses this surface there whatever its gate says.
     drawnWhen: PHONE_NOTIFICATIONS_ROW,
     steps: ['You'],
   },
