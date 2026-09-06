@@ -97,8 +97,9 @@ import { PUSHED_LISTED_BODY_INSET } from './pushed-listed-body-inset';
 import { SETTINGS_LIST_INSET } from './settings-list-inset';
 
 /**
- * Every name on a settings row, every answer stated beside one, and every
- * heading over a group of them, measured.
+ * Every name on a settings row, every answer stated beside one, every heading
+ * over a group of them, and the one title a screen draws over a whole list,
+ * measured.
  *
  * The rule the whole surface is built on is values, not switches: a row states
  * its current answer in words, so the tab can be read without opening anything.
@@ -114,22 +115,26 @@ import { SETTINGS_LIST_INSET } from './settings-list-inset';
  * measures after it has laid out. So it is measured here, in the real face,
  * against the narrowest width a container is ever drawn at.
  *
- * **It is the You tab, the Account screen behind it and the garden's two
- * settings screens together**, and it was the You tab alone until 6 September
- * 2026, when a bed's own settings and a container's became rows of this same
- * shape. One file rather than four, because it is one rule about one component:
- * all four draw `PickRow`, and four copies of the arithmetic is four places for
- * them to disagree about how wide a row is.
+ * **It is the You tab, the Account screen behind it, a bed's own settings, a
+ * container's own settings and the list of containers a bed holds**, and it was
+ * the You tab alone until 6 September 2026, when the garden's settings screens
+ * became rows of this same shape. One file rather than one per screen, because
+ * it is one rule about one component: every one of them draws `PickRow`, and a
+ * copy of the arithmetic per screen is a place for them to disagree about how
+ * wide a row is. The surfaces are named here rather than counted, for the
+ * reason this repository states about every list it writes prose beside: a
+ * number is falsified in silence by the next surface to join, and this sentence
+ * has already been corrected twice that way.
  *
- * **The four sit in two frames and the two frames are not the same width**,
- * which is why every row and every heading swept below says which of them it is
- * drawn in. The You tab and the Account screen are lists in their own right and
- * pad themselves `SETTINGS_LIST_INSET`; a bed's own settings and a container's
- * are lists inside `PushedScreen`, which pads its body
- * `PUSHED_LISTED_BODY_INSET` instead. One track for all four measured every row against the wider of the
- * two and so allowed a bed's rows and a container's 16dp more than either
- * really gets, which is a guard that fails open on half the screens it speaks
- * for.
+ * **They sit in two frames and the two frames are not the same width**, which
+ * is why every row and every heading swept below says which of them it is drawn
+ * in. The You tab and the Account screen are lists in their own right and pad
+ * themselves `SETTINGS_LIST_INSET`; the garden's settings screens are lists
+ * inside `PushedScreen`, which pads its body `PUSHED_LISTED_BODY_INSET`
+ * instead. One track for all of them measured every row against the wider of
+ * the two and so allowed a bed's rows and a container's 16dp more than either
+ * really gets, which is a guard that fails open on every screen drawn in the
+ * narrower of the two.
  *
  * **It is a constraint on the words rather than on the row**, which is why the
  * sweep is over each caller's own vocabulary rather than over a fixture: a band
@@ -145,20 +150,23 @@ import { SETTINGS_LIST_INSET } from './settings-list-inset';
  * `Notifications` group takes a heading naming what a refusing phone costs, and
  * a heading that wraps is the same broken list a wrapped name is. It is the
  * same argument one level up, so it sweeps each surface's own heading
- * vocabulary rather than the new one alone.
+ * vocabulary rather than the new one alone. One of these surfaces heads its
+ * list from outside `PickGroup`, at another step and on another track, and is
+ * measured apart for it under `LIST_TITLES` below.
  *
  * **A row whose answer is a caption is measured by its name and not by its
  * answer.** The city on the You tab and on a bed's own settings, the `Email`
- * row on the Account screen, the name the gardener typed for a container, and
- * the rows that end the account, the bed and the container each state something
- * under their name rather than beside it. The answer is out because a caption
- * is a line of its own and wraps by design, which is the whole reason those
- * rows take one: each of those answers is written outside this repository or is
- * a sentence about a destructive act. The name is in because a name still
- * stands beside a mark whatever is written under it, and the mark is what
- * decides whether it fits: `SETUP` has been swept on exactly that ground since
- * this file was written, stating nothing at all and measured because the name
- * still has to fit beside the chevron.
+ * row on the Account screen, the `Name` row on a container's own settings,
+ * whose own name is that one word and whose caption is what the gardener called
+ * the thing, and the rows that end the account, the bed and the container each
+ * state something under their name rather than beside it. The answer is out
+ * because a caption is a line of its own and wraps by design, which is the
+ * whole reason those rows take one: each of those answers is written outside
+ * this repository or is a sentence about a destructive act. The name is in
+ * because a name still stands beside a mark whatever is written under it, and
+ * the mark is what decides whether it fits: `SETUP` has been swept on exactly
+ * that ground since this file was written, stating nothing at all and measured
+ * because the name still has to fit beside the chevron.
  *
  * **The address on the You tab's own account row is absent for the other half
  * of that same reason.** That row states no answer at all: the address is the
@@ -169,6 +177,19 @@ import { SETTINGS_LIST_INSET } from './settings-list-inset';
  * word `Account`, and no vocabulary here bounds it. What this repository does
  * write for that row is swept like any other name, which is `NO_EMAIL`, the
  * name it takes where the session carries no address.
+ *
+ * **Every row of the list of containers a bed holds is absent whole, for that
+ * same reason.** A name still stands beside a mark on one of those rows, so the
+ * rule the caption rows are kept by holds there and there is nothing for it to
+ * keep: the name is what the gardener called that group, and this repository
+ * cannot measure text it did not write. What bounds it instead is
+ * `NAME_MAX_CHARS` in `garden/naming.ts`, which is 28 characters derived by
+ * measurement from `component-naming.html`, and a cap on characters is not a
+ * vocabulary this guard can sweep. The caption under it is out under the rule
+ * above rather than this one: this repository does write it, out of the
+ * container's own figures, and it is a caption, so it is a line of its own and
+ * wraps by design. What that screen writes for itself is its own title over the
+ * list, and that is measured, one declaration below the headings.
  */
 
 /**
@@ -296,9 +317,11 @@ function sizeRows(
   openHigh: string,
 ): readonly Row[] {
   return UNIT_SETTINGS.flatMap((units) =>
-    bands(units).map(
-      (band): Row => [frame, name, bandLabel(band, units, UNDER, openHigh, BAND_JOINER)],
-    ),
+    bands(units).map((band): Row => [
+      frame,
+      name,
+      bandLabel(band, units, UNDER, openHigh, BAND_JOINER),
+    ]),
   );
 }
 
@@ -387,9 +410,11 @@ const STATES: readonly Row[] = [
   ['pushed', VENTS, FITTED],
   ['pushed', VENTS, NOT_FITTED],
   // A container's kind, which is the one thing about it that cannot change.
-  ...CONTAINER_KIND_VALUES.map(
-    (kind): Row => ['pushed', KIND, sentenceCase(CONTAINER_KIND_NAMES[kind])],
-  ),
+  ...CONTAINER_KIND_VALUES.map((kind): Row => [
+    'pushed',
+    KIND,
+    sentenceCase(CONTAINER_KIND_NAMES[kind]),
+  ]),
   ['pushed', PLANTS, NONE],
   ['pushed', PLANTS, WIDEST_COUNT],
   // The last group in a bed keeps its row and loses its chevron, so the same
@@ -398,7 +423,7 @@ const STATES: readonly Row[] = [
 ];
 
 /**
- * Every heading these four surfaces can draw over a group of rows.
+ * Every heading these surfaces can draw over a group of rows.
  *
  * The You tab's four, and the fifth the `Notifications` group takes on a phone
  * that will let nothing through. A bed's own settings and a container's draw
@@ -423,11 +448,50 @@ const HEADINGS: readonly Heading[] = [
   ['pushed', CONTENTS],
   ['pushed', GREENHOUSE],
   ['pushed', RESTING_AND_REMOVING],
-  // A container's, and the list of them a bed holds.
-  ['pushed', WHAT_IS_IN_THIS_BED],
+  // A container's.
   ['pushed', CONTAINER],
   ['pushed', SIZE],
 ];
+
+/**
+ * What a screen's own title over a whole list spends at each edge, in dp.
+ *
+ * Nothing. `ContainerListScreen` draws that title as a bare `Text` carrying
+ * `paddingBottom` and no horizontal padding at all, so the gutter
+ * `PushedScreen` pays for its listed body is the whole of what stands between
+ * those words and the edge of the container.
+ */
+const LIST_TITLE_INSET = 0;
+
+/**
+ * What that title gets, in dp.
+ *
+ * It is the whole listed body, which is the one place on these surfaces where
+ * that track and the heading's own are not the same figure.
+ */
+const LIST_TITLE_TRACK_DP = trackWithin('pushed', LIST_TITLE_INSET);
+
+/**
+ * The one title a screen draws over a whole list.
+ *
+ * It is measured apart from the headings above rather than beside them, because
+ * every claim `HEADINGS` is swept under is false of it. It is a screen's own
+ * title over a list rather than a heading over a group of rows within one; it
+ * is a bare `Text` with no horizontal padding of its own rather than a
+ * `PickGroup` heading standing `PICK_ROW_HEADING_INSET` in from each edge, so
+ * what insets it is the frame's own body gutter and nothing else; and it is
+ * drawn at `actionTitle`, which is the step the system gives the one thing a
+ * screen is asking for, rather than at the uppercase label step a group heading
+ * takes. Its track is therefore the whole listed body rather than the heading
+ * track, and it is measured at its own step against that.
+ *
+ * There is one entry because there is one such title: it is the only heading
+ * these screens draw outside `PickGroup`. Measuring it under `HEADINGS` read it
+ * at the wrong step against the wrong track, which is a guard that fails open,
+ * and teaching `HEADINGS` two rules would be keeping the heterogeneous array
+ * that produced that.
+ */
+const LIST_TITLES: readonly string[] = [WHAT_IS_IN_THIS_BED];
 
 /**
  * How wide a row's two lines of words are together, in dp.
@@ -470,6 +534,16 @@ describe('a heading over a group of rows', () => {
   it('stands on one line, because a wrapped heading is the same broken list a wrapped name is', () => {
     const tooWide = HEADINGS.filter(
       ([frame, heading]) => drawnTextWidth(heading, 'labelSmall') > headingTrackDp(frame),
+    );
+
+    expect(tooWide).toStrictEqual([]);
+  });
+});
+
+describe("a screen's own title over a whole list", () => {
+  it('stands on one line at the step it is drawn at, across the body it is drawn in', () => {
+    const tooWide = LIST_TITLES.filter(
+      (title) => drawnTextWidth(title, 'actionTitle') > LIST_TITLE_TRACK_DP,
     );
 
     expect(tooWide).toStrictEqual([]);

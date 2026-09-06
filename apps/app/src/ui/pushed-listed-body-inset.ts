@@ -21,9 +21,10 @@ import { tokens } from '@trellis/design-tokens';
  * A module of its own rather than a figure inside the drawing, for the reason
  * `./pick-row-inset` is one: `every-settings-row-fits-one-line.test.ts` measures
  * a bed's own settings rows and a container's against a track this figure
- * decides, and a `.tsx` file reaching React Native cannot be read by the pure
- * test project at all. So the drawing imports it and the guard reads the same
- * constant, which is the drift protection either of them restating it would
- * lose.
+ * decides, and the title over the list of containers a bed holds against a
+ * second one, which is the whole body this figure insets. A `.tsx` file
+ * reaching React Native cannot be read by the pure test project at all, so the
+ * drawing imports it and the guard reads the same constant, which is the drift
+ * protection either of them restating it would lose.
  */
 export const PUSHED_LISTED_BODY_INSET = tokens.layout.screenGutter;
