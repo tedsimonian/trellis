@@ -76,20 +76,33 @@ It was written `active` at the `seedling` stage and started today, and it is now
 Nothing here degrades the season plan in silence.
 The three losses above are each a job or a sentence rather than a plan, and the two answers the plan really rests on, which are depth and volume, are both still asked.
 
-### One sentence went from a screen that stayed
+### One sentence was replaced on a screen that stayed
 
 `It changes what I put in front of you next.` is off the purpose screen.
 It is the note `apps/app/src/screens/space-purpose-screen.tsx` drew under the question, and the constant behind it went with it.
 The screen itself is untouched, and so are its four answers, the row on the bed's own settings that opens it and the `garden_spaces.purpose` column.
-So this is not a dropped answer: the question is still asked in the same words on the same surface, and what went is one sentence under it.
+So this is not a dropped answer: the question is still asked in the same words on the same surface, and what moved is the one sentence under it.
 
 It went because the promise the word "next" carried stopped being true rather than because the playtest cut it.
 The sentence promised a change to the step the gardener was about to walk into, and setting up does not ask this question at all from 5 September 2026, so there is no next step left for it to name.
-What the answer changes is unmoved: `shortlistForSpace` in `apps/app/src/garden/add-planting.ts` reads the bed's own stored answer every time the gardener adds a plant to that bed.
-Nothing replaces the sentence, because a true sentence here is one the design system has not published and a new one written locally would be a second wording of a settled question.
 
-`garden-plot.html` and `scenario-onboarding.html` both still draw it and both are vendored byte for byte, so neither is edited here.
+The screen closes on this instead, which is an extension the design system has not published:
+
+```
+It changes which plants I suggest when you add one to this bed.
+```
+
+It is not false, and what makes it true is the one reader purpose has left.
+`shortlistForSpace` in `apps/app/src/garden/add-planting.ts` reads the bed's own stored answer every time the gardener adds a plant to that bed, so a bed answered `flowers` really is suggested flowers the next time its owner adds one.
+It says _suggest_ rather than _offer_ because a purpose narrows what is suggested and never what is reachable, which is this product's own rule that it suggests and never gates.
+
+It is a different claim rather than a second wording of the deleted one.
+The deleted sentence was about the next step of setting up, and this one is about which plants are suggested when a plant is added to this bed.
+
+`garden-plot.html` and `scenario-onboarding.html` both still draw the old sentence and both are vendored byte for byte, so neither is edited here.
 The two rows in `Design system catch-up` below are where that is recorded.
+
+**What is asked:** publish this sentence, or confirm it.
 
 ## What the cards draw instead
 
@@ -264,28 +277,28 @@ Every dropped answer has a door: the bearing is the one that does not, and it is
 Every card below now draws something the app does not.
 This list is the running record of that, and none of it is a defect in either half: the captain's instruction of 5 September 2026 is what moved the app, and the cards were drawn before it.
 
-| Card                           | What it still draws                                                                                               | What the app draws                                                                                            |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `scenario-onboarding.html`     | Seven steps, and the count `7` on the progress bar of every screen                                                | Six on the first flow and five on the second, with the same bar and the same count                            |
-| `scenario-onboarding.html`     | "Eight required decisions and up to nine optional ones"                                                           | Five and a choice, with two conditional answers under the containers question                                 |
-| `scenario-onboarding.html`     | Step 4, the compass, as a phone specimen with one pressable per bearing                                           | Nothing. No screen asks which way the bed faces                                                               |
-| `scenario-onboarding.html`     | Step 5, what the bed is for, as four answers with no default and no skip                                          | Nothing. The bed's own settings is where a purpose is given                                                   |
-| `scenario-onboarding.html`     | The shortlist heading naming the bearing and the purpose back, in four clause variants                            | The same sentence without either, which is the shape the card publishes for `trying_it`                       |
-| `scenario-onboarding.html`     | The shortlist as step 7, with the whole catalogue one tap behind it                                               | The whole catalogue as the step, with the shortlist behind it                                                 |
-| `scenario-four-questions.html` | Six questions, with the count drawn as the kicker on each                                                         | Three of the six, counted one to three                                                                        |
-| `scenario-four-questions.html` | Question 4, what is beside the bed, and question 5, what is over the top of it                                    | Nothing. `shade_level` takes `none` and the bed's own settings is where it is answered                        |
-| `scenario-four-questions.html` | Question 6, whether there is soil in it and whether anything is growing in it                                     | Nothing. Both are answered from the container's own settings and the Garden tab                               |
-| `scenario-four-questions.html` | The read-back, as a phone specimen with its figures table and its two controls                                    | Nothing. There is no screen between the last question and the next step                                       |
-| `scenario-four-questions.html` | The depth verdict, its four corrections and the ladder of what each band is deep enough for                       | Nothing at step three. The shortlist row names the crop and both depths                                       |
-| `scenario-four-questions.html` | `1.5 m² each` as a row of the read-back's figures table                                                           | Nothing. The area is derived and never stated                                                                 |
-| `scenario-what-is-fixed.html`  | The preface screen in front of question one                                                                       | Nothing. The band on each screen that asks a fixed question is what is left                                   |
-| `garden-plot.html`             | "six asked, two carried over" for the flow that adds a bed                                                        | Three asked and four carried over                                                                             |
-| `garden-plot.html`             | `It changes what I put in front of you next.` under the purpose question, and the rule block that argues for it   | Nothing. The question and its four answers stand, and the screen says nothing about what a new answer changes |
-| `garden-plot.html`             | `How many of them?` as the heading of the counted field's own sheet                                               | `How many`                                                                                                    |
-| `scenario-four-questions.html` | The six questions worded as questions, and `Pick the one that fits best. You can add more later.` under the first | `Containers`, `How many`, `Length`, `Width`, `Soil depth` and `Sun`, with no body under the first             |
-| `scenario-onboarding.html`     | `How much time do you have?` as the weekly question's title                                                       | `Time a week`                                                                                                 |
-| `component-surfaces.html`      | The same weekly question, in the same words, on the You tab's own row                                             | `Time a week`                                                                                                 |
-| `garden-containers.html`       | The container settings rows and the flow that adds one, in the longer question wording                            | The same rows and the same flow, headed `Containers`, `How many`, `Length`, `Width` and `Soil depth`          |
+| Card                           | What it still draws                                                                                               | What the app draws                                                                                   |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `scenario-onboarding.html`     | Seven steps, and the count `7` on the progress bar of every screen                                                | Six on the first flow and five on the second, with the same bar and the same count                   |
+| `scenario-onboarding.html`     | "Eight required decisions and up to nine optional ones"                                                           | Five and a choice, with two conditional answers under the containers question                        |
+| `scenario-onboarding.html`     | Step 4, the compass, as a phone specimen with one pressable per bearing                                           | Nothing. No screen asks which way the bed faces                                                      |
+| `scenario-onboarding.html`     | Step 5, what the bed is for, as four answers with no default and no skip                                          | Nothing. The bed's own settings is where a purpose is given                                          |
+| `scenario-onboarding.html`     | The shortlist heading naming the bearing and the purpose back, in four clause variants                            | The same sentence without either, which is the shape the card publishes for `trying_it`              |
+| `scenario-onboarding.html`     | The shortlist as step 7, with the whole catalogue one tap behind it                                               | The whole catalogue as the step, with the shortlist behind it                                        |
+| `scenario-four-questions.html` | Six questions, with the count drawn as the kicker on each                                                         | Three of the six, counted one to three                                                               |
+| `scenario-four-questions.html` | Question 4, what is beside the bed, and question 5, what is over the top of it                                    | Nothing. `shade_level` takes `none` and the bed's own settings is where it is answered               |
+| `scenario-four-questions.html` | Question 6, whether there is soil in it and whether anything is growing in it                                     | Nothing. Both are answered from the container's own settings and the Garden tab                      |
+| `scenario-four-questions.html` | The read-back, as a phone specimen with its figures table and its two controls                                    | Nothing. There is no screen between the last question and the next step                              |
+| `scenario-four-questions.html` | The depth verdict, its four corrections and the ladder of what each band is deep enough for                       | Nothing at step three. The shortlist row names the crop and both depths                              |
+| `scenario-four-questions.html` | `1.5 m² each` as a row of the read-back's figures table                                                           | Nothing. The area is derived and never stated                                                        |
+| `scenario-what-is-fixed.html`  | The preface screen in front of question one                                                                       | Nothing. The band on each screen that asks a fixed question is what is left                          |
+| `garden-plot.html`             | "six asked, two carried over" for the flow that adds a bed                                                        | Three asked and four carried over                                                                    |
+| `garden-plot.html`             | `It changes what I put in front of you next.` under the purpose question, and the rule block that argues for it   | `It changes which plants I suggest when you add one to this bed.`, which is an extension             |
+| `garden-plot.html`             | `How many of them?` as the heading of the counted field's own sheet                                               | `How many`                                                                                           |
+| `scenario-four-questions.html` | The six questions worded as questions, and `Pick the one that fits best. You can add more later.` under the first | `Containers`, `How many`, `Length`, `Width`, `Soil depth` and `Sun`, with no body under the first    |
+| `scenario-onboarding.html`     | `How much time do you have?` as the weekly question's title                                                       | `Time a week`                                                                                        |
+| `component-surfaces.html`      | The same weekly question, in the same words, on the You tab's own row                                             | `Time a week`                                                                                        |
+| `garden-containers.html`       | The container settings rows and the flow that adds one, in the longer question wording                            | The same rows and the same flow, headed `Containers`, `How many`, `Length`, `Width` and `Soil depth` |
 
 `garden-containers.html` is not vendored into this repository, so nothing of it is quoted here and that row is written from what the app draws rather than from the card.
 `tools/visual-harness/src/coverage.ts` already names four of those rows as surfaces with no counterpart, each with its own reason, so the comparison reports them rather than dropping them.
@@ -344,7 +357,15 @@ Stating the derived figure somewhere else would be answering a design question t
 So one refreeze is taken on `main` once the whole wave has landed, with every difference read before it is taken, and it is filed as its own piece of work.
 
 Fifteen surfaces are stale in both palettes until that pass runs.
-Thirteen of them are setting up and adding a space, where the step counter moves on every screen, because the first flow now promises six steps rather than seven and the second five rather than six, and some of them draw a heading this change reworded or a screen it moved as well.
+Thirteen of them are setting up and adding a space, where the step counter moves on every screen, because the first flow now promises six steps rather than seven and the second five rather than six.
+On `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-greenhouse` and `add-space-name` the counter is the whole of it, and every other line of their frozen readings still exists in the app.
+The rest draw something else this change moved as well.
+`onboarding-grow` and `add-space-grow` head themselves `Where it grows` where their readings say `Where will you grow?`.
+`onboarding-question-1` heads itself `Containers` where its reading says `What will you plant in?`, and draws no body under it where its reading says `Pick the one that fits best. You can add more later.`.
+`onboarding-how-many` reads `How many` where its reading says `How many of them?`.
+`onboarding-question-2` reads `Length` where its reading says `How long is each bed?`.
+`onboarding-time` reads `Time a week` where its reading says `How much time do you have?`.
+And `onboarding-plants` and `onboarding-shortlist` each draw a line under the title that lost the facing clause and the purpose clause along with the questions behind them, on a plant list that is now the step in front of the shortlist rather than an overlay opened from behind it.
 Those are `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
 The other two are outside setting up and are stale because they draw a label this change reworded: `time-budget`, which heads itself `Time a week` where its frozen reading says `How much time do you have?`, and `garden-plant`, whose counted field reads `How many` where its frozen reading says `How many of them?`.
 They are the whole of what is stale outside setting up and adding a space.

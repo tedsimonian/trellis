@@ -24,8 +24,8 @@ import { WHAT_THIS_BED_IS_FOR } from './copy';
  *
  * Nothing here decides anything the engine reads. The design system is explicit
  * that "purpose is read by the crop shortlist and by nothing else", which is why
- * changing this answer moves no task, no planting and no diary entry: it changes
- * what is offered next, and the word *next* is carrying that promise.
+ * changing this answer moves no task, no planting and no diary entry: what it
+ * changes is which plants are suggested when the gardener adds one to this bed.
  */
 
 /** One of the four answers, in the words the gardener is offered. */

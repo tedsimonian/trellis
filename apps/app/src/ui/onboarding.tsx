@@ -472,11 +472,10 @@ export type QuestionLeadIn = 'nothing' | 'glyph' | 'label';
  * Read off all nine titles in `scenario-onboarding.html` and the prototype's
  * own nine: a title first in its block takes `margin: 0`, a title under a 40dp
  * glyph takes `margin: 12px 0 0`, and a title under a `t-label` line takes
- * `margin: 8px 0 0`, which is the gap the read-back's own kicker already draws.
- * `Question` applied the middle of those three to every title it drew, so the
- * eight screens with nothing above the question stood 12dp low; measured by the
- * comparison register on 2026-08-14 and settled by the design system on
- * 2026-08-15.
+ * `margin: 8px 0 0`. `Question` applied the middle of those three to every title
+ * it drew, so the eight screens with nothing above the question stood 12dp low;
+ * measured by the comparison register on 2026-08-14 and settled by the design
+ * system on 2026-08-15.
  */
 const TITLE_GAP_ABOVE: Record<QuestionLeadIn, number> = {
   nothing: 0,
@@ -490,8 +489,8 @@ const TITLE_GAP_ABOVE: Record<QuestionLeadIn, number> = {
  * @param props.title - The question.
  * @param props.body - The line under it, or null where the question stands alone.
  * @param props.above - What the screen put above the title, which is what the
- *        gap over it follows. Nothing by default, which is what eight of the
- *        eleven screens draw.
+ *        gap over it follows. Nothing by default, which is what a screen whose
+ *        title is the first thing in its block puts above it.
  */
 export function Question({
   title,

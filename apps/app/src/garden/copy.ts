@@ -210,6 +210,25 @@ export const WHAT_THIS_BED_IS_FOR = 'What this bed is for';
 export const CHANGE_WHAT_THIS_BED_IS_FOR = 'Change what this bed is for';
 
 /**
+ * What changing that answer really changes, said under the answers on the
+ * screen the row opens.
+ *
+ * `shortlistForSpace` in `apps/app/src/garden/add-planting.ts` reads the bed's
+ * own stored answer every time the gardener adds a plant to that bed, and it is
+ * the one reader left, so that list is the whole of what this sentence claims.
+ *
+ * It is here rather than in `onboarding/copy.ts` beside `WHAT_IS_THIS_BED_FOR`
+ * because that question is setting up's own words reused on this screen, while
+ * this is a claim about the Garden tab's own add-a-plant list that was never
+ * setting up's, so the argument that put the question there does not reach it.
+ *
+ * It is an extension the design system has not published, staged in
+ * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md`.
+ */
+export const PURPOSE_CHANGES_WHAT_IS_SUGGESTED =
+  'It changes which plants I suggest when you add one to this bed.';
+
+/**
  * What one row of the naming block is, under the name standing on it.
  *
  * The row's caption is the question its heading answers, which is the shape

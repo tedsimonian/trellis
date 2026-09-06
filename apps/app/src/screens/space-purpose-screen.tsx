@@ -2,9 +2,10 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { SpacePurpose } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { BACK_FROM_PURPOSE } from '../garden/copy';
+import { BACK_FROM_PURPOSE, PURPOSE_CHANGES_WHAT_IS_SUGGESTED } from '../garden/copy';
 import { WHAT_IS_THIS_BED_FOR } from '../onboarding/copy';
 import { textStyle, useThemed } from '../theme';
+import { Note } from '../ui/onboarding';
 import { PurposeChoices } from '../ui/purpose-choices';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -32,8 +33,12 @@ import { PushedScreen } from '../ui/pushed-screen';
  * into, and setting up does not ask this question at all from 5 September 2026,
  * so there is no next step for it to name. What the answer changes is unmoved:
  * `shortlistForSpace` in `garden/add-planting.ts` reads it every time the
- * gardener adds a plant to this bed. Nothing replaces the sentence, because a
- * new one here would be a second wording of a settled question.
+ * gardener adds a plant to this bed, and that is what the sentence under the
+ * answers says now: the note names the consequence that really survives, which
+ * is the Garden tab's own add-a-plant list. That is a different claim rather
+ * than a second wording of the deleted one, because the deleted one was about
+ * the next step of setting up and this one is about which plants are suggested
+ * when a plant is added to this bed.
  *
  * **Choosing is the whole of the act, so choosing ends the screen.** The
  * gardener arrives from a row that already states what stands, presses the
@@ -87,6 +92,7 @@ export function SpacePurposeScreen({
       <View>
         <Text style={styles.ask}>{WHAT_IS_THIS_BED_FOR}</Text>
         <PurposeChoices chosen={chosen} onChoose={onChoose} />
+        <Note>{PURPOSE_CHANGES_WHAT_IS_SUGGESTED}</Note>
       </View>
     </PushedScreen>
   );
