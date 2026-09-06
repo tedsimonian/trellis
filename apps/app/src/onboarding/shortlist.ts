@@ -223,9 +223,8 @@ export interface FactContainer {
  * The facts a narrowing is made against: the space, its place and the day.
  *
  * Every one of them is something the gardener answered, something the climate
- * cell derived, or the date the question is being asked on. What a bed is for
- * was never one of them, because it decides what is offered rather than what is
- * possible, and since 5 September 2026 nothing in this module reads it at all.
+ * cell derived, or the date the question is being asked on. There is no purpose
+ * here on purpose: purpose decides what is offered, never what is possible.
  */
 export interface SpaceFacts {
   readonly exposure: Exposure;
@@ -906,7 +905,7 @@ function speakableIn(catalogue: readonly CropRecord[], facts: SpaceFacts): reado
 /**
  * The shortlist, and the two groups behind the escape route.
  *
- * @param input - The catalogue, the space, the week and the two writers.
+ * @param input - The catalogue, the space, the two answers and the two writers.
  * @returns Every curated crop, sorted into the groups the design system draws.
  */
 export function shortlistFor(input: ShortlistInput): Shortlist {

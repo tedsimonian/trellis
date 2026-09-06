@@ -721,7 +721,7 @@ Capture in ordinary indoor light.
 
 ### Which surfaces it can reach
 
-13 of the app's surfaces, and 57 refused with a reason each.
+A handful of the app's surfaces, and the rest refused with a reason each.
 `--list --via device` prints the refusals, and `SURFACES.md` beside this file carries the whole table.
 
 Nearly every refusal is one fact.
@@ -730,7 +730,7 @@ A phone has that store too, because the app installs one for itself under the ha
 Every one of them therefore reads as absent and the stand-in delegates to the real module, which is the right answer to a question nobody asked.
 Those surfaces are not reachable on a phone until a mark can arrive from outside, such as through an intent extra on the launch, and that is a change to the app rather than to this harness.
 
-Two refusals are not that.
+The rest are not that.
 Signing out to photograph the signed-out screens would sign the captain out of their own garden, and `diary-filed` is reached by answering a real job, which would file a real entry in a real diary.
 Both are refused because the cost is the captain's and not the harness's to spend.
 

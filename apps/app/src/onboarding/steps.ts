@@ -9,9 +9,10 @@
  *
  * **The order is the captain's own, of 5 September 2026**: where the gardener
  * is, where they will grow, what they will grow in, how much time a week, how
- * much sun, and then the plants. Five things asked and a choice made, and the
- * flow asked sixteen questions before that playtest; `space.ts` carries what
- * each dropped answer was replaced by.
+ * much sun, and then the plants. Five things asked and a choice made, where the
+ * most questions the flow could ask before that playtest was fifteen, because
+ * the greenhouse question and the overhead question are exclusive on
+ * `exposure`; `space.ts` carries what each dropped answer was replaced by.
  *
  * The count is drawn either way, because `scenario-onboarding.html` is explicit
  * that "a progress bar with no number is a promise nobody made". Step 3 of the

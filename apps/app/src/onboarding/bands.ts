@@ -311,11 +311,13 @@ const CENTIMETRES = 'cm' as const;
 /**
  * A length in centimetres, in the gardener's own units.
  *
- * Here rather than beside the sentence that reads it, because six modules
- * outside setting up write a curated figure this way and the read-back that
- * used to hold it is gone: `formatMeasurement` is the one place a number and a
- * unit are joined, and this is the one place that call is made about a
- * centimetre.
+ * Here rather than beside the sentence that reads it, because the module it was
+ * written in is gone: it lived in `read-back.ts` until the captain's playtest of
+ * 5 September 2026 cut the read-back out of setting up, and what keeps it shared
+ * rather than local to `facts.ts` is that the readers outside setting up outlive
+ * that module too. `navigation.tsx`, `garden/add-planting.ts` and
+ * `garden/chosen-anyway.ts` each wrap it into the `depthOf` writer the shortlist
+ * takes, which is what setting up's own calls build with it as well.
  *
  * @param centimetres - The figure, as the schema and the catalogue hold it.
  * @param units - The gardener's two settings.

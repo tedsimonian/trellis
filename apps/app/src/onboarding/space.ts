@@ -471,6 +471,23 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
 /**
  * The garden space, validated.
  *
+ * **Two columns the schema names are left absent, because the captain's
+ * playtest of 5 September 2026 stopped setting up asking for either.** Both are
+ * optional, so each is left off the literal below rather than written with a
+ * value nobody chose.
+ *
+ * `purpose` is what the bed is for. An absent one narrows what the shortlist
+ * offers and nothing else, `garden/add-planting.ts` already reads it as
+ * `trying_it`, and the bed's own settings are where a gardener says what it is
+ * for.
+ *
+ * `aspect_degrees` is which way it faces. Absent already means "not sure which
+ * way" on every reader there is: no engine rule reads it, and the four surfaces
+ * that draw it all draw that sentence. The cost is stated rather than hidden,
+ * because the aspect row on the bed's settings is read-only by the captain's
+ * ruling of 24 August 2026, so a bed built here says it does not know which way
+ * it faces for the life of the space.
+ *
  * @param input - The answers, the units, the day and the catalogue.
  * @returns The space, exactly as the schema accepts it.
  * @throws {ZodError} When the answers cannot make a legal space, which is a
@@ -522,18 +539,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     name,
     exposure: answers.exposure,
     placement: PLACEMENT_BY_EXPOSURE[answers.exposure],
-    // Not asked, and the column is optional, so a bed enters the garden with
-    // no purpose on it at all rather than with one nobody chose. It narrows
-    // what the shortlist offers and nothing else, `garden/add-planting.ts`
-    // already reads an absent one as `trying_it`, and the bed's own settings
-    // are where a gardener says what it is for.
     location: answers.place.location,
-    // Not asked either, and absent already means "not sure which way" on every
-    // reader there is: no engine rule reads it, and the four surfaces that
-    // draw it all draw that sentence. The cost is stated rather than hidden,
-    // because the aspect row on the bed's settings is read-only by the
-    // captain's ruling of 24 August 2026, so a bed built here says it does not
-    // know which way it faces for the life of the space.
     // Question three, which the gardener answered from bands. It was
     // `ASSUMED_SUN_HOURS` on every space in the product until 25 August 2026,
     // beside a facing screen promising to correct it as things grew and

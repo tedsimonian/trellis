@@ -298,7 +298,7 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 12 of the 63 and refuses the other 51 by name.
+It reaches a handful of the catalogue and refuses the rest by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
@@ -337,13 +337,13 @@ A surface that trips two rules is counted once, under the first that holds, whic
 | 1     | `garden-out-of-reach`                                                                                                                                                                                    | What the read of the garden answered is named off a mark only the app can write, and without one the read really happens.                       |
 | 1     | `account`                                                                                                                                                                                                | It is reached through a row named by the gardener's own account, so the step this catalogue writes is the seeded stub's address.                |
 
-44 of the 51 are the same fact wearing different clothes.
+Most of the refusals are the same fact wearing different clothes.
 The browser route reaches a stand-in by writing a mark into `localStorage` from outside the app, before the bundle loads.
 A phone has that store too, because `harness-device-storage.harness.ts` installs one under the harness flag, but it lives inside the app's own process, so every mark still reads as absent and the stand-in delegates to the real module and draws the real thing.
 Lifting that is a change to the app, not to this harness: a mark would have to arrive from outside, such as through an intent extra on the launch, and `use-onboarding.harness.ts` is where it would start.
 
-Six of the rest are refused because the cost is the captain's rather than the harness's, and no change to the app makes them free.
-Five of them would sign the captain out of their own garden and the sixth would write in their diary.
+The rest are refused because the cost is the captain's rather than the harness's, and no change to the app makes them free.
+All of them but one would sign the captain out of their own garden, and the last would write in their diary.
 
 `account` is the last one, and it is neither of those.
 The account row was named `Account` until 6 September 2026 and is named by the gardener's own address now, so what this catalogue writes as the step is the seeded stub's address: a phone carries whatever the gardener really signed in with, and nothing here can name it.
