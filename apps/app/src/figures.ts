@@ -4,8 +4,8 @@
  * The shape lives here rather than beside any one of its producers because three
  * of them write it and one component draws it: `day/detail.ts` reads the figures
  * out of a task's justification, `onboarding/read-back.ts` reads them off what the
- * gardener just answered, and `ui/figures-table.tsx` is the only thing that draws
- * any of them.
+ * gardener just answered, `removal/ask.ts` counts what a removal takes with it,
+ * and `ui/figures-table.tsx` is the only thing that draws any of them.
  *
  * The read-back had a second drawing of the same table until 2026-08-22, and it
  * had one because the row modelled an answer as a single figure with an optional

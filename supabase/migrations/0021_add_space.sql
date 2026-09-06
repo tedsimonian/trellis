@@ -11,10 +11,10 @@
 -- `locations` row every time it is called, so a gardener with four beds added
 -- one at a time has four rows describing one place. The product itself treats
 -- that place as an account fact and not a bed's: `onboarding/carry-over.ts`
--- never asks for it a second time, and `apps/app/src/you/place.ts` reads it off
--- the first space because "every space carries the same location". Four rows
--- for one account fact is the database disagreeing with the product about what
--- a garden is.
+-- never asks for it a second time, and `cityOf` in `apps/app/src/you/city.ts`
+-- reads it off the first space because "every space carries the same
+-- location". Four rows for one account fact is the database disagreeing with
+-- the product about what a garden is.
 --
 -- Nothing is visibly wrong today, because every read takes the place off a
 -- space and the duplicates are never drawn. What they cost is later: a gardener

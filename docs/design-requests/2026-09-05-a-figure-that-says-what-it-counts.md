@@ -42,7 +42,8 @@ It is not one unlucky line either: the widest the three-segment line can be aske
 
 So a segment had to go, and the zone is the one that did not earn its place.
 It is a label rather than a derivation: nothing in the app reads it, nothing on any surface is computed from it, and the figure beside it is derived from the frost dates rather than from the zone.
-Five other surfaces state it already, which are the You tab's caption, the city screen, the change-city give-back, the onboarding place confirmation and the onboarding shortlist bodies.
+Other surfaces state it already, which are the change-city give-back, the onboarding place confirmation and the onboarding shortlist bodies.
+It was five when this was raised: the You tab's caption and the city screen were the other two, and both went on 6 September 2026 with the settings work.
 The captain had already demoted it once, on the You tab on 24 August 2026, as "something the product worked out rather than something the gardener said".
 And on this surface in particular it is the climate classification standing next to the figure it is the classification behind, which is the app showing its working: the same fault the whole of this wave was raised against.
 Dropping it also puts the sheet in step with the diary, which states the growing left on its own.

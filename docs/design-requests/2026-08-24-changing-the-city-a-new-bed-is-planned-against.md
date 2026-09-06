@@ -67,7 +67,8 @@ Its own React Native note is why: it has the change writing a column on the prof
 The app cannot write that column today, for the reasons `AGENTS.md` records against `0033` and `0035`, so the change is kept on the handset and the one thing that can refuse it is device storage.
 A press that is refused and says nothing would be a press dropped in silence, which is the one thing every other account setting in this product is built not to do.
 
-So the city screen carries the card `component-surfaces.html` already draws over the two unit rows, in the same place and to the same rule: over the control, with no control of its own, naming what is still true.
+So the app carries the card `component-surfaces.html` already draws over the two unit rows, to the same rule: over what the answer is given on, with no control of its own, naming what is still true.
+The city screen carried it until 6 September 2026, when that screen went and the row on the You tab began opening the question itself; the You tab draws the card now, above the group the answer is in.
 
 > I still plan a new bed against Minneapolis, and nothing has changed. Try again.
 

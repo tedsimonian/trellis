@@ -14,8 +14,9 @@ import { textStyle, useThemed } from '../theme';
  *
  * Nothing here decides anything, and it belongs to no one screen. `day/detail.ts`
  * reads the rows out of a task's justification and the curated record behind it,
- * and `onboarding/read-back.ts` reads them off what the gardener just answered; a
- * figure no source carries never reaches this component at all. The row itself is `figures.ts`.
+ * `onboarding/read-back.ts` reads them off what the gardener just answered, and
+ * `removal/ask.ts` counts what a removal takes with it; a figure no source carries
+ * never reaches this component at all. The row itself is `figures.ts`.
  */
 
 /**

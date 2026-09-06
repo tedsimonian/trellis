@@ -2,6 +2,11 @@
 
 Recorded 3 September 2026, building the captain's three Account-screen instructions from the playtest of the same day.
 
+**The screen became a list of rows on 6 September 2026, and every block below is a block the app no longer draws.**
+`docs/design-requests/2026-09-06-settings-that-read-like-settings.md` is the record of that shape and of what the system is asked to settle about it.
+What follows is kept as it was recorded, because it says which figures the screen states and why each of them is there, and none of that moved: the address, who the gardener signed in with, the version and the credit are all still stated, as `Email`, `Signed in with`, `Version` and `Weather data`.
+Read a sentence below saying `block` as saying `row`.
+
 `component-sign-out.html` is the card for this screen and it settles the control, its states and the sentence beside it rather than the screen.
 It says in as many words that whatever else the Account screen grows is its own piece of work.
 Three of the things it grew are changing at once, so this is every part of that the design system does not publish.
@@ -62,6 +67,6 @@ That is the system's own rule that a mark promising a destination is drawn only 
 
 **What the system is being asked to settle.**
 
-- Whether a data credit belongs on the Account screen at all, or on the Place screen, which already names Open-Meteo in the provenance sentence under its figures and names no licence.
+- Whether a data credit belongs on the Account screen at all. The alternative raised here was the city screen, which named Open-Meteo in the provenance sentence under its figures and named no licence, and that screen went on 6 September 2026, so the Account screen is now the only surface in the product that names Open-Meteo at all.
 - The wording of all three lines. They are local extensions in `apps/app/src/attribution-copy.ts`, marked as extensions where they are written.
 - Whether the credit reads as one of this copy's own facts, standing in the same block shape as the address and the version, or wants a shape of its own.
