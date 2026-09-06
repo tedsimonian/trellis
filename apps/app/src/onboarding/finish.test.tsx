@@ -20,7 +20,7 @@ import { useOnboarding } from './use-onboarding';
  *
  * The rule itself is `finishGarden` in `publish.ts` and it is proved there. What
  * no pure module can prove is that the flow is wired to it: a gardener who has
- * just answered seven screens, on a phone with no signal, must still end up
+ * just finished setting up, on a phone with no signal, must still end up
  * looking at their first day. That is the failure this file exists for, and the
  * only way to see it is to press the control.
  *

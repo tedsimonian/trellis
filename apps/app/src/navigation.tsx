@@ -1040,7 +1040,7 @@ function SpaceSetupRoute({
 }
 
 /**
- * The six steps that describe one more space, over the garden it joins.
+ * The five steps that describe one more space, over the garden it joins.
  *
  * Both ways out land on the same screen, and both are the gardener's own act:
  * stepping back off the first question is leaving, and finishing is the space

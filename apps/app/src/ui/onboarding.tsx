@@ -200,7 +200,7 @@ function createStyles(scheme: ColorScheme) {
     // question and whatever is pinned under it all take the same left edge and
     // the same width. The track is capped with everything else rather than run
     // to the panel edge, because a 567dp track over a 372dp question is a bar
-    // pointing at nothing, and it makes one step of seven 81dp of travel.
+    // pointing at nothing, and it makes one step of six 94.5dp of travel.
     block: {
       flex: 1,
     },

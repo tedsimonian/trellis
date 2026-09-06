@@ -143,7 +143,7 @@ function SignIn(): React.JSX.Element {
 }
 
 /**
- * The garden, or the seven steps that make one, or the reason for neither.
+ * The garden, or the six steps that make one, or the reason for neither.
  *
  * The gate is whether the gardener has a garden, and the device is only the
  * first place that is asked. A gardener who has not been through onboarding has

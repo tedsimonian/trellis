@@ -35,7 +35,7 @@ import type { ReadSpacesCall } from './space-identity';
  * account.
  *
  * Setting up writes the device first and the account after, so a gardener who
- * answered seven screens on a train keeps their whole garden. The cost of that
+ * set their garden up on a train keeps their whole garden. The cost of that
  * order is this: nothing retries, because `create_garden` mints a new garden on
  * every call, so a garden that missed the account stayed on one handset and was
  * lost with it. `garden/link-space.ts` closed the case where the rows exist and

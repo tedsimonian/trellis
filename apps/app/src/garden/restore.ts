@@ -30,7 +30,7 @@ import type { GardenReadFault } from './read-failure';
  * that has never seen it before does after signing in.
  *
  * Setting up writes the device copy first and the database after, because a
- * gardener who has just answered seven screens must lose nothing to a database
+ * gardener who has just finished setting up must lose nothing to a database
  * that is briefly not there. That order has one cost, and this is it: a handset
  * is the only thing that has ever read a garden, so replacing the handset lost
  * the garden from the gardener's side even though every row of it was still

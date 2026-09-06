@@ -35,7 +35,7 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 /**
  * Adding a space, reached the way a gardener reaches it.
  *
- * The six-step flow behind the add card was finished work nobody could get to.
+ * The five-step flow behind the add card was finished work nobody could get to.
  * `PLAN_ALLOWANCES.free.garden.spaces` was one, every gardener is on the free
  * tier because nothing in the product can put them on another, and so pressing
  * the card on the Garden tab landed on the screen that refuses it, always. The

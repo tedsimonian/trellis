@@ -166,7 +166,7 @@ function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.J
  * Stated rather than taken off a flow, because two acts reach these screens and
  * only one of them has a flow behind it. `scenario-add-planting.html` says the
  * component is setting up's own and that "four things about the answer are not"
- * the same: the list is shorter, the line names a place rather than six answers
+ * the same: the list is shorter, the line names a place rather than the answers
  * just given, what is already growing is carried on to it, and the month is this
  * month. All four fall out of the values below, which is why the drawing needs
  * no branch for which act it is serving.

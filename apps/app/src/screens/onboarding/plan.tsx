@@ -144,10 +144,12 @@ export function TimeFoot({ flow }: { readonly flow: OnboardingHandle }): React.J
  *
  * The last question setting up asks, and the last of the five the captain named
  * on 5 September 2026. It was question three of step three until that day, one
- * of sixteen screens a gardener could be walked through before they saw a plant;
- * it is a step of its own now, and the two questions that stood beside it about
- * what shades the bed are gone. `garden/sun.ts` still reopens all three from the
- * bed's own settings, so nothing about the answer is unsayable.
+ * of the most questions a gardener could be asked before they saw a plant, which
+ * was fifteen rather than sixteen because the greenhouse question and the
+ * overhead question are exclusive on `exposure`; it is a step of its own now,
+ * and the two questions that stood beside it about what shades the bed are gone.
+ * `garden/sun.ts` still reopens all three from the bed's own settings, so
+ * nothing about the answer is unsayable.
  *
  * It is drawn from `SUN_QUESTION` rather than from a copy of the same bands,
  * because the Garden tab asks this question in these words and two drawings of

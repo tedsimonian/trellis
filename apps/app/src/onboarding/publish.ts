@@ -22,7 +22,7 @@ import { logFailure } from '../log';
  * 14 August 2026.
  *
  * **The device copy is written first and it is what the flow depends on.** A
- * gardener has just answered seven screens, and losing that because a hosted
+ * gardener has just finished setting up, and losing that because a hosted
  * database was unreachable would be the worst failure this flow has. So the
  * database write happens after the garden is already safe on the phone and it
  * cannot fail the flow.
