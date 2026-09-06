@@ -266,27 +266,54 @@ interface Drawing {
 }
 
 /**
+ * What a case draws where it says nothing itself.
+ *
+ * One place rather than a fallback per prop, so what an unsaid field is worth is
+ * read off this rather than off nine separate arms of the call below.
+ *
+ * A factory rather than a constant, because four of these are handles a case
+ * reads a press back off: two cases sharing one object would share whatever the
+ * first of them pressed.
+ *
+ * @returns Every field of `Drawing`, answered.
+ */
+function drawnByDefault(): Required<Drawing> {
+  return {
+    scheme: 'light',
+    units: unitsHandle().handle,
+    reach: reachHandle().handle,
+    timeBudget: timeBudgetHandle().handle,
+    notifications: 'granted',
+    citySaveFailed: false,
+    onOpenCity: () => undefined,
+    onOpenAccount: () => undefined,
+    session: SESSION,
+  };
+}
+
+/**
  * Draws the tab.
  *
  * @param drawing - What this case is drawing, over the defaults.
  */
 async function draw(drawing: Drawing = {}): Promise<void> {
-  palette.scheme = drawing.scheme ?? 'light';
+  const drawn = { ...drawnByDefault(), ...drawing };
+  palette.scheme = drawn.scheme;
   chosen.theme = null;
   phoneSettings.opened = 0;
-  platform.permission = drawing.notifications ?? 'granted';
+  platform.permission = drawn.notifications;
   await render(
     <ThemeProvider>
       <SeededSeasonProvider>
         <YouScreen
           city={cityOf(loadSeason(), null)}
-          citySaveFailed={drawing.citySaveFailed ?? false}
-          onOpenAccount={drawing.onOpenAccount ?? (() => undefined)}
-          onOpenCity={drawing.onOpenCity ?? (() => undefined)}
-          reach={drawing.reach ?? reachHandle().handle}
-          session={drawing.session ?? SESSION}
-          timeBudget={drawing.timeBudget ?? timeBudgetHandle().handle}
-          units={drawing.units ?? unitsHandle().handle}
+          citySaveFailed={drawn.citySaveFailed}
+          onOpenAccount={drawn.onOpenAccount}
+          onOpenCity={drawn.onOpenCity}
+          reach={drawn.reach}
+          session={drawn.session}
+          timeBudget={drawn.timeBudget}
+          units={drawn.units}
         />
       </SeededSeasonProvider>
     </ThemeProvider>,

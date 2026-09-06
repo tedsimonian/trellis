@@ -58,8 +58,36 @@ export interface SettingsActs {
 }
 
 /**
- * One row, as the row primitive the You tab and the block at the foot of the
- * space are both already built out of.
+ * The row that takes the bed out.
+ *
+ * An arm of its own rather than one written into the table below, because of the
+ * hint: it is absent rather than empty on the only bed a garden has, so the prop
+ * is left off entirely rather than passed as undefined.
+ *
+ * @param row - What the pure module decided.
+ * @param acts - What each kind of press does.
+ * @returns The row.
+ */
+function deleteRow(
+  row: Extract<SettingsRow, { kind: 'delete' }>,
+  acts: SettingsActs,
+): PickRowProps {
+  return {
+    label: row.label,
+    caption: row.caption,
+    onOpen: acts.onDelete,
+    ...(row.hint === null ? {} : { hint: row.hint }),
+  };
+}
+
+/**
+ * What each kind of row draws, as the row primitive the You tab and the block at
+ * the foot of the space are both already built out of.
+ *
+ * A record keyed on the row's own kind rather than a switch, so a kind added to
+ * `SettingsRow` fails to compile here rather than falling through and drawing
+ * nothing at all. The mapped type is what hands each arm its own member of the
+ * union, which is the shape `REASON_SAID` in `onboarding/route.ts` already takes.
  *
  * A row that opens a screen is handed `onOpen`, which is what draws the chevron.
  * The greenhouse fittings take `onPress` instead, because the press is the whole
@@ -68,44 +96,42 @@ export interface SettingsActs {
  * handed no handler at all rather than one that does nothing: a handler that
  * answers a press with silence would leave a focusable row announcing itself as
  * a button.
+ */
+const ROW_DRAWN: {
+  readonly [K in SettingsRow['kind']]: (
+    row: Extract<SettingsRow, { kind: K }>,
+    acts: SettingsActs,
+  ) => PickRowProps;
+} = {
+  sun: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onSun }),
+  city: (row) => ({ label: row.label, caption: row.caption }),
+  stated: (row) => ({ label: row.label, value: row.value }),
+  containers: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onContainers }),
+  setup: (row, acts) => ({ label: row.label, onOpen: acts.onSetup }),
+  fitting: (row, acts) => ({
+    label: row.label,
+    value: row.value,
+    onPress: () => {
+      acts.onFitting(row.fitting);
+    },
+  }),
+  resting: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onResting }),
+  delete: deleteRow,
+};
+
+/**
+ * One row, drawn by whichever arm of the table its own kind names.
  *
  * @param row - What the pure module decided.
  * @param acts - What each kind of press does.
  * @returns The row.
  */
 function rowFor(row: SettingsRow, acts: SettingsActs): PickRowProps {
-  const { label } = row;
-  switch (row.kind) {
-    case 'sun':
-      return { label, value: row.value, onOpen: acts.onSun };
-    case 'city':
-      return { label, caption: row.caption };
-    case 'stated':
-      return { label, value: row.value };
-    case 'containers':
-      return { label, value: row.value, onOpen: acts.onContainers };
-    case 'setup':
-      return { label, onOpen: acts.onSetup };
-    case 'fitting':
-      return {
-        label,
-        value: row.value,
-        onPress: () => {
-          acts.onFitting(row.fitting);
-        },
-      };
-    case 'resting':
-      return { label, value: row.value, onOpen: acts.onResting };
-    case 'delete':
-      // The hint is absent rather than empty on the only bed a garden has, so
-      // the prop is left off entirely rather than passed as undefined.
-      return {
-        label,
-        caption: row.caption,
-        onOpen: acts.onDelete,
-        ...(row.hint === null ? {} : { hint: row.hint }),
-      };
-  }
+  // The table is keyed on the union's own discriminant, so the narrowing the
+  // caller cannot express is safe here and is asserted once rather than at every
+  // arm.
+  const drawn = ROW_DRAWN[row.kind] as (given: SettingsRow, acts: SettingsActs) => PickRowProps;
+  return drawn(row, acts);
 }
 
 /**
