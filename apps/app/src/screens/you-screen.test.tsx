@@ -26,6 +26,7 @@ import {
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
   NOT_DELIVERED,
+  NO_EMAIL,
   OFF,
   ON,
   PHONE_NOTIFICATIONS,
@@ -204,6 +205,11 @@ const SESSION = {
   user: { email: ADDRESS, app_metadata: { provider: 'google' } },
 } as unknown as Session;
 
+/** The same session with no address on it, which is what the fallback is for. */
+const NO_SESSION_ADDRESS = {
+  user: { app_metadata: { provider: 'google' } },
+} as unknown as Session;
+
 /**
  * The two unit settings, with their setters recorded.
  *
@@ -255,6 +261,8 @@ interface Drawing {
   readonly onOpenCity?: () => void;
   /** Where the account row leads. */
   readonly onOpenAccount?: () => void;
+  /** The signed-in session, whose address names the account row. */
+  readonly session?: Session;
 }
 
 /**
@@ -276,7 +284,7 @@ async function draw(drawing: Drawing = {}): Promise<void> {
           onOpenAccount={drawing.onOpenAccount ?? (() => undefined)}
           onOpenCity={drawing.onOpenCity ?? (() => undefined)}
           reach={drawing.reach ?? reachHandle().handle}
-          session={SESSION}
+          session={drawing.session ?? SESSION}
           timeBudget={drawing.timeBudget ?? timeBudgetHandle().handle}
           units={drawing.units ?? unitsHandle().handle}
         />
@@ -350,13 +358,23 @@ describe.each(SCHEMES)('the shape of the tab, in %s', (scheme) => {
     expect(row(ADDRESS)).toBeTruthy();
   });
 
+  it('names the account row for itself where the session carries no address', async () => {
+    await draw({ scheme, session: NO_SESSION_ADDRESS });
+
+    // Unreachable through Google sign-in, which always returns one. The row is
+    // named after the address, so what stands in for a missing one is a name
+    // and never the caption the Account screen states in the same case: a row
+    // that simply goes empty reads as a screen that failed to load.
+    expect(row(NO_EMAIL)).toBeTruthy();
+  });
+
   it('says nothing about the product’s own working', async () => {
     await draw({ scheme });
 
     // The city row carried the hardiness zone and the median last frost date
     // until 6 September 2026. Both are figures the product worked out rather
-    // than answers the gardener gave, and the season sheet already states the
-    // zone beside the week of the season.
+    // than answers the gardener gave, which is the captain's own reason for
+    // demoting the zone on 24 August 2026.
     expect(screen.queryByText(/zone/iu)).toBeNull();
     expect(screen.queryByText(/last frost/iu)).toBeNull();
   });

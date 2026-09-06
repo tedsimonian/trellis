@@ -11,8 +11,10 @@ import {
   GARDEN,
   MEASUREMENTS,
   NOTIFICATIONS,
+  NOTIFICATIONS_NONE_DELIVERED,
   NO_BUILD_NUMBER,
   NO_COMMIT,
+  NO_EMAIL,
   OFF,
   ON,
   PHONE_NOTIFICATIONS,
@@ -61,12 +63,24 @@ describe('what the screen says about the garden’s own place', () => {
   });
 });
 
-/** Every heading and every row name the tab draws, in the order it draws them. */
+/**
+ * Every heading and every row name the tab draws.
+ *
+ * In the order it draws them, with one exception: the refusing heading is not a
+ * fifth thing drawn after the fourth, it is what `Notifications` reads on a
+ * phone that will let nothing through, so it stands in that heading's place
+ * rather than at the end of the list.
+ *
+ * `NO_EMAIL` is here because it is a row's own name and not an answer: the
+ * account row is named after the address the session carries, and this is what
+ * it is called where there is none.
+ */
 const EVERY_NAME = [
   GARDEN,
   CITY,
   WEEKLY_TIME,
   NOTIFICATIONS,
+  NOTIFICATIONS_NONE_DELIVERED,
   PHONE_NOTIFICATIONS,
   DAILY_MESSAGE,
   DELIVERY_TIME,
@@ -76,6 +90,7 @@ const EVERY_NAME = [
   MEASUREMENTS,
   TEMPERATURE,
   ACCOUNT,
+  NO_EMAIL,
 ];
 
 describe('the names the tab draws', () => {
@@ -100,10 +115,27 @@ describe('the names the tab draws', () => {
     }
   });
 
-  it('gives every group a heading of one word', () => {
+  it('gives every group a resting heading of one word', () => {
+    // The heading each group is drawn under while nothing about the phone is
+    // wrong. One of the four yields, and the case under this one is where that
+    // exception is stated.
     for (const heading of [GARDEN, NOTIFICATIONS, DISPLAY, ACCOUNT]) {
       expect(heading.split(' ')).toHaveLength(1);
     }
+  });
+
+  it('yields to three words on the one heading that states a consequence', () => {
+    // 6 September 2026. `Notifications` reads `Notifications, none delivered`
+    // on a phone that will let nothing through, and the rule yields in that one
+    // place because the alternative is a group of rows that reads as untrue:
+    // the two answers under it are the gardener's own and are true as answers,
+    // and a heading is what a whole group is read under.
+    //
+    // Three words is what the exception costs rather than a second rule, and
+    // what really decides whether it fits is
+    // `ui/every-settings-row-fits-one-line.test.ts`, which measures it against
+    // the heading's own track rather than counting it.
+    expect(NOTIFICATIONS_NONE_DELIVERED.split(' ')).toHaveLength(3);
   });
 
   it('names each row in no more than two words, so the answer has the rest of the row', () => {
@@ -111,7 +143,13 @@ describe('the names the tab draws', () => {
     // `every-settings-row-fits-one-line.test.ts` is what measures that. This is the
     // cheap half of it: a name that has grown into a sentence has stopped being
     // a name.
+    //
+    // `NOTIFICATIONS_NONE_DELIVERED` is exempt by name rather than by the rule
+    // being loosened for everything: it is a heading and not a row name, so
+    // nothing stands beside it to leave room for, and it is the one heading the
+    // case above yields for.
     for (const name of EVERY_NAME) {
+      if (name === NOTIFICATIONS_NONE_DELIVERED) continue;
       expect(name.split(' ').length).toBeLessThanOrEqual(2);
     }
   });

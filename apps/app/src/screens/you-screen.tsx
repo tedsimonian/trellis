@@ -35,7 +35,7 @@ import {
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
   NOT_DELIVERED,
-  NO_ADDRESS,
+  NO_EMAIL,
   OFF,
   ON,
   PHONE_NOTIFICATIONS,
@@ -182,9 +182,11 @@ type Picking = 'time' | 'hour' | null;
  * day, so a gardener who had moved could not find where to say so; it then led
  * with the city itself, over a sentence stating the zone and the frost date.
  * Both of those are the product's own working rather than the gardener's
- * answer, and the season sheet already states the zone beside the week of the
- * season, so the row states the city and nothing else. The chevron opens the
- * question rather than a screen that restates the row.
+ * answer, which is the captain's own reason for demoting the zone on 24 August
+ * 2026, so the row states the city and nothing else. The zone is still drawn
+ * where a gardener is choosing a place, which is `screens/onboarding/place.tsx`
+ * and `screens/change-city-screen.tsx`. The chevron opens the question rather
+ * than a screen that restates the row.
  *
  * The place stands in the caption rather than at the far end of the row,
  * because it is the one answer on this tab whose length nobody here decides: it
@@ -391,6 +393,12 @@ function displayRows(units: UnitPreferencesHandle, theme: ThemeHandle): readonly
  * the address to a sentence underneath. It waits on no read at all, because the
  * address is on the session that mounted this tree.
  *
+ * **A session naming no address leaves the row called `NO_EMAIL`**, which is a
+ * name in the two words every other name on this tab is written in rather than
+ * the Account screen's own `NO_ADDRESS`: that one is a caption under a name and
+ * this slot is the name itself. It is not `Account` either, for the reason the
+ * paragraph above gives.
+ *
  * @param session - The live session, whose address names the row.
  * @param onOpenAccount - Where the row leads.
  * @returns The one row.
@@ -399,7 +407,7 @@ function accountRows(session: Session, onOpenAccount: () => void): readonly Pick
   // A chevron, because the surface it promises exists: the Account screen,
   // which states the account in full, names the version drawing it, and holds
   // both the control that ends the session and the row that ends the account.
-  return [{ label: session.user.email ?? NO_ADDRESS, onOpen: onOpenAccount }];
+  return [{ label: session.user.email ?? NO_EMAIL, onOpen: onOpenAccount }];
 }
 
 /**

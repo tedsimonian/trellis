@@ -1135,7 +1135,7 @@ export const NOT_SURE = 'Not sure';
  *
  * **`Containers` states how many and never what kind**, which is a measurement
  * rather than a preference: `Containers` beside `12 plastic containers` is 221dp
- * of a 196dp track at the narrowest width a container is ever drawn at, so the
+ * of a 180dp track at the narrowest width a container is ever drawn at, so the
  * kind cannot stand on the row beside the name and the chevron. The label says
  * what the figure counts, which is what rule 4 of this surface asks of a figure,
  * and the screen one press behind it names every kind. It read `Twelve plastic

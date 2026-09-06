@@ -14,6 +14,7 @@ import { WEATHER_DATA, WEATHER_SOURCE } from '../attribution-copy';
 import { NO_VERSION, VERSION } from '../build-copy';
 import {
   CONDITIONS,
+  CITY,
   CONTAINER,
   CONTAINERS,
   CONTENTS,
@@ -24,6 +25,7 @@ import {
   GREENHOUSE,
   KIND,
   LENGTH,
+  NAME,
   NEEDS_FILLING,
   NO,
   NONE,
@@ -39,6 +41,7 @@ import {
   SIZE,
   SOIL,
   SUN,
+  TAKE_THESE_OUT,
   THERMOMETER,
   VENTS,
   WHAT_IS_IN_THIS_BED,
@@ -60,6 +63,7 @@ import {
   WIDER_THAN,
   hoursPhrase,
 } from '../onboarding/copy';
+import { DELETE_ACCOUNT_ROW, DELETE_SPACE_ROW, LAST_SPACE_ROW } from '../removal/copy';
 import { settingValueLabel } from '../settings';
 import { THEME_CHOICE_VALUES } from '../theme-choice';
 import {
@@ -69,6 +73,7 @@ import {
   DAILY_MESSAGE,
   DELIVERY_TIME,
   DISPLAY,
+  EMAIL,
   FROST_WARNINGS,
   GARDEN,
   GOOGLE,
@@ -76,6 +81,7 @@ import {
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
   NOT_DELIVERED,
+  NO_EMAIL,
   OFF,
   ON,
   PHONE_NOTIFICATIONS,
@@ -87,10 +93,12 @@ import {
 } from '../you/copy';
 import { CHOOSABLE_HOURS } from '../you/reach';
 import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
-import { PUSHED_LIST_INSET, SETTINGS_LIST_INSET } from './settings-list-inset';
+import { PUSHED_LISTED_BODY_INSET } from './pushed-listed-body-inset';
+import { SETTINGS_LIST_INSET } from './settings-list-inset';
 
 /**
- * Every settings row and every heading over one, measured.
+ * Every name on a settings row, every answer stated beside one, and every
+ * heading over a group of them, measured.
  *
  * The rule the whole surface is built on is values, not switches: a row states
  * its current answer in words, so the tab can be read without opening anything.
@@ -117,8 +125,8 @@ import { PUSHED_LIST_INSET, SETTINGS_LIST_INSET } from './settings-list-inset';
  * which is why every row and every heading swept below says which of them it is
  * drawn in. The You tab and the Account screen are lists in their own right and
  * pad themselves `SETTINGS_LIST_INSET`; a bed's own settings and a container's
- * are lists inside `PushedScreen`, which pads its body `PUSHED_LIST_INSET`
- * instead. One track for all four measured every row against the wider of the
+ * are lists inside `PushedScreen`, which pads its body
+ * `PUSHED_LISTED_BODY_INSET` instead. One track for all four measured every row against the wider of the
  * two and so allowed a bed's rows and a container's 16dp more than either
  * really gets, which is a guard that fails open on half the screens it speaks
  * for.
@@ -139,22 +147,28 @@ import { PUSHED_LIST_INSET, SETTINGS_LIST_INSET } from './settings-list-inset';
  * same argument one level up, so it sweeps each surface's own heading
  * vocabulary rather than the new one alone.
  *
- * **A row whose answer is a caption is deliberately absent.** The city on the
- * You tab and on a bed's own settings, the `Email` row on the Account screen,
- * the name the gardener typed for a container, and the rows that end the
- * account, the bed and the container each state something under their name
- * rather than beside it, and a caption is a line of its own that wraps by
- * design; those are the rows whose answers are written outside this repository
- * or are a sentence about a destructive act, which is why they take a caption
- * in the first place.
+ * **A row whose answer is a caption is measured by its name and not by its
+ * answer.** The city on the You tab and on a bed's own settings, the `Email`
+ * row on the Account screen, the name the gardener typed for a container, and
+ * the rows that end the account, the bed and the container each state something
+ * under their name rather than beside it. The answer is out because a caption
+ * is a line of its own and wraps by design, which is the whole reason those
+ * rows take one: each of those answers is written outside this repository or is
+ * a sentence about a destructive act. The name is in because a name still
+ * stands beside a mark whatever is written under it, and the mark is what
+ * decides whether it fits: `SETUP` has been swept on exactly that ground since
+ * this file was written, stating nothing at all and measured because the name
+ * still has to fit beside the chevron.
  *
- * **The You tab's own account row is absent for the other half of that same
- * reason.** It states no answer at all: the address is the row's own name,
- * which is what every other product's account row does, so there is no pair to
- * measure and the one string on it is written outside this repository. A
- * gardener whose address is long enough reads it on two lines, which is the
- * cost of naming the row after the account rather than after the word
- * `Account`, and no vocabulary here bounds it.
+ * **The address on the You tab's own account row is absent for the other half
+ * of that same reason.** That row states no answer at all: the address is the
+ * row's own name, which is what every other product's account row does, so
+ * there is no pair to measure and the one string on it is written outside this
+ * repository. A gardener whose address is long enough reads it on two lines,
+ * which is the cost of naming the row after the account rather than after the
+ * word `Account`, and no vocabulary here bounds it. What this repository does
+ * write for that row is swept like any other name, which is `NO_EMAIL`, the
+ * name it takes where the session carries no address.
  */
 
 /**
@@ -176,7 +190,7 @@ type Frame = 'list' | 'pushed';
  */
 const LIST_INSET_DP: Record<Frame, number> = {
   list: SETTINGS_LIST_INSET,
-  pushed: PUSHED_LIST_INSET,
+  pushed: PUSHED_LISTED_BODY_INSET,
 };
 
 /**
@@ -294,11 +308,25 @@ const OPENS: readonly Row[] = [
   ...WEEKLY_TIME_BUDGET_VALUES.map((band): Row => ['list', WEEKLY_TIME, TIME_BUDGET_VALUE[band]]),
   ['list', PHONE_NOTIFICATIONS, OFF],
   ...CHOOSABLE_HOURS.map((hour): Row => ['list', DELIVERY_TIME, hourLabel(hour)]),
+  // The city, whose answer is a caption and is therefore left out of the pair.
+  // The name is measured all the same, because it still stands beside a chevron.
+  ['list', CITY, ''],
+  // What the account row is called where the session names no address. The
+  // address itself is out, because nothing here writes it; this is the one
+  // string on that row this repository does write.
+  ['list', NO_EMAIL, ''],
+  // The Account screen, one press behind the tab and a list in the same frame.
+  ['list', DELETE_ACCOUNT_ROW.label, ''],
   // A bed's own settings. `Setup` states nothing at all, which is a name and a
   // chevron and is measured because the name still has to fit beside the mark.
   ...SUN_HOURS_ANSWERS.map((answer): Row => ['pushed', SUN, hoursPhrase(sunHoursFrom(answer))]),
   ['pushed', CONTAINERS, WIDEST_COUNT],
   ['pushed', SETUP, ''],
+  // The row that ends the bed, which is one name on a garden of several and
+  // another on a gardener's only one. The two hold the same words today and are
+  // measured apart, because they are two constants and either may be reworded.
+  ['pushed', DELETE_SPACE_ROW.label, ''],
+  ['pushed', LAST_SPACE_ROW.label, ''],
   // Resting is one row on a bed and one on a container, with the same name and
   // the same two answers on both, and both screens are drawn in the same frame,
   // so it is measured once.
@@ -306,6 +334,10 @@ const OPENS: readonly Row[] = [
   ['pushed', RESTING, NO],
   // A container's own settings.
   ['pushed', QUANTITY, WIDEST_COUNT],
+  // What the gardener calls it, and the row that takes it out. Both answer in a
+  // caption, and both carry a chevron on a bed holding more than one group.
+  ['pushed', NAME, ''],
+  ['pushed', TAKE_THESE_OUT, ''],
   ...sizeRows('pushed', LENGTH, (units) => lengthBands(units.length), LONGER_THAN),
   ...sizeRows('pushed', WIDTH, (units) => lengthBands(units.length), WIDER_THAN),
   ...sizeRows('pushed', DEPTH, (units) => depthBands(units.length), DEEPER_THAN),
@@ -330,13 +362,17 @@ const STATES: readonly Row[] = [
   // The account, one press behind it, which is a list of its own in the same
   // frame the tab is.
   ['list', SIGNED_IN_WITH, GOOGLE],
+  // The address stands in a caption, so what is measured is the name over it.
+  ['list', EMAIL, ''],
   // The version itself is whatever `app.config.ts` carries, which is a figure
   // this repository sets and a phone reads back; what is measured is the answer
   // the row states where no copy names one, because that is the one the words
   // here decide.
   ['list', VERSION, NO_VERSION],
   ['list', WEATHER_DATA, WEATHER_SOURCE],
-  // The two facts on a bed that nothing can change, so neither draws a mark.
+  // The three facts on a bed that nothing can change, so none of them draws a
+  // mark. The city answers in a caption, because a geocoder wrote that label.
+  ['pushed', CITY, ''],
   ...EXPOSURE_VALUES.map((exposure): Row => ['pushed', COVER, coverRowLabel(exposure)]),
   ...ASPECT_ANSWERS.map((answer): Row => [
     'pushed',
@@ -356,10 +392,13 @@ const STATES: readonly Row[] = [
   ),
   ['pushed', PLANTS, NONE],
   ['pushed', PLANTS, WIDEST_COUNT],
+  // The last group in a bed keeps its row and loses its chevron, so the same
+  // name is measured against the wider track as well.
+  ['pushed', TAKE_THESE_OUT, ''],
 ];
 
 /**
- * Every heading these three surfaces can draw over a group of rows.
+ * Every heading these four surfaces can draw over a group of rows.
  *
  * The You tab's four, and the fifth the `Notifications` group takes on a phone
  * that will let nothing through. A bed's own settings and a container's draw

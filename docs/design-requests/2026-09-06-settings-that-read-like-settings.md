@@ -201,7 +201,8 @@ What the card would need is the four words and the rule behind them, which the a
 **Whether a row may state an answer and carry a chevron at once.**
 `PickRow` draws a name, a value and a mark on one line, and every row that opens something now states where it currently stands on the way.
 The card draws the value in the row's own name, so it has never had to answer this.
-`apps/app/src/ui/every-settings-row-fits-one-line.test.ts` is what holds the app to it: it measures every name and every answer either can state, in the real face, against the track the row leaves them at the narrowest width a container is drawn at.
+`apps/app/src/ui/every-settings-row-fits-one-line.test.ts` is what holds the app to it: it measures every name a row can carry and every answer stated beside one, in the real face, against the track the row leaves them at the narrowest width a container is drawn at.
+An answer written under the name rather than beside it is a caption, which wraps by design and is measured by nothing; the name over it is measured all the same, because a name still stands beside a mark.
 
 **Whether the daily message may be a row rather than a screen.**
 The app's reading is that it may, because the objection the card raises to a toggle is answered by the `Frost warnings` row and not by the screen.
@@ -211,7 +212,7 @@ The app's reading is that it may, because the objection the card raises to a tog
 The app's reading is that it may where the fact is true of every row in the group and of none of them on its own, which is what a phone refusing notifications is.
 Two halves are the system's to settle: whether a heading may be more than the noun the group is about, and, if it may, which words.
 The rule the app applied to the words is that the heading states the consequence rather than restating the setting the first row already states, that it is a name and not a sentence, that it carries no verb and no reassurance clause, and that it is measured rather than counted.
-`apps/app/src/ui/every-settings-row-fits-one-line.test.ts` is what holds it to the last of those: it puts every heading these three surfaces draw against the heading's own track, in the real face, at the narrowest width a container is drawn at.
+`apps/app/src/ui/every-settings-row-fits-one-line.test.ts` is what holds it to the last of those: it puts every heading these four surfaces draw against the heading's own track, in the real face, at the narrowest width a container is drawn at.
 The same question asked one row down is whether a settings row may state a consequence of the platform's rather than an answer of the product's, which is what `Frost warnings | Not delivered` does, and if it may, what those two words are.
 
 **What the Account screen's rows are called.**

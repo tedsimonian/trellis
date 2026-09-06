@@ -209,7 +209,13 @@ export function changesItTo(value: string): string {
 }
 
 /**
- * What the account row says where the session names no address of its own.
+ * What the Account screen's `Email` row states under its name where the session
+ * names no address of its own.
+ *
+ * That screen's alone since 6 September 2026, when the You tab's account row
+ * gained a fallback of its own. The two are one fact in two slots: this one
+ * stands in a caption, so it is a sentence in the caption's own lower case, and
+ * `NO_EMAIL` stands where a row's name goes, so it is a name.
  *
  * Unreachable through Google sign-in, which always returns one, and the same
  * wording the screen already used before it had rows. It is stated rather than
@@ -217,6 +223,19 @@ export function changesItTo(value: string): string {
  * simply goes empty reads as a screen that failed to load.
  */
 export const NO_ADDRESS = 'no email on this account';
+
+/**
+ * What the You tab's account row is called where the session names no address.
+ *
+ * That row is named after the address rather than captioned with it, so its
+ * fallback is a name and not a caption: two words and capitalised, which is what
+ * every other name on the tab is and what lets it pass all three sweeps in
+ * `copy.test.ts` without an exception of its own.
+ *
+ * It is not `Account`, because the heading over the row already says that word,
+ * and saving it is the whole of what naming the row after the address bought.
+ */
+export const NO_EMAIL = 'No email';
 
 /**
  * Which hardiness zone the garden is in.
