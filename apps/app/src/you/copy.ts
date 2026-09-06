@@ -450,14 +450,14 @@ export function couldNotSaveUnitsSentence(owed: UnitPreferences): string {
  * ------------------------------------------------------------------------ */
 
 /**
- * Every question and answer on it is step 6's own, imported from
+ * Every question and answer on it is step 4's own, imported from
  * `onboarding/copy.ts` rather than written again. `component-surfaces.html`
  * asks for the settings copy of that question to be step 6 itself: "Nothing is
  * written twice, and there is no second wording to keep in step." The screen it
  * drew went on 6 September 2026 and the sheet the row opens is what is left, so
  * the rule holds over one fewer surface than it was written for.
  *
- * What is written here is the one sentence step 6 has no use for, which is what
+ * What is written here is the one sentence step 4 has no use for, which is what
  * the tab says when the account would not take an answer.
  */
 

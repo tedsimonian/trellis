@@ -556,7 +556,7 @@ export const BOTH = 'Both';
 export const JUST_WANT_TO_TRY_IT = 'I just want to try it';
 
 /* ---------------------------------------------------------------------------
- * Step 6: how much time
+ * Step 4: how much time
  * ------------------------------------------------------------------------ */
 
 export const TIME_A_WEEK = 'Time a week';
@@ -707,7 +707,7 @@ export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewe
 export const CLOSE_AND_KEEP_THE_TIME = 'Close and keep the time you have';
 
 /* ---------------------------------------------------------------------------
- * Step 7: the shortlist
+ * Step 6: the shortlist
  * ------------------------------------------------------------------------ */
 
 /**

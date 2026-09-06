@@ -103,7 +103,7 @@ export function sunQuestionsFor(space: GardenSpace): readonly SunQuestion[] {
 }
 
 /**
- * The screens step 3 would show for this space.
+ * The screens the six questions would show for this space.
  *
  * The container kind is the space's own first one, because `questionsFor` builds
  * its list from an answer the gardener is part way through giving and cannot
@@ -119,7 +119,7 @@ function questionsAsked(space: GardenSpace): readonly Question[] {
   return kind === undefined ? [] : questionsFor(space.exposure, kind);
 }
 
-/** The one screen of step 3 that asks this, read off the six questions. */
+/** The one screen that asks this, read off the six questions. */
 function questionAsked(space: GardenSpace, ask: SunQuestion): Question | undefined {
   return questionsAsked(space).find((question) => question.id === ask);
 }

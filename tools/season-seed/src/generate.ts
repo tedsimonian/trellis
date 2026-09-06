@@ -309,17 +309,17 @@ function cropsPlantedIn(
  * The seeded season deliberately writes only the crops its own space plants,
  * because the app had no crop browser and bundling the catalogue would have put
  * every record in the binary to draw four. Onboarding is the reader that
- * changes that: step 7 narrows the whole curated set for one place and the
- * escape route behind it lists every crop that was left off, with the reason.
- * Neither can be assembled from a subset.
+ * changes that: step 6 narrows the whole curated set for one place and the
+ * whole catalogue in front of it lists every crop that was left off, with the
+ * reason. Neither can be assembled from a subset.
  */
 const CATALOGUE_HEADER = `// GENERATED FILE. DO NOT EDIT.
 // Source of truth: the curated crop records under \`data/crops\`.
 // Regenerate with: pnpm seed:generate
 //
 // Every curated record, in slug order, because the onboarding shortlist
-// narrows the whole set for one place and the escape route behind it has to
-// name what was left off. See \`tools/season-seed\`.
+// narrows the whole set for one place and the whole catalogue in front of it
+// has to name what was left off. See \`tools/season-seed\`.
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
 `;

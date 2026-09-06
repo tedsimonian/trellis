@@ -177,9 +177,9 @@ export interface SpaceShortlistInput {
 /**
  * The shortlist for a space that already has plants in it.
  *
- * Four things about the answer differ from step 5 of adding a space and none of
+ * Four things about the answer differ from step 4 of adding a space and none of
  * them is in this call: the list is shorter because the closed windows moved
- * crops behind the escape route, the line names a place rather than six answers
+ * crops behind the escape route, the line names a place rather than the answers
  * just given, what is already growing is carried onto the screen, and the month
  * is this month. All four fall out of the facts, which is the card's own point:
  * "The component is identical and four things about the answer are not."

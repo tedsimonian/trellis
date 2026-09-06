@@ -38,7 +38,7 @@ import { PushedScreen } from '../ui/pushed-screen';
  * **Choosing is the whole of the act, so choosing ends the screen.** The
  * gardener arrives from a row that already states what stands, presses the
  * answer they want instead, and there is nothing further to do here; step 5
- * moves on from the same press. Leaving them to find the way back after they
+ * moved on from the same press. Leaving them to find the way back after they
  * have finished would be the screen outstaying the job it came to do.
  */
 
@@ -46,7 +46,7 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The question, at the step the design system gives the one thing being
     // asked for. `Question` in `ui/onboarding.tsx` is not reused: it carries
-    // step 5's own top margin, and the card draws this heading at `margin:0 0
+    // setting up's own top margin, and the card draws this heading at `margin:0 0
     // 16px` inside a block that is centred in what is left of the screen, so a
     // top margin would push the whole block off that centre.
     ask: {

@@ -300,7 +300,7 @@ export function nameCounter(used: number, cap: number): string {
  * Three of them can be reached with nothing to draw, and all three used to
  * answer `null`: a bar-less, wordless page whose only way off was the system
  * back gesture. That is the same empty fragment `MissingAnswer` in
- * `ui/onboarding.tsx` was written for at step 1c and step 7 of setting up, with
+ * `ui/onboarding.tsx` was written for at step 1c and step 6 of setting up, with
  * the bar taken off as well, and the walkthrough of 19 August 2026 met it four
  * times before anybody named it.
  * `component-states.html`'s ruled late card is what a failure the app has to
@@ -429,9 +429,10 @@ export function cropsNotNamed(crops: number): string {
  * Which way a space faces, in the one word its meta line carries.
  *
  * The compass's own vocabulary rather than a second one, read back off the
- * bearing the gardener picked at onboarding step 4. A space whose gardener said
- * they were not sure has no bearing stored and so has no word here, which is
- * the honest answer: the line states what it was told and never a guess.
+ * bearing the gardener picked while setting up still asked for one. A space
+ * whose gardener said they were not sure has no bearing stored and so has no
+ * word here, which is the honest answer: the line states what it was told and
+ * never a guess.
  *
  * @param degrees - The bearing stored on the space, or undefined where there is none.
  * @returns The word, or null where the space has never been asked or answered.

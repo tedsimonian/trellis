@@ -194,7 +194,7 @@ export interface SpaceToWrite {
  * went through `create_garden`, which needs a measurement, so a bed described
  * on a handset holding none stayed on the handset.
  *
- * No week travels with it either. Step 6 is asked once and
+ * No week travels with it either. Step 4 is asked once and
  * `onboarding/carry-over.ts` carries the answer into this flow rather than
  * asking again, so sending it back would let a stale copy overwrite an answer
  * the gardener has since corrected. `0021_add_space.sql` says the same.

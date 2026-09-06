@@ -3,8 +3,8 @@
 // Regenerate with: pnpm seed:generate
 //
 // Every curated record, in slug order, because the onboarding shortlist
-// narrows the whole set for one place and the escape route behind it has to
-// name what was left off. See `tools/season-seed`.
+// narrows the whole set for one place and the whole catalogue in front of it
+// has to name what was left off. See `tools/season-seed`.
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
 

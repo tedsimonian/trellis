@@ -1836,9 +1836,9 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Trellis',
     // The line under the heading rather than the heading, because the heading
-    // is the one word `Sun` and the read-back's own row opens on it too. It was
-    // `onboarding-question-3` and a screen of step three until the captain's
-    // playtest of 5 September 2026 made the sun a step of its own.
+    // is the one word `Sun`. It was `onboarding-question-3` and a screen of
+    // step three until the captain's playtest of 5 September 2026 made the sun
+    // a step of its own.
     drawnWhen: 'Near enough on a bright day.',
     steps: [],
     gardenReadAt: 'no-garden',

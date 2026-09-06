@@ -267,7 +267,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
  * One adapter for the two of them, so the flow is named in one place and the
  * drawing in none. It reads the clock as well as the answers, because the
  * narrowing is computed against a day and two screens reading it separately is
- * how the shortlist and the escape route behind it come to disagree about which
+ * how the shortlist and the escape route come to disagree about which
  * crops the year has run down past.
  *
  * @param flow - The flow.
@@ -513,7 +513,10 @@ function shortlistLine(
     climate,
     dayStartOf(today),
   );
-  return shortlistBody(climate.hardiness_zone, opens === null ? null : monthName(windowDateOf(opens)));
+  return shortlistBody(
+    climate.hardiness_zone,
+    opens === null ? null : monthName(windowDateOf(opens)),
+  );
 }
 
 /** One row of the shortlist, which is the only place a crop is ticked. */
@@ -762,8 +765,8 @@ export interface GrowingProps {
  * because the plant is in the ground whatever the product thinks of the bed.
  *
  * **The named group carries a control and the ticked group does not.** On the
- * plant list a tick can be taken back on the shortlist behind it; there is no
- * screen behind this one, so a crop named by a mis-press would be a planting the
+ * plant list a tick can be taken back on the shortlist; there is no screen
+ * behind this one, so a crop named by a mis-press would be a planting the
  * gardener could not reach until the garden had been written.
  *
  * Every string here is an extension to the design system, marked as one where it

@@ -144,7 +144,7 @@ export interface Season {
    * The band the gardener said their week holds, or null where nobody asked.
    *
    * Null for the seeded garden, which is a fixture with nobody behind it, and
-   * for nothing else: step 6 of setting up has no skip. It is read when a plan
+   * for nothing else: step 4 of setting up has no skip. It is read when a plan
    * is rebuilt, because a rebuild has to spend the same week the first plan
    * was built against rather than a fresh one.
    */

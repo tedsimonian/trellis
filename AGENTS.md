@@ -2205,7 +2205,7 @@ The retake recipe is on `SEED`, and the planting dates move by the same number o
 **The artefact also carries the crop records the garden plants.**
 The Garden tab states what each plant needs to grow in, and every figure on that card is read from a curated record rather than chosen, so the records have to be on the device.
 Every curated record is written, keyed by slug and sorted, into `apps/app/src/generated/crop-catalogue.ts`, which is around 700 KB of the bundle for the 35 records `data/crops` holds.
-The seeded space plants four of them, and the other thirty-one are there for onboarding: the shortlist narrows the whole set for one place, and the escape route behind it has to be able to name what was left off, so a subset of the catalogue would be a subset of what a gardener may choose.
+The seeded space plants four of them, and the other thirty-one are there for onboarding: the shortlist narrows the whole set for one place, and the whole catalogue in front of it has to be able to name what was left off, so a subset of the catalogue would be a subset of what a gardener may choose.
 `garden/use-add-planting.ts` and `garden/use-restore.ts` are the other two readers, and both need any crop a gardener has ever planted rather than the seeded four.
 
 **The artefact holds candidates, not tasks.**
@@ -2373,7 +2373,7 @@ That silence is the same one `sowing.field_confidence` asks for everywhere else 
 `GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on one that will struggle, drawn by `PlantCard` in `apps/app/src/screens/onboarding/crops.tsx`, which records the captain's decision of 21 August 2026 and the counter-argument it answers.
 Until then only the struggling group had one, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.
 One act behind both, `flow.grow(row)`, because the refusal is a property of the row rather than of the group and a crop that fits has no struggle to refuse.
-The list is still not a tick box: a crop is taken one row at a time by a named control under the line, and the shortlist stays the screen in front of it.
+The list is still not a tick box: a crop is taken one row at a time by a named control under the line, and the shortlist is the screen after it.
 The presentation is a design audit's; `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` stages it, along with two things the reach exposed rather than caused.
 
 **The photo route is not built.**
@@ -2731,9 +2731,9 @@ Where it was the only tick the screen says it could not finish; where it was one
 `garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
 Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
 
-**The shortlist and the escape route behind it are one drawing, and both flows read it.**
+**The shortlist and the whole catalogue are one drawing, and both flows read it in their own arrangement.**
 `ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named.
-Adding a plant hands the same props from its own hook, so setting up's own list and the space screen cannot come to offer two different lists of the same catalogue.
+Adding a plant hands the same props from its own hook, so setting up's own list and the space screen cannot come to offer two different lists of the same catalogue; what differs is the arrangement, because setting up walks the catalogue as the screen in front of the shortlist and adding a plant opens it as an overlay behind.
 
 **How many plants a container holds is derived, and `plantCountFor` in `packages/task-engine/src/plant-count.ts` is the one derivation.**
 It was the constant 1 on both flows that create a planting until 24 August 2026, so a raised bed with room for a hundred radishes was handed a seed card reading "Enough for 1 plant"; the captain settled it that day, in the list of what a garden space carries: "It is computed from the container's own dimensions and the crop's published spacing. Nothing here is typed in by hand."

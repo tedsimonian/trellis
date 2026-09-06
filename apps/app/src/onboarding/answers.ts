@@ -20,9 +20,10 @@ import { ACCOUNT_DEFAULT_TIME_BUDGET } from '../you/time-budget';
  * React Native note: "the answers in one reducer, so back always works and
  * nothing is written to the server until the last step". Every field is null
  * until it is answered, and null is genuinely "not said" rather than a default
- * standing in for one. Step 5 in particular has no default and no skip,
- * because a shortlist assembled without it "would be the agent guessing at the
- * one thing it was told never to guess at".
+ * standing in for one. The purpose question had no default and no skip, because
+ * a shortlist assembled without it "would be the agent guessing at the one thing
+ * it was told never to guess at"; it was step 5 of setting up until the
+ * captain's playtest of 5 September 2026.
  */
 
 /** Where the gardener is, and what that place's climate turned out to be. */

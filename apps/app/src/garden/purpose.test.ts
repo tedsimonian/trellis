@@ -29,7 +29,7 @@ describe('the four answers', () => {
     );
   });
 
-  it('stand in the order step 5 draws them', () => {
+  it('stand in the order setting up drew them', () => {
     expect(PURPOSE_ANSWERS.map((answer) => answer.value)).toEqual([
       'food',
       'flowers',
@@ -38,7 +38,7 @@ describe('the four answers', () => {
     ]);
   });
 
-  it("carry step 5's own words", () => {
+  it("carry setting up's own words", () => {
     expect(PURPOSE_ANSWERS.map((answer) => answer.label)).toEqual([
       'Something to eat',
       'Flowers to look at',

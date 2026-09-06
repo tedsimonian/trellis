@@ -47,9 +47,9 @@ const styles = StyleSheet.create({
 /**
  * The four answers, with whichever one stands marked.
  *
- * @param props.chosen - The answer that stands, or null where none does. Null on
- *        step 5 until the gardener answers, and never null on the space, which
- *        is only reached from a row stating an answer.
+ * @param props.chosen - The answer that stands, or null where none does. It was
+ *        null on step 5 until the gardener answered, and it is never null on the
+ *        space, which is only reached from a row stating an answer.
  * @param props.onChoose - What choosing one does.
  */
 export function PurposeChoices({

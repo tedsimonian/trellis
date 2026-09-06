@@ -29,8 +29,8 @@ import { gardenSpaceOf } from './garden.test-helper';
  * is still on it, and a crop whose only trouble is a closed sowing window is on
  * the group that fits.
  *
- * Nothing here reads a purpose, and that is the whole reason the question can be
- * asked at step 3 at all. There is no purpose on `SpaceFacts` to pass, so the
+ * Nothing here reads a purpose, and that is the whole reason the question could
+ * be asked at step 3 at all. There is no purpose on `SpaceFacts` to pass, so the
  * claim is made by the shape rather than by an assertion.
  */
 

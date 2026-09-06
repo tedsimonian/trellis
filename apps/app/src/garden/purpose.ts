@@ -16,8 +16,9 @@ import { WHAT_THIS_BED_IS_FOR } from './copy';
  * stored on the space, and the shortlist it decides is computed for that space,
  * so it is a fact about one bed and it is changed on that bed.
  *
- * The four answers are step 5's four, in step 5's order, "because a gardener
- * changing an answer should meet the question they answered". They are declared
+ * The four answers are the four setting up asked, in the order it asked them,
+ * "because a gardener changing an answer should meet the question they
+ * answered". They are declared
  * once here and read by both surfaces, since two tables of one closed question
  * is how the two come to disagree about what a bed can be for.
  *
