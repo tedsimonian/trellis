@@ -1555,7 +1555,7 @@ So the days under a week are a rung of their own, the week itself is floored, an
 
 **The meta line states the growing left and the count of work, and nothing else.**
 It opened on `Zone 5a` until 6 September 2026, and the zone was cut because three segments do not fit: the sheet draws that line in a `Text` with no `numberOfLines`, the track is 320.00dp at the 360dp floor and 329.00dp on the captain's own folded panel, and the three-segment line measured 352.88dp there.
-No honest phrasing of the growing left holds three segments inside the floor, so a segment had to go, and the zone is the one of them nothing anywhere depends on: it is a label rather than a derivation, five other surfaces state it already, and the captain had demoted it on the You tab on 24 August 2026 as "something the product worked out rather than something the gardener said".
+No honest phrasing of the growing left holds three segments inside the floor, so a segment had to go, and the zone is the one of them nothing anywhere depends on: it is a label rather than a derivation, other surfaces state it already, and the captain had demoted it on the You tab on 24 August 2026 as "something the product worked out rather than something the gardener said".
 The words that are left are the author's own reordered, and measurement chose that rather than taste: `seven more weeks of growing · seven things left` is 320.80dp and `seven more growing weeks · seven things left` is 303.31dp, which is the widest line the sheet can now write and leaves 16.69dp at the floor, 25.69dp on the folded panel and 68.69dp on the reference phone.
 **Nothing had ever measured that line, which is why lengthening it was invisible.**
 `apps/app/src/ui/season-meta-fits-one-row.test.ts` is the gate, in `every-pick-sheet-label-fits-one-row.test.ts`'s own idiom, and it sweeps every line the two figures can produce rather than an example of one.
@@ -4205,7 +4205,7 @@ A signal that depends on what a fixture's season holds is not a signal about the
 Never gate on product copy the day can decide; the title is the app's own claim about which screen is on top, and the harness already checks it after the steps.
 
 **A surface whose groups wait on reads of their own names one row per gated group, and one line could not do it.**
-`drawnWhen` takes an array of lines as well as a single line from 6 September 2026, and an array asks for every one of its elements at once; the single-line form behaves exactly as it did before, so no other catalogue entry moved for the widening.
+`drawnWhen` takes an array of lines as well as a single line from 6 September 2026, and an array asks for every one of its elements at once; the single-line form behaves exactly as it did before, so an entry that names one line is untouched by it.
 The You tab is the surface that has it, because its groups arrive separately: `gardenRows` answers with the place alone until the account's weekly band is read, `NotificationsGroup` answers nothing until the account's reach is, and `DisplayGroup` answers nothing until both of the handset's own answers are.
 So any one row proves whichever read that row waits on and says nothing whatever about the other two, and a run gated on one of them can photograph that tab with the whole of `Notifications` missing and `Garden` cut to its first row.
 Re-gating on a different single row is the same defect narrowed rather than closed, which is why the mechanism moved rather than the string.

@@ -238,6 +238,12 @@ A phone that is refusing notifications earned a screen of a heading, two sentenc
 What that screen said about the consequence is still said, in five words rather than in nineteen.
 What is not said anywhere is its second sentence, which promised the gardener their answers were kept; the answers themselves are on the tab and are still pressable, which is the same fact shown rather than stated, and dropping the sentence is a decision on the record rather than an oversight.
 
+It did not leave the median last spring frost of a standing garden stated on any surface.
+The You tab's first row carried it, in the caption under the city that `zoneAndFrostLine` wrote, and that caption is deleted here along with `apps/app/src/you/place.ts` and `apps/app/src/screens/place-screen.tsx`.
+What still names a frost date speaks for something else: `frostDatesLine` through `apps/app/src/onboarding/give-back.ts` states the dates of a candidate city and is drawn on the place step and on the change-city screen, and the shortlist's own `would be ready before your first frost around` clause is the autumn frost inside a sentence about a season too short, drawn while setting up.
+Neither of them speaks for a garden the gardener already has.
+Dropping the caption is a decision on the record rather than an oversight: it was a derivation the product worked out, stated under the row it explained, which is the shape the captain asked to be gone from this surface.
+
 It did not add a component, a token or a novel settings idiom.
 Every row on every one of these surfaces is the row `component-surfaces.html` already publishes.
 

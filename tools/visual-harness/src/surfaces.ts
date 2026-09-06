@@ -1650,22 +1650,20 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // 2026: the answer turns over on its own row, so the shorter group is what
     // this state is. It was `daily-message-off`.
     titledWhen: 'You',
-    // A row of the group this surface is of, rather than the last row of the
-    // tab. It was `TEMPERATURE_ROW` for a day, which is a `Display` row behind
-    // an independent read, so a capture could have satisfied the gate with the
-    // whole `Notifications` group still absent.
+    // One row per group whose read arrives separately, which is what `you`
+    // names and for the same reason: a row proves the read its own group waits
+    // on and proves nothing about a group it is not in, so a gate on any one of
+    // them can be satisfied while another group is still absent altogether.
     //
-    // **It is one row wide on purpose, and what that leaves open is written
-    // down rather than hidden.** This row proves the read `NotificationsGroup`
-    // waits on and proves nothing about the two groups it is not in, so this
-    // surface can still be photographed with `Garden` short of its second row
-    // or with `Display` missing altogether. The mechanism that would close it
-    // is beside it: `you` names one row per gated group. Widening these two is
-    // deferred by firstmate's decision of 6 September 2026, which bounds this
-    // branch to that mechanism plus the one surface that reads it. The device
-    // route is owed nothing by the deferral, because `reachAt` refuses this
-    // surface there whatever its gate says.
-    drawnWhen: DAILY_MESSAGE_ROW,
+    // `DAILY_MESSAGE_ROW` is the row this surface names for its own group,
+    // because it is the row the state turns its answer over on, so a picture of
+    // this state that does not draw it is a picture of something else. It was
+    // `TEMPERATURE_ROW` for a day, which is a `Display` row behind an
+    // independent read, so a capture could have satisfied the gate with the
+    // whole `Notifications` group still absent. The device route is owed nothing
+    // either way, because `reachAt` refuses this surface there whatever its gate
+    // says.
+    drawnWhen: [TIME_BUDGET_ROW, DAILY_MESSAGE_ROW, TEMPERATURE_ROW],
     steps: ['You'],
   },
   {
@@ -1678,21 +1676,18 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // phone's own notification list, which is the one fact that overrides
     // everything under it. It was `daily-message-refused`.
     titledWhen: 'You',
-    // The row only this state draws, for the reason `you-message-off` reads one
-    // of its own group. It is a row rather than the heading the group takes
-    // here, because the gate is about the rows the picture exists to show and a
-    // heading is drawn over them rather than among them.
+    // One row per group whose read arrives separately, for the reason
+    // `you-message-off` above carries: a row proves the read its own group waits
+    // on and proves nothing about a group it is not in.
     //
-    // **One row wide on purpose too, and it costs exactly what
-    // `you-message-off` costs.** The row proves the read `NotificationsGroup`
-    // waits on and says nothing about `Garden` or `Display`, so this surface
-    // can still be photographed with `Garden` short of its second row or with
-    // `Display` missing. `you` carries the mechanism that would close it, and
-    // widening these two is deferred by firstmate's decision of 6 September
-    // 2026 to keep this branch a mechanism widening plus the one surface that
-    // reads it. The device route is owed nothing by the deferral either, because
-    // `notificationsAt` refuses this surface there whatever its gate says.
-    drawnWhen: PHONE_NOTIFICATIONS_ROW,
+    // `PHONE_NOTIFICATIONS_ROW` is the row this surface names for its own group,
+    // because it is the row only this state draws, where `you-message-off` reads
+    // one its own group always has. It is a row rather than the heading the
+    // group takes here, because the gate is about the rows the picture exists to
+    // show and a heading is drawn over them rather than among them. The device
+    // route is owed nothing either way here too, because `notificationsAt`
+    // refuses this surface there whatever its gate says.
+    drawnWhen: [TIME_BUDGET_ROW, PHONE_NOTIFICATIONS_ROW, TEMPERATURE_ROW],
     steps: ['You'],
   },
   {
