@@ -10,7 +10,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BACK } from '../day/copy';
-import { ONE_MORE } from '../garden/copy';
+import { ONE_MORE, SUN } from '../garden/copy';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import {
   CONTAINERS_TITLE,
@@ -25,7 +25,6 @@ import {
   NEXT,
   OUTDOORS,
   SEE_EVERYTHING_ELSE,
-  SUN,
   TIME_A_WEEK,
   TIME_BUDGET_ANSWER,
   TOWN_FIELD_LABEL,

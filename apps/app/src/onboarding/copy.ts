@@ -348,8 +348,21 @@ export const HOW_MANY = 'How many';
  * `scenario-four-questions.html`; see the design request of 25 August 2026.
  */
 
-export const LENGTH = 'Length';
-export const WIDTH = 'Width';
+/**
+ * The three size questions, and the two of them this file does not write.
+ *
+ * `Length` and `Width` are `garden/copy.ts`'s. The Garden tab draws a settings
+ * row headed by each of those words and a reopen row is the question itself
+ * rather than a second copy of it, so the word has one home and both surfaces
+ * read it from there. That home is the Garden tab's, because it already holds
+ * the other eleven row labels a bed and a container carry, and it is where
+ * somebody who knows nothing about how this repository grew would look for
+ * `Length` first.
+ *
+ * `Soil depth` is written here, because the row that reopens it is headed
+ * `Depth`: those two surfaces really do say different words, so neither is a
+ * copy of the other.
+ */
 export const SOIL_DEPTH = 'Soil depth';
 
 /**
@@ -1455,7 +1468,7 @@ export const BAND_JOINER = 'to';
  * ------------------------------------------------------------------------ */
 
 /**
- * Question three, and the line under it.
+ * The line under question three.
  *
  * **An extension to the design system, marked as one.** No card draws this
  * question at all: `scenario-onboarding.html` had the product assume the figure
@@ -1463,14 +1476,16 @@ export const BAND_JOINER = 'to';
  * August 2026 that it is asked instead, so every word here is written locally
  * and staged in `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md`.
  *
- * The line under it is the same reassurance the two size questions carry, in the
+ * The question's own title is `garden/copy.ts`'s `SUN`, for the reason `Length`
+ * and `Width` are that file's above: the bed's own settings carry a row headed
+ * `Sun` that opens this very question, so the word has one home and this flow
+ * reads it from there.
+ *
+ * The line itself is the same reassurance the two size questions carry, in the
  * same voice: a gardener cannot time the sun with a watch and is not being asked
  * to. It says outright that the last answer is a real one, because a vague band
  * offered without that reads as the answer for somebody who is giving up.
  */
-export const SUN = 'Sun';
-
-/** The line under it. */
 export const NEAR_ENOUGH_ON_A_BRIGHT_DAY =
   'Near enough on a bright day. If you have not watched it, say so and I will plan for the middle.';
 

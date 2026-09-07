@@ -1,5 +1,7 @@
 import { isBedKind, type ContainerKind, type Exposure } from '@trellis/domain';
 
+import { LENGTH, SUN, WIDTH } from '../garden/copy';
+
 import {
   ABOVE_LABEL,
   ALREADY_FILLED_LABEL,
@@ -16,15 +18,12 @@ import {
   IF_SOMETHING_IS_GROWING,
   IS_ANYTHING_GROWING_IN_IT,
   IS_THERE_SOIL_IN_IT_ALREADY,
-  LENGTH,
   NEAR_ENOUGH_IS_FINE,
   NEAR_ENOUGH_ON_A_BRIGHT_DAY,
   SHADED_FROM_OUTSIDE,
   SHADED_FROM_OUTSIDE_BODY,
   SOIL_DEPTH,
-  SUN,
   SUN_HOURS_LABEL,
-  WIDTH,
 } from './copy';
 import {
   ABOVE_ANSWERS,
