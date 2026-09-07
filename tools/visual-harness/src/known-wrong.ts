@@ -18,7 +18,12 @@
  * deliberately.
  *
  * An entry leaves this file when the thing it names is fixed and the baseline
- * has been re-taken for it, not before.
+ * has been re-taken for it, not before. The second way out is an entry whose
+ * claim is disproved rather than corrected, and the kicker entry and the
+ * sign-in entry both left that way on 7 September 2026: each named a state of
+ * the tree that had gone, so there was no picture to re-take. Both stood here
+ * with a passing test over them, which is why `known-wrong.test.ts` now fails
+ * an entry citing a path the tree no longer holds.
  */
 
 import { APP_SURFACES } from './surfaces.js';
@@ -109,22 +114,10 @@ export const KNOWN_WRONG: readonly KnownWrong[] = [
     waitingOn: null,
   },
   {
-    surfaces: ['tasks', 'day-late', 'day-closing', 'day-routine'],
-    what: 'The kicker over a task card is not held to any cap. renderRule.kickerMaxChars is 28 and "Any time in the next {n} weeks" measures 29 to 32, and the design system\'s own drawn specimen is that same sentence, so the token and the specimen disagree.',
-    evidence: 'AGENTS.md, under "Things that are load bearing".',
-    waitingOn: 'the captain, on the wording',
-  },
-  {
     surfaces: ['day-heat'],
     what: 'A heat task takes the blue the task card defines as "weather you cannot argue with", because the status palette predates the heat family and states no hue for it.',
     evidence: 'AGENTS.md, under "The design system".',
     waitingOn: 'the design system, for a heat status hue',
-  },
-  {
-    surfaces: ['signin', 'signin-returning', 'signin-working', 'signin-failed', 'signin-landed'],
-    what: 'The mark over the sign-in card is a placeholder and says so in its own file. The design system has no logo, and the real icon and splash are their own queued work.',
-    evidence: 'apps/app/src/ui/logo-placeholder.tsx.',
-    waitingOn: 'a logo',
   },
   {
     surfaces: REACHED_BY_A_PRESS,

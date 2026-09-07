@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -12,12 +12,18 @@ import { isJudgedSurface } from './coverage.js';
  * It exists so that correcting one of these later does not arrive as a red run
  * that looks like a regression. That only works while the register names real
  * surfaces, says where its evidence is, and is repeated in the README a person
- * hitting a red run will open. `known-wrong.ts` is the source of truth and this
- * is what stops the README drifting off it.
+ * hitting a red run will open. Where that evidence names a file, the file has to
+ * still be in the tree: an entry citing one that has gone is an entry nobody can
+ * check, and this walk passed over exactly that until 7 September 2026.
+ * `known-wrong.ts` is the source of truth and this is what stops the README
+ * drifting off it.
  */
 
 /** The harness package, which is this file's own grandparent directory. */
 const PACKAGE_ROOT = path.join(import.meta.dirname, '..');
+
+/** The repository root, which is what a path an entry cites is resolved against. */
+const REPOSITORY_ROOT = path.join(PACKAGE_ROOT, '..', '..');
 
 /** The README a person hitting a red run is sent to. */
 const README = readFileSync(path.join(PACKAGE_ROOT, 'README.md'), 'utf8');
@@ -30,6 +36,18 @@ const REGISTER_TABLE_HEAD = '| Surfaces';
 
 /** A surface name inside a cell, which the README writes in code marks. */
 const SURFACE_NAME = /`([a-z0-9-]+)`/gu;
+
+/**
+ * How a path is written inside a sentence of evidence.
+ *
+ * The evidence is prose with paths in it rather than a bare path, so a token is
+ * taken out of the sentence and the full stop or comma the prose leaves after it
+ * is dropped before this is asked. An extension is what tells a path from the
+ * rest of the words: a date such as `2026-08-12` and a surface name such as
+ * `onboarding-read-back` both survive that strip, and neither ends in a dot
+ * followed by letters.
+ */
+const EVIDENCE_PATH = /^[\w./-]+\.[A-Za-z]+$/u;
 
 /**
  * The rows of the one README table that repeats the register.
@@ -87,6 +105,16 @@ describe('the register of what was already wrong', () => {
     for (const entry of KNOWN_WRONG) {
       expect(entry.what.trim().length).toBeGreaterThan(0);
       expect(entry.evidence.trim().length).toBeGreaterThan(0);
+      const cited = entry.evidence
+        .split(/\s+/u)
+        .map((token) => token.replace(/[.,]$/u, ''))
+        .filter((token) => EVIDENCE_PATH.test(token));
+      for (const namedPath of cited) {
+        expect(
+          existsSync(path.join(REPOSITORY_ROOT, namedPath)),
+          `The entry on \`${entry.surfaces[0]}\` cites ${namedPath}, which is not in the tree.`,
+        ).toBe(true);
+      }
     }
   });
 
