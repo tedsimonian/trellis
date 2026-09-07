@@ -306,12 +306,15 @@ The last is this repository's own enumeration catalogue, and it is a cost this c
 `tools/visual-harness/src/coverage.ts` already names four of those rows as surfaces with no counterpart, each with its own reason, so the comparison reports them rather than dropping them.
 
 The last row is not a card, and it is the one entry here whose words this repository writes itself.
-Those two sentences are the enumeration catalogue's own descriptions, and they are shipped rather than internal: `pnpm enums:generate` copies each of them into `packages/domain/src/generated/enums.ts` and into `supabase/migrations/0001_enums.sql` as a comment on the live database's own type.
-So the stale sentences are on the one database the product reaches, as comments on `space_purpose` and `weekly_time_budget`.
-Correcting them is refused on both roads available here.
-Regenerating rewrites `0001_enums.sql` in place, which is the hazard of 22 August 2026 that AGENTS.md dates and writes down, and a migration a project has already applied is never run again, so it would end with the repository and that database disagreeing about those comments with nothing anywhere able to notice.
-A new migration carrying a `COMMENT ON TYPE` statement for each of the two is the correct fix and is squarely outside a change that deliberately writes none, which this document says at "What moved", at "What the app did not change" and again at "What the app did not do".
-So the words stay stale on the record, named here rather than quietly left, and the correction is filed as its own piece of work.
+Those two sentences are the enumeration catalogue's own descriptions, and they are shipped rather than internal: `pnpm enums:generate` copies each of them verbatim into `packages/domain/src/generated/enums.ts`, `packages/domain/src/generated/enum-json-schema.ts` and `apps/curator/src/generated/enum-options.ts`, and into `supabase/migrations/0001_enums.sql`.
+They do not reach the database itself, which is measured rather than assumed: there is no `COMMENT ON` statement in `0001_enums.sql`, in `00325_types_added_to_0001_after_it_was_applied.sql` or in `0049_enum_catchup.sql`, and each summary stands in those files only as a `--` line comment over the `CREATE TYPE` or the `ALTER TYPE` under it.
+Postgres stores nothing of a `--` comment, so neither sentence has ever been on the one database the product reaches.
+`pnpm db:drift` cannot see one either, because none of the questions in `packages/db/src/schema.ts` asks the catalogue about comment text.
+So what is stale is this repository's own copies, and both summaries are false as they stand: setting up asks no purpose at all, and the weekly question is step 4 of six.
+Both are knowingly left, and one reason is the whole of it.
+The words belong to the catalogue, so correcting them means editing both YAML summaries, and `pnpm enums:check` then forces `pnpm enums:generate`, which rewrites `supabase/migrations/0001_enums.sql` in place.
+That file is generated and is already applied, and rewriting an applied migration is what this change will not do, which is the commitment this document already states at "What moved", at "What the app did not change" and again at "What the app did not do".
+So the words stay stale on the record, named here rather than quietly left, and the correction is filed for a change that is allowed to run the generator.
 
 ## What the system needs to settle
 
