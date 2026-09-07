@@ -433,7 +433,7 @@ Read the entry, satisfy yourself the change is the one it describes, and re-base
 
 `src/known-wrong.ts` is the register itself and is the one that is true when this list and it disagree.
 The comparison's own `index.html` prints it on its front page, so a person looking at a red run has it in front of them without opening this file.
-`src/known-wrong.test.ts` holds the two in step: every surface the register names has to appear here.
+`src/known-wrong.test.ts` holds the two in step: every surface the register names has to appear here, and every path an entry cites as its evidence has to still be in the tree.
 
 | Surfaces                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | What is wrong                                                                                                                                                                                                                                                                                                                                                                  | Waiting on                                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
@@ -460,8 +460,10 @@ It left on 5 September 2026, on the capture it was waiting for, and the same pas
 It said the read-back's depth verdict promises "everything on your list" at a step where no list exists yet, and the captain's playtest of that day cut setting up to five questions and a choice, so there is no read-back and no verdict to be wrong about.
 The figures-table entry above it survived that cut because two other surfaces draw the same component: it was measured on `onboarding-read-back` and it is carried by `task-detail` and `task-detail-expanded`, which is what its own evidence line now says.
 
-**An entry leaves `src/known-wrong.ts` when the thing it names is fixed and the baseline has been re-taken for it, and not before.**
-The four above are the exception, and the reason is worth stating: an entry describes a difference a reader will meet in a report, and one describing a drawing the app cannot make any more is a false sentence rather than a warning.
+**An entry leaves `src/known-wrong.ts` by one of two routes, and neither of them is a quiet deletion.**
+The ordinary one is the thing it names being fixed and the baseline re-taken for it, and not before.
+The other is its claim being disproved rather than corrected, where there is no picture to re-take because the state of the tree the entry described has gone: an entry of that kind is a false sentence in front of a reader rather than a warning, so it goes.
+`src/known-wrong.ts` is where both routes are stated and where the entries that have left by the second one are named, because the register is the register and a second list of them here is a second thing to go stale.
 
 ## The surfaces the cards have no reference for
 
