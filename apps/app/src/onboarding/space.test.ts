@@ -93,8 +93,8 @@ describe('what setting up stopped asking on 5 September 2026', () => {
   it('writes no bearing, because nothing asks which way the bed faces', () => {
     // The named loss with no way out of it: the aspect row on the bed's own
     // settings is read-only by the captain's ruling of 24 August 2026, so a bed
-    // described from now on reads *Not sure which way* for the life of the
-    // space. `the-fourth-bearing.test.ts` states that from the other end.
+    // described from now on reads *Not sure* for the life of the space.
+    // `the-fourth-bearing.test.ts` states that from the other end.
     expect(build(OUTDOOR).aspect_degrees).toBeUndefined();
   });
 

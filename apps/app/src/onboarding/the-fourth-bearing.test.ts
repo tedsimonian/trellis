@@ -94,8 +94,13 @@ describe('a north-facing bed already described', () => {
    * Setting up asks nothing about which way a bed faces, so `spaceFrom` writes
    * no `aspect_degrees` at all, and the row on the bed's own settings is
    * read-only by the captain's ruling of 24 August 2026. So a bed described
-   * from that day on reads *Not sure which way* for good, and there is nowhere
-   * in the product to correct it.
+   * from that day on reads *Not sure* for good, and there is nowhere in the
+   * product to correct it.
+   *
+   * The bearing is read off the row's answer rather than its name, for the
+   * reason the test above states: since 6 September 2026 the row is named
+   * `Facing` and the bearing is the value beside it. What setting up itself
+   * writes is `space.test.ts`'s own claim, which this states from the other end.
    */
   it('states not sure for a bed described since the question went', () => {
     const bed = gardenSpaceOf({
@@ -104,6 +109,7 @@ describe('a north-facing bed already described', () => {
       containers: [{ id: 'bed', label: 'Two raised beds', quantity: 2 }],
     });
     const [planned] = spaceSettings(bed, 2);
-    expect(planned?.rows.map((row) => row.label)).toContain('Not sure which way');
+    const facing = planned?.rows.find((row) => row.label === FACING);
+    expect(facing?.kind === 'stated' ? facing.value : null).toBe(NOT_SURE);
   });
 });
