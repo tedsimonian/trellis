@@ -161,7 +161,7 @@ export interface SeasonInput {
    * has been asked.
    *
    * Null for the seeded garden, which is a fixture with nobody behind it. A
-   * gardener who has come through onboarding always has a band, because step 6
+   * gardener who has come through onboarding always has a band, because step 4
    * has no skip.
    */
   readonly timeBudget?: WeeklyTimeBudget | null;

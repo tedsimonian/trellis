@@ -13,7 +13,7 @@ import { APRIL_DATES, contextAt, forecastFrom, planting } from './fixtures.test-
  * The weekly time budget, which is the only input a gardener gives that changes
  * how much work the engine hands them.
  *
- * Onboarding step 6 makes the promise in those words: "This sets how many jobs
+ * Onboarding step 4 makes the promise in those words: "This sets how many jobs
  * I hand you in a week. It does not decide what you can grow." So the claim
  * under test is a difference in count and never a difference in kind, and the
  * last case here is the one that proves the second half of that sentence:

@@ -156,7 +156,7 @@ describe('a job that funds another job goes out first', () => {
 
   it('gives a ten minute week every sowing, because a band is not a number of plants', async () => {
     // The narrowest band there is, and it still gets all three seeds into the
-    // ground with the trips that pay for them. Onboarding step 6 promises how
+    // ground with the trips that pay for them. Onboarding step 4 promises how
     // many jobs a week, and the captain settled on 20 August 2026 that the
     // promise is kept by what the product asks for rather than by quietly
     // losing plants.

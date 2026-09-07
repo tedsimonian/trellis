@@ -682,7 +682,7 @@ export type WithholdingCost =
    *
    * Either the job is the one gate a plant's whole season stands behind, or the
    * day it withholds is a day that is never given back. The promise onboarding
-   * step 6 makes is about how much the product asks of a gardener, not about how
+   * step 4 makes is about how much the product asks of a gardener, not about how
    * many plants they are allowed to keep.
    */
   | 'the_plant'
@@ -1429,7 +1429,7 @@ export const CONFIRMATION_WINDOW_DAYS = 3;
 /**
  * How many tasks one gardener may be handed in a week, per band.
  *
- * Onboarding step 6 asks for the band and tells the gardener exactly what it
+ * Onboarding step 4 asks for the band and tells the gardener exactly what it
  * buys: "This sets how many jobs I hand you in a week. It does not decide what
  * you can grow." These numbers are that promise, and they are the only place the
  * promise is written as a number.

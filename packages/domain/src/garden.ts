@@ -1019,14 +1019,15 @@ const spaceShapeSchema = z.strictObject({
   /**
    * What the gardener says the space is for.
    *
-   * Optional, and absent means they have not said. Onboarding step 5 gives the
-   * question no default and no skip, so a space that came through that flow
-   * always carries one; a fixture written before the question existed does not,
-   * and inventing an answer for it would be the product guessing at the one
-   * thing the flow calls "the one thing I cannot work out from anywhere else".
+   * Optional, and absent means they have not said. Setting up stopped asking
+   * the question on 5 September 2026, so a space that came through that flow
+   * carries none, and a fixture written before the question existed does not
+   * either; inventing an answer for one would be the product guessing at the
+   * one thing the purpose screen calls "the one thing I cannot work out from
+   * anywhere else".
    *
    * Nothing in the task engine reads it, deliberately. The design system puts
-   * purpose on the onboarding shortlist, the crops offered at step 7, alongside
+   * purpose on the onboarding shortlist, the crops offered at step 6, alongside
    * `crop_category`: "Purpose changes what, time changes how many". Every
    * generator rule is gated on a crop record's own curated fields and on this
    * space's physical facts, none of which a stated purpose can honestly change.
