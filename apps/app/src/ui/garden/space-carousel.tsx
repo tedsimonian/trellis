@@ -153,7 +153,7 @@ function SpaceCardView({
 }
 
 /**
- * The last control in the row, which opens the six steps a new space is
+ * The last control in the row, which opens the five steps a new space is
  * described by.
  *
  * The plus and the words, in the same pill every space beside it takes. The
@@ -195,7 +195,7 @@ function AddSpaceCard({ onAdd }: { readonly onAdd: () => void }): React.JSX.Elem
  *        the garden holds one space and the row is the add control alone. See
  *        `garden/add-entry.ts`.
  * @param props.onOpen - What tapping a space that is not the current one does.
- * @param props.onAdd - What the last control does, which is open the six steps.
+ * @param props.onAdd - What the last control does, which is open the five steps.
  */
 export function SpaceCarousel({
   cards,

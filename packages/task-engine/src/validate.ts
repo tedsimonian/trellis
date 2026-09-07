@@ -417,7 +417,7 @@ function rejectForDuplicate(
  * tasks, or null where nobody has been asked.
  *
  * The one gate here that is a person's stated choice rather than a designed
- * ceiling. Onboarding step 6 promises exactly this: "This sets how many jobs I
+ * ceiling. Onboarding step 4 promises exactly this: "This sets how many jobs I
  * hand you in a week."
  */
 function weeklyBudgetReason(

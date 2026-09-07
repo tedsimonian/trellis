@@ -4,18 +4,13 @@ import { FACING, NOT_SURE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { spaceSettings } from '../garden/space-settings';
 
-import { aspectDegreesFrom, bearingFromDegrees, ASPECT_ANSWERS } from './answers';
+import { bearingFromDegrees, ASPECT_ANSWERS } from './answers';
 import type { AspectAnswer, Bearing } from './answers';
-import {
-  BEARING_CLAUSE,
-  BEARING_LETTER,
-  BEARING_MEANING,
-  BEARING_NAME,
-  BEARING_WORD,
-} from './copy';
+import { BEARING_NAME, BEARING_WORD } from './copy';
 
 /**
- * The fourth bearing, from the answer a gardener gives to the sentence they read.
+ * The fourth bearing, from the angle a bed carries to the sentence a gardener
+ * reads.
  *
  * `scenario-onboarding.html` published north on 29 August 2026, and until then a
  * gardener standing in front of a north-facing bed had no answer to give and
@@ -23,37 +18,33 @@ import {
  * was not it either: "I am not sure" says the gardener does not know which way
  * the bed faces, and this gardener knows exactly.
  *
- * Every sentence asserted here is quoted from that card rather than written
- * about it, so this file fails the day the app and the design system part.
+ * **The question went with the captain's playtest of 5 September 2026**, along
+ * with the compass, its letters and the four sentences that said what each
+ * bearing meant for the bed. So the half this file still measures is the
+ * reading: a bed described before that day carries a real angle, the two
+ * surfaces that state one are read-only, and nought degrees is still an answer
+ * and a falsy one.
+ * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` stages the
+ * cut, because `scenario-onboarding.html` still draws the drawing.
  */
-describe('a north-facing bed can be described', () => {
-  /** The four the compass offers, which is every answer but `not_sure`. */
+describe('a north-facing bed already described', () => {
+  /** The four a compass offered, which is every answer but `not_sure`. */
   const BEARINGS = ASPECT_ANSWERS.filter((answer): answer is Bearing => answer !== 'not_sure');
 
-  it('offers north on the compass, in compass order', () => {
+  it('keeps the four in compass order', () => {
     expect(BEARINGS).toEqual(['north', 'east', 'south', 'west']);
   });
 
-  it('stores it as nought degrees, and reads that back as north', () => {
-    expect(aspectDegreesFrom('north')).toBe(0);
+  it('reads nought degrees back as north', () => {
     expect(bearingFromDegrees(0)).toBe('north');
-  });
-
-  // The sentence is the card's, word for word, from "What each bearing says".
-  it('says what the bearing means for the bed, in the card own words', () => {
-    expect(BEARING_MEANING.north).toBe(
-      'Shade through the middle of the day, because the sun passes to the south of it. Midsummer gives it a little at each end, and winter gives it none.',
-    );
   });
 
   it('names it the way the card heads that sentence', () => {
     expect(BEARING_NAME.north).toBe('North facing');
-    expect(BEARING_LETTER.north).toBe('N');
   });
 
-  it('carries it into the two places a bearing is said as a bare word', () => {
+  it('carries it into the place a bearing is said as a bare word', () => {
     expect(BEARING_WORD.north).toBe('north');
-    expect(BEARING_CLAUSE.north).toBe('north-facing');
   });
 
   /**
@@ -61,20 +52,15 @@ describe('a north-facing bed can be described', () => {
    * answer vocabulary rather than off a list written here, so a fifth bearing
    * would fail this as well as the compiler.
    */
-  it('answers for every bearing in every table a bearing is read from', () => {
+  it('answers for every bearing in both tables a bearing is read from', () => {
     for (const bearing of BEARINGS) {
-      expect(BEARING_LETTER[bearing]).toBeTruthy();
       expect(BEARING_NAME[bearing]).toBeTruthy();
       expect(BEARING_WORD[bearing]).toBeTruthy();
-      expect(BEARING_CLAUSE[bearing]).toBeTruthy();
-      expect(BEARING_MEANING[bearing]).toBeTruthy();
-      expect(aspectDegreesFrom(bearing)).not.toBeNull();
     }
   });
 
   it('keeps not sure a first-class answer rather than a bearing', () => {
     const notSure: AspectAnswer = 'not_sure';
-    expect(aspectDegreesFrom(notSure)).toBeNull();
     expect(BEARING_NAME[notSure]).toBe('Not sure which way');
   });
 
@@ -100,5 +86,30 @@ describe('a north-facing bed can be described', () => {
     const stated = planned?.rows.map((row) => (row.kind === 'stated' ? row.value : null));
     expect(facing?.kind === 'stated' ? facing.value : null).toBe('North');
     expect(stated).not.toContain(NOT_SURE);
+  });
+
+  /**
+   * The named loss of 5 September 2026, stated rather than left to be found.
+   *
+   * Setting up asks nothing about which way a bed faces, so `spaceFrom` writes
+   * no `aspect_degrees` at all, and the row on the bed's own settings is
+   * read-only by the captain's ruling of 24 August 2026. So a bed described
+   * from that day on reads *Not sure* for good, and there is nowhere in the
+   * product to correct it.
+   *
+   * The bearing is read off the row's answer rather than its name, for the
+   * reason the test above states: since 6 September 2026 the row is named
+   * `Facing` and the bearing is the value beside it. What setting up itself
+   * writes is `space.test.ts`'s own claim, which this states from the other end.
+   */
+  it('states not sure for a bed described since the question went', () => {
+    const bed = gardenSpaceOf({
+      id: 'space-1',
+      name: 'Back beds',
+      containers: [{ id: 'bed', label: 'Two raised beds', quantity: 2 }],
+    });
+    const [planned] = spaceSettings(bed, 2);
+    const facing = planned?.rows.find((row) => row.label === FACING);
+    expect(facing?.kind === 'stated' ? facing.value : null).toBe(NOT_SURE);
   });
 });

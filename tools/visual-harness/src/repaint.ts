@@ -44,14 +44,17 @@
  * order, at both palettes. Repeating the synchronous pair twice changes nothing,
  * so it is done once.
  *
- * **What it does not close.** `onboarding-purpose` still answers with a
- * different file when the palette order is reversed, at 4 pixels of 334 544, one
- * on the leading edge of each of the four choice controls and none by more than
- * 6 of 255. It is stable six runs out of six in the order the harness
+ * **What it does not close.** `onboarding-purpose` still answered with a
+ * different file when the palette order was reversed, at 4 pixels of 334 544,
+ * one on the leading edge of each of the four choice controls and none by more
+ * than 6 of 255. It was stable six runs out of six in the order the harness
  * actually uses, which is `THEMES` in `device.ts` and is fixed at light then
- * dark, so nothing a run does reaches it. It is written down rather than chased
+ * dark, so nothing a run does reached it. It is written down rather than chased
  * because the lever that closes it on that surface is the frame-separated
- * variant above, which reopens a larger difference on another.
+ * variant above, which reopens a larger difference on another. That surface is
+ * gone since 5 September 2026, when setting up stopped asking what a bed is
+ * for, and `garden-purpose` draws the same four choice controls, so the residual
+ * is expected there and has not been measured again.
  */
 
 /**

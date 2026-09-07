@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FAILED_HEADING } from '../day/copy';
 import { loadSeason } from '../day/season';
 import { CITY } from '../garden/copy';
-import { HOW_MUCH_TIME, TIME_BUDGET_ANSWER, TIME_BUDGET_VALUE } from '../onboarding/copy';
+import { TIME_A_WEEK, TIME_BUDGET_ANSWER, TIME_BUDGET_VALUE } from '../onboarding/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { SeededSeasonProvider } from '../use-season.test-helper';
 import { styleOf } from '../ui/drawn.test-helper';
@@ -432,7 +432,7 @@ describe('the weekly time, which is two presses rather than three', () => {
 
     await userEvent.press(row(WEEKLY_TIME, TIME_BUDGET_VALUE.ten_minutes));
 
-    expect(sheet().getByText(HOW_MUCH_TIME)).toBeTruthy();
+    expect(sheet().getByText(TIME_A_WEEK)).toBeTruthy();
   });
 
   it('records the band the second press names, and closes', async () => {

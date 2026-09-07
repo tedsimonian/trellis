@@ -43,7 +43,7 @@ import {
  * `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` raised
  * setting up as the hard half, on the reading that the container is described at
  * step 3 and the list is drawn from a shortlist that reads what the bed is for,
- * which is step 5.
+ * which was asked two steps later.
  *
  * That is true of the shortlist and it is not true of this list. Purpose decides
  * what the product **offers**, which is `eligibleFor` and `offered` in that

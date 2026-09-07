@@ -8,7 +8,7 @@ import { z } from 'zod';
  * The app keys its garden on identifiers it minted itself, because a space is a
  * fact on the phone before it is a row anywhere: onboarding writes the device
  * copy first and only then reaches for the network, so that a gardener who has
- * just answered seven screens loses nothing to a database that is briefly not
+ * just finished setting up loses nothing to a database that is briefly not
  * there. Postgres mints its own identity for every row it writes. Nothing joins
  * the two, and until `create_garden` handed its identities back there was
  * nothing that could: a plant added after setting up landed on the device and

@@ -19,8 +19,9 @@ id: space-minneapolis-app-seed
 name: Back yard raised bed
 exposure: outdoor
 placement: backyard
-# What onboarding step 5 asks, and this garden's answer: radish, cherry tomato
-# and basil is a bed somebody eats out of. Nothing in the task engine reads it.
+# What the bed's own settings ask, and this garden's answer: radish, cherry
+# tomato and basil is a bed somebody eats out of. Setting up stopped asking it
+# on 5 September 2026. Nothing in the task engine reads it.
 # Its reader is the crop shortlist, which is where the design system puts
 # purpose: "Purpose changes what, time changes how many."
 purpose: food

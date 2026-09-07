@@ -1,6 +1,6 @@
 import { WEEKLY_TIME_BUDGET_VALUES, type WeeklyTimeBudget } from '@trellis/domain';
 
-import { CLOSE_AND_KEEP_THE_TIME, HOW_MUCH_TIME, TIME_BUDGET_ANSWER } from '../onboarding/copy';
+import { CLOSE_AND_KEEP_THE_TIME, TIME_A_WEEK, TIME_BUDGET_ANSWER } from '../onboarding/copy';
 import { PickSheet } from './pick-sheet';
 
 /**
@@ -56,7 +56,7 @@ export function TimeBudgetSheet({
     <PickSheet
       chosen={budget}
       dismissLabel={CLOSE_AND_KEEP_THE_TIME}
-      heading={HOW_MUCH_TIME}
+      heading={TIME_A_WEEK}
       labelOf={(band) => TIME_BUDGET_ANSWER[band]}
       onDismiss={onDismiss}
       onPick={onPick}

@@ -117,7 +117,7 @@ import { useSetup } from './garden/use-setup';
 import { signOutWithinTheBudget } from './google-auth';
 import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './onboarding/carry-over';
-import { lengthIn } from './onboarding/read-back';
+import { lengthIn } from './onboarding/bands';
 import { readBuildIdentity } from './read-build-identity';
 import type { Removal } from './removal/ask';
 import { useRemoval } from './removal/use-removal';
@@ -282,7 +282,7 @@ const TasksStack = createNativeStackNavigator<TasksStackParamList>();
  *
  * **There were five over it until 6 September 2026, and three of them held one
  * question each.** `Place` stated the city and offered a control that opened
- * `City`; `Time` was setting up's step 6 with the counter off; `Message` was
+ * `City`; `Time` was setting up's step 4 with the counter off; `Message` was
  * two answers and an hour. The captain's playtest of 5 September 2026 asked for
  * fewer presses, and a screen whose whole content is one question the row
  * behind it already states the answer to is a press spent reading what the
@@ -1040,7 +1040,7 @@ function SpaceSetupRoute({
 }
 
 /**
- * The six steps that describe one more space, over the garden it joins.
+ * The five steps that describe one more space, over the garden it joins.
  *
  * Both ways out land on the same screen, and both are the gardener's own act:
  * stepping back off the first question is leaving, and finishing is the space
@@ -1508,16 +1508,20 @@ function RestingRoute({
  * Three screens, because the captain settled on 25 August 2026 that the hours
  * are the gardener's own answer rather than an assumption: the run opens on
  * that question, and the two about what is beside and above the bed follow it in
- * the order setting up asks them. The two after the first are asked again rather
- * than marked, because `garden_spaces.shade_level` is the heavier of them and
- * neither is readable back out of it.
+ * the order the six questions themselves are asked in. Setting up asks the hours
+ * as a step of its own and asks neither of the other two at all since the
+ * captain's playtest of 5 September 2026, so this run is the one place a
+ * gardener answers them. The two after the first are asked again rather than
+ * marked, because `garden_spaces.shade_level` is the heavier of them and neither
+ * is readable back out of it.
  *
  * Each screen carries what has been answered so far in the route's own
  * parameters and the last one writes, so an interrupted run leaves the bed
  * exactly as it was.
  *
- * Under glass the run is two screens, because setting up already drops question
- * five for a place that is covered by definition.
+ * Under glass the run is two screens, because `questionsFor` never asks what is
+ * above a place that is covered by definition, and `garden/sun.ts` takes this
+ * run out of that one table rather than asking the exposure a second time.
  */
 function SunRoute({
   navigation,

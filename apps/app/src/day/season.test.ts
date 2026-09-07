@@ -8,11 +8,14 @@ import { withContainerAdded, withContainerLabel, withSpaceName, withSpacePurpose
 /**
  * Changing one answer about a bed changes that answer and nothing else.
  *
- * `garden-plot.html` promises it in the words the gardener is shown: "it changes
- * what I put in front of you next", and the card spells out what the word *next*
- * is carrying. "A bed that was for food and is now for flowers keeps its
- * radishes, its tasks and its diary", because a gardener changing this answer
- * "has every reason to fear the product will tidy the bed for them".
+ * `garden-plot.html` is where that promise is made, and the words it makes it in
+ * are not the words the screen draws now: the card says "it changes what I put in
+ * front of you next", and the screen says it changes which plants are suggested
+ * when a plant is added to this bed. The rule the card spells out under the
+ * promise is untouched by that rewording. "A bed that was for food and is now for
+ * flowers keeps its radishes, its tasks and its diary", because a gardener
+ * changing this answer "has every reason to fear the product will tidy the bed
+ * for them".
  *
  * So these are the cases that would break that promise: a planting dropped, a
  * day rewritten, a forecast replaced. Each one is a thing the season carries

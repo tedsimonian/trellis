@@ -10,8 +10,8 @@ import {
   countIsCapped,
   countWithin,
   isBed,
+  onboardingQuestionsFor,
   questionsFor,
-  totalQuestions,
 } from './questions';
 
 /** A gardener with seven pots, which the four-answer list could not express. */
@@ -21,19 +21,38 @@ const SEVEN_POTS = 7;
 const FORTY_CONTAINERS = 40;
 
 /**
- * Step 3, and the count that is a contract.
+ * Every question that describes a container, and the narrowing setting up asks.
  *
  * "Four questions, and never a fifth" is the card's own line, and the captain
- * has overruled it twice: for what is in the container on 24 August 2026 and for
- * how much sun the bed gets on 25 August. Six is what the gardener is promised
- * now, and the thing that makes the promise hard to keep is that one of the six
- * takes several screens. So every test here separates the two: how many screens
- * there are, and how many questions those screens belong to.
+ * has overruled it three times: for what is in the container on 24 August 2026,
+ * for how much sun the bed gets on 25 August, and in the other direction on
+ * 5 September 2026, when the playtest took all but the container out of setting
+ * up. So the table is the Garden tab's now, which reopens every one of its ten
+ * screens from the bed's own settings, and `onboardingQuestionsFor` is the five
+ * setting up walks.
+ *
+ * The thing that makes the table hard to hold is that a question is not a
+ * screen: one question takes three screens where the container is a bed. So
+ * every test here separates the two, how many screens there are and how many
+ * questions those screens belong to, and `askedIn` counts the second off the
+ * table rather than off a figure written down beside it.
  */
 
 const EVERYWHERE: readonly Exposure[] = ['outdoor', 'greenhouse', 'indoor'];
 
-describe('the count, which is the contract', () => {
+/**
+ * How many questions a place is really asked, read off the table itself.
+ *
+ * It was a figure of its own until 5 September 2026, exported for setting up's
+ * own step 3 kicker to count to; nothing counts to it now, because the flow's
+ * counter is the step rather than the question and the only surface still
+ * printing a rank is the one that adds a container, which counts to three.
+ */
+function askedIn(exposure: Exposure): number {
+  return new Set(questionsFor(exposure, 'raised_bed').map((one) => one.question)).size;
+}
+
+describe('the whole table, which the Garden tab reopens', () => {
   it('never asks a seventh, wherever the gardener is growing', () => {
     for (const exposure of EVERYWHERE) {
       const asked = new Set(questionsFor(exposure, 'raised_bed').map((one) => one.question));
@@ -42,10 +61,10 @@ describe('the count, which is the contract', () => {
     }
   });
 
-  it('promises five under cover and six outdoors, not six everywhere', () => {
-    expect(totalQuestions('outdoor')).toBe(6);
-    expect(totalQuestions('greenhouse')).toBe(5);
-    expect(totalQuestions('indoor')).toBe(5);
+  it('asks six outdoors and five under cover, rather than six everywhere', () => {
+    expect(askedIn('outdoor')).toBe(6);
+    expect(askedIn('greenhouse')).toBe(5);
+    expect(askedIn('indoor')).toBe(5);
   });
 
   it('asks the six in order, the light in the middle and the fill last', () => {
@@ -83,18 +102,19 @@ describe('the count, which is the contract', () => {
 
   it('counts what it asks without a gap, however the ordinals fall', () => {
     // A covered place is never asked what is above it, so its five questions
-    // carry the ordinals one, two, three, four and six. What the kicker prints is a
-    // rank among what is really asked, which is what stops it reading "5 of 4".
+    // carry the ordinals one, two, three, four and six. What a kicker prints is
+    // a rank among what is really asked, which is what stops it reading "5 of
+    // 4"; the surface that adds a container is the one that still prints one.
     for (const exposure of EVERYWHERE) {
       const questions = questionsFor(exposure, 'raised_bed');
       const printed = [...new Set(questions.map((one) => askedNumber(questions, one.question)))];
       expect(printed).toEqual(
-        Array.from({ length: totalQuestions(exposure) }, (_unused, index) => index + 1),
+        Array.from({ length: askedIn(exposure) }, (_unused, index) => index + 1),
       );
     }
   });
 
-  it('holds the kicker still across every screen of one question', () => {
+  it('holds the rank still across every screen of one question', () => {
     // Question one takes two screens and question two takes three in a bed, and
     // all of them count the same number, which is the whole reason the line
     // exists.
@@ -117,9 +137,8 @@ describe('the count, which is the contract', () => {
   it("asks what is already growing in it last, and on question six's own ordinal", () => {
     // `garden-containers.html` draws the last question as two screens: whether
     // the container already holds its fill, then whether anything is growing in
-    // it. They are one question, so they carry one ordinal, which is what keeps
-    // the counter reading six of six across both rather than promising a
-    // seventh.
+    // it. They are one question, so they carry one ordinal, which is what holds
+    // a counter still across both rather than promising a seventh question.
     for (const exposure of EVERYWHERE) {
       const questions = questionsFor(exposure, 'pot');
       expect(questions.map((one) => one.id).slice(-2)).toStrictEqual([
@@ -134,10 +153,14 @@ describe('the count, which is the contract', () => {
     }
   });
 
-  it('asks exactly as many as it promised', () => {
+  it('asks a pot the same questions as a bed, on fewer screens', () => {
+    // A container drops the length and the width, which are two screens of one
+    // question rather than two questions, so the count a place is asked holds
+    // still across every container it can hold.
     for (const exposure of EVERYWHERE) {
-      const asked = new Set(questionsFor(exposure, 'pot').map((one) => one.question));
-      expect(asked.size).toBe(totalQuestions(exposure));
+      const pot = questionsFor(exposure, 'pot');
+      expect(new Set(pot.map((one) => one.question)).size).toBe(askedIn(exposure));
+      expect(pot.length).toBeLessThan(questionsFor(exposure, 'raised_bed').length);
     }
   });
 
@@ -180,10 +203,63 @@ describe('the screens, which are not the questions', () => {
   });
 });
 
+describe('what setting up asks, which is the container and nothing else', () => {
+  /**
+   * The captain's own third question of 5 September 2026: "what the containers
+   * you have". So setting up asks what the container is, how many there are and
+   * how big one is, and every other question the table holds is reached from
+   * the bed's own settings instead.
+   */
+  it('asks the container, how many, and how big, and stops there', () => {
+    expect(onboardingQuestionsFor('outdoor', 'raised_bed').map((one) => one.id)).toEqual([
+      'containerKind',
+      'count',
+      'lengthBandId',
+      'widthBandId',
+      'depthBandId',
+    ]);
+  });
+
+  it('asks a container for its depth alone, as the whole table does', () => {
+    expect(onboardingQuestionsFor('outdoor', 'pot').map((one) => one.id)).toEqual([
+      'containerKind',
+      'count',
+      'depthBandId',
+    ]);
+  });
+
+  it('asks nothing about the light or the fill, wherever the gardener grows', () => {
+    // The sun is a step of the flow in its own right and the other four are the
+    // Garden tab's. A gardener setting up meets none of them here.
+    for (const exposure of EVERYWHERE) {
+      const asked = onboardingQuestionsFor(exposure, 'pot').map((one) => one.id);
+      for (const dropped of ['sunHours', 'beside', 'above', 'alreadyFilled', 'alreadyGrowing']) {
+        expect(asked).not.toContain(dropped);
+      }
+    }
+  });
+
+  it('is a narrowing of the one table rather than a second one', () => {
+    // Two tables would let the two surfaces word one question differently, so
+    // every screen setting up shows is the screen the Garden tab shows, down to
+    // the words on it. The table is rebuilt on each call, so this is asked by
+    // value rather than by identity.
+    for (const exposure of EVERYWHERE) {
+      const whole = questionsFor(exposure, 'raised_bed');
+      for (const one of onboardingQuestionsFor(exposure, 'raised_bed')) {
+        expect(one).toStrictEqual(whole.find((other) => other.id === one.id));
+      }
+    }
+  });
+});
+
 describe('what can be drawn before the container is known', () => {
   it('offers the two screens that depend on nothing', () => {
     const opening = questionsFor('outdoor', null);
     expect(opening.map((one) => one.id)).toEqual(['containerKind', 'count']);
+    expect(onboardingQuestionsFor('outdoor', null).map((one) => one.id)).toEqual(
+      opening.map((one) => one.id),
+    );
   });
 
   it('grows once the container is answered', () => {

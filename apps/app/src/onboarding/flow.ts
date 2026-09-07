@@ -1,5 +1,5 @@
 import type { OnboardingAnswers } from './answers';
-import { questionsFor } from './questions';
+import { onboardingQuestionsFor } from './questions';
 import { routesToAsk } from './route';
 import { lineOf, type FlowKind, type OnboardingRoute } from './steps';
 
@@ -29,10 +29,11 @@ export interface Cursor {
    * Which question of a screen that asks several, counting from nought.
    *
    * Two screens repeat and neither repeats for the same reason. `Question` asks
-   * the six that describe a space, and how many of them there are depends on
-   * where the gardener said they would grow. `Route` asks how one picked crop is
-   * started, once per crop the product could plan more than one route for, so
-   * how many there are depends on what was ticked. Nought everywhere else.
+   * what the gardener will plant in, how many, and how big each one is, and how
+   * many of those there are depends on the container. `Route` asks how one
+   * picked crop is started, once per crop the product could plan more than one
+   * route for, so how many there are depends on what was ticked. Nought
+   * everywhere else.
    */
   readonly question: number;
 }
@@ -50,6 +51,19 @@ export const TOWN_CURSOR: Cursor = { route: 'Town', question: 0 };
 const FOUND_CURSOR: Cursor = { route: 'Found', question: 0 };
 
 /**
+ * The screen the tail is anchored on, which is the first of the repeated ones.
+ *
+ * Everything from here to the end of a flow is a straight walk with two repeats
+ * on it, so the tail is taken from that screen rather than from a named point
+ * further down. It was the read-back until 5 September 2026, and the read-back
+ * was the product showing its working.
+ */
+const QUESTIONS_ROUTE: OnboardingRoute = 'Question';
+
+/** The screens that ask more than one question, so a step onto one lands inside it. */
+const REPEATS: readonly OnboardingRoute[] = [QUESTIONS_ROUTE, 'Route'];
+
+/**
  * The first screen of a flow.
  *
  * @param kind - Which flow.
@@ -64,27 +78,27 @@ export function firstCursor(kind: FlowKind): Cursor {
 }
 
 /**
- * The screens from the read-back onward, which no answer branches.
+ * The screens from the container questions onward, which no answer branches.
  *
  * Taken from the flow's own line rather than listed again, so adding a step to
  * `steps.ts` moves the way forward with it.
  */
 function tailOf(kind: FlowKind): readonly OnboardingRoute[] {
   const line = lineOf(kind);
-  return line.slice(line.indexOf('ReadBack'));
+  return line.slice(line.indexOf(QUESTIONS_ROUTE));
 }
 
 /** How many question screens there are, given what the gardener has said. */
 function questionCount(answers: OnboardingAnswers): number {
   if (answers.exposure === null) return 0;
-  return questionsFor(answers.exposure, answers.containerKind).length;
+  return onboardingQuestionsFor(answers.exposure, answers.containerKind).length;
 }
 
 /** The screen the flow opens on after `Grow`, which a greenhouse takes a detour to. */
 function afterGrow(answers: OnboardingAnswers): Cursor {
   return answers.exposure === 'greenhouse'
     ? { route: 'Greenhouse', question: 0 }
-    : { route: 'Question', question: 0 };
+    : { route: QUESTIONS_ROUTE, question: 0 };
 }
 
 /**
@@ -101,12 +115,6 @@ export function nextAfter(
   kind: FlowKind,
 ): Cursor | null {
   switch (cursor.route) {
-    case 'Fixed':
-      // The preface leads to the flow's own first question, which is where the
-      // gardener lives on the first flow and where they will grow on the second.
-      return kind === 'another-space'
-        ? { route: 'Grow', question: 0 }
-        : { route: 'Live', question: 0 };
     case 'Live':
     case 'Town':
       // Step one has two ways on and the answer decides which, not the screen
@@ -121,23 +129,23 @@ export function nextAfter(
     case 'Grow':
       return afterGrow(answers);
     case 'Greenhouse':
-      return { route: 'Question', question: 0 };
+      return { route: QUESTIONS_ROUTE, question: 0 };
     case 'Question':
       return cursor.question + 1 < questionCount(answers)
-        ? { route: 'Question', question: cursor.question + 1 }
-        : { route: 'ReadBack', question: 0 };
+        ? { route: QUESTIONS_ROUTE, question: cursor.question + 1 }
+        : afterTail(cursor, answers, kind);
     default:
       return afterTail(cursor, answers, kind);
   }
 }
 
 /**
- * The screen after one of the ones the questions lead to.
+ * The screen after one of the ones on the tail.
  *
- * Everything past the read-back is a straight walk along the line, with one
- * repeat on it: `Route` is drawn once per crop the gardener still gets a say in.
- * A garden whose every pick has one route skips it whole, which is the common
- * case for a bed of radishes and lettuce.
+ * Everything past the container questions is a straight walk along the line,
+ * with one repeat on it: `Route` is drawn once per crop the gardener still gets
+ * a say in. A garden whose every pick has one route skips it whole, which is the
+ * common case for a bed of radishes and lettuce.
  *
  * @param cursor - Where the gardener is.
  * @param answers - Everything said so far.
@@ -201,29 +209,25 @@ export function backFrom(
   kind: FlowKind,
 ): Cursor | null {
   switch (cursor.route) {
-    // Null on both flows, and the screen above turns it into two different
-    // things. On setting up nothing sits behind it, so no back control is drawn
-    // at all; on adding a bed it is the way out of the flow, which is the job
-    // the first question used to hold and which moves with the position.
-    case 'Fixed':
-      return null;
+    // The head of setting up. Nothing sits behind it, so no back control is
+    // drawn at all.
     case 'Live':
-      return { route: 'Fixed', question: 0 };
+      return null;
     case 'Town':
       return { route: 'Live', question: 0 };
     case 'Found':
       return answers.place?.location.source === 'manual'
         ? TOWN_CURSOR
         : { route: 'Live', question: 0 };
+    // The head of adding a bed answers null too, and the screen above turns it
+    // into the way out of the flow rather than into no control at all.
     case 'Grow':
-      return kind === 'another-space'
-        ? { route: 'Fixed', question: 0 }
-        : { route: 'Found', question: 0 };
+      return kind === 'another-space' ? null : { route: 'Found', question: 0 };
     case 'Greenhouse':
       return { route: 'Grow', question: 0 };
     case 'Question':
       return cursor.question > 0
-        ? { route: 'Question', question: cursor.question - 1 }
+        ? { route: QUESTIONS_ROUTE, question: cursor.question - 1 }
         : afterGrowBack(answers);
     default:
       return beforeTail(cursor, answers, kind);
@@ -237,21 +241,58 @@ function afterGrowBack(answers: OnboardingAnswers): Cursor {
     : { route: 'Grow', question: 0 };
 }
 
-/** The screen behind one of the ones that follow the questions. */
+/**
+ * The screen behind one of the ones on the tail.
+ *
+ * @param cursor - Where the gardener is.
+ * @param answers - Everything said so far.
+ * @param kind - Which flow.
+ * @returns The screen behind it, or null where the tail has nothing behind it.
+ */
 function beforeTail(cursor: Cursor, answers: OnboardingAnswers, kind: FlowKind): Cursor | null {
-  if (cursor.route === 'ReadBack') {
-    return { route: 'Question', question: Math.max(0, questionCount(answers) - 1) };
-  }
   if (cursor.route === 'Route') return backThroughRoutes(cursor);
   const back = alongTail(cursor.route, kind, -1);
-  return back?.route === 'Route' ? lastRouteAsked(answers, kind) : back;
+  if (back === null) return null;
+  return REPEATS.includes(back.route) ? backOnto(back.route, answers, kind) : back;
+}
+
+/**
+ * How many questions a repeated screen is asking, given what has been said.
+ *
+ * @param route - Which of the two repeats.
+ * @param answers - Everything said so far.
+ * @returns The count, which is nought where the screen is skipped whole.
+ */
+function askedOn(route: OnboardingRoute, answers: OnboardingAnswers): number {
+  return route === 'Route' ? routesToAsk(answers.routes).length : questionCount(answers);
+}
+
+/**
+ * Stepping back onto a repeated screen, which lands on its last question.
+ *
+ * Its first would put the gardener in front of a question they answered several
+ * screens ago, and a screen the flow skips whole has to be stepped straight
+ * past rather than landed on with nothing to draw.
+ *
+ * @param route - Which of the two repeats.
+ * @param answers - Everything said so far.
+ * @param kind - Which flow.
+ * @returns The screen, or whatever is behind it where it asks nothing.
+ */
+function backOnto(
+  route: OnboardingRoute,
+  answers: OnboardingAnswers,
+  kind: FlowKind,
+): Cursor | null {
+  const asked = askedOn(route, answers);
+  return asked > 0 ? { route, question: asked - 1 } : alongTail(route, kind, -1);
 }
 
 /**
  * The screen behind one of the route questions.
  *
  * The crop before it, or the shortlist behind the first of them, which is the
- * same shape the space questions already take.
+ * same shape the container questions already take.
  *
  * @param cursor - Where the gardener is.
  * @returns The screen behind it.
@@ -260,19 +301,4 @@ function backThroughRoutes(cursor: Cursor): Cursor {
   return cursor.question > 0
     ? { route: 'Route', question: cursor.question - 1 }
     : { route: 'Shortlist', question: 0 };
-}
-
-/**
- * The last of the route questions, or straight past them where there are none.
- *
- * Stepping back onto a repeated screen lands on its last question rather than
- * its first, which is what `beforeTail` already does for the read-back.
- *
- * @param answers - Everything said so far.
- * @param kind - Which flow.
- * @returns The screen, or null where the line has nothing behind it.
- */
-function lastRouteAsked(answers: OnboardingAnswers, kind: FlowKind): Cursor | null {
-  const asked = routesToAsk(answers.routes).length;
-  return asked > 0 ? { route: 'Route', question: asked - 1 } : alongTail('Route', kind, -1);
 }

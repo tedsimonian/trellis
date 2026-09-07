@@ -151,7 +151,7 @@ describe('the reason a withheld job carries', () => {
     async (band, cap) => {
       // Straight at `rejectForVolume` through the validator, with the week already
       // spent, so the weekly arm is the one that answers rather than the day cap
-      // beneath it. Onboarding step 6 promises "how many jobs I hand you in a
+      // beneath it. Onboarding step 4 promises "how many jobs I hand you in a
       // week", so the reason has to be that promise read back.
       const context = await contextAt(
         '2027-04-15',

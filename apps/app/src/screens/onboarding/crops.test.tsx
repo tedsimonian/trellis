@@ -85,10 +85,6 @@ const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  beside: 'one_side',
-  above: 'open_sky',
-  aspect: 'south',
-  purpose: 'food',
   timeBudget: 'thirty_minutes',
 };
 
@@ -134,8 +130,6 @@ function flowWith(picks: readonly string[]): OnboardingHandle {
       phase: { kind: 'asking' },
       matches: [],
       town: '',
-      plantsOpen: false,
-      growingOpen: false,
     },
     catalogue: CATALOGUE,
     room: { containers: null, plantings: null },
@@ -150,10 +144,6 @@ function flowWith(picks: readonly string[]): OnboardingHandle {
     findTown: vi.fn(),
     takeMatch: vi.fn(),
     toggle: vi.fn(),
-    openPlants: vi.fn(),
-    openGrowing: vi.fn(),
-    nameGrowing: vi.fn(),
-    doneGrowing: vi.fn(),
     grow: vi.fn(),
     // Neither screen draws the route question, so it has nothing to ask.
     routeAsked: null,

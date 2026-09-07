@@ -31,7 +31,7 @@ There is one state in which a heading is more than one word, which is `Notificat
 
 **Three screens went, and each of them held one question.**
 The city screen stated the city and offered one control that opened the question behind it.
-The weekly-time screen was setting up's step 6 with the counter taken off.
+The weekly-time screen was setting up's step 4 with the counter taken off.
 The daily-message screen was two answers and an hour.
 In each case the row on the tab had already stated the answer, so the first press bought the gardener a second reading of what they had just read.
 The city row opens the question itself now, the weekly band opens the sheet that offers the bands, the daily message turns over on its own row, and the hour opens the sheet the message screen used to open.

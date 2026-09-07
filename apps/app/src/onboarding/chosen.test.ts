@@ -50,10 +50,6 @@ const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  beside: 'one_side',
-  above: 'open_sky',
-  aspect: 'south',
-  purpose: 'food',
   timeBudget: 'thirty_minutes',
 };
 
@@ -115,8 +111,8 @@ describe('late in the season, when every crop has run out of year', () => {
     const grown = shortlist.struggles[0]?.crop.slug ?? '';
 
     // The second half of the sentence: "it just shows plant the ticked". The
-    // count on the button was the only trace of the choice, because step 7 drew
-    // the offered rows and nothing else.
+    // count on the button was the only trace of the choice, because the
+    // shortlist drew the offered rows and nothing else.
     expect(slugsOf(carriedTicks(shortlist, [grown]))).toEqual([grown]);
   });
 });

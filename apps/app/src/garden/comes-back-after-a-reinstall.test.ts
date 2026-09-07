@@ -124,7 +124,7 @@ import {
  * none. A phone that already holds it. A phone holding somebody else's. A read
  * that did not happen, which must never look like a gardener with no garden.
  * A whole bed described after setting up, which is the one a gardener adds
- * to a garden they already have rather than at the end of seven screens. The
+ * to a garden they already have rather than at the end of the first flow. The
  * two answers a gardener changes about a garden they already have, which move a
  * row rather than add one. The seed the gardener put in the ground, which
  * moves a row nothing else in the product has ever moved. Where that seed
@@ -1473,7 +1473,7 @@ describe('a read that did not happen', () => {
     };
 
     // Neither is `no-garden`, which is the one thing that must never happen: a
-    // gardener with a season of work sent back through seven screens because a
+    // gardener with a season of work sent back through setting up because a
     // phone was on a train.
     expect(await restoreGarden(refused, { now: NOW, catalogue: CROP_CATALOGUE })).toStrictEqual({
       kind: 'out-of-reach',

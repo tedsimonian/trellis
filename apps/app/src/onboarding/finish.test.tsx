@@ -20,7 +20,7 @@ import { useOnboarding } from './use-onboarding';
  *
  * The rule itself is `finishGarden` in `publish.ts` and it is proved there. What
  * no pure module can prove is that the flow is wired to it: a gardener who has
- * just answered seven screens, on a phone with no signal, must still end up
+ * just finished setting up, on a phone with no signal, must still end up
  * looking at their first day. That is the failure this file exists for, and the
  * only way to see it is to press the control.
  *
@@ -145,10 +145,6 @@ const ANSWERED: Partial<OnboardingAnswers> = {
   count: 1,
   depthBandId: depthBands(UNITS.length)[DEEP_ENOUGH]?.id ?? '',
   sunHours: '6h_to_8h',
-  beside: 'one_side',
-  above: 'open_sky',
-  aspect: 'south',
-  purpose: 'food',
   timeBudget: 'thirty_minutes',
   picks: [PLANTED],
 };
@@ -285,7 +281,11 @@ describe('finishing setting up', () => {
 
     expect(planted).toHaveLength(1);
     const [garden] = postGarden.mock.calls[0] ?? [];
-    expect(garden?.space.purpose).toBe('food');
+    // The column is written null, because setting up stopped asking what a bed
+    // is for on 5 September 2026. It is a named loss rather than a dropped
+    // column: the row is still there, `set_space_purpose` still writes it, and
+    // the space's own settings screen is where a gardener says so now.
+    expect(garden?.space.purpose).toBeNull();
     expect(garden?.plantings.map((planting) => planting.crop_slug)).toStrictEqual([PLANTED]);
     expect(garden?.climate_cell.cell_key).toBe(PLACE.climate.cell_key);
   });

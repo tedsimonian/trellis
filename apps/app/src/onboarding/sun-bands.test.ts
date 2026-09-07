@@ -49,10 +49,6 @@ function bedWith(sunHours: SunHoursAnswer): OnboardingAnswers {
     widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
     depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
     sunHours,
-    beside: 'open',
-    above: 'open_sky',
-    aspect: 'south',
-    purpose: 'both',
     timeBudget: 'hour_plus',
   };
 }

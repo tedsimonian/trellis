@@ -18,7 +18,12 @@
  * deliberately.
  *
  * An entry leaves this file when the thing it names is fixed and the baseline
- * has been re-taken for it, not before.
+ * has been re-taken for it, not before. The second way out is an entry whose
+ * claim is disproved rather than corrected, and the kicker entry and the
+ * sign-in entry both left that way on 7 September 2026: each named a state of
+ * the tree that had gone, so there was no picture to re-take. Both stood here
+ * with a passing test over them, which is why `known-wrong.test.ts` now fails
+ * an entry citing a path the tree no longer holds.
  */
 
 import { APP_SURFACES } from './surfaces.js';
@@ -83,18 +88,11 @@ export const FROZEN_ON = '2026-09-05';
  */
 export const KNOWN_WRONG: readonly KnownWrong[] = [
   {
-    surfaces: ['onboarding-read-back', 'task-detail', 'task-detail-expanded'],
+    surfaces: ['task-detail', 'task-detail-expanded'],
     what: "How a measurement is marked out in a figures table is unsettled. Two design cards draw both cells in primary ink and mark the figure with weight; the app puts the row name in secondary ink and marks the figure by ink at one weight throughout, because the type scale publishes no 15 over 22 at weight 600. The same component reads the class's 12dp cell padding as an inter-column gap rather than as padding inside each cell.",
     evidence:
-      'docs/visual-comparison-read-back-drift-2026-08-22.md, measured figure by figure. Still drifting on the day of the freeze: shape 0.829 light and 0.854 dark.',
+      "docs/visual-comparison-read-back-drift-2026-08-22.md, measured figure by figure on `onboarding-read-back`, which drew the same component. That surface went with setting up's read-back on 5 September 2026 and the two below it draw the table still, so what was measured there is unsettled here.",
     waitingOn: 'the captain, on hold key onboarding-readback-figures-table',
-  },
-  {
-    surfaces: ['onboarding-read-back'],
-    what: 'The read-back\'s verdict promises "everything on your list" and reads the whole curated catalogue instead, because at that step no list exists yet. The two sentences make different promises.',
-    evidence:
-      'docs/visual-comparison-read-back-drift-2026-08-22.md, the last of what it could not settle.',
-    waitingOn: 'the captain, on what the verdict should read',
   },
   {
     surfaces: [
@@ -116,22 +114,10 @@ export const KNOWN_WRONG: readonly KnownWrong[] = [
     waitingOn: null,
   },
   {
-    surfaces: ['tasks', 'day-late', 'day-closing', 'day-routine'],
-    what: 'The kicker over a task card is not held to any cap. renderRule.kickerMaxChars is 28 and "Any time in the next {n} weeks" measures 29 to 32, and the design system\'s own drawn specimen is that same sentence, so the token and the specimen disagree.',
-    evidence: 'AGENTS.md, under "Things that are load bearing".',
-    waitingOn: 'the captain, on the wording',
-  },
-  {
     surfaces: ['day-heat'],
     what: 'A heat task takes the blue the task card defines as "weather you cannot argue with", because the status palette predates the heat family and states no hue for it.',
     evidence: 'AGENTS.md, under "The design system".',
     waitingOn: 'the design system, for a heat status hue',
-  },
-  {
-    surfaces: ['signin', 'signin-returning', 'signin-working', 'signin-failed', 'signin-landed'],
-    what: 'The mark over the sign-in card is a placeholder and says so in its own file. The design system has no logo, and the real icon and splash are their own queued work.',
-    evidence: 'apps/app/src/ui/logo-placeholder.tsx.',
-    waitingOn: 'a logo',
   },
   {
     surfaces: REACHED_BY_A_PRESS,

@@ -189,7 +189,7 @@ export const LOCATION_FAILED = 'I could not read your location just now. Tell me
  * The heading over a step that needs a place and has not got one.
  *
  * Two steps of this flow can only be drawn from the place: step 1c states what
- * was found, and step 7 narrows a shortlist against the season it opens. Both
+ * was found, and the shortlist narrows against the season it opens. Both
  * used to answer an empty fragment, which is a blank stage under a working
  * progress bar and a working Next, and it is how a route nobody could reach
  * stayed invisible through nine slices. `component-states.html`'s ruled late
@@ -209,7 +209,7 @@ export const NO_PLACE_SENTENCE =
 export const TELL_ME_THE_TOWN = 'Tell me the town';
 
 /**
- * The heading over step 7 when an answer behind the shortlist is missing.
+ * The heading over the shortlist when an answer behind it is missing.
  *
  * A different fact from the one above and it needs a different action, so it is
  * a different card: the place is there and one of the answers about the space
@@ -271,7 +271,17 @@ export const NEXT = 'Next';
  * Step 2: where will you grow
  * ------------------------------------------------------------------------ */
 
-export const WHERE_WILL_YOU_GROW = 'Where will you grow?';
+/**
+ * The five questions setting up asks are stated rather than asked.
+ *
+ * The captain's playtest of 5 September 2026: "it is way too many questions and
+ * too many words and too much information in general. Keep it simple." A screen
+ * whose answers are on it does not have to phrase itself as a question to be
+ * one, and the shorter title is the whole of what the heading has to carry.
+ * Every string below is the same answer named rather than asked for, and the
+ * lines under them are gone except where the line changes the answer given.
+ */
+export const WHERE_IT_GROWS = 'Where it grows';
 
 export const START_WITH_ONE = 'You can add more later. Start with one.';
 
@@ -280,32 +290,46 @@ export const IN_A_GREENHOUSE = 'In a greenhouse';
 export const INDOORS = 'Indoors';
 
 /* ---------------------------------------------------------------------------
- * Step 3: the six questions
+ * Step 3: the container, and the six-question table it is drawn from
  * ------------------------------------------------------------------------ */
 
 /**
- * Which of the six is on the screen.
+ * Which question a flow is on, out of the ones that flow asks.
  *
  * The count was the card's own contract: "Anything a fifth question would
  * gather is either computable, or belongs to a later step, or is not needed to
  * plan a first season." The captain has since overruled it twice, and both
  * answers turned on the same test the sentence itself sets: what is in the
  * container is neither computable nor deferrable, and how much sun the bed gets
- * was being computed by assuming it. The count is still a contract; it is six
- * now, and `questions.ts` is the one place that knows so.
+ * was being computed by assuming it. `questions.ts` is the one place that knows
+ * how many questions a space carries.
  *
- * @param question - Which question, one to six.
- * @param total - How many there are, which is six outdoors and five under cover.
- * @returns The kicker over the question.
+ * **Setting up draws no counter at all** since the playtest of 5 September 2026,
+ * so the one caller left in the app is `screens/add-container-screen.tsx`, which
+ * counts to `CONTAINERS_ASK`.
+ *
+ * @param question - Which question the flow is on, counting from one.
+ * @param total - How many that flow asks, which is `CONTAINERS_ASK` on the one
+ *   surface that still asks for a counter.
+ * @returns The counter over the question.
  */
 export function questionCount(question: number, total: number): string {
   return `${String(question)} of ${String(total)}`;
 }
 
-export const WHAT_WILL_YOU_PLANT_IN = 'What will you plant in?';
-export const PICK_THE_ONE_THAT_FITS = 'Pick the one that fits best. You can add more later.';
+/**
+ * What the plants will be growing in.
+ *
+ * `_TITLE` because `CONTAINERS` in this file is already the plural noun a
+ * sentence about a bed uses, and the two are not the same string.
+ *
+ * The line under it went with the playtest of 5 September 2026: "Pick the one
+ * that fits best. You can add more later." instructed and reassured and changed
+ * no answer, which is the test this flow's remaining lines are kept by.
+ */
+export const CONTAINERS_TITLE = 'Containers';
 
-export const HOW_MANY_OF_THEM = 'How many of them?';
+export const HOW_MANY = 'How many';
 
 /*
  * How many is answered by the counting panel and no longer by a list.
@@ -324,21 +348,37 @@ export const HOW_MANY_OF_THEM = 'How many of them?';
  * `scenario-four-questions.html`; see the design request of 25 August 2026.
  */
 
-export const HOW_LONG_IS_EACH = 'How long is each bed?';
-export const HOW_WIDE_IS_EACH = 'How wide is each bed?';
-export const HOW_DEEP_IS_THE_SOIL = 'How deep is the soil?';
+/**
+ * The three size questions, and the two of them this file does not write.
+ *
+ * `Length` and `Width` are `garden/copy.ts`'s. The Garden tab draws a settings
+ * row headed by each of those words and a reopen row is the question itself
+ * rather than a second copy of it, so the word has one home and both surfaces
+ * read it from there. That home is the Garden tab's, because it already holds
+ * the other eleven row labels a bed and a container carry, and it is where
+ * somebody who knows nothing about how this repository grew would look for
+ * `Length` first.
+ *
+ * `Soil depth` is written here, because the row that reopens it is headed
+ * `Depth`: those two surfaces really do say different words, so neither is a
+ * copy of the other.
+ */
+export const SOIL_DEPTH = 'Soil depth';
 
 /**
- * What each of the six questions is about, which the card draws as a kicker
- * over every screen: "1 of 6 · what and how many".
+ * What each of the six questions is about, which
+ * `scenario-four-questions.html` draws as a kicker over every screen:
+ * "1 of 6 · what and how many".
  *
- * Question one takes two screens and question two takes up to three, and the
- * kicker holds still across all of them. The count is the contract the gardener
- * was given, so the screens inside a question do not count themselves.
+ * Question one takes two screens and question two takes up to three, and a
+ * counter over them holds still across all of them, so the screens inside a
+ * question do not count themselves. No screen of setting up draws one now, and
+ * the flow that adds a container is the one surface in the app that does.
  *
  * It is read by the question's own ordinal rather than by where the question
- * falls in the list, because a place under cover is never asked what is above
- * it and the four it is asked are still these words in this order.
+ * falls in the list, because a branch asks some of these and not all of them: a
+ * place under cover is never asked what is above it, and the five it is asked
+ * are still these words in this order.
  */
 export const QUESTION_LABEL = [
   'what and how many',
@@ -487,31 +527,14 @@ export const ANYTHING_TALL_BODY =
 export const ANYTHING_OVER_THE_TOP = 'Is anything over the top of it?';
 export const ANYTHING_OVER_BODY = 'Look straight up from where the plants will be.';
 
-/* ---------------------------------------------------------------------------
- * The read-back both step-3 routes end on
- * ------------------------------------------------------------------------ */
-
-export const HERE_IS_WHAT_I_HAVE = 'Here is what I have';
-
-/** The rows of the read-back, each named the way the card names it. */
-export const SOIL_DEPTH = 'Soil depth';
-export const GROWING_AREA = 'Growing area';
-export const SHADED_FROM = 'Shaded from';
-export const OVERHEAD = 'Overhead';
-
-/** What sits between the two lengths on the read-back's first row. */
-export const SIZE_JOINER = 'by';
-
 /**
- * The word after the growing area, where there is more than one container.
+ * The way back off a screen that could not narrow anything.
  *
- * The card writes "0.9 m² each" against two raised beds, because the area is
- * one bed's and not the pair's. One bed has nothing to be each of, so the word
- * is left off rather than written and ignored.
+ * It was the second answer on the read-back that closed step 3 until
+ * 5 September 2026, beside *That is right*. The read-back went with the cut and
+ * this word did not, because `NothingToNarrow` says it too and means the same
+ * thing by it: go back and change one of the answers behind this screen.
  */
-export const AREA_EACH = 'each';
-
-export const THAT_IS_RIGHT = 'That is right';
 export const CHANGE_SOMETHING = 'Change something';
 
 /**
@@ -530,129 +553,34 @@ export function containerPhrase(count: number, kind: string): string {
   return `${countWordCapitalised(count)} ${kind}`;
 }
 
-/**
- * Whether the deepest crop this space would be offered fits in what was described.
- *
- * Both halves come from a curated record: the depth is the container's own and
- * the crop is whichever of the records this space would really be offered states
- * the largest `container_depth_min_cm`. Nothing is averaged and nothing is
- * estimated.
- *
- * **It stopped promising a list on 24 August 2026.** It read "Deep enough for
- * everything on your list", and the list is made at step 7 while this is said at
- * step 3, so there was no list for the sentence to be about. The claim was never
- * about one either: the figure under it is read off a crop record rather than
- * off anything the gardener has chosen. So it now names the offer it is really
- * making, which under the narrowed comparison set is exactly true rather than
- * nearly: what the product could suggest is what it could suggest here.
- *
- * @param crop - The common name of the deepest-rooting crop on offer, lowered.
- * @param depth - Its `container_depth_min_cm`, already written in the gardener's units.
- * @returns The line under the read-back.
- */
-export function deepEnoughLine(crop: string, depth: string): string {
-  return `Deep enough for anything I could suggest. The deepest rooting one is the ${crop}, at ${depth}.`;
-}
-
-/**
- * The same line when the container is too shallow for the deepest crop.
- *
- * It states the shortfall and stops. It never refuses and never offers to fix
- * it, because the shortlist two steps later is where a crop is chosen and this
- * screen has no business narrowing it early.
- *
- * It is unchanged by the correction above, and deliberately: it never claimed a
- * list, and it names the crop it means in its own next clause, so a gardener
- * reads which crop the claim is about rather than having to guess how wide it is.
- *
- * @param crop - The common name of the deepest-rooting crop on offer, lowered.
- * @param depth - Its `container_depth_min_cm`, already written in the gardener's units.
- * @returns The line under the read-back.
- */
-export function tooShallowLine(crop: string, depth: string): string {
-  return `That is shallow for the deepest rooting crops. The ${crop} wants ${depth}.`;
-}
-
 /* ---------------------------------------------------------------------------
- * Step 4: which way does it face
+ * What a bed is for, which setting up no longer asks
  * ------------------------------------------------------------------------ */
 
-export const WHICH_WAY_DOES_IT_FACE = 'Which way does it face?';
-export const STAND_WITH_YOUR_BACK = 'Stand with your back to the house and look at the beds.';
-export const NOT_SURE_WHICH_WAY = 'I am not sure which way it faces';
-
-/* ---------------------------------------------------------------------------
- * Step 5: what is this bed for
- * ------------------------------------------------------------------------ */
-
+/**
+ * The question, and the four answers to it.
+ *
+ * It was step 5 of setting up until the captain's playtest of 5 September 2026,
+ * and nothing asks it on the way to a garden any more: the column is left where
+ * it is and a bed carries null until the gardener says otherwise. What still
+ * asks it is the bed's own settings, which is where the answer was always
+ * changed from, so the words live on here rather than moving: they are still the
+ * onboarding question's, and `screens/space-purpose-screen.tsx` still draws it
+ * as the step it was. `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md`
+ * stages the drop.
+ */
 export const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
-
-/** Why the question exists at all, which is the one thing nothing else can answer. */
-export const PURPOSE_BODY = 'This is the one thing I cannot work out from anywhere else.';
-
-/**
- * The claim the agent earned about one bed, which only setting up has earned.
- *
- * `garden-plot.html` ruled on this sentence for the surface that *changes* the
- * answer: it is true of a south-facing bed with six hours of sun and false of a
- * shaded one, so it stays where it was earned rather than being said of every
- * bed. `scenario-add-space.html` carries the same ruling into adding a space,
- * where the gardener has just described a shaded pot under a roof and this
- * sentence would tell them it suits flowers as well as food.
- *
- * Not exported, because the one surface that still says it says it through the
- * constant below. Where the claim can be derived per bed it can come back.
- */
-const SUITS_FOOD_AND_FLOWERS = 'Your bed suits food and flowers equally well.';
-
-/**
- * The two sentences setting up says under the question.
- *
- * Composed here rather than at the screen, for the reason `PURPOSE_NOTE` below is:
- * a sentence two surfaces share is written once and joined once.
- */
-export const PURPOSE_BODY_SETTING_UP = `${PURPOSE_BODY} ${SUITS_FOOD_AND_FLOWERS}`;
-
-/**
- * What the shortlist's own line says the bed is for.
- *
- * The prototype writes the food case: "Picked for a south-facing bed in zone 8b
- * that you want food from". The other three are that clause said of the other
- * three answers. `trying_it` is deliberately not a claim about what the gardener
- * wants, because the enumeration says that value means they are finding out.
- */
-export const PURPOSE_CLAUSE = {
-  food: 'that you want food from',
-  flowers: 'that you want flowers from',
-  both: 'that you want food and flowers from',
-  trying_it: 'that you are finding your way with',
-} as const;
 
 export const SOMETHING_TO_EAT = 'Something to eat';
 export const FLOWERS_TO_LOOK_AT = 'Flowers to look at';
 export const BOTH = 'Both';
 export const JUST_WANT_TO_TRY_IT = 'I just want to try it';
 
-/**
- * What answering it changes, which is the whole of the promise it makes.
- *
- * Its own constant because two surfaces say it and only one of them says the
- * sentence after it. `garden-plot.html` drops *Change it whenever you like* on
- * the screen that changes the answer, "because this surface **is** the change,
- * and telling a gardener they may change something while they are changing it
- * is the product not listening". Splitting the note is what keeps the sentence
- * both surfaces share written once.
- */
-export const PURPOSE_CHANGES_WHAT_IS_NEXT = 'It changes what I put in front of you next.';
-
-/** What it changes, and that it is never locked in. */
-export const PURPOSE_NOTE = `${PURPOSE_CHANGES_WHAT_IS_NEXT} Change it whenever you like.`;
-
 /* ---------------------------------------------------------------------------
- * Step 6: how much time
+ * Step 4: how much time
  * ------------------------------------------------------------------------ */
 
-export const HOW_MUCH_TIME = 'How much time do you have?';
+export const TIME_A_WEEK = 'Time a week';
 
 /**
  * What it changes, and just as importantly what it does not.
@@ -695,7 +623,7 @@ export const TIME_BODY =
  * 175.94. It is the same argument the long answer's own wording was settled by
  * on 5 September 2026, said about the shorter form: the words that fit are the
  * words. `More than 2 hours a week` is untouched in the list the row opens,
- * because that sentence is onboarding step 6's as well and it fits the sheet it
+ * because that sentence is onboarding step 4's as well and it fits the sheet it
  * is drawn in; `every-settings-row-fits-one-line.test.ts` is what holds this half and
  * `every-pick-sheet-label-fits-one-row.test.ts` the other.
  *
@@ -738,7 +666,7 @@ export const TIME_BUDGET_VALUE: Readonly<Record<WeeklyTimeBudget, string>> = {
  *
  * It is the one of the five written out rather than composed from
  * `TIME_BUDGET_VALUE` above, because it is the one whose two forms differ:
- * the sentence in this list is what onboarding step 6 asks the question with
+ * the sentence in this list is what onboarding step 4 asks the question with
  * and the row states a shorter answer, for a reason that file measures. Both
  * compose `hoursPhrase`, so the figure and its noun still arrive from one
  * place.
@@ -800,7 +728,7 @@ export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewe
 export const CLOSE_AND_KEEP_THE_TIME = 'Close and keep the time you have';
 
 /* ---------------------------------------------------------------------------
- * Step 7: the shortlist
+ * Step 6: the shortlist
  * ------------------------------------------------------------------------ */
 
 /**
@@ -820,25 +748,28 @@ export function shortlistTitle(count: number): string {
 }
 
 /**
- * What the gardener is being asked to do, and what narrowed the field.
+ * What the gardener is being asked to do, and the place the list was cut for.
  *
- * Every clause names a fact the agent used, which is the whole argument for
- * showing a shortlist at all: the research is the agent's and the choice is the
- * gardener's.
+ * It named the bearing and what the bed was for as well, and closed on the
+ * clause "and every bar fits inside your season". All three went on
+ * 5 September 2026: the first two with the questions that asked them, and the
+ * third because the bars are drawn directly under this line, so a sentence
+ * saying what they show is the product reading its own screen out.
  *
- * @param aspect - Which way the space faces, in words.
+ * **A list with no month says the zone and stops.** The month is the earliest
+ * of the offered crops' own openings, so there is none where nothing is offered
+ * or where no record dates what is, and the clause then wrote "starting in ."
+ * over an empty shortlist. Stating the month it does not have is the one thing
+ * the sentence must not do, which is the rule `offeredNothingBecause` keeps one
+ * line further down the screen.
+ *
  * @param zone - The hardiness zone.
- * @param purpose - What the gardener said the space is for, as a clause.
- * @param month - The month the season starts in for this place.
+ * @param month - The month the list opens in, or null where it has none.
  * @returns The line under the heading.
  */
-export function shortlistBody(
-  aspect: string,
-  zone: string,
-  purpose: string,
-  month: string,
-): string {
-  return `Tick the ones you want. Picked for a ${aspect} bed in zone ${zone} ${purpose}, starting in ${month}, and every bar fits inside your season.`;
+export function shortlistBody(zone: string, month: string | null): string {
+  const picked = `Picked for zone ${zone}`;
+  return `Tick the ones you want. ${month === null ? picked : `${picked}, starting in ${month}`}.`;
 }
 
 /** What the primary says once something is ticked, which is the count being confirmed. */
@@ -920,13 +851,29 @@ export const EVERYTHING_THAT_GROWS_HERE = 'Everything that grows here';
 /**
  * How many crops suit this place, over the whole list.
  *
+ * The verb agrees with the count, for the reason `shortlistTitle` agrees with
+ * its own: a screen headed "One crops suit zone 5a" is the agent writing badly,
+ * and one crop is reachable, because late in the season everything else has
+ * fallen to the struggling group.
+ *
+ * **Nought is worded so that "here they all are" is not said about nothing.**
+ * `countWordCapitalised` spells nought as "nothing", so the sentence came out
+ * claiming a list of no crops was laid out below, on the one screen that really
+ * does still draw the whole catalogue underneath it. The count speaks for the
+ * crops that suit the bed outright and the screen draws the struggling ones as
+ * well, so the second clause says the list is there rather than naming what is
+ * in it.
+ *
  * @param count - How many curated crops suit the space at all.
- * @param aspect - Which way the space faces, in words.
  * @param zone - The hardiness zone.
  * @returns The line under the heading.
  */
-export function everythingBody(count: number, aspect: string, zone: string): string {
-  return `${countWordCapitalised(count)} crops suit a ${aspect} bed in zone ${zone}. Here they all are.`;
+export function everythingBody(count: number, zone: string): string {
+  if (count === 0) {
+    return `Nothing in the catalogue suits zone ${zone} outright. Here is everything all the same.`;
+  }
+  const suit = count === 1 ? 'crop suits' : 'crops suit';
+  return `${countWordCapitalised(count)} ${suit} zone ${zone}. Here they all are.`;
 }
 
 /** The three groups, in the order the card draws them. */
@@ -1521,7 +1468,7 @@ export const BAND_JOINER = 'to';
  * ------------------------------------------------------------------------ */
 
 /**
- * Question three, and the line under it.
+ * The line under question three.
  *
  * **An extension to the design system, marked as one.** No card draws this
  * question at all: `scenario-onboarding.html` had the product assume the figure
@@ -1529,14 +1476,16 @@ export const BAND_JOINER = 'to';
  * August 2026 that it is asked instead, so every word here is written locally
  * and staged in `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md`.
  *
- * The line under it is the same reassurance the two size questions carry, in the
+ * The question's own title is `garden/copy.ts`'s `SUN`, for the reason `Length`
+ * and `Width` are that file's above: the bed's own settings carry a row headed
+ * `Sun` that opens this very question, so the word has one home and this flow
+ * reads it from there.
+ *
+ * The line itself is the same reassurance the two size questions carry, in the
  * same voice: a gardener cannot time the sun with a watch and is not being asked
  * to. It says outright that the last answer is a real one, because a vague band
  * offered without that reads as the answer for somebody who is giving up.
  */
-export const HOW_MUCH_SUN_DOES_IT_GET = 'How much sun does it get?';
-
-/** The line under it. */
 export const NEAR_ENOUGH_ON_A_BRIGHT_DAY =
   'Near enough on a bright day. If you have not watched it, say so and I will plan for the middle.';
 
@@ -1556,29 +1505,13 @@ export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   not_sure: 'I have not watched it',
 };
 
-/** What the read-back calls the row. */
-export const SUN_A_DAY = 'Sun a day';
-
-/**
- * What an open top end is called on the sun band, where the size bands say
- * `Deeper than` and `Longer than`.
- *
- * Its own word rather than one of theirs, because none of them reads as a count
- * of hours: `Over 8 hours` is what a gardener says and `Longer than 8 hours`
- * would be about how long the day is rather than how much of it is sunny.
- */
-export const OVER = 'Over';
-
-/** What the read-back adds where the gardener has not watched the bed. */
-export const MY_OWN_GUESS = 'my guess';
-
 /**
  * A count of hours with the noun that agrees with it.
  *
  * Hours are not a unit setting, because the word is the same in both systems, so
  * nothing here goes through `formatMeasurement`. The sun row on a bed's own
- * settings reads the same figure through this, so the read-back and that row
- * cannot come to count hours two different ways.
+ * settings reads the same figure through this, so no two surfaces in this app
+ * come to count hours two different ways.
  *
  * `TIME_BUDGET_ANSWER` composes it too, for the same reason rather than for a
  * shared subject: the sun bands count the hours a bed gets and the time bands
@@ -1610,30 +1543,26 @@ export const ABOVE_LABEL = {
   one_end: 'Partly, at one end',
 } as const;
 
-/** How the read-back states the answer to question four, what is beside it. */
-export const SHADED_FROM_VALUE = {
-  open: 'nothing',
-  one_side: 'one side',
-  two_or_more: 'two or more sides',
-  not_sure: 'nothing you could see',
-} as const;
-
-/** How it states the answer to question five, what is above it. */
-export const OVERHEAD_VALUE = {
-  open_sky: 'open sky',
-  tree: 'a tree',
-  roof: 'a roof',
-  one_end: 'covered at one end',
-} as const;
-
 /* ---------------------------------------------------------------------------
- * The compass, and what each bearing means
+ * What a bearing is called, on the two surfaces that still say one
  * ------------------------------------------------------------------------ */
 
-/** What each bearing is called on the control, which is a single letter. */
-export const BEARING_LETTER = { north: 'N', east: 'E', south: 'S', west: 'W' } as const;
-
-/** What each bearing is called in a sentence. */
+/**
+ * A bearing in words.
+ *
+ * Nothing asks for one since the captain's playtest of 5 September 2026: the
+ * compass was step 4 of setting up and `aspect_degrees` is optional, so a bed
+ * described from now on carries none. What is left are the two surfaces that
+ * read a bearing a garden already holds, which is the bed's own settings and
+ * the line a space states about itself, and both of those are read-only. So the
+ * words stay and the compass's own letters and its four judgement sentences go
+ * with the screen that said them.
+ *
+ * **What that costs is named rather than worked around.** The aspect row on a
+ * bed's settings is read-only by the captain's ruling of 24 August 2026, so a
+ * bed described after this reads *Not sure which way* for good.
+ * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` stages it.
+ */
 export const BEARING_NAME = {
   north: 'North facing',
   east: 'East facing',
@@ -1656,57 +1585,6 @@ export const BEARING_WORD = {
   east: 'east',
   south: 'south',
   west: 'west',
-} as const;
-
-/** The same, lowered, for the middle of the shortlist's own sentence. */
-export const BEARING_CLAUSE = {
-  north: 'north-facing',
-  east: 'east-facing',
-  south: 'south-facing',
-  west: 'west-facing',
-  not_sure: 'shaded or sunny',
-} as const;
-
-/**
- * What the bearing means for this garden, which the control says before the
- * gardener commits to it.
- *
- * `component-inputs.html` states the rule: "The compass returns a bearing, and
- * a bearing means nothing to the user. The control says what the reading
- * implies for their garden before they commit to it. That is the prime
- * directive applied to an input: the user supplies the observation, the agent
- * supplies the judgement."
- *
- * North, east, south and west are all the design system's own sentences, from
- * "What each bearing says" in `scenario-onboarding.html`. East and west were
- * settled on 15 August 2026, and that section states there why they are not
- * mirrors of each other. North and the rewritten south landed on 29 August 2026
- * with the fourth bearing, and south is the one this app already shipped: the
- * card took the app's wording word for word rather than the other way round.
- *
- * South used to read "I will assume six hours of sun and correct it as things
- * grow", and `not_sure` read the same promise a second time. Nothing in the
- * product ever corrected it: `ASSUMED_SUN_HOURS` was written onto every space on
- * every route and no surface anywhere changed it. From 25 August 2026 the
- * gardener is asked how much sun the bed gets, two questions earlier, so neither
- * sentence could be left standing: the first would promise a correction that has
- * already happened and the second would say the product was guessing at an
- * answer it now holds. The card's own rule "A bearing states the shape of the
- * day and never a figure" is that reasoning published.
- *
- * **`not_sure` is the one extension left here, and it is marked as one.** It is
- * not a bearing, so no card writes a sentence for it; it says which answer the
- * plan really rests on, so a gardener who does not know their bearing knows the
- * plan is not resting on it. It is staged in
- * `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md`.
- */
-export const BEARING_MEANING = {
-  north:
-    'Shade through the middle of the day, because the sun passes to the south of it. Midsummer gives it a little at each end, and winter gives it none.',
-  east: 'Morning sun, then shade from the middle of the day. It comes while the ground is still cool, which is the gentle half of the day.',
-  south: 'The best one there is. It gets whatever sun the day has, from morning to evening.',
-  west: 'Shade until the middle of the day, then full afternoon sun. Heat and sun land together, so anything that wilts will feel it here.',
-  not_sure: 'That is fine. I plan this bed against the hours you gave me rather than the bearing.',
 } as const;
 
 /* ---------------------------------------------------------------------------
@@ -1880,76 +1758,16 @@ const ADDED_NOUN: Readonly<Record<WireReplanAdded['noun'], string>> = {
  * ------------------------------------------------------------------------ */
 
 /**
- * The heading of the screen at the head of both flows.
+ * The band on each screen that asks a fixed question.
  *
- * The agent stating its own obligation rather than the gardener's, which is the
- * difference between this and a terms screen. "Three things you cannot change"
- * was the other candidate and it opens on a refusal.
+ * The whole of what setting up says about the three answers that cannot be
+ * changed, since the captain's playtest of 5 September 2026 took the preface
+ * screen that used to say the rest of it out. It is one line at the moment the
+ * answer is given, which is where the telling does the most and costs the
+ * least; `onboarding/what-is-fixed.ts` carries the reasoning and the design
+ * request the dropped screen is staged in.
  */
-export const THREE_ANSWERS_I_WILL_HOLD_YOU_TO = 'Three answers I will hold you to';
-
-/** Under it: the reassurance first and the constraint second, which is the readable order. */
-export const EVERYTHING_ELSE_YOU_CAN_CHANGE =
-  'Everything else about a bed you can change whenever you like. These three are what I plan the whole season against, so once the bed exists they stay as you set them.';
-
-/** The heading over the three, in the gardener's own plain words. */
-export const THESE_THREE_STAY = 'These three stay';
-
-/** The heading over the rest. */
-export const THESE_YOU_CAN_CHANGE = 'These you can change';
-
-/**
- * The five changeable answers, run together in one sentence.
- *
- * One sentence rather than five lines, because none of them needs a reason and a
- * second list would make the screen read as a page of terms. The asymmetry is
- * the point: the screen is about the three.
- */
-export const WHAT_YOU_CAN_CHANGE_SENTENCE =
-  'What you call it. How much sun it really gets. What is in it and how big. What it is for. Whether I plan anything for it at all.';
-
-/**
- * The way out, which is what stops the screen reading as a refusal.
- *
- * Named in the three shapes it takes, one per fixed answer, and the second
- * sentence is what stops the first reading as a chore.
- */
-export const YOU_MAKE_ANOTHER_BED =
-  'To grow somewhere else, or under glass, or facing another way, you make another bed. You can have as many as you like.';
-
-/** The band on each of the three screens that asks a fixed question. */
 export const THIS_ONE_STAYS = 'This one stays as you set it.';
-
-/** The control on setting up, which names the question behind it. */
-export const TELL_ME_WHERE_YOU_LIVE = 'Tell me where you live';
-
-/** The control on the flow that adds a bed, in the same shape. */
-export const TELL_ME_WHERE_IT_WILL_BE = 'Tell me where it will be';
-
-/**
- * What the city line says on the flow that adds a bed.
- *
- * Both halves at once: where the answer came from, and that it is now this
- * bed's for good.
- */
-export const CARRIED_OVER_FROM_YOUR_ACCOUNT =
-  'Carried over from your account, and it stays with this bed.';
-
-/** What each of the three fixed answers is called, and why it is one. */
-export const FIXED_ANSWERS = [
-  {
-    name: 'Where it is.',
-    why: 'The frost dates and the length of the season all come from there.',
-  },
-  {
-    name: 'Whether it is under cover.',
-    why: 'A greenhouse and an open bed are two different plans.',
-  },
-  {
-    name: 'Which way it faces.',
-    why: 'It is my first guess at the sun, and you correct that guess whenever you like.',
-  },
-] as const;
 
 /* ---------------------------------------------------------------------------
  * How a crop is started, which is asked once per crop that has a choice

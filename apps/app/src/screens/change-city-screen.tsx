@@ -38,7 +38,7 @@ import { LiveFoot, LiveScreen, TownFoot, TownScreen } from './onboarding/place';
  * screens themselves, taken through `PlaceQuestionHandle`, because the card
  * settles that "nothing about finding a city is drawn twice".
  *
- * **It is a screen and not a step bar.** Setting up counts its seven steps
+ * **It is a screen and not a step bar.** Setting up counts its six steps
  * because a gardener needs to know how much is left of a flow they cannot leave
  * half done; this is one answer with a way out at every point, so it takes the
  * app bar the rest of the You tab's screens take.

@@ -39,9 +39,9 @@ export interface PlantListGroups {
 /**
  * Every curated crop once, in the order the gardener meets it.
  *
- * The shortlist's own order first, because those are the rows step 7 put in
- * front of them, then the rest of the fitting crops and the struggling ones in
- * the plant list's own order, which is by name.
+ * The shortlist's own order first, because those are the rows the product put
+ * in front of them, then the rest of the fitting crops and the struggling ones
+ * in the plant list's own order, which is by name.
  *
  * **Taking the offered row first settles the order rather than the words**, and
  * that is true again from 24 August 2026. The plant-list card asks that a ticked
@@ -106,16 +106,16 @@ export function plantListGroups(shortlist: Shortlist, picks: readonly string[]):
 }
 
 /**
- * The ticked crops the shortlist did not offer, which step 7 carries in.
+ * The ticked crops the shortlist did not offer, which its own screen carries in.
  *
- * A crop chosen behind the escape route is still the gardener's choice, and the
+ * A crop chosen off the whole catalogue is still the gardener's choice, and the
  * screen that counts those choices on its own button has to be able to show
  * them. Without this, a gardener who grew something anyway landed back on a
  * shortlist that said nothing about it.
  *
  * @param shortlist - The narrowing.
  * @param picks - The slugs the gardener has ticked.
- * @returns The rows step 7 draws under the ones it offered.
+ * @returns The rows the shortlist draws under the ones it offered.
  */
 export function carriedTicks(
   shortlist: Shortlist,

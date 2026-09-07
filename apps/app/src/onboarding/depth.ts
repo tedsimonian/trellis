@@ -1,10 +1,12 @@
 /**
  * Whether a container holds enough soil for a crop, on one comparison.
  *
- * Three places ask it: the shortlist's own refusal, the container the flow that
- * adds a plant chooses, and the read-back line under the size questions. All
- * three read this, because a gardener who is told a bed is deep enough on one
- * screen and shallow on the next is being told the product cannot count.
+ * Every place that asks it reads this one comparison: the shortlist's own
+ * refusal, and the container the flow that adds a plant chooses. A gardener who
+ * is told a bed is deep enough on one screen and shallow on the next is being
+ * told the product cannot count. The read-back line under the size questions was
+ * the third of them until the captain's playtest of 5 September 2026 took the
+ * read-back out of setting up.
  *
  * The comparison is made in centimetres, which is the unit both sides are held
  * in: `containers.depth_cm` on the space and `container_depth_min_cm` on the

@@ -11,8 +11,8 @@ import {
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 
-import { bearingFromDegrees, type AspectAnswer, type StartingAnswer } from '../onboarding/answers';
-import { lengthIn } from '../onboarding/read-back';
+import type { StartingAnswer } from '../onboarding/answers';
+import { lengthIn } from '../onboarding/bands';
 import {
   containerSuitsCrop,
   shortlistFor,
@@ -177,16 +177,20 @@ export interface SpaceShortlistInput {
 /**
  * The shortlist for a space that already has plants in it.
  *
- * Four things about the answer differ from step 5 of adding a space and none of
+ * Four things about the answer differ from step 4 of adding a space and none of
  * them is in this call: the list is shorter because the closed windows moved
- * crops behind the escape route, the line names a place rather than six answers
+ * crops behind the escape route, the line names a place rather than the answers
  * just given, what is already growing is carried onto the screen, and the month
  * is this month. All four fall out of the facts, which is the card's own point:
  * "The component is identical and four things about the answer are not."
  *
- * A space with no stated purpose is offered everything, which is what
- * `trying_it` means: it is a real answer rather than the absence of one, and a
- * fixture written before the question existed has genuinely not answered it.
+ * The bed's own stored answer is read here and nowhere else in the product.
+ * Setting up stopped asking what a bed is for on 5 September 2026 and passes a
+ * literal `trying_it`, so this flow is the one caller that can narrow the list
+ * on a purpose, which is what the row on the bed's own settings is answered
+ * for. A space with no stated answer is offered everything, which is what
+ * `?? 'trying_it'` means: it is a real answer rather than the absence of one,
+ * and a bed written before the question existed has genuinely not answered it.
  *
  * @param input - The space, the catalogue, the cell, the week, the units and the day.
  * @returns Every curated crop, sorted into the groups the design system draws.
@@ -200,20 +204,6 @@ export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
     depthOf: (centimetres) => lengthIn(centimetres, input.units),
     containerName: containerNameFor(input.space),
   });
-}
-
-/**
- * Which way the space faces, in the answer the shortlist's own line is keyed on.
- *
- * `not_sure` where the space carries no bearing, which is the same first-class
- * answer the compass offers rather than a default filling a gap: a space written
- * with no `aspect_degrees` is a space whose gardener said they did not know.
- *
- * @param space - The space.
- * @returns The bearing.
- */
-export function bearingFor(space: GardenSpace): AspectAnswer {
-  return bearingFromDegrees(space.aspect_degrees) ?? 'not_sure';
 }
 
 /** Everything one new planting is built from. */

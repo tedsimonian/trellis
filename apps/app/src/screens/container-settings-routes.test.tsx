@@ -26,7 +26,7 @@ import {
 } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
-import { HOW_MANY_OF_THEM } from '../onboarding/copy';
+import { HOW_MANY } from '../onboarding/copy';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 
@@ -481,7 +481,7 @@ describe('adding a container to a bed that already has some', () => {
       ),
     );
 
-    expect(screen.getByText(HOW_MANY_OF_THEM)).toBeTruthy();
+    expect(screen.getByText(HOW_MANY)).toBeTruthy();
     // Nothing is in force, so the increment is open and there is no number this
     // question cannot be given.
     expect(
@@ -523,7 +523,7 @@ describe('adding a container to a bed that already has some', () => {
 
     expect(screen.getByText(capHeading('containers', FREE_CONTAINERS))).toBeTruthy();
     // And the run never starts, which is the whole of what asking at the door means.
-    expect(screen.queryByText(HOW_MANY_OF_THEM)).toBeNull();
+    expect(screen.queryByText(HOW_MANY)).toBeNull();
   });
 });
 

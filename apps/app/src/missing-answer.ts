@@ -18,7 +18,7 @@ import { logFailure } from './log';
  * Four routes in `navigation.tsx` can be entered with nothing to draw, and three
  * of them answered `null` until 19 August 2026. A pushed screen that renders
  * nothing is worse than the empty fragment the `MissingAnswer` component in
- * `ui/onboarding.tsx` was written for at step 1c and step 7 of setting up,
+ * `ui/onboarding.tsx` was written for at step 1c and step 6 of setting up,
  * because the bar goes with it: no heading, no words, no way back that is drawn
  * anywhere, and nothing in the log either. `AGENTS.md` already carried the rule
  * from the first time this class of defect was found, and this is that rule

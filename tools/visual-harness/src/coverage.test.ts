@@ -85,8 +85,10 @@ describe('the pairing', () => {
     expect(counterpartOf('onboarding-live')).toBe('onboarding-1');
   });
 
-  it('judges nothing against a name no catalogue holds', () => {
-    expect(counterpartOf('onboarding-question-3')).toBeNull();
+  it('judges nothing against a name the cards catalogue does not hold', () => {
+    // How much sun a bed gets, which no card draws as a screen at all, so the
+    // fallback has nothing of the same name to reach for.
+    expect(counterpartOf('onboarding-sun')).toBeNull();
   });
 
   it('names only app surfaces that exist', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FLOW_KINDS } from '../onboarding/steps';
+import { FLOW_KINDS, totalSteps } from '../onboarding/steps';
 import { ANSWERS } from '../record/answers';
 import {
   ANALYTICS_EVENT_NAMES,
@@ -104,9 +104,14 @@ describe('what a property may hold', () => {
   it('counts a step no further than the longest flow goes', () => {
     const shape = SHAPE_BY_PROPERTY.step;
     expect(shape.kind).toBe('whole_number');
-    // Seven, off `steps.ts`, and read rather than written down: the point is
-    // that a step number cannot be a smuggled figure of any other kind.
-    expect(shapeHolds(shape, 7)).toBe(true);
+    // The ceiling is read off `steps.ts` rather than written down here, because
+    // the flows lost a step on 5 September 2026 and a figure typed into this
+    // file would have gone on admitting a step no gardener can reach. The point
+    // of the claim is that a step number cannot be a smuggled figure of any
+    // other kind.
+    const longest = Math.max(...FLOW_KINDS.map(totalSteps));
+    expect(shapeHolds(shape, longest)).toBe(true);
+    expect(shapeHolds(shape, longest + 1)).toBe(false);
     expect(shapeHolds(shape, 1_000)).toBe(false);
   });
 });

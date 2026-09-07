@@ -29,9 +29,11 @@ import { THINGS_GROW_AND_FENCES_GO_UP } from './copy';
  * the only thing a gardener could correct was the two facts about what stands
  * around the bed. The captain settled on 25 August 2026 that the hours are
  * asked instead, so the run opens on that question and the other two follow it
- * in the order setting up asks them. That is why the row is a way in to this at
- * all: it says how much sun the bed gets, and it now lands on the question that
- * says so.
+ * in the order the six questions ask them. Setting up asks the hours as a step
+ * of its own and has asked neither of the other two since the captain's playtest
+ * of 5 September 2026, so this run is the one place they are answered. That is
+ * why the row is a way in to this at all: it says how much sun the bed gets, and
+ * it now lands on the question that says so.
  *
  * **Under glass there are two.** The six questions already drop question five
  * under cover, because a greenhouse is by definition covered, and
@@ -101,7 +103,7 @@ export function sunQuestionsFor(space: GardenSpace): readonly SunQuestion[] {
 }
 
 /**
- * The screens step 3 would show for this space.
+ * The screens the six questions would show for this space.
  *
  * The container kind is the space's own first one, because `questionsFor` builds
  * its list from an answer the gardener is part way through giving and cannot
@@ -117,7 +119,7 @@ function questionsAsked(space: GardenSpace): readonly Question[] {
   return kind === undefined ? [] : questionsFor(space.exposure, kind);
 }
 
-/** The one screen of step 3 that asks this, read off the six questions. */
+/** The one screen that asks this, read off the six questions. */
 function questionAsked(space: GardenSpace, ask: SunQuestion): Question | undefined {
   return questionsAsked(space).find((question) => question.id === ask);
 }

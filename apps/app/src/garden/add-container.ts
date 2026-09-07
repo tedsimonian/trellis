@@ -70,8 +70,13 @@ export const NOTHING_SAID: AddContainerAnswers = {
 /**
  * How many questions the counter counts to.
  *
- * Three on every route, unlike setting up, because the two questions setting up
- * drops or keeps are both about the place and neither is asked here.
+ * Three on every route, because the three it asks are questions one, two and six
+ * of the six a space carries and all three are about the container itself: what
+ * it is, how big it is and what is in it. Nothing about the place is asked here,
+ * and the place is the only thing that ever made a run of these questions
+ * shorter. Setting up does not vary either, since the captain's playtest of
+ * 5 September 2026 left it a fixed five questions and a choice, so this is no
+ * longer the one run of these questions that holds still.
  *
  * It did not move when the second half of question six was built, and that is
  * the ordinal doing its job rather than an oversight: `askedNumber` ranks the

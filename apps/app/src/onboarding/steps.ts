@@ -2,22 +2,28 @@
  * The routes each flow walks, and where each screen sits in the count the
  * gardener is shown.
  *
- * Two flows walk these screens. Setting up a first garden is seven steps after
- * sign-in; adding a second space is six, because the two answers that describe
- * the gardener rather than a place are already known. `garden-plot.html` is
- * explicit about which six and why: "six asked, two carried over", and the two
- * carried over are where the gardener lives and how much time they have.
+ * Two flows walk these screens. Setting up a first garden is six steps after
+ * sign-in; adding a second space is five, because the two answers that describe
+ * the gardener rather than a place are already known, which are where they live
+ * and how much time they have.
+ *
+ * **The order is the captain's own, of 5 September 2026**: where the gardener
+ * is, where they will grow, what they will grow in, how much time a week, how
+ * much sun, and then the plants. Five things asked and a choice made, where the
+ * most questions the flow could ask before that playtest was fifteen, because
+ * the greenhouse question and the overhead question are exclusive on
+ * `exposure`; `space.ts` carries what each dropped answer was replaced by.
  *
  * The count is drawn either way, because `scenario-onboarding.html` is explicit
  * that "a progress bar with no number is a promise nobody made". Step 3 of the
- * first flow takes several screens and every one of them still says `3 of 7`:
- * seven is what the gardener was promised and a bar that grew to fourteen would
- * break it. The same holds for the second flow's own step 2.
+ * first flow takes several screens and every one of them still says `3 of 6`:
+ * six is what the gardener was promised and a bar that grew to nine would break
+ * it. The same holds for the second flow's own step 2.
  *
  * A stack, so back always works and Android's own back control works with it,
  * which is the card's React Native note. The question screens share one route
- * with an index, because which questions they ask depends on where the gardener
- * said they would grow and a navigator cannot hold a route list that changes
+ * with an index, because which questions they ask depends on what the gardener
+ * said they would plant in and a navigator cannot hold a route list that changes
  * shape.
  *
  * **`Grow` has a second screen and the questions do not.** A greenhouse cannot
@@ -25,12 +31,14 @@
  * count is a contract that forbids a question nobody published, so `Greenhouse`
  * sits with the screen that asks where the gardener will grow. See `copy.ts`.
  *
- * **`Route` sits inside the step the shortlist heads, for the same reason.** How
- * a crop is started is asked once per picked crop the product could plan more
- * than one route for, so it repeats like the space questions do and it is drawn
- * as part of choosing what to grow rather than as a step of its own. Making it
- * an eighth step would renumber every screen of the flow and break the promise
- * the counter makes; see `route.ts` for what it asks and why.
+ * **The last step is three screens and the first of them is the gardener's.**
+ * The captain asked for "a step before recommending plants and allowing the
+ * user to select the plants they want", so `Plants` is the whole catalogue and
+ * it now stands ahead of `Shortlist` rather than behind it as an escape route.
+ * `Route` sits in the same step, because how a crop is started is asked once per
+ * picked crop the product could plan more than one way, so it repeats like the
+ * space questions do and is drawn as part of choosing what to grow rather than
+ * as a step of its own; see `route.ts`.
  *
  * **The photo route is not here.** `scenario-onboarding.html` draws a camera
  * control and a screen that reads three facts off the photograph, and this app
@@ -44,20 +52,16 @@
 
 /** Every screen either flow can be on. */
 export const ONBOARDING_ROUTES = [
-  'Fixed',
   'Live',
   'Town',
   'Found',
   'Grow',
   'Greenhouse',
   'Question',
-  'Growing',
-  'ReadBack',
-  'Facing',
-  'Purpose',
   'Time',
-  'Shortlist',
+  'Sun',
   'Plants',
+  'Shortlist',
   'Route',
   'Name',
 ] as const;
@@ -84,93 +88,31 @@ export const FLOW_KINDS = ['first-garden', 'another-space'] as const;
 export type FlowKind = (typeof FLOW_KINDS)[number];
 
 /**
- * The escape route behind every shortlist, which is not a step of either flow.
- *
- * `scenario-plant-list.html` calls it "the screen behind the escape route on
- * every shortlist", so it is drawn over whichever step is up and closed again
- * rather than walked to. It carries the step number of the shortlist it opened
- * from, which is why it sits in that step's own row below.
- */
-export const OVERLAY_ROUTE: OnboardingRoute = 'Plants';
-
-/**
- * Every screen that is drawn over a step rather than walked to.
- *
- * Two of them, and both are a list of crops opened from a question and closed
- * again. `Plants` is the escape route behind every shortlist; `Growing` is what
- * question six's second screen opens when the gardener says something is already
- * in the container, and it carries that question's own step number for the same
- * reason.
- *
- * A list rather than the one route, because `lineOf` has to leave both off the
- * line the flow steps along: a step forward from question six has to reach the
- * read-back, not a screen that was never walked to.
- */
-
-/** The second of those two, named so the visual harness can stand the flow on it. */
-export const GROWING_ROUTE: OnboardingRoute = 'Growing';
-
-const OVERLAY_ROUTES: readonly OnboardingRoute[] = [OVERLAY_ROUTE, GROWING_ROUTE];
-
-/**
- * The screen that says what stays as the gardener sets it, which asks nothing.
- *
- * The captain settled it on 24 August 2026 and `scenario-what-is-fixed.html`
- * draws it: three answers about a bed are set for the life of that bed, and the
- * gardener is told so **before they answer them** rather than finding out months
- * later. So it stands at the head of both flows.
- *
- * It is not a step, and the card is emphatic about why: setting up promises
- * seven steps and shows the count "because a progress bar with no number is a
- * promise nobody made". This screen answers no question, so counting it would
- * break that promise in the other direction, telling the gardener there are
- * eight questions and asking seven. It is on the line and out of the table, so
- * `totalSteps` is untouched and `1 of 7` still means what it meant.
- */
-const PREFACE_ROUTE: OnboardingRoute = 'Fixed';
-
-/**
- * Whether a screen is one of the steps the gardener is counting.
- *
- * The preface alone is not, and it is asked here rather than in the drawing so
- * the counter and the line read one answer.
- *
- * @param route - The screen.
- * @returns False on the screen that asks nothing.
- */
-export function countsAsAStep(route: OnboardingRoute): boolean {
-  return route !== PREFACE_ROUTE;
-}
-
-/**
- * Each flow's steps in order, and every screen that still counts as one of them.
+ * Each flow's steps in order, and every screen that counts as one of them.
  *
  * One table for both, because the order, the step number and the progress
  * fraction are three readings of the same fact and three tables would drift.
  * `flow.ts` reads it too, so what the gardener is told they are on and what the
  * way forward does cannot disagree.
  *
- * The second flow's order is `garden-plot.html`'s own table, top to bottom:
- * where you grow, the space, which way it faces, what it is for, what to grow,
- * and name it. Where you live and how much time are absent because they are
- * account level and already answered.
+ * Every screen either flow walks is on it. There is no screen drawn over a step
+ * any more and no screen that asks nothing: the plant list is the last step's
+ * own first screen, and the two prefaces the flow opened with are gone.
  */
 const STEPS: Readonly<Record<FlowKind, readonly (readonly OnboardingRoute[])[]>> = {
   'first-garden': [
     ['Live', 'Town', 'Found'],
     ['Grow', 'Greenhouse'],
-    ['Question', 'Growing', 'ReadBack'],
-    ['Facing'],
-    ['Purpose'],
+    ['Question'],
     ['Time'],
-    ['Shortlist', 'Plants', 'Route'],
+    ['Sun'],
+    ['Plants', 'Shortlist', 'Route'],
   ],
   'another-space': [
     ['Grow', 'Greenhouse'],
-    ['Question', 'Growing', 'ReadBack'],
-    ['Facing'],
-    ['Purpose'],
-    ['Shortlist', 'Plants', 'Route'],
+    ['Question'],
+    ['Sun'],
+    ['Plants', 'Shortlist', 'Route'],
     ['Name'],
   ],
 };
@@ -205,9 +147,8 @@ export function stepOf(kind: FlowKind, route: OnboardingRoute): number {
 /**
  * How far along the track is filled, as a fraction of its width.
  *
- * The prototype draws 14, 29, 43, 57, 71, 86 and 100 percent for the first
- * flow's seven steps, which is the step over the total to the nearest whole
- * percent, so the fraction is computed rather than tabulated.
+ * The prototype draws the step over the total to the nearest whole percent, so
+ * the fraction is computed rather than tabulated.
  *
  * @param kind - Which flow.
  * @param route - The screen.
@@ -218,15 +159,14 @@ export function progressOf(kind: FlowKind, route: OnboardingRoute): number {
 }
 
 /**
- * The screens a flow walks, in order, with the overlay left out.
+ * The screens a flow walks, in order.
  *
- * The line `flow.ts` steps along. The overlay is not on it because it is opened
- * and closed rather than walked to, so a step forward from the shortlist has to
- * reach whatever follows the shortlist.
+ * The line `flow.ts` steps along, and it is the step table flattened rather than
+ * a second list: every screen either flow can be on is a step or part of one.
  *
  * @param kind - Which flow.
  * @returns Every screen on the line, in order.
  */
 export function lineOf(kind: FlowKind): readonly OnboardingRoute[] {
-  return [PREFACE_ROUTE, ...STEPS[kind].flat().filter((route) => !OVERLAY_ROUTES.includes(route))];
+  return STEPS[kind].flat();
 }

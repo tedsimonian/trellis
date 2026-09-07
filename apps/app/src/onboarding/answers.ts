@@ -6,7 +6,6 @@ import {
   type GreenhouseStructure,
   type Location,
   type ShadeLevel,
-  type SpacePurpose,
   type UnitPreferences,
   type WeeklyTimeBudget,
 } from '@trellis/domain';
@@ -21,9 +20,10 @@ import { ACCOUNT_DEFAULT_TIME_BUDGET } from '../you/time-budget';
  * React Native note: "the answers in one reducer, so back always works and
  * nothing is written to the server until the last step". Every field is null
  * until it is answered, and null is genuinely "not said" rather than a default
- * standing in for one. Step 5 in particular has no default and no skip,
- * because a shortlist assembled without it "would be the agent guessing at the
- * one thing it was told never to guess at".
+ * standing in for one. The purpose question had no default and no skip, because
+ * a shortlist assembled without it "would be the agent guessing at the one thing
+ * it was told never to guess at"; it was step 5 of setting up until the
+ * captain's playtest of 5 September 2026.
  */
 
 /** Where the gardener is, and what that place's climate turned out to be. */
@@ -94,8 +94,8 @@ export const SOMETHING_IS_ALREADY_GROWING: AlreadyGrowingAnswer = 'yes';
  *
  * The answer half of the route question. `route.ts` is the judgement that makes
  * one and every rule about it; this is only the shape, and it lives here so that
- * `flow.ts` can count the screens step 7 has without reaching a crop record, a
- * climate cell or the clock.
+ * `flow.ts` can count the screens the shortlist's own step has without reaching
+ * a crop record, a climate cell or the clock.
  */
 export interface StartingAnswer {
   /** Which crop, by the slug the pick is held under. */
@@ -104,9 +104,10 @@ export interface StartingAnswer {
    * The route it will be started by.
    *
    * The product's own recommendation until the gardener moves it, which is why
-   * a screen draws it as the answer that stands: `FacingScreen` lands with south
-   * already marked for the same reason, because a screen naming one answer in
-   * words and marking none is one screen stating two answers.
+   * a screen draws it as the answer that stands. That is the rule setting up's
+   * weekly question keeps too, where the row states the time band a gardener who
+   * opens nothing will be recorded as: a screen naming one answer in words and
+   * marking none is one screen stating two answers.
    */
   readonly route: StartingRoute;
   /**
@@ -117,15 +118,34 @@ export interface StartingAnswer {
 }
 
 /**
- * Which way it faces, which is step four. `not_sure` is a first-class answer.
+ * Which way a bed faces. `not_sure` is a first-class answer.
  *
- * In compass order, which is the order the card draws the four bearings in and
- * therefore the order `BEARING_PLACES` is written in and the compass draws them.
+ * In compass order, which is the order `scenario-onboarding.html` draws the four
+ * bearings in.
+ *
+ * **Nothing asks it since the captain's playtest of 5 September 2026**, and no
+ * surface in the product writes one either, because the aspect row on a bed's
+ * own settings is read-only by the captain's ruling of 24 August 2026. So a bed
+ * described from now on carries no `aspect_degrees` at all and reads back as
+ * *Not sure which way* for good. The vocabulary stays because a bed described
+ * before that day carries a real bearing, and `bearingFromDegrees` below is how
+ * the two surfaces that still name one read it back.
  */
 export const ASPECT_ANSWERS = ['north', 'east', 'south', 'west', 'not_sure'] as const;
 export type AspectAnswer = (typeof ASPECT_ANSWERS)[number];
 
-/** Everything the flow has been told. */
+/**
+ * Everything the flow has been told.
+ *
+ * Seven answers left this record on 5 September 2026, when the captain cut
+ * setting up to five questions and a choice. Each of them still has a column and
+ * a way in from the Garden tab, and `space.ts` is where what a space is written
+ * with instead is decided, one dropped answer at a time.
+ *
+ * The vocabularies they were answered from stay in this file, because
+ * `questionsFor` still builds all ten questions for the bed's own settings and
+ * `garden/sun.ts` and `garden/already-growing.ts` still read them.
+ */
 export interface OnboardingAnswers {
   readonly place: FoundPlace | null;
   readonly exposure: Exposure | null;
@@ -144,35 +164,7 @@ export interface OnboardingAnswers {
   readonly widthBandId: string | null;
   readonly depthBandId: string | null;
   /**
-   * Whether the container already holds its fill, which is question six.
-   *
-   * Null where nobody has answered, which is what a container written before the
-   * question existed carries: the engine reads that as nobody having said and
-   * raises the filling job exactly as it already did.
-   */
-  readonly alreadyFilled: AlreadyFilledAnswer | null;
-  /**
-   * Whether anything is already growing in the container, which is question six
-   * asked a second time.
-   *
-   * Null where nobody has answered. It is never written to the account, unlike
-   * every other answer on this record: what it buys is the list behind it, and
-   * what that list produces are the plantings in `growing` below.
-   */
-  readonly alreadyGrowing: AlreadyGrowingAnswer | null;
-  /**
-   * The crops the gardener said are already in the container, in the order they
-   * named them.
-   *
-   * Beside `picks` rather than folded into it, because the two mean opposite
-   * things: a pick is a crop to sow and one of these is a crop that is up. They
-   * are written as two different plantings, `planned` and `active`, and only a
-   * pick is asked how it would be started, since a plant already growing has
-   * been. See `garden/already-growing.ts`.
-   */
-  readonly growing: readonly string[];
-  /**
-   * How much sun the bed gets, which is question three.
+   * How much sun the bed gets, which is the fifth thing setting up asks.
    *
    * The gardener's own observation, and the one thing on this record the
    * generator reads about the light. Null until it is answered, and the vague
@@ -181,10 +173,6 @@ export interface OnboardingAnswers {
    * nobody having pressed anything.
    */
   readonly sunHours: SunHoursAnswer | null;
-  readonly beside: BesideAnswer | null;
-  readonly above: AboveAnswer | null;
-  readonly aspect: AspectAnswer | null;
-  readonly purpose: SpacePurpose | null;
   /**
    * What the gardener calls this space, or null where nobody asked.
    *
@@ -206,8 +194,8 @@ export interface OnboardingAnswers {
    * Written where a crop is ticked rather than where it is asked, because the
    * recommendation is a judgement about a day and the day a crop was picked is
    * the honest one to make it on. `route.ts` owns the whole of it; this record
-   * carries what it decided, so `flow.ts` can count the screens step 7 has
-   * without reaching a crop record, a climate cell or the clock.
+   * carries what it decided, so `flow.ts` can count the screens the shortlist's
+   * own step has without reaching a crop record, a climate cell or the clock.
    *
    * Empty is a garden nobody has ticked anything for, and also a crop the
    * product can recommend no route for at all: both leave `sourceForPick` on the
@@ -226,22 +214,16 @@ export const NO_ANSWERS: OnboardingAnswers = {
   lengthBandId: null,
   widthBandId: null,
   depthBandId: null,
-  alreadyFilled: null,
-  alreadyGrowing: null,
   sunHours: null,
-  beside: null,
-  above: null,
-  aspect: null,
-  purpose: null,
   name: null,
   timeBudget: null,
   picks: [],
-  growing: [],
   routes: [],
 };
 
 /**
- * The band step 6 opens on, and the band an unanswered step 6 records.
+ * The band setting up's weekly question opens on, and the band an unanswered
+ * one records.
  *
  * `ACCOUNT_DEFAULT_TIME_BUDGET` under the name onboarding reads it by, rather
  * than a second reading of `WEEKLY_TIME_BUDGET_VALUES[0]`. The catalogue states
@@ -351,11 +333,11 @@ export function shadeLevelFrom(beside: BesideAnswer, above: AboveAnswer | null):
   return SHADE_ORDER.indexOf(fromAbove) > SHADE_ORDER.indexOf(fromBeside) ? fromAbove : fromBeside;
 }
 
-/** One of the four bearings the compass offers, which is every one but `not_sure`. */
+/** One of the four bearings a bed can face, which is every one but `not_sure`. */
 export type Bearing = Exclude<AspectAnswer, 'not_sure'>;
 
 /**
- * Degrees clockwise from north for each bearing the compass offers.
+ * Degrees clockwise from north for each bearing.
  *
  * North is 0 rather than absent, and every reader of this table takes it with
  * `??` rather than `||` for that reason: a bearing of nought degrees is an
@@ -372,10 +354,10 @@ const BEARING_DEGREES: Readonly<Record<Bearing, number>> = {
  * Which bearing a stored `aspect_degrees` is, read back.
  *
  * The inverse of the table above rather than a second table, so the two can
- * never come to disagree about what 180 degrees is called. A reading the
- * compass could not have produced has no bearing here and gets null: the four
- * answers are the whole of what a gardener is ever offered, and naming a fifth
- * point would be the product inventing a word the design system never wrote.
+ * never come to disagree about what 180 degrees is called. A reading no bed was
+ * ever described with has no bearing here and gets null: the four answers are
+ * the whole of what a gardener was ever offered, and naming a fifth point would
+ * be the product inventing a word the design system never wrote.
  *
  * @param degrees - The bearing stored on the space, or undefined where the
  *        gardener said they were not sure.
@@ -386,20 +368,6 @@ export function bearingFromDegrees(degrees: number | undefined): Bearing | null 
     if (answer !== 'not_sure' && BEARING_DEGREES[answer] === degrees) return answer;
   }
   return null;
-}
-
-/**
- * The bearing the space faces, or null where the gardener said they did not know.
- *
- * Null rather than a guess, and `aspect_degrees` is optional in the schema for
- * exactly this: "I am not sure" is a first-class answer and writing a bearing
- * for it would be the product inventing an observation.
- *
- * @param aspect - What the gardener picked on the compass.
- * @returns The bearing in degrees, or null.
- */
-export function aspectDegreesFrom(aspect: AspectAnswer): number | null {
-  return aspect === 'not_sure' ? null : BEARING_DEGREES[aspect];
 }
 
 /**

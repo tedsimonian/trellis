@@ -1,13 +1,9 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { CONTAINER_KIND_NAMES, type UnitPreferences } from '@trellis/domain';
 
-import { growingList } from '../garden/already-growing';
-
 import { answered, sunHoursFrom, type OnboardingAnswers } from './answers';
-import { bandById, depthBands, figureOf } from './bands';
-import { lengthIn, readBackRows, type ReadBack } from './read-back';
+import { bandById, depthBands, figureOf, lengthIn } from './bands';
 import {
-  offeredBeforeDepth,
   shortlistFor,
   struggleFor,
   type Shortlist,
@@ -21,8 +17,7 @@ import {
  * It sits between the answers and the narrowing rule so that neither knows
  * about the other: `shortlist.ts` takes physical facts and never an answer, and
  * the screens take a shortlist and never a band. It is also the one place that
- * turns a band into a depth for this purpose, which is the same conversion
- * `read-back.ts` shows the gardener, from the same table.
+ * turns a band into a depth, off the same table the size questions offered.
  */
 
 /**
@@ -84,94 +79,18 @@ export function shortlistFrom(
   today: Date,
 ): Shortlist | null {
   const facts = spaceFactsFrom(answers, units, today);
-  const given = answered(answers, ['purpose', 'timeBudget', 'containerKind']);
+  const given = answered(answers, ['timeBudget', 'containerKind']);
   if (facts === null || given === null) return null;
   return shortlistFor({
     catalogue,
     facts,
-    purpose: given.purpose,
+    // Setting up stopped asking what a bed is for on 5 September 2026, and
+    // `trying_it` is what an unasked bed means.
+    purpose: 'trying_it',
     timeBudget: given.timeBudget,
     depthOf: (centimetres) => lengthIn(centimetres, units),
     containerName: CONTAINER_KIND_NAMES[given.containerKind],
   });
-}
-
-/**
- * The list of what is already growing, for these answers.
- *
- * The second half of question six, read from the same facts the shortlist is
- * read from, so the bed the gardener names a plant in and the bed the shortlist
- * narrows against are the same bed.
- *
- * It reads no purpose and no weekly budget, which is the whole reason it can be
- * asked at step 3 at all: the gardener is stating a fact rather than choosing
- * something to grow, and `garden/already-growing.ts` holds the reasoning.
- *
- * @param answers - Everything said so far.
- * @param units - The gardener's own units.
- * @param catalogue - Every curated crop.
- * @param today - The day the question is asked on, which the calendar reads.
- * @returns Every crop in two groups, or null before the container is described.
- */
-export function growingListFrom(
-  answers: OnboardingAnswers,
-  units: UnitPreferences,
-  catalogue: readonly CropRecord[],
-  today: Date,
-): Shortlist | null {
-  const facts = spaceFactsFrom(answers, units, today);
-  const kind = answers.containerKind;
-  if (facts === null || kind === null) return null;
-  return growingList({
-    catalogue,
-    facts,
-    depthOf: (centimetres) => lengthIn(centimetres, units),
-    containerName: CONTAINER_KIND_NAMES[kind],
-  });
-}
-
-/**
- * The read-back, with its depth verdict measured against what is really on offer.
- *
- * The one place the narrowing rule and the read-back meet. `read-back.ts` writes
- * the rows and the sentence and takes no view on which crops are on offer;
- * `shortlist.ts` answers that and takes no view on what is said about it. Joining
- * them here is what keeps the read-back's verdict and the shortlist two steps
- * later from disagreeing about the same bed.
- *
- * A space offered no crop at all has no deepest one to measure against, so the
- * verdict is silent rather than wrong. That happens three ways: before a place
- * is answered there is no cell to narrow against, late enough in the year every
- * crop's last sowing has closed, and a bed the gardener says gets less than four
- * hours of sun is under the least any curated record asks for. The rows are
- * drawn either way, because they are what the gardener answered rather than
- * anything derived.
- *
- * @param answers - Everything said so far.
- * @param units - The gardener's own units.
- * @param catalogue - Every curated crop.
- * @param today - The day the read-back is being drawn on, which narrows the offer.
- * @returns What the screen draws, or null before there are enough answers.
- */
-export function readBackFrom(
-  answers: OnboardingAnswers,
-  units: UnitPreferences,
-  catalogue: readonly CropRecord[],
-  today: Date,
-): ReadBack | null {
-  const facts = spaceFactsFrom(answers, units, today);
-  const kind = answers.containerKind;
-  if (facts === null || kind === null) return readBackRows(answers, units, []);
-  return readBackRows(
-    answers,
-    units,
-    offeredBeforeDepth(
-      catalogue,
-      facts,
-      (centimetres) => lengthIn(centimetres, units),
-      CONTAINER_KIND_NAMES[kind],
-    ),
-  );
 }
 
 /**

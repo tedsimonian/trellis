@@ -57,7 +57,7 @@ import {
  * sown where it will grow and cannot be bought as a plant, so there is one route
  * and asking would be the product putting a question in front of an answer it
  * has already given. `asked` is that test and `flow.ts` reads it to decide how
- * many screens step 7 has.
+ * many screens the shortlist's own step has.
  */
 
 /** Where a planting of a crop begins, which is the two columns a route decides. */
@@ -191,10 +191,11 @@ function freshAnswer(
 /**
  * The crops the gardener still gets a say in, in the order they were ticked.
  *
- * What step 7 walks. It is read off the answers rather than worked out again,
- * because `flow.ts` is pure over the answers alone and cannot reach a crop
- * record, a climate cell or the clock, and a second reading of which crops have
- * a choice is a second place for it to disagree with the screens.
+ * What the shortlist's own step walks. It is read off the answers rather than
+ * worked out again, because `flow.ts` is pure over the answers alone and cannot
+ * reach a crop record, a climate cell or the clock, and a second reading of
+ * which crops have a choice is a second place for it to disagree with the
+ * screens.
  *
  * @param routes - Every answer held.
  * @returns The ones with more than one route behind them.

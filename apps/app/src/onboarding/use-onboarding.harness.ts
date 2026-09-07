@@ -1,14 +1,5 @@
-import type { OnboardingAnswers } from './answers';
-import { ANSWERED, SEEDED_ANSWERS } from './harness-answers';
-import { questionsFor } from './questions';
-import {
-  FLOW_KINDS,
-  GROWING_ROUTE,
-  ONBOARDING_ROUTES,
-  OVERLAY_ROUTE,
-  type FlowKind,
-  type OnboardingRoute,
-} from './steps';
+import { SEEDED_ANSWERS } from './harness-answers';
+import { FLOW_KINDS, ONBOARDING_ROUTES, type FlowKind, type OnboardingRoute } from './steps';
 import {
   startFor,
   useOnboarding as useRealOnboarding,
@@ -39,6 +30,12 @@ import {
  * are ticked, and the day those ticks were chosen against. It is an ordinary
  * pure module so that day can be held to a test, which is what
  * `harness-answers-pin.test.ts` does.
+ *
+ * **It stood a route over another route until 5 September 2026.** Two screens
+ * were drawn over the step that opened them, so this had to say which step each
+ * stood on and which flag opened it. The whole catalogue is a step of its own
+ * now and the growing list is gone, so every screen the harness can name is a
+ * screen the cursor can point at.
  *
  * **The import above names its own file, and every stand-in does.** It is the
  * one request in this app that carries an extension, because it is the one
@@ -128,60 +125,6 @@ interface Asked {
 }
 
 /**
- * Which screen of step three asks whether anything is already growing in it.
- *
- * Derived rather than written, because the number moves the day a question is
- * added or a container kind stops being asked one of the size questions, and a
- * number written here would quietly photograph the wrong screen instead of
- * failing.
- */
-const GROWING_QUESTION_AT = questionsFor(
-  ANSWERED.exposure ?? 'outdoor',
-  ANSWERED.containerKind,
-).findIndex((one) => one.id === 'alreadyGrowing');
-
-/**
- * Which screen an overlay is drawn over, or null where the route is not one.
- *
- * Two of the routes are drawn over a screen rather than being one of their own,
- * which is what `onboarding-screen.tsx` reads `plantsOpen` and `growingOpen`
- * for: the escape route stands over the shortlist it was opened from, and the
- * list of what is already in the bed stands over question six.
- *
- * @param route - The screen the harness asked for.
- * @returns The screen it stands over, or null.
- */
-function overlaidOn(route: OnboardingRoute): OnboardingRoute | null {
-  if (route === OVERLAY_ROUTE) return 'Shortlist';
-  return route === GROWING_ROUTE ? 'Question' : null;
-}
-
-/**
- * Which question of step three the flow is standing on.
- *
- * @param route - The screen the harness asked for.
- * @param question - What the flag named, where it named one.
- * @returns The index into the questions this bed is asked.
- */
-function questionUnder(route: OnboardingRoute, question: number): number {
-  return route === GROWING_ROUTE ? GROWING_QUESTION_AT : question;
-}
-
-/**
- * The answers the flow is holding when it opens on that screen.
- *
- * The list of what is already growing is behind one answer, so a flow standing
- * on it has given that answer. Nothing is named on it yet, which is the state a
- * gardener meets it in.
- *
- * @param route - The screen the harness asked for.
- * @returns The answers.
- */
-function answersOn(route: OnboardingRoute): OnboardingAnswers {
-  return route === GROWING_ROUTE ? { ...SEEDED_ANSWERS, alreadyGrowing: 'yes' } : SEEDED_ANSWERS;
-}
-
-/**
  * The flow, standing on one named screen with everything before it answered.
  *
  * @param options - Whatever the screen asked the real hook for.
@@ -198,10 +141,8 @@ function standingOn(
 ): OnboardingState {
   return {
     ...startFor(kind, options.carried),
-    cursor: { route: overlaidOn(route) ?? route, question: questionUnder(route, question) },
-    answers: answersOn(route),
-    plantsOpen: route === OVERLAY_ROUTE,
-    growingOpen: route === GROWING_ROUTE,
+    cursor: { route, question },
+    answers: SEEDED_ANSWERS,
   };
 }
 

@@ -24,9 +24,9 @@ So each screen states the band that stands on one closed row, and the list is wh
 `apps/app/src/ui/pick-sheet.tsx` is what it is built on, which is the hours' own sheet lifted out whole on the same day so that the two questions are one arrangement rather than two: a heading, an optional line saying where the list stops, and a list that opens on the answer that stands.
 
 Both surfaces moved together, because they are one question drawn twice.
-Setting up's step 6 is `apps/app/src/screens/onboarding/plan.tsx` and the You tab's own screen was `apps/app/src/screens/time-budget-screen.tsx`, and `component-surfaces.html` already states that the second is the first "with the step counter taken off and the answer that stands today marked".
+Setting up's step 4 is `apps/app/src/screens/onboarding/plan.tsx` and the You tab's own screen was `apps/app/src/screens/time-budget-screen.tsx`, and `component-surfaces.html` already states that the second is the first "with the step counter taken off and the answer that stands today marked".
 A drop-down on one of them and a row of choices on the other would be two answers to one question.
-That screen went on 6 September 2026 with the settings work, because once the row stated the band the screen behind it asked a question the row had already answered: the row on the You tab opens this same sheet directly now, so the two surfaces that draw the question are setting up's step 6 and the tab itself.
+That screen went on 6 September 2026 with the settings work, because once the row stated the band the screen behind it asked a question the row had already answered: the row on the You tab opens this same sheet directly now, so the two surfaces that draw the question are setting up's step 4 and the tab itself.
 
 ## What the cards draw instead
 

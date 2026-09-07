@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { ClimateCell, SpacePurpose, UnitPreferences } from '@trellis/domain';
+import type { ClimateCell, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -15,7 +15,6 @@ import { plantingRoomIsSpent } from '../../entitlement/caps';
 import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import {
   ALREADY_TICKED,
-  BEARING_CLAUSE,
   CANNOT_PLAN_THIS_ONE,
   EVERYTHING_THAT_GROWS_HERE,
   FITS_YOUR_SEASON,
@@ -37,7 +36,6 @@ import {
   TELL_ME_THE_TOWN,
   SEE_EVERYTHING_ELSE,
   WILL_STRUGGLE_HERE,
-  PURPOSE_CLAUSE,
   CHANGE_SOMETHING,
   everythingBody,
   groupHeading,
@@ -45,10 +43,9 @@ import {
   shortlistBody,
   shortlistTitle,
 } from '../../onboarding/copy';
-import type { AspectAnswer } from '../../onboarding/answers';
 import { carriedTicks, plantListGroups } from '../../onboarding/chosen';
 import type { GrowOutcome } from '../../onboarding/grow-anyway';
-import { growingListFrom, shortlistFrom } from '../../onboarding/facts';
+import { shortlistFrom } from '../../onboarding/facts';
 import type { Shortlist, ShortlistRow } from '../../onboarding/shortlist';
 import { seasonSpanFor, shortlistOpensOn } from '../../onboarding/span';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
@@ -59,14 +56,21 @@ import { Card, CropPick, MissingAnswer, Question, type CardRule } from '../../ui
 import { FailureCard } from '../../ui/statements';
 
 /**
- * Step seven, and the screen behind it.
+ * One step and two screens: everything that grows here, and the shortlist
+ * behind it.
+ *
+ * The plant list moved in front of the shortlist on 5 September 2026, on the
+ * captain's own ask for "a step before recommending plants and allowing the user
+ * to select the plants they want", so the gardener chooses out of the whole
+ * catalogue first and the recommendation answers what they chose.
  *
  * The shortlist is four out of forty and the plant list is the other
- * thirty-six, and `scenario-plant-list.html` says plainly that the first is only
- * defensible because the second exists: "Without this screen the narrowing is a
- * decision in disguise, and the gardener who came to this product wanting to
- * grow one specific thing has been told no by a screen that never said the
- * word."
+ * thirty-six, and `scenario-plant-list.html` says plainly that the shortlist is
+ * only defensible because the plant list exists: "Without this screen the
+ * narrowing is a decision in disguise, and the gardener who came to this product
+ * wanting to grow one specific thing has been told no by a screen that never
+ * said the word." That argument is about the two screens both being there rather
+ * than about which of them comes first, so it reads the same either way round.
  *
  * Nothing is pre-ticked. `component-inputs.html` states that as the rule for
  * this control and the primary stays disabled until something is: the prototype
@@ -118,7 +122,7 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * What step 7 draws when it cannot narrow anything.
+ * What either screen of this step draws when it cannot narrow anything.
  *
  * Two different facts, and they need two different actions. No place at all
  * means the frost dates behind every bar are missing and the way to give them is
@@ -126,6 +130,11 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * step. Neither is a state the flow can reach now that step one routes properly,
  * and both used to be an empty fragment: a shortlist of nothing under a
  * permanently disabled button reading "Tick at least one to carry on".
+ *
+ * It speaks for the whole catalogue as well as for the shortlist, because the
+ * two screens read one narrowing: a `useNarrowing` that answers null answers
+ * null on both of them, so drawing the card on one and an empty fragment on the
+ * other would put the blank stage back on the screen the gardener meets first.
  *
  * @param props.flow - The flow.
  */
@@ -157,7 +166,7 @@ function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.J
  * Stated rather than taken off a flow, because two acts reach these screens and
  * only one of them has a flow behind it. `scenario-add-planting.html` says the
  * component is setting up's own and that "four things about the answer are not"
- * the same: the list is shorter, the line names a place rather than six answers
+ * the same: the list is shorter, the line names a place rather than the answers
  * just given, what is already growing is carried on to it, and the month is this
  * month. All four fall out of the values below, which is why the drawing needs
  * no branch for which act it is serving.
@@ -173,14 +182,17 @@ export interface NarrowingProps {
   readonly picks: readonly string[];
   /** How many more plantings the plan holds, or null where it sets no ceiling. */
   readonly roomLeft: number | null;
-  /** Which way the place faces, which the line under the title names. */
-  readonly aspect: AspectAnswer;
-  /** What the place is for, which the same line names. */
-  readonly purpose: SpacePurpose;
   /** What ticking or unticking one crop does. */
   readonly onToggle: (slug: string) => void;
-  /** What the escape route opens. */
-  readonly onOpenPlants: () => void;
+  /**
+   * Where the escape route goes.
+   *
+   * Two flows and two destinations, which is why it is a handler rather than a
+   * screen name. Setting up draws the whole catalogue as the step in front of
+   * the shortlist, so this is the way back to it; adding a plant to a bed that
+   * already exists still opens it over the top.
+   */
+  readonly onSeeEverything: () => void;
   /**
    * What taking a crop off the plant list does, and what that press did.
    *
@@ -201,7 +213,7 @@ export interface NarrowingProps {
 }
 
 /**
- * Step 7: the crops that suit this bed.
+ * The crops that suit this bed, which is the second screen of that step.
  *
  * @param props.flow - The flow.
  * @param props.units - The gardener's own units.
@@ -227,13 +239,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
   const at = dayStartOf(props.today);
   return (
     <>
-      <Narrowing
-        aspect={props.aspect}
-        climate={props.climate}
-        purpose={props.purpose}
-        shortlist={props.shortlist}
-        today={props.today}
-      />
+      <Narrowing climate={props.climate} shortlist={props.shortlist} today={props.today} />
       {props.growing}
       <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
       <PickList
@@ -250,7 +256,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
         picks={props.picks}
         rows={carriedTicks(props.shortlist, props.picks)}
       />
-      <EscapeRoute onOpenPlants={props.onOpenPlants} />
+      <EscapeRoute onSeeEverything={props.onSeeEverything} />
     </>
   );
 }
@@ -261,7 +267,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
  * One adapter for the two of them, so the flow is named in one place and the
  * drawing in none. It reads the clock as well as the answers, because the
  * narrowing is computed against a day and two screens reading it separately is
- * how the shortlist and the escape route behind it come to disagree about which
+ * how the shortlist and the escape route come to disagree about which
  * crops the year has run down past.
  *
  * @param flow - The flow.
@@ -279,18 +285,16 @@ function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): Narrowing
     today,
     picks: flow.state.answers.picks,
     roomLeft: flow.room.plantings,
-    aspect: flow.state.answers.aspect ?? 'not_sure',
-    purpose: flow.state.answers.purpose ?? 'trying_it',
     onToggle: flow.toggle,
-    onOpenPlants: () => {
-      flow.openPlants(true);
-    },
+    // The whole catalogue is the step in front of the shortlist on both of
+    // these flows, so the way through to it is the way back.
+    onSeeEverything: flow.back,
     onGrow: flow.grow,
   };
 }
 
 /**
- * What step 7 says it has done, which is one of two different things.
+ * What the shortlist says it has done, which is one of two different things.
  *
  * The narrowing either offered something or it did not, and the second is two
  * different silences of its own. Splitting the statement out of the screen keeps
@@ -298,21 +302,15 @@ function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): Narrowing
  * of the two decisions where a reader can see it whole.
  *
  * @param props.shortlist - The narrowing, which says which sentence this is.
- * @param props.aspect - Which way the place faces.
- * @param props.purpose - What the place is for.
  * @param props.climate - The cell for this place.
  * @param props.today - The day the phone thinks it is.
  */
 function Narrowing({
   shortlist,
-  aspect,
-  purpose,
   climate,
   today,
 }: {
   readonly shortlist: Shortlist;
-  readonly aspect: AspectAnswer;
-  readonly purpose: SpacePurpose;
   readonly climate: ClimateCell;
   readonly today: string;
 }): React.JSX.Element {
@@ -322,7 +320,7 @@ function Narrowing({
   }
   return (
     <Question
-      body={shortlistLine(aspect, purpose, offered, climate, today)}
+      body={shortlistLine(offered, climate, today)}
       title={shortlistTitle(offered.length)}
     />
   );
@@ -360,7 +358,8 @@ interface PickListProps {
 }
 
 /**
- * The crops the gardener ticked behind the escape route, carried onto step 7.
+ * The crops the gardener ticked off the whole catalogue, carried onto the
+ * shortlist.
  *
  * **An extension to the design system, marked as one.** The plant-list card
  * carries the shortlist into its own first group "so the gardener never loses
@@ -399,20 +398,32 @@ function CarriedTicks(props: PickListProps): React.JSX.Element | null {
  * was not: the sentence there says "Look at everything that does grow here" and
  * there was no control to do it with.
  *
- * @param props.onOpenPlants - What it opens.
+ * It is the way **back** from 5 September 2026 rather than a way forward,
+ * because the whole catalogue is the step in front of the shortlist now rather
+ * than a screen behind it. What the card asks for is that a narrowing screen
+ * carry a control reaching the full curated set, which is a claim about where
+ * the control goes and not about which direction it travels, so the rule is kept
+ * as written and `useNarrowing` is the only thing that moved.
+ *
+ * @param props.onSeeEverything - What it reaches.
  */
-function EscapeRoute({ onOpenPlants }: { readonly onOpenPlants: () => void }): React.JSX.Element {
+function EscapeRoute({
+  onSeeEverything,
+}: {
+  readonly onSeeEverything: () => void;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.escape}>
-      <QuietButton label={SEE_EVERYTHING_ELSE} onPress={onOpenPlants} />
+      <QuietButton label={SEE_EVERYTHING_ELSE} onPress={onSeeEverything} />
       <Text style={styles.escapeNote}>{INCLUDING_THE_ONES_I_LEFT_OFF}</Text>
     </View>
   );
 }
 
 /**
- * What step 7 says when it has nothing to offer, which is two different facts.
+ * What the shortlist says when it has nothing to offer, which is two different
+ * facts.
  *
  * `nothing_curated` is the honest failure the plant-list card names: no curated
  * record suits this place. `nothing_left_to_sow` is the year having run out,
@@ -475,29 +486,24 @@ function PlantingRoom({
 }
 
 /**
- * The line under the title, which names every answer that shaped the list.
+ * The line under the title: the zone the list was picked for, and the month it
+ * opens.
  *
- * It says the bearing, the zone, what the bed is for and the month it opens,
- * because a shortlist that did not show its working would be a narrowing the
- * gardener has no way to argue with. `not_sure` and `trying_it` are the two
- * answers that stand for having no preference, and both are real answers rather
- * than defaults filling a gap.
+ * It named the bearing and what the bed was for as well until 5 September 2026,
+ * and both went with the questions that asked them; the sentence is shorter for
+ * it rather than poorer, because neither clause ever changed a row.
  *
  * The month is the month this list's own earliest crop can go in. It used to be
  * the median last spring frost, which is a fact about the place rather than
  * about the list, so a gardener setting a garden up in August read "starting in
  * April" under four crops they could not sow.
  *
- * @param aspect - Which way the place faces.
- * @param purpose - What the place is for.
  * @param offered - The crops the shortlist offers, which decide the month.
  * @param climate - The cell for this place.
  * @param today - The day the phone thinks it is.
  * @returns The line.
  */
 function shortlistLine(
-  aspect: AspectAnswer,
-  purpose: SpacePurpose,
   offered: readonly ShortlistRow[],
   climate: ClimateCell,
   today: string,
@@ -508,10 +514,8 @@ function shortlistLine(
     dayStartOf(today),
   );
   return shortlistBody(
-    BEARING_CLAUSE[aspect],
     climate.hardiness_zone,
-    PURPOSE_CLAUSE[purpose],
-    opens === null ? '' : monthName(windowDateOf(opens)),
+    opens === null ? null : monthName(windowDateOf(opens)),
   );
 }
 
@@ -547,12 +551,17 @@ interface PlantChoice {
 /**
  * One crop on the plant list, which is a card and never a tick box.
  *
- * The list is the product showing its working rather than asking anything, and
- * a tick box drawn on all forty rows would make the shortlist's narrowing look
- * like a suggestion. That risk is real and it is why this is still not a tick
- * box: a crop is taken one row at a time, by pressing a named control under the
- * line, and the shortlist is a screen in front of this one and stays the
- * recommendation.
+ * A tick box drawn on all forty rows would make the shortlist's narrowing look
+ * like a suggestion, so a crop is taken one row at a time, by pressing a named
+ * control under the line.
+ *
+ * **The shortlist moved from in front of this list to behind it on 5 September
+ * 2026**, on the captain's own ask for "a step before recommending plants and
+ * allowing the user to select the plants they want". So the gardener chooses
+ * from the whole catalogue first and the recommendation answers what they
+ * chose, which is the argument for the named control rather than against it:
+ * the shortlist is no longer the screen holding the authority a tick box would
+ * dilute.
  *
  * **What the captain settled on 21 August 2026 is which rows carry that
  * control.** Until then only the struggling group had one, so a gardener could
@@ -617,7 +626,7 @@ function PlantCard({
 }
 
 /**
- * The screen behind the escape route: everything that grows here.
+ * The screen in front of the shortlist: everything that grows here.
  *
  * Three groups, and the gardener's own ticks decide the first one rather than
  * what the shortlist offered. The card's own arithmetic says so: two ticked,
@@ -634,7 +643,7 @@ export function PlantsScreen({
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const narrowing = useNarrowing(flow, units);
-  if (narrowing === null) return <></>;
+  if (narrowing === null) return <NothingToNarrow flow={flow} />;
   return <PlantsBody {...narrowing} />;
 }
 
@@ -713,11 +722,7 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
   return (
     <>
       <Question
-        body={everythingBody(
-          shortlist.fits.length,
-          BEARING_CLAUSE[props.aspect],
-          climate.hardiness_zone,
-        )}
+        body={everythingBody(shortlist.fits.length, climate.hardiness_zone)}
         title={EVERYTHING_THAT_GROWS_HERE}
       />
       {props.growing}
@@ -760,8 +765,8 @@ export interface GrowingProps {
  * because the plant is in the ground whatever the product thinks of the bed.
  *
  * **The named group carries a control and the ticked group does not.** On the
- * plant list a tick can be taken back on the shortlist behind it; there is no
- * screen behind this one, so a crop named by a mis-press would be a planting the
+ * plant list a tick can be taken back on the shortlist; there is no screen
+ * behind this one, so a crop named by a mis-press would be a planting the
  * gardener could not reach until the garden had been written.
  *
  * Every string here is an extension to the design system, marked as one where it
@@ -799,26 +804,4 @@ export function GrowingBody(props: GrowingProps): React.JSX.Element {
       <PlantGroups groups={groups} />
     </>
   );
-}
-
-/**
- * That list, for the flow that is setting a garden up or adding a bed.
- *
- * A thin adapter, in the shape `ShortlistScreen` and `PlantsScreen` already
- * take: the flow is named here and the drawing above names none.
- *
- * @param props.flow - The flow.
- * @param props.units - The gardener's own units, which every figure is written in.
- */
-export function GrowingScreen({
-  flow,
-  units,
-}: {
-  readonly flow: OnboardingHandle;
-  readonly units: UnitPreferences;
-}): React.JSX.Element {
-  const today = deviceDateOf(useClock());
-  const list = growingListFrom(flow.state.answers, units, flow.catalogue, dayStartOf(today));
-  if (list === null) return <NothingToNarrow flow={flow} />;
-  return <GrowingBody list={list} named={flow.state.answers.growing} onName={flow.nameGrowing} />;
 }

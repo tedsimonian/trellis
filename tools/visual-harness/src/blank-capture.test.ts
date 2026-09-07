@@ -33,14 +33,22 @@ const LIGHT_INK = [0x19, 0x17, 0x15];
 /** A box of ink big enough to stand for a screen having been drawn at all. */
 const DRAWN_MARK = { x: 20, y: 40, width: 120, height: 24 };
 
-/** The surface the blank picture broke, which is the one this drives. */
-const SURFACE = 'onboarding-read-back';
+/**
+ * The surface this drives, which stands in for the one the blank picture broke.
+ *
+ * That was `onboarding-read-back`, and the captain's playtest of 5 September
+ * 2026 took the read-back out of setting up, so the catalogue no longer holds
+ * it. Nothing about the failure was a property of that screen: what is proved
+ * here is the whole path from a file to a verdict, so the app's home surface
+ * does the job and will still be there the next time somebody reads this.
+ */
+const SURFACE = 'tasks';
 
 /** The file both sides of the pair are written under, one in each directory. */
 const FILE = `${SURFACE}.light.app.png`;
 
 /** What both sides say, so that only the picture differs. */
-const WORDS = 'Your garden\nThree containers';
+const WORDS = 'Today\nOne job';
 
 /**
  * A picture of one flat colour, which is what a page that rendered no screen

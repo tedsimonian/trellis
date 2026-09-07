@@ -6,14 +6,7 @@ import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../onboarding/carry-over';
 import type { EndingState } from '../onboarding/ending';
 import { NEXT, stepCount } from '../onboarding/copy';
-import { routesToAsk } from '../onboarding/route';
-import {
-  countsAsAStep,
-  progressOf,
-  stepOf,
-  totalSteps,
-  type OnboardingRoute,
-} from '../onboarding/steps';
+import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../onboarding/steps';
 import { questionAt } from '../onboarding/questions';
 import { fixedQuestionLine } from '../onboarding/what-is-fixed';
 import { useOnboarding, type OnboardingHandle } from '../onboarding/use-onboarding';
@@ -28,28 +21,20 @@ import {
   TownFoot,
   TownScreen,
 } from './onboarding/place';
-import { GrowingScreen, PlantsScreen, ShortlistScreen } from './onboarding/crops';
-import { FixedFoot, FixedScreen } from './onboarding/fixed';
+import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
-import { FacingFoot, FacingScreen, PurposeScreen, TimeFoot, TimeScreen } from './onboarding/plan';
-import {
-  GreenhouseScreen,
-  GrowScreen,
-  QuestionFoot,
-  QuestionScreen,
-  ReadBackFoot,
-  ReadBackScreen,
-} from './onboarding/space';
+import { SunScreen, TimeFoot, TimeScreen } from './onboarding/plan';
+import { GreenhouseScreen, GrowScreen, QuestionFoot, QuestionScreen } from './onboarding/space';
 
 /**
  * The two flows that describe a garden space, in the one frame they share.
  *
- * Setting up is the seven steps between signing in and having a garden. Adding
- * a space is six of the same screens plus a name, because the two answers that
- * describe the gardener rather than a place are already known;
- * `garden-plot.html` calls that "six asked, two carried over".
+ * Setting up is the six steps between signing in and having a garden: five
+ * questions and then the plants. Adding a space is five of the same screens plus
+ * a name, because the two answers that describe the gardener rather than a place
+ * are already known.
  *
  * One screen and one frame, because that is what a flow is. The route decides
  * what goes on the stage and what goes in the foot, and the frame draws the way
@@ -57,9 +42,15 @@ import {
  * route follows which, and `steps.ts` is the only thing that knows how many
  * there are.
  *
- * The escape route behind the shortlist is drawn over the top of the shortlist
- * rather than as a step of its own, which is what the plant-list card calls it:
- * "the screen behind the escape route on every shortlist".
+ * **Nothing is drawn over anything since the captain's playtest of 5 September
+ * 2026.** The whole catalogue used to be an overlay opened from the shortlist
+ * and what was already growing used to be a second one, so two of the routes in
+ * that table were reached by a flag rather than by the flow and neither counted
+ * as a step. The catalogue is the step in front of the shortlist now, on the
+ * captain's own ask for "a step before recommending plants and allowing the
+ * user to select the plants they want", and the growing list went with the
+ * question that opened it. So every route in the table is on the line, every
+ * route carries a counter, and `stage` reads the cursor and nothing else.
  */
 
 /** What one route puts on the stage and in the foot. */
@@ -99,11 +90,6 @@ function askedByCounting(flow: OnboardingHandle): boolean {
  * fails to typecheck instead of drawing the shortlist.
  */
 const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
-  Fixed: (flow) => ({
-    body: <FixedScreen flow={flow} />,
-    foot: <FixedFoot flow={flow} />,
-    listed: false,
-  }),
   Live: (flow) => ({
     body: <LiveScreen flow={flow} />,
     foot: <LiveFoot flow={flow} />,
@@ -130,17 +116,6 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     foot: askedByCounting(flow) ? <QuestionFoot flow={flow} /> : null,
     listed: false,
   }),
-  ReadBack: (flow, units) => ({
-    body: <ReadBackScreen flow={flow} units={units} />,
-    foot: <ReadBackFoot flow={flow} />,
-    listed: false,
-  }),
-  Facing: (flow) => ({
-    body: <FacingScreen flow={flow} />,
-    foot: <FacingFoot flow={flow} />,
-    listed: false,
-  }),
-  Purpose: (flow) => ({ body: <PurposeScreen flow={flow} />, foot: null, listed: false }),
   Time: (flow) => ({
     body: <TimeScreen flow={flow} />,
     // The band is answered on a sheet, which records without moving on, so this
@@ -149,25 +124,23 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     foot: <TimeFoot flow={flow} />,
     listed: false,
   }),
-  Shortlist: (flow, units) => ({
-    body: <ShortlistScreen flow={flow} units={units} />,
-    foot: <ShortlistFoot flow={flow} />,
-    listed: true,
+  Sun: (flow, units) => ({
+    body: <SunScreen flow={flow} units={units} />,
+    foot: null,
+    listed: false,
   }),
   Plants: (flow, units) => ({
     body: <PlantsScreen flow={flow} units={units} />,
-    foot: null,
+    // A row is taken one at a time by the control under it, so the way on is
+    // not a choice and has to be its own control. It is drawn from nought picks
+    // as well: the shortlist behind it is the recommendation, so a gardener who
+    // wanted nothing off the whole catalogue has somewhere to go.
+    foot: <PrimaryButton label={NEXT} onPress={flow.next} />,
     listed: true,
   }),
-  Growing: (flow, units) => ({
-    body: <GrowingScreen flow={flow} units={units} />,
-    // The one overlay that needs a way forward under it. The escape route closes
-    // itself the moment a crop is taken, because taking one is the whole of what
-    // it is for; this list takes as many as the bed holds and a gardener who has
-    // named them all has nothing left to press. It is drawn from nought names
-    // too, so somebody who answered yes and then found the bed empty is not
-    // stuck on it.
-    foot: <PrimaryButton label={NEXT} onPress={flow.doneGrowing} />,
+  Shortlist: (flow, units) => ({
+    body: <ShortlistScreen flow={flow} units={units} />,
+    foot: <ShortlistFoot flow={flow} />,
     listed: true,
   }),
   Route: (flow) => ({
@@ -195,10 +168,18 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
  * Where nothing is left to ask this is exactly what it was, which is the common
  * case: a bed of radishes and lettuce has one route each.
  *
+ * **It asks whether this screen ends the flow rather than whether a route is
+ * owed**, which is the one question `RouteFoot` already asks and is answered
+ * generically from the flow's own order. Counting the routes owed answers a
+ * narrower question, and the two come apart on the flow that adds a bed: a
+ * shortlist with no route to ask hands on to the name, so the finishing control
+ * was drawn at step four of five, `endingControl` opened it at nought picks, and
+ * the name was never reached.
+ *
  * @param props.flow - The flow.
  */
 function ShortlistFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  if (routesToAsk(flow.state.answers.routes).length === 0) {
+  if (flow.routeEndsTheFlow) {
     return <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />;
   }
   return <PrimaryButton label={NEXT} onPress={flow.next} />;
@@ -228,74 +209,6 @@ function endingStateOf(flow: OnboardingHandle): EndingState {
 }
 
 /**
- * What goes on the stage.
- *
- * The plant list is drawn over whichever step the gardener was on rather than
- * being a step of its own, which is what the plant-list card calls it: "the
- * screen behind the escape route on every shortlist". So it is read off the same
- * table by name instead of from the cursor.
- *
- * @param flow - The flow.
- * @param units - The gardener's own units.
- * @returns The stage.
- */
-function stage(flow: OnboardingHandle, units: UnitPreferences): Stage {
-  return DRAWN[overlay(flow) ?? flow.state.cursor.route](flow, units);
-}
-
-/**
- * The screen drawn over whichever step is up, or null where none is.
- *
- * Two screens are drawn this way and both are a list of crops opened from a
- * question and closed again: the escape route behind every shortlist, and what
- * is already growing in the container, which question six's second screen opens.
- * `steps.ts` holds the same pair, because neither is on the line the flow steps
- * along.
- *
- * @param flow - The flow.
- * @returns The overlay, or null.
- */
-function overlay(flow: OnboardingHandle): OnboardingRoute | null {
-  if (flow.state.plantsOpen) return 'Plants';
-  if (flow.state.growingOpen) return 'Growing';
-  return null;
-}
-
-/**
- * What the frame's back control does, or null where this screen has no way back.
- *
- * The captain's rule of 2026-08-12: a mark that promises a destination is drawn
- * only where the destination exists, and `OnboardingFrame` already documents a
- * null handler as "a screen with no way back". The first screen of a first
- * garden is that screen, and it had been drawing a chevron wired to `back`,
- * which moves focus and nothing else.
- *
- * The plant list is the one case where the control means something other than
- * the flow's own way back: it is drawn over whichever step is up, so its way
- * back is closing it.
- *
- * @param flow - The flow.
- * @returns What the control does, or null where there is no control.
- */
-function backControl(flow: OnboardingHandle): (() => void) | null {
-  if (flow.state.plantsOpen) {
-    return () => {
-      flow.openPlants(false);
-    };
-  }
-  // Back off the growing list is back to the question that opened it, with the
-  // yes still marked, rather than on to the read-back: the way forward is the
-  // control at its own foot. Nothing named is lost by it, for the reason a tick
-  // survives the escape route closing.
-  if (flow.state.growingOpen) {
-    return () => {
-      flow.openGrowing(false);
-    };
-  }
-  return flow.hasWayBack ? flow.back : null;
-}
-
-/**
  * The frame both flows are drawn in.
  *
  * @param props.flow - The flow, whichever one it is.
@@ -310,30 +223,28 @@ function FlowScreen({
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const { kind, cursor } = flow.state;
-  const { body, foot, listed } = stage(flow, units);
-  // The plant list is drawn over whichever step is up, so it takes that step's
-  // own counter; every other screen takes its own. A screen that asks nothing
-  // takes none at all, which is why both halves of the counter are nullable.
-  const counted = countsAsAStep(cursor.route);
+  const { body, foot, listed } = DRAWN[cursor.route](flow, units);
   const stays = fixedQuestionLine(cursor.route);
   return (
     <OnboardingFrame
-      count={counted ? stepCount(stepOf(kind, cursor.route), totalSteps(kind)) : null}
+      count={stepCount(stepOf(kind, cursor.route), totalSteps(kind))}
       foot={foot}
       listed={listed}
-      onBack={backControl(flow)}
-      progress={counted ? progressOf(kind, cursor.route) : null}
+      // The captain's rule of 2026-08-12: a mark that promises a destination is
+      // drawn only where the destination exists, and `OnboardingFrame` already
+      // documents a null handler as "a screen with no way back". The first
+      // screen of a first garden is that screen.
+      onBack={flow.hasWayBack ? flow.back : null}
+      progress={progressOf(kind, cursor.route)}
     >
-      {stays === null || overlay(flow) !== null ? null : (
-        <Band hue="rest" mark="question" sentence={stays} />
-      )}
+      {stays === null ? null : <Band hue="rest" mark="question" sentence={stays} />}
       {body}
     </OnboardingFrame>
   );
 }
 
 /**
- * Setting up: the seven steps between signing in and having a garden.
+ * Setting up: the six steps between signing in and having a garden.
  *
  * @param props.units - The gardener's own units, which decide which band table
  *        an answer indexes and what every figure is written in.

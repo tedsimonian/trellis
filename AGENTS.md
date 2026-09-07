@@ -112,7 +112,7 @@ The ledger change of 25 August 2026 is none of them: that one was measured again
 `data/fixtures/minneapolis-direct-sown.yaml` holds four of the sixteen crops that name both routes, sown where they will grow, and `data/fixtures/flagstaff-direct-sown.yaml` is the same four in the mountain garden; both are for `pnpm simulate:season` rather than for a single day, and they are what a change to the direct-sown spine is measured over.
 `data/fixtures/minneapolis-melon-bed.yaml` is a bed deep enough for a melon holding nothing but the two of them, which is the garden a crop with a three-day sowing window is measured in: two acquisition cards in 245 days and `sow.direct` held on all 490 candidate days, correctly.
 `--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
-`--time-budget ten_minutes|thirty_minutes|one_hour|two_hours|hour_plus` is onboarding step 6 on the command line and is the only flag that changes how many tasks are released; leaving it off means nobody was asked, which leaves the per-day and per-space caps to do the work on their own.
+`--time-budget ten_minutes|thirty_minutes|one_hour|two_hours|hour_plus` is setting up's own weekly question on the command line and is the only flag that changes how many tasks are released; leaving it off means nobody was asked, which leaves the per-day and per-space caps to do the work on their own.
 
 `pnpm simulate:season` is the other half of it, and answers the question one day cannot: whether this is the right amount of work across a spring.
 It walks the real engine forward over a committed season recording with a scripted gardener in it, and counts what came out.
@@ -346,7 +346,7 @@ Nothing here applies it: `pnpm db:migrate` against the one database is the capta
 **Until it runs, two of the five bands cannot be saved on the database the product reaches**, and the two ways a gardener meets that are not the same size.
 `one_hour` and `two_hours` are labels that project's `weekly_time_budget` type does not hold, so Postgres refuses the value rather than storing something else in its place.
 On the Account screen the write is `set_time_budget`, which is declared to take that type, so it comes back refused, `apps/app/src/you/use-time-budget.ts` puts the mark back where the account still has it, and the screen draws the failure card over it.
-Onboarding step 6 loses more, because `create_garden` casts `time_budget` to that type among its own declarations, before it writes anything, and it writes the garden whole or not at all: a gardener who answers either band gets no garden row rather than a garden holding the wrong band.
+Setting up's weekly question loses more, because `create_garden` casts `time_budget` to that type among its own declarations, before it writes anything, and it writes the garden whole or not at all: a gardener who answers either band gets no garden row rather than a garden holding the wrong band.
 The garden itself stands, because `apps/app/src/onboarding/publish.ts` writes the device copy first and the account second, so the gardener is looking at a garden that works and nothing on any screen says the account write did not land.
 `apps/app/src/garden/catch-up.ts` then hands that garden over again on every day turn and every foreground for the life of the install, and the same cast refuses every one of those attempts.
 So what these two bands really produce is a silent, self-repeating empty account: the phone works, the account holds nothing, and nothing anywhere says so.
@@ -595,23 +595,31 @@ Each carried its reason on the row until 6 September 2026, and the reasons went 
 Everything else is changed from there, which is the name, the sun beside it and above it, a greenhouse thermometer and vents, and the containers with their own dimensions and whether each holds its fill.
 `0040_what_a_space_lets_you_change.sql` is the six setters behind it, in the idiom `0022` to `0025` already use.
 **A read-only row is the same row with the chevron and the press taken off**, never greyed out: `text.disabled` means a control is shut, and these could never be open, so drawing them shut would say the wrong thing twice and put the reason a gardener has to read into the ink reserved for text nobody has to.
-Setting up now says which three those are before it asks any of them, on a preface screen that is deliberately not one of the seven steps; `apps/app/src/onboarding/what-is-fixed.ts` decides it and `scenario-what-is-fixed.html` draws it.
+Setting up says so on the screen that asks each of them, on a band `fixedQuestionLine` in `apps/app/src/onboarding/what-is-fixed.ts` writes.
+It said it twice until the captain's playtest of 5 September 2026, on a preface screen in front of question one as well, and that screen went with the rest of the words the playtest cut; `scenario-what-is-fixed.html` still draws it.
+Two of the three are marked rather than three, because setting up no longer asks which way the bed faces at all, and `what-is-fixed.test.ts` holds both halves.
 
-**Setting up a space asks six questions, and the number a gardener reads is a rank rather than the question's own ordinal.**
+**A space carries six questions, setting up asks three of them, the Garden tab reopens every one, and the number a gardener reads is a rank rather than the question's own ordinal.**
+`questionsFor` in `apps/app/src/onboarding/questions.ts` is that table and the captain's playtest of 5 September 2026 left the set of six exactly as it was: what the container is, how big it is, how much sun it gets, what is beside it, what is over it and what is in it.
+It shortened six of the ten titles that table builds and dropped the containers body, and the Garden tab reopen rows read that same shorter wording, because a reopen screen is the question itself rather than a second copy of it.
+What the playtest changed is who asks them, and `onboardingQuestionsFor` beside it is that narrowing: `ASKED_WHILE_SETTING_UP` cuts setting up's own container step down to question one and question two, so a raised bed answers five screens there and a pot answers three, and that run no longer differs by exposure at all because the question a place under cover was never asked is one of the four that left it.
+The sun is the third setting up asks and it is asked on a step of its own, drawn by `apps/app/src/screens/onboarding/plan.tsx`, so it is outside that narrowing rather than dropped by it; the other three are reached from the bed's own settings.
 `scenario-four-questions.html` and `garden-containers.html` both moved the count to five on 24 August 2026 and both put the new question last, after the questions about the light: what is in the container before anything is sown.
 How much sun the bed gets took a place among those light questions on 25 August 2026, which is what moved the count to six and pushed that one to question six.
-A place under cover is never asked what is above it, so its five questions carry the ordinals one, two, three, four and six, and `askedNumber` in `apps/app/src/onboarding/questions.ts` is what keeps the kicker counting one through five.
+A place under cover is never asked what is above it, so its five questions carry the ordinals one, two, three, four and six, and `askedNumber` is what turns that ordinal into the rank a flow counting its own questions prints.
+No screen of setting up prints one since the captain's playtest of 5 September 2026, so the flow that adds a container is the one surface left that does.
 The ordinal is the question's identity, so `QUESTION_LABEL` holds one word for it wherever it is asked and the two cards can name it in their own prose.
 `garden/add-container.ts` reuses the same three of those questions with the counter counting to three, so a container joining a bed is described in the words setting up describes the first one in.
 **One of the six is answered by a panel rather than by a list**, which is how many of them; see "The count question is the counting panel".
 **The last question takes two screens, and the second of them is a list.**
-`Is anything growing in it?` is the second, built on 29 August 2026, and both screens carry ordinal six, which is what keeps the counter reading six of six across the pair and three of three on the flow that adds a container.
+`Is anything growing in it?` is the second, built on 29 August 2026, and both screens carry ordinal six, which is what keeps the flow that adds a container reading three of three across the pair.
 
 **A list of what is already growing is not the shortlist, and the reason the 24 August request gave for not building it does not hold.**
-That request raised setting up as the hard half, on the reading that the container is described at step 3 and the list is drawn from a shortlist that reads what the bed is for, which is step 5.
-That is true of the shortlist and false of this list: purpose narrows what the product **offers**, which is `eligibleFor` and `offered` in `apps/app/src/onboarding/shortlist.ts` and nothing else, and `struggleFor` takes `SpaceFacts`, which carries no purpose by design.
+That request raised setting up as the hard half, on the reading that the container is described on the container step and the list is drawn from a shortlist that reads what the bed is for, which was asked two steps later.
+That is true of the shortlist as it then stood and false of this list: purpose narrowed what the product **offered** and nothing else, and `struggleFor` takes `SpaceFacts`, which carries no purpose by design.
 Nothing is offered here at all, because the gardener is stating a fact about their own bed rather than being recommended a crop, and a bed answered as being for food can perfectly well have a marigold standing in it: narrowing by purpose would make that fact unstateable.
 So every fact the list reads is answered by the time the question is asked, and no step is renumbered.
+**Setting up stopped asking it on 5 September 2026**, when the captain's playtest took both this question and the purpose question out of the flow, so the Garden tab is the one way in to it now and a bed described from then on is written with nothing standing in it; that is one row of the table in `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md`, and what it costs is that a plant already in the ground is written `planned` rather than `active` until the gardener says otherwise.
 `apps/app/src/garden/already-growing.ts` is the one module both surfaces read, and it departs from the plant list in two places, both because the plant is already in the ground.
 It reads the whole curated catalogue, where `speakableIn` drops a crop the product could build no sowing job for, because a plant already growing needs no sowing job and refusing to let a gardener name a plant they are looking at would be the product hiding something it can see.
 And `SETTLED_BY_BEING_IN_THE_GROUND` sets four of the nine struggles aside, as a total record so a struggle added to `StruggleKind` fails to compile until somebody has said which side it falls on: the four are about a route in rather than about the place.
@@ -1287,7 +1295,7 @@ It was a block of a legend over a figure until 6 September 2026 and it is a row 
 See "Third-party notices, and the screen that carried them" below.
 
 **Two rows the card had always drawn were built with the regrouping**, so the list was reordered once rather than twice.
-The weekly time budget is the second row under `Garden`: it opened setting up's step 6 with the counter taken off, in `apps/app/src/screens/time-budget-screen.tsx`, until 6 September 2026, and it opens the sheet that offers the bands directly now, so that screen is deleted; every string on it is still imported from `onboarding/copy.ts` rather than written again.
+The weekly time budget is the second row under `Garden`: it opened setting up's weekly question with the counter taken off, in `apps/app/src/screens/time-budget-screen.tsx`, until 6 September 2026, and it opens the sheet that offers the bands directly now, so that screen is deleted; every string on it is still imported from `onboarding/copy.ts` rather than written again.
 `set_time_budget` in `0034_a_week_can_be_changed.sql` is the write, through `apps/app/src/you/use-time-budget.ts`, which rolls the band back when the account refuses it for the reason the daily message does.
 Until then `create_garden` was the only writer and the answer given at setting up was the answer a gardener had for good.
 
@@ -1307,7 +1315,7 @@ So the weekly cap is the binding cap at every band, the two new bands really do 
 That supersedes the reading recorded on 13 August 2026 that past an hour the caps that already exist bind first, which this test measured and found false.
 The one thing that is measured rather than derived is whether a band's words fit the row: `apps/app/src/ui/every-pick-sheet-label-fits-one-row.test.ts` puts every label this sheet and the hours' can draw against the real face at the narrowest width a container is drawn at, and the five bands measure 187.46, 187.46, 151.74, 160.32 and 191.34 against a 196.00 track.
 The top band is the one of them whose wording was chosen by that measurement rather than by taste: `More than two hours a week` measures 209.42 and wraps, so the label takes the digit form the other four already use, which `hoursPhrase` composes.
-**Setting up's step 6 gained a `Next` with the sheet**, because a sheet records without moving a flow on and no sheet in this product advances one; `TimeFoot` in `apps/app/src/screens/onboarding/plan.tsx` commits the band the row states, so a gardener who never opens the list still records the lowest, which is what `timeBudget` being in `ALWAYS_ASKED` requires.
+**Setting up's weekly question gained a `Next` with the sheet**, because a sheet records without moving a flow on and no sheet in this product advances one; `TimeFoot` in `apps/app/src/screens/onboarding/plan.tsx` commits the band the row states, so a gardener who never opens the list still records the lowest, which is what `timeBudget` being in `ALWAYS_ASKED` requires.
 That fall is the catalogue's own rule rather than the screen's: `data/enums/weekly_time_budget.yaml` is ordered low to high "because an unanswered question falls to the lowest band", `ACCOUNT_DEFAULT_TIME_BUDGET` in `apps/app/src/you/time-budget.ts` is the app's one reading of that order, and `TIME_BUDGET_OPENS_AT` in `apps/app/src/onboarding/answers.ts` is the name setting up reads it by.
 `CLOSE_AND_KEEP_THE_TIME` is that sheet's scrim, marked as an extension where it is written; see "So every scrim carries a name".
 Bright light was the second row under the group now called `Display` and it is gone, on the captain's playtest of 3 September 2026: "no one knows what that is and it's hard to understand", and a setting whose subject a gardener cannot name is a setting they cannot answer.
@@ -1483,10 +1491,10 @@ That last one is load bearing rather than taste: a display step names the bundle
 There is no second list of what a template ought to show, because a second list drifts away from the first.
 The technique behind a figure and the reason a job is being asked for now are two closed disclosures that open in place, and both the day's card and this screen file an answer through `apps/app/src/day/use-answering.ts`, because the design system says they are one action.
 
-**Three surfaces state a figure in the design system's `table.data`, and exactly one component draws it.**
+**Two surfaces state a figure in the design system's `table.data`, and exactly one component draws it.**
 `apps/app/src/ui/figures-table.tsx` is that component and `apps/app/src/figures.ts` is the row it takes: a name, and an answer as runs, where a run is either a measurement or the words standing around one.
-The task detail view, onboarding's read-back and the confirmation that takes something out all write that row, and none of them draws a table.
-The city screen was one of them until 3 September 2026, when the captain's playtest took both frost bands off it.
+The task detail view and the confirmation that takes something out both write that row, and neither of them draws a table.
+The city screen was one of them until 3 September 2026, when the captain's playtest took both frost bands off it, and onboarding's read-back was one until 5 September 2026, when the playtest of that day took the read-back out of setting up altogether.
 The runs are what let one row say `1.5 m` **by** `1 m`, and the read-back had hand-rolled a second table until 2026-08-22 because the row could not say it: that copy drew no hairline under any row and halved the cell's padding, which made the card 55dp shorter than the drawing of it.
 **Every step of `table.data td`'s `padding: 8px 12px` belongs to the cell, and the row carries the hairline and nothing else.**
 `CELL_PADDING` in that component is the pair, `space.xs` above and below and `space.sm` at each end, so the 12 is spent twice between two neighbouring cells and once at each outer edge of the table.
@@ -1617,7 +1625,7 @@ The switcher is a row of controls sized to their own names rather than of cards 
 
 **Both shapes of the Garden tab carry the way in to adding a space, and neither may lean on the other for it.**
 The switcher row holds the add control on the two rungs that open on a space; the garden index holds the outlined control at the foot of its list on the two that open on the index.
-Reading the row as the only way in froze a garden at four spaces: the row is replaced by the index at four, the add control went with it, and the six steps went on working with nothing on the phone able to reach them.
+Reading the row as the only way in froze a garden at four spaces: the row is replaced by the index at four, the add control went with it, and the flow behind it went on working with nothing on the phone able to reach it.
 The invariant is in `garden/screen.test.ts`, which asserts at every space count that the tab opens on one of the two shapes; each shape's own control is proved where it is drawn.
 The index can be drawn on any rung, because a garden whose open space cannot be found falls to it, so the control is never gated on the count.
 
@@ -2158,7 +2166,7 @@ The flags themselves do move on every reading, which is what makes the switch ab
 
 **Four measurements, chosen rather than swept up**, and each is raised from exactly one place.
 `app.opened` follows the platform's own foreground signal rather than the clock, because a phone left on the kitchen table turns its calendar over without anybody opening anything.
-`setting.up.reached` and `setting.up.finished` answer the question nothing else can, which is which of the seven steps a gardener stops at; the step is recorded once per flow rather than once per screen, because step 3 takes several screens and seven is what the gardener was promised.
+`setting.up.reached` and `setting.up.finished` answer the question nothing else can, which is which step of setting up a gardener stops at; the step is recorded once per flow rather than once per screen, because the container step takes several screens and the step is what the gardener was promised.
 `job.answered` sits in `RecordProvider.append`, which every answer the gardener gives already passes through, so nothing is instrumented twice.
 A measurement is held in memory, survives a walk to the bottom of the garden and does not survive the app being closed, which is where this parts from `record/outbox.ts`: losing an answer loses the gardener's work and losing a measurement improves a count slightly less.
 
@@ -2198,7 +2206,7 @@ The retake recipe is on `SEED`, and the planting dates move by the same number o
 **The artefact also carries the crop records the garden plants.**
 The Garden tab states what each plant needs to grow in, and every figure on that card is read from a curated record rather than chosen, so the records have to be on the device.
 Every curated record is written, keyed by slug and sorted, into `apps/app/src/generated/crop-catalogue.ts`, which is around 700 KB of the bundle for the 35 records `data/crops` holds.
-The seeded space plants four of them, and the other thirty-one are there for onboarding: the shortlist narrows the whole set for one place, and the escape route behind it has to be able to name what was left off, so a subset of the catalogue would be a subset of what a gardener may choose.
+The seeded space plants four of them, and the other thirty-one are there for onboarding: the shortlist narrows the whole set for one place, and the whole catalogue in front of it has to be able to name what was left off, so a subset of the catalogue would be a subset of what a gardener may choose.
 `garden/use-add-planting.ts` and `garden/use-restore.ts` are the other two readers, and both need any crop a gardener has ever planted rather than the seeded four.
 
 **The artefact holds candidates, not tasks.**
@@ -2251,9 +2259,16 @@ The engine reads `forecast.days` as the days ahead of it, so a fixed recording f
 ## Onboarding
 
 Two flows walk the same screens, in `apps/app/src/onboarding/` and `apps/app/src/screens/onboarding/`.
-Setting up is seven steps between signing in and having a garden.
-Adding a space is six, because where the gardener lives and how long their week is describe the gardener rather than a place and are already answered; `garden-plot.html` calls that "six asked, two carried over".
+Setting up is six steps between signing in and having a garden, and it was seven until the captain's playtest of 5 September 2026.
+Adding a space is five, because where the gardener lives and how long their week is describe the gardener rather than a place and are already answered; `garden-plot.html` calls that "six asked, two carried over" and is still counting the flow that playtest cut.
 The pure half decides and the screens draw, which is the same split every other surface keeps.
+
+**The flow is five questions and a choice, in the captain's own order, and that is the playtest of 5 September 2026.**
+Their words were that setting up asked "way too many questions and too many words and too many information in general", and the order they gave is where the gardener is, where they will grow, what they will grow in, how much time a week and how much sun.
+The sixth thing they asked for is "a step before recommending plants and allowing the user to select the plants they want", which is the `Plants` step below.
+`ALWAYS_ASKED` in `apps/app/src/onboarding/space.ts` was ten answers with up to six more conditional on them, and the most questions a gardener could be asked before they saw a single plant was fifteen rather than sixteen, because the greenhouse question and the overhead question are exclusive on `exposure`; it is seven answers now, with two conditionals.
+Five routes went with it: `Fixed`, which prefaced question one with what stays as it is set, `ReadBack`, which stated the bed back before the plant list, and `Facing`, `Purpose` and `Growing`, which asked which way the bed faces, what the bed is for and what is already in it.
+**Every dropped answer is classified rather than merely removed**, because a silent degradation of the season plan is the one outcome that is not acceptable here: `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` holds one row per answer saying whether it is unused, derived, defaulted or defended, and what each of them costs.
 
 **`steps.ts` is the only thing that knows how many steps there are, and `flow.ts` is the only thing that knows the order.**
 One `STEPS` table drives both flows, because the step number, the progress fraction and the way forward are three readings of one fact.
@@ -2288,30 +2303,36 @@ Anything that must happen when a surface is _seen_, rather than when it renders,
 With one space a name is a label; with two it is how a gardener tells their spaces apart in the carousel and how a task says where to go.
 `spaceLabelFor` in `space.ts` writes that phrase and is also what a cleared field falls back to, so pressing on without typing gives exactly what was on the screen.
 
-**Step 3 is a table, not sixteen screens.**
-`questions.ts` says which screens step 3 has, given where the gardener will grow and what they will plant in.
-Four questions and never a fifth, which the design system states as a contract, and two of the four take more than one screen while the count holds still.
-A greenhouse asks three, because a greenhouse is by definition covered.
+**The container step is a table, not a screen per answer.**
+`onboardingQuestionsFor` in `questions.ts` says which screens it has, given where the gardener will grow and what they will plant in: a raised bed answers five, which are what the container is, how many there are and its three dimensions, and a pot answers three, because a pot states no length and no width.
+`ASKED_WHILE_SETTING_UP` is that list and it is what the captain's playtest of 5 September 2026 cut the run down to, from a run that could reach nine screens.
+It is a narrowing of `questionsFor` rather than a second table, so the two cannot come to word one question differently, and `questionsFor` still builds all ten because the Garden tab reopens every one of them; see "A space carries six questions" above.
+The run no longer differs by exposure, because the question a place under cover was never asked is one of the four that left setting up.
 
-**A greenhouse is asked what kind it is at step 2, not as a fifth question.**
+**A greenhouse is asked what kind it is on the step that asks where they will grow, not as a question of its own.**
 The schema will not accept a greenhouse space without a profile, and the other four profile fields take their claim-nothing values.
 `space.ts` says which and why.
 
-**The shortlist reads two answers and they do different jobs.**
-Purpose decides what is offered and the weekly time budget decides how many, and `shortlist.test.ts` changes one while holding the other.
+**The shortlist reads two answers, and setting up stopped asking one of them.**
+Purpose decides which crops are offered, through `eligibleFor` and `orderFor`, and `SHORTLIST_SIZE_BY_TIME_BUDGET` in `apps/app/src/onboarding/shortlist.ts` decides how long the list is, which is the whole of what the weekly time budget does here.
+What the bed is for is not one of the five questions the captain asked for on their playtest of 5 September 2026, so setting up stopped asking it and passes a literal `trying_it` instead; the column is left where it is, no migration goes with it, and the space's own settings is still where a gardener answers it.
+**Setting up's own shipped list does not move at all**, because `trying_it` excludes no category and orders the easiest crop first, which is exactly the list setting up already offered a gardener who gave that answer.
+The step the playtest asked for in front of the shortlist is what answers the loss: a gardener who wants food chooses it themselves off the whole catalogue rather than being narrowed towards it, and `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` carries the whole reading.
+The Garden tab still passes the bed's own stored answer, through `shortlistForSpace` in `apps/app/src/garden/add-planting.ts`, so a bed answered `flowers` is offered flowers when its owner adds a plant to it and `garden/a-bed-answered-on-its-own-settings.test.ts` measures that over the real curated catalogue.
 A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then whether this space could start it at all, then container, then depth, then sun.
 A crop the product could build no sowing job for is on no list at all, and that check runs before every one of those; see the confidence entry under "Things that are load bearing".
 
-**The read-back's depth verdict is measured against the deepest crop this space would really be offered, never against the whole catalogue.**
-Captain's decision, 24 August 2026.
-`offeredBeforeDepth` in `apps/app/src/onboarding/shortlist.ts` is that set and `readBackFrom` in `onboarding/facts.ts` is the one place it meets the sentence, so the read-back at step 3 and the shortlist at step 7 cannot disagree about the same bed.
-**Depth cannot narrow the set the depth verdict is measured against**, or the deepest crop left in it always fits and the verdict can only ever say yes, so every container is measured at `DEPTH_NOT_YET_LOOKED_AT` and every other count is asked exactly as the shortlist asks it.
-Purpose is not one of them, because it is step 5 and this is step 3.
-The catalogue has a cliff in it rather than a spread: two curated records ask for 61 cm and every other one asks for 30.5 cm or less, so the comparison set picks one of two numbers rather than shading the answer.
-Measured over all five depth bands in both unit systems, and the two tables answer alike at every rung: an open Minneapolis bed in March still reads deep enough on 1 band of 5, because it really can grow a cantaloupe; the same bed on 1 June reads 2 of 5, because both 61 cm records are gone once their 3 May to 5 May window has passed; a pot reads 2 of 5; and a windowsill tray reads 5 of 5 against the basil at 10.2 cm, where against the whole catalogue not one rung did.
-`apps/app/src/onboarding/read-back-verdict.test.ts` walks that ladder, so the distribution is a fact rather than an impression.
-The verdict also stopped promising a list on the same day: it read "Deep enough for everything on your list" at step 3 of 7 while the list is made at step 7, and it reads `Deep enough for anything I could suggest` now.
-The other verdict is unchanged, because it never claimed a list and names the crop it means in its own next clause.
+**The gardener chooses their own plants before the product suggests any, which is the captain's sixth ask of 5 September 2026.**
+`Plants` is the whole curated catalogue, and it is the step in front of `Shortlist` rather than an overlay opened from it, so what the gardener chose is what the shortlist is drawn beside rather than a correction to it.
+It is one step with the shortlist rather than a seventh, because the number a progress bar promises is a number of questions and choosing plants and reading what is suggested are two screens of one question; `steps.test.ts` holds both halves of that, and `'Route'` sits in the same row for the same reason.
+**A crop that will not grow where the gardener is is still theirs to take**, which is the rule `grow-anyway.ts` already keeps, and it is why the step needed nothing invented for it: every row of the struggling group carries `GROW_IT_ANYWAY`, `never_reaches_the_ground` is the one refusal a press cannot overrule, and a crop the product could build no sowing job for is on no list at all.
+So somebody picking something that will not grow here is answered the way the product already answers it, which is to say what will happen on the row and let them choose anyway.
+
+**There is no read-back, and the depth verdict went with it.**
+The read-back stated the bed back before the plant list and it was the second half of what the captain called too many words, so `apps/app/src/onboarding/read-back.ts` and both of its tests are gone, along with `offeredBeforeDepth` and `DEPTH_NOT_YET_LOOKED_AT` in `shortlist.ts` and `readBackFrom` in `onboarding/facts.ts`.
+What it verified is not lost, because the shortlist itself is the surface that says whether a bed is deep enough for a crop: `depthSuffices` is unchanged, `struggleFor` still checks depth, and the row that names a crop the bed is too shallow for says so in its own words on the screen where the gardener is choosing.
+The captain's decision of 24 August 2026 that the verdict be measured against the crops this space would really be offered is therefore satisfied by there being one measurement rather than two.
+`docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` stages the cut, because `scenario-onboarding.html` still draws the read-back as step 3 of seven.
 
 **"Grow it anyway" overrules eight of those nine refusals and is refused on the ninth.**
 `apps/app/src/onboarding/grow-anyway.ts` is the whole rule, and both flows call it, so setting a garden up and adding to one later answer a press the same way.
@@ -2353,12 +2374,12 @@ That silence is the same one `sowing.field_confidence` asks for everywhere else 
 `GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on one that will struggle, drawn by `PlantCard` in `apps/app/src/screens/onboarding/crops.tsx`, which records the captain's decision of 21 August 2026 and the counter-argument it answers.
 Until then only the struggling group had one, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.
 One act behind both, `flow.grow(row)`, because the refusal is a property of the row rather than of the group and a crop that fits has no struggle to refuse.
-The list is still not a tick box: a crop is taken one row at a time by a named control under the line, and the shortlist stays the screen in front of it.
+The list is still not a tick box: a crop is taken one row at a time by a named control under the line, and the shortlist is the screen after it.
 The presentation is a design audit's; `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` stages it, along with two things the reach exposed rather than caused.
 
 **The photo route is not built.**
 The prototype draws a camera and a screen that reads three facts off the picture, and the app has no image understanding, so those read-outs could only be synthesised.
-The four questions are the whole of step 3, which the design system's own card calls "the real path, not a fallback".
+The questions in `ASKED_WHILE_SETTING_UP` are the whole of the container step, which the design system's own card calls "the real path, not a fallback".
 
 **Setting up writes the garden to the device first and to the database second, and the second cannot fail the first.**
 `apps/app/src/onboarding/publish.ts` holds both rules and `post-garden.ts` is the one call, in the split every other boundary in this app keeps.
@@ -2583,7 +2604,7 @@ The city a new bed is planned against is outside it too, because `you/change-cit
 `apps/app/src/account-writes.test.ts` holds the boundary's own rules, and the half no pure module can hold, which is what two presses inside one tick do, is in `use-unit-preferences.test.tsx`, `you/use-reach.test.tsx` and `you/use-time-budget.test.tsx`.
 
 **A gardener's weekly time budget is the one input that changes how much work they get.**
-`profiles.weekly_time_budget` is the band onboarding step 6 asks for, `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` in `packages/domain/src/constants.ts` is the only place it becomes a number, and `rejectForVolume` in `packages/task-engine/src/validate.ts` is the only gate that reads it.
+`profiles.weekly_time_budget` is the band setting up's weekly question asks for, `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` in `packages/domain/src/constants.ts` is the only place it becomes a number, and `rejectForVolume` in `packages/task-engine/src/validate.ts` is the only gate that reads it.
 It is counted per profile over a trailing week, because it is the gardener's time and a bed does not have any.
 Retuning the promise is retuning that one table and nothing else.
 
@@ -2642,21 +2663,25 @@ It was four choice controls until 25 August 2026, one, two, three and `Four or m
 `gardenScale` counts plantings as records, because one sowing, one bed of radishes or one row is one planting whether it holds three seedlings or thirty; `plantCount` in `apps/app/src/garden/planting.ts` counts the plants, because drawing asks how crowded the picture is.
 Containers are the case where both answers agree, deliberately: `containerCount` sums a record's `quantity` and lives in `@trellis/domain` so the ladder in `garden/scale.ts` and the ceiling read one definition, which is what the captain's reasoning for three rests on.
 
-**A cap is enforced where a flow starts, never after six questions.**
+**A cap is enforced where a flow starts, never after the questions have been answered.**
 `apps/app/src/entitlement/` is the app's half: `plan.ts` is the one place a tier is decided and it is free, because no store, no receipt and no column can put a gardener on another one; `caps.ts` turns a garden and an allowance into what may be added next; `copy.ts` is what the gardener is told.
 `AddSpaceRoute` in `navigation.tsx` asks all three ceilings before it builds a flow, the count question offers only the answers the plan holds, and a tick past the planting ceiling does nothing.
 None of the three fires today, because no plan sets a figure for any of them.
 The design system writes no tier voice at all, so every sentence is an extension marked as one and staged in `docs/design-requests/2026-08-13-reaching-a-cap.md`, and `entitlement/copy.test.ts` holds them to the voice rules, including rule 7, which bans a price, a currency mark, a total and a shop.
 
 **A garden space's purpose is storage, and the crop shortlist is its reader.**
-`garden_spaces.purpose` records what onboarding step 5 asks, and nothing in `packages/task-engine` reads it or should.
-The design system is explicit that "Purpose changes what, time changes how many": purpose decides which crops go on the shortlist at onboarding step 7, alongside `crop_category`, and every generator rule is gated on a crop record's own curated fields and the space's physical facts, none of which a stated purpose can honestly change.
+`garden_spaces.purpose` records what the space's own settings asks, and nothing in `packages/task-engine` reads it or should.
+The design system is explicit that "Purpose changes what, time changes how many", and purpose decides which crops go on the shortlist alongside `crop_category`; every generator rule is gated on a crop record's own curated fields and the space's physical facts, none of which a stated purpose can honestly change.
 Giving it a task-engine effect would be inventing a policy the design system argues against.
+**Setting up stopped asking it on the captain's playtest of 5 September 2026 and passes a literal `trying_it`**, so a space described from then on carries null and the row on its own settings is the only thing that fills it.
+The column stays where it is and no migration goes with the cut, which is the rule the whole playtest was worked under; see "The shortlist reads two answers" for what setting up's own list does and does not lose.
 
 **Purpose is the one answer a space carries that the gardener changes on the space.**
-The row is the last thing on the Garden tab's space, under a heading of its own, and the screen behind it is onboarding step 5 with the counter off and the standing answer marked.
-`apps/app/src/garden/purpose.ts` holds the four answers, their order and the row; `ui/purpose-choices.tsx` is the one drawing of that question, which both step 5 and the space read, because two copies of a closed question is how two surfaces come to disagree about what a bed can be for.
-Changing it moves nothing else: `garden-plot.html` says the answer "changes what is offered next and nothing else", so `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
+The row is the last thing on the Garden tab's space, under a heading of its own, and the screen behind it is the question setting up used to ask, with the counter off and the standing answer marked.
+`apps/app/src/garden/purpose.ts` holds the four answers, their order and the row; `ui/purpose-choices.tsx` is the one drawing of that question, and it had two readers until 5 September 2026 and has one, because two copies of a closed question is how two surfaces come to disagree about what a bed can be for.
+Changing it moves no plan at all, and the reason is that nothing in `packages/task-engine` reads the column to decide what to grow or when; what it does move is the list `shortlistForSpace` offers the next time a plant is added to that bed.
+So `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
+`garden-plot.html` still publishes the older reason, that the answer "changes what is offered next and nothing else", and `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` records it.
 
 **What a gardener calls a bed and what they call the thing in it are the two answers the naming card draws, and archiving is not one of them.**
 `component-naming.html` states the whole surface, meaning the rows in the space's own block, the pushed screen, the 28-character cap it derives by measurement, and the strings, and it disclaims the rest by name: "It does not archive and it does not add. Removing a space or a container is a question about what happens to the plantings, the tasks and the diary entries behind it, and none of that is a naming question."
@@ -2691,7 +2716,7 @@ Two readings settle it and the repository already owns both: `jobsOn` in `day/da
 Anything cheaper makes the sentence false while the day behind the screen is still handing the gardener the job: a candidate identifier is keyed on the day the engine generated it, so a watering job or a day of a hardening-off run re-issued tomorrow is the same work under a new identifier; the stage is only the first unanswered job, so a job behind a frost card is on the day and not on the stage; and the stack behind the stage is capped at `dayMaxCards`, so a fifth job is on the day and not even in it.
 `docs/design-requests/2026-08-23-the-day-moving-on-from-a-job.md` records it, including what the bar over that card is titled and the two cases the settled sentence is still wrong about, which are a job withheld from today's own plan and a template flipping under one piece of work; all three are the system's to settle, and the second of the two was `jobKey` being imprecise across a template flip on every surface that reads it, which is closed by the work group below.
 
-**Adding a space is the same six screens setting up runs, pushed over the Garden tab from the add card.**
+**Adding a space is the same screens setting up runs, pushed over the Garden tab from the add card.**
 `AddSpaceScreen` in `screens/onboarding-screen.tsx` is `useOnboarding` on `another-space`, so where the gardener lives and how much time they have are carried over and never asked twice, and finishing re-plans from today across every space under the one shared weekly budget.
 The card that opens it is a control at every count the row is drawn at, because the row is drawn from one space up; see the entry above.
 `AddSpaceRoute` in `navigation.tsx` asks the plan before it builds a flow at all, so a ceiling is met on the screen the card opens rather than at question one, and with no plan in force the card opens the first question every time.
@@ -2707,9 +2732,9 @@ Where it was the only tick the screen says it could not finish; where it was one
 `garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
 Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
 
-**The shortlist and the escape route behind it are one drawing, and both flows read it.**
+**The shortlist and the whole catalogue are one drawing, and both flows read it in their own arrangement.**
 `ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named.
-Adding a plant hands the same props from its own hook, so step 7 and the space screen cannot come to offer two different lists of the same catalogue.
+Adding a plant hands the same props from its own hook, so setting up's own list and the space screen cannot come to offer two different lists of the same catalogue; what differs is the arrangement, because setting up walks the catalogue as the screen in front of the shortlist and adding a plant opens it as an overlay behind.
 
 **How many plants a container holds is derived, and `plantCountFor` in `packages/task-engine/src/plant-count.ts` is the one derivation.**
 It was the constant 1 on both flows that create a planting until 24 August 2026, so a raised bed with room for a hundred radishes was handed a seed card reading "Enough for 1 plant"; the captain settled it that day, in the list of what a garden space carries: "It is computed from the container's own dimensions and the crop's published spacing. Nothing here is typed in by hand."
@@ -3204,8 +3229,8 @@ Measured over all thirty-five records and every day of 2027 in Minneapolis: the 
 The forecast is read all the same and states itself as `RouteOffer.warmEnoughToday`, which the screen says out loud over the answers, because a gardener choosing the bed on a cold morning has to hear that the seed will wait before they choose rather than finding a card that never arrives.
 That is why the soil sentence is drawn whichever route is recommended, and why setting up never draws it: there is no forecast until the garden exists.
 
-**The question is asked inside step 7 and never as a step of its own.**
-`'Route'` sits in the shortlist's own row of `STEPS`, so `totalSteps` is still seven and six and no kicker on any screen renumbers; adding a step instead would change the number a gardener was promised on the first screen according to what they later ticked.
+**The question is asked inside the shortlist's own step and never as a step of its own.**
+`'Route'` sits in that row of `STEPS`, beside `Plants` and `Shortlist`, so `totalSteps` does not move and no kicker on any screen renumbers; adding a step instead would change the number a gardener was promised on the first screen according to what they later ticked.
 It is drawn once per crop the product could plan more than one way, and a garden of radish and lettuce skips it whole.
 `routesAfterPicks` in `apps/app/src/onboarding/route.ts` recomputes the set on every tick and carries a standing answer across, so unticking a crop takes its question away and re-ticking it asks again.
 `flow.ts` stays pure over the answers: the routes live in `OnboardingAnswers`, the reducer computes them with the day riding on the action, and the flow reads only how many there are.
@@ -3501,7 +3526,8 @@ A slot value is never parsed back, so this is a form and not a contract: only `W
 The city screen's provenance line was the second of them and it went on 3 September 2026, with every other sentence in the app whose subject was where a figure came from.
 
 **A comparison made in one unit and stated in another has to allow for both roundings, and `depthSuffices` is the only one this product makes.**
-`apps/app/src/onboarding/depth.ts`, read by the shortlist's refusal, by the container the add-a-plant flow chooses, and by the read-back line under the size questions, so no two screens can disagree about the same bed.
+`apps/app/src/onboarding/depth.ts`, read by the shortlist's refusal and by the container the add-a-plant flow chooses, so no two screens can disagree about the same bed.
+The read-back line under the size questions was the third reader until the captain's playtest of 5 September 2026 took the read-back out of setting up.
 Every `container_depth_min_cm` is a whole inch from an extension source held in centimetres to one decimal, so twelve inches is 30.5 and not 30.48, and `depthBands` restates those same boundaries again as whole inches in one table and whole centimetres in the other.
 Comparing the two figures as written refused a bed for being exactly the depth it was asked for, in both unit systems, and the sentence then read "it wants 12 in of soil and this one is 12 in".
 Equal has always passed and still does; `DEPTH_ROUNDING_CM` is what the rounding costs and says where it comes from.
@@ -3516,9 +3542,9 @@ Adding a crop that roots deeper than the top boundary is the same job again: giv
 
 **An open band is planned at its floor and read back in the words the gardener pressed.**
 `figureOf` understates on purpose, because a bed reported shallower than it is costs a crop off the shortlist and one reported deeper costs a crop that does not fit.
-That makes the planning figure and the answer two different things on an open band alone, so `depthAnswer` in `onboarding/read-back.ts` says "Deeper than 24 in" rather than a flat 24 in, with the planning figure still marked out inside it.
-A band with two ends keeps stating its middle figure bare, which is the card's own rule and its own reason: showing the figure is what lets a gardener catch a band they misjudged.
-The size row still states a flat figure for a length band open at either end, which is the same fault one row up and is not fixed.
+That makes the planning figure and the answer two different things on an open band alone, and `depthAnswer` in `onboarding/read-back.ts` was where that difference was said, as "Deeper than 24 in" rather than a flat 24 in with the planning figure marked out inside it.
+The read-back went on 5 September 2026 and that sentence went with it, so nothing in the product states an open band back to the gardener today and the understatement is a planning figure alone.
+The rule it recorded is kept here because the next surface to state a band has to keep it: a band with two ends states its middle figure bare, which is the card's own rule and its own reason, since showing the figure is what lets a gardener catch a band they misjudged, and an open band cannot state its floor as though it were the answer.
 
 **Frost is named in words, and every figure below freezing is marked.**
 Captain's decision, 9 August 2026, and it is both halves rather than either.
@@ -3787,19 +3813,19 @@ React Native 0.86 emits no focus event for a view on iOS at all, where Full Keyb
 `apps/app/src/ui/pressable.test.tsx` proves when the ring shows and `apps/app/import-bans.test.ts` proves the import ban bites, alongside the one that keeps a surface from reading the window for itself.
 
 **A shape inside an SVG is the one control that ban cannot see, so never give one `onPress`.**
-The compass at onboarding step 4 did, and it carried no focus ring for it: the rule refuses React Native's `Pressable` by name, and an SVG `Circle` is not that import.
+The compass setting up drew at its facing question did, and it carried no focus ring for it: the rule refuses React Native's `Pressable` by name, and an SVG `Circle` is not that import.
 `scenario-onboarding.html` had already written the answer, "one pressable per bearing", so the drawing takes no touch prop at all and the real controls sit over it, positioned as a share of the drawing.
 The same shape drew nothing whatsoever in the visual harness: `react-native-web` swaps the element it was asked for when a view carries `accessibilityRole`, so each bearing came out as an HTML `<button>` inside the `<svg>`.
 Measured 2026-08-12; the React Native tree had every circle, so a phone drew them and only the picture was wrong.
 That is the shape of this class of defect, and the cure for both halves is the same one: a control is a control, and a drawing only draws.
 
-**The compass offers four bearings, and north stores nought degrees.**
-`scenario-onboarding.html` published the fourth on 29 August 2026, and until then a gardener with a north-facing bed had no answer to give and nothing anywhere said why: the route under the compass is not it, because "I am not sure" says the gardener does not know which way the bed faces.
-The three that were drawn were a compass rose with south at the top, so the one place left for north was the open bottom of the half dome, which is where the gardener's own pivot sat.
-Publishing it is therefore closing the ring rather than choosing somewhere to put it: `COMPASS_RING` in `apps/app/src/ui/onboarding.tsx` is the card's ellipse of rx 118 and ry 46 about (150,75), the pivot moved to the centre of it, and the four sit on it in compass order.
-**The `viewBox` of 300 by 150 does not move**, because `.bearing` in the design system's own `ds-shared.css` divides by those two figures, so changing the box would force a shared-stylesheet edit; the ring is drawn as the ellipse the box already is for that reason.
-`ASPECT_ANSWERS` in `apps/app/src/onboarding/answers.ts` is the gate: `Bearing` is derived from it, so every table keyed on one fails to compile until it has a north entry, and `BEARING_PLACES` is written in compass order because `Compass` draws them in that table's own insertion order.
-**North is an answer and a falsy one**, so every reader of a stored `aspect_degrees` takes it with `??` and never `||`, and `bearingFromDegrees` is the one reading of it: `apps/app/src/garden/space-settings.ts` kept a `BEARING_DEGREES` table of its own until 29 August 2026 and would have told a gardener their north-facing bed was `Not sure which way`.
+**Nothing asks which way a bed faces since the captain's playtest of 5 September 2026, and what is left is the reading.**
+The compass, its four bearings, its letters and the sentences saying what each one meant for the bed all went with the `Facing` step that day, so `Compass`, `COMPASS_RING` and `BEARING_PLACES` are gone and `ui/onboarding.tsx` draws no compass at all.
+It offered four from 29 August 2026, when `scenario-onboarding.html` published north, and until then a gardener with a north-facing bed had no answer to give and nothing anywhere said why: the route under the compass was not it, because "I am not sure" says the gardener does not know which way the bed faces.
+**The named loss is that a bed described from now on reads `Not sure which way` for the life of the space**, because the aspect row on the space's own settings is read-only by the captain's ruling of 24 August 2026 and `aspect_degrees` is written by nothing else.
+No engine rule reads the column, so no plan moves; what moves is one row of prose on one settings screen and the sun line beside it, and `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` stages both, because `scenario-onboarding.html` still draws the compass.
+**North is an answer and a falsy one**, so every reader of a stored `aspect_degrees` takes it with `??` and never `||`, and `bearingFromDegrees` in `apps/app/src/onboarding/answers.ts` is the one reading of it: `apps/app/src/garden/space-settings.ts` kept a `BEARING_DEGREES` table of its own until 29 August 2026 and would have told a gardener their north-facing bed was `Not sure which way` whatever they had said.
+`ASPECT_ANSWERS` is still the declaration `Bearing` is derived from, so a table keyed on one still fails to compile until it has an entry for each, and `the-fourth-bearing.test.ts` holds the reading a bed described before the cut still needs.
 **Where the sun sat on a garden scene was read along its own track, and that went with the scene on 3 September 2026.**
 `garden-plot.html` and `garden-scale.html` published the whole set of positions on 30 August 2026, `sunAlongTrackOf` in `garden/plot.ts` was the reading, and both cards still draw the disc, so it is part of the scene row of the `Design system catch-up` list in
 `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
@@ -4081,6 +4107,8 @@ Naming them is what keeps this a decision rather than an omission, because nothi
 **What that wave leaves stale as of 6 September 2026 is named rather than counted, and each branch names its own.**
 `season-sheet`, `season-sheet-garden`, `diary`, `diary-filed`, `diary-loading` and `garden-setup` each hold copy the playtest removed, and each is stale in both palettes: the sheet's `Zone 5a · week N of M`, the diary's `Everything, everywhere.` and the container spec card's `Why a <container> that size?`.
 The settings branch invalidated `you`, `account`, `account-working`, `account-failed` and `garden-settings`, which is ten frozen files across the two palettes, and `daily-message`, `daily-message-off`, `daily-message-refused`, `place` and `time-budget` left the catalogue with the screens they photographed.
+The onboarding branch invalidates every frozen picture of both setting-up flows, in both palettes, because the counter over each of them now reads one step fewer and the question ordinal inside the container step is gone: `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
+`onboarding-question-3`, `onboarding-question-4`, `onboarding-question-5`, `onboarding-read-back`, `onboarding-facing`, `onboarding-purpose` and `onboarding-growing` left the catalogue with the screens they photographed, and `onboarding-sun` is the one surface that branch adds with no frozen picture at all, so the refreeze takes it for the first time rather than replacing one.
 
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
@@ -4156,7 +4184,7 @@ Nothing is built or shipped for the web.
 Both changes move the EAS fingerprint, so the first shipping run after they landed builds an APK rather than publishing an update.
 
 **Adding a space is photographed by naming the flow in front of the screen.**
-`another-space/Grow` and `another-space/Name` are the two of its six screens with a picture: the one screen the two flows draw differently, and the one screen only this flow has.
+`another-space/Grow` and `another-space/Name` are the two of its five screens with a picture: the one screen the two flows draw differently, and the one screen only this flow has.
 Only the Garden tab reaches that flow, and only from a garden a browser has never had.
 
 **A surface names which fixture garden it wants, and `harness-garden.ts` holds them all.**

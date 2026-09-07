@@ -18,8 +18,13 @@ import { FiguresTable, type FigureColumns } from './figures-table';
  * follow, so they have to be inside the same run of text rather than beside it,
  * or a comma ends up alone on a line.
  *
- * The read-back draws this same component, and `screens/onboarding/read-back.test.tsx`
- * holds the furniture in both palettes there.
+ * Two surfaces write a row and one component draws it, which is `figures.ts`'s
+ * own account of who its producers are: the task detail view through
+ * `day/detail.ts`, and the confirmation that takes something out through
+ * `removal/ask.ts`. There were four, and the place screen's two frost bands went
+ * on 3 September 2026 and setting up's read-back went on 5 September 2026, each
+ * on the captain's playtest of its own day, so the second drawing of this table
+ * and the test that held it went with them and the furniture is held here.
  */
 
 /** The palette every case below is drawn in. */

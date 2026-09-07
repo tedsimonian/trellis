@@ -1,10 +1,14 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { resolveBuildEnv, resolveProductionEnv } from './build-env';
+import { PUBLIC_ENV_KEYS } from './src/env-contract';
+
+/** The real repository root, two directories above this file. */
+const REPO_ROOT = path.join(import.meta.dirname, '..', '..');
 
 /** Where `apps/app` sits inside a fake repository, so the `../..` walk lands on the root. */
 const APP_DIR_FROM_ROOT = path.join('apps', 'app');
@@ -175,5 +179,36 @@ describe('resolveProductionEnv', () => {
     expect(() => resolveProductionEnv(appDir, 'a test')).toThrow(
       /EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY/,
     );
+  });
+});
+
+describe('the shipped .env.example', () => {
+  it('is a working .env, so a fresh checkout can copy it and start the app', () => {
+    // Literally `cp .env.example .env`, put through the reader `app.config.ts`
+    // calls at build time. Anything the file gets wrong fails here rather than
+    // on the developer who copied it.
+    const appDir = repositoryWith({
+      '.env': readFileSync(path.join(REPO_ROOT, '.env.example'), 'utf8'),
+    });
+    // The file has to be the only source, or this measures the machine instead.
+    // A developer with a real `EXPO_PUBLIC_POSTHOG_KEY` exported would otherwise
+    // read a broken file as green, because `resolveBuildEnv` lays the real
+    // environment over the file. The names come off the contract rather than
+    // being listed, so a value added to it is covered on the day it lands.
+    for (const key of PUBLIC_ENV_KEYS) {
+      vi.stubEnv(key, undefined);
+    }
+
+    const parsed = resolveBuildEnv(appDir, 'the shipped .env.example');
+
+    // Something real came back, so the file was read rather than skipped.
+    expect(parsed.EXPO_PUBLIC_SUPABASE_URL).toBeTruthy();
+    // The two the file has no value for are absent rather than empty. An empty
+    // value is present-and-malformed to an optional field, so writing
+    // `EXPO_PUBLIC_POSTHOG_KEY=` refuses the whole environment and the dev
+    // server never listens. AGENTS.md, "The app's environment": a value that has
+    // not been recorded yet is commented out rather than left empty.
+    expect(parsed).not.toHaveProperty('EXPO_PUBLIC_POSTHOG_KEY');
+    expect(parsed).not.toHaveProperty('EXPO_PUBLIC_POSTHOG_HOST');
   });
 });

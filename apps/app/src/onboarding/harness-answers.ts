@@ -61,27 +61,24 @@ const SEEDED_UNITS = defaultUnitPreferences(SEEDED_PLACE.location.country);
  * they index is chosen by the seeded garden's own country and that garden is
  * in Minneapolis. The second length band is 3 ft to 6 ft, taken at its middle;
  * the first width band is open at the bottom and taken at its boundary; the
- * third depth band is 8 in to 12 in, taken at its middle. So the read-back
- * states a bed of 4.5 ft by 3 ft, 10 in of soil and 1.5 yd² of growing area
- * each, and it draws its shallow verdict rather than its deep-enough one.
+ * third depth band is 8 in to 12 in, taken at its middle. So the fixture is a
+ * bed of 4.5 ft by 3 ft with 10 in of soil.
  *
- * **That verdict is a fact about the catalogue rather than about these three
- * indices, and no other answer would change it.** `deepestRooting` reads every
- * curated record, the deepest of them wants 61 cm, and the deepest band either
- * table offers is 12 in. Until 18 August 2026 this caption claimed a metric
- * bed "deep enough for everything the shortlist offers", which was the bed the
- * prototype draws rather than the bed this fixture shows, and was a depth no
- * answer to the size questions can reach.
+ * The read-back that stated those figures back went on 5 September 2026, so
+ * nothing photographs them any more; they still decide what the shortlist can
+ * offer, which is what these three indices are really for.
  */
 const SEEDED_BANDS = { length: 1, width: 0, depth: 2 } as const;
 
 /**
  * Everything a gardener would have said, up to the point of choosing crops.
  *
- * Two raised beds, open on one side and under open sky, facing south, for food,
- * with half an hour a week.
+ * Two raised beds under open sky, six to eight hours of sun, half an hour a
+ * week. That is the whole of it since the captain's playtest of 5 September
+ * 2026: what shades the bed, which way it faces and what it is for were all
+ * answered here until that day, and setting up asks none of the three now.
  */
-export const ANSWERED: OnboardingAnswers = {
+const ANSWERED: OnboardingAnswers = {
   ...NO_ANSWERS,
   place: SEEDED_PLACE,
   exposure: 'outdoor',
@@ -91,12 +88,8 @@ export const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(SEEDED_UNITS.length)[SEEDED_BANDS.width]?.id ?? '',
   depthBandId: depthBands(SEEDED_UNITS.length)[SEEDED_BANDS.depth]?.id ?? '',
   // The band that holds the seeded garden's own `sun_hours_estimate`, so the
-  // photographed read-back states the figure the seeded space really carries.
+  // photographed sun step marks the answer the seeded space really carries.
   sunHours: '6h_to_8h',
-  beside: 'one_side',
-  above: 'open_sky',
-  aspect: 'south',
-  purpose: 'food',
   timeBudget: 'thirty_minutes',
 };
 

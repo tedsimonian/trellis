@@ -45,17 +45,28 @@ import { depthSuffices } from './depth';
  * where it is.
  *
  * **Purpose changes what, time changes how many.** The design system states
- * that in one line and it is the whole architecture of this module: purpose
- * decides which categories are eligible, the time budget decides how long the
- * list is, and neither ever crosses into the other. Keeping them apart is what
- * stops either from becoming a difficulty setting: a gardener with ten minutes
- * a week is not offered an easier plant, they are offered fewer jobs about the
- * same plant.
+ * that in one line and it still holds: purpose decides which categories are
+ * eligible, the time budget decides how long the list is, and neither ever
+ * crosses into the other. Keeping them apart is what stops either from becoming
+ * a difficulty setting: a gardener with ten minutes a week is not offered an
+ * easier plant, they are offered fewer jobs about the same plant.
  *
- * `garden_spaces.purpose` has no other reader. Nothing in `packages/task-engine`
- * reads it or should, because every generator rule is gated on a crop record's
- * own curated fields and on the space's physical facts, none of which a stated
- * purpose can honestly change.
+ * **Setting up stopped asking what a bed is for on 5 September 2026 and passes
+ * a literal `trying_it` instead.** That answer excludes no category and orders
+ * the easiest crop first, so setting up's own shipped list does not move at all,
+ * and the step in front of it is what makes the silence honest: the gardener
+ * chooses off the whole catalogue before the product suggests anything, so a
+ * bed somebody means to fill with flowers is one press from every flower there
+ * is. The Garden tab's add-a-plant flow still passes the bed's own stored
+ * answer, through `shortlistForSpace` in `garden/add-planting.ts`, so
+ * `eligibleFor` and `orderFor` are live code with a real caller rather than a
+ * narrowing nothing reaches.
+ *
+ * `garden_spaces.purpose` is still the column and the bed's own settings are
+ * still where it is answered; nothing in `packages/task-engine` reads it or
+ * should, because every generator rule is gated on a crop record's own curated
+ * fields and on the space's physical facts, none of which a stated purpose can
+ * honestly change.
  *
  * Nothing here writes a sentence about a plant. Every reason comes out of
  * `copy.ts`, and every figure inside one is read off a curated record or off
@@ -288,7 +299,8 @@ export interface ShortlistRow {
 }
 
 /**
- * What step 7 and the screen behind it are both drawn from.
+ * What the shortlist and the whole catalogue in front of it are both drawn
+ * from.
  *
  * The plant list groups by what the gardener ticked rather than by what was
  * offered, which is what the card's own arithmetic says: two ticked, thirty-one
@@ -891,77 +903,6 @@ function speakableIn(catalogue: readonly CropRecord[], facts: SpaceFacts): reado
 }
 
 /**
- * The depth every container is measured at while the depth question is set aside.
- *
- * Not a depth anybody has, and never stated to anybody: it is the one value that
- * makes `depthSuffices` answer yes to every curated record, which is what "before
- * its depth is looked at" means written down. Naming a large number instead would
- * be a figure the catalogue could one day grow past, and this cannot be.
- */
-const DEPTH_NOT_YET_LOOKED_AT = Number.POSITIVE_INFINITY;
-
-/**
- * Every crop this space would really be offered, before its depth is looked at.
- *
- * The read-back's depth verdict is measured against this and never against the
- * whole catalogue. Captain's decision, 24 August 2026: telling a gardener their
- * bed is shallow on the strength of a melon this space could never grow is a
- * false statement about their garden, and the catalogue has a cliff in it rather
- * than a spread. Two curated records ask for 61 cm and every other record asks
- * for 30.5 cm or less, so the comparison set does not shade the answer, it picks
- * one of two numbers.
- *
- * **Depth cannot narrow the set the depth verdict is measured against**, or the
- * deepest crop left in it always fits and the verdict can only ever say yes. So
- * every container is measured at `DEPTH_NOT_YET_LOOKED_AT` and every other count
- * is asked exactly as the shortlist asks it: the season where the gardener
- * lives, whether the space is under cover, whether the kind of container suits
- * the crop, whether there is a way of starting the crop that ends in this space,
- * and whether the year still has a sowing in it. Every one of those is known at
- * step 3, which is where the read-back is drawn.
- *
- * **It is `struggleFor` itself rather than a second reading of it.** A copy of
- * the ladder here is how the read-back and the shortlist two steps later would
- * come to disagree about the same bed, which is the fault this module's own doc
- * says has already cost three faults. The only thing that moves is the depth on
- * the way in.
- *
- * **The set moves with the day as well as with the space**, because a crop whose
- * sowing has run out for the year is not one the product would offer. In
- * Minneapolis both 61 cm records are gone by the first of June, since their
- * outdoor sowing runs from 3 May to 5 May and nothing follows it, so the same bed
- * described in March and in June is measured against two different crops. That is
- * the honest answer both times.
- *
- * Purpose is deliberately not asked. It is step 5 and the read-back is step 3, so
- * there is no answer to ask for, and a bed is deep enough or it is not whatever
- * the gardener later says it is for.
- *
- * @param catalogue - Every curated crop.
- * @param facts - The space, its cell, its exposure and the day being asked about.
- * @param depthOf - Writes a length in centimetres in the gardener's own units.
- * @param containerName - What the space's container is called, in the gardener's words.
- * @returns The crops on offer here today, in catalogue order.
- */
-export function offeredBeforeDepth(
-  catalogue: readonly CropRecord[],
-  facts: SpaceFacts,
-  depthOf: (centimetres: number) => string,
-  containerName: string,
-): readonly CropRecord[] {
-  const beforeDepth: SpaceFacts = {
-    ...facts,
-    containers: facts.containers.map((container) => ({
-      ...container,
-      depthCm: DEPTH_NOT_YET_LOOKED_AT,
-    })),
-  };
-  return speakableIn(catalogue, beforeDepth).filter(
-    (crop) => struggleFor(crop, beforeDepth, depthOf, containerName) === null,
-  );
-}
-
-/**
  * The shortlist, and the two groups behind the escape route.
  *
  * @param input - The catalogue, the space, the two answers and the two writers.
@@ -1042,11 +983,11 @@ function emptyBecause(
  * Why a crop that suits this place is not on the shortlist.
  *
  * Three answers and they are three different facts. A crop of a kind the bed
- * was never for was excluded by the gardener's own answer to step 5. A crop of
- * a category the shortlist already covers was crowded out by whichever crop
- * took that place, and the card writes exactly that sentence for the spring
- * onion. A crop of a category nothing on the list shares simply ran off the end
- * of a list the gardener's own week set the length of.
+ * was never for was excluded by the answer stored on that bed. A crop of a
+ * category the shortlist already covers was crowded out by whichever crop took
+ * that place, and the card writes exactly that sentence for the spring onion. A
+ * crop of a category nothing on the list shares simply ran off the end of a
+ * list the gardener's own week set the length of.
  *
  * **And it says when the crop can be sown, off the shortlist's own judgement.**
  * The sentence was here for one day on 21 August 2026 and was taken back off by
@@ -1069,6 +1010,10 @@ function emptyBecause(
  * the answer. What a crop whose window will probably not open should be told is
  * item 3 of the same document and is a different question; nothing here answers
  * it, because no curated figure states the day the soil warms.
+ *
+ * Nothing asks what a bed is for while it is being set up any more, so the
+ * third clause is unreachable from there and is reached from the Garden tab
+ * instead, where `shortlistForSpace` passes the bed's own stored answer.
  *
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.

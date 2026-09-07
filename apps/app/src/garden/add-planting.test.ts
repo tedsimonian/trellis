@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import type { Shortlist, Struggle, StruggleKind } from '../onboarding/shortlist';
 import {
-  bearingFor,
   containerForCrop,
   containerNameFor,
   plantingFor,
@@ -307,23 +306,28 @@ describe('everything the gardener ticked', () => {
 });
 
 describe('the space as the narrowing sees it', () => {
-  it('reads the purpose off the space rather than asking for it again', () => {
-    const forFood = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'food' })));
-    const forFlowers = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'flowers' })));
+  /**
+   * The bed's own stored answer is read here and nowhere else in the product.
+   *
+   * Setting up stopped asking what a bed is for on 5 September 2026 and passes
+   * a literal `trying_it`, so this flow is the one caller that can narrow a
+   * list on what a bed is for at all. Which crops each answer really offers is
+   * measured over the curated catalogue in
+   * `a-bed-answered-on-its-own-settings.test.ts`; what belongs here is that the
+   * answer reaches the narrowing, and what a bed nobody answered falls to.
+   */
+  it('reads what the bed says it is for, so two answers offer two lists', () => {
+    const food = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'food' })));
+    const flowers = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'flowers' })));
 
-    expect(offeredSlugs(forFood)).not.toStrictEqual(offeredSlugs(forFlowers));
+    expect(offeredSlugs(food)).not.toStrictEqual(offeredSlugs(flowers));
   });
 
-  it('offers a space that has never answered everything, which is what trying it means', () => {
+  it('offers a bed nobody answered everything, which is what trying it means', () => {
     const unanswered = shortlistForSpace(inputFor(gardenSpaceOf(BED)));
-    const tryingIt = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'trying_it' })));
+    const trying = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'trying_it' })));
 
-    expect(offeredSlugs(unanswered)).toStrictEqual(offeredSlugs(tryingIt));
-  });
-
-  it('reads the bearing off the space, and says not sure where the space never gave one', () => {
-    expect(bearingFor(gardenSpaceOf({ ...BED, aspect: 180 }))).toBe('south');
-    expect(bearingFor(gardenSpaceOf(BED))).toBe('not_sure');
+    expect(offeredSlugs(unanswered)).toStrictEqual(offeredSlugs(trying));
   });
 });
 

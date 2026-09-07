@@ -74,7 +74,7 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  *
  * **Three screens went, and the presses they cost went with them.** The city
  * screen stated the city and offered one control that opened the question; the
- * weekly-time screen was step 6 with the counter off; the daily-message screen
+ * weekly-time screen was step 4 with the counter off; the daily-message screen
  * was two answers and an hour. Each was a screen holding one question, which
  * `component-surfaces.html`'s own rows already stated the answer to, so the
  * gardener pressed once to read what the row had just told them and again to
@@ -525,7 +525,7 @@ function DisplayGroup({
  * on this tab that could open both.
  *
  * Both are the lists the screens this tab replaced already opened, unchanged:
- * `ui/time-budget-picker.tsx` is step 6's own bands and `ui/hour-picker.tsx` is
+ * `ui/time-budget-picker.tsx` is step 4's own bands and `ui/hour-picker.tsx` is
  * the daily message's own hours. Picking is the whole change and closes the
  * sheet, because nothing here is confirmed.
  *

@@ -144,7 +144,7 @@ export interface Season {
    * The band the gardener said their week holds, or null where nobody asked.
    *
    * Null for the seeded garden, which is a fixture with nobody behind it, and
-   * for nothing else: step 6 of setting up has no skip. It is read when a plan
+   * for nothing else: step 4 of setting up has no skip. It is read when a plan
    * is rebuilt, because a rebuild has to spend the same week the first plan
    * was built against rather than a fresh one.
    */
@@ -323,10 +323,17 @@ function withSpaceAnswer(
  *
  * The wire and not the drawn season, because the wire is what is written back
  * to the device and rebuilding one from the other would be a second shape of
- * the same thing. Nothing else moves: `garden-plot.html` is explicit that
- * changing this answer "changes what is offered next and nothing else", so a
- * bed that was for food and is now for flowers keeps its radishes, its tasks
- * and its diary, and every one of them is carried over untouched.
+ * the same thing. Nothing else moves: a bed that was for food and is now for
+ * flowers keeps its radishes, its tasks and its diary, and every one of them is
+ * carried over untouched.
+ *
+ * **The reason is that nothing reads the column to decide what to grow or
+ * when.** No generator rule has ever read it, and the crop shortlist stopped
+ * reading it on the captain's playtest of 5 September 2026, so there is no plan
+ * anywhere for this answer to move. `garden-plot.html` still publishes the older
+ * reason, that the answer "changes what is offered next and nothing else", and
+ * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` records that
+ * the card is now saying more than the product does.
  *
  * A space the identifier does not name leaves the season exactly as it was, and
  * returning the same object is what stops the write effect firing on a change
