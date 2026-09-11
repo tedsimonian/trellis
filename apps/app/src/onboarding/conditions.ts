@@ -1,6 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { canHoldAFinalPosition, differenceInDays, lastDayHasPassed } from '@trellis/domain';
-import type { ClimateCell, ContainerKind, Exposure, GrowingMedium } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Container,
+  ContainerKind,
+  Exposure,
+  GrowingMedium,
+} from '@trellis/domain';
 import {
   dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
@@ -163,8 +169,7 @@ export interface ConditionVerdict {
 }
 
 /**
- * What this garden can do with this crop, read off the verdicts and nowhere
- * else.
+ * What this garden can do with a crop, read off the verdicts and nowhere else.
  *
  * The captain's own three: "different statuses and groupings for the plants
  * based on if they will struggle to grow, if it is impossible to grow, what has
@@ -172,7 +177,17 @@ export interface ConditionVerdict {
  * plan it could build rather than the garden being hopeless, which is what makes
  * it the one status a press cannot go through; see `CAN_BE_OVERRULED`.
  */
-export type CropStatus = 'fits_here' | 'will_struggle' | 'cannot_grow_here';
+export const CROP_STATUSES = ['fits_here', 'will_struggle', 'cannot_grow_here'] as const;
+
+/**
+ * One of those three.
+ *
+ * Read off the list rather than written twice, which is `missing-answer.ts`'s
+ * own shape said about a status: the catalogue groups by status, filters by
+ * status and colours by status, so a fourth one has to reach every one of those
+ * three tables and a union nobody can enumerate reaches none of them.
+ */
+export type CropStatus = (typeof CROP_STATUSES)[number];
 
 /** Every condition answered for one crop, and what the answers add up to. */
 export interface ConditionReport {
@@ -195,8 +210,12 @@ export interface FactContainer {
    * ask it at all, so filling it in would be the product inventing the one
    * container field where a wrong assumption costs the crop. The comparison
    * reads that silence as silence; see `growingMediumMet`.
+   *
+   * Written `| undefined` beside the `?` because this workspace sets
+   * `exactOptionalPropertyTypes`, so a caller holding an optional field of its
+   * own hands it straight over rather than spreading it in conditionally.
    */
-  readonly growingMedium?: GrowingMedium;
+  readonly growingMedium?: GrowingMedium | undefined;
 }
 
 /**
@@ -697,6 +716,30 @@ function kindSuits(crop: CropRecord, container: FactContainer): boolean {
  * @param container - One container of the space.
  * @returns True where the crop could stand in it.
  */
+/**
+ * One container the gardener has, as the comparison reads it.
+ *
+ * One mapping rather than three. It was written out at each of the three places
+ * a stored container meets this comparison, which is adding a plant to a bed,
+ * moving one between containers and naming what is already growing in one, so
+ * the day the comparison learned to read a container's fill was a day three
+ * copies had to learn it and two of them would have been missed.
+ *
+ * **The fill travels and the absence of one travels with it.** A container
+ * nobody has been asked about carries no medium at all, which `growingMediumMet`
+ * reads as silence rather than as the wrong fill; see `FactContainer`.
+ *
+ * @param container - The container as the garden holds it.
+ * @returns The three facts a condition is answered from.
+ */
+export function factContainer(container: Container): FactContainer {
+  return {
+    kind: container.kind,
+    depthCm: container.depth_cm,
+    growingMedium: container.growing_medium,
+  };
+}
+
 export function containerSuitsCrop(crop: CropRecord, container: FactContainer): boolean {
   return (
     kindSuits(crop, container) &&

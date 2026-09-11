@@ -101,7 +101,7 @@ describe('the set of conditions', () => {
   });
 
   it('carries a reason on every cross and on nothing else', () => {
-    const tray = gardenOf([{ kind: 'seed_tray', depthCm: 4 }], 2);
+    const tray = gardenOf([{ kind: 'windowsill_tray', depthCm: 4 }], 2);
     for (const crop of Object.values(CROP_CATALOGUE)) {
       for (const verdict of reportFor(crop, tray).verdicts) {
         if (verdict.mark === 'unmet') expect(verdict.struggle?.reason).toBeTruthy();
@@ -116,7 +116,10 @@ describe('a garden that fails a crop more than one way', () => {
     // A shallow tray, of a kind the carrot's record does not name, in two hours
     // of sun. The ladder reported the container and stopped, so a gardener who
     // went and got a deeper one met the sun refusal for the first time.
-    const report = reportFor(recordFor('carrot'), gardenOf([{ kind: 'seed_tray', depthCm: 4 }], 2));
+    const report = reportFor(
+      recordFor('carrot'),
+      gardenOf([{ kind: 'windowsill_tray', depthCm: 4 }], 2),
+    );
     expect(crossedIn(report)).toStrictEqual(['container_kind', 'rooting_depth', 'sunlight']);
   });
 
@@ -127,7 +130,7 @@ describe('a garden that fails a crop more than one way', () => {
     // asserted on one crop.
     const gardens = [
       gardenOf([{ kind: 'raised_bed', depthCm: 30 }]),
-      gardenOf([{ kind: 'seed_tray', depthCm: 4 }], 2),
+      gardenOf([{ kind: 'windowsill_tray', depthCm: 4 }], 2),
       gardenOf([{ kind: 'pot', depthCm: 20 }], 5),
       gardenOf([{ kind: 'grow_bag', depthCm: 40 }], 8),
     ];
@@ -143,21 +146,23 @@ describe('a garden that fails a crop more than one way', () => {
 
 describe('depth and the kind of container', () => {
   it('is measured against the containers the crop is grown in', () => {
-    // A space holding a deep bed the carrot's record does not name and a shallow
-    // tray it does. A crop stands in one container, so measuring the deepest
-    // thing in the space would tick the depth row off a bed the crop can never
-    // be in and let it through as fitting.
+    // A carrot is grown in every kind of container there is except a windowsill
+    // tray, so the tray is the one thing a space can hold that it can never
+    // stand in. Two spaces hold one of each, the right kind deep in the first
+    // and shallow in the second, because a crop stands in one container:
+    // measuring the deepest thing in the space regardless would tick the depth
+    // row off the tray and let the second garden through as fitting.
     const carrot = recordFor('carrot');
     const mixed = gardenOf([
-      { kind: 'seed_tray', depthCm: 4 },
+      { kind: 'windowsill_tray', depthCm: 4 },
       { kind: 'raised_bed', depthCm: 60 },
     ]);
-    expect(carrot.suitability.container_kinds).not.toContain('seed_tray');
+    expect(carrot.suitability.container_kinds).not.toContain('windowsill_tray');
     expect(crossedIn(reportFor(carrot, mixed))).not.toContain('rooting_depth');
 
     const shallowOfTheRightKind = gardenOf([
       { kind: 'raised_bed', depthCm: 4 },
-      { kind: 'seed_tray', depthCm: 60 },
+      { kind: 'windowsill_tray', depthCm: 60 },
     ]);
     expect(crossedIn(reportFor(carrot, shallowOfTheRightKind))).toStrictEqual(['rooting_depth']);
   });

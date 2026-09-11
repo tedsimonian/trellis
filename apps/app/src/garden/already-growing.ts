@@ -11,10 +11,12 @@ import {
 } from '@trellis/domain';
 
 import { SOMETHING_IS_ALREADY_GROWING } from '../onboarding/answers';
+import { conditionsFor, firstUnmet } from '../onboarding/conditions';
 import type { QuestionId } from '../onboarding/questions';
 import {
+  factContainer,
   maturityOf,
-  struggleFor,
+  type CatalogueRow,
   type Shortlist,
   type ShortlistRow,
   type SpaceFacts,
@@ -35,8 +37,8 @@ import {
  * One module for both surfaces, because setting up and adding a container to a
  * bed the gardener already has are the same question about the same kind of
  * thing. Nothing here draws anything and nothing here writes a sentence: the
- * narrowing is `onboarding/shortlist.ts`'s own `struggleFor` and every reason on
- * a row is a sentence that module already wrote.
+ * narrowing is `onboarding/conditions.ts`'s own comparison and every reason on a
+ * row is a sentence that module already wrote.
  *
  * ## Why this list is not the shortlist
  *
@@ -134,7 +136,7 @@ export interface GrowingListInput {
 }
 
 /** A crop's name, for the one ordering this list has. */
-function byName(a: ShortlistRow, b: ShortlistRow): number {
+function byName(a: { readonly crop: CropRecord }, b: { readonly crop: CropRecord }): number {
   return a.crop.common_name.localeCompare(b.crop.common_name);
 }
 
@@ -145,16 +147,27 @@ function byName(a: ShortlistRow, b: ShortlistRow): number {
  * draws it and two shapes for one drawing is how two lists of one catalogue come
  * to disagree. `offered` is empty and `size` is nought, which is the honest
  * reading of a list that offers nothing: nothing is being recommended, so no
- * band decides how long it is and no row is left off.
+ * band decides how long it is and no row is left off. `catalogue` is the whole
+ * of what was walked, answered condition by condition, because this list already
+ * reads every curated crop rather than a narrowing of them.
  *
  * @param input - The catalogue, the facts, the units and the container's name.
  * @returns Every curated crop, in the two groups the plant list draws.
  */
 export function growingList(input: GrowingListInput): Shortlist {
+  const { facts, depthOf, containerName } = input;
+  // One comparison per crop, read by both lists. The catalogue takes the whole
+  // report and the two groups below take its first crossed condition, which is
+  // what `struggleFor` answers, so this list and a card drawn from the same
+  // shortlist can never disagree about the same plant.
+  const everyCrop: readonly CatalogueRow[] = input.catalogue
+    .map((crop) => ({ crop, report: conditionsFor({ crop, facts, depthOf, containerName }) }))
+    .sort(byName);
+
   const fits: ShortlistRow[] = [];
   const struggles: ShortlistRow[] = [];
-  for (const crop of input.catalogue) {
-    const struggle = struggleFor(crop, input.facts, input.depthOf, input.containerName);
+  for (const { crop, report } of everyCrop) {
+    const struggle = firstUnmet(report);
     if (struggle === null || SETTLED_BY_BEING_IN_THE_GROUND[struggle.kind]) {
       // The crop's own maturity clause, which is what every list in this flow
       // opens a row with. Never a reason the crop is on the list, because the
@@ -168,6 +181,7 @@ export function growingList(input: GrowingListInput): Shortlist {
     offered: [],
     fits: fits.sort(byName),
     struggles: struggles.sort(byName),
+    catalogue: everyCrop,
     size: 0,
     offeredNothingBecause: null,
   };
@@ -206,7 +220,7 @@ export function growingListForContainer(input: ContainerGrowingInput): Shortlist
     catalogue: input.catalogue,
     facts: {
       exposure: input.space.exposure,
-      containers: [{ kind: input.container.kind, depthCm: input.container.depth_cm }],
+      containers: [factContainer(input.container)],
       sunHours: input.space.sun_hours_estimate,
       climate: input.climate,
       today: input.today,

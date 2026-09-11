@@ -6,6 +6,7 @@ import { dayAndMonth, windowDateOf } from '../day/calendar';
 import {
   conditionsFor,
   firstUnmet,
+  type ConditionReport,
   type SpaceFacts,
   type Struggle,
   type StruggleKind,
@@ -194,17 +195,21 @@ const SHORTLIST_SIZE_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> 
 };
 
 /**
- * The four shapes a comparison is made of, re-exported from where it is made.
+ * The three shapes a comparison is made of, re-exported from where it is made.
  *
  * `conditions.ts` owns them, because the condition matrix is what produces a
- * struggle now and the space and its containers are what it is produced from.
- * They are re-exported here because roughly two dozen modules and tests name
- * them off this one, and a module boundary moved under them would be churn with
- * nothing behind it: this module is still the narrowing every caller means when
- * it asks for a shortlist.
+ * struggle now and the space is what it is produced from. They are re-exported
+ * here because roughly two dozen modules and tests name them off this one, and a
+ * module boundary moved under them would be churn with nothing behind it: this
+ * module is still the narrowing every caller means when it asks for a shortlist.
+ *
+ * `FactContainer` is deliberately not one of them, because nothing outside
+ * `conditions.ts` builds one by hand: `factContainer` is what turns a real
+ * container into one, so a caller that needs the shape has the function that
+ * makes it.
  */
-export type { FactContainer, SpaceFacts, Struggle, StruggleKind } from './conditions';
-export { containerSuitsCrop } from './conditions';
+export type { SpaceFacts, Struggle, StruggleKind } from './conditions';
+export { containerSuitsCrop, factContainer } from './conditions';
 
 /** One crop, in the place the narrowing rule put it. */
 export interface ShortlistRow {
@@ -253,8 +258,40 @@ export interface Shortlist {
   readonly fits: readonly ShortlistRow[];
   /** Every one of those that does not fit, with the way it does not. */
   readonly struggles: readonly ShortlistRow[];
+  /**
+   * Every plant there is, each answered condition by condition against this
+   * garden.
+   *
+   * The captain's playtest of 11 September 2026 asked for exactly that: "We want
+   * to list every plant there is, and allow the user to make the decision." So
+   * this is the whole curated catalogue and never a narrowing of it, which is
+   * where it parts from the three lists above: `speakableIn` drops a crop the
+   * product could build no sowing job for, and a screen promising every plant
+   * cannot keep that silence. Such a crop is here with its sowing row crossed
+   * and a status saying the product has no plan it could build, which is the
+   * whole of what the gardener was owed and never told.
+   *
+   * Sorted by the crop's own name, because a catalogue is read by looking for
+   * one plant rather than by being led through it in an order somebody chose.
+   */
+  readonly catalogue: readonly CatalogueRow[];
   /** How long the band allows the list to be, which the left-off reason states. */
   readonly size: number;
+}
+
+/**
+ * One plant of the catalogue, answered against this garden.
+ *
+ * It carries no sentence, which is the change the playtest asked for: the prose
+ * a card used to state is replaced by the conditions themselves, each ticked or
+ * crossed, and the status, the grouping and the colour are read off the same
+ * report. A row that has to say why it cannot be grown says it in the reason on
+ * the condition that crossed.
+ */
+export interface CatalogueRow {
+  readonly crop: CropRecord;
+  /** Every condition, answered, and what they add up to. */
+  readonly report: ConditionReport;
 }
 
 /**
@@ -399,7 +436,7 @@ function orderFor(purpose: SpacePurpose): (a: CropRecord, b: CropRecord) => numb
  * @param b - The other.
  * @returns The comparison, by the crop's common name.
  */
-function byName(a: ShortlistRow, b: ShortlistRow): number {
+function byName(a: { readonly crop: CropRecord }, b: { readonly crop: CropRecord }): number {
   return a.crop.common_name.localeCompare(b.crop.common_name);
 }
 
@@ -564,12 +601,23 @@ export interface ShortlistInput {
  * record asked for silence about, and back on the list of what struggles once
  * those have passed too and the calendar has something true to say.
  *
- * @param catalogue - Every curated crop.
- * @param facts - The space, its cell and the day being asked about.
+ * **It reads the matrix rather than asking the engine a second time**, since 11
+ * September 2026. The condition matrix already puts the same question to
+ * `sowingOutlookFor` and records the answer as a crossed sowing row carrying
+ * `no_sowing_to_stand_behind`, so reading that is the same judgement one step
+ * later rather than a second opinion that could come to disagree with the row
+ * the catalogue draws for the same crop.
+ *
+ * @param rows - Every curated crop, answered condition by condition.
  * @returns The crops there is still something true to say about.
  */
-function speakableIn(catalogue: readonly CropRecord[], facts: SpaceFacts): readonly CropRecord[] {
-  return catalogue.filter((crop) => outlookFor(crop, facts).kind !== 'silenced');
+function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
+  return rows.filter(
+    (row) =>
+      !row.report.verdicts.some(
+        (verdict) => verdict.struggle?.kind === 'no_sowing_to_stand_behind',
+      ),
+  );
 }
 
 /**
@@ -582,12 +630,19 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const { catalogue, facts, purpose, timeBudget, depthOf, containerName } = input;
   const size = SHORTLIST_SIZE_BY_TIME_BUDGET[timeBudget];
 
+  // One comparison per crop, read by all four lists. The three narrowed lists
+  // take the first crossed condition, which is what `struggleFor` answers, and
+  // the catalogue takes the whole report.
+  const everyCrop = catalogue
+    .map((crop) => ({ crop, report: conditionsFor({ crop, facts, depthOf, containerName }) }))
+    .sort(byName);
+
   const struggles: ShortlistRow[] = [];
   const fitting: CropRecord[] = [];
-  for (const crop of speakableIn(catalogue, facts)) {
-    const struggle = struggleFor(crop, facts, depthOf, containerName);
-    if (struggle === null) fitting.push(crop);
-    else struggles.push({ crop, reason: struggle.reason, struggle });
+  for (const row of speakableIn(everyCrop)) {
+    const struggle = firstUnmet(row.report);
+    if (struggle === null) fitting.push(row.crop);
+    else struggles.push({ crop: row.crop, reason: struggle.reason, struggle });
   }
 
   const wanted = fitting.filter((crop) => eligibleFor(purpose, crop)).sort(orderFor(purpose));
@@ -609,6 +664,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     offered,
     fits,
     struggles: struggles.sort(byName),
+    catalogue: everyCrop,
     size,
     offeredNothingBecause: emptyBecause(offered, struggles),
   };

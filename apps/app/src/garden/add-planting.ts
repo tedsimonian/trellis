@@ -15,8 +15,8 @@ import type { StartingAnswer } from '../onboarding/answers';
 import { lengthIn } from '../onboarding/bands';
 import {
   containerSuitsCrop,
+  factContainer,
   shortlistFor,
-  type FactContainer,
   type Shortlist,
   type SpaceFacts,
   type Struggle,
@@ -102,11 +102,6 @@ function plantsIn(space: GardenSpace, container: Container): number {
 /** How much this container holds altogether, or nothing where no figure says. */
 function heldBy(container: Container): number {
   return (container.volume_l ?? 0) * container.quantity;
-}
-
-/** One container as the narrowing sees it. */
-function factContainer(container: Container): FactContainer {
-  return { kind: container.kind, depthCm: container.depth_cm };
 }
 
 /**
