@@ -2757,6 +2757,18 @@ That is still read off the record rather than typed in, and it is never fewer th
 One plant is the floor and it bites honestly: squash and watermelon stand 152.4 cm apart, which is more ground than a 1.13 square metre bed has.
 `containerForCrop` in `garden/add-planting.ts` still ranks on plants standing rather than on free ground, deliberately, and still states no figure to anybody: ranking on free ground would silently prefer the bed with the roomier crop in it, which is a product decision rather than a correction.
 
+**What a container can hold of a crop is one judgement, and it is `capacityFor` in `packages/task-engine/src/capacity.ts`.**
+The captain asked for it on 11 September 2026: a plant goes into a container rather than into the bed at large, and how many of them fit has to rest on what the container is, how much room is left in it, and the crop's own planting guide.
+So four conditions are answered and each one answers its own question: the **material**, which is whether the crop's record names this kind of container at all; the **depth**, which is whether the container is deep enough to root in; the **room**, which is the count `plantCountFor` already derived; and the **fill**, which is whether what the gardener said is in it suits the crop.
+The first two are gates, so a crop either goes in the container or does not, and `holdsTheCrop` is the only place the two are composed.
+The other two never refuse a crop: a container with no ground left for one more plant is full rather than wrong, and a fill that fights the crop is the gardener's to overrule, which is "The gardener decides" said about a bed.
+**No condition is read through another**, so a bed too shallow for a carrot still reports the room and the fill it really has, and `count` is always the arithmetic rather than being zeroed by a gate above it.
+That is what makes a condition matrix worth drawing at all, and it is why no figure this product already ships moved when the judgement was gathered into one place.
+**Three verdicts rather than two**, because a record that publishes no rooting depth and a container nobody has stated the fill of are both the product having nothing to say rather than a refusal; `not_known` refuses nothing.
+The words are the container spec card's own, which are `Material`, `Fill` and `Spacing`, rather than three coined here; `room` is that third question asked of one container rather than of a crop.
+It is in the task engine rather than in a component because `apps/app/src/onboarding/shortlist.ts`, `garden/move.ts` and `garden/add-planting.ts` all read it today and the catalogue's own condition matrix is queued work that has to read the same judgement rather than a second one.
+`plantCountFor` is `capacityFor(...).count` floored at one, so there is one derivation rather than two, and `packages/task-engine/src/capacity.test.ts` measures every condition against the real curated catalogue and the real seeded fixture.
+
 **Whether a container is already filled is a fact on the container, not a constant.**
 `containers.already_filled`, added by `0036_whether_a_container_is_already_filled.sql` and written only through `set_container_already_filled`; the captain settled it on 24 August 2026 in the same list.
 It is a different question from `growing_medium`, which says _what_ is in the container and which the container spec card draws: a gardener knows perfectly well whether the bed is full and very often could not name the mix, so asking for the value to learn the fact would be asking the harder question to answer the easier one.
@@ -3535,7 +3547,8 @@ A slot value is never parsed back, so this is a form and not a contract: only `W
 The city screen's provenance line was the second of them and it went on 3 September 2026, with every other sentence in the app whose subject was where a figure came from.
 
 **A comparison made in one unit and stated in another has to allow for both roundings, and `depthSuffices` is the only one this product makes.**
-`apps/app/src/onboarding/depth.ts`, read by the shortlist's refusal and by the container the add-a-plant flow chooses, so no two screens can disagree about the same bed.
+`depthSuffices` in `packages/task-engine/src/capacity.ts`, read by the shortlist's refusal and by the one judgement about what a container holds, so no two surfaces can disagree about the same bed.
+It was `apps/app/src/onboarding/depth.ts` until 11 September 2026 and moved with neither figure nor comparison changed, because a gate belongs beside the judgement that reads it; see "What a container can hold of a crop is one judgement" above.
 The read-back line under the size questions was the third reader until the captain's playtest of 5 September 2026 took the read-back out of setting up.
 Every `container_depth_min_cm` is a whole inch from an extension source held in centimetres to one decimal, so twelve inches is 30.5 and not 30.48, and `depthBands` restates those same boundaries again as whole inches in one table and whole centimetres in the other.
 Comparing the two figures as written refused a bed for being exactly the depth it was asked for, in both unit systems, and the sentence then read "it wants 12 in of soil and this one is 12 in".

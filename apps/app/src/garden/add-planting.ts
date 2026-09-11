@@ -1,5 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { plantCountFor, type StartingRoute } from '@trellis/task-engine';
+import {
+  containerFactsOf,
+  containerSuitsCrop,
+  plantCountFor,
+  type StartingRoute,
+} from '@trellis/task-engine';
 import {
   CONTAINER_KIND_NAMES,
   uniformContainerKind,
@@ -14,9 +19,7 @@ import {
 import type { StartingAnswer } from '../onboarding/answers';
 import { lengthIn } from '../onboarding/bands';
 import {
-  containerSuitsCrop,
   shortlistFor,
-  type FactContainer,
   type Shortlist,
   type SpaceFacts,
   type Struggle,
@@ -79,7 +82,7 @@ import { raisedUnderCoverField, sourceForPick, startingStageFor } from '../onboa
  */
 export function containerForCrop(space: GardenSpace, crop: CropRecord): Container | null {
   const suited = space.containers.filter((container) =>
-    containerSuitsCrop(crop, factContainer(container)),
+    containerSuitsCrop(crop, containerFactsOf(container)),
   );
   const ranked = [...suited].sort((a, b) => roomOrder(space, a, b));
   return ranked[0] ?? null;
@@ -102,11 +105,6 @@ function plantsIn(space: GardenSpace, container: Container): number {
 /** How much this container holds altogether, or nothing where no figure says. */
 function heldBy(container: Container): number {
   return (container.volume_l ?? 0) * container.quantity;
-}
-
-/** One container as the narrowing sees it. */
-function factContainer(container: Container): FactContainer {
-  return { kind: container.kind, depthCm: container.depth_cm };
 }
 
 /**
@@ -152,7 +150,7 @@ export function containerNameFor(space: GardenSpace): string {
 export function factsForSpace(space: GardenSpace, climate: ClimateCell, today: Date): SpaceFacts {
   return {
     exposure: space.exposure,
-    containers: space.containers.map(factContainer),
+    containers: space.containers.map(containerFactsOf),
     sunHours: space.sun_hours_estimate,
     climate,
     today,

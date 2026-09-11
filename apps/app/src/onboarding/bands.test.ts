@@ -12,7 +12,7 @@ import {
   type Band,
 } from './bands';
 import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER } from './copy';
-import { depthSuffices } from './depth';
+import { depthSuffices } from '@trellis/task-engine';
 
 /**
  * The banded answers, and the figure behind each one.

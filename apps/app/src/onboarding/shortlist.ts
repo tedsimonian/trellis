@@ -2,7 +2,6 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { canHoldAFinalPosition, differenceInDays, lastDayHasPassed } from '@trellis/domain';
 import type {
   ClimateCell,
-  ContainerKind,
   CropCategory,
   Exposure,
   SpacePurpose,
@@ -11,8 +10,10 @@ import type {
 import {
   dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
+  depthSuffices,
   lastSowingThatMatures,
   sowingOutlookFor,
+  type ContainerFacts,
   type SowingOutlook,
 } from '@trellis/task-engine';
 
@@ -38,7 +39,6 @@ import {
   underCoverWindowShutLine,
   wrongContainerLine,
 } from './copy';
-import { depthSuffices } from './depth';
 
 /**
  * Which crops onboarding puts in front of a gardener, and why each one is
@@ -212,13 +212,6 @@ const SHORTLIST_SIZE_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> 
   hour_plus: 8,
 };
 
-/** One container the narrowing may put a crop in. */
-export interface FactContainer {
-  readonly kind: ContainerKind;
-  /** Usable rooting depth, in centimetres, which is the unit the schema holds. */
-  readonly depthCm: number;
-}
-
 /**
  * The facts a narrowing is made against: the space, its place and the day.
  *
@@ -236,7 +229,7 @@ export interface SpaceFacts {
    * of them suits the space. Onboarding describes one container and hands over a
    * list of one, which is the same answer it always gave.
    */
-  readonly containers: readonly FactContainer[];
+  readonly containers: readonly ContainerFacts[];
   /** Hours of sun a day the space is reckoned to get. */
   readonly sunHours: number;
   /** The cell for the place, after the terrain guard. */
@@ -461,28 +454,8 @@ function sowingWindowFor(crop: CropRecord, facts: SpaceFacts): string | null {
 }
 
 /** Whether the crop's record names this kind of container at all. */
-function kindSuits(crop: CropRecord, container: FactContainer): boolean {
+function kindSuits(crop: CropRecord, container: ContainerFacts): boolean {
   return crop.suitability.container_kinds.includes(container.kind);
-}
-
-/**
- * Whether this container could hold this crop, on both curated gates at once.
- *
- * Exported because the flow that adds a plant to a space that already exists
- * chooses which container to put it in, and it chooses from the containers this
- * rule allows. Asking a second function would be a second answer to a question
- * the shortlist has already given, and the two would come to disagree about a
- * bed the gardener can see.
- *
- * @param crop - The curated record.
- * @param container - One container of the space.
- * @returns True where the crop could stand in it.
- */
-export function containerSuitsCrop(crop: CropRecord, container: FactContainer): boolean {
-  return (
-    kindSuits(crop, container) &&
-    depthSuffices(crop.suitability.container_depth_min_cm, container.depthCm)
-  );
 }
 
 /**

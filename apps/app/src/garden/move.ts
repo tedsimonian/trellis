@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Container, GardenSpace, Planting } from '@trellis/domain';
+import { containerFactsOf, containerSuitsCrop } from '@trellis/task-engine';
 
-import { containerSuitsCrop, type FactContainer } from '../onboarding/shortlist';
 import {
   MOVE_IT_AND_EVERYTHING_FOLLOWS,
   NOTHING_HERE_LOOKS_RIGHT,
@@ -95,7 +95,7 @@ export function moveScreen(
   plantName: string,
 ): MoveScreen {
   const suited = space.containers.filter((container) =>
-    containerSuitsCrop(crop, factOf(container)),
+    containerSuitsCrop(crop, containerFactsOf(container)),
   );
   const nothingSuits = suited.length === 0;
   return {
@@ -137,9 +137,4 @@ function offered(
   return space.containers.filter(
     (container) => allowed.has(container.id) || container.id === planting.container_id,
   );
-}
-
-/** One container as the narrowing sees it. */
-function factOf(container: Container): FactContainer {
-  return { kind: container.kind, depthCm: container.depth_cm };
 }
