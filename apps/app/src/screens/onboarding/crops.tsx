@@ -52,6 +52,7 @@ import {
   shortlistTitle,
 } from '../../onboarding/copy';
 import {
+  CATALOGUE_COLUMN_GAP,
   CATALOGUE_FILTERS,
   catalogueArrangement,
   catalogueColumns,
@@ -64,8 +65,10 @@ import {
 import { carriedTicks, plantListGroups } from '../../onboarding/chosen';
 import {
   CONDITION_INK,
+  CONDITION_MARK_GAP,
   CONDITION_SHAPE,
   CONDITION_SHAPE_SIZE,
+  CONDITION_SHAPE_TO_WORD_GAP,
   conditionBoxStyle,
 } from '../../onboarding/condition-appearance';
 import {
@@ -111,16 +114,6 @@ import { TextField } from '../../ui/text-field';
  * draws three of four ticked because it is showing a filled-in state, not a
  * first paint.
  */
-
-/**
- * The gap between a condition's shape and its name.
- *
- * The design system draws 6px between a glyph and the word it belongs to, which
- * falls between the 4 and 8 steps of the spacing scale, so it is taken as drawn
- * rather than rounded onto a step. `ui/garden/container-spec-card.tsx` states
- * the same figure for the same reason, and this is the same mark one tab over.
- */
-const SHAPE_TO_WORD_GAP = 6;
 
 /**
  * What colour each status codes a card in.
@@ -208,7 +201,7 @@ function createStyles(scheme: ColorScheme) {
     // One line of the grid. Its cards stretch to the tallest of them, so a line
     // of three draws one boundary rather than three of different heights.
     line: {
-      columnGap: tokens.space.sm,
+      columnGap: CATALOGUE_COLUMN_GAP,
       flexDirection: 'row',
       marginBottom: tokens.space.xs,
     },
@@ -223,7 +216,7 @@ function createStyles(scheme: ColorScheme) {
     // set is the same on every card, so a gardener reads the wrap once and scans
     // the marks afterwards.
     marks: {
-      columnGap: tokens.space.sm,
+      columnGap: CONDITION_MARK_GAP,
       flexDirection: 'row',
       flexWrap: 'wrap',
       marginTop: tokens.space.xs,
@@ -233,7 +226,7 @@ function createStyles(scheme: ColorScheme) {
     mark: {
       alignItems: 'center',
       flexDirection: 'row',
-      gap: SHAPE_TO_WORD_GAP,
+      gap: CONDITION_SHAPE_TO_WORD_GAP,
     },
     // The one shape that is an outline rather than a glyph, which is the row
     // nobody has answered.

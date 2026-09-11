@@ -69,6 +69,28 @@ export const CONDITION_INK: Readonly<Record<ConditionMark, ColorRole>> = {
  */
 export const CONDITION_SHAPE_SIZE = tokens.icon.size.sm;
 
+/**
+ * How far the condition's own name stands off the shape that answers it.
+ *
+ * Closer than any spacing step, deliberately: `space.xs` is the step under the
+ * shape and it reads as two things side by side rather than as one answered row,
+ * which is what an eight-mark wrap needs to be scannable. It is the same
+ * argument `SHAPE_TO_WORD_GAP` was written with and the figure has not moved;
+ * what moved is where it lives, because the drawing spends it and the grid's own
+ * arithmetic has to know what a mark costs.
+ */
+export const CONDITION_SHAPE_TO_WORD_GAP = 6;
+
+/**
+ * How far one mark stands off the next along a row of them.
+ *
+ * One spacing step, which is more than the gap inside a mark by design: the
+ * shape and its word are one answer and two answers beside each other are two.
+ * Read here rather than at the drawing for the reason above, since the grid
+ * decides how many columns fit by asking how wide two marks and this gap are.
+ */
+export const CONDITION_MARK_GAP = tokens.space.sm;
+
 /** The outline of the one shape that is a box rather than a glyph. */
 export interface ConditionBoxStyle {
   readonly borderColor: string;

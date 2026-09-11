@@ -4,7 +4,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
 import { drawn, holdDown, styleOf, type Drawn } from './drawn.test-helper';
-import { CheckIcon, MinusIcon, PlusIcon, RingedCheck, SeasonButton, TasksIcon } from './icons';
+import {
+  CheckIcon,
+  CrossIcon,
+  MinusIcon,
+  PlusIcon,
+  RingedCheck,
+  SeasonButton,
+  TasksIcon,
+} from './icons';
 
 /**
  * The ringed season control, proved against the day bar the system draws it in.
@@ -269,5 +277,61 @@ describe('the counted field’s pair', () => {
 
     expect(bar.props['strokeWidth']).toBe(tokens.icon.strokeHeavy);
     expect(bar.props['strokeLinecap']).toBe('round');
+  });
+});
+
+/**
+ * The tick's pair, which the condition matrix asked for.
+ *
+ * The captain asked for it by name on 11 September 2026: "show a checkmark, and
+ * a x mark based on which conditions your garden and environment meet with the
+ * plant. So at a glance the user knows what is missing and what works." A row
+ * drawn with nothing in it says the product forgot rather than that the garden
+ * fails, so the cross is a real glyph.
+ *
+ * The cases below are the two ways a pair goes wrong, and both are the failures
+ * the tick and the stepper above already record. It must be stroked exactly as
+ * the tick is, or a card of eight marks is drawn at two weights; and it must not
+ * be the retired `close` path, because that one means "shut this" and would read
+ * as a control on a row that is a statement.
+ */
+describe('the cross a condition this garden does not meet is marked with', () => {
+  /** The two strokes it is drawn as, in the icon box's own units. */
+  const CROSS = 'M5.5 5.5l13 13M18.5 5.5l-13 13';
+
+  /** The `close` the stepper retired on 21 August 2026, held so it cannot return. */
+  const RETIRED_CLOSE = 'M6 6l12 12M18 6L6 18';
+
+  /** The ink both marks are stroked in. The pair is about shape, not colour. */
+  const INK = color('text.primary', 'light');
+
+  it('draws its own two strokes, and never the retired close', async () => {
+    const paths = await pathsIn(<CrossIcon color={INK} size={tokens.icon.size.sm} />);
+
+    expect(paths).toStrictEqual([CROSS]);
+    expect(paths).not.toContain(RETIRED_CLOSE);
+  });
+
+  it('is stroked exactly as the tick beside it is', async () => {
+    // A card lists the same eight rows for every plant, so a tick and a cross
+    // drawn at two weights is visible before it is explicable.
+    const tick = await render(<CheckIcon color={INK} size={tokens.icon.size.sm} />);
+    const cross = await render(<CrossIcon color={INK} size={tokens.icon.size.sm} />);
+    const tickPath = drawn(drawn(tick.root, 'the tick').children[0], 'the tick path');
+    const crossPath = drawn(drawn(cross.root, 'the cross').children[0], 'the cross path');
+
+    expect(crossPath.props['strokeWidth']).toBe(tickPath.props['strokeWidth']);
+    expect(crossPath.props['strokeWidth']).toBe(tokens.icon.strokeHeavy);
+    expect(crossPath.props['strokeLinecap']).toBe(tickPath.props['strokeLinecap']);
+    expect(crossPath.props['strokeLinejoin']).toBe(tickPath.props['strokeLinejoin']);
+    expect(crossPath.props['fill']).toBe('none');
+  });
+
+  it('fills the square it is given, so a row\u2019s words never move', async () => {
+    const view = await render(<CrossIcon color={INK} size={tokens.icon.size.sm} />);
+    const svg = drawn(view.root, 'the cross');
+
+    expect(svg.props['width']).toBe(tokens.icon.size.sm);
+    expect(svg.props['height']).toBe(tokens.icon.size.sm);
   });
 });

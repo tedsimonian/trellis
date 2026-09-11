@@ -10,6 +10,7 @@ import {
   conditionsFor,
   firstUnmet,
   refusesGrowAnyway,
+  refusingCondition,
   type ConditionReport,
   type FactContainer,
   type GrowingCondition,
@@ -223,5 +224,53 @@ describe('what the verdicts add up to', () => {
     expect(crossedIn(report)).toStrictEqual(['sowing_window']);
     expect(report.status).toBe('cannot_grow_here');
     expect(refusesGrowAnyway(firstUnmet(report))).toBe(true);
+  });
+});
+
+describe('which refusal a catalogue card hands the press', () => {
+  /**
+   * A crop the product can build no sowing for, in a container it is not grown
+   * in, at two hours of sun.
+   *
+   * Four rows crossed, and the order matters: the container is crossed first
+   * and the gardener is entitled to disagree with it, while the sowing is
+   * crossed last and is the product saying it has no plan at all.
+   */
+  const REFUSED = () =>
+    reportFor(recordFor('nasturtium'), gardenOf([{ kind: 'windowsill_tray', depthCm: 4 }], 2));
+
+  it('is the row the status was decided on, and not the first one crossed', () => {
+    const report = REFUSED();
+    expect(crossedIn(report)).toStrictEqual([
+      'container_kind',
+      'rooting_depth',
+      'sunlight',
+      'sowing_window',
+    ]);
+    expect(report.status).toBe('cannot_grow_here');
+
+    expect(firstUnmet(report)?.kind).toBe('wrong_container');
+    expect(refusingCondition(report)?.kind).toBe('no_sowing_to_stand_behind');
+  });
+
+  it('refuses the press that the first crossed row would have let through', () => {
+    // A card is coded by its status, so the struggle it hands over has to be the
+    // one the status was decided on. Handing `firstUnmet` over instead would
+    // have let a gardener through on a card drawn as `cannot_grow_here`, into a
+    // planting no rule could ever release a job for.
+    const report = REFUSED();
+    expect(refusesGrowAnyway(firstUnmet(report))).toBe(false);
+    expect(refusesGrowAnyway(refusingCondition(report))).toBe(true);
+  });
+
+  it('answers nothing for a crop this garden really can grow', () => {
+    const report = reportFor(recordFor('radish'), gardenOf([{ kind: 'raised_bed', depthCm: 30 }]));
+    expect(refusingCondition(report)).toBeNull();
+  });
+
+  it('answers nothing for a crop the gardener is entitled to insist on', () => {
+    const report = reportFor(recordFor('carrot'), gardenOf([{ kind: 'raised_bed', depthCm: 4 }]));
+    expect(report.status).toBe('will_struggle');
+    expect(refusingCondition(report)).toBeNull();
   });
 });

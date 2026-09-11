@@ -1,5 +1,13 @@
-import { bandFor, type WidthBand } from '../layout/width';
+import { tokens } from '@trellis/design-tokens';
+
+import { drawnTextWidth } from '../layout/text-advance';
+import {
+  CONDITION_MARK_GAP,
+  CONDITION_SHAPE_SIZE,
+  CONDITION_SHAPE_TO_WORD_GAP,
+} from './condition-appearance';
 import { CROP_STATUSES, type CropStatus } from './conditions';
+import { CONDITION_LABEL } from './copy';
 import type { CatalogueRow } from './shortlist';
 
 /**
@@ -45,27 +53,86 @@ export type CatalogueFilter = (typeof CATALOGUE_FILTERS)[number];
 export type CatalogueArrangement = 'grid' | 'list';
 
 /**
- * How many cards stand across at each width, where the gardener has not said.
+ * How far one card of the grid stands off the next along a line.
  *
- * A narrow window is one column, which is the list every card in the design
- * system draws. The two wider bands are the same arrangement with more of it
- * across, which is what the captain asked the grid for: seeing more at one
- * time. Three is the ceiling rather than a figure that keeps climbing, because
- * a card carries a name, a status and a row per condition, and a fourth column
- * at 840dp leaves each of them under 200dp.
+ * Exported because the arithmetic below spends it and `crops.tsx` draws it, so a
+ * grid that counted one gap and drew another would overflow the container by the
+ * difference and there would be nothing to read that off.
  */
-const COLUMNS_BY_BAND: Readonly<Record<WidthBand, number>> = {
-  narrow: 1,
-  medium: 2,
-  wide: 3,
-};
+export const CATALOGUE_COLUMN_GAP = tokens.space.sm;
+
+/**
+ * How many condition marks a card of the grid has to hold on one row.
+ *
+ * Two, and this is the whole of what decides when the grid opens. The marks
+ * wrap rather than stacking, which is what makes a card short enough to be
+ * worth putting beside another one, and a card narrow enough to hold one mark
+ * per row wraps to eight rows and is the tall card the captain asked to have
+ * made shorter. So a column that cannot hold two marks is not a column.
+ */
+const MARKS_ON_A_ROW = 2;
+
+/**
+ * What one condition mark costs at its widest, in dp, measured rather than
+ * counted.
+ *
+ * Measured against the real face through `layout/text-advance.ts`, which is this
+ * repository's own rule about a surface deciding what it can say: a character
+ * count cannot tell `Fill` from `Sowing time`, and both are real condition
+ * names. The widest of the eight is what a column has to hold, because every
+ * card draws the same eight.
+ */
+const WIDEST_MARK: number = Math.max(
+  ...Object.values(CONDITION_LABEL).map(
+    (label) =>
+      CONDITION_SHAPE_SIZE + CONDITION_SHAPE_TO_WORD_GAP + drawnTextWidth(label, 'counted'),
+  ),
+);
+
+/**
+ * What a card spends before a word of it is drawn, in dp.
+ *
+ * `.card`'s own padding each side, its hairline each side, and the heavy rule
+ * down its leading edge, which every catalogue card carries because every one of
+ * them is coded by its status. Read off the tokens rather than written down, so
+ * a card whose padding moves in the design system moves this with it.
+ */
+const CARD_CHROME: number = tokens.space.md * 2 + tokens.border.hairline * 2 + tokens.border.heavy;
+
+/**
+ * The narrowest a card of the grid may be drawn, in dp.
+ *
+ * Its chrome, then two of the widest mark with the marks' own gap between them.
+ * Nothing here is chosen: every term is a token or a measurement, so the width
+ * at which this view stops being a list is derived from what a card really has
+ * to hold.
+ */
+const CARD_MIN_WIDTH: number =
+  CARD_CHROME + MARKS_ON_A_ROW * WIDEST_MARK + (MARKS_ON_A_ROW - 1) * CONDITION_MARK_GAP;
+
+/**
+ * How many columns of that width the container has room for.
+ *
+ * There is deliberately no ceiling. A ceiling would be a figure nobody measured,
+ * and the arithmetic already stops adding columns the moment a card would fall
+ * under what it has to hold.
+ *
+ * @param width - The container's width in dp, which is what a surface reads.
+ * @returns The count, which is one or more.
+ */
+function columnsThatFit(width: number): number {
+  const perColumn = CARD_MIN_WIDTH + CATALOGUE_COLUMN_GAP;
+  return Math.max(1, Math.floor((width + CATALOGUE_COLUMN_GAP) / perColumn));
+}
 
 /**
  * How many columns the grid takes when the gardener chose it.
  *
  * Two, because a grid a gardener asked for on a phone has to be a grid: one
  * column is the list they could have chosen instead, so honouring the press
- * with a single column would be refusing it quietly.
+ * with a single column would be refusing it quietly. The cards are narrower
+ * than `CARD_MIN_WIDTH` there and the marks wrap further, which is the cost of
+ * the press rather than a reason to refuse it.
  */
 const GRID_MIN_COLUMNS = 2;
 
@@ -73,7 +140,7 @@ const GRID_MIN_COLUMNS = 2;
  * Which arrangement is drawn.
  *
  * @param chosen - What the gardener pressed, or null where they have not.
- * @param width - The window's width in dp.
+ * @param width - The container's width in dp.
  * @returns Grid or list.
  */
 export function catalogueArrangement(
@@ -81,24 +148,23 @@ export function catalogueArrangement(
   width: number,
 ): CatalogueArrangement {
   if (chosen !== null) return chosen;
-  return COLUMNS_BY_BAND[bandFor(width)] > 1 ? 'grid' : 'list';
+  return columnsThatFit(width) > 1 ? 'grid' : 'list';
 }
 
 /**
  * How many cards stand across.
  *
- * A list is one column whatever the window is, and a grid is the band's own
- * answer floored at `GRID_MIN_COLUMNS` so a grid the gardener asked for is
- * really drawn as one.
+ * A list is one column whatever the container is, and a grid is what fits
+ * floored at `GRID_MIN_COLUMNS` so a grid the gardener asked for is really drawn
+ * as one.
  *
  * @param chosen - What the gardener pressed, or null where they have not.
- * @param width - The window's width in dp.
+ * @param width - The container's width in dp.
  * @returns The count of columns, which is one or more.
  */
 export function catalogueColumns(chosen: CatalogueArrangement | null, width: number): number {
-  const band = COLUMNS_BY_BAND[bandFor(width)];
   if (catalogueArrangement(chosen, width) === 'list') return 1;
-  return Math.max(GRID_MIN_COLUMNS, band);
+  return Math.max(GRID_MIN_COLUMNS, columnsThatFit(width));
 }
 
 /**
