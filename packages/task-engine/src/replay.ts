@@ -4,6 +4,7 @@ import {
   addDays,
   defaultUnitPreferences,
   formatIsoDate,
+  minutesAWeekOf,
   parseIsoDate,
   type ClimateCell,
   type Forecast,
@@ -12,8 +13,8 @@ import {
   type JudgedCandidate,
   type Task,
   type TaskCandidate,
+  type TimeInvestment,
   type UnitPreferences,
-  type WeeklyTimeBudget,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
@@ -157,14 +158,20 @@ export interface SeasonInput {
   readonly climate: ClimateCell;
   readonly forecast: Forecast;
   /**
-   * How much time the gardener said they have in a week, or null where nobody
-   * has been asked.
+   * How much time the gardener said they would give, or null where nobody has
+   * been asked.
+   *
+   * The three parts they answered rather than the figure those come to, because
+   * this is a season being described and not a day being planned: the stored
+   * season carries the gardener's own words, `create_garden` and
+   * `set_time_investment` write those same three columns, and the crossing to
+   * minutes a week is made once, on the way into the pass.
    *
    * Null for the seeded garden, which is a fixture with nobody behind it. A
-   * gardener who has come through onboarding always has a band, because step 4
-   * has no skip.
+   * gardener who has come through setting up always has one, because the weekly
+   * question has no skip.
    */
-  readonly timeBudget?: WeeklyTimeBudget | null;
+  readonly timeInvestment?: TimeInvestment | null;
   /**
    * What the garden was already carrying when this replay starts, or nothing.
    *
@@ -423,13 +430,18 @@ function speakableHolds(held: readonly HeldCandidate[]): readonly HeldNote[] {
 /**
  * Runs the engine forward over every day of the season, in every space.
  *
- * @param input - The spaces, the crops, the guarded cell, the forecast, the band
- *        and whatever the garden was already carrying.
+ * @param input - The spaces, the crops, the guarded cell, the forecast, the week
+ *        the gardener will give and whatever the garden was already carrying.
  * @returns The season and the units it was written in.
  * @throws {Error} When the input names no spaces.
  */
 export function replaySeason(input: SeasonInput): ReplayedSeason {
   const units = unitsFor(input.spaces);
+  // Once for the whole walk rather than once per space per day: the gardener's
+  // answer does not move while a season is being planned, and this is the one
+  // crossing from what they said to what the cap counts.
+  const investment = input.timeInvestment ?? null;
+  const minutesAWeek = investment === null ? null : minutesAWeekOf(investment);
   const carried = input.carried ?? [];
   const ledger: Task[] = [...carriedTasks(carried, units)];
   const answered = new Set(input.answered ?? []);
@@ -471,7 +483,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
         crops: input.crops,
         climate: input.climate,
         forecast: forecastFrom(input.forecast, date),
-        timeBudget: input.timeBudget ?? null,
+        minutesAWeek,
         openTasks: openIn(ledger, space.id, at, withdrawn),
         answered,
         // Empty, and it is a statement rather than a stub. This replay has nobody
@@ -538,7 +550,12 @@ export interface DayInput {
   readonly climate: ClimateCell;
   /** Already sliced to this day and capped at the forecast horizon. */
   readonly forecast: Forecast;
-  readonly timeBudget: WeeklyTimeBudget | null;
+  /**
+   * What the gardener's answer comes to, as minutes a week, or null where
+   * nobody has been asked. Handed straight to `GenerationContext.minutesAWeek`,
+   * which is where it is read and why.
+   */
+  readonly minutesAWeek: number | null;
   /** Tasks still open at the start of the day, for suppression and the cap. */
   readonly openTasks: readonly Task[];
   /**

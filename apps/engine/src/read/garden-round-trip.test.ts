@@ -18,6 +18,7 @@ import { generateCandidates, oneTimeJobIsDone, supplyAcquiredBy } from '@trellis
 import { readRecording } from '@trellis/weather';
 import { describe, expect, it } from 'vitest';
 
+import { minutesAWeekFrom } from '../pipeline/assemble.js';
 import { clientOver } from './postgrest-over-pglite.test-helper.js';
 import { readClimateCell } from './climate.js';
 import { readDigestSubscribers } from './reach.js';
@@ -220,7 +221,7 @@ async function suppliesAskedFor(
     crops: state.crops,
     climate: cell,
     forecast: await forecastFor(state.space, day),
-    timeBudget: state.profile.weekly_time_budget,
+    minutesAWeek: minutesAWeekFrom(state),
     openTasks: [],
     unanswered: [],
     releasedToday: 0,
@@ -255,7 +256,7 @@ async function bedsAskedToBeShaded(
     crops: state.crops,
     climate: cell,
     forecast: await forecastFor(state.space, day),
-    timeBudget: state.profile.weekly_time_budget,
+    minutesAWeek: minutesAWeekFrom(state),
     openTasks: [],
     unanswered: [],
     releasedToday: 0,

@@ -5,7 +5,7 @@ import type { GenerationContext } from './context.js';
 import { generateCandidates } from './generate.js';
 import { acquireRuleId, fundsJob } from './supply.js';
 import { validateCandidates } from './validate.js';
-import { contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
+import { THE_TIGHTEST_WEEK, contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
 
 /**
  * The day a gardener who joined mid-season is handed their first list.
@@ -161,7 +161,7 @@ describe('a job that funds another job goes out first', () => {
     // promise is kept by what the product asks for rather than by quietly
     // losing plants.
     const context = await firstMorning(3);
-    const released = releasedOn({ ...context, timeBudget: 'ten_minutes' });
+    const released = releasedOn({ ...context, minutesAWeek: THE_TIGHTEST_WEEK });
     expect(released.map(label)).toEqual([
       'acquire.seed/p-radish',
       'acquire.growing_medium/p-beetroot',

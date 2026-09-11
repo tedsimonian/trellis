@@ -10,14 +10,18 @@ import type {
   SlotValue,
   Task,
   TaskCandidate,
+  TimeInvestment,
   UnitPreferences,
 } from '@trellis/domain';
 import {
   FORECAST_HORIZON_DAYS,
   HARDENING_FULL_DAY_HOURS,
   HEAT_RELIEF_VALUES,
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   dayAndShortMonth,
+  minutesAWeekOf,
   parseIsoDate,
+  weeklyReleaseCap,
 } from '@trellis/domain';
 
 import type { GenerationContext } from './context.js';
@@ -240,6 +244,36 @@ export const METRIC_UNITS: UnitPreferences = { length: 'metric', temperature: 'c
 /** The same account reading the amendment's default for its own country. */
 export const IMPERIAL_UNITS: UnitPreferences = { length: 'imperial', temperature: 'fahrenheit' };
 
+/**
+ * The smallest week the band vocabulary can state, in the three parts of it.
+ *
+ * `ten_minutes`'s own entry rather than an amount and a unit written out here,
+ * which is what keeps this a statement about a gardener the product really has
+ * rather than a figure chosen to make a gate fire. Every test that reaches for
+ * it wants the smallest weekly cap there is, because a gate that bites at the
+ * tightest week is a gate and one that only bites at the widest is a gate
+ * almost nobody meets.
+ *
+ * A season being described is handed this, because a season carries what the
+ * gardener said; a day being planned is handed the figure below it.
+ */
+export const THE_TIGHTEST_ANSWER: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.ten_minutes;
+
+/** What that answer comes to, which is the grain `GenerationContext` reads. */
+export const THE_TIGHTEST_WEEK: number = minutesAWeekOf(THE_TIGHTEST_ANSWER);
+
+/**
+ * What that week buys, which is the whole of what the cap will pass.
+ *
+ * Read off the curve rather than stated, so a test that spends this much has
+ * spent exactly the week and not a figure that used to be it. Handed to
+ * `releasedThisWeek`, it is the gardener who has had everything they asked for.
+ *
+ * The bands themselves are measured in `every-weekly-band-binds.test.ts`, and
+ * the free figures between them in `packages/domain/src/time-investment.test.ts`.
+ */
+export const JOBS_IN_THE_TIGHTEST_WEEK: number = weeklyReleaseCap(THE_TIGHTEST_WEEK);
+
 /** The seven forecast dates a simulator run on 2027-04-15 covers. */
 export const APRIL_DATES: readonly string[] = [
   '2027-04-15',
@@ -265,9 +299,9 @@ export async function contextAt(
     crops: await realCrops(),
     climate: MINNEAPOLIS,
     forecast: forecastFrom(APRIL_DATES),
-    // No budget by default, so every test that is not about the budget sees the
-    // caps it always saw. A test about it states the band and the count.
-    timeBudget: null,
+    // Nobody asked by default, so every test that is not about the week sees the
+    // caps it always saw. A test about it states the figure and the count.
+    minutesAWeek: null,
     openTasks: [],
     unanswered: [],
     releasedToday: 0,

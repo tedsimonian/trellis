@@ -1,6 +1,5 @@
 import {
   WATERS_THE_PLANT_BY_FAMILY,
-  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WEEKLY_RELEASE_WINDOW_DAYS,
   type Container,
   type GardenSpace,
@@ -15,7 +14,7 @@ import { localMorningOf, METRIC } from '../day/season.test-helper';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import { withoutRemoved } from '../removal/gone';
 import { recontainedSeason, removedSeason } from './replan';
-import { dayAt, REPLAN_BUDGET, seededCrops } from './season.test-helper';
+import { dayAt, REPLAN_BUDGET, REPLAN_JOBS_A_WEEK, seededCrops } from './season.test-helper';
 
 /**
  * A container added or taken out in the middle of a season, and the plan
@@ -461,7 +460,7 @@ describe('the work already promised', () => {
   it('spends no more of the week than the gardener asked for, either side of the change', () => {
     const after = withoutTheGrowBags(baseline());
     expect(releasedFrom(after, CHANGED_ON, WEEKLY_RELEASE_WINDOW_DAYS)).toBeLessThanOrEqual(
-      WEEKLY_RELEASE_CAP_BY_TIME_BUDGET[REPLAN_BUDGET],
+      REPLAN_JOBS_A_WEEK,
     );
   });
 });

@@ -21,9 +21,10 @@ import {
   supplyKindSchema,
   taskStatusSchema,
   temperatureUnitSchema,
+  timePeriodSchema,
+  timeUnitSchema,
   unitSystemSchema,
   urgencySchema,
-  weeklyTimeBudgetSchema,
   zoneSourceSchema,
 } from '@trellis/domain';
 import { z } from 'zod';
@@ -85,18 +86,32 @@ export const locationRowSchema = z.object({
 export type LocationRow = z.infer<typeof locationRowSchema>;
 
 /**
- * The profile that owns the space, for the two settings the pass reads off it.
+ * The profile that owns the space, for the settings the pass reads off it.
  *
  * Both unit columns are nullable, which is migration 0035: null is what the row
  * says when nobody has answered yet, and `unitPreferencesOf` is the one place
  * that answer is filled in.
+ *
+ * The three investment columns are migration 0051 and none of them is nullable,
+ * because a time investment is an amount, a unit and a period and a row holding
+ * some of them would be a week nobody chose. The amount is held to a whole
+ * number above nought here, which is the column's own
+ * `time_investment_is_some_time` check read back: a row that broke it would be
+ * a figure the gardener never gave, and a read that says so beats a pass that
+ * plans against it.
+ *
+ * `weekly_time_budget` is deliberately absent. The band still exists and an
+ * installed app still writes it, and nothing the engine does reads it any more:
+ * every gate that used to is on the figure these three come to.
  */
 export const profileRowSchema = z.object({
   id: z.uuid(),
   timezone: z.string().min(1),
   length_unit_system: unitSystemSchema.nullable(),
   temperature_unit: temperatureUnitSchema.nullable(),
-  weekly_time_budget: weeklyTimeBudgetSchema,
+  time_investment_amount: z.number().int().positive(),
+  time_investment_unit: timeUnitSchema,
+  time_investment_period: timePeriodSchema,
 });
 export type ProfileRow = z.infer<typeof profileRowSchema>;
 

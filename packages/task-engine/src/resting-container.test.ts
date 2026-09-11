@@ -2,7 +2,7 @@ import type { Container, GardenSpace, Planting } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import type { GenerationContext } from './context.js';
-import { contextAt, planting } from './fixtures.test-helper.js';
+import { THE_TIGHTEST_WEEK, contextAt, planting } from './fixtures.test-helper.js';
 import { generateCandidates } from './generate.js';
 import { validateCandidates } from './validate.js';
 
@@ -125,8 +125,8 @@ describe('a container at rest', () => {
    * band the container beside it gets the room the resting one would have taken.
    */
   it('spends none of the week, so the container beside it gets the room', async () => {
-    const both = await contextWith(null, { timeBudget: 'ten_minutes' });
-    const one = await contextWith('bed', { timeBudget: 'ten_minutes' });
+    const both = await contextWith(null, { minutesAWeek: THE_TIGHTEST_WEEK });
+    const one = await contextWith('bed', { minutesAWeek: THE_TIGHTEST_WEEK });
     const releasedFor = (context: GenerationContext, containerId: string): number => {
       const standsIn = new Map(context.space.plantings.map((row) => [row.id, row.container_id]));
       const generated = generateCandidates(context);

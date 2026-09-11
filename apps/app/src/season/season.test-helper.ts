@@ -1,5 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Planting, SupplyKind, TaskFamily } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  minutesAWeekOf,
+  weeklyReleaseCap,
+  type GardenSpace,
+  type Planting,
+  type SupplyKind,
+  type TaskFamily,
+} from '@trellis/domain';
 import { EMPTY_HANDED_PICKINGS_BEFORE_ASKING, acquireRuleId } from '@trellis/task-engine';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
@@ -81,9 +89,22 @@ export function dayAt(index: number): string {
  * or two and a second bed finds nothing left to take: the plan cannot move
  * because it never had slack in it. `hour_plus` is the band where a week holds
  * more than one bed's opening days, which is where a second bed costs the first
- * one its own work. See `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET`.
+ * one its own work. See `weeklyReleaseCap` for what a week buys.
  */
 export const REPLAN_BUDGET = 'hour_plus';
+
+/**
+ * What that band buys in a week, which is the count the cap really passes.
+ *
+ * Read off the curve rather than stated, through the figure the band comes to,
+ * so a test that expects a whole week's work expects exactly the week and not a
+ * number that used to be it. The band is what the wire still carries and the
+ * figure is what the planner reads, so the crossing is made here once rather
+ * than in each file that wants the count.
+ */
+export const REPLAN_JOBS_A_WEEK: number = weeklyReleaseCap(
+  minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND[REPLAN_BUDGET]),
+);
 
 /**
  * The plan a gardener is holding the moment they finish setting up.

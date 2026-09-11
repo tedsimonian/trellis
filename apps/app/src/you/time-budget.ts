@@ -8,9 +8,9 @@ import { z } from 'zod';
  *
  * `profiles.weekly_time_budget` landed in migration `0012` and it is the only
  * input in the product that changes how many jobs are released:
- * `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` in `@trellis/domain` is the one place it
- * becomes a number, and `rejectForVolume` in the task engine is the only gate
- * that reads it. So it is on the account rather than on the device, because the
+ * `weeklyReleaseCap` in `@trellis/domain` is the one place the answer becomes a
+ * number, and `rejectForVolume` in the task engine is the only gate that reads
+ * it. So it is on the account rather than on the device, because the
  * engine plans against the account and a band the phone kept to itself would be
  * an answer nothing acted on.
  *

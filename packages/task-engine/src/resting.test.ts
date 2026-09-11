@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { contextAt, planting } from './fixtures.test-helper.js';
+import { THE_TIGHTEST_WEEK, contextAt, planting } from './fixtures.test-helper.js';
 import { generateCandidates } from './generate.js';
 import { validateCandidates } from './validate.js';
 
@@ -69,7 +69,7 @@ describe('a bed at rest', () => {
     const context = await contextAt(
       '2027-04-15',
       [planting({ id: 'p-radish', crop_slug: 'radish' })],
-      { timeBudget: 'ten_minutes' },
+      { minutesAWeek: THE_TIGHTEST_WEEK },
     );
     const resting = {
       ...context,

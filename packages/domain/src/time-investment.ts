@@ -202,9 +202,11 @@ export function alongTheCurve(curve: Curve, minutesAWeek: number): number {
  * How many tasks one gardener may be handed in a week.
  *
  * This is the promise the question makes, and it is the only place the promise
- * is written as a number. It supersedes `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET`,
- * which said the same thing per band, and every anchor here is one of that
- * table's own figures at the minutes the band it came from states.
+ * is written as a number. Setting up's own weekly question tells the gardener
+ * exactly what it buys: "This sets how many jobs I hand you in a week. It does
+ * not decide what you can grow." It replaces `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET`,
+ * which said the same thing per band and is gone, and every anchor here is one
+ * of that table's own figures at the minutes the band it came from states.
  *
  * Where they come from. The design system's own week of notifications runs one
  * gardener with two raised beds through seven days and five of those days carry
@@ -230,6 +232,14 @@ export function alongTheCurve(curve: Curve, minutesAWeek: number): number {
  * the curve is flat from there. That reproduces every one of the five bands
  * exactly, which is what makes the move to a free figure a migration rather
  * than a retune.
+ *
+ * **Every one of the five bands is a week a gardener really meets**, which is
+ * measured rather than assumed:
+ * `packages/task-engine/src/every-weekly-band-binds.test.ts` walks a real week
+ * at each band's own figure and each releases exactly the number this curve
+ * answers there, where the same bed with nobody asked releases far more. So
+ * moving an anchor moves a gardener's week, and none of these is a figure that
+ * binds on nothing.
  *
  * **The floor is one job and not none.** A gardener who asked for any time at
  * all and is handed nothing is the product going silent on somebody who is
@@ -397,3 +407,45 @@ export const TIME_INVESTMENT_BY_WEEKLY_BAND: Readonly<Record<WeeklyTimeBudget, T
  */
 export const TIME_INVESTMENT_UNTIL_ASKED: TimeInvestment =
   TIME_INVESTMENT_BY_WEEKLY_BAND[WEEKLY_TIME_BUDGET_VALUES[0]];
+
+/**
+ * The table above read through the one answer that is not a band.
+ *
+ * Null is nobody having been asked, and there is no investment for that: it is
+ * what the season simulator and the seeded season run on, and it leaves the
+ * per-day and per-space caps to do the work on their own. Every caller that
+ * holds a band at all holds a nullable one, because every one of them reads a
+ * flag or a stored season that may say nothing, so lifting the table over null
+ * once here is what keeps that ternary out of each of them.
+ *
+ * @param band - The band they picked, or null where nobody was asked.
+ * @returns What they said they would give, or null.
+ */
+export function timeInvestmentForBand(band: WeeklyTimeBudget | null): TimeInvestment | null {
+  return band === null ? null : TIME_INVESTMENT_BY_WEEKLY_BAND[band];
+}
+
+/**
+ * What a band a gardener picked comes to, as the figure the planner reads.
+ *
+ * The table above and `minutesAWeekOf` composed once rather than at each
+ * caller, because `--time-budget` is still a band on both simulators and the
+ * engine behind them reasons in minutes a week. Five words a person can type is
+ * what a command line wants, and the committed figures this repository quotes
+ * are quoted from arms that name one, so the flag stays a band and the crossing
+ * is made here.
+ *
+ * It is deliberately not the crossing a season being described makes: a stored
+ * season and a garden being written both carry the gardener's own three parts,
+ * so they read `timeInvestmentForBand` and let the pass cross to a figure on
+ * its own way in.
+ *
+ * Null in and null out, for the reason above it.
+ *
+ * @param band - The band they picked, or null where nobody was asked.
+ * @returns Minutes a week, or null.
+ */
+export function minutesAWeekForBand(band: WeeklyTimeBudget | null): number | null {
+  const investment = timeInvestmentForBand(band);
+  return investment === null ? null : minutesAWeekOf(investment);
+}

@@ -7,7 +7,13 @@ import {
   guardFrostDates,
 } from '@trellis/climate/pure';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, Forecast, GardenSpace, WeeklyTimeBudget } from '@trellis/domain';
+import {
+  timeInvestmentForBand,
+  type ClimateCell,
+  type Forecast,
+  type GardenSpace,
+  type WeeklyTimeBudget,
+} from '@trellis/domain';
 import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
 import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
 
@@ -241,7 +247,10 @@ export function plannedSeason(request: PlanRequest): PlannedSeason {
     crops: request.crops,
     climate: cell,
     forecast: request.forecast,
-    timeBudget: request.timeBudget,
+    // The three parts the band comes to, for the reason `replan.ts` gives at
+    // the same seam: a season carries what the gardener said, and the crossing
+    // to minutes a week is made once on the way into the pass.
+    timeInvestment: timeInvestmentForBand(request.timeBudget),
   });
   return {
     climate: cell,

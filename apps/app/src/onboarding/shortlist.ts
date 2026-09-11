@@ -171,11 +171,10 @@ function eligibleFor(purpose: SpacePurpose, crop: CropRecord): boolean {
 /**
  * How many crops the shortlist offers, per band.
  *
- * **Every figure here is placed by the curve
- * `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` is placed by, and that is the one basis a
- * band added to this table is derived from.** Both tables answer how much, and
- * both decelerate as the week gets longer, so one curve places both: the run is
- * 2 : 4 : 6 : 7 : 8 beside that table's 2 : 5 : 7 : 9 : 10.
+ * **Every figure here is placed by the curve `weeklyReleaseCap` reads, and that
+ * is the one basis a band added to this table is derived from.** Both answer
+ * how much, and both decelerate as the week gets longer, so one curve places
+ * both: the run is 2 : 4 : 6 : 7 : 8 beside that curve's 2 : 5 : 7 : 9 : 10.
  *
  * **The basis changed on 5 September 2026 and this is the whole of the reason.**
  * It was the bands' own stated minutes until then, which reads well at three

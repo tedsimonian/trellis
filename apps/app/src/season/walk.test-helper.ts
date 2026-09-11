@@ -80,7 +80,7 @@ export const SEASON_DAYS = 245;
  * The band a walk is made under, which is the widest one.
  *
  * A one-plant garden wants far less than any band holds, so the cap never bites
- * and a count is the rule's own. See `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET`.
+ * and a count is the rule's own. See `weeklyReleaseCap`.
  */
 const WALK_BUDGET = 'hour_plus';
 

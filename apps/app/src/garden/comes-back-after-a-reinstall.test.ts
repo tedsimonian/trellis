@@ -1,8 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   jobDoneOn,
+  minutesAWeekOf,
   readinessMarkFor,
   watersThePlant,
   withJobDone,
@@ -165,6 +167,15 @@ const CROPS: ReadonlyMap<string, CropRecord> = new Map([[RADISH.slug, RADISH]]);
 
 /** The week the gardener said they have, which is not the column's own default. */
 const TIME_BUDGET = 'thirty_minutes';
+
+/**
+ * What that week comes to, which is the grain a day being planned is read in.
+ *
+ * The write path still takes the band, because setting up asks the question in
+ * those words, and the planner reads minutes a week. So the band stays where a
+ * garden is described and this is what a context is handed.
+ */
+const MINUTES_A_WEEK: number = minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND[TIME_BUDGET]);
 
 /** The template a staking card is written from, which is what the record is keyed on. */
 const STAKE_TEMPLATE = 'support.stake';
@@ -1285,7 +1296,7 @@ function wateringMorningsOver(space: GardenSpace, from: string): readonly string
       crops: CROPS,
       climate: CELL,
       forecast: FORECAST,
-      timeBudget: TIME_BUDGET,
+      minutesAWeek: MINUTES_A_WEEK,
       openTasks: [],
       unanswered: [],
       releasedToday: 0,
