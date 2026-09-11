@@ -1,3 +1,4 @@
+import { nowhereToPutAnyLine, nowhereToPutHeading, nowhereToPutSomeLine } from '../garden/copy';
 import {
   ADDING_THIS_SPACE,
   ADD_THIS_SPACE,
@@ -6,9 +7,11 @@ import {
   COULD_NOT_PLANT_YOUR_GARDEN,
   PLANTING_IT,
   PLANTING_YOUR_GARDEN,
+  PLANT_NONE_OF_THESE,
   PLANT_NOTHING_YET,
   plantLabel,
 } from './copy';
+import type { FailureHue } from '../missing-answer';
 import type { FlowKind } from './steps';
 import type { Phase } from './use-onboarding';
 
@@ -51,6 +54,22 @@ export interface EndingState {
   /** How many crops are ticked. */
   readonly picks: number;
   readonly phase: Phase;
+  /**
+   * The ticked crops this space has nowhere to put, in the gardener's own words.
+   *
+   * Empty on every ordinary run and absent from the two flows that walk steps:
+   * setting up and adding a space each plant into the container they are
+   * describing, so a tick there always has somewhere to go. Adding a plant to a
+   * bed that already exists is the one flow that can be handed a tick the bed
+   * cannot hold, because the escape route behind its shortlist draws exactly
+   * those crops with the control that says yes anyway.
+   *
+   * Named here rather than after the press, because a tick that disappears with
+   * nothing said is worse than a refusal: it is what the gardener chose. The
+   * count on the control comes off this too, so the number they are promised and
+   * the number that lands are one answer.
+   */
+  readonly cannotPlace?: readonly string[];
 }
 
 /** The card above the control, where the flow did not finish. */
@@ -59,6 +78,15 @@ export interface EndingProblem {
   readonly heading: string;
   /** Why, and what to do about it. */
   readonly sentence: string;
+  /**
+   * Which rule the card is drawn with, which is the failure's rust by default.
+   *
+   * Slate where nothing has gone wrong, which is a bed that cannot hold what was
+   * ticked: the product is stating a fact about the garden rather than reporting
+   * something that did not work. It is the same axis `FailureCard` already takes
+   * for the day moving on from a job.
+   */
+  readonly hue: FailureHue;
 }
 
 /** What the last control of a flow says, and what it is doing. */
@@ -76,27 +104,48 @@ export interface EndingControl {
 /**
  * What the control says.
  *
- * @param kind - Which flow is ending.
- * @param picks - How many crops are ticked.
+ * @param state - Where the flow stands.
  * @param working - Whether the flow is writing.
  * @returns The label.
  */
-function labelFor(kind: EndingKind, picks: number, working: boolean): string {
+function labelFor(state: EndingState, working: boolean): string {
+  const { kind } = state;
   if (kind === 'another-space') return working ? ADDING_THIS_SPACE : ADD_THIS_SPACE;
   if (working) return kind === 'a-plant-here' ? PLANTING_IT : PLANTING_YOUR_GARDEN;
-  return picks === 0 ? PLANT_NOTHING_YET : plantLabel(picks);
+  const going = plantableIn(state);
+  if (going > 0) return plantLabel(going);
+  // Ticked nothing, and ticked only what the bed cannot hold, are two different
+  // facts and the control says so. `PLANT_NOTHING_YET` asks for a tick, which is
+  // untrue of a gardener who has made several.
+  return state.picks === 0 ? PLANT_NOTHING_YET : PLANT_NONE_OF_THESE;
+}
+
+/** How many of the ticks this space really has somewhere to put. */
+function plantableIn(state: EndingState): number {
+  return Math.max(0, state.picks - (state.cannotPlace ?? []).length);
 }
 
 /**
  * The card above it, where there is one.
  *
- * @param kind - Which flow is ending.
- * @param phase - Where the flow stands.
+ * @param state - Where the flow stands.
  * @returns The problem, or null.
  */
-function problemFor(kind: EndingKind, phase: Phase): EndingProblem | null {
-  if (phase.kind !== 'failed') return null;
-  return { heading: FAILED_HEADING[kind], sentence: phase.message };
+function problemFor(state: EndingState): EndingProblem | null {
+  // The press the gardener just made outranks the standing fact about the bed,
+  // because it is the newer of the two and it carries the retry. The bed's own
+  // sentence comes back once the failure is cleared, which is the next tick.
+  if (state.phase.kind === 'failed') {
+    return { heading: FAILED_HEADING[state.kind], sentence: state.phase.message, hue: 'late' };
+  }
+  const cannot = state.cannotPlace ?? [];
+  if (cannot.length === 0) return null;
+  const anythingGoing = plantableIn(state) > 0;
+  return {
+    heading: nowhereToPutHeading(cannot.length),
+    sentence: anythingGoing ? nowhereToPutSomeLine(cannot) : nowhereToPutAnyLine(cannot),
+    hue: 'rest',
+  };
 }
 
 /** What each of the three acts calls the thing that did not happen. */
@@ -114,15 +163,16 @@ const FAILED_HEADING: Readonly<Record<EndingKind, string>> = {
  */
 export function endingControl(state: EndingState): EndingControl {
   const working = state.phase.kind === 'working';
-  const { picks } = state;
   return {
-    label: labelFor(state.kind, picks, working),
+    label: labelFor(state, working),
     working,
-    // Shut because nothing is ticked, which the naming step does not ask about.
-    // Never because the flow is mid-act: the control draws that state instead.
-    // Adding a plant is shut for the same reason a first garden is: the one
-    // question it asks is the one the control acts on.
-    disabled: state.kind !== 'another-space' && picks === 0,
-    problem: problemFor(state.kind, state.phase),
+    // Shut because nothing would go in, which the naming step does not ask
+    // about. Never because the flow is mid-act: the control draws that state
+    // instead. Adding a plant is shut for the same reason a first garden is: the
+    // one question it asks is the one the control acts on, and a bed with
+    // nowhere to put any of the ticks answers it with nothing, so a press would
+    // do nothing at all.
+    disabled: state.kind !== 'another-space' && plantableIn(state) === 0,
+    problem: problemFor(state),
   };
 }

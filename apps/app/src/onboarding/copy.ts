@@ -781,6 +781,21 @@ export function plantLabel(count: number): string {
 export const PLANT_NOTHING_YET = 'Tick at least one to carry on';
 
 /**
+ * The same control where everything ticked is something this bed cannot hold.
+ *
+ * A second label rather than the one above, because the one above is untrue
+ * here: the gardener has ticked, and what is wrong is the bed rather than the
+ * list. The card over it names the crops and says what would change it; this
+ * says the one thing the control itself can say, which is what a press would
+ * have to be given to do something.
+ *
+ * Reachable from the flow that adds a plant to a bed that already exists, and
+ * from nothing else: setting up plants into the container it is describing, so a
+ * tick there always has somewhere to go.
+ */
+export const PLANT_NONE_OF_THESE = 'Tick one this bed can hold';
+
+/**
  * The same control while the garden is being planted.
  *
  * Pressing it derives the gardener's climate cell, reads a forecast and replays

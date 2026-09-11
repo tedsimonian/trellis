@@ -12,7 +12,10 @@ import { FailureCard } from '../../ui/statements';
  *
  * The card goes above the control and never under it, which is the placement
  * rule the whole product keeps: the control is the retry the message offers, and
- * a reason printed after it is a reason read too late.
+ * a reason printed after it is a reason read too late. Which rule it is drawn
+ * with is the ending's own answer rather than a choice made here, because a bed
+ * that cannot hold what was ticked is a fact about the garden rather than
+ * something that went wrong.
  *
  * @param props.state - Where the flow stands, as its last control sees it.
  * @param props.onFinish - What pressing it does.
@@ -28,7 +31,11 @@ export function FlowFoot({
   return (
     <>
       {ending.problem === null ? null : (
-        <FailureCard heading={ending.problem.heading} sentence={ending.problem.sentence} />
+        <FailureCard
+          heading={ending.problem.heading}
+          hue={ending.problem.hue}
+          sentence={ending.problem.sentence}
+        />
       )}
       <PrimaryButton
         disabled={ending.disabled}
