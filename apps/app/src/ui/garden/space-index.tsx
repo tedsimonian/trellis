@@ -2,7 +2,6 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
-  ADD_A_SPACE,
   GARDEN_HEADING,
   GROWING_QUIETLY,
   AT_THE_INDEX,
@@ -16,31 +15,36 @@ import type { GardenIndex, SpaceRow } from '../../garden/rows';
 import { textStyle, useThemed } from '../../theme';
 import { AppBar, UpPill } from '../app-bar';
 import { ContentBlock } from '../block';
-import { OutlineButton } from '../controls';
 import { GridIcon } from '../icons';
 import { PROSE_MEASURE } from '../prose';
 import { useTabBottomInset } from '../screen-edges';
 import { TextField } from '../text-field';
-import { GardenRow } from './garden-row';
+import { AddSpaceCard, SpaceCardView } from './space-card';
 
 /**
- * The garden index: one row per space, grouped into what is asking and what is
- * growing quietly.
+ * The garden overview: one card per space, grouped into what is asking and what
+ * is growing quietly, with a card that adds a space last among them.
  *
- * A screen rather than a picker. From four spaces upward the answer to "which
- * space needs me" deserves the surface, and a dropdown would hide exactly that
- * fact behind a tap. Both groups are drawn at once and a quiet space is one tap
+ * A screen rather than a picker. The answer to "which space needs me" deserves
+ * the surface, and a dropdown would hide exactly that fact behind a tap. Both groups are drawn at once and a quiet space is one tap
  * away rather than folded shut, because a gardener looking for the greenhouse
  * should not have to know first whether the greenhouse is fine.
  *
- * Every row is words. It opened with a drawing of the bed until 3 September
+ * Every card is words. It opened with a drawing of the bed until 3 September
  * 2026, and the captain's playtest that day named those drawings first: they
  * take up too much space and do not match the design system. A gardener with
  * eleven spaces reads eleven names down one column now, and the width the
  * drawing took is width the line under the name gets, which `rows.ts` spends on
  * naming more of a bed's crops before it counts the rest.
  *
- * Every row says what it wants in a word and never in a count. A number on the
+ * **This is what the Garden tab opens on from two spaces up**, since the
+ * captain's playtest of 11 September 2026 asked for an overview of every space
+ * in card format. A gardener with one space is routed to that space instead,
+ * because a list of one is a click nobody should have to make; see
+ * `garden/scale.ts`. It was a ruled list of rows until that day and the rows
+ * began at four spaces.
+ *
+ * Every card says what it wants in a word and never in a count. A number on the
  * six spaces that are perfectly fine is the crowding this screen exists to
  * prevent, and there is no badge on any of them. Kind and urgency are the same
  * axis here as everywhere else, so the word carries the hue and the hue adds
@@ -49,13 +53,23 @@ import { GardenRow } from './garden-row';
  * Nothing on this screen is alphabetical, and there are no folders, tags or
  * nesting. A garden is not a filing system.
  *
- * The way into adding a space is on this screen and not only on the switcher row.
- * The index and the space are the two shapes of one tab, and from four spaces
- * up the tab opens on this one: the row of cards goes with the space it sat
- * under, and until 22 August 2026 the only add card in the app went with it, so
- * a garden that reached four spaces could never reach five. See
- * `garden/add-entry.ts` for the whole rule and what it cost.
+ * The way into adding a space is on this screen, as the last card in the list.
+ * The overview and the space are the two shapes of one tab and are never drawn
+ * together, so neither may lean on the other: until 22 August 2026 the only add
+ * card in the app was the one on the switcher row under a space, and a garden
+ * that reached four spaces could never reach five. See `garden/add-entry.ts`
+ * for the whole rule and what it cost.
  */
+
+/**
+ * The step between any two cards in the list.
+ *
+ * `space.sm`, which is the step the design system puts between two cards that
+ * are read as one list. The rows this list drew until 11 September 2026 sat at
+ * `space.2xs`, because each carried a hairline of its own and the hairline was
+ * the division; a card carries its own boundary, so the division is the gap.
+ */
+const CARD_GAP = tokens.space.sm;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -65,7 +79,7 @@ function createStyles(scheme: ColorScheme) {
     // first heading 8dp lower than the card draws it, and 16 lower below the
     // second.
     group: {
-      gap: tokens.space['2xs'],
+      gap: CARD_GAP,
       paddingTop: tokens.space.md,
     },
     // The heading over a group: a word and a rule across the rest of the line.
@@ -89,14 +103,13 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
       height: tokens.border.hairline,
     },
-    // The way in to adding a space, under the sentence that closes the list, in
-    // the step the space's own column puts between its blocks. That column is
-    // where the other add control in this tab stands, so the two are drawn the
-    // same distance off what they add to.
+    // The card that adds a space, last in the list and held off the card above
+    // it by exactly the step that holds any two cards apart, because it is one
+    // of them rather than a control under them.
     addSpace: {
-      paddingTop: tokens.space.lg,
+      paddingTop: CARD_GAP,
     },
-    // The field over the rows, held off them by the step the groups are held
+    // The field over the cards, held off them by the step the groups are held
     // apart by, so it reads as one more thing on the list rather than as chrome.
     find: {
       paddingBottom: tokens.space.md,
@@ -148,17 +161,13 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * One space, as a row.
- *
- * The row is `GardenRow`, which is the same row an opened space draws about each
- * plant in it. One component and never two: both rows answer what this is and
- * whether it wants me, and two drawings of that would eventually disagree.
+ * One space, as a card.
  *
  * @param props.row - The space.
  * @param props.quiet - True below the rule, where the system sets the name lighter.
  * @param props.onOpen - What tapping it does.
  */
-function SpaceRowView({
+function SpaceCardOf({
   row,
   quiet,
   onOpen,
@@ -168,7 +177,7 @@ function SpaceRowView({
   readonly onOpen: (spaceId: string) => void;
 }): React.JSX.Element {
   return (
-    <GardenRow
+    <SpaceCardView
       meta={row.meta}
       name={row.name}
       need={row.need}
@@ -207,7 +216,7 @@ function GroupView({
         <View style={styles.groupHeadingRule} />
       </View>
       {rows.map((row) => (
-        <SpaceRowView key={row.spaceId} onOpen={onOpen} quiet={quiet} row={row} />
+        <SpaceCardOf key={row.spaceId} onOpen={onOpen} quiet={quiet} row={row} />
       ))}
     </View>
   );
@@ -275,26 +284,22 @@ export function SpaceIndex({
           */}
           <GroupView heading={RESTING} onOpen={onOpen} quiet rows={index.resting} />
           <NothingFound search={search} />
-          {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
           {/*
-            Last, under the sentence that closes the list, for the reason the
-            other add control in this tab is drawn under the roll call it adds
-            to: the rows are what the gardener opened this screen to read, and a
-            control over them would put the rare job above the frequent one.
+            Last among the cards and not under them, which is what the captain
+            asked for on 11 September 2026: an overview of every space "with a
+            add space card in there as well". A card and not the outlined
+            control it replaced, because every other thing in this list is a
+            card and a control of another shape beneath them would read as
+            chrome rather than as the next thing a gardener can do.
 
-            The outlined control, which `component-controls.html` gives one
-            meaning: this is worth doing on its own. Not the primary, because
-            the subject of this screen is the space that is asking and an ink
-            fill here would outrank it; not the quiet control, which means a way
-            out; and not a row, because every row on this screen is a place and
-            a control shaped like one would say that adding a space is a space.
-            An icon in the bar is ruled out too: the controls card permits an
-            icon-only control for back, close and camera and nothing else, and
-            the trailing slot already states which shape the tab is in.
+            It keeps its place where the field has narrowed the list to nothing,
+            because a gardener who looked for a bed they have not described yet
+            is exactly the gardener this card is for.
           */}
           <View style={styles.addSpace}>
-            <OutlineButton label={ADD_A_SPACE} onPress={onAdd} />
+            <AddSpaceCard onAdd={onAdd} />
           </View>
+          {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
         </ScrollView>
       </ContentBlock>
     </View>

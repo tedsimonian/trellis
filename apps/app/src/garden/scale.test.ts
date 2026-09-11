@@ -16,20 +16,24 @@ import { spaceRung } from './scale';
  * 2026: a rung saying how a scene draws its containers, and a card width holding
  * a row of drawn cards to exactly four, are each an answer about a picture this
  * tab no longer draws.
+ *
+ * The switcher rung itself went on 11 September 2026, so there are three rungs
+ * where there were four and the boundary between two and three spaces is gone.
  */
 
 describe('spaceRung', () => {
-  it('gives one space no switcher at all', () => {
+  it('keeps a garden of one on the space itself', () => {
     expect(spaceRung(0)).toBe('single');
     expect(spaceRung(1)).toBe('single');
   });
 
-  it('switches to the carousel at two and holds it to three', () => {
-    expect(spaceRung(2)).toBe('carousel');
-    expect(spaceRung(3)).toBe('carousel');
-  });
-
-  it('switches to the index at four, where the carousel row would start scrolling', () => {
+  it('opens on the overview from two spaces up', () => {
+    // The captain's playtest of 11 September 2026: clicking the Garden tab shows
+    // an overview of every space as cards, and only a garden of one is taken
+    // straight to its bed. So two is the first count with an overview and there
+    // is no rung between it and the one below.
+    expect(spaceRung(2)).toBe('index');
+    expect(spaceRung(3)).toBe('index');
     expect(spaceRung(4)).toBe('index');
     expect(spaceRung(11)).toBe('index');
   });

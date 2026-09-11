@@ -164,10 +164,10 @@ export const NOTHING_ASKING_FOR_THIS_PLANT = 'Nothing is asking for this one tod
 /**
  * What opens the flow that adds a space, on both surfaces that offer it.
  *
- * The last card in the switcher row, and the outlined control at the foot of the
- * garden index. One string, because it is one job: the two are told
- * apart by where they are drawn rather than by how they read, which is the same
- * reading `ADD_A_PLANT` below is written against.
+ * The card among the cards of the garden overview, and the control in the row
+ * under a garden of one space. One string, because it is one job: the two are
+ * told apart by where they are drawn rather than by how they read, which is the
+ * same reading `ADD_A_PLANT` below is written against.
  */
 export const ADD_A_SPACE = 'Add a space';
 

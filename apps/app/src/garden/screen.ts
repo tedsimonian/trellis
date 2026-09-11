@@ -1,7 +1,6 @@
 import {
   containerCount,
   containersNamed,
-  isResting,
   uniformContainerKind,
   type GardenSpace,
   type Task,
@@ -12,7 +11,7 @@ import { dayAndShortMonth, instantOn } from '../day/calendar';
 import { jobsOn } from '../day/day';
 import type { Season } from '../day/season';
 import type { AnswerLog } from '../record/answers';
-import { drawsSpaceCards, drawsSpaceRow } from './add-entry';
+import { drawsAddSpaceRow } from './add-entry';
 import { needsByPlanting, type Need } from './attention';
 import { nextOn, spaceAspect, spaceMeta } from './copy';
 import { indexFound, type IndexSearch } from './find';
@@ -49,30 +48,6 @@ import { nextDayByPlanting, nextDayBySpace } from './upcoming';
  * plant and setting up. Everything else that used to be on this screen is one
  * tap away rather than absent, on `plant.ts` and on `setup.ts`.
  */
-
-/**
- * One space in the switcher under an opened bed.
- *
- * The name and nothing else. It carried a count of what is in the bed until 3
- * September 2026, under a drawing of it; the drawing went with the captain's
- * playtest of that day, and the count went with the drawing rather than in
- * spite of it. A switcher says which places there are and which one is open,
- * and three counts about beds the gardener is not looking at is the crowding
- * that same playtest refused.
- */
-export interface SpaceCard {
-  readonly spaceId: string;
-  readonly name: string;
-  readonly current: boolean;
-  /**
-   * True where the gardener has rested the bed.
-   *
-   * The switcher marks it and dims nothing. `garden-paused-space.html` is
-   * emphatic that a resting bed is never greyed, emptied or drawn faintly: it is
-   * a real bed with real plants in it and the gardener chose this.
-   */
-  readonly resting: boolean;
-}
 
 /**
  * One plant in a space, as the list states it.
@@ -123,8 +98,8 @@ export interface SpaceView {
    * What is in it, named by kind, which the bar over it has no room for.
    *
    * Drawn at the right of the `This space` heading, over the rows naming what is
-   * in the space. The same string the index row and the carousel card already
-   * state, so it counts containers and not rows: a container holding three grow
+   * in the space. The same string the card for this space on the overview already
+   * states, so it counts containers and not rows: a container holding three grow
    * bags is three of this count and one row. See `spaceMeta`.
    */
   readonly containers: string;
@@ -219,13 +194,12 @@ export interface GardenScreen {
   /** The space being looked at, or null while the index is open. */
   readonly space: SpaceView | null;
   /**
-   * The row of cards under the space, or null where the ladder draws no row.
+   * Whether the space being looked at carries the row that adds another.
    *
-   * An empty list is not the same as null: it is the row with nothing on it but
-   * the card that adds a space, which is what a garden of one space draws.
-   * See `add-entry.ts`.
+   * False on every screen that opens on the overview, because the overview
+   * draws the card that adds a space among its own. See `add-entry.ts`.
    */
-  readonly carousel: readonly SpaceCard[] | null;
+  readonly addSpaceRow: boolean;
 }
 
 /** Everything the screen is derived from. */
@@ -385,31 +359,23 @@ function spaceView(
   };
 }
 
-/** One control per space, with the one being looked at marked. */
-function carouselOf(garden: Garden, current: string): readonly SpaceCard[] {
-  return garden.spaces.map((space) => ({
-    spaceId: space.id,
-    name: space.name,
-    current: space.id === current,
-    resting: isResting(space),
-  }));
-}
-
 /** Each space with the jobs open in it, which is what the index is sorted on. */
 function spaceTasks(garden: Garden, jobs: readonly Task[]): readonly SpaceTasks[] {
   return garden.spaces.map((space) => ({ space, tasks: tasksIn(jobs, space) }));
 }
 
 /**
- * Whether the tab opens on the index rather than on a space.
+ * Whether the tab opens on the overview rather than on a space.
  *
- * From four spaces upward the index is what the tab opens on, because three
- * cards and the add card fill the carousel row and a fourth space would have to
- * be scrolled to. Opening a space from the index closes it again, which is what
- * `openSpaceId` carries.
+ * From two spaces upward the overview is what the tab opens on, which is the
+ * captain's playtest of 11 September 2026: the Garden tab shows every space as
+ * cards, and only a gardener with one space is taken straight to it. A garden of
+ * one is routed to its own space rather than shown a list of one, which is a
+ * click nobody should have to make. Opening a space from the overview closes it
+ * again, which is what `openSpaceId` carries.
  */
 function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
-  if (rung === 'single' || rung === 'carousel') return false;
+  if (rung === 'single') return false;
   return input.atIndex || input.openSpaceId === null;
 }
 
@@ -446,7 +412,7 @@ export function gardenScreen(input: GardenInput): GardenScreen {
       input.trackWidth,
     );
     const { index, search } = indexFound(rung, whole, input.finding);
-    return { at, rung, index, search, space: null, carousel: null };
+    return { at, rung, index, search, space: null, addSpaceRow: false };
   }
 
   return {
@@ -460,13 +426,8 @@ export function gardenScreen(input: GardenInput): GardenScreen {
       units: input.units,
       nextByPlanting: nextDayByPlanting(input.season, shown),
     }),
-    // Null means no row at all, and an empty list means the row with the add
-    // card alone on it, which is what a garden of one space draws.
-    // `add-entry.ts` is the one place either of those is decided.
-    carousel: drawsSpaceRow(rung)
-      ? drawsSpaceCards(rung)
-        ? carouselOf(input.garden, open.id)
-        : []
-      : null,
+    // The way in to describing a second space, which a garden of one draws
+    // under the space it has. `add-entry.ts` is the one place that is decided.
+    addSpaceRow: drawsAddSpaceRow(rung),
   };
 }

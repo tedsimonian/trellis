@@ -1178,8 +1178,8 @@ function checkPlantingContainers(space: RefinedSpace, ctx: z.RefinementCtx): voi
  * Whether the product is planning anything for this bed.
  *
  * One reading of `resting_since`, so nothing anywhere else compares that field
- * against `undefined` for itself. The generator, the drawing, the index row, the
- * carousel card and the offer all ask this.
+ * against `undefined` for itself. The generator, the drawing, the card on the
+ * garden overview and the offer all ask this.
  *
  * @param space - The garden space.
  * @returns True where the gardener has rested it.
