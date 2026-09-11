@@ -248,7 +248,7 @@ export interface AppSurface {
    * `apps/app/src/garden/harness-garden.ts` is the fixture and says the rest.
    *
    * It stands the whole app on that garden's season, not only the Garden tab.
-   * A season sheet behind an eight-space garden that named the seeded single bed
+   * A season sheet behind a seven-space garden that named the seeded single bed
    * would be the app disagreeing with itself, and the sheet's place line is
    * drawn only above one space, so this is the only way to photograph it.
    */

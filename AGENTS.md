@@ -4217,7 +4217,7 @@ Both changes move the EAS fingerprint, so the first shipping run after they land
 Only the Garden tab reaches that flow, and only from a garden a browser has never had.
 
 **A surface names which fixture garden it wants, and `harness-garden.ts` holds them all.**
-`prototype` is the eight-space garden the design system's garden cards are drawn on.
+`index`, `three-spaces` and `allotment` are the three gardens the design system's own garden cards draw, one per rung of its ladder: the seven spaces `garden-scale.html` sorts into an index, the three `garden-plot.html` draws, and the one space of fourteen containers `garden-scale.html` opens on rung three.
 `crowded` is one space of twelve beds and `garden-crowded` is its only surface: it is the count the plain list has to stay readable at, and until 3 September 2026 it was the one picture of what a drawing did when everything a space held had to fit one fixed box.
 Six `status-*` gardens each put one job under one status on the day, and `sowing` puts the one job the three surfaces behind a card are reached from.
 `waiting` is one bed holding one cantaloupe the calendar has not reached yet, and `garden-waiting` is its only surface: the seeded season is a week of August with everything already growing, so nothing in the app's own garden waits on a sowing and the sentence that says when one opens could not be photographed at all.
