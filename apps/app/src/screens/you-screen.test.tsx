@@ -16,35 +16,23 @@ import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import { cityOf } from '../you/city';
 import {
   ACCOUNT,
-  ALWAYS_ON,
-  DAILY_MESSAGE,
-  DELIVERY_TIME,
   DISPLAY,
-  FROST_WARNINGS,
   GARDEN,
   MEASUREMENTS,
+  MESSAGES,
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
-  NOT_DELIVERED,
   NO_EMAIL,
-  OFF,
-  ON,
-  PHONE_NOTIFICATIONS,
   SIGN_OUT,
   TEMPERATURE,
   THEME,
   WEEKLY_TIME,
-  WHEN_IT_ARRIVES,
   YOU_TITLE,
   couldNotSaveCity,
-  couldNotSaveSentence,
   couldNotSaveTimeBudget,
   couldNotSaveUnitsSentence,
-  hourLabel,
 } from '../you/copy';
-import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, type Reach } from '../you/reach';
 import { ACCOUNT_DEFAULT_TIME_BUDGET } from '../you/time-budget';
-import type { ReachHandle } from '../you/use-reach';
 import type { TimeBudgetHandle } from '../you/use-time-budget';
 import { YouScreen } from './you-screen';
 
@@ -53,13 +41,18 @@ import { YouScreen } from './you-screen';
  *
  * Three requirements, and this file is where two of them are proved. **Fewer
  * presses**: every case that changes something counts the presses it took, and
- * the four answers that used to be a screen each are one press or two here.
+ * the answers that used to be a screen each are one press or two here.
  * **Fewer words**: a row is a name and its answer, so the cases read the rows by
  * their announced name rather than by a sentence under them, and there is
  * nothing left on this screen to read a helper line off.
  *
  * The third requirement is grouping, and that is what the group cases hold: four
  * one-word headings, each drawn whole or not at all.
+ *
+ * **What the tab says about notifications is one row from 11 September 2026**,
+ * which is the captain's own ask of that day, so every case about a kind of
+ * message is in `notification-settings-screen.test.tsx` instead. What is left
+ * here is the row that opens that view and the heading a refusing phone moves.
  *
  * **The rows that state an account answer are drawn over stub handles**, because
  * the stores are a Supabase read and a Supabase write and both are proved in
@@ -75,9 +68,6 @@ const platform = vi.hoisted<{ permission: 'granted' | 'denied' }>(() => ({
   permission: 'granted',
 }));
 
-/** How many times the row that leads out to the phone's own list was followed. */
-const phoneSettings = vi.hoisted<{ opened: number }>(() => ({ opened: 0 }));
-
 /**
  * The notification permission, fixed rather than read.
  *
@@ -88,20 +78,6 @@ const phoneSettings = vi.hoisted<{ opened: number }>(() => ({ opened: 0 }));
 vi.mock('../notify/use-permission', () => ({
   useNotificationPermission: () => platform.permission,
   refreshNotificationPermission: () => undefined,
-}));
-
-/**
- * The way out to the phone's own notification list, counted rather than taken.
- *
- * It is an intent on a real handset, so nothing under this runner can follow it;
- * what the row promises is that pressing it asks the phone, which is what this
- * records.
- */
-vi.mock('../notify/settings-link', () => ({
-  openNotificationSettings: () => {
-    phoneSettings.opened += 1;
-    return Promise.resolve();
-  },
 }));
 
 /** What the theme row was told to become, so a press can be read back. */
@@ -127,41 +103,6 @@ vi.mock('../use-theme', () => ({
 
 /** Both palettes, because a colour is the half of this the light theme cannot prove. */
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
-
-/**
- * What the account says about being reached, already read.
- *
- * A plain object rather than the real store, because the store is a Supabase
- * read and a Supabase write and neither is what this file is about. What it does
- * carry is `ready`, which is the one thing the group changes shape on, and both
- * setters, which is how a press in place is read back.
- *
- * @param reach - The stored answer.
- * @param ready - Whether the account has answered yet.
- * @returns The handle, and what each setter was last given.
- */
-function reachHandle(
-  reach: Reach = ACCOUNT_DEFAULT_REACH,
-  ready = true,
-): { handle: ReachHandle; set: { enabled: boolean | null; hour: number | null } } {
-  const set: { enabled: boolean | null; hour: number | null } = { enabled: null, hour: null };
-  // The one kind this screen's own row turns over. The view behind it answers
-  // every kind there is, and this records which answer that row sent.
-  return {
-    handle: {
-      reach,
-      ready,
-      saveFailed: false,
-      setNotification: (kind, value) => {
-        if (kind === 'daily_message') set.enabled = value;
-      },
-      setHour: (value) => {
-        set.hour = value;
-      },
-    },
-    set,
-  };
-}
 
 /**
  * What the account says the gardener's week holds, already read.
@@ -251,8 +192,6 @@ interface Drawing {
   readonly scheme?: ColorScheme;
   /** The two unit settings. */
   readonly units?: UnitPreferencesHandle;
-  /** What the account says about being reached. */
-  readonly reach?: ReachHandle;
   /** What the account says the gardener's week holds. */
   readonly timeBudget?: TimeBudgetHandle;
   /** What the phone says about letting messages through. */
@@ -261,6 +200,8 @@ interface Drawing {
   readonly citySaveFailed?: boolean;
   /** Where the city row leads. */
   readonly onOpenCity?: () => void;
+  /** Where the messages row leads. */
+  readonly onOpenNotifications?: () => void;
   /** Where the account row leads. */
   readonly onOpenAccount?: () => void;
   /** The signed-in session, whose address names the account row. */
@@ -283,11 +224,11 @@ function drawnByDefault(): Required<Drawing> {
   return {
     scheme: 'light',
     units: unitsHandle().handle,
-    reach: reachHandle().handle,
     timeBudget: timeBudgetHandle().handle,
     notifications: 'granted',
     citySaveFailed: false,
     onOpenCity: () => undefined,
+    onOpenNotifications: () => undefined,
     onOpenAccount: () => undefined,
     session: SESSION,
   };
@@ -302,7 +243,6 @@ async function draw(drawing: Drawing = {}): Promise<void> {
   const drawn = { ...drawnByDefault(), ...drawing };
   palette.scheme = drawn.scheme;
   chosen.theme = null;
-  phoneSettings.opened = 0;
   platform.permission = drawn.notifications;
   await render(
     <ThemeProvider>
@@ -312,7 +252,7 @@ async function draw(drawing: Drawing = {}): Promise<void> {
           citySaveFailed={drawn.citySaveFailed}
           onOpenAccount={drawn.onOpenAccount}
           onOpenCity={drawn.onOpenCity}
-          reach={drawn.reach}
+          onOpenNotifications={drawn.onOpenNotifications}
           session={drawn.session}
           timeBudget={drawn.timeBudget}
           units={drawn.units}
@@ -375,7 +315,6 @@ describe.each(SCHEMES)('the shape of the tab, in %s', (scheme) => {
     // always taken.
     expect(row(WEEKLY_TIME, TIME_BUDGET_VALUE.thirty_minutes)).toBeTruthy();
     expect(row(CITY, PLACE)).toBeTruthy();
-    expect(row(DAILY_MESSAGE, ON)).toBeTruthy();
   });
 
   it('names the account row by the address that is signed in', async () => {
@@ -460,153 +399,65 @@ describe('the weekly time, which is two presses rather than three', () => {
   });
 });
 
-describe('the daily message, which turns over on the row', () => {
-  it('states which of the two answers stands', async () => {
-    await draw({ reach: reachHandle({ hourLocal: 7, answers: { daily_message: false } }).handle });
+describe('the one row about what leaves the server', () => {
+  it('opens the view that holds every answer, rather than stating one of them', async () => {
+    const opened = vi.fn();
+    await draw({ onOpenNotifications: opened });
 
-    expect(row(DAILY_MESSAGE, OFF)).toBeTruthy();
+    // The daily message, its hour and the frost warning were three rows here
+    // until 11 September 2026. The captain asked for a view of their own with
+    // one row on the tab that opens it, because a kind of message added later
+    // has to be a row of that list rather than a fourth row here.
+    await userEvent.press(row(MESSAGES));
+
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it('turns over on one press, with no screen and no sheet', async () => {
-    const reach = reachHandle();
-    await draw({ reach: reach.handle });
-
-    await userEvent.press(row(DAILY_MESSAGE, ON));
-
-    // Two presses until 6 September 2026, because the answers were on a screen
-    // of their own that the row opened.
-    expect(reach.set.enabled).toBe(false);
-    expect(screen.queryByTestId(SHEET_SURFACE_ID)).toBeNull();
-  });
-
-  it('says what the press will do, for a screen reader', async () => {
+  it('is not named for the heading over it', async () => {
     await draw();
 
-    // A row with two answers carries no chevron, so nothing else on it says a
-    // press reaches anything at all.
-    expect(row(DAILY_MESSAGE, ON).props['accessibilityHint']).toBe(`Changes it to ${OFF}`);
-  });
-});
-
-describe('the delivery hour, which is two presses rather than three', () => {
-  it('states the hour the account holds', async () => {
-    await draw({ reach: reachHandle({ hourLocal: 19, answers: { daily_message: true } }).handle });
-
-    expect(row(DELIVERY_TIME, hourLabel(19))).toBeTruthy();
+    // A row called `Notifications` under a heading that says `Notifications`
+    // says the word twice, which is the argument the account row already makes
+    // about itself.
+    expect(screen.queryByRole('button', { name: NOTIFICATIONS })).toBeNull();
   });
 
-  it('opens the hours over the tab, and records the one that is pressed', async () => {
-    const reach = reachHandle({ hourLocal: 7, answers: { daily_message: true } });
-    await draw({ reach: reach.handle });
-
-    await userEvent.press(row(DELIVERY_TIME, hourLabel(7)));
-    expect(sheet().getByText(WHEN_IT_ARRIVES)).toBeTruthy();
-
-    const last = CHOOSABLE_HOURS.at(-1) ?? 7;
-    await userEvent.press(sheet().getByRole('button', { name: hourLabel(last) }));
-
-    expect(reach.set.hour).toBe(last);
-    expect(screen.queryByTestId(SHEET_SURFACE_ID)).toBeNull();
-  });
-
-  it('is absent with frost warnings only, because there is no hour to state', async () => {
-    await draw({ reach: reachHandle({ hourLocal: 7, answers: { daily_message: false } }).handle });
-
-    expect(screen.queryByText(DELIVERY_TIME)).toBeNull();
-  });
-});
-
-describe('the promise the smaller answer rests on', () => {
-  it('is a row of its own rather than a sentence under another one', async () => {
-    await draw({ reach: reachHandle({ hourLocal: 7, answers: { daily_message: false } }).handle });
-
-    // `screens-daily-message.html` refuses a bare switch because it would state
-    // one of the two answers and leave the gardener to work out the other. The
-    // other is a row now, in two words.
-    expect(screen.getByText(FROST_WARNINGS)).toBeTruthy();
-    expect(screen.getByText(ALWAYS_ON)).toBeTruthy();
-  });
-
-  it('carries no handler, because there is nothing about it to change', async () => {
+  it('states no answer, because what it opens is a list of them', async () => {
     await draw();
 
-    // A row with nothing to change is a `View` rather than a `Pressable`, which
-    // is `PickRow`'s own rule that a mark and a role are promises only a row
-    // with somewhere to go may make.
-    expect(screen.queryByRole('button', { name: `${FROST_WARNINGS}, ${ALWAYS_ON}` })).toBeNull();
+    // Stating one would mean picking one kind of message to speak for the rest,
+    // which is what the account row refuses one row further down.
+    expect(row(MESSAGES)).toBeTruthy();
   });
 });
 
 describe('a phone that will let nothing through', () => {
-  it('opens the group on the way out to the phone’s own list', async () => {
+  it('says what that costs, on the heading over the row it is true of', async () => {
     await draw({ notifications: 'denied' });
 
-    await userEvent.press(row(PHONE_NOTIFICATIONS, OFF));
-
-    expect(phoneSettings.opened).toBe(1);
-  });
-
-  it('keeps the gardener’s own stored answers, because they are still their answers', async () => {
-    await draw({ notifications: 'denied' });
-
-    expect(row(DAILY_MESSAGE, ON)).toBeTruthy();
-    expect(row(DELIVERY_TIME, hourLabel(ACCOUNT_DEFAULT_REACH.hourLocal))).toBeTruthy();
-  });
-
-  it('says what a refusing phone costs, on the heading over every row it is true of', async () => {
-    await draw({ notifications: 'denied' });
-
-    // The rows under it are the gardener's own stored answers and are right to
-    // stand, so `Daily message, on` over a delivery hour is a false statement
-    // only while nothing says the phone will deliver neither. The heading is
-    // where that is said, because it is true of the whole group at once and
-    // because a row whose own press turns its answer over cannot carry a fact
-    // the press could not change.
+    // Nothing above that heading names the subject, so the whole of what a
+    // refusing phone costs is said there. The view behind the row says the same
+    // fact again over the answers it is about, which is `NONE_DELIVERED`.
     expect(screen.getByText(NOTIFICATIONS_NONE_DELIVERED)).toBeTruthy();
     expect(screen.queryByText(NOTIFICATIONS)).toBeNull();
   });
 
-  it('withdraws the frost promise rather than leaving it standing under that heading', async () => {
-    await draw({ notifications: 'denied' });
+  it('leaves the way in to the answers exactly where it was', async () => {
+    const opened = vi.fn();
+    await draw({ notifications: 'denied', onOpenNotifications: opened });
 
-    // The one message the product promises comes either way is the one whose
-    // answer a refusing phone really does move, so the row states the promise
-    // withdrawn instead of stating it.
-    expect(screen.getByText(FROST_WARNINGS)).toBeTruthy();
-    expect(screen.getByText(NOT_DELIVERED)).toBeTruthy();
-    expect(screen.queryByText(ALWAYS_ON)).toBeNull();
+    // The answers behind it are the gardener's own and are theirs to read and
+    // change whatever the phone is doing.
+    await userEvent.press(row(MESSAGES));
+
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves every stored answer where the account holds it, and leaves each press live', async () => {
-    const reach = reachHandle();
-    await draw({ notifications: 'denied', reach: reach.handle });
-
-    // What shows the gardener's answers are kept is that they are still there
-    // and still theirs to change, which is worth more than a sentence promising
-    // it. The screen this replaced said it in a sentence and nothing anywhere
-    // says that sentence now.
-    await userEvent.press(row(DAILY_MESSAGE, ON));
-
-    expect(reach.set.enabled).toBe(false);
-  });
-
-  it('states that consequence rather than offering a press that could not clear it', async () => {
-    await draw({ notifications: 'denied' });
-
-    // Nothing about it is the gardener's to change from this row: the phone is
-    // what refuses, and `Phone notifications` above is the row that opens the
-    // phone's own list. So it carries no handler and draws no mark, which is
-    // `PickRow`'s own rule that a mark is a promise only a row with somewhere
-    // to go may make.
-    expect(
-      screen.queryByRole('button', { name: `${FROST_WARNINGS}, ${NOT_DELIVERED}` }),
-    ).toBeNull();
-  });
-
-  it('is absent where the phone is letting messages through', async () => {
+  it('says nothing of the kind where the phone is letting messages through', async () => {
     await draw({ notifications: 'granted' });
 
-    expect(screen.queryByText(PHONE_NOTIFICATIONS)).toBeNull();
+    expect(screen.getByText(NOTIFICATIONS)).toBeTruthy();
+    expect(screen.queryByText(NOTIFICATIONS_NONE_DELIVERED)).toBeNull();
   });
 });
 
@@ -658,18 +509,6 @@ describe('a group heading with nothing under it', () => {
     expect(screen.getByText(NOTIFICATIONS)).toBeTruthy();
     expect(screen.getByText(ACCOUNT)).toBeTruthy();
   });
-
-  it('states nothing about notifications until the account has answered', async () => {
-    await draw({ reach: reachHandle(ACCOUNT_DEFAULT_REACH, false).handle });
-
-    // The account default is what a fresh profile holds, not what this gardener
-    // said, and a row drawn from it would tell somebody who had switched the
-    // daily message off that it was still on for as long as the read took.
-    expect(screen.queryByText(DAILY_MESSAGE)).toBeNull();
-    expect(screen.queryByText(NOTIFICATIONS)).toBeNull();
-    expect(screen.getByText(GARDEN)).toBeTruthy();
-    expect(screen.getByText(DISPLAY)).toBeTruthy();
-  });
 });
 
 describe('what leads somewhere, and what does not', () => {
@@ -717,13 +556,6 @@ describe('a change the account or the device would not take', () => {
     await draw({ timeBudget: { ...timeBudget.handle, saveFailed: true } });
 
     expect(screen.getByText(couldNotSaveTimeBudget('two_hours'))).toBeTruthy();
-  });
-
-  it('says it for the daily message', async () => {
-    const reach = reachHandle();
-    await draw({ reach: { ...reach.handle, saveFailed: true } });
-
-    expect(screen.getByText(couldNotSaveSentence(ACCOUNT_DEFAULT_REACH))).toBeTruthy();
   });
 
   it('says nothing at all while every change is landing', async () => {

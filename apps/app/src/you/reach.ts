@@ -72,9 +72,6 @@ export const ACCOUNT_DEFAULT_REACH: Reach = {
   answers: {},
 };
 
-/** How many messages a day the product sends at most, which the view states in words. */
-export const MESSAGES_PER_DAY = NOTIFICATION_POLICY.maxDigestsPerDay;
-
 /**
  * One stored answer, as the embedded row arrives from PostgREST.
  *

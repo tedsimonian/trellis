@@ -136,11 +136,13 @@ export const DIGEST_HOURS: readonly number[] = Array.from({ length: 24 }, (_, ho
  * gardener answers about kinds and the sender posts on channels, and
  * `NOTIFICATION_KIND_BY_CHANNEL` below is the one mapping between them.
  *
- * Only the default is here. What the row is called is copy, so it lives in the
- * app's own notification copy module beside every other sentence the settings
- * view says, where the voice gates already reach it. Both tables are total over
- * the enumeration, so a kind added to the catalogue fails to compile until
- * somebody has said what it is called and whether it starts on.
+ * Only what the sender has to know is here, which is the opening position and
+ * whether the chosen hour governs it. What the row is called is copy, so it
+ * lives in the app's own notification copy module beside every other sentence
+ * the settings view says, where the voice gates already reach it. Both tables
+ * are total over the enumeration, so a kind added to the catalogue fails to
+ * compile until somebody has said what it is called, whether it starts on and
+ * when it arrives.
  */
 export interface NotificationKindSpec {
   /**
@@ -153,6 +155,21 @@ export interface NotificationKindSpec {
    * decides whether to send.
    */
   readonly enabledByDefault: boolean;
+  /**
+   * Whether this kind arrives at the hour the gardener chose.
+   *
+   * `profiles.digest_hour_local` is one hour for the account, and it governs
+   * the digest alone: a frost warning fires on the night the frost falls and
+   * cannot wait for a morning. So the settings view draws the hour under the
+   * one kind that hour is about, and reads that from here rather than naming a
+   * kind in the screen. A kind added to the catalogue has to say which it is,
+   * which is what stops the hour quietly claiming to govern something it does
+   * not.
+   *
+   * It records what the sender already does and invents no scheduling: nothing
+   * here gives a kind an hour of its own.
+   */
+  readonly deliveredAtTheChosenHour: boolean;
 }
 
 /**
@@ -164,8 +181,8 @@ export interface NotificationKindSpec {
  * now the gardener's, not that either arrives switched off.
  */
 export const NOTIFICATION_KINDS: Readonly<Record<NotificationKind, NotificationKindSpec>> = {
-  daily_message: { enabledByDefault: true },
-  frost_warning: { enabledByDefault: true },
+  daily_message: { enabledByDefault: true, deliveredAtTheChosenHour: true },
+  frost_warning: { enabledByDefault: true, deliveredAtTheChosenHour: false },
 };
 
 /**

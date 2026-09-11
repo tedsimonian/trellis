@@ -1,18 +1,24 @@
-import { NOTIFICATION_POLICY, TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
+import {
+  NOTIFICATION_KIND_VALUES,
+  NOTIFICATION_POLICY,
+  TEMPERATURE_UNIT_VALUES,
+  UNIT_SYSTEM_VALUES,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
   ACCOUNT,
   ACCOUNT_TITLE,
-  ALWAYS_ON,
-  DAILY_MESSAGE,
+  COULD_NOT_SAVE_NOTIFICATIONS,
   DELIVERY_TIME,
   DISPLAY,
-  FROST_WARNINGS,
   GARDEN,
   MEASUREMENTS,
+  MESSAGES,
+  NONE_DELIVERED,
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
+  NOTIFICATION_KIND_LABEL,
   NO_BUILD_NUMBER,
   NO_COMMIT,
   NO_EMAIL,
@@ -26,7 +32,6 @@ import {
   buildLine,
   changesItTo,
   commitLine,
-  couldNotSaveSentence,
   couldNotSaveUnitsSentence,
   hourBoundLine,
   hourLabel,
@@ -34,13 +39,7 @@ import {
 } from './copy';
 import { CITY } from '../garden/copy';
 import { settingValueLabel } from '../settings';
-import {
-  ACCOUNT_DEFAULT_REACH,
-  CHOOSABLE_HOURS,
-  MESSAGES_PER_DAY,
-  wants,
-  type Reach,
-} from './reach';
+import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, wants } from './reach';
 
 /**
  * What the You screen says, against the words `component-surfaces.html` draws.
@@ -56,12 +55,6 @@ import {
  * for: state rather than ask, say it in nobody's voice, and leave the answer
  * room on the row.
  */
-
-/** An account reached once a day at seven, which is what a new profile carries. */
-const AT_SEVEN: Reach = { hourLocal: 7, answers: {} };
-
-/** The same account with the daily message switched off. */
-const SWITCHED_OFF: Reach = { hourLocal: 7, answers: { daily_message: false } };
 
 describe('what the screen says about the garden’s own place', () => {
   it('names the zone and nothing else, because a zone is a name and not a measurement', () => {
@@ -89,10 +82,11 @@ const EVERY_NAME = [
   WEEKLY_TIME,
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
+  MESSAGES,
+  NONE_DELIVERED,
   PHONE_NOTIFICATIONS,
-  DAILY_MESSAGE,
   DELIVERY_TIME,
-  FROST_WARNINGS,
+  ...NOTIFICATION_KIND_VALUES.map((kind) => NOTIFICATION_KIND_LABEL[kind]),
   DISPLAY,
   THEME,
   MEASUREMENTS,
@@ -179,8 +173,14 @@ describe('the names the tab draws', () => {
  * `garden/copy.ts`'s one home for the word, read here as the row name above and
  * as the title of the screen that row opens, which is what makes the header
  * matching the row a property rather than two strings that happen to agree.
+ *
+ * `MESSAGES` is in both lists for that same reason, and it is the notifications
+ * view's title as well as the row that opens it. The view is titled after the
+ * row rather than after the `Notifications` heading over that row, because a
+ * screen titled for the group it sits in is the same mistake `Your city` was:
+ * the gardener presses one word and arrives at another.
  */
-const EVERY_SCREEN_TITLE = [YOU_TITLE, CITY, ACCOUNT_TITLE];
+const EVERY_SCREEN_TITLE = [YOU_TITLE, CITY, ACCOUNT_TITLE, MESSAGES];
 
 describe('the titles the screens are drawn under', () => {
   it('states rather than asks, so no title is a question', () => {
@@ -214,6 +214,8 @@ describe('the titles the screens are drawn under', () => {
     expect(EVERY_SCREEN_TITLE).toContain(CITY);
     expect(EVERY_SCREEN_TITLE).toContain(ACCOUNT_TITLE);
     expect(ACCOUNT_TITLE).toBe(ACCOUNT);
+    expect(EVERY_NAME).toContain(MESSAGES);
+    expect(EVERY_SCREEN_TITLE).toContain(MESSAGES);
   });
 });
 
@@ -233,11 +235,25 @@ describe('the answers a row states in place of a switch', () => {
     expect(changesItTo('Metric')).toBe('Changes it to Metric');
   });
 
-  it('states the promise the smaller answer rests on as an answer of its own', () => {
-    // `screens-daily-message.html` refuses a bare switch here because it would
-    // "state one of the two answers and leave the gardener to work out the
-    // other, and the other is the one that matters". So the other is a row.
-    expect(ALWAYS_ON).toBe('Always on');
+  it('names every kind of notification, whatever the catalogue holds', () => {
+    // The table is total over the vocabulary, so a kind added to
+    // `data/enums/notification_kind.yaml` cannot reach the view unnamed. This
+    // is the run-time half of that, because widening the annotation would get
+    // an unnamed kind past the compiler.
+    for (const kind of NOTIFICATION_KIND_VALUES) {
+      expect(NOTIFICATION_KIND_LABEL[kind]).toBeTruthy();
+    }
+  });
+
+  it('states no answer on a kind’s own name, because the row states one beside it', () => {
+    // `Frost warnings` read `Always on` until 11 September 2026, because
+    // nothing could change it. Every kind is the gardener's to answer now, so
+    // the name is a name and `On` or `Off` is what stands beside it.
+    for (const kind of NOTIFICATION_KIND_VALUES) {
+      const words = NOTIFICATION_KIND_LABEL[kind].toLowerCase().split(' ');
+      expect(words).not.toContain(ON.toLowerCase());
+      expect(words).not.toContain(OFF.toLowerCase());
+    }
   });
 });
 
@@ -255,23 +271,24 @@ describe('what the screen says about being reached', () => {
     expect(() => hourBoundLine([])).toThrow(/no hours to offer/u);
   });
 
-  it('names the answer the account still holds when a change did not land', () => {
+  it('says the answers are as they were when a change did not land', () => {
     // The card's own rule for that card: it states what could not be done and
-    // what is still true, and the mark below it has not moved.
-    expect(couldNotSaveSentence(AT_SEVEN)).toBe(
-      'You still get one message a day and nothing has changed. Try again.',
-    );
-    expect(couldNotSaveSentence(SWITCHED_OFF)).toBe(
-      'You still get frost warnings only and nothing has changed. Try again.',
+    // what is still true, and the rows below it have not moved.
+    expect(COULD_NOT_SAVE_NOTIFICATIONS).toBe(
+      'Your notifications are still as they were. Try again.',
     );
   });
 
-  it('names the answer rather than the row’s own two words', () => {
-    // The row says `On` and `Off`, and a card reading *You still get on* would
-    // be the sentence borrowing a word that only means anything beside a name.
-    // So the sentence keeps the design system's own phrase for each answer.
-    expect(couldNotSaveSentence(AT_SEVEN).toLowerCase()).toContain('one message a day');
-    expect(couldNotSaveSentence(SWITCHED_OFF).toLowerCase()).toContain('frost warnings only');
+  it('names no kind, because one write carries every answer at once', () => {
+    // `set_notification_preferences` takes every answer in one call, so a
+    // sentence naming one kind would be true about one row and silent about the
+    // others, and naming them all would grow a clause per kind added to the
+    // catalogue.
+    for (const kind of NOTIFICATION_KIND_VALUES) {
+      expect(COULD_NOT_SAVE_NOTIFICATIONS.toLowerCase()).not.toContain(
+        NOTIFICATION_KIND_LABEL[kind].toLowerCase(),
+      );
+    }
   });
 });
 
@@ -344,7 +361,6 @@ describe('where those two figures come from', () => {
       hourLocal: NOTIFICATION_POLICY.quietHoursEndLocal,
       answers: {},
     });
-    expect(MESSAGES_PER_DAY).toBe(NOTIFICATION_POLICY.maxDigestsPerDay);
   });
 
   it('is the answer the row draws', () => {
