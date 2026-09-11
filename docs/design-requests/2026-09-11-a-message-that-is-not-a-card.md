@@ -75,11 +75,15 @@ A message carrying its own action stays until it is pushed.
 The captain asked for a small duration **or** a swipe, and where the message holds the one control that would put the failure right, a duration is not one of the two: it would take the retry off the screen while the gardener was reaching for it.
 Every other message is raised over a surface whose own controls are still standing, which is the system's own rule for when this card carries an action at all, so letting go of it costs the gardener nothing.
 
-Three places are not transient messages at all and are drawn as standing ones, with no shell around them and no way for them to leave:
+A failure that is the whole of what a screen has to say is not a transient message at all, and is drawn as a standing one with no shell around it and no way for it to leave:
 
 - the screen a pushed route draws when it finds no answer, where the card is the whole screen;
 - the screen a garden that could not be read draws, for the same reason;
+- the three steps of setting up that cannot ask what they were opened to ask, where the card is the whole step;
 - the refusal on the plant list, where the card replaces the control that was refused, so letting it go would put that control back.
+
+Which places those are is not counted, here or in the code, because a counted sentence about a list that grows goes stale in silence.
+`apps/app/src/a-failure-that-is-the-whole-screen.test.tsx` measures the set instead, by dragging one finger across every screen body of that shape and finding the heading and the reason still there.
 
 ## The gesture
 

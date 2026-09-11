@@ -97,10 +97,7 @@ function gardener(): ReturnType<typeof userEvent.setup> {
  * @param held - Every animation started so far.
  * @param heading - The heading the message stands for, which is half its time.
  */
-async function letTheMessageGo(
-  held: readonly HeldAnimation[],
-  heading: string,
-): Promise<void> {
+async function letTheMessageGo(held: readonly HeldAnimation[], heading: string): Promise<void> {
   await act(async () => {
     vi.advanceTimersByTime(lingerFor(heading, REASON));
     await Promise.resolve();

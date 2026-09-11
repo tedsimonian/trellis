@@ -68,9 +68,9 @@ afterEach(() => {
  * @param action - Whether the card carries the retry.
  * @returns The animations it starts, filling as it runs.
  */
-async function drawTheFailure(action: 'with a retry' | 'with nothing to press'): Promise<
-  readonly HeldAnimation[]
-> {
+async function drawTheFailure(
+  action: 'with a retry' | 'with nothing to press',
+): Promise<readonly HeldAnimation[]> {
   const held = holdEveryAnimation();
   await render(
     <ThemeProvider>
