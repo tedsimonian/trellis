@@ -12,13 +12,17 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { loadSeason, weatherOf, type Season, type Spaces } from '../day/season';
 import { shortlistForSpace } from '../garden/add-planting';
-import { ADD_A_PLANT } from '../garden/copy';
+import { ADD_A_PLANT, WHAT_IS_GROWING_HERE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantGroups } from '../garden/group';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import {
   howShouldIStartIt,
+  INCLUDING_THE_ONES_I_LEFT_OFF,
+  NOTHING_SUITS_BODY,
+  NOTHING_SUITS_YET,
   plantLabel,
+  SEE_EVERYTHING_ELSE,
   shortlistTitle,
   STARTING_ROUTE_LABEL,
   WHICHEVER_YOU_PICK,
@@ -289,14 +293,18 @@ describe('the one question that control opens', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
-  it('carries the roll call of what is already growing, as evidence rather than choices', async () => {
-    await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
+  it('heads what is already growing, and every row of it opens that plant', async () => {
+    const plantsOpened: string[] = [];
 
-    // The space's own chip, with no handler behind it: a shortlist for a bed
-    // already in use cannot be read without seeing what is in the bed.
-    const chip = screen.getByText('Radish 4');
-    expect(chip).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Radish 4' })).toBeNull();
+    await render(on(1, <AddPlantingScreen {...openedOn(1, plantsOpened)} />));
+
+    // The captain's playtest of 11 September 2026: the section has to be
+    // recognisable as what is currently growing, and each item has to open the
+    // plant. A heading is what the first half of that is, and a press the
+    // second; the chip row this replaced had neither.
+    expect(screen.getByText(WHAT_IS_GROWING_HERE)).toBeTruthy();
+    await userEvent.press(screen.getByRole('button', { name: 'Radish 4' }));
+    expect(plantsOpened).toStrictEqual(['row-0']);
   });
 
   it('plants what the gardener ticked, in a container it worked out for them', async () => {
@@ -320,15 +328,90 @@ describe('the one question that control opens', () => {
     expect(call?.plantings[0]?.container_id).toBe('bed');
     expect(call?.crops.get(first.slug)).toBeTruthy();
   });
+
+  it('says the empty shortlist once, and still offers the way to everything else', async () => {
+    // A windowsill holding one shallow tray, which is the bed the curated set
+    // really has nothing for: every one of the thirty-five records struggles
+    // here and none of them struggles on the calendar, so the narrowing answers
+    // `nothing_curated` rather than `nothing_left_to_sow`. Read off the real
+    // narrowing rather than asserted, so the day a record is curated for a
+    // windowsill this fails with a sentence instead of drawing the other
+    // silence under this name.
+    const narrowing = shortlistOn(onAWindowsill().space);
+    expect(narrowing.offered).toHaveLength(0);
+    expect(narrowing.offeredNothingBecause).toBe('nothing_curated');
+
+    await render(on(0, <AddPlantingScreen {...onAWindowsill()} />));
+
+    // The captain's playtest of 11 September 2026: the title says the state and
+    // the line under it says one thing rather than the curation rule twice.
+    expect(screen.getByText(NOTHING_SUITS_YET)).toBeTruthy();
+    expect(screen.getByText(NOTHING_SUITS_BODY)).toBeTruthy();
+    // The escape route is still under it, because a silence is a narrowing and
+    // a gardener with nothing offered is the gardener who most needs the list.
+    expect(screen.getByRole('button', { name: SEE_EVERYTHING_ELSE })).toBeTruthy();
+    expect(screen.getByText(INCLUDING_THE_ONES_I_LEFT_OFF)).toBeTruthy();
+  });
 });
+
+/**
+ * A bed on a windowsill, which is the one the curated set has nothing for.
+ *
+ * Built the way every other fixture here is, through the real schema, and
+ * narrowed by the product's own rule: nothing about the silence is stated, it
+ * is produced.
+ *
+ * @returns The props the route would hand the screen for that bed.
+ */
+function onAWindowsill() {
+  const season = { ...seasonOf(0), timeBudget: 'thirty_minutes' as const };
+  const space = gardenSpaceOf({
+    id: 'space-0',
+    name: 'Kitchen windowsill',
+    exposure: 'indoor',
+    sunHours: 2,
+    containers: [{ id: 'tray', kind: 'windowsill_tray', depthCm: 5 }],
+    plantings: [],
+  });
+  return {
+    space,
+    climate: season.climate,
+    timeBudget: 'thirty_minutes' as const,
+    units: UNITS,
+    roomLeft: null,
+    groups: plantGroups(space, season.crops, season.climate, TODAY_DATE),
+    soilTemperatureC: weatherOf(season, TODAY_DATE)?.soil_temperature_c ?? null,
+    onLeave: () => undefined,
+    onOpenPlant: () => undefined,
+  };
+}
+
+/**
+ * What the narrowing makes of one bed today, by the product's own rule.
+ *
+ * @param space - The bed.
+ * @returns The whole narrowing, which says which of the two silences it is.
+ */
+function shortlistOn(space: GardenSpace) {
+  return shortlistForSpace({
+    space,
+    catalogue: CATALOGUE,
+    climate: loadSeason().climate,
+    timeBudget: 'thirty_minutes',
+    units: UNITS,
+    today: new Date(`${TODAY_DATE}T00:00:00.000Z`),
+  });
+}
 
 /**
  * What the route hands the screen, for a garden of this many plants.
  *
  * @param plantings - How many sowings the space holds.
+ * @param plantsOpened - Where a press on a plant already growing here records
+ *        which one it opened, for the one walk that reads it.
  * @returns The props.
  */
-function openedOn(plantings: number) {
+function openedOn(plantings: number, plantsOpened: string[] = []) {
   const season = seasonOf(plantings);
   const space = season.spaces[0];
   return {
@@ -342,6 +425,9 @@ function openedOn(plantings: number) {
     // reads it, so the route recommendation is judged on the real forecast.
     soilTemperatureC: weatherOf(season, TODAY_DATE)?.soil_temperature_c ?? null,
     onLeave: () => undefined,
+    onOpenPlant: (plantingId: string) => {
+      plantsOpened.push(plantingId);
+    },
   };
 }
 

@@ -31,9 +31,10 @@ export const PLANNED = 'planned' as const;
  * A crop the gardener chose and has not put in yet is a real fact about the
  * garden and the product states it, but it is not a growth stage: nothing is
  * growing. So it sits beside the five rather than inside them, and it is given a
- * line of its own rather than the sown one. `PlantingSiteIcon` in `ui/icons.tsx`
- * is the mark for it on the one row that still carries a mark, which is the chip
- * row the add-planting screen draws.
+ * line of its own rather than the sown one. Nothing in the app draws a mark for
+ * it since 11 September 2026: the chip row the add-planting screen carried was
+ * the last row that had one, and what replaced it is the plant list the Garden
+ * tab draws, whose rows say where a plant has got to in words.
  */
 export type DrawnState = typeof PLANNED | GrowthStage;
 

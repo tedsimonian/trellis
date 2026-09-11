@@ -10,7 +10,7 @@ import {
   SPENT,
   STILL_TO_SET_UP,
   indexSummary,
-  plantChip,
+  plantRowLabel,
   spaceAspect,
   spaceMeta,
 } from './copy';
@@ -88,11 +88,11 @@ describe('indexSummary', () => {
   });
 });
 
-describe('the chip for a plant every way of sowing has run out for', () => {
+describe('the label for a plant every way of sowing has run out for', () => {
   it('says the words the design system published, and not a phrase coined here', () => {
     // `scenario-plant-list.html` draws this label alone beside a crop name,
-    // which is the shape a chip is, and refuses "Too late to sow this year" by
-    // name for standing one row from "Too late to start this year".
+    // which is exactly what a row states, and refuses "Too late to sow this
+    // year" by name for standing one row from "Too late to start this year".
     expect(PAST_ITS_SOWING_WINDOW).toBe('Past its sowing window');
   });
 
@@ -102,7 +102,7 @@ describe('the chip for a plant every way of sowing has run out for', () => {
   });
 
   it('carries it as the clause after the comma, like every other ending', () => {
-    expect(plantChip('Cantaloupe', 2, 'shut')).toBe('Cantaloupe, past its sowing window');
+    expect(plantRowLabel('Cantaloupe', 2, 'shut')).toBe('Cantaloupe, past its sowing window');
   });
 
   it('gives every state its own words, with none falling through to a count', () => {
@@ -110,7 +110,7 @@ describe('the chip for a plant every way of sowing has run out for', () => {
     // state cannot compile without an answer here. This is the other half of the
     // guard: a table widened past its own annotation would answer a count of
     // plants that are not there, and two states would come out identical.
-    const said = GROUP_STATES.map((state) => plantChip('Radish', 40, state));
+    const said = GROUP_STATES.map((state) => plantRowLabel('Radish', 40, state));
     expect(new Set(said).size).toBe(GROUP_STATES.length);
     expect(said).toStrictEqual([
       'Radish to plant',
@@ -138,15 +138,15 @@ describe('the label for a plant the season has drained', () => {
   });
 
   it('carries it as the clause after the comma, like every other ending', () => {
-    expect(plantChip('Radish', 40, 'spent')).toBe('Radish, spent');
+    expect(plantRowLabel('Radish', 40, 'spent')).toBe('Radish, spent');
   });
 
   it('never claims a harvest was taken, because the word withholds which', () => {
     // The whole reason this is not `finished`. Drained means finished or lost,
     // and the two are drawn identically on purpose; where the status names which,
-    // the chip names it and this state is never reached.
-    expect(plantChip('Radish', 40, 'spent')).not.toContain('finished');
-    expect(plantChip('Radish', 40, 'spent')).not.toContain('no harvest');
+    // the row names it and this state is never reached.
+    expect(plantRowLabel('Radish', 40, 'spent')).not.toContain('finished');
+    expect(plantRowLabel('Radish', 40, 'spent')).not.toContain('no harvest');
   });
 });
 

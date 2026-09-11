@@ -270,7 +270,9 @@ No engine rule was touched, no schema was changed and no migration was written.
 Every dropped answer has a door: the bearing is the one that does not, and it is named as a loss above rather than left to be discovered.
 
 **The escape route's own words.**
-`See everything else that grows here` and `Including the ones I left off, and why.` are the card's and are unchanged, on a control that now travels the other way.
+`See everything else that grows here` and `Including the ones I left off, and why.` are the card's and were unchanged here, on a control that now travels the other way.
+Both were shortened on 11 September 2026, by the captain's playtest of the add-plant view, and
+`docs/design-requests/2026-09-11-an-add-plant-view-that-reads.md` is where that departure is staged.
 
 ## Design system catch-up
 
@@ -338,6 +340,7 @@ Neither fact is collected at setting up any more, so the sentence the app writes
 `See everything else that grows here` is published for a control that reaches a screen the gardener has not seen.
 It now reaches one they walked through a press ago, and the word `else` is still true of the destination.
 The system may want a second wording for the return direction, or may want to say that one wording covers both.
+The app no longer says `else` at all, since the playtest of 11 September 2026 shortened the label, so the question the system is being asked is now the one the later request states.
 
 **Whether a bed can be built with no bearing at all.**
 The compass is published with four bearings and "I am not sure" as a first-class answer, on the argument that a question a real garden cannot answer is a defect.

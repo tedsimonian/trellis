@@ -21,7 +21,7 @@ The app already says that, as `NOTHING_SUITS_YET`, and it is the right sentence 
 
 It is the wrong sentence for a bed in November.
 Every crop in the catalogue suits a Minneapolis raised bed, and the shortlist is empty because the year is over rather than because the research is missing.
-Saying "Nothing I have curated suits this bed yet" there would be the agent blaming its own library for the calendar.
+Saying `NOTHING_SUITS_YET` there would be the agent blaming its own library for the calendar.
 
 Every card was read for the words a season that has run out would use.
 `scenario-onboarding.html` writes the give-back screen, which states both frost dates, and `scenario-plant-list.html` writes the overrun as a drawn bar with two numbers under it.

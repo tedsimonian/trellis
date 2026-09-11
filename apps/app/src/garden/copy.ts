@@ -535,7 +535,11 @@ export function spaceMeta(exposure: string, aspect: string | null, sunHours: num
 }
 
 /**
- * The heading over the list of plants on an opened space.
+ * The heading over the list of plants in one bed, wherever that list is drawn.
+ *
+ * That is the opened space, and the add-a-plant view since 11 September 2026:
+ * `ui/garden/plants-list.tsx` is the one drawing and this is the one heading, so
+ * the two surfaces cannot come to name the same question two ways.
  *
  * An extension, marked as one. It headed the panel a shortlisted space folded
  * its chips into until 3 September 2026, when the chips, the fold and the
@@ -547,8 +551,9 @@ export function spaceMeta(exposure: string, aspect: string | null, sunHours: num
  * why it survived the chips: a count beside a list a gardener can see the whole
  * of is the crowding this tab was made to remove.
  *
- * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`
- * and again in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+ * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`,
+ * again in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`, and
+ * again in `docs/design-requests/2026-09-11-an-add-plant-view-that-reads.md`.
  */
 export const WHAT_IS_GROWING_HERE = 'What is growing here';
 
@@ -794,10 +799,10 @@ export const STILL_TO_SET_UP = 'Setting this bed up is not finished.';
  * fact is how a screen starts contradicting itself. Built from the verb the
  * design system already publishes on the control that plants a crop.
  *
- * It was read by the chip, by the caption a container drew under the scene and
- * by the line on a switcher card until 3 September 2026. The captain's playtest
- * of that day took both of those away, so the chip's own three words are the
- * whole of it and `plantChip` is the one reader left.
+ * It was read by the plant's own label, by the caption a container drew under
+ * the scene and by the line on a switcher card until 3 September 2026. The
+ * captain's playtest of that day took both of the others away, so the row's own
+ * three words are the whole of it and `plantRowLabel` is the one reader left.
  */
 const TO_PLANT = 'to plant';
 
@@ -816,7 +821,7 @@ function tallyPlanned(cropName: string): string {
 }
 
 /**
- * What the chip calls a plant whose season is over and that gave a harvest.
+ * What the row calls a plant whose season is over and that gave a harvest.
  *
  * The catalogue's own word for the status: `harvested` is "finished and taken".
  * It says what happened to the plant and nothing about how the gardener did.
@@ -839,8 +844,8 @@ const NO_HARVEST = 'no harvest';
  *
  * **The design system's own label, not a phrase coined here.**
  * `scenario-plant-list.html` publishes it as the third of its three calendar
- * refusals and draws it alone beside a crop name, which is exactly the shape a
- * chip is. Its own rule about them is that no two may open with the same words,
+ * refusals and draws it alone beside a crop name, which is exactly what a row
+ * states. Its own rule about them is that no two may open with the same words,
  * and it refuses "Too late to sow this year" by name for standing one row from
  * "Too late to start this year"; this one names the thing that shut instead, and
  * it is the only one of the three that speaks about the crop rather than about
@@ -853,18 +858,18 @@ const NO_HARVEST = 'no harvest';
 export const PAST_ITS_SOWING_WINDOW = 'Past its sowing window';
 
 /**
- * The same label as the clause a chip carries, which is lower case.
+ * The same label as the clause a row carries, which is lower case.
  *
  * Derived rather than retyped, because two spellings of one published label is
  * how a screen starts disagreeing with the card it came from. It follows a comma
- * on the chip, exactly as `finished` and `no harvest` do, and a capital in the
+ * on the row, exactly as `finished` and `no harvest` do, and a capital in the
  * middle of `Cantaloupe, Past its sowing window` would read as two labels rather
  * than one sentence.
  */
 const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
 
 /**
- * What the chip calls a plant whose growth stage has drained and whose status
+ * What the row calls a plant whose growth stage has drained and whose status
  * has not named an ending.
  *
  * **The design system's own word, not one coined here.**
@@ -877,7 +882,7 @@ const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
  *
  * It is the honest word here and `finished` is not, for the reason that card
  * gives. Drained means finished **or** lost, and the two are drawn identically
- * on purpose; where the status says which, the chip says which and this state is
+ * on purpose; where the status says which, the row says which and this state is
  * never reached. Where it does not, claiming a harvest was taken would be the
  * interface inventing the half of the fact a drained stage deliberately
  * withholds.
@@ -889,7 +894,7 @@ const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
 export const SPENT = 'Spent';
 
 /**
- * The same label as the clause a chip carries, which is lower case.
+ * The same label as the clause a row carries, which is lower case.
  *
  * Derived rather than retyped, for the reason `PAST_ITS_SOWING_WINDOW_CLAUSE` is:
  * two spellings of one published label is how a screen starts disagreeing with
@@ -899,7 +904,7 @@ export const SPENT = 'Spent';
 const SPENT_CLAUSE = SPENT.toLowerCase();
 
 /**
- * What the chip says in place of a count, by the state the plant is in.
+ * What the row says in place of a count, by the state the plant is in.
  *
  * `growing` is the one state that says the number itself, so it is the one null
  * here. Exhaustive over `GroupState`, so a state added to `group.ts` has to be
@@ -917,8 +922,11 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
 };
 
 /**
- * What a plant is, on its own row in the space's plant list and on the chip row
- * the screen that has just added a plant draws.
+ * What a plant is, on its own row wherever that list is drawn.
+ *
+ * That is the opened space, the plant's own screen and the add-a-plant view, all
+ * three of which draw `ui/garden/plants-list.tsx`, so one plant reads the same
+ * way in all three.
  *
  * Seven forms, and which one is drawn is a fact about the bed rather than a
  * choice. A crop and a count once it is up. A crop and the word sown while it is
@@ -945,10 +953,10 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
  *
  * @param cropName - The crop's own name.
  * @param count - How many plants of it there are.
- * @param state - Which of the seven things the chip is saying.
- * @returns The chip's label.
+ * @param state - Which of the seven things the row is saying.
+ * @returns The row's label.
  */
-export function plantChip(cropName: string, count: number, state: GroupState): string {
+export function plantRowLabel(cropName: string, count: number, state: GroupState): string {
   const ending = INSTEAD_OF_A_COUNT[state];
   if (ending !== null) return `${cropName}, ${ending}`;
   if (state === 'planned') return tallyPlanned(cropName);
@@ -958,8 +966,8 @@ export function plantChip(cropName: string, count: number, state: GroupState): s
 /**
  * What one batch of a crop is called where a bed is carrying several of them.
  *
- * The chip's own three forms say what a crop is and how far it has got, which
- * is all a bed with one sowing of each crop needs. A bed carrying nine
+ * The row's own three forms say what a crop is and how far it has got, which is
+ * all a bed with one sowing of each crop needs. A bed carrying nine
  * successions of radish got nine rows all reading `Radish 40`, which is the list
  * refusing to answer the only question it is there to answer.
  *
@@ -974,14 +982,14 @@ export function plantChip(cropName: string, count: number, state: GroupState): s
  * and not yet sown has no day to be named by, and two of those in one bed would
  * otherwise read identically.
  *
- * @param chip - What the chip says about the crop on its own.
+ * @param label - What the row says about the crop on its own.
  * @param sownOn - The day the batch went in, absent where it has not.
  * @param ordinal - Which batch of its crop in that container this is, from one.
- * @returns The chip, with the batch named.
+ * @returns The label, with the batch named.
  */
-export function batchChip(chip: string, sownOn: string | undefined, ordinal: number): string {
-  if (sownOn === undefined) return `${chip}, batch ${String(ordinal)}`;
-  return `${chip}, sown ${dayAndShortMonth(sownOn)}`;
+export function batchRowLabel(label: string, sownOn: string | undefined, ordinal: number): string {
+  if (sownOn === undefined) return `${label}, batch ${String(ordinal)}`;
+  return `${label}, sown ${dayAndShortMonth(sownOn)}`;
 }
 
 /**

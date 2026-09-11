@@ -1122,8 +1122,8 @@ function AddPlantingRoute({
 }: NativeStackScreenProps<GardenStackParamList, 'AddPlanting'>): React.JSX.Element {
   const { units } = useAccount();
   const season = useSeason();
-  // The app's one clock, as every other surface reads it. The chip row this
-  // screen carries states one fact about the calendar, so it needs the day.
+  // The app's one clock, as every other surface reads it. The list of what is
+  // already growing states one fact about the calendar, so it needs the day.
   const today = deviceDateOf(useClock());
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const held = heldFromAddingAPlant(caps);
@@ -1158,6 +1158,12 @@ function AddPlantingRoute({
       climate={season.climate}
       groups={plantGroups(space, season.crops, season.climate, today)}
       onLeave={back}
+      // `AddPlanting` and `Plant` are both on this stack, so opening a plant
+      // from here pushes its own screen over this one and the way back is the
+      // bar it already carries.
+      onOpenPlant={(plantingId) => {
+        navigation.navigate('Plant', { spaceId: route.params.spaceId, plantingId });
+      }}
       roomLeft={caps.plantings.left}
       // The season's own reading for today rather than a fresh one, because the
       // question asked here is about the day the gardener is standing in and the

@@ -322,55 +322,6 @@ export function SeedIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
- * The box a planting site is drawn in, and how it is broken.
- *
- * Wider than it is tall and sitting low in the box, because it is the ground a
- * plant will stand on rather than the plant. The dash is the one the mark was
- * drawn with on a 40 unit glyph box, scaled to this 24 unit one, which is the
- * box the chip row draws it in.
- */
-const SITE_X = 3.4;
-const SITE_Y = 11.6;
-const SITE_WIDTH = 17.2;
-const SITE_HEIGHT = 8.4;
-const SITE_CORNER = 1.6;
-const SITE_DASH = '2.4 1.8';
-
-/**
- * A planting site, which a chip carries for a crop that is not in the ground.
- *
- * **Not one of the design system's twenty-four set glyphs, and it never will
- * be.** `garden-planned-planting.html` publishes this mark and rules on exactly
- * that: the icon set is stroked glyphs on a 24 unit box, each one paired with a
- * word, and this is the card's own shape repeated at icon size. The card owns it
- * beside the glyph library, and this is its chip form.
- *
- * The shape is the dashed outline the system spends on a thing that is here and
- * not yet, and this is the only drawing of it. It was stated at a second box
- * size until 3 September 2026, when the larger one went with the drawings; this
- * one stays, because the screen that has just added a plant still draws the chip
- * row in `ui/garden/group-chips.tsx`. The two were stated at two box sizes
- * rather than one scaled twice, because a 2 unit stroke scaled from a 40 unit
- * box to a 24 unit one stops being 2.
- */
-export function PlantingSiteIcon({ size, color }: IconProps): React.JSX.Element {
-  return (
-    <Svg height={size} viewBox={VIEW_BOX} width={size}>
-      <Rect
-        fill="none"
-        height={SITE_HEIGHT}
-        rx={SITE_CORNER}
-        stroke={color}
-        strokeDasharray={SITE_DASH}
-        strokeWidth={tokens.icon.stroke}
-        transform={`translate(${String(SITE_X)} ${String(SITE_Y)})`}
-        width={SITE_WIDTH}
-      />
-    </Svg>
-  );
-}
-
-/**
  * A pot, which a chip carries for a crop standing in one.
  *
  * The rim is a separate rectangle rather than part of the body, because a pot is

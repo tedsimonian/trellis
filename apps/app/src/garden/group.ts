@@ -1,8 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, GardenSpace, Planting, PlantingStatus } from '@trellis/domain';
 
-import { FORM_BY_KIND, type ContainerForm } from './container-form';
-import { batchChip, plantChip } from './copy';
+import { batchRowLabel, plantRowLabel } from './copy';
 import { sowingClosedOn } from './sowing-closed';
 import { drawnStateOf, isInTheGround, PLANNED, type DrawnState, type GrowthStage } from './stage';
 
@@ -38,18 +37,18 @@ import { drawnStateOf, isInTheGround, PLANNED, type DrawnState, type GrowthStage
  */
 
 /**
- * Every one of the seven things a group's chip can be saying about its crop.
+ * Every one of the seven things a group's row can be saying about its crop.
  *
  * **A list at run time as well as a type**, which is the same shape the
- * generated enumerations take, because two tables below are keyed on this and
- * both of them have to be provably complete. `Record<GroupState, ...>` is what
- * makes an eighth state fail to compile; this list is what makes it fail a test
- * even if somebody widens one of those annotations to get past the compiler.
+ * generated enumerations take, because `INSTEAD_OF_A_COUNT` in `copy.ts` is
+ * keyed on this and has to be provably complete. `Record<GroupState, ...>` is
+ * what makes an eighth state fail to compile; this list is what makes it fail a
+ * test even if somebody widens that annotation to get past the compiler.
  *
  * In the order they were added rather than in the order a plant lives them,
  * which is why `shut` and `spent` sit at the end: each one is a silence that was
  * found and closed, and keeping the list append-only means the run-time check
- * below reads as the history of what the chip could not say.
+ * below reads as the history of what the row could not say.
  */
 export const GROUP_STATES = [
   'planned',
@@ -61,62 +60,14 @@ export const GROUP_STATES = [
   'spent',
 ] as const;
 
-/** Which of the seven things a group's chip is saying about its crop. */
+/** Which of the seven things a group's row is saying about its crop. */
 export type GroupState = (typeof GROUP_STATES)[number];
-
-/** The mark a chip carries beside its words. */
-export type GroupMark = 'site' | 'seed' | 'container';
-
-/**
- * Which mark each state carries, which is what tells two chips apart at a glance.
- *
- * It lives here rather than in the component that draws it, for the reason
- * `mark-appearance.ts` gives about the have-or-need mark: where a chip's shape
- * carries meaning, the shape is a decision and belongs with the other decisions.
- * The component chose the icon with a run of `if`s until this table existed, so
- * a new state got the container's leaf by falling through rather than by
- * anybody deciding it should.
- *
- * A plant whose sowing window has shut carries the planting site, exactly as a
- * plant still waiting to go in does, because neither of them is in the soil and
- * that is the whole of what the mark says. The words are what tell those two
- * apart, which is the same division `drawnStateOf` already makes for the three
- * endings.
- *
- * A spent plant carries the container for the same reason the two named endings
- * do: it is still standing where it was put, and the mark says where a plant is
- * rather than how it is doing. The words carry the ending.
- */
-const MARK_BY_STATE: Readonly<Record<GroupState, GroupMark>> = {
-  planned: 'site',
-  shut: 'site',
-  sown: 'seed',
-  growing: 'container',
-  finished: 'container',
-  failed: 'container',
-  spent: 'container',
-};
-
-/**
- * The mark one state carries.
- *
- * Exported for the test that walks `GROUP_STATES` through it, which is the half
- * of the guard the compiler cannot give: `Record<GroupState, GroupMark>` refuses
- * a missing arm, and this refuses a table that has stopped being keyed on the
- * states at all.
- *
- * @param state - Which of the seven the chip is saying.
- * @returns The mark it carries.
- */
-export function markOf(state: GroupState): GroupMark {
-  return MARK_BY_STATE[state];
-}
 
 /** One crop's plants in one container: the unit a tap acts on. */
 export interface PlantGroup {
   /** The planting it is, which is the record the count lives on. */
   readonly plantingId: string;
-  /** The container it stands in, which decides the glyph the chip carries. */
+  /** The container it stands in, which is what the row names under the crop. */
   readonly containerId: string;
   /** The crop's own name, as a gardener would say it. */
   readonly cropName: string;
@@ -125,22 +76,17 @@ export interface PlantGroup {
   /**
    * Chosen and not in yet, seed in the ground, up, over, or out of year.
    *
-   * The chip draws all seven differently, and four of them are what this row
-   * exists to stop being silent about. `planned` was the first: a bed whose
-   * crops are all chosen used to state nothing under its picture at all.
-   * `failed` is the second: a plant the season ended without a harvest read
-   * exactly like a plant that is thriving until 2026-08-21. `shut` is the third,
-   * and it is the largest of them: a cantaloupe whose sowing window closed on
-   * 5 May read `Cantaloupe to plant` on 31 October. `spent` is the fourth, and
-   * it is the one where the chip contradicted the picture beside it rather than
-   * saying too little.
+   * The row says all seven differently, and four of them are what it exists to
+   * stop being silent about. `planned` was the first: a bed whose crops are all
+   * chosen used to state nothing under its picture at all. `failed` is the
+   * second: a plant the season ended without a harvest read exactly like a plant
+   * that is thriving until 2026-08-21. `shut` is the third, and it is the
+   * largest of them: a cantaloupe whose sowing window closed on 5 May read
+   * `Cantaloupe to plant` on 31 October. `spent` is the fourth, and it is the
+   * one that contradicted the picture beside it rather than saying too little.
    */
   readonly state: GroupState;
-  /** What it is standing in, which is the glyph the chip carries once it is in. */
-  readonly form: ContainerForm;
-  /** Which mark the chip carries, decided by the state. See `MARK_BY_STATE`. */
-  readonly mark: GroupMark;
-  /** What the chip says: a crop and a count, or a crop and where it has got to. */
+  /** What the row says: a crop and a count, or a crop and where it has got to. */
   readonly label: string;
 }
 
@@ -195,21 +141,21 @@ export function stepIsSpent(count: number, step: number): boolean {
 }
 
 /**
- * What the chip says about a plant whose season is over, by the status that
+ * What the row says about a plant whose season is over, by the status that
  * ended it.
  *
- * **The one fact `drawnStateOf` throws away and the chip has to keep.**
+ * **The one fact `drawnStateOf` throws away and the row has to keep.**
  * `drawnStateOf` draws all three terminal statuses as `spent` and says why: a
  * dedicated dead-plant glyph would be the interface passing judgement, so the
- * difference is left to words. It was then left to no words at all. A chip has
+ * difference is left to words. It was then left to no words at all. A row is
  * words, and `data/enums/planting_status.yaml` gives it two to tell apart:
  * `harvested` is "finished and taken" and `failed` is "died or never produced".
  *
  * Exhaustive over `PlantingStatus`, so a status added to that catalogue has to
  * be answered here rather than quietly being called growing. The four that are
  * not an ending answer null, because `drawnStateOf` decides those and a second
- * opinion about them here is how one row starts contradicting the mark beside
- * it.
+ * opinion about them here is how one row starts contradicting itself about the
+ * same plant.
  *
  * **This table is one half of the ending and never the whole of it.** A status
  * is one way a plant can be over and a growth stage is another, and the two do
@@ -232,20 +178,21 @@ const ENDING_BY_STATUS: Readonly<Record<PlantingStatus, GroupState | null>> = {
 };
 
 /**
- * What the chip says about a plant whose status has not ended it, by the state
+ * What the row says about a plant whose status has not ended it, by the state
  * `drawnStateOf` gives it.
  *
  * **The fold, stated as a table so that it can be read rather than inferred.**
- * `drawnStateOf` tells five growth stages apart; a chip has one line of words,
- * so the three that are really a growing plant fold onto one word and the count
+ * `drawnStateOf` tells five growth stages apart; a row has one line of words, so
+ * the three that are really a growing plant fold onto one word and the count
  * carries the rest. That fold is deliberate and it stays.
  *
  * What was never a fold is the last row. `drawnStateOf` draws `senescence` and
  * `dormant` spent, and `garden-plant-glyphs.html` says what spent means: "the
- * growing silhouette, drained", which is "finished or lost". The chip answered
+ * growing silhouette, drained", which is "finished or lost". This table answered
  * `growing` for it until 2026-08-22, so the Garden tab drew a drained plant and
- * then counted it as one that was up. The mark and the words beside it are one
- * statement about one plant, and this is the seam where they were two.
+ * then counted it as one that was up. What a plant is drawn as and what it is
+ * said to be are one statement about one plant, and this is the seam where they
+ * were two.
  *
  * Exhaustive over `GrowthStage`, which is what `isInTheGround` narrows to, so a
  * sixth state added to `drawnStateOf` has to be given a word here rather than
@@ -260,20 +207,20 @@ const STATE_BY_GROWTH: Readonly<Record<GrowthStage, GroupState>> = {
 };
 
 /**
- * Which of the seven things a group's chip says.
+ * Which of the seven things a group's row says.
  *
- * Two questions in order, and the order is what keeps the chip from contradicting
- * the mark it carries. A plant that is not in the ground is either waiting or out
- * of year, and nothing about a growth stage can say which. A plant that is in the
- * ground takes the ending its own status names where it has one, because
- * `harvested` and `failed` are facts `drawnStateOf` throws away on purpose, and
- * otherwise takes the word for the state it is given.
+ * Two questions in order, and the order is what decides which of the two can
+ * speak. A plant that is not in the ground is either waiting or out of year, and
+ * nothing about a growth stage can say which. A plant that is in the ground
+ * takes the ending its own status names where it has one, because `harvested`
+ * and `failed` are facts `drawnStateOf` throws away on purpose, and otherwise
+ * takes the word for the state it is given.
  *
- * **A plant the calendar has shut the door on is one ending the mark cannot
- * carry at all.** It takes the planting site exactly as a plant still waiting to
- * go in does, so the mark is the same mark on 1 March and on 31 October and only
- * the words can say that one of those two days is too late. See
- * `sowing-closed.ts`, which is the whole of the judgement.
+ * **A plant the calendar has shut the door on is an ending nothing but the words
+ * can carry.** It is out of the ground on 1 March and out of the ground on
+ * 31 October, so every other fact about it reads the same on both days and only
+ * the words can say that one of those two is too late. See `sowing-closed.ts`,
+ * which is the whole of the judgement.
  *
  * **A plant drawn spent whose status has not ended it is the other.** The status
  * ending and the drawn ending are two different readings and neither implies the
@@ -282,9 +229,9 @@ const STATE_BY_GROWTH: Readonly<Record<GrowthStage, GroupState>> = {
  * the six pairs of status and stage where the second is true reading as plants
  * that were up and growing.
  *
- * @param planting - The planting the chip is about.
+ * @param planting - The planting the row is about.
  * @param closedOn - The day its last sowing window shut, or null while one is left.
- * @returns The chip's state.
+ * @returns The row's state.
  */
 function groupStateOf(planting: Planting, closedOn: string | null): GroupState {
   const drawn: DrawnState = drawnStateOf(planting);
@@ -295,7 +242,7 @@ function groupStateOf(planting: Planting, closedOn: string | null): GroupState {
 /**
  * One planting as a group, or null where there is nothing to draw.
  *
- * A crop with no curated record has no name to put on a chip, and that is not a
+ * A crop with no curated record has no name to put on a row, and that is not a
  * reason to fail to draw the rest of a bed, so the planting is dropped and the
  * rows beside it stand.
  *
@@ -308,22 +255,21 @@ function groupStateOf(planting: Planting, closedOn: string | null): GroupState {
 function groupOf(
   planting: Planting,
   crop: CropRecord | undefined,
-  form: ContainerForm | undefined,
   where: { readonly ordinal: number; readonly closedOn: string | null },
 ): PlantGroup | null {
-  if (crop === undefined || form === undefined) return null;
+  if (crop === undefined) return null;
   const state = groupStateOf(planting, where.closedOn);
-  const chip = plantChip(crop.common_name, planting.quantity, state);
+  const label = plantRowLabel(crop.common_name, planting.quantity, state);
   return {
     plantingId: planting.id,
     containerId: planting.container_id,
     cropName: crop.common_name,
     count: planting.quantity,
     state,
-    form,
-    mark: MARK_BY_STATE[state],
     label:
-      where.ordinal === NOT_A_BATCH ? chip : batchChip(chip, planting.started_on, where.ordinal),
+      where.ordinal === NOT_A_BATCH
+        ? label
+        : batchRowLabel(label, planting.started_on, where.ordinal),
   };
 }
 
@@ -374,17 +320,6 @@ function batchOrdinals(space: GardenSpace): ReadonlyMap<string, number> {
 }
 
 /**
- * How each container in a space is looked at, keyed by its identifier.
- *
- * Every planting names a container the space really holds, because the schema's
- * own cross-field check refuses a space where it does not, so a lookup that
- * missed would be a garden that could not exist.
- */
-function formsByContainer(space: GardenSpace): ReadonlyMap<string, ContainerForm> {
-  return new Map(space.containers.map((container) => [container.id, FORM_BY_KIND[container.kind]]));
-}
-
-/**
  * Every group in a space, in the order the gardener planted them.
  *
  * All of them and never a shortlist. A cap would leave a group with no way to be
@@ -408,12 +343,11 @@ export function plantGroups(
   climate: ClimateCell,
   today: string,
 ): readonly PlantGroup[] {
-  const forms = formsByContainer(space);
   const ordinals = batchOrdinals(space);
   const groups: PlantGroup[] = [];
   for (const planting of space.plantings) {
     const crop = crops.get(planting.crop_slug);
-    const group = groupOf(planting, crop, forms.get(planting.container_id), {
+    const group = groupOf(planting, crop, {
       ordinal: ordinals.get(planting.id) ?? NOT_A_BATCH,
       closedOn: sowingClosedOn(planting, crop, climate, space.exposure, today),
     });
