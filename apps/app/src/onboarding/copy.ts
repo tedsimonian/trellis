@@ -772,7 +772,7 @@ export function shortlistBody(zone: string, month: string | null): string {
   return `Tick the ones you want. ${month === null ? picked : `${picked}, starting in ${month}`}.`;
 }
 
-/** What the primary says once something is ticked, which is the count being confirmed. */
+/** What the primary says once something is ticked, which is the count a press will really plant. */
 export function plantLabel(count: number): string {
   return `Plant the ${countWord(count)} I ticked`;
 }
