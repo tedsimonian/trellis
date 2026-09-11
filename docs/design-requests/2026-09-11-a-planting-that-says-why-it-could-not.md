@@ -90,3 +90,8 @@ That is the decision `AGENTS.md` has open, and it is the system's half of it.
 
 **Whether a failure this dead should draw a card at all.**
 Both of these are answered by the screen behind the card rather than by anything on it, so the system may prefer the refusal to be said on the row that was refused rather than over the control that was pressed.
+
+## Baselines this invalidates
+
+Nothing.
+Both sentences are drawn only where a press planted nothing whatever, and no surface in the catalogue photographs the add-plant view at all, let alone reaches that failure on it.

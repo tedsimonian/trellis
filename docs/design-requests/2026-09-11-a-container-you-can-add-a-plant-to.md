@@ -111,3 +111,10 @@ The shortlist row is where a figure of that shape would go, and the shortlist is
 
 **Whether the flow opened from a container should say which container it is filling, in words.**
 The app says it by where the control was pressed and by the bar over the screen it opens, and adds no sentence.
+
+## Baselines this invalidates
+
+`pnpm shots baseline` refreezes every surface or none, so this branch names what it makes stale rather than refreezing.
+
+`garden`, `garden-foot`, `garden-space`, `garden-allotment` and `garden-crowded` are stale in both palettes: each is a picture of one opened space, and each gains `Add a container` under the control that adds a plant.
+No surface in the catalogue photographs a container's own screen or the list one level up, so neither the volume row nor the control at the foot of that screen has a frozen picture to make stale.
