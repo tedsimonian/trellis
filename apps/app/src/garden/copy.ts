@@ -1754,3 +1754,70 @@ export const NOTHING_HERE_LOOKS_RIGHT =
 /** What makes moving safe to try, which is that a move takes nothing away. */
 export const YOU_CAN_MOVE_IT_AGAIN =
   'Nothing is lost by moving it, and you can move it again the next time a card asks.';
+
+/* ---------------------------------------------------------------------------
+ * A tick this bed has nowhere to put
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The heading over the ticks this bed cannot hold.
+ *
+ * The agent's own statement, in the shape every other failure heading in this
+ * product takes, and it names the act rather than the reason so the sentence
+ * under it is the only place the reason is written. Both numbers are written out
+ * rather than one covering the other, because "I have nowhere to put them" over
+ * one crop reads as the product having lost count of what was ticked.
+ *
+ * Every string in this block is an extension to the design system, marked as one
+ * here: the system draws the card and publishes no sentence for a bed with
+ * nothing in it that suits a crop. See
+ * `docs/design-requests/2026-09-11-a-tick-this-bed-cannot-hold.md`.
+ *
+ * @param count - How many ticks the bed has nowhere to put.
+ * @returns The heading.
+ */
+export function nowhereToPutHeading(count: number): string {
+  return count === 1 ? 'I have nowhere to put it' : 'I have nowhere to put them';
+}
+
+/**
+ * Why, where the rest of the ticks are going in anyway.
+ *
+ * Said before the press rather than after it, so a tick is never dropped without
+ * the screen having named it first. It states what will happen to the crop and
+ * then what would change that, which is the two halves every failure sentence in
+ * this product is written in.
+ *
+ * The way out named is adding a container, because that is the one act that
+ * makes this bed able to hold the crop and it is a real one: the bed's own
+ * settings carry the control that adds one. Unticking is not named here, because
+ * the other ticks are going in either way and there is nothing to clear.
+ *
+ * @param names - The crops, in the gardener's own words and lower case.
+ * @returns The sentence.
+ */
+export function nowhereToPutSomeLine(names: readonly string[]): string {
+  const them = names.length === 1 ? 'it' : 'them';
+  return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}, so I will leave ${them} out. Add a container that suits ${them} and you can plant ${them} here.`;
+}
+
+/**
+ * The same, where the bed can hold none of what was ticked.
+ *
+ * A second sentence rather than the one above with a clause added, because the
+ * two leave the gardener in two different places: above, the press still plants
+ * something and the bed is what has to change; here the press does nothing at
+ * all, so the tick is the other thing they can change and it is named.
+ *
+ * It says nothing about the network, and that is the whole point of it. Until
+ * 11 September 2026 this case set the sentence that asks the gardener to try
+ * again when they have signal, over a refusal read off the bed in front of them
+ * that never sent a request anywhere.
+ *
+ * @param names - The crops, in the gardener's own words and lower case.
+ * @returns The sentence.
+ */
+export function nowhereToPutAnyLine(names: readonly string[]): string {
+  const them = names.length === 1 ? 'it' : 'them';
+  return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}. Add a container that suits ${them}, or tick something this bed can hold.`;
+}
