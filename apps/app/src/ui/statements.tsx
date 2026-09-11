@@ -18,6 +18,7 @@ import {
   staleWeatherLine,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
+import { leavesOnItsOwn, lingerFor } from '../message/dismiss';
 import type { FailureHue } from '../missing-answer';
 import type { Notice } from '../notice';
 import { nothingHasHappenedLine, restedWhileYouWereAwayLine } from '../garden/copy';
@@ -27,6 +28,7 @@ import { Band } from './band';
 import { Pressable } from './pressable';
 import { ChoiceButton } from './controls';
 import { RingedCheck } from './icons';
+import { Message } from './message';
 import { PROSE_MEASURE } from './prose';
 
 /**
@@ -264,6 +266,25 @@ export function Statement({
  * thing. That is what both the sign-in screen and the account screen do, and it
  * is also why they put the card above the control rather than under it.
  *
+ * **It goes on its own, and it goes under a finger.** The captain's playtest of
+ * 11 September 2026 asked for both, and this is where a failure gets them: the
+ * card is wrapped in `Message`, which stands it for `lingerFor` and takes it
+ * away on a swipe. A message carrying its own action stands until it is pushed
+ * instead, which is `leavesOnItsOwn`, because taking a retry off the screen is
+ * not one of the two routes the captain asked for.
+ *
+ * **A message that changes is a new message.** The shell is keyed on the words,
+ * so a second failure raised while the first is still standing, or one whose
+ * reason has changed under it, is drawn again from the start rather than
+ * inheriting however much of the first one's time was left.
+ *
+ * **A failure that is the screen's own content is `StandingFailure` instead.**
+ * Three screens draw a ruled card where their content would be, and dismissing
+ * one leaves a blank screen, which is the defect `missing-answer.ts` exists to
+ * prevent. The split is two names rather than a flag on this one, so which kind
+ * a caller wants is in the word it wrote and every caller of either can be found
+ * by reading for it.
+ *
  * **The rule down the side is a hue axis, and rust is what it defaults to.**
  * Every card the app draws through this said a failure until 23 August 2026, so
  * every one of them was ruled in the late colour and the colour was written into
@@ -282,6 +303,49 @@ export function Statement({
  *        carry it.
  */
 export function FailureCard({
+  heading,
+  sentence,
+  hue = 'late',
+  children = null,
+}: {
+  readonly heading: string;
+  readonly sentence: string;
+  readonly hue?: FailureHue;
+  readonly children?: React.ReactNode;
+}): React.JSX.Element {
+  const carriesAnAction = children !== null;
+  return (
+    <Message
+      key={`${heading}\n${sentence}`}
+      linger={leavesOnItsOwn(carriesAnAction) ? lingerFor(heading, sentence) : null}
+    >
+      <StandingFailure heading={heading} hue={hue} sentence={sentence}>
+        {children}
+      </StandingFailure>
+    </Message>
+  );
+}
+
+/**
+ * The same failure, drawn where it is the screen rather than a message over one.
+ *
+ * Three screens are in that state and each says so in its own words: the missing
+ * answer, the garden that could not be read, and the refusal that replaced a
+ * control setting up had offered. On each of them the card is what the gardener
+ * came to the screen to read, so it has no duration and no swipe: taking it away
+ * would leave a heading, a bar and nothing under it, which is the blank screen
+ * `missing-answer.ts` was written to end.
+ *
+ * It is the same drawing as `FailureCard` and deliberately not a second one, so
+ * a correction to how a failure reads lands on both at once. What differs is
+ * only whether it is let go of.
+ *
+ * @param props.heading - What the agent could not do, in its own voice.
+ * @param props.sentence - The reason, and what is still true.
+ * @param props.hue - Which status hue the rule is drawn in. Rust by default.
+ * @param props.children - The one action, where the screen offers one.
+ */
+export function StandingFailure({
   heading,
   sentence,
   hue = 'late',
