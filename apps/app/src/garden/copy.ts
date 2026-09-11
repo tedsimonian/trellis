@@ -1794,3 +1794,59 @@ export const NOTHING_HERE_LOOKS_RIGHT =
 /** What makes moving safe to try, which is that a move takes nothing away. */
 export const YOU_CAN_MOVE_IT_AGAIN =
   'Nothing is lost by moving it, and you can move it again the next time a card asks.';
+
+/* ---------------------------------------------------------------------------
+ * Why a tick came to no plant
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Why nothing was planted, where nothing in the bed could hold what was ticked.
+ *
+ * The card over the control that ends the flow says "I could not plant that",
+ * and until 11 September 2026 the sentence under it read "Nothing has been lost.
+ * Try again when you have signal." That is the sentence for a write the network
+ * dropped, and this is not one: no request was made, nothing about the bed will
+ * be different in a minute, and a gardener pressing again gets the same answer
+ * for as long as they are willing to press. It is the dead end
+ * `garden/read-failure.ts` was corrected for one surface along, said about a
+ * planting rather than about a read.
+ *
+ * So it names the crops rather than the network, and where exactly one tick was
+ * refused it carries that row's own words after it. Those are the words the
+ * gardener has already read on the row they pressed `Grow it anyway` on, so the
+ * card repeats the reason rather than writing a second one about the same crop,
+ * and `orList` is what joins them because the sentence is a negative one.
+ *
+ * There is deliberately no way out in the sentence. The way out is on the screen
+ * behind the card, which is the list they are standing in front of: untick the
+ * crop, or take the control the bed itself now carries and add a container that
+ * will hold it. Saying so would be the product explaining its own screen.
+ *
+ * **An extension to the design system, and marked as one.**
+ * `scenario-add-planting.html` publishes the heading and the control and no
+ * failure sentence at all, so this is staged in
+ * `docs/design-requests/2026-09-11-a-planting-that-says-why-it-could-not.md`.
+ *
+ * @param names - The crops that were refused, in the gardener's own words.
+ * @param reason - The row's own reason, where exactly one crop was refused.
+ * @returns The sentence under the heading.
+ */
+export function nothingWillHoldLine(names: readonly string[], reason: string | null): string {
+  const nothing = `Nothing in this bed will hold ${orList(names)}.`;
+  return reason === null ? nothing : `${nothing} ${reason}`;
+}
+
+/**
+ * The same, where a tick names a crop the narrowing no longer holds at all.
+ *
+ * The other reason a tick comes to nothing, and a different fact: the crop did
+ * not fail to fit, it left the list under the gardener while they were choosing.
+ * That happens where the day turns over mid-flow and the narrowing is taken
+ * again, because a sowing window that shut overnight takes its crop off every
+ * one of the three lists.
+ *
+ * It asks for the ticks again rather than promising anything, because the list
+ * the gardener is looking at is already the corrected one.
+ */
+export const THE_LIST_MOVED =
+  'The list moved while you were choosing, so some of what is ticked is no longer on it. Tick what you want again.';

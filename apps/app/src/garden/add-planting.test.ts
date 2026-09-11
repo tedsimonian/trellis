@@ -15,7 +15,9 @@ import {
   plantingFor,
   plantingsFor,
   shortlistForSpace,
+  whyNothingWasPlanted,
 } from './add-planting';
+import { THE_LIST_MOVED } from './copy';
 import { sourceForPick } from '../onboarding/space';
 import { cropOf, curatedCrop, gardenSpaceOf } from './garden.test-helper';
 
@@ -412,6 +414,115 @@ describe('the container the gardener chose', () => {
     // crops arriving beside it in the same press.
     expect(alone.plantings[0]?.quantity).toBe(54);
     expect(together.plantings[0]?.quantity).toBe(18);
+  });
+});
+
+describe('why a tick came to no plant', () => {
+  it('records nothing at all on an ordinary press', () => {
+    const space = oneBed();
+    const chosen = plantingsFor({
+      space,
+      picks: ['radish'],
+      shortlist: shortlistOf([RADISH]),
+      today: TODAY,
+    });
+
+    expect(chosen.plantings).toHaveLength(1);
+    expect(chosen.dropped).toStrictEqual([]);
+  });
+
+  it("records the crop and the row's own words where nothing in the bed will hold it", () => {
+    const space = tooShallow();
+    const deep = deepRooted();
+    const shortlist: Shortlist = {
+      ...shortlistOf([]),
+      struggles: [
+        { crop: deep, reason: 'Not deep enough.', struggle: struggleOf('not_deep_enough') },
+      ],
+    };
+    const chosen = plantingsFor({ space, picks: [deep.slug], shortlist, today: TODAY });
+
+    expect(chosen.plantings).toStrictEqual([]);
+    expect(chosen.dropped).toStrictEqual([
+      { kind: 'nothing_holds_it', crop: deep, reason: 'Not deep enough.' },
+    ]);
+  });
+
+  it('says the bed will not hold that crop, and carries the reason it already gave', () => {
+    // The sentence the card draws where exactly one tick was refused: the crop
+    // by name, and after it the words the gardener has already read on the row
+    // they pressed `Grow it anyway` on.
+    expect(
+      whyNothingWasPlanted([
+        { kind: 'nothing_holds_it', crop: deepRooted(), reason: 'Not deep enough.' },
+      ]),
+    ).toBe('Nothing in this bed will hold Parsnip. Not deep enough.');
+  });
+
+  it('names every crop and no reason where more than one was refused', () => {
+    // Each of them was refused for a reason of its own, so a sentence carrying
+    // one of those reasons would be saying something true of one of the three.
+    // `orList` joins them because the sentence is a negative one.
+    const deep = deepRooted();
+    const melon = { ...deep, slug: 'melon', common_name: 'Melon' };
+    const squash = { ...deep, slug: 'squash', common_name: 'Squash' };
+
+    expect(
+      whyNothingWasPlanted([
+        { kind: 'nothing_holds_it', crop: deep, reason: 'Not deep enough.' },
+        { kind: 'nothing_holds_it', crop: melon, reason: 'Not enough sun.' },
+        { kind: 'nothing_holds_it', crop: squash, reason: 'Not enough room.' },
+      ]),
+    ).toBe('Nothing in this bed will hold Parsnip, Melon or Squash.');
+  });
+
+  it('records the slug alone where the narrowing no longer holds the crop', () => {
+    // The day turned over while the gardener was choosing and the narrowing was
+    // taken again, so the tick names a crop that is on none of the three lists
+    // and there is no record behind it to name.
+    const space = oneBed();
+    const chosen = plantingsFor({
+      space,
+      picks: ['sea-kale'],
+      shortlist: shortlistOf([RADISH]),
+      today: TODAY,
+    });
+
+    expect(chosen.plantings).toStrictEqual([]);
+    expect(chosen.dropped).toStrictEqual([{ kind: 'not_on_any_list', slug: 'sea-kale' }]);
+    expect(whyNothingWasPlanted(chosen.dropped)).toBe(THE_LIST_MOVED);
+  });
+
+  it('says the bed rather than the list where both kinds were dropped', () => {
+    // A tick nothing will hold is a fact about the garden the gardener can act
+    // on, and a tick that left the list is the product asking to be told again,
+    // so the first of the two speaks and neither sentence names the other.
+    const deep = deepRooted();
+
+    expect(
+      whyNothingWasPlanted([
+        { kind: 'not_on_any_list', slug: 'sea-kale' },
+        { kind: 'nothing_holds_it', crop: deep, reason: 'Not deep enough.' },
+      ]),
+    ).toBe('Nothing in this bed will hold Parsnip. Not deep enough.');
+  });
+
+  it('drops nothing at all where the gardener chose the container themselves', () => {
+    // The one flow that can never reach either sentence: the gardener said
+    // where the plant goes, so a container the crop does not suit is still the
+    // container it is planted in.
+    const space = twoContainers();
+    const deep = deepRooted();
+    const chosen = plantingsFor({
+      space,
+      container: containerOf(space, 'shallow'),
+      picks: [deep.slug],
+      shortlist: shortlistOf([deep]),
+      today: TODAY,
+    });
+
+    expect(chosen.plantings).toHaveLength(1);
+    expect(chosen.dropped).toStrictEqual([]);
   });
 });
 

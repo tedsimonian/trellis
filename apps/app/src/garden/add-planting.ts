@@ -27,6 +27,8 @@ import {
 import { routeFor } from '../onboarding/route';
 import { raisedUnderCoverField, sourceForPick, startingStageFor } from '../onboarding/space';
 
+import { nothingWillHoldLine, THE_LIST_MOVED } from './copy';
+
 /**
  * Putting a plant in a space the gardener already has.
  *
@@ -338,6 +340,43 @@ export function plantingFor(input: NewPlantingInput): Planting | null {
   };
 }
 
+/**
+ * A tick that came to no plant, because nothing in the space could hold the crop.
+ *
+ * `containerForCrop` answers null where `containerSuitsCrop` refuses every
+ * container the bed holds, on the two curated gates, which are the kind of
+ * container and how deep it is. It is a fact about the bed rather than about the
+ * moment, so it reads the same in a minute and the same tomorrow.
+ *
+ * The reason is the shortlist row's own, carried rather than written again: it
+ * is the sentence the gardener read on the row they ticked, and a second sentence
+ * about the same crop is a second place for the two to disagree about it.
+ */
+export interface NowhereToGo {
+  readonly kind: 'nothing_holds_it';
+  /** The crop, so a caller can name it without a second lookup. */
+  readonly crop: CropRecord;
+  /** Why, in the words the row already said it in. */
+  readonly reason: string;
+}
+
+/**
+ * A tick naming a crop the narrowing no longer holds at all.
+ *
+ * The picks and the narrowing are two readings taken at two moments, and the
+ * second is taken again when the phone's own calendar turns over, so a crop
+ * whose last sowing window shut overnight leaves all three lists under a tick
+ * that is still standing. Narrow, and real: `speakableIn` is what drops it.
+ */
+export interface NotOnAnyList {
+  readonly kind: 'not_on_any_list';
+  /** What was ticked, which is all that is known about it. */
+  readonly slug: string;
+}
+
+/** A tick that came to no plant, and which of the two reasons it was. */
+export type DroppedPick = NowhereToGo | NotOnAnyList;
+
 /** What the gardener's ticks come to: the plants, and the records behind them. */
 export interface ChosenPlants {
   /** One planting per crop ticked, in the order they ticked them. */
@@ -350,6 +389,16 @@ export interface ChosenPlants {
    * disagree about which record a slug means.
    */
   readonly crops: ReadonlyMap<string, CropRecord>;
+  /**
+   * Every tick that came to no plant, in the order they were ticked.
+   *
+   * Empty on every ordinary press, which is what makes it worth carrying: the
+   * flow used to drop a tick and say nothing about which one or why, so the one
+   * surface that could tell the gardener anything said the sentence for a write
+   * the network dropped. `whyNothingWasPlanted` is what turns this into that
+   * sentence.
+   */
+  readonly dropped: readonly DroppedPick[];
 }
 
 /** Everything the gardener's ticks are turned into plants from. */
@@ -416,11 +465,19 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
       row,
     ]),
   );
+  const dropped: DroppedPick[] = [];
   const chosen = picks.flatMap((slug) => {
     const row = rows.get(slug);
-    if (row === undefined) return [];
+    if (row === undefined) {
+      dropped.push({ kind: 'not_on_any_list', slug });
+      return [];
+    }
     const into = input.container ?? containerForCrop(space, row.crop);
-    return into === null ? [] : [{ row, container: into }];
+    if (into === null) {
+      dropped.push({ kind: 'nothing_holds_it', crop: row.crop, reason: row.reason });
+      return [];
+    }
+    return [{ row, container: into }];
   });
   // How many of this act's own ticks land in each container, so each planting
   // takes a share of the ground rather than the whole of it. Counted before any
@@ -443,9 +500,52 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
       othersArriving: (arriving.get(container.id) ?? 1) - 1,
       route: routeFor(input.routes ?? [], row.crop.slug),
     });
+    // Never taken, because the container this planting goes in was resolved
+    // above and `plantingFor` refuses nothing else. It is the narrowing rather
+    // than a third way for a tick to be dropped, so nothing is recorded here.
     if (planting === null) continue;
     plantings.push(planting);
     crops.set(row.crop.slug, row.crop);
   }
-  return { plantings, crops };
+  return { plantings, crops, dropped };
+}
+
+/**
+ * The row's own words, where exactly one tick was refused.
+ *
+ * Null for every other count, because a sentence carrying one crop's reason
+ * after naming three of them would be saying something true of one of the three.
+ *
+ * @param nowhere - The ticks the bed could not hold.
+ * @returns The reason, or null.
+ */
+function soleReason(nowhere: readonly NowhereToGo[]): string | null {
+  const [only] = nowhere;
+  if (nowhere.length !== 1 || only === undefined) return null;
+  return only.reason;
+}
+
+/**
+ * Why nothing at all was planted, in the words the gardener reads.
+ *
+ * Asked only where `plantingsFor` came back with no plantings, which is every
+ * tick refused: a press that planted something says nothing about the ticks it
+ * dropped, and that silence is an open product decision rather than a defect
+ * this answers. See `plantingsFor` above.
+ *
+ * The two reasons are two sentences, and the bed's own is the one that speaks
+ * where both are present: a tick nothing will hold is a fact about the garden
+ * the gardener can act on, and a tick that left the list is the product asking
+ * to be told again. Naming both would be two answers to one question.
+ *
+ * @param dropped - Every tick that came to no plant.
+ * @returns The sentence under the failure card's own heading.
+ */
+export function whyNothingWasPlanted(dropped: readonly DroppedPick[]): string {
+  const nowhere = dropped.flatMap((pick) => (pick.kind === 'nothing_holds_it' ? [pick] : []));
+  if (nowhere.length === 0) return THE_LIST_MOVED;
+  return nothingWillHoldLine(
+    nowhere.map((pick) => pick.crop.common_name),
+    soleReason(nowhere),
+  );
 }

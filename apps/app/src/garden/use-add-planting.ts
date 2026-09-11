@@ -28,7 +28,7 @@ import type { Shortlist, ShortlistRow } from '../onboarding/shortlist';
 import type { Phase } from '../onboarding/use-onboarding';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
-import { plantingsFor, shortlistForSpace } from './add-planting';
+import { plantingsFor, shortlistForSpace, whyNothingWasPlanted } from './add-planting';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
 import { postPlanting, readOwnSpaces } from './post-planting';
 import { publishPlantings } from './publish-planting';
@@ -195,10 +195,16 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
    *
    * A crop no container in this space could hold is dropped by `plantingsFor`,
    * so nothing at all to plant is the one failure this screen can reach without
-   * the network. Both say the same sentence, because both leave the gardener's
-   * ticks exactly where they were. A chosen container drops nothing at all, for
-   * the reason `plantingFor` gives: the gardener chose both the container and
-   * the crop, and the product suggests rather than gates.
+   * the network. **The two say different sentences from 11 September 2026**, and
+   * that is the whole of what `trellis-planting-fails-with-the-wrong-reason` was
+   * about: both said "Try again when you have signal", and a bed with nothing in
+   * it that will hold a parsnip says the same thing in a minute, tomorrow, and
+   * for as long as anybody is willing to press. `whyNothingWasPlanted` writes
+   * the real one, off the ticks that came to nothing. A write the network
+   * dropped keeps the sentence it always had, because that one is true of it.
+   * A chosen container drops nothing at all, for the reason `plantingFor` gives:
+   * the gardener chose both the container and the crop, and the product suggests
+   * rather than gates.
    *
    * The database write is last and is outside the guard above, so a failure
    * there cannot set a phase on a screen the gardener has already left.
@@ -220,7 +226,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       routes: settled,
     });
     if (chosen.plantings.length === 0) {
-      setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
+      setPhase({ kind: 'failed', message: whyNothingWasPlanted(chosen.dropped) });
       return;
     }
     setPhase({ kind: 'working' });
