@@ -1321,6 +1321,38 @@ export function wrongContainerLine(kind: string): string {
 }
 
 /**
+ * A crop that cannot be grown in what the gardener said is in their containers.
+ *
+ * The seventh refusal about the place and the newest, and the design system's
+ * cards are silent on it, so the wording is settled here and staged in
+ * `docs/design-requests/2026-09-11-a-catalogue-of-every-plant.md`.
+ *
+ * **It is raised only where the gardener has answered**, so it is never the
+ * product guessing at a bag of compost it has not been told about. Setting up
+ * does not ask what is in the bed at all, so the row it speaks for is a
+ * container answered from the Garden tab's own settings, which is the one place
+ * `containers.growing_medium` is ever written.
+ *
+ * **It names what is in the container and not what the crop wants**, which is
+ * where it parts from every calendar refusal beside it. The record's own
+ * `medium.media` is an allow-list of several fills rather than one figure, so
+ * "it wants X and you have Y" would have to pick one of them to name, and the
+ * crop schema is explicit that the list is the answer: a crop grows in any of
+ * them. What the gardener can act on is the container they already have.
+ *
+ * **It opens on words no other refusal opens on**, which is the plant-list
+ * card's own rule. "Wrong container" is the nearest row and is a claim about
+ * what the container is rather than about what is in it, and the two are two
+ * questions the product has always kept apart.
+ *
+ * @param kind - What the containers are called, in the gardener's words.
+ * @returns The row's reason.
+ */
+export function wrongFillLine(kind: string): string {
+  return `Wrong fill. It does not grow in what you have said is in ${kind}.`;
+}
+
+/**
  * A crop that cannot be grown indoors, in a space that is indoors.
  *
  * @returns The row's reason.
@@ -1402,6 +1434,36 @@ export function neverReachesTheGroundLine(): string {
  */
 export function underCoverWindowShutLine(shutDaysAgo: number): string {
   return `Its window under cover has shut. That is the only way to start it here, and it closed ${String(shutDaysAgo)} days ago.`;
+}
+
+/**
+ * A crop whose own sowing figures the product will not stand behind.
+ *
+ * The eighth refusal and the second of the two that are statements about the
+ * product rather than about the garden, which is what it shares with
+ * `neverReachesTheGroundLine` and nothing else here. A crop whose sowing fields
+ * are curated low confidence has no window anybody could name and no sowing job
+ * any rule could ever release, because a field marked low blocks every task
+ * built from it.
+ *
+ * **It exists because the catalogue lists every plant there is.** Until the
+ * catalogue was drawn, such a crop was dropped from every list the product
+ * offered and nothing anywhere said why, which is the silence `speakableIn`
+ * still keeps on the shortlist. A screen that promises every plant cannot keep
+ * that silence, so the row carries a cross and this sentence.
+ *
+ * **It names no number for the reason the sixth refusal names none**, which is
+ * that the product is declining to guess and a figure set beside that would be
+ * the guess it is declining to make.
+ *
+ * **It opens on words no other refusal opens on.** The three calendar refusals
+ * each open on a window that really shut, and this one opens on there being no
+ * window to speak of.
+ *
+ * @returns The row's reason.
+ */
+export function noSowingToStandBehindLine(): string {
+  return 'No sowing time I would stand behind. Nothing I have read about this one is firm enough to plan a sowing from.';
 }
 
 /* ---------------------------------------------------------------------------

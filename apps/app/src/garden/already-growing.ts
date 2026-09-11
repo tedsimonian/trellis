@@ -70,10 +70,10 @@ import {
  * let a gardener name a plant they are looking at would be the product hiding
  * something it can see. So this reads the whole curated catalogue.
  *
- * And four of the nine struggles are about a route in rather than about the
- * place. `SETTLED_BY_BEING_IN_THE_GROUND` below is that reading, written as a
- * total record so a struggle added to `StruggleKind` fails to compile until
- * somebody has said which side of it falls on.
+ * And some of the struggles are about a route in rather than about the place.
+ * `SETTLED_BY_BEING_IN_THE_GROUND` below is that reading, written as a total
+ * record so a struggle added to `StruggleKind` fails to compile until somebody
+ * has said which side it falls on.
  */
 
 /**
@@ -81,21 +81,26 @@ import {
  *
  * True where the struggle is about how the crop gets into the ground, which is
  * behind a plant that is standing in it: past its sowing window, too late to
- * start this year, sown outdoors only, and no curated route out of the tray are
- * all statements about a sowing nobody is going to make.
+ * start this year, sown outdoors only, no curated route out of the tray and no
+ * sowing figures the product would stand behind are all statements about a
+ * sowing nobody is going to make.
  *
  * False where it is a fact about the place, which stays true of a plant already
  * there and is worth saying: a carrot standing in a bed too shallow for it is
- * still in a bed too shallow for it, and the row says so.
+ * still in a bed too shallow for it, and the row says so. The fill is on that
+ * side too, because a plant in the wrong compost goes on being in the wrong
+ * compost long after it was put there.
  */
 const SETTLED_BY_BEING_IN_THE_GROUND: Readonly<Record<StruggleKind, boolean>> = {
   runs_past_your_season: false,
   needs_to_be_outside: false,
   wrong_container: false,
   not_deep_enough: false,
+  wrong_fill: false,
   not_enough_sun: false,
   too_late_this_year: true,
   no_sowing_left: true,
+  no_sowing_to_stand_behind: true,
   sown_outdoors_only: true,
   never_reaches_the_ground: true,
 };
