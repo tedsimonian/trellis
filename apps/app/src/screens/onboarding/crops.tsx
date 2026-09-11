@@ -80,12 +80,28 @@ import { FailureCard } from '../../ui/statements';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The three blocks of the reading order, at the step `space-view.tsx` puts
+    // between the blocks of a screen: what is here, what I suggest, and the way
+    // to everything else. The captain played this view on 11 September 2026 and
+    // called it "cramped and hard to navigate", and what made it so was that it
+    // had no blocks at all: every piece of it stood in one run and held itself
+    // off its neighbour with a margin of its own, so nothing on the screen said
+    // which pieces belonged together.
+    screen: {
+      gap: tokens.space.lg,
+    },
+    // What I suggest, which is the statement, the note about room, and the
+    // crops under them. One step in, because these really are one block and the
+    // gap between blocks has to read as the larger of the two.
+    suggestion: {
+      gap: tokens.space.md,
+    },
     // The escape route, held off the list by a rule so it never reads as a
-    // fifth crop.
+    // fifth crop. The gap above it is the screen's, so the rule is the whole of
+    // what this holds.
     escape: {
       borderTopColor: color('border.hairline', scheme),
       borderTopWidth: tokens.border.hairline,
-      marginTop: tokens.space.md,
       paddingTop: tokens.space.sm,
     },
     escapeNote: {
@@ -98,10 +114,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('label'),
       color: color('text.muted', scheme),
       marginBottom: tokens.space.xs,
-      marginTop: tokens.space.md,
-    },
-    list: {
-      marginTop: tokens.space.md,
     },
     // The control a row on the plant list carries, held off the line above it.
     control: {
@@ -110,10 +122,6 @@ function createStyles(scheme: ColorScheme) {
     // Each crop on the long list, spaced the way the card spaces them.
     plant: {
       marginBottom: tokens.space.xs,
-    },
-    // The note about what the plan has room for, over whichever list is up.
-    capped: {
-      marginTop: tokens.space.md,
     },
   });
 }
@@ -237,27 +245,30 @@ export function ShortlistScreen({
  */
 export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
   const at = dayStartOf(props.today);
+  const styles = useThemed(THEMES);
   return (
-    <>
-      <Narrowing climate={props.climate} shortlist={props.shortlist} today={props.today} />
+    <View style={styles.screen}>
       {props.growing}
-      <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
-      <PickList
-        at={at}
-        climate={props.climate}
-        onToggle={props.onToggle}
-        picks={props.picks}
-        rows={props.shortlist.offered}
-      />
-      <CarriedTicks
-        at={at}
-        climate={props.climate}
-        onToggle={props.onToggle}
-        picks={props.picks}
-        rows={carriedTicks(props.shortlist, props.picks)}
-      />
+      <View style={styles.suggestion}>
+        <Narrowing climate={props.climate} shortlist={props.shortlist} today={props.today} />
+        <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
+        <PickList
+          at={at}
+          climate={props.climate}
+          onToggle={props.onToggle}
+          picks={props.picks}
+          rows={props.shortlist.offered}
+        />
+        <CarriedTicks
+          at={at}
+          climate={props.climate}
+          onToggle={props.onToggle}
+          picks={props.picks}
+          rows={carriedTicks(props.shortlist, props.picks)}
+        />
+      </View>
       <EscapeRoute onSeeEverything={props.onSeeEverything} />
-    </>
+    </View>
   );
 }
 
@@ -332,10 +343,9 @@ function Narrowing({
  * @param props - The crops, what is ticked, and what a press does.
  */
 function PickList(props: PickListProps): React.JSX.Element | null {
-  const styles = useThemed(THEMES);
   if (props.rows.length === 0) return null;
   return (
-    <View style={styles.list}>
+    <View>
       {props.rows.map((row) => (
         <Pick {...props} key={row.crop.slug} row={row} />
       ))}
@@ -476,13 +486,8 @@ function PlantingRoom({
   readonly picks: readonly string[];
   readonly roomLeft: number | null;
 }): React.JSX.Element | null {
-  const styles = useThemed(THEMES);
   if (roomLeft === null || !plantingRoomIsSpent(picks, roomLeft)) return null;
-  return (
-    <View style={styles.capped}>
-      <Card body={PLANTING_ROOM_NOTE} heading={roomHeading('plantings', roomLeft)} />
-    </View>
-  );
+  return <Card body={PLANTING_ROOM_NOTE} heading={roomHeading('plantings', roomLeft)} />;
 }
 
 /**
@@ -694,6 +699,7 @@ function PlantGroups({ groups }: { readonly groups: readonly PlantGroup[] }): Re
  */
 export function PlantsBody(props: NarrowingProps): React.JSX.Element {
   const { shortlist, climate } = props;
+  const styles = useThemed(THEMES);
   const sorted = plantListGroups(shortlist, props.picks);
   const groups: readonly PlantGroup[] = [
     // A crop leaves the group it came from when it is ticked, whichever group
@@ -720,15 +726,17 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
     },
   ];
   return (
-    <>
-      <Question
-        body={everythingBody(shortlist.fits.length, climate.hardiness_zone)}
-        title={EVERYTHING_THAT_GROWS_HERE}
-      />
+    <View style={styles.screen}>
       {props.growing}
-      <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
-      <PlantGroups groups={groups} />
-    </>
+      <View style={styles.suggestion}>
+        <Question
+          body={everythingBody(shortlist.fits.length, climate.hardiness_zone)}
+          title={EVERYTHING_THAT_GROWS_HERE}
+        />
+        <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
+        <PlantGroups groups={groups} />
+      </View>
+    </View>
   );
 }
 
