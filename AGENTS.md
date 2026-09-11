@@ -1612,7 +1612,7 @@ It states four forms of the one sentence a space says about what it holds, and o
 `empty` on a space means the gardener has chosen nothing for it, never that nothing is growing: calling an all-`planned` garden empty is what told a gardener their bed was empty on the day they filled it, which is finding 3 of the fourth walkthrough.
 **Two cards in the bundle still disagree with that card and are named on it rather than corrected.**
 `garden-scale.html` draws the index row for an all-`planned` space as `3 grow bags · empty until May`, where the app draws `3 grow bags · tomato`; and `scenario-add-planting.html` draws the sown mark as the confirmation for a plant that has only been chosen.
-Both are the captain's to settle, and until then neither the row nor that chip is changed.
+Both are the captain's to settle, and until then the row is not changed; that chip is no longer drawn at all, because the chip row went on 11 September 2026 and the mark went with it.
 
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
 `apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the switcher row, 4 to 11 open on the garden index, and 12 upward is `largeIndex`, which draws the same three groups with the field that finds one bed over them.
@@ -1697,12 +1697,13 @@ The whole label is not held to that cap and never was: a batch suffix already ta
 It is a statement rather than a control, so it carries no mark and opens nothing.
 The two ends reach their dates differently on purpose: a shut window is a judgement about a crop and a cell, so the phone derives it, while the day a sowing opens is the sowing rule's own window counted back from a frost-guarded planting-out date through the crop's lead weeks, so it arrives on the wire as a held reason and a second reading of it on the device would be a second copy of the rule.
 
-**What `group.ts` decides is a label, and two surfaces draw it.**
+**What `group.ts` decides is a label, and one row is what draws it.**
 A plant's own row in a space and on its own screen since 3 September 2026, and the same row on the screen that adds a plant to a bed since 11 September 2026; `ui/garden/group-chips.tsx` drew the last chip row until that day and is deleted, and the words are unchanged by either move.
 
 **Two tables in `group.ts` and `copy.ts` are keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
 `Record<GroupState, ...>` is what makes an eighth state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
-`MARK_BY_STATE` is the second of them and it moved a decision out of the drawing: `GroupGlyph` chose its icon with a run of `if`s on the state, so a new state took the container's leaf by falling through.
+`MARK_BY_STATE` is the second of them and it moved a decision out of the drawing: the chip glyph was chosen with a run of `if`s on the state until that table existed, so a new state took the container's leaf by falling through.
+Nothing has drawn that mark since 11 September 2026, when the chip row went, so the table and the `mark` and `form` fields beside it are held up by their own test alone and a plant's row says where it has got to in words.
 **A shortlisted space drew no chip row of its own from 18 August 2026 and folded them into a panel from 25 August**, and both of those went on 3 September 2026 with the picture the rung was about.
 A bed draws one row per plant at every count now, so there is nothing to fold and nothing to cap: fifteen chips over five rows was most of a screen of scrolling, and fifteen rows in a plain list is a list.
 

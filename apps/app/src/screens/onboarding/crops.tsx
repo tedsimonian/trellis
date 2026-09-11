@@ -211,11 +211,14 @@ export interface NarrowingProps {
    */
   readonly onGrow: (row: ShortlistRow) => GrowOutcome;
   /**
-   * What is already growing here, drawn under the line, or nothing.
+   * What is already growing here, drawn first of the three blocks, or nothing.
    *
-   * A node rather than a list, because the roll call is the space's own chip
-   * row: "Not a new component, and not a fourth group on the escape-route
-   * screen." Setting up has no garden behind it and passes nothing.
+   * A node rather than a list, because it is the space's own drawing carried on
+   * rather than one of this screen's: "Not a new component, and not a fourth
+   * group on the escape-route screen." It was the chip row under the line until
+   * 11 September 2026, when the captain's playtest moved it to the head of the
+   * reading order and made it the plant list the Garden tab draws. Setting up has
+   * no garden behind it and passes nothing.
    */
   readonly growing?: React.ReactNode;
 }
@@ -405,8 +408,10 @@ function CarriedTicks(props: PickListProps): React.JSX.Element | null {
  * screen: "A shortlist that cannot be escaped is a decision in disguise. Every
  * narrowing screen carries a way through to the full curated set." So it is
  * drawn under an empty shortlist as well as under a full one, where until now it
- * was not: the sentence there says "Look at everything that does grow here" and
- * there was no control to do it with.
+ * was not: the sentence there said "Look at everything that does grow here" and
+ * there was no control to do it with. That sentence went on 11 September 2026,
+ * because the control under it now says where the gardener goes next; see
+ * `NOTHING_SUITS_BODY`.
  *
  * It is the way **back** from 5 September 2026 rather than a way forward,
  * because the whole catalogue is the step in front of the shortlist now rather

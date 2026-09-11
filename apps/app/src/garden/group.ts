@@ -61,10 +61,10 @@ export const GROUP_STATES = [
   'spent',
 ] as const;
 
-/** Which of the seven things a group's chip is saying about its crop. */
+/** Which of the seven things a group's row is saying about its crop. */
 export type GroupState = (typeof GROUP_STATES)[number];
 
-/** The mark a chip carries beside its words. */
+/** The mark a state carries, which nothing has drawn since 11 September 2026. */
 export type GroupMark = 'site' | 'seed' | 'container';
 
 /**
@@ -86,6 +86,14 @@ export type GroupMark = 'site' | 'seed' | 'container';
  * A spent plant carries the container for the same reason the two named endings
  * do: it is still standing where it was put, and the mark says where a plant is
  * rather than how it is doing. The words carry the ending.
+ *
+ * **Nothing draws this table since 11 September 2026.** The chip row on the
+ * add-a-plant view was its last reader, and the captain's playtest of that day
+ * replaced it with the plant list the Garden tab already draws, whose rows say
+ * where a plant has got to in words and carry no mark at all. The table and
+ * `markOf` below are held up by their own test until somebody decides whether a
+ * mark comes back; see
+ * `docs/design-requests/2026-09-11-an-add-plant-view-that-reads.md`.
  */
 const MARK_BY_STATE: Readonly<Record<GroupState, GroupMark>> = {
   planned: 'site',
@@ -105,7 +113,7 @@ const MARK_BY_STATE: Readonly<Record<GroupState, GroupMark>> = {
  * a missing arm, and this refuses a table that has stopped being keyed on the
  * states at all.
  *
- * @param state - Which of the seven the chip is saying.
+ * @param state - Which of the seven the row is saying.
  * @returns The mark it carries.
  */
 export function markOf(state: GroupState): GroupMark {
@@ -116,7 +124,7 @@ export function markOf(state: GroupState): GroupMark {
 export interface PlantGroup {
   /** The planting it is, which is the record the count lives on. */
   readonly plantingId: string;
-  /** The container it stands in, which decides the glyph the chip carries. */
+  /** The container it stands in, which is what the row names under the crop. */
   readonly containerId: string;
   /** The crop's own name, as a gardener would say it. */
   readonly cropName: string;
@@ -136,11 +144,11 @@ export interface PlantGroup {
    * saying too little.
    */
   readonly state: GroupState;
-  /** What it is standing in, which is the glyph the chip carries once it is in. */
+  /** What it is standing in, which was the glyph a chip carried once it was in. */
   readonly form: ContainerForm;
-  /** Which mark the chip carries, decided by the state. See `MARK_BY_STATE`. */
+  /** Which mark the state carries. Drawn by nothing; see `MARK_BY_STATE`. */
   readonly mark: GroupMark;
-  /** What the chip says: a crop and a count, or a crop and where it has got to. */
+  /** What the row says: a crop and a count, or a crop and where it has got to. */
   readonly label: string;
 }
 

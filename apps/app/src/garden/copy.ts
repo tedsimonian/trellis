@@ -535,7 +535,11 @@ export function spaceMeta(exposure: string, aspect: string | null, sunHours: num
 }
 
 /**
- * The heading over the list of plants on an opened space.
+ * The heading over the list of plants in one bed, wherever that list is drawn.
+ *
+ * That is the opened space, and the add-a-plant view since 11 September 2026:
+ * `ui/garden/plants-list.tsx` is the one drawing and this is the one heading, so
+ * the two surfaces cannot come to name the same question two ways.
  *
  * An extension, marked as one. It headed the panel a shortlisted space folded
  * its chips into until 3 September 2026, when the chips, the fold and the
@@ -547,8 +551,9 @@ export function spaceMeta(exposure: string, aspect: string | null, sunHours: num
  * why it survived the chips: a count beside a list a gardener can see the whole
  * of is the crowding this tab was made to remove.
  *
- * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`
- * and again in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+ * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`,
+ * again in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`, and
+ * again in `docs/design-requests/2026-09-11-an-add-plant-view-that-reads.md`.
  */
 export const WHAT_IS_GROWING_HERE = 'What is growing here';
 

@@ -17,9 +17,10 @@ import { RouteBody } from './onboarding/route';
  * new here is one control and one screen: everything else is a surface this
  * product already draws. So this file composes rather than draws. The narrowing
  * and the screen behind its escape route are setting up's own, computed for a
- * bed that already has plants in it part way through a season; the roll call
- * under the line is the space's own chip row; the control at the foot is the
- * one that ends every flow; and the frame is the one every pushed screen takes.
+ * bed that already has plants in it part way through a season; what is already
+ * growing is the space's own plant list, which the chip row it replaced on
+ * 11 September 2026 was standing in for; the control at the foot is the one that
+ * ends every flow; and the frame is the one every pushed screen takes.
  *
  * **No step counter, and the absence is the point.** "One question makes no
  * promise to keep, and a bar reading 1 of 1 is a progress bar that has never not

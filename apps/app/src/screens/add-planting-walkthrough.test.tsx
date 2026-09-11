@@ -18,7 +18,11 @@ import { plantGroups } from '../garden/group';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import {
   howShouldIStartIt,
+  INCLUDING_THE_ONES_I_LEFT_OFF,
+  NOTHING_SUITS_BODY,
+  NOTHING_SUITS_YET,
   plantLabel,
+  SEE_EVERYTHING_ELSE,
   shortlistTitle,
   STARTING_ROUTE_LABEL,
   WHICHEVER_YOU_PICK,
@@ -324,7 +328,80 @@ describe('the one question that control opens', () => {
     expect(call?.plantings[0]?.container_id).toBe('bed');
     expect(call?.crops.get(first.slug)).toBeTruthy();
   });
+
+  it('says the empty shortlist once, and still offers the way to everything else', async () => {
+    // A windowsill holding one shallow tray, which is the bed the curated set
+    // really has nothing for: every one of the thirty-five records struggles
+    // here and none of them struggles on the calendar, so the narrowing answers
+    // `nothing_curated` rather than `nothing_left_to_sow`. Read off the real
+    // narrowing rather than asserted, so the day a record is curated for a
+    // windowsill this fails with a sentence instead of drawing the other
+    // silence under this name.
+    const narrowing = shortlistOn(onAWindowsill().space);
+    expect(narrowing.offered).toHaveLength(0);
+    expect(narrowing.offeredNothingBecause).toBe('nothing_curated');
+
+    await render(on(0, <AddPlantingScreen {...onAWindowsill()} />));
+
+    // The captain's playtest of 11 September 2026: the title says the state and
+    // the line under it says one thing rather than the curation rule twice.
+    expect(screen.getByText(NOTHING_SUITS_YET)).toBeTruthy();
+    expect(screen.getByText(NOTHING_SUITS_BODY)).toBeTruthy();
+    // The escape route is still under it, because a silence is a narrowing and
+    // a gardener with nothing offered is the gardener who most needs the list.
+    expect(screen.getByRole('button', { name: SEE_EVERYTHING_ELSE })).toBeTruthy();
+    expect(screen.getByText(INCLUDING_THE_ONES_I_LEFT_OFF)).toBeTruthy();
+  });
 });
+
+/**
+ * A bed on a windowsill, which is the one the curated set has nothing for.
+ *
+ * Built the way every other fixture here is, through the real schema, and
+ * narrowed by the product's own rule: nothing about the silence is stated, it
+ * is produced.
+ *
+ * @returns The props the route would hand the screen for that bed.
+ */
+function onAWindowsill() {
+  const season = { ...seasonOf(0), timeBudget: 'thirty_minutes' as const };
+  const space = gardenSpaceOf({
+    id: 'space-0',
+    name: 'Kitchen windowsill',
+    exposure: 'indoor',
+    sunHours: 2,
+    containers: [{ id: 'tray', kind: 'windowsill_tray', depthCm: 5 }],
+    plantings: [],
+  });
+  return {
+    space,
+    climate: season.climate,
+    timeBudget: 'thirty_minutes' as const,
+    units: UNITS,
+    roomLeft: null,
+    groups: plantGroups(space, season.crops, season.climate, TODAY_DATE),
+    soilTemperatureC: weatherOf(season, TODAY_DATE)?.soil_temperature_c ?? null,
+    onLeave: () => undefined,
+    onOpenPlant: () => undefined,
+  };
+}
+
+/**
+ * What the narrowing makes of one bed today, by the product's own rule.
+ *
+ * @param space - The bed.
+ * @returns The whole narrowing, which says which of the two silences it is.
+ */
+function shortlistOn(space: GardenSpace) {
+  return shortlistForSpace({
+    space,
+    catalogue: CATALOGUE,
+    climate: loadSeason().climate,
+    timeBudget: 'thirty_minutes',
+    units: UNITS,
+    today: new Date(`${TODAY_DATE}T00:00:00.000Z`),
+  });
+}
 
 /**
  * What the route hands the screen, for a garden of this many plants.
