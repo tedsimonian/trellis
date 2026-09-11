@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ACCOUNT,
+  ACCOUNT_TITLE,
   ALWAYS_ON,
   DAILY_MESSAGE,
   DELIVERY_TIME,
@@ -21,6 +22,7 @@ import {
   TEMPERATURE,
   THEME,
   WEEKLY_TIME,
+  YOU_TITLE,
   buildLine,
   changesItTo,
   commitLine,
@@ -152,6 +154,60 @@ describe('the names the tab draws', () => {
       if (name === NOTIFICATIONS_NONE_DELIVERED) continue;
       expect(name.split(' ').length).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+/**
+ * Every screen title the You tab and the screens it opens are drawn under.
+ *
+ * A title is held to the same three rules the names above are, because a title
+ * is a name for a screen exactly as a row name is a name for a row, and the
+ * gardener meets the two of them one press apart.
+ *
+ * They were in no list at all until the captain's playtest of 11 September 2026,
+ * which is how `Your city` shipped over the row named `City`: it broke the rule
+ * that a name speaks in nobody's voice, and nothing could see it, because the
+ * list above holds rows and headings and had never held a title.
+ *
+ * `CITY` appears in both lists on purpose and is not a second constant. It is
+ * `garden/copy.ts`'s one home for the word, read here as the row name above and
+ * as the title of the screen that row opens, which is what makes the header
+ * matching the row a property rather than two strings that happen to agree.
+ */
+const EVERY_SCREEN_TITLE = [YOU_TITLE, CITY, ACCOUNT_TITLE];
+
+describe('the titles the screens are drawn under', () => {
+  it('states rather than asks, so no title is a question', () => {
+    for (const title of EVERY_SCREEN_TITLE) {
+      expect(title).not.toContain('?');
+    }
+  });
+
+  it('speaks in nobody’s voice, so no title is about who is talking', () => {
+    // `Your city` is what this case was written against: the screen the city
+    // row opens was titled after the gardener rather than after the thing, and
+    // the row that opened it was not.
+    for (const title of EVERY_SCREEN_TITLE) {
+      expect(title.toLowerCase().split(/[^a-z]+/u)).not.toContain('i');
+      expect(title.toLowerCase().split(/[^a-z]+/u)).not.toContain('my');
+      expect(title.toLowerCase().split(/[^a-z]+/u)).not.toContain('your');
+    }
+  });
+
+  it('names the thing in no more than two words', () => {
+    for (const title of EVERY_SCREEN_TITLE) {
+      expect(title.split(' ').length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('titles a screen with the same word as the row that opens it', () => {
+    // The city row and the city screen are one name read twice rather than two
+    // strings kept in step by hand, which is the rule `CITY`'s own docblock in
+    // `garden/copy.ts` states.
+    expect(EVERY_NAME).toContain(CITY);
+    expect(EVERY_SCREEN_TITLE).toContain(CITY);
+    expect(EVERY_SCREEN_TITLE).toContain(ACCOUNT_TITLE);
+    expect(ACCOUNT_TITLE).toBe(ACCOUNT);
   });
 });
 

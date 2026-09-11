@@ -1143,6 +1143,14 @@ export const GREENHOUSE = 'Greenhouse';
  * rule. The You tab draws a row of the same name for the same fact and takes
  * the word from here, because the city is a garden's own and a word written
  * twice is two places for one row to be renamed.
+ *
+ * **The screen that row opens is titled from here too**, which is the same
+ * sentence said about a destination rather than about a second row. It carried
+ * `PLACE_TITLE` in `you/copy.ts` reading `Your city` until the captain's
+ * playtest of 11 September 2026 asked for `City`, and a second constant holding
+ * the word this one already holds is the drift this docblock was written
+ * against: the row and the screen it opens are one name, so the header names
+ * the thing the row named rather than agreeing with it by hand.
  */
 export const SUN = 'Sun';
 export const CITY = 'City';

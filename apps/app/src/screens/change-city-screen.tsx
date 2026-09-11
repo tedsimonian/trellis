@@ -2,6 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { deviceDateOf } from '../day/calendar';
+import { CITY } from '../garden/copy';
 import { recordLine } from '../onboarding/give-back';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
@@ -16,7 +17,6 @@ import type { AccountCity } from '../you/city';
 import {
   A_LONGER_SEASON,
   BACK_TO_YOU,
-  PLACE_TITLE,
   bedsKeepAndNewBedsUse,
   keepCity,
   takeCity,
@@ -56,12 +56,22 @@ function createStyles(scheme: ColorScheme) {
     block: {
       flex: 1,
     },
-    // The give-back's own column, at the same 8dp inside the scroll's 12 the
-    // city screen sets, so the two screens share one leading edge.
+    // The give-back's own column, at 8dp inside the 12 its scroll sets, which is
+    // the screen gutter reached in two steps. So both steps of this flow stand
+    // the same distance from the edge, which is what this comment already
+    // claimed and what the question beside it did not do until 11 September
+    // 2026.
+    //
+    // The gap under the bar is the listed figure rather than the centred one,
+    // which is the same two frames read one line further down: `PushedScreen`'s
+    // `bodyListed` and `OnboardingFrame`'s `stageList` both put a list 16dp
+    // under the bar where they put a centred answer 24dp under it. So the two
+    // screens of this flow take one leading edge and each takes the gap its own
+    // shape is given.
     body: {
       gap: tokens.space.sm,
       paddingHorizontal: tokens.space.xs,
-      paddingTop: tokens.space.xs,
+      paddingTop: tokens.space.md,
     },
     // The two controls, in the foot, which is where setting up pins the way out
     // of every one of its own screens.
@@ -87,10 +97,21 @@ function createStyles(scheme: ColorScheme) {
     },
     // The question's own stage, which centres what it asks the way setting up
     // does rather than listing it from the top.
+    //
+    // The gutter and the gap under the bar are the two figures every other
+    // centred answer in the product spends, and they are stated by two frames
+    // that already agree with each other: `PushedScreen`'s own `body`, which is
+    // what the eleven screens pushed over a tab are drawn in, and
+    // `OnboardingFrame`'s `stage`, which is what draws this very question inside
+    // setting up. This screen hand-rolls its frame rather than taking either,
+    // and until the captain's playtest of 11 September 2026 it spent neither
+    // figure: the question sat 8dp from the edge with nothing at all between it
+    // and the bar, where both frames put it 20dp in and 24dp down.
     stage: {
       flexGrow: 1,
       justifyContent: 'center',
-      paddingHorizontal: tokens.space.xs,
+      paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.space.lg,
     },
   });
 }
@@ -245,7 +266,7 @@ export function ChangeCityScreen({
   return (
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
-        <BackBar backLabel={BACK_TO_YOU} onBack={flow.back} title={PLACE_TITLE} />
+        <BackBar backLabel={BACK_TO_YOU} onBack={flow.back} title={CITY} />
         <ScrollView contentContainerStyle={giveBack ? styles.list : styles.stage}>
           <Stage beds={beds} flow={flow} standing={standing} today={today} />
         </ScrollView>
