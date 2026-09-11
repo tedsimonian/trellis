@@ -149,7 +149,7 @@ export interface SeasonInput {
    * in this order on each day, so a cap that runs out part way through a day
    * runs out on the later spaces. The order a gardener added their spaces in is
    * the only order the product has ever known about, and it is the one the
-   * carousel already draws them in.
+   * garden overview already draws them in.
    */
   readonly spaces: readonly GardenSpace[];
   readonly crops: ReadonlyMap<string, CropRecord>;

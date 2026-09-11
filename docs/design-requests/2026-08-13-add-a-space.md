@@ -82,6 +82,11 @@ pnpm shots:app --surface add-space-grow,add-space-name --out <a fresh directory>
 
 ## 5. The way in disappears again from four spaces
 
+**Settled: option 1, in two steps.**
+The garden index drew a way in of its own from 22 August 2026, and the captain's playtest of 11 September 2026 made the overview the shape every garden of two or more spaces opens on, with the card that adds a space among the cards that open one.
+So there is no count the way in ends at any more, and the card the overview draws is staged in `docs/design-requests/2026-09-11-a-garden-overview-of-cards.md`.
+What follows is the record of the gap while it stood.
+
 **Blocking for a gardener with four spaces, from 18 August 2026.**
 
 Raised 18 August 2026, taking every plan out of force for the MVP.
@@ -105,5 +110,4 @@ Four ways it can go, in the shape item 1 took.
    Item 1 already recorded why this loses: `garden-plot.html` says the carousel is where the count is set.
 4. Leave it, and accept that a garden stops growing at four spaces.
 
-Nothing is wired in the app, because all four are the system's to choose between.
-`apps/app/src/entitlement/caps.test.ts` holds the count the way in ends at, so whichever answer lands has one place to change and one test to move.
+`apps/app/src/garden/screen.test.ts` is what holds the answer now: at every space count the tab draws one of its two shapes, and each shape carries its own way in.

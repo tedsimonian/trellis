@@ -59,6 +59,6 @@ It drew every thumbnail through the same drawing the full-size plot used, and th
 The box behind a thumbnail was already `bg.sunken`.
 So the app was already drawing what the cards are now corrected to.
 
-**The app draws no thumbnail at all from 3 September 2026**, when the captain's playtest took the drawing off the Garden tab: an index row is words alone and the space switcher is a row of pills.
+**The app draws no thumbnail at all from 3 September 2026**, when the captain's playtest took the drawing off the Garden tab: an index row is words alone and the space switcher became a row of pills, which the overview of 11 September 2026 then replaced outright.
 So the three corrected cards keep a symbol the app no longer has a counterpart for, which is one row of the `Design system catch-up` list in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
 Nothing above is withdrawn by that: the three copies of `th-sill` still had to agree with each other and with the palette, and they still do.

@@ -36,8 +36,8 @@ import { countWordCapitalised } from '../day/copy';
 
 /** What each ceiling counts, singular and plural, in the words a gardener uses. */
 const CAP_NOUN: Readonly<Record<GardenCap, { readonly one: string; readonly many: string }>> = {
-  // The system's own word on every surface that speaks about one: the carousel
-  // adds "a space", the purpose row is headed "This space".
+  // The system's own word on every surface that speaks about one: the garden
+  // overview adds "a space", the purpose row is headed "This space".
   spaces: { one: 'space', many: 'spaces' },
   // `component-container-spec.html` names the thing a plant grows in.
   containers: { one: 'container', many: 'containers' },

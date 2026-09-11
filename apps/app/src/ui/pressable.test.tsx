@@ -6,12 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CompletionPicker } from '../day/completion';
 import { METRIC, taskOf } from '../day/season.test-helper';
-import { HIDE_WHAT_IT_NEEDS, SHOW_WHAT_IT_NEEDS } from '../garden/copy';
+import { ADD_A_SPACE, HIDE_WHAT_IT_NEEDS, SHOW_WHAT_IT_NEEDS } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { spaceNameRow } from '../garden/naming';
 import { settingsRowLine } from '../garden/space-settings';
 import type { GardenIndex } from '../garden/rows';
-import type { SpaceCard, SpaceView } from '../garden/screen';
+import type { SpaceView } from '../garden/screen';
 import type { ContainerSpec } from '../garden/spec';
 import { ThemeProvider } from '../theme';
 import { ChoiceButton, CountedLine, OutlineButton, PrimaryButton, QuietButton } from './controls';
@@ -19,7 +19,7 @@ import { DayPickerSheet } from './day-picker';
 import { styleOf, type Drawn } from './drawn.test-helper';
 import { ContainerSpecList } from './garden/container-spec-card';
 import { SeasonButton } from './icons';
-import { SpaceCarousel } from './garden/space-carousel';
+import { AddSpaceRow } from './garden/add-space-row';
 import { SpaceIndex } from './garden/space-index';
 import { SpaceViewBody } from './garden/space-view';
 import { TaskCard } from './task-card';
@@ -324,10 +324,6 @@ const SPACE = gardenSpaceOf({
   containers: [{ id: 'bed-one' }, { id: 'bed-two' }],
 });
 
-const CARDS: readonly SpaceCard[] = [
-  { spaceId: 'back-beds', name: SPACE_NAME, current: true, resting: false },
-];
-
 const INDEX: GardenIndex = {
   asking: [
     {
@@ -504,12 +500,12 @@ const CONTROLS: readonly ControlCase[] = [
     find: scrimControl,
   },
   {
-    what: 'a space card in the carousel',
-    surface: <SpaceCarousel cards={CARDS} onAdd={() => undefined} onOpen={() => undefined} />,
-    find: () => screen.getByRole('button', { name: new RegExp(SPACE_NAME, 'u') }),
+    what: 'the control that adds a space, under a garden of one',
+    surface: <AddSpaceRow onAdd={() => undefined} />,
+    find: () => screen.getByRole('button', { name: new RegExp(ADD_A_SPACE, 'u') }),
   },
   {
-    what: 'a space row in the garden index',
+    what: 'a space card on the garden overview',
     surface: (
       <SpaceIndex
         index={INDEX}

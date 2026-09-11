@@ -46,8 +46,14 @@ const HARNESS_GARDEN_KEY = 'trellis.harness.garden.v1';
  */
 export const INDEX_GARDEN = 'index';
 
-/** The three spaces `garden-plot.html` draws its carousel over, which is rung one. */
-export const CAROUSEL_GARDEN = 'carousel';
+/**
+ * The three spaces `garden-plot.html` draws, which is the smallest overview.
+ *
+ * It was named for the switcher row that card draws under them until
+ * 11 September 2026. The app draws no such row from two spaces up any more, so
+ * the fixture is named for what it is: a garden of three.
+ */
+export const THREE_SPACE_GARDEN = 'three-spaces';
 
 /** The one space of fourteen containers `garden-scale.html` opens, which is rung three. */
 export const ALLOTMENT_GARDEN = 'allotment';
@@ -104,7 +110,7 @@ const STATUS_PREFIX = 'status-';
  */
 export type PlainGarden =
   | typeof INDEX_GARDEN
-  | typeof CAROUSEL_GARDEN
+  | typeof THREE_SPACE_GARDEN
   | typeof ALLOTMENT_GARDEN
   | typeof CROWDED_GARDEN
   | typeof SOWING_GARDEN
@@ -127,7 +133,7 @@ export type HarnessGarden = PlainGarden | `status-${StatusFixture}`;
  */
 export const PLAIN_GARDENS: readonly PlainGarden[] = [
   INDEX_GARDEN,
-  CAROUSEL_GARDEN,
+  THREE_SPACE_GARDEN,
   ALLOTMENT_GARDEN,
   CROWDED_GARDEN,
   SOWING_GARDEN,
@@ -149,8 +155,8 @@ export function statusAsked(name: string): StatusFixture | null {
 /**
  * Which fixture garden the harness asked for, or null for the app's own.
  *
- * `index`, `carousel` and `allotment` are the three gardens the design system's
- * own garden cards draw, one per rung of its ladder, `crowded` is
+ * `index`, `three-spaces` and `allotment` are the three gardens the design
+ * system's own garden cards draw, one per rung of its ladder, `crowded` is
  * the one space of twelve beds the re-packing needs, `sowing` is the one bed
  * holding the one job the surfaces behind a card are reached from, `waiting` is
  * the one bed whose crop the calendar has not reached yet, and `resting` is the
