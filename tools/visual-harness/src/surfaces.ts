@@ -752,12 +752,14 @@ const CROWDED_SPACE = 'Twelve beds';
 const GROWING_QUIETLY = 'Growing quietly';
 
 /**
- * The control at the foot of the garden index, which is one of the two ways
- * into adding a space.
+ * The card last in the list on the garden overview, which is one of the two
+ * ways into adding a space.
  *
- * The other is the card in the row under a garden of one space, and both read
- * the same words, so this is only ever asked for on a surface that row is not
- * drawn on. `garden-index-foot` is that surface.
+ * The other is the control in the row under a garden of one space, and both
+ * read the same words, so this is only ever asked for on a surface that row is
+ * not drawn on. `garden-index-foot` is that surface, and it is still the foot of
+ * the list it is reached at: the card is last among the cards rather than a
+ * control under them, which is the captain's playtest of 11 September 2026.
  */
 const ADD_A_SPACE = 'Add a space';
 

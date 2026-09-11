@@ -2306,7 +2306,7 @@ There is no `freezeOnBlur` in this app, so the Tasks tab goes on rebuilding its 
 Anything that must happen when a surface is _seen_, rather than when it renders, has to be told: `navigation.tsx` reads `useIsFocused` and hands `TasksScreen` a `showing` prop, because React Navigation is that file's alone and no screen in this app knows it is in a navigator.
 
 **Only the second flow asks for a name, and the field opens on the phrase the gardener already confirmed.**
-With one space a name is a label; with two it is how a gardener tells their spaces apart in the carousel and how a task says where to go.
+With one space a name is a label; with two it is how a gardener tells their spaces apart on the overview and how a task says where to go.
 `spaceLabelFor` in `space.ts` writes that phrase and is also what a cleared field falls back to, so pressing on without typing gives exactly what was on the screen.
 
 **The container step is a table, not a screen per answer.**
