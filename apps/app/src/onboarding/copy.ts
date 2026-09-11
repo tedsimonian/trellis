@@ -1247,8 +1247,9 @@ export function crowdedOutLine(taken: string): string {
  * of the eight situations that walkthrough probed.
  *
  * The first half of that reading stopped being true later the same day, when the
- * captain gave the fitting group a control of its own; see `PlantCard` in
- * `screens/onboarding/crops.tsx`. A row here can be taken now, so it is a row a
+ * captain gave the fitting group a control of its own, and every card of the
+ * catalogue has carried one at every status since 11 September 2026; see
+ * `CatalogueCard` in `screens/onboarding/crops.tsx`. A row here can be taken now, so it is a row a
  * choice is made on, and a gardener choosing a crop off it is entitled to the
  * same two dates a gardener choosing the row above it gets. Item 2 of
  * `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` is

@@ -8,8 +8,17 @@ import { loadSeason } from '../../day/season';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from '../../onboarding/answers';
 import { depthBands, lengthBands } from '../../onboarding/bands';
-import { ALREADY_TICKED, GROW_IT, GROW_IT_ANYWAY, groupHeading } from '../../onboarding/copy';
+import { CONDITION_MARKS, GROWING_CONDITIONS } from '../../onboarding/conditions';
+import {
+  ALREADY_TICKED,
+  conditionRowLabel,
+  GROW_IT,
+  GROW_IT_ANYWAY,
+  groupHeading,
+  STATUS_LABEL,
+} from '../../onboarding/copy';
 import { shortlistFrom } from '../../onboarding/facts';
+import type { CatalogueRow } from '../../onboarding/shortlist';
 import { firstCursor } from '../../onboarding/flow';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { ThemeProvider } from '../../theme';
@@ -203,5 +212,110 @@ describe('a crop the gardener grew anyway, late in the season', () => {
     // struggling word.
     expect(screen.queryAllByText(GROW_IT)).toHaveLength(0);
     expect(screen.getAllByText(GROW_IT_ANYWAY)).toHaveLength(CATALOGUE.length - 1);
+  });
+});
+
+/**
+ * Every plant there is, answered against this garden.
+ *
+ * Read off the real narrowing rather than written down, for the reason
+ * `struggling()` above is: the catalogue gains and loses records, and a fixture
+ * counting eight rows of thirty-five would go stale without anything failing.
+ *
+ * @returns One row per curated crop, each carrying its whole report.
+ */
+function everyPlant(): readonly CatalogueRow[] {
+  const shortlist = shortlistFrom(ANSWERED, UNITS, CATALOGUE, OUT_OF_SEASON);
+  if (shortlist === undefined || shortlist === null) {
+    throw new Error('The Minneapolis bed narrows nothing.');
+  }
+  return shortlist.catalogue;
+}
+
+/**
+ * How many cards really answer one condition that way.
+ *
+ * @param condition - Which row of the matrix.
+ * @param mark - What this garden answered on it.
+ * @returns The count, taken off the reports the screen is drawn from.
+ */
+function answeredThatWay(
+  condition: (typeof GROWING_CONDITIONS)[number],
+  mark: (typeof CONDITION_MARKS)[number],
+): number {
+  return everyPlant().filter((row) =>
+    row.report.verdicts.some((verdict) => verdict.condition === condition && verdict.mark === mark),
+  ).length;
+}
+
+/**
+ * The condition matrix as a gardener really meets it.
+ *
+ * `conditions.test.ts` proves the report and `condition-appearance.test.ts`
+ * proves the three marks are told apart with every colour stripped off, and
+ * neither of them can prove the card drew what the report said. That is the
+ * failure this file was opened for on 14 August 2026, and it is the same shape
+ * as the have-or-need mark's on 2026-08-10: the table was right and the
+ * component ignored it.
+ *
+ * The counts are taken off the real reports rather than written down, so a card
+ * that dropped a row, drew a row twice or drew the wrong answer on one fails
+ * here whatever the catalogue holds on the day.
+ */
+describe('the conditions a card is ticked and crossed on', () => {
+  it('draws every condition on every card, saying what this garden answered', async () => {
+    await render(
+      <ThemeProvider>
+        <PlantsScreen flow={flowWith([])} units={UNITS} />
+      </ThemeProvider>,
+    );
+
+    for (const condition of GROWING_CONDITIONS) {
+      for (const mark of CONDITION_MARKS) {
+        expect(screen.queryAllByLabelText(conditionRowLabel(condition, mark))).toHaveLength(
+          answeredThatWay(condition, mark),
+        );
+      }
+    }
+  });
+
+  it('leaves a row nobody has answered unanswered, and crosses nothing for it', async () => {
+    // A fact nobody has stated is not a fact that is false, and exactly one
+    // condition can reach that mark: this bed was never asked what is in it.
+    // So the dashed box is drawn on `Fill` and on no other row, which is what
+    // stops the product drawing a container as having the wrong fill in it.
+    await render(
+      <ThemeProvider>
+        <PlantsScreen flow={flowWith([])} units={UNITS} />
+      </ThemeProvider>,
+    );
+
+    const unsaid = GROWING_CONDITIONS.filter(
+      (condition) =>
+        screen.queryAllByLabelText(conditionRowLabel(condition, 'not_said')).length > 0,
+    );
+
+    expect(unsaid).toStrictEqual(['growing_medium']);
+    expect(answeredThatWay('growing_medium', 'not_said')).toBe(CATALOGUE.length);
+  });
+
+  it('says its status in the filter row’s own words, and states no sentence at all', async () => {
+    // The playtest's own complaint: "THe descriptions on each cards are
+    // incorrect most of the time and do not make sense." A reason still exists
+    // and belongs to the condition that crossed, so what proves the card is
+    // silent is that no reason of any crop is drawn anywhere on the screen.
+    await render(
+      <ThemeProvider>
+        <PlantsScreen flow={flowWith([])} units={UNITS} />
+      </ThemeProvider>,
+    );
+
+    for (const row of everyPlant()) {
+      expect(screen.queryAllByText(STATUS_LABEL[row.report.status]).length).toBeGreaterThan(0);
+      for (const verdict of row.report.verdicts) {
+        if (verdict.struggle !== null)
+          expect(screen.queryByText(verdict.struggle.reason)).toBeNull();
+      }
+    }
   });
 });
