@@ -340,8 +340,8 @@ Nothing reminds anybody to run it, which is the honest limit of it: it makes the
 **The standing answer as of 1 September 2026 is that the one database is level at all 49 migrations**, so it holds `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
 It took the last two of those on 1 September 2026, because `pnpm db:migrate` applies everything a project is missing in version order, so the run made for `0047` carried `0046` with it.
 `0048_a_view_obeys_the_policies_under_it.sql` is the forty-ninth and was applied later the same day, once `0047` reached `main`; "A view runs as its owner" below carries the reading either side of that run.
-**The repository carries fifty as of 5 September 2026, so the one database is a migration behind and that migration is `0049_enum_catchup.sql`.**
-It is the two `ALTER TYPE ... ADD VALUE` statements `pnpm enums:generate` wrote for the bands the captain approved that day; see "There are five bands" below.
+**The repository carries fifty-two as of 11 September 2026, so the one database is three migrations behind and they are `0049_enum_catchup.sql`, `0050_enum_catchup.sql` and `0051_every_notification_is_the_gardeners_to_answer.sql`.**
+`0049` is the two `ALTER TYPE ... ADD VALUE` statements `pnpm enums:generate` wrote for the bands the captain approved on 5 September 2026; see "There are five bands" below.
 Nothing here applies it: `pnpm db:migrate` against the one database is the captain's own command, nothing in this repository or in CI runs it, and `pnpm db:verify` cannot see the gap at all because it builds its own database from these same migrations.
 **Until it runs, two of the five bands cannot be saved on the database the product reaches**, and the two ways a gardener meets that are not the same size.
 `one_hour` and `two_hours` are labels that project's `weekly_time_budget` type does not hold, so Postgres refuses the value rather than storing something else in its place.
@@ -350,6 +350,10 @@ Setting up's weekly question loses more, because `create_garden` casts `time_bud
 The garden itself stands, because `apps/app/src/onboarding/publish.ts` writes the device copy first and the account second, so the gardener is looking at a garden that works and nothing on any screen says the account write did not land.
 `apps/app/src/garden/catch-up.ts` then hands that garden over again on every day turn and every foreground for the life of the install, and the same cast refuses every one of those attempts.
 So what these two bands really produce is a silent, self-repeating empty account: the phone works, the account holds nothing, and nothing anywhere says so.
+**`0050` and `0051` are the notification kinds and the table that answers them, and until they run the notifications view cannot store anything at all.**
+`0050` is the catch-up step for the `notification_kind` type, and `0051` creates `notification_preferences` and `set_notification_preferences`; see "The gardener's answer about being reached" below.
+A project holding neither answers the write with `PGRST202`, which is the account answering, so the view draws its failure card once and the press stays owed; the read falls back to every kind's own declared default, which is the pair of answers the product shipped with.
+Neither is a silent loss, which is where they part from the two bands: a press that did not land is said on the screen that made it.
 **The captain's decision of 31 August 2026 was to apply the first two to production, and the deferral that had held `0045` back expired with it.**
 That deferral was taken on 29 August 2026 and it rested on production being empty, so the privilege the migration takes back reached nobody.
 Holding those privileges with only row level security refusing the writes is a layer lost rather than an open door, which is why the deferral was survivable while the project was empty.
@@ -950,10 +954,20 @@ Three rules are worth knowing before touching any of it.
 A send is claimed through `record_notification` before the push goes out and never after, because a duplicate is the failure the daily cap exists to prevent and a missed message is followed by tomorrow's.
 The digest claims nothing and is capped by the day, because `task_notifications` is exactly once per task per threshold and a digest that claimed the job it names would go silent on the second morning that job was still open.
 The digest names one job and never a count: the plan says "counts not tasks" and the design system's first copy rule says the opposite, and the design system wins because it is the source of truth for anything a gardener sees.
+**Nothing is sent that the gardener did not ask for, and the gate is one call in `deliver`.**
+`isWantedBy` reads `NOTIFICATION_KIND_BY_CHANNEL`, which is total over the channels, so a channel added to the catalogue cannot be sent until somebody has said which kind it carries and the gardener has been given a way to refuse it.
+It is asked of every send rather than of the sweep that picks the audience, because the interrupt has no sweep: the digest's own read filters as well, and the two are one question asked where each path can ask it.
 
-**The gardener's answer about being reached lives on the account, in one place.**
-`profiles.daily_digest_enabled` and `profiles.digest_hour_local` are what the server reads to decide who to send to and when, so the phone cannot keep a copy: a preference held on the device would be a switch that turned nothing off.
-`set_digest_preference` in `0016` is the only write path, `apps/app/src/you/reach.ts` and `use-reach.ts` are the only readers, and both defaults come from `NOTIFICATION_POLICY` rather than being typed in, because that is the constant the migration wrote its own column defaults against.
+**The gardener's answer about being reached lives on the account, in one place, and it is an answer per kind of message.**
+The server is what sends, so the phone cannot keep a copy: a preference held on the device would be a switch that turned nothing off.
+`notification_preferences` in `0051_every_notification_is_the_gardeners_to_answer.sql` is that answer, keyed on the profile and the kind together, written only through `set_notification_preferences(p_answers jsonb, p_hour smallint)`, which carries every answer and the hour in one call because `account-writes.ts` requires a setting's write to carry the whole of that setting.
+**An absent row is the kind's own declared default and never a stored `false`**, which is why the question cannot be asked in SQL at all: a `WHERE` clause would restate what absence means, and the whole point of the table is that absence means what `NOTIFICATION_KINDS` in `@trellis/domain` says rather than what a query remembers.
+`notificationIsWanted` is the one reading of it, taken by the phone's own row and by the engine's gate alike.
+**It replaced `profiles.daily_digest_enabled`, which gated the two digest channels and gated the frost interrupt not at all.**
+`0016` wrote that down as deliberate and the captain's playtest of 11 September 2026 settled that it is not: every notification is the gardener's to answer.
+That column is read by nothing now and is left where it is, because every migration in this schema is additive and because it is what the carry-over was taken from; `0051` says so on the column itself.
+`profiles.digest_hour_local` is untouched by any of it and is still one hour for the account, governing the one kind the catalogue says it governs.
+`apps/app/src/you/reach.ts` and `use-reach.ts` are the phone's readers and `apps/engine/src/read/reach.ts` is the server's, and no default is typed in at either end: the hour comes from `NOTIFICATION_POLICY`, which is the constant the migration wrote its own column default against, and each kind's opening position comes from the catalogue.
 
 ## The AI layer
 
@@ -1277,10 +1291,12 @@ Two tests hold that heading and they say different things: `apps/app/src/you/cop
 **The whole tab was rebuilt as a settings list on 6 September 2026, and three screens went with the presses they cost.**
 Every row is a name and its answer, and no row carries a sentence explaining the row above it: the tab reads 28 words where it read 55 and where the card's own specimen reads 67, counted between the bar title and the tab bar.
 The city screen, the weekly-time screen and the daily-message screen each held one question the row on the tab had already stated the answer to, so the first press bought the gardener a second reading of what they had just read.
-The city row opens the question itself now, the weekly band opens the sheet that offers the bands, the daily message turns over in place, and the hour opens the sheet the message screen used to open, which takes changing the city from two presses to one, the band from three to two, the message from two to one and the hour from three to two, with a back press saved on each of the three.
+The city row opened the question itself, the weekly band opened the sheet that offers the bands, the daily message turned over in place, and the hour opened the sheet the message screen used to open, which took changing the city from two presses to one, the band from three to two, the message from two to one and the hour from three to two, with a back press saved on each of the three.
+The two notification rows and the hour moved again on 11 September 2026, onto a view of their own behind one row; see "Notifications are a view of their own" below, which is where the tab's `Notifications` group stands now.
 Nothing that was reachable stopped being reachable, no confirmation was taken off anything, and no token moved.
 The one warning that changed shape was reshaped rather than kept whole, and what it lost is named rather than claimed back.
-A phone refusing notifications earned a screen of a heading, two sentences and a control, and it earns a heading and a row: the `Notifications` group is headed `Notifications, none delivered`, and `Frost warnings` states `Not delivered` where it states `Always on` on a phone that is letting messages through.
+A phone refusing notifications earned a screen of a heading, two sentences and a control, and it earned a heading and a row: the `Notifications` group is headed `Notifications, none delivered`, and `Frost warnings` stated `Not delivered` where it stated `Always on` on a phone that was letting messages through.
+That heading is still the tab's, and the frost row is a row of the view now and states an answer the gardener can change.
 So the consequence is said in five words where that screen said it in nineteen, counting its heading and its first sentence, which are the two parts that said it.
 The screen's second sentence, `Your answers are kept and I will use them the moment they are on.`, is said nowhere in the product and is not replaced by a shorter one: the gardener's stored answers stay on the tab and stay pressable, which shows it rather than promising it.
 The way out is the row above rather than the deleted control, which is `Phone notifications` opening the phone's own list.
@@ -1437,29 +1453,36 @@ It is GitHub's own delete-repository shape, which writes the instruction, puts t
 Both inks clear the design system's own body floor of 7:1 against the canvas in both palettes, so what the captain met was hierarchy rather than a contrast failure; whether the system should publish a floor for one run of text against another is a question for the system rather than something this screen can answer.
 `docs/design-requests/2026-08-24-taking-something-out.md` stages every departure and names the two cards that are now wrong.
 
-**The daily message turns over on the row itself, and both answers live on the account.**
-`screens-daily-message.html` governs it, `apps/app/src/screens/you-screen.tsx` draws it, and `apps/app/src/you/copy.ts` holds every word.
-It had a screen of its own from 2026-08-18 until 6 September 2026, and that screen held two answers and the hour under them, so a gardener pressed once to read what the row on the tab had already told them and again to answer.
-Two answers is the whole vocabulary, so the press is itself the change and the row draws no chevron for it, which takes the message from two presses to one; the hour is a value out of fourteen, so it stays a row that opens the sheet `apps/app/src/ui/hour-picker.tsx` draws, which is the sheet that screen already opened.
-**The card refuses a bare switch and the row is not one**, which is the half worth keeping: its objection is that a toggle states one of the two answers and leaves the gardener to work out the other, and the other is the one that matters, because a frost warning comes either way.
-So the row states the answer that stands in words, `Frost warnings` and `Always on` is a stated row under it saying the other, and the group opens on the phone's own notification list where the phone is refusing everything above it.
-**That row is drawn in both states and only its answer moves**, reading `Not delivered` where the phone is refusing, which is the product's own promise withdrawn rather than a second statement about the phone; it carries no handler in either state, because the phone is what decides and the row above it is what opens the phone.
-**What a refusing phone costs is said once, on the group's own heading**, which reads `Notifications, none delivered` there where it reads `Notifications` otherwise.
-The two rows between are the gardener's own stored answers and are true as answers, so what would be false is reading them as live, and a heading is what a whole group is read under; the answers therefore stay where the account holds them and stay pressable, which shows they are kept.
-Writing the fact into `Daily message` instead is refused because that row carries the press that turns its own answer over, so an answer the phone had written would be a control that could not change what it states, which is the card's own objection pointed the other way.
-`docs/design-requests/2026-09-06-settings-that-read-like-settings.md` stages that departure, because the card argues for the screen in its own words.
+**Notifications are a view of their own, and every one of them is adjustable.**
+`apps/app/src/screens/notification-settings-screen.tsx` is that view, `apps/app/src/you/copy.ts` holds every word of it, and `Messages` is the one row of the You tab's `Notifications` group that opens it.
+The captain played the product on 11 September 2026 and asked for two things: notifications comprehensive and in a view of their own reached by a row on the You tab, because there will be more options later; and the defect under it, which is that "frost warnings cannot be changed, we should allow the user to change that. Every notification should be adjustable."
+**So the view is a list over a catalogue rather than a set of rows laid out by hand.**
+`NOTIFICATION_KIND_VALUES` is what it walks, `NOTIFICATION_KINDS` in `@trellis/domain` says each kind's own opening position and whether the chosen hour governs it, and `NOTIFICATION_KIND_LABEL` says what a gardener calls it.
+All three are total over the enumeration, so a kind added to `data/enums/notification_kind.yaml` is a typecheck failure until somebody has said those three things, and then it is a row here with no screen touched.
+A kind cannot be left off by omission, which is the only way the captain's instruction stays true as the product grows, and it is what the row on the tab was built to hold rather than a screen that has to be laid out again.
+**The frost row is a row like any other**, stating `On` or `Off` beside its name and carrying the press that turns it over, where it stated `Always on` and carried no handler at all.
+It had to be a fact rather than an answer because `0016` gated the two digest channels on one column and gated the interrupt on nothing; `notification_preferences` holds one row per kind, so the two are the same question asked twice.
+**The card refuses a bare switch and no row here is one**, which is the half of `screens-daily-message.html` worth keeping: its objection is that a toggle states one of the two answers and leaves the gardener to work out the other.
+Every row states its own answer in words instead, which is what makes a list of kinds readable at all.
+What the card argues beside that, which is that the other answer is the one that matters "because a frost warning comes either way", is what the captain reversed: it came either way only because nothing could turn it off.
+**The hour is drawn under the kind it governs and only while that kind is on**, and which kind that is comes off the catalogue rather than out of a condition written on the screen, because `profiles.digest_hour_local` is one hour for the account and a frost warning fires on the night the frost falls.
+**What a refusing phone costs is said on the group's own heading at both grains.**
+The view's group is headed `None delivered` and opens on `Phone notifications`, which opens the phone's own list; the tab's group is headed `Notifications, none delivered`, which is the whole of what the tab says about it now that the group under that heading is one row.
+Every row keeps the answer the account holds and keeps its press, because those answers are the gardener's own and are true as answers: what would be false is reading them as live, and a heading is what a group is read under.
+Writing the fact into a row's answer instead is refused because each of those rows carries the press that turns its own answer over, so an answer the phone had written would be a control that could not change what it states.
+`docs/design-requests/2026-09-11-every-notification-is-the-gardeners.md` stages every departure this makes and every string it adds, and `docs/design-requests/2026-09-06-settings-that-read-like-settings.md` is the one before it, which records the screen these answers came off.
 That file is the hours and their bound alone since 5 September 2026: `apps/app/src/ui/pick-sheet.tsx` is the drawing under it, lifted out whole the day the weekly time budget asked for the same shape, so the two questions are one arrangement rather than two and a third would add no chrome of its own.
 **The hours were fourteen rows on the screen itself until 3 September 2026**, when the captain's playtest called that list a waste of the screen and asked for a dropdown instead.
 The list inside the sheet is the card's own, unchanged, because the card's reasoning against fourteen buttons was never about where the list stood: it still opens on the hour that stands, and it still says where it stops rather than reading as a list that failed to load the rest.
 The card draws the list on the screen and argues for that arrangement in its own words, so the departure is staged in `docs/design-requests/2026-09-04-where-the-list-of-hours-belongs.md` rather than left silent.
 `CLOSE_AND_KEEP_THE_HOUR` is that sheet's scrim, marked as an extension where it is written; see "So every scrim carries a name".
-`set_digest_preference` is the write, through `apps/app/src/you/use-reach.ts`, which rolls the answer back when the account refuses it, because nothing is marked until it is stored and the answers are themselves the retry.
-So the failure card carries no control, which is what the card says.
+`set_notification_preferences` is the write, through `apps/app/src/you/use-reach.ts`, which rolls every answer back when the account refuses one, because nothing is marked until it is stored and the rows are themselves the retry.
+So the failure card carries no control, which is what the card says, and its sentence names no kind: one write carries them all, so naming one would be true about one row and silent about the others.
 
 **Whether the phone will let a message through is followed, not read once.**
 `apps/app/src/notify/permission-watch.ts` is the rule and `use-permission.ts` is the edge, in the same shape the clock and the reachability watch are: one module-scope store, asked again on every return to the foreground, because leaving for the phone's own settings and coming back is the whole of what the refused state asks for.
 Anything other than `granted` is the refused state and nothing branches on `canAskAgain`, which the card states outright.
-It changes three surfaces: the refused notice and the way out of it on the daily-message screen, the promise sentence over the hours, and a third thing for the You tab's row to say.
+It changes three surfaces: the group heading and the way out of it on the notifications view, the same heading said again on the You tab, and the promise sentence over the hours.
 
 **Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
 A `gardener` key holds something one person told the product and is cleared by the last step of `performSignOut`, and only where the session that reaches it was really released; see "One owner for the departure".
@@ -1878,11 +1901,14 @@ It never asks inside the window, because asking would make being on time cost mo
 Nothing draws anything: the platform raises its own dialog, the reason in front of it is the completed job, and a gardener who declines has simply declined.
 A phone with no permission, no network or no project id all end the same way, which is no address on file and nothing sent, and there is no screen anywhere that reports it.
 
-**The phone's own notification list is the only per-kind control there is, so the three channels are named in words.**
+**The phone's own notification list is a per-kind control too, so the three channels are named in words.**
 `scenario-notifications.html` gives the frost interrupt a channel of its own so it "can be kept while the digest is muted", and draws no in-app switch for it, because Android already draws one under this app's name.
 That delegation only works if those rows read as words, and every one of them carried the raw identifier until 22 August 2026: the choice on offer was between `digest.quiet`, `digest.active` and `frost.interrupt`.
 `apps/app/src/notify/copy.ts` is the name and the sentence under it for each, in the same gardener prose gate `you/copy.ts` sits in, and `channelsToCreate()` joins them to the behaviour the shared table in `@trellis/domain` holds.
-The two digest channels are named as a pair on purpose, because they are one message on two kinds of day, and the frost one repeats the promise the daily-message screen already makes rather than writing a second one.
+The two digest channels are named as a pair on purpose, because they are one message on two kinds of day, and the frost one repeats the promise the daily message already makes rather than writing a second one.
+**It stopped being the only one on 11 September 2026**, when the captain settled that every notification is the gardener's to answer, so the card's own reason for drawing no in-app switch no longer holds.
+The two controls are not a duplicate: the phone's list decides what a handset will show and the view decides what the product will send, so a gardener who wants nothing sent at all can now say so once for every handset they own rather than per phone.
+Where the phone is refusing, the view's first row is what opens that list, which is the one thing only the phone can answer.
 Nothing of this reaches an iPhone, which has no channels at all.
 
 **A surface held back is a named constant with a date and a reason on it, and there is one left.**
@@ -2602,7 +2628,7 @@ Every one of those reasons is written by the boundary below, so `you/use-reach.t
 Whether they should become one mechanism is a real question and is left open rather than answered in passing.
 
 **Every account-setting write goes through `apps/app/src/account-writes.ts`, and one is in the air at a time.**
-Three settings live on the account and there are exactly three write paths: `set_unit_preferences` behind `apps/app/src/use-unit-preferences.ts`, `set_digest_preference` behind `apps/app/src/you/use-reach.ts`, and `set_time_budget` behind `apps/app/src/you/use-time-budget.ts`.
+Three settings live on the account and there are exactly three write paths: `set_unit_preferences` behind `apps/app/src/use-unit-preferences.ts`, `set_notification_preferences` behind `apps/app/src/you/use-reach.ts`, and `set_time_budget` behind `apps/app/src/you/use-time-budget.ts`.
 Each store used to send the moment its own value moved, so two presses inside one round trip put two requests in the air at once: the account settled on whichever the server applied last rather than on the answer the gardener chose last, and a later write could fail while an earlier one landed, which put the rows back past an answer the account really took and then walked the device copy onto it.
 The boundary refuses an offer while a write is out rather than putting it in a line behind that write, and each store's own write effect offers again the moment the one in the air records what the account holds.
 So a chain of presses costs one write per round trip, the account is given each answer in the order the gardener gave it, and the last answer they chose is the one it ends on.
@@ -4137,6 +4163,13 @@ Naming them is what keeps this a decision rather than an omission, because nothi
 The settings branch invalidated `you`, `account`, `account-working`, `account-failed` and `garden-settings`, which is ten frozen files across the two palettes, and `daily-message`, `daily-message-off`, `daily-message-refused`, `place` and `time-budget` left the catalogue with the screens they photographed.
 The onboarding branch invalidates every frozen picture of both setting-up flows, in both palettes, because the counter over each of them now reads one step fewer and the question ordinal inside the container step is gone: `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
 `onboarding-question-3`, `onboarding-question-4`, `onboarding-question-5`, `onboarding-read-back`, `onboarding-facing`, `onboarding-purpose` and `onboarding-growing` left the catalogue with the screens they photographed, and `onboarding-sun` is the one surface that branch adds with no frozen picture at all, so the refreeze takes it for the first time rather than replacing one.
+
+**The notifications branch of 11 September 2026 names its own on the same rule.**
+`you` is stale in both palettes, because the tab's `Notifications` group is one row named `Messages` where it was two answers and an hour.
+`you-message-off` and `you-notifications-off` left the catalogue with the tab states they photographed, and neither had a frozen picture, so nothing is left behind by their going.
+`you-hour` is the one surface that kept its name and changed what it stands on: the hours are reached through the tab's own row now, so its steps press twice.
+`you-notifications`, `you-notifications-message-off`, `you-notifications-frost-off`, `you-notifications-refused` and `you-none-delivered` are the five the branch adds and none of them has a frozen picture at all, so the refreeze takes each for the first time.
+`you-notifications-frost-off` is the one worth looking at first, because it is the picture of the defect the captain reported: a frost warning switched off.
 
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
