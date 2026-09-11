@@ -3,6 +3,7 @@ import {
   NOTIFICATION_POLICY,
   notificationIsWanted,
   notificationKindSchema,
+  type NotificationAnswers,
   type NotificationKind,
 } from '@trellis/domain';
 import { z } from 'zod';
@@ -36,12 +37,12 @@ import { z } from 'zod';
 /**
  * What the gardener has said, keyed by kind.
  *
- * Partial, because a kind nobody has answered has no row and a gardener has
- * answered none of them until they open the view. `notificationIsWanted` is the
- * one reading of that silence, and it is the domain's rather than this file's,
- * because the server reads the same silence and the two may not disagree.
+ * The domain's own type rather than a second one written here, because the
+ * server reads the same answers out of the same table and the two may not come
+ * to disagree about what an absent one means. Re-exported so a screen reads it
+ * beside `Reach` rather than reaching past this module for half of it.
  */
-export type NotificationAnswers = Readonly<Partial<Record<NotificationKind, boolean>>>;
+export type { NotificationAnswers };
 
 /** What the account says about reaching the gardener. */
 export interface Reach {

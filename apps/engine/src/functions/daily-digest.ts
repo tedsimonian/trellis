@@ -82,7 +82,17 @@ async function digestFor(
     client,
     push,
     message,
-    { profileId: subscriber.profileId, timeZone: subscriber.timeZone },
+    {
+      profileId: subscriber.profileId,
+      timeZone: subscriber.timeZone,
+      // Read with the profile row rather than asked for again here, and the
+      // reason `deliver` is still given them is that it is the one gate every
+      // message passes through. `readDigestSubscribers` has already dropped a
+      // gardener who does not want the daily message, so this cannot refuse one
+      // that reached here; it is what keeps the gate total rather than
+      // duplicated.
+      answers: subscriber.answers,
+    },
     at,
   );
   return { profileId: subscriber.profileId, outcome: outcome.kind, channel: message.channel };

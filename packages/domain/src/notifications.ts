@@ -203,6 +203,17 @@ export const NOTIFICATION_KIND_BY_CHANNEL: Readonly<Record<NotificationChannel, 
   };
 
 /**
+ * What one gardener has said, keyed by kind.
+ *
+ * Partial, because an answer is a row per gardener per kind and a gardener has
+ * answered none of them until they open the settings view: absence is the
+ * ordinary case rather than an edge of it. `notificationIsWanted` below is the
+ * one reading of that silence, and it is here rather than at either end because
+ * the phone draws the answer and the server acts on it.
+ */
+export type NotificationAnswers = Readonly<Partial<Record<NotificationKind, boolean>>>;
+
+/**
  * What the gardener has said about one kind, where nothing said is the default.
  *
  * The stored answers are a row per kind and a gardener has answered none of
@@ -221,7 +232,7 @@ export const NOTIFICATION_KIND_BY_CHANNEL: Readonly<Record<NotificationChannel, 
  */
 export function notificationIsWanted(
   kind: NotificationKind,
-  answers: Readonly<Partial<Record<NotificationKind, boolean>>>,
+  answers: NotificationAnswers,
 ): boolean {
   return answers[kind] ?? NOTIFICATION_KINDS[kind].enabledByDefault;
 }
