@@ -72,12 +72,29 @@ async function drawTheMessage(
   return held;
 }
 
+/**
+ * One of the handlers the shell hands the platform, read off the drawn props.
+ *
+ * They are read by name because that is how the platform reaches them: a
+ * responder handler and a layout callback are both props React Native calls on
+ * the view rather than anything a test can press, so a test that drives them is
+ * standing in for the platform and has to address them the same way.
+ *
+ * @param name - The prop the platform would call.
+ * @returns That handler.
+ * @throws {Error} Where the shell hands the platform no such handler.
+ */
+function handler(name: string): (event: unknown) => unknown {
+  const shell = screen.getByTestId(MESSAGE_SHELL_ID);
+  const found = shell.props[name] as ((event: unknown) => unknown) | undefined;
+  if (found === undefined) throw new Error(`The shell hands the platform no \`${name}\`.`);
+  return found;
+}
+
 /** Tells the shell how wide it was drawn, which is what a phone's layout does. */
 async function layOutTheMessage(): Promise<void> {
   await act(async () => {
-    screen
-      .getByTestId(MESSAGE_SHELL_ID)
-      .props.onLayout({ nativeEvent: { layout: { width: DRAWN_WIDTH } } });
+    handler('onLayout')({ nativeEvent: { layout: { width: DRAWN_WIDTH } } });
     await Promise.resolve();
   });
 }
@@ -164,9 +181,8 @@ const CLAIM_TRAVEL = 12;
  * @returns True where the shell claims it.
  */
 function claimsTheFinger(event: unknown): boolean {
-  const shell = screen.getByTestId(MESSAGE_SHELL_ID);
-  shell.props.onMoveShouldSetResponderCapture(event);
-  return shell.props.onMoveShouldSetResponder(event) === true;
+  handler('onMoveShouldSetResponderCapture')(event);
+  return handler('onMoveShouldSetResponder')(event) === true;
 }
 
 /**
@@ -179,15 +195,14 @@ function claimsTheFinger(event: unknown): boolean {
  * @param travel - How far the finger pushes the message once it has been taken.
  */
 async function swipeBy(travel: number): Promise<void> {
-  const shell = screen.getByTestId(MESSAGE_SHELL_ID);
   const claim = fingerMoved(0, CLAIM_TRAVEL, 1);
   const push = fingerMoved(CLAIM_TRAVEL, CLAIM_TRAVEL + travel, 2);
   await act(async () => {
-    shell.props.onStartShouldSetResponderCapture(fingerMoved(0, 0, 0));
+    handler('onStartShouldSetResponderCapture')(fingerMoved(0, 0, 0));
     claimsTheFinger(claim);
-    shell.props.onResponderGrant(claim);
-    shell.props.onResponderMove(push);
-    shell.props.onResponderRelease(push);
+    handler('onResponderGrant')(claim);
+    handler('onResponderMove')(push);
+    handler('onResponderRelease')(push);
     await Promise.resolve();
   });
 }

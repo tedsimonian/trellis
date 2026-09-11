@@ -19,7 +19,7 @@ And, on scope: "Repo-wide rather than one screen, and it touches the design syst
 This is the first thing the system has to settle, and it is stated plainly here rather than worked around.
 
 There is no toast, no snackbar, and no transient message of any kind in the published system.
-Swept on 11 September 2026 across the vendored cards in `tools/visual-harness/cards/`, `docs/`, and `packages/design-tokens/`: the words *toast*, *snackbar*, *dismiss* and *swipe* appear nowhere as a component.
+Swept on 11 September 2026 across the vendored cards in `tools/visual-harness/cards/`, `docs/`, and `packages/design-tokens/`: the words _toast_, _snackbar_, _dismiss_ and _swipe_ appear nowhere as a component.
 The only published dismissal in the whole system is a scrim under a sheet, and the only published swipe is the phone's own gesture for bringing the system bars back.
 There is no duration token for how long a transient surface stands, and no motion token for one leaving sideways.
 

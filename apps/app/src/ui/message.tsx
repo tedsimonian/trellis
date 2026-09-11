@@ -201,4 +201,3 @@ export function Message({
     </Animated.View>
   );
 }
-
