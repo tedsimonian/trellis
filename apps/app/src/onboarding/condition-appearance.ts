@@ -35,8 +35,12 @@ import type { ConditionMark } from './conditions';
  * rather than redrawn, because it answers the same question there: nobody has
  * said. Exactly one condition can reach it, which is what is in the container;
  * see `growingMediumMet` in `conditions.ts`.
+ *
+ * It is not exported, because the table under it is what a drawing reads and the
+ * union is the vocabulary that table is written in: a caller narrowing on the
+ * type rather than on the table would be a second reading of one answer.
  */
-export type ConditionShape = 'tick' | 'cross' | 'dashedBox';
+type ConditionShape = 'tick' | 'cross' | 'dashedBox';
 
 /** What each mark is drawn as. */
 export const CONDITION_SHAPE = {

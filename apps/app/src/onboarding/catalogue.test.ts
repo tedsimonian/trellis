@@ -94,8 +94,14 @@ function everyPlant(at: Date = IN_SEASON): readonly CatalogueRow[] {
   return narrowingOn(at).catalogue;
 }
 
-/** The slugs of a run of rows, in the order they were given. */
-function slugsOf(rows: readonly CatalogueRow[]): readonly string[] {
+/**
+ * The slugs of a run of rows, in the order they were given.
+ *
+ * Typed on the one field it reads rather than on either row, because a
+ * shortlist row and a catalogue row are two shapes and this compares the crops
+ * on both of them.
+ */
+function slugsOf(rows: readonly { readonly crop: CropRecord }[]): readonly string[] {
   return rows.map((row) => row.crop.slug);
 }
 
@@ -111,10 +117,7 @@ describe('the catalogue is every plant there is', () => {
     // plant there is cannot keep that silence. On this day in May two crops are
     // in exactly that state, so the three lists are short and this is not.
     const shortlist = narrowingOn(MAY);
-    const spoken = new Set([
-      ...slugsOf(shortlist.fits),
-      ...slugsOf(shortlist.struggles),
-    ]);
+    const spoken = new Set([...slugsOf(shortlist.fits), ...slugsOf(shortlist.struggles)]);
     const silenced = slugsOf(shortlist.catalogue).filter((slug) => !spoken.has(slug));
 
     expect(silenced.length).toBeGreaterThan(0);

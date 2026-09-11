@@ -226,9 +226,7 @@ describe('a crop the gardener grew anyway, late in the season', () => {
  */
 function everyPlant(): readonly CatalogueRow[] {
   const shortlist = shortlistFrom(ANSWERED, UNITS, CATALOGUE, OUT_OF_SEASON);
-  if (shortlist === undefined || shortlist === null) {
-    throw new Error('The Minneapolis bed narrows nothing.');
-  }
+  if (shortlist === null) throw new Error('The Minneapolis bed narrows nothing.');
   return shortlist.catalogue;
 }
 
