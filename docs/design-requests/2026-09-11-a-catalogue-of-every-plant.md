@@ -86,6 +86,23 @@ The captain asked for the grouping and for the whole catalogue in the same breat
 So the status is on the card, the filter row is how a gardener narrows to one status, and the counts on the filters say how many each would leave.
 `All` opens the row because that is where the view opens.
 
+## The search field draws its own label, and the chrome stands 29dp taller for it
+
+The field passed `labelled={false}` until 12 September 2026, on the premise that it carried its own name.
+That premise is false on this screen.
+A `TextField` that is not labelled draws nothing above itself and states no placeholder inside itself, so `Search plants` reached the field as an accessibility label alone.
+Read off the running app, the input's placeholder was the empty string while its accessible name was `Search plants`, and every picture at every width in both palettes showed an empty rounded box standing over the filter row.
+A sighted gardener had no cue the box was a search, on the one view the captain asked to have made searchable.
+
+So the field draws the label `component-inputs.html` already publishes, rather than the app inventing a placeholder state the system does not draw.
+The two other fields in this app that draw no label are safe for a reason this one cannot borrow: each stands directly under a heading asking that same question in those same words, and the heading over this one is `Every plant`, which asks nothing.
+
+The height is the real consequence and it is recorded rather than hidden.
+The label is `titleSmall`, which is 21dp of line height, and it stands `tokens.space.xs` of 8dp clear of the field beneath it.
+So the chrome stands 29dp taller at every width in both palettes, and the catalogue begins that much further down the screen.
+
+The system is asked whether a search field on a view with no question in its heading should carry the published label, or whether it wants a named form of its own that costs the view less height.
+
 ## Two refusals a press cannot go through
 
 Every card carries the control, at every status, which is the captain's own ruling: "If they decide to plant something that is clearly impossible to grow, we provide the necessary information, but it is ultimately there decision to go forward with it."
@@ -111,7 +128,7 @@ The system draws no catalogue at all, so each of these is an extension, marked a
 | String                                                                                 | Where it is drawn                                                                                                                                                   |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Every plant`                                                                          | The heading over the catalogue. It replaces `Everything that grows here`, which the captain asked to have made simpler and which was the narrower claim of the two. |
-| `Search plants`                                                                        | What the field is for, and its accessible name.                                                                                                                     |
+| `Search plants`                                                                        | What the field is for. Drawn as the field's own label above it, and its accessible name.                                                                            |
 | `Grid`, `List`                                                                         | The two arrangement controls.                                                                                                                                       |
 | `All`, `Fits here`, `Will struggle`, `Cannot grow here`                                | The filter row, each with its own count.                                                                                                                            |
 | `Fits here`, `Will struggle`, `Cannot grow here`                                       | What a card says under the crop's name. The same three words the filters carry, so a gardener reads one vocabulary rather than two.                                 |
@@ -133,6 +150,7 @@ The captain: "The description can removed, and also the list of what currently g
 4. Whether the grouping is a filter row or headings, on a list of every plant there is.
 5. The nine strings above, in the system's own voice.
 6. The four conditions the captain named that no curated field can answer, which is a curation question before it is a drawing one.
+7. Whether a search field standing under a heading that asks nothing carries the published label, given the 29dp of height it costs this view.
 
 ## Cards that are now stale
 
@@ -142,4 +160,5 @@ Every one of those is what this screen stopped being.
 ## Baselines this invalidates
 
 `onboarding-plants`, in both palettes, which is the surface this whole change is drawn on.
+The drawn search label and the 29dp of chrome height it costs are part of what makes it stale, on top of the catalogue itself: the frozen pictures show an unlabelled box and everything under it 29dp higher than the app now draws it.
 It is named rather than refrozen, because `pnpm shots baseline` refreezes every surface or none and this branch is one of a wave; see "A wave of branches refreezes once" in `AGENTS.md`.

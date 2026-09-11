@@ -15,6 +15,7 @@ import {
   GROW_IT,
   GROW_IT_ANYWAY,
   groupHeading,
+  SEARCH_PLANTS,
   STATUS_LABEL,
 } from '../../onboarding/copy';
 import { shortlistFrom } from '../../onboarding/facts';
@@ -315,5 +316,44 @@ describe('the conditions a card is ticked and crossed on', () => {
           expect(screen.queryByText(verdict.struggle.reason)).toBeNull();
       }
     }
+  });
+});
+
+/**
+ * The one control on this screen that has to be recognised before it is used.
+ *
+ * A filter and the arrangement control each carry their own words on their own
+ * face, so a gardener reads what they do without being told. A free-text field
+ * carries nothing at all until something names it, and until 12 September 2026
+ * nothing did: `SEARCH_PLANTS` reached it as an accessibility label alone, so a
+ * sighted gardener met an empty rounded box over the filter row and the view
+ * the captain asked to have made searchable said nowhere that it was.
+ *
+ * `component-inputs.html` already publishes the label, so the answer is to draw
+ * the one that exists rather than to invent a state that does not. The other
+ * two fields in the app that draw none are safe for a reason this one cannot
+ * borrow: each stands directly under a heading asking that same question in
+ * those same words, and the heading over this one is `Every plant`, which asks
+ * nothing.
+ *
+ * Both halves are asserted, because the fix is worth nothing if it trades one
+ * for the other: the name is drawn where it can be seen, and it is still what
+ * the field announces to a reader who cannot see it.
+ */
+describe('the field the catalogue is searched with', () => {
+  it('draws its own name as well as announcing it', async () => {
+    await render(
+      <ThemeProvider>
+        <PlantsScreen flow={flowWith([])} units={UNITS} />
+      </ThemeProvider>,
+    );
+
+    // Drawn once, over the field. Twice would be the label and a heading both
+    // asking, which is what the catalogue deliberately does not have.
+    expect(screen.getAllByText(SEARCH_PLANTS)).toHaveLength(1);
+
+    // And still announced, by the field itself rather than by the words above
+    // it, so nothing a reader hears was spent buying something a gardener sees.
+    expect(screen.getAllByLabelText(SEARCH_PLANTS)).toHaveLength(1);
   });
 });

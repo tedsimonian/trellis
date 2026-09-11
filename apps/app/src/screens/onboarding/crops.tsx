@@ -887,9 +887,19 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
  *
  * Three controls and no heading over any of them, because the captain met this
  * view as cramped and each of the three says what it is on itself: the field
- * carries its own name, a filter says the status and how many plants are in it,
- * and the arrangement control says what pressing it does rather than what is
- * drawn now.
+ * draws its own label above itself, a filter says the status and how many plants
+ * are in it, and the arrangement control says what pressing it does rather than
+ * what is drawn now.
+ *
+ * **That label is drawn rather than announced alone**, which is the correction
+ * of 12 September 2026. The field passed `labelled={false}` until then, on the
+ * premise that it carried its own name, and that premise was false here: an
+ * unlabelled `TextField` draws no name above itself and states no placeholder
+ * inside itself, so `SEARCH_PLANTS` reached it as an accessibility label alone,
+ * and the screen's own heading is `Every plant`, which asks nothing. So a
+ * sighted gardener met an empty rounded box at every width in both palettes. The two other fields in the app that draw no
+ * label each stand under a heading asking that same question in those same
+ * words, which is the reason this one could not borrow.
  *
  * The filters run off the trailing edge rather than stacking, which is the
  * carousel's own arrangement in `ui/garden/space-carousel.tsx`: four controls
@@ -926,7 +936,6 @@ function CatalogueChrome({
     <View style={styles.chrome}>
       <TextField
         label={SEARCH_PLANTS}
-        labelled={false}
         onChange={onSearch}
         onSubmit={() => {
           // The list narrows as the gardener types, so the keyboard's own key
