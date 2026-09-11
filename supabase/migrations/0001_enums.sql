@@ -665,6 +665,29 @@ CREATE TYPE temperature_unit AS ENUM (
   'fahrenheit'
 );
 
+-- How often the amount of time a gardener stated comes round. It is the third part of a time
+-- investment, beside the amount and the unit, and it is what turns thirty minutes into a rate the
+-- planner can reason with rather than a quantity with no span under it. Ordered, shortest span
+-- first, because the set runs from a day to a year and every surface that offers it draws them in
+-- that order.
+CREATE TYPE time_period AS ENUM (
+  'day',
+  'week',
+  'every_two_weeks',
+  'month',
+  'year'
+);
+
+-- The unit an amount of gardening time is stated in. It is one third of what a gardener says about
+-- their time investment, the other two being the amount itself and the period it comes round on,
+-- and it decides what the number dial counts rather than how long the whole span is. Ordered,
+-- shortest first, because the two are one quantity at two scales and every surface that offers both
+-- draws them in that order.
+CREATE TYPE time_unit AS ENUM (
+  'minute',
+  'hour'
+);
+
 -- Which system a length, an area or a volume is shown in. Storage is always metric; this decides
 -- presentation only, which is why no curated record ever carries an imperial number. Temperature is
 -- a separate setting, temperature_unit, because the two are chosen independently: a Canadian
