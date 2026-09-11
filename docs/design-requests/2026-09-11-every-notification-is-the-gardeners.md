@@ -24,7 +24,8 @@ The shape is a view of its own, asked for against notification kinds the product
 ## What moved
 
 **Notifications are a view of their own, reached by one row on the You tab.**
-`Messages` is that row, it states no answer, and it opens a screen titled `Notifications` with a back control to the tab.
+`Messages` is that row, it states no answer, and it opens a screen titled `Messages` with a back control to the tab.
+The screen takes the row's own word rather than the `Notifications` heading over that row, because a screen titled for the group it sits in is the same mistake the city screen was corrected for on 11 September 2026: the gardener presses one word and arrives at another.
 The tab's `Notifications` group is therefore one row where it was three, and every answer about being reached is one press further away and in one place.
 
 **The view is a list over a catalogue rather than a set of rows laid out by hand.**
@@ -73,7 +74,7 @@ It names what every kind under it is, so it covers the whole view rather than th
 **`None delivered`**, the view's group heading while the phone is refusing everything.
 The system says the same fact on a screen that no longer exists, as a paragraph reading "Nothing I write reaches you until they are on, not even a frost warning", and publishes no heading for it.
 The paragraph is what the captain asked to be rid of and the fact is what has to survive it.
-It names no subject, because the bar over it already says `Notifications`.
+It names no subject, because the bar over it already says `Messages`.
 
 **`Notifications, none delivered`**, the same fact on the tab, where there is no bar to lean on.
 That one was already staged in the settings request of 6 September 2026 and is restated here only because the group under it is now one row, so the heading is the whole of what the tab says about a refusing phone.

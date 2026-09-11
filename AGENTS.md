@@ -1455,6 +1455,8 @@ Both inks clear the design system's own body floor of 7:1 against the canvas in 
 
 **Notifications are a view of their own, and every one of them is adjustable.**
 `apps/app/src/screens/notification-settings-screen.tsx` is that view, `apps/app/src/you/copy.ts` holds every word of it, and `Messages` is the one row of the You tab's `Notifications` group that opens it.
+**The view is titled `Messages` too**, which is the rule the city screen was corrected to on the same day: a screen takes the word on the row that opens it rather than the heading over that row, because a gardener who presses one word and arrives at another has been told the screen is somewhere else.
+`EVERY_SCREEN_TITLE` in `apps/app/src/you/copy.test.ts` is where that is held, and it is a check to satisfy rather than one to relax.
 The captain played the product on 11 September 2026 and asked for two things: notifications comprehensive and in a view of their own reached by a row on the You tab, because there will be more options later; and the defect under it, which is that "frost warnings cannot be changed, we should allow the user to change that. Every notification should be adjustable."
 **So the view is a list over a catalogue rather than a set of rows laid out by hand.**
 `NOTIFICATION_KIND_VALUES` is what it walks, `NOTIFICATION_KINDS` in `@trellis/domain` says each kind's own opening position and whether the chosen hour governs it, and `NOTIFICATION_KIND_LABEL` says what a gardener calls it.
