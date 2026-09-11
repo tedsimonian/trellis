@@ -14,7 +14,7 @@ import { localMorningOf, METRIC } from '../day/season.test-helper';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import { withoutRemoved } from '../removal/gone';
 import { recontainedSeason, removedSeason } from './replan';
-import { dayAt, REPLAN_BUDGET, REPLAN_JOBS_A_WEEK, seededCrops } from './season.test-helper';
+import { dayAt, REPLAN_INVESTMENT, REPLAN_JOBS_A_WEEK, seededCrops } from './season.test-helper';
 
 /**
  * A container added or taken out in the middle of a season, and the plan
@@ -134,7 +134,7 @@ function spaceOf(wire: WireSeededSeason): GardenSpace {
  * @returns The plan.
  */
 function baseline(): WireSeededSeason {
-  const wire: WireSeededSeason = { ...SEEDED_SEASON, timeBudget: REPLAN_BUDGET };
+  const wire: WireSeededSeason = { ...SEEDED_SEASON, timeInvestment: REPLAN_INVESTMENT };
   return recontainedSeason({
     wire,
     spaces: wire.spaces,

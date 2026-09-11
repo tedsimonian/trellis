@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react-native';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ColorScheme } from '@trellis/design-tokens';
-import { defaultUnitPreferences, type ClimateCell, type UnitPreferences } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  defaultUnitPreferences,
+  type ClimateCell,
+  type UnitPreferences,
+} from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { loadSeason } from '../../day/season';
@@ -85,7 +90,7 @@ const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  timeBudget: 'thirty_minutes',
+  timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
 };
 
 /**

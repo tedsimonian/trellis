@@ -426,6 +426,49 @@ export function timeInvestmentForBand(band: WeeklyTimeBudget | null): TimeInvest
 }
 
 /**
+ * Whether two investments are the same three parts.
+ *
+ * Part for part rather than by what they come to, because thirty minutes a week
+ * and one hour every two weeks are the same quantity and are not the same
+ * answer: the gardener said one of them, and a control marking the other would
+ * be restating their answer back to them in words they did not choose.
+ *
+ * @param one - An investment.
+ * @param other - Another.
+ * @returns True where every part matches.
+ */
+function sameInvestment(one: TimeInvestment, other: TimeInvestment): boolean {
+  return one.amount === other.amount && one.unit === other.unit && one.period === other.period;
+}
+
+/**
+ * Which band an investment is exactly, or null where it is none of them.
+ *
+ * The inverse of the table above, and it is a lookup rather than a reading of
+ * the figure for the reason the table is one: three hours a week is `hour_plus`
+ * because that row says so, and nothing about 180 minutes says it.
+ *
+ * **Null is an ordinary answer here and not a failure.** A gardener who has
+ * moved the dial off a preset holds a figure no band names, which is the whole
+ * point of the view, so the one surface that asks this is setting up's own band
+ * sheet: it marks the row the standing answer sits on and falls to the lowest
+ * where the answer sits on none of them, which is the fall-through that
+ * question has always had.
+ *
+ * @param investment - What stands, or null where nobody has been asked.
+ * @returns The band it is exactly, or null.
+ */
+export function bandOfInvestment(investment: TimeInvestment | null): WeeklyTimeBudget | null {
+  if (investment === null) return null;
+  const said = investment;
+  return (
+    WEEKLY_TIME_BUDGET_VALUES.find((band) =>
+      sameInvestment(TIME_INVESTMENT_BY_WEEKLY_BAND[band], said),
+    ) ?? null
+  );
+}
+
+/**
  * What a band a gardener picked comes to, as the figure the planner reads.
  *
  * The table above and `minutesAWeekOf` composed once rather than at each

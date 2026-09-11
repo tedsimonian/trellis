@@ -3,6 +3,7 @@ import { render, screen, userEvent, waitFor, within } from '@testing-library/rea
 import {
   FREE_GARDEN_SPACES,
   PLAN_ALLOWANCES,
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   type GardenSpace,
   type PlanAllowances,
@@ -255,7 +256,7 @@ function seasonOf(count: number): Season {
   return {
     ...loadSeason(),
     spaces: [first, ...rest] satisfies Spaces,
-    timeBudget: 'thirty_minutes',
+    timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
   };
 }
 

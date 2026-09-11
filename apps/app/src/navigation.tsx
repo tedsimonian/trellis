@@ -1148,7 +1148,7 @@ function AddPlantingRoute({
       <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={ADD_A_PLANT} />
     );
   }
-  if (season.timeBudget === null) {
+  if (season.timeInvestment === null) {
     return (
       <MissingAnswerScreen backLabel={BACK} missing="week" onBack={back} title={ADD_A_PLANT} />
     );
@@ -1170,7 +1170,7 @@ function AddPlantingRoute({
       // plan behind this screen was built against that same forecast.
       soilTemperatureC={weatherOf(season, today)?.soil_temperature_c ?? null}
       space={space}
-      timeBudget={season.timeBudget}
+      timeInvestment={season.timeInvestment}
       units={units.preferences}
     />
   );

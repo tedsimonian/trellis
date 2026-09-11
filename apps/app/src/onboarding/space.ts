@@ -62,7 +62,7 @@ export interface CompletedAnswers extends OnboardingAnswers {
   readonly count: number;
   readonly depthBandId: string;
   readonly sunHours: SunHoursAnswer;
-  readonly timeBudget: NonNullable<OnboardingAnswers['timeBudget']>;
+  readonly timeInvestment: NonNullable<OnboardingAnswers['timeInvestment']>;
 }
 
 /**
@@ -79,7 +79,7 @@ const ALWAYS_ASKED = [
   'count',
   'depthBandId',
   'sunHours',
-  'timeBudget',
+  'timeInvestment',
 ] as const;
 
 /**

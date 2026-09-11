@@ -1,5 +1,10 @@
 import { color, tokens } from '@trellis/design-tokens';
-import type { UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  bandOfInvestment,
+  type UnitPreferences,
+  type WeeklyTimeBudget,
+} from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -45,11 +50,18 @@ const styles = StyleSheet.create({
  * lowest band, and the catalogue is where that is decided: "ordered, low to
  * high, because an unanswered question falls to the lowest band".
  *
+ * What the flow holds is the three parts the gardener gave rather than the band
+ * this sheet offers, so the band is read back off it. A week the five bands
+ * cannot say reads as no band at all and the row falls to the lowest, which is
+ * the honest answer for a sheet that cannot state it: the Time investment view
+ * is where such a week is answered, and this step is never reached with one,
+ * because setting up asks the bands and nothing else writes before it.
+ *
  * @param flow - The flow.
  * @returns The band the screen states.
  */
 function standingTimeBudget(flow: OnboardingHandle): WeeklyTimeBudget {
-  return flow.state.answers.timeBudget ?? TIME_BUDGET_OPENS_AT;
+  return bandOfInvestment(flow.state.answers.timeInvestment) ?? TIME_BUDGET_OPENS_AT;
 }
 
 /**
@@ -104,7 +116,7 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
           // Records without moving on, because a sheet is not a way forward:
           // the gardener is still on this step and `TimeFoot` is what leaves it.
           onPick={(band) => {
-            flow.answer({ timeBudget: band });
+            flow.answer({ timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND[band] });
             setPicking(false);
           }}
         />
@@ -123,8 +135,8 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
  *
  * It commits the band the row states rather than reading the answers again, so
  * a gardener who presses on without opening the sheet at all records the lowest
- * band, which is what `timeBudget` being in `ALWAYS_ASKED` requires: the step is
- * never left unanswered.
+ * band, which is what `timeInvestment` being in `ALWAYS_ASKED` requires: the
+ * step is never left unanswered.
  *
  * @param props.flow - The flow.
  */
@@ -133,7 +145,7 @@ export function TimeFoot({ flow }: { readonly flow: OnboardingHandle }): React.J
     <PrimaryButton
       label={NEXT}
       onPress={() => {
-        flow.choose({ timeBudget: standingTimeBudget(flow) });
+        flow.choose({ timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND[standingTimeBudget(flow)] });
       }}
     />
   );

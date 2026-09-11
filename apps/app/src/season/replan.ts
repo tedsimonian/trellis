@@ -1,11 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import {
-  timeInvestmentForBand,
-  type Forecast,
-  type ForecastDay,
-  type GardenSpace,
-  type TaskCandidate,
-} from '@trellis/domain';
+import type { Forecast, ForecastDay, GardenSpace, TaskCandidate } from '@trellis/domain';
 import { replaySeason } from '@trellis/task-engine';
 
 import { jobKey } from '../day/day';
@@ -476,10 +470,10 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     // about. Guarding it again would pull the planting window in a second time.
     climate: wire.climate,
     forecast: ahead,
-    // The three parts the band comes to, because a season is described by what
-    // the gardener said they would give rather than by the figure the planner
-    // counts. The wire still carries a band, so this is where it is lifted.
-    timeInvestment: timeInvestmentForBand(wire.timeBudget),
+    // The same week the first plan was built against, part for part. A rebuild
+    // spends the week the gardener answered rather than a fresh one, which is
+    // why the plan carries it at all.
+    timeInvestment: wire.timeInvestment,
     carried,
     answered: [...input.answered],
   });

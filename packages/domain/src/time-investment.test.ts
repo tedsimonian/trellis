@@ -8,6 +8,7 @@ import {
   TIME_INVESTMENT_BY_WEEKLY_BAND,
   TIME_INVESTMENT_UNTIL_ASKED,
   alongTheCurve,
+  bandOfInvestment,
   minutesAWeekOf,
   minutesOf,
   weeklyReleaseCap,
@@ -181,5 +182,25 @@ describe('withAmountStep', () => {
       unit: 'hour',
       period: 'month',
     });
+  });
+});
+
+describe('bandOfInvestment', () => {
+  it.each(WEEKLY_TIME_BUDGET_VALUES)('recognises %s by all three of its parts', (band) => {
+    expect(bandOfInvestment(TIME_INVESTMENT_BY_WEEKLY_BAND[band])).toBe(band);
+  });
+
+  it('answers nothing for a figure no band names', () => {
+    expect(bandOfInvestment({ amount: 25, unit: 'minute', period: 'day' })).toBeNull();
+  });
+
+  it('answers nothing for the same quantity said another way', () => {
+    // One hour every two weeks is thirty minutes a week, and `one_hour` is an
+    // hour a week, so the quantity matching is not what makes a band.
+    expect(bandOfInvestment({ amount: 1, unit: 'hour', period: 'every_two_weeks' })).toBeNull();
+  });
+
+  it('answers nothing where nobody was asked', () => {
+    expect(bandOfInvestment(null)).toBeNull();
   });
 });

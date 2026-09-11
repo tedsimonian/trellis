@@ -6,6 +6,7 @@ import {
   type GreenhouseStructure,
   type Location,
   type ShadeLevel,
+  type TimeInvestment,
   type UnitPreferences,
   type WeeklyTimeBudget,
 } from '@trellis/domain';
@@ -184,7 +185,17 @@ export interface OnboardingAnswers {
    * asks. `space.ts` is where the two meet.
    */
   readonly name: string | null;
-  readonly timeBudget: WeeklyTimeBudget | null;
+  /**
+   * How much time the gardener said they would give, or null where nobody asked.
+   *
+   * The three parts they gave rather than the band the sheet offers them,
+   * because the band is one of five ways of saying the same thing and the
+   * garden is planned against the figure. The sheet is still where setting up
+   * asks: `plan.tsx` writes the band's own investment and reads it back through
+   * `bandOfInvestment`, so a gardener who wants a week the five bands cannot
+   * say answers it on the Time investment view afterwards.
+   */
+  readonly timeInvestment: TimeInvestment | null;
   /** The slugs the gardener ticked on the shortlist. Nothing is pre-ticked. */
   readonly picks: readonly string[];
   /**
@@ -216,7 +227,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   depthBandId: null,
   sunHours: null,
   name: null,
-  timeBudget: null,
+  timeInvestment: null,
   picks: [],
   routes: [],
 };

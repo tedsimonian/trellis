@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   formatIsoDate,
   type ClimateCell,
@@ -68,7 +69,7 @@ const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  timeBudget: 'thirty_minutes',
+  timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
 };
 
 /** A forecast day with nothing in it that would hold a sowing. */
@@ -141,7 +142,7 @@ function seasonFromTicking(picks: readonly string[], at: string) {
     crops: crops as ReadonlyMap<string, CropRecord>,
     forecast: weekFrom(at),
     climate: MINNEAPOLIS,
-    timeBudget: 'thirty_minutes',
+    timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
   });
 }
 

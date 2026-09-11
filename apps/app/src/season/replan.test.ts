@@ -5,7 +5,7 @@ import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import { reforecastSeason, replannedSeason, restedSeason } from './replan';
 import {
-  REPLAN_BUDGET,
+  REPLAN_INVESTMENT,
   REPLAN_JOBS_A_WEEK,
   SECOND_BED,
   dayAt,
@@ -71,7 +71,11 @@ function planned(
  * @returns The plan.
  */
 function baseline(): WireSeededSeason {
-  return planned({ ...SEEDED_SEASON, timeBudget: REPLAN_BUDGET }, SEEDED_SEASON.spaces, FIRST_DAY);
+  return planned(
+    { ...SEEDED_SEASON, timeInvestment: REPLAN_INVESTMENT },
+    SEEDED_SEASON.spaces,
+    FIRST_DAY,
+  );
 }
 
 /** What a rebuild says it moved, which every plan this module writes has. */
