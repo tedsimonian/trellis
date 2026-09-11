@@ -410,8 +410,9 @@ export function refusingCondition(report: ConditionReport): Struggle | null {
  * Whether the press has to be refused, whatever the plan's room says.
  *
  * Read off the struggle rather than off the status, because the two surfaces
- * that ask it hold a row rather than a report: the plant list's own groups
- * carry one struggle each and have since before the matrix existed.
+ * that ask it hold a `GrowRequest` rather than a report: a card of the catalogue
+ * reads its own off `refusingCondition` above, and a row of a headed list has
+ * carried one since before the matrix existed.
  *
  * @param struggle - How the crop does not fit, or null on a crop that fits.
  * @returns True where the app has no route to plan and the press cannot stand.

@@ -25,7 +25,7 @@ import { PLANNED } from './stage';
  * `sowingOutlookFor` is the one judgement the crop shortlist and the sowing
  * rules already share, and `apps/app/src/use-season.tsx` already carries both
  * the curated records and the guarded climate cell on the device. So the plant's
- * row and the diary read the same answer the onboarding plant list reads, and no
+ * row and the diary read the same answer setting up's own narrowing reads, and no
  * surface can come to a different conclusion about the same crop on the same
  * day.
  *

@@ -224,13 +224,12 @@ export interface ShortlistRow {
  * What the shortlist and the whole catalogue in front of it are both drawn
  * from.
  *
- * The plant list groups by what the gardener ticked rather than by what was
- * offered, which is what the card's own arithmetic says: two ticked, thirty-one
- * fitting and seven struggling comes to forty, so the two offered crops that
- * were not ticked are in the middle group. That grouping is the screen's to do,
- * because only the screen knows what is ticked, so `fits` carries every crop
- * that grows here and `offered` is the subset the shortlist put in front of
- * them.
+ * The card's own arithmetic groups by what the gardener ticked rather than by
+ * what was offered: two ticked, thirty-one fitting and seven struggling comes to
+ * forty, so the two offered crops that were not ticked are in the middle group.
+ * That grouping is the screen's to do, because only the screen knows what is
+ * ticked, so `fits` carries every crop that grows here and `offered` is the
+ * subset the shortlist put in front of them.
  */
 export interface Shortlist {
   /** The crops offered, in the order they are drawn. Never longer than the band allows. */
@@ -248,7 +247,7 @@ export interface Shortlist {
   readonly offeredNothingBecause: 'nothing_curated' | 'nothing_left_to_sow' | null;
   /**
    * Every crop that will grow in this place, including the offered ones, with
-   * the reason each carries on the long list.
+   * the reason each carries where it is drawn.
    *
    * Every crop the product can speak about, rather than every curated crop:
    * `speakableIn` drops a crop it could build no sowing job for today, and such
@@ -348,13 +347,14 @@ function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
  * The shortlist row's sentence about when this crop is sown here, or null where
  * a sowing is open today.
  *
- * **One source, asked of every row a crop can be chosen on.** The shortlist is
- * one, the ticked group of the plant list is another, because that group is the
- * shortlist's own row carried across word for word, and since 24 August 2026 the
- * fitting group of the plant list is the third. All three reach this function
- * rather than each working the dates out, which is what makes the sentence
- * identical wherever one crop appears twice; `plantListReason` carries the
- * captain's argument for the third of them.
+ * **One source, asked of every row a crop's own sentence is drawn on.** The
+ * shortlist is one, and the `Already ticked` group beside it is the other,
+ * because that group is the shortlist's own row carried across word for word and
+ * a crop the shortlist left off arrives there on the reason `leftOffReason`
+ * wrote, which has carried these dates since 24 August 2026. Both reach this
+ * function rather than each working the dates out, which is what makes the
+ * sentence identical wherever one crop appears twice; `plantListReason` carries
+ * the captain's argument for the second of them.
  *
  * **The engine's own dates, never a second reading of them.** `sowingOutlookFor`
  * gives both: the day the next sowing opens and the last day one is taken here
@@ -495,10 +495,10 @@ export function maturityOf(crop: CropRecord): string {
   );
 }
 
-/** An offered crop and the one sentence both lists draw about it. */
+/** An offered crop and the one sentence every list of it draws. */
 interface ShortlistReason {
   readonly crop: CropRecord;
-  /** The whole reason, which the shortlist row draws and the long list repeats. */
+  /** The whole reason, which the shortlist row draws and a carried tick repeats. */
   readonly reason: string;
 }
 
@@ -516,7 +516,7 @@ interface ShortlistReason {
  * from the one under it, so every row that has one carries it.
  *
  * One wording rather than two, which is what it was until 21 August 2026 and is
- * again from 24 August. The plant list repeats an offered crop's row word for
+ * again from 24 August. A carried tick repeats an offered crop's row word for
  * word, so while the fitting group said nothing about the calendar this had to
  * build the same reason twice with one clause; now the two lists say the same
  * thing about an offered crop and there is one string to keep true.
@@ -568,23 +568,24 @@ export interface ShortlistInput {
 /**
  * The crops the product can say anything at all about sowing here today.
  *
- * Not a narrowing of the list so much as a narrowing of the catalogue, and it
- * runs before every other check for that reason. `struggleFor` answers how a
- * crop does not fit a place; this answers whether the product has a sowing to
- * offer for it at all, and where it has none there is no honest row to draw.
- * A crop that is neither offered, nor on the list of what fits, nor on the list
- * of what struggles is simply not put in front of the gardener, and
+ * Not a narrowing of the list so much as a narrowing of the catalogue, which is
+ * why it is one filter over the whole set rather than a ninth condition.
+ * `struggleFor` answers how a crop does not fit a place; this answers whether
+ * the product has a sowing to offer for it at all, and where it has none there
+ * is no honest row for a narrowed list to draw. So such a crop is neither
+ * offered, nor on the list of what fits, nor on the list of what struggles, and
  * `plantingsFor` in `garden/add-planting.ts` already skips a slug on none of the
- * three lists.
+ * three. It stands on the catalogue all the same, with its sowing row crossed;
+ * see `Shortlist.catalogue` above.
  *
  * That silence is the same one `sowing.field_confidence` asks for everywhere
  * else. `AGENTS.md` states it as an invariant: a field marked low confidence
  * blocks every task built from it, and marking a figure low is a decision to
  * stay silent about it rather than a note in the margin. So the crop gets no
- * refusal sentence either, because every sentence the plant list can write
- * would be about the place or the year and this is about neither: it would say
- * "past its sowing window" of a crop whose window is open, or "too late to
- * start this year" of a crop the season is long enough for.
+ * refusal sentence on those three lists either, because every sentence one of
+ * their rows can write would be about the place or the year and this is about
+ * neither: it would say "past its sowing window" of a crop whose window is open,
+ * or "too late to start this year" of a crop the season is long enough for.
  *
  * The judgement itself is the task engine's, through `sowingOutlookFor`, which
  * dates the same windows the sowing rules are offered from and reads confidence
@@ -593,13 +594,14 @@ export interface ShortlistInput {
  * then build no job from.
  *
  * **It answers about a crop in a space on a day**, which is why a crop can leave
- * the catalogue in May and be back in it in June, and why a greenhouse and the
- * bed beside it do not draw the same list. Sunflower is the case:
- * the product raises it under cover on figures nothing objects to and can never
- * date it a direct sowing, so it is real until the window under cover closes on
- * 19 April, silent while the only windows ahead of the gardener are the two the
- * record asked for silence about, and back on the list of what struggles once
- * those have passed too and the calendar has something true to say.
+ * the three narrowed lists in May and be back on them in June, and why a
+ * greenhouse and the bed beside it do not draw the same list. Sunflower is the
+ * case: the product raises it under cover on figures nothing objects to and can
+ * never date it a direct sowing, so it is real until the window under cover
+ * closes on 19 April, silent while the only windows ahead of the gardener are
+ * the two the record asked for silence about, and back on the list of what
+ * struggles once those have passed too and the calendar has something true to
+ * say.
  *
  * **It reads the matrix rather than asking the engine a second time**, since 11
  * September 2026. The condition matrix already puts the same question to
@@ -621,10 +623,11 @@ function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
 }
 
 /**
- * The shortlist, and the two groups behind the escape route.
+ * The shortlist, the two narrowed lists behind it, and the whole catalogue.
  *
  * @param input - The catalogue, the space, the two answers and the two writers.
- * @returns Every curated crop, sorted into the groups the design system draws.
+ * @returns Every curated crop once on the catalogue, and the three narrowed
+ *          lists drawn over it.
  */
 export function shortlistFor(input: ShortlistInput): Shortlist {
   const { catalogue, facts, purpose, timeBudget, depthOf, containerName } = input;
@@ -746,7 +749,7 @@ function emptyBecause(
  * @param size - How long the band allowed the list to be.
  * @param purpose - What the gardener said the bed is for.
  * @param facts - The space, its cell and the day being asked about.
- * @returns The row's reason, which the plant list draws.
+ * @returns The row's reason, which a carried tick draws.
  */
 function leftOffReason(
   crop: CropRecord,

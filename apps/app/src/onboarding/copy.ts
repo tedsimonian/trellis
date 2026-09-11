@@ -480,9 +480,9 @@ export const NAME_WHAT_IS_ALREADY_THERE =
 /**
  * The control on every row of that list.
  *
- * An extension, and one word rather than the two the plant list draws. The plant
- * list separates `Grow it` from `Grow it anyway` because a struggling row has
- * something to overrule and a fitting row has not; here neither group has
+ * An extension, and one word rather than the two the catalogue draws. The
+ * catalogue separates `Grow it` from `Grow it anyway` because a struggling row
+ * has something to overrule and a fitting row has not; here neither group has
  * anything to overrule, because the plant is in the ground whatever the product
  * thinks of the bed. So the word is the same on both and it states the fact the
  * gardener is giving.
@@ -492,9 +492,9 @@ export const IT_IS_GROWING_HERE = 'It is growing here';
 /**
  * The heading over what the gardener has named on that list.
  *
- * An extension, and deliberately not `ALREADY_TICKED`, which the plant list
- * draws over the same group. A tick is a choice to grow something and this is a
- * report about a bed, so the two headings are the two acts said in the two
+ * An extension, and deliberately not `ALREADY_TICKED`, which the shortlist draws
+ * over the crops it carries in. A tick is a choice to grow something and this is
+ * a report about a bed, so the two headings are the two acts said in the two
  * voices the screens are already written in.
  */
 export const ALREADY_NAMED = 'Already named';
@@ -503,8 +503,8 @@ export const ALREADY_NAMED = 'Already named';
  * The control on a row the gardener has already named.
  *
  * An extension. It is the way back off a mis-press, and it exists because there
- * is no screen behind this one: the plant list can untick a crop on the
- * shortlist it was opened from, and a crop named here would otherwise be a
+ * is no screen behind this one: a crop ticked on the catalogue can be unticked
+ * on the shortlist that follows it, and a crop named here would otherwise be a
  * planting nobody could reach until the whole garden had been written.
  *
  * It says what pressing it does rather than repeating the word that made the
@@ -869,8 +869,7 @@ export function nothingLeftToSowBody(frost: string): string {
 }
 
 /* ---------------------------------------------------------------------------
- * The escape route's own groups, which the list of what is already growing
- * still draws
+ * The three group headings the plant list drew, and where each is drawn now
  * ------------------------------------------------------------------------ */
 
 /*
@@ -880,10 +879,13 @@ export function nothingLeftToSowBody(frost: string): string {
  * description can removed". `EVERY_PLANT_THERE_IS` is the heading that replaced
  * it and the catalogue carries no line at all.
  *
- * The three group names below stayed, because the list of what is already
- * growing in a container still draws three groups under three headings; see
- * `GrowingBody` in `screens/onboarding/crops.tsx`. The catalogue groups by its
- * filter row instead, and each of those carries its own word.
+ * The three group names below stayed, and they are read in two places rather
+ * than one. The list of what is already growing in a container draws the last
+ * two of them over its own groups; see `GrowingBody` in
+ * `screens/onboarding/crops.tsx`. `Already ticked` is the shortlist's, over the
+ * crops it carries in, and a catalogue card says the same two words in place of
+ * its control once the crop is taken. The catalogue groups by its filter row
+ * instead, and each of those carries its own word.
  */
 
 /** The three groups, in the order the card draws them. */
@@ -914,18 +916,21 @@ export const GROW_IT_ANYWAY = 'Grow it anyway';
  * would put an argument in front of a press that has none.
  *
  * The captain settled the control itself on 21 August 2026; `PlantCard` in
- * `screens/onboarding/crops.tsx` records what was decided and why.
+ * `screens/onboarding/crops.tsx` records what was decided and why, and
+ * `CataloguePress` beside it is what draws the pair now.
  */
 export const GROW_IT = 'Grow it';
 
 /**
  * The heading over a press of that control the app cannot honour.
  *
- * Eight of the nine struggles are the app's opinion about a garden it has never
- * seen, and the gardener may overrule every one of them. The ninth is the app
- * saying it has no curated route from a tray into the ground, and there is
- * nothing in that for a gardener to disagree with; see
- * `onboarding/grow-anyway.ts`.
+ * Most of the struggles are the app's opinion about a garden it has never seen,
+ * and the gardener may overrule every one of them. Two are not: one is the app
+ * saying it has no curated route from a tray into the ground, and the other is
+ * the app saying the crop's own sowing figures are curated low confidence.
+ * There is nothing in either for a gardener to disagree with; `CAN_BE_OVERRULED`
+ * in `onboarding/conditions.ts` is the rule and `onboarding/grow-anyway.ts` is
+ * its one reader.
  *
  * The sentence under it is the row's own reason, taken from the card rather than
  * written again here. A second sentence saying the same thing is a second
@@ -1165,13 +1170,16 @@ export const DISTINGUISHING_CLAUSE = {
  * Both are statements about when the product will take a sowing at all, and the
  * far end is the harder of the two, because after it there is nothing.
  *
- * **Three rows draw it where a choice is being made, and one states it about a
- * choice already made.** The shortlist is the first, the ticked group of the
- * plant list is the second, because that group carries the shortlist's own row
- * across word for word, and the fitting group of the plant list is the third,
- * since 24 August 2026. The fourth is the Garden tab, from 22 August 2026: a
- * crop the gardener has already chosen stands under a chip reading `to plant`,
- * and this is what turns that promise into two dates.
+ * **Every row that carries a sentence draws it where a choice is being made,
+ * and one surface states it about a choice already made.** The shortlist is the
+ * first, and the `Already ticked` group beside it is the second, because that
+ * group carries the shortlist's own row across word for word: a crop the
+ * shortlist left off arrives there on the words `plantListReason` wrote, which
+ * have carried these two dates since 24 August 2026. The catalogue in front of
+ * them draws no sentence at all, because a card there carries the conditions
+ * themselves. The last is the Garden tab, from 22 August 2026: a crop the
+ * gardener has already chosen reads `to plant` on its own row, and this is what
+ * turns that promise into two dates.
  *
  * The fitting group carried it for one day in August and lost it again on the
  * argument that a row there could not be ticked; `plantListReason` holds the
@@ -1228,13 +1236,14 @@ export function crowdedOutLine(taken: string): string {
 }
 
 /**
- * A row on the plant list, which is the maturity clause and then the left-off one.
+ * A left-off crop's own reason, which is the maturity clause and then the
+ * left-off one.
  *
  * `scenario-plant-list.html` draws both halves in one row: "Ready in 60 to 80
  * days. Not on your shortlist only because radish already covers the quick
  * crop." The first half is the same clause the shortlist would have given the
- * crop, so a gardener reading the long list gets what the plant is before they
- * get why it is not on the short one.
+ * crop, so a gardener reading it gets what the plant is before they get why it
+ * is not on the short one.
  *
  * **And it says when the crop can be sown, which the captain settled on
  * 24 August 2026.** The sentence was first added here on 21 August against
@@ -1249,17 +1258,22 @@ export function crowdedOutLine(taken: string): string {
  * The first half of that reading stopped being true later the same day, when the
  * captain gave the fitting group a control of its own, and every card of the
  * catalogue has carried one at every status since 11 September 2026; see
- * `CatalogueCard` in `screens/onboarding/crops.tsx`. A row here can be taken now, so it is a row a
- * choice is made on, and a gardener choosing a crop off it is entitled to the
- * same two dates a gardener choosing the row above it gets. Item 2 of
- * `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` is
- * where the question was filed and where the answer is recorded.
+ * `CatalogueCard` in `screens/onboarding/crops.tsx`. Such a crop can be taken
+ * now, so it is a crop a choice is made on, and a gardener choosing one is
+ * entitled to the same two dates a gardener choosing off the shortlist gets.
+ * Item 2 of `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md`
+ * is where the question was filed and where the answer is recorded.
  *
- * So the row answers all three of the questions a gardener opened this list
- * with: the crop grows here, here is why it is not on the short list, and here
- * is when it would go in. The third is one sentence rather than a second wording
- * of one, because the shortlist's own row is built from the same
- * `notSownUntilLine` off the same `sowingOutlookFor` judgement.
+ * **A catalogue card carries no sentence at all**, since that same playtest, so
+ * this reason reaches the gardener one screen along: `carriedTicks` in
+ * `chosen.ts` carries a crop the shortlist left off into its own `Already
+ * ticked` group, on these words.
+ *
+ * So the reason answers all three of the questions the gardener had about the
+ * crop: it grows here, here is why it is not on the short list, and here is when
+ * it would go in. The third is one sentence rather than a second wording of one,
+ * because the shortlist's own row is built from the same `notSownUntilLine` off
+ * the same `sowingOutlookFor` judgement.
  *
  * @param maturity - What `maturityClause` returned.
  * @param leftOff - Why the crop is not on the shortlist.

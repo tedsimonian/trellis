@@ -93,17 +93,19 @@ import { FailureCard } from '../../ui/statements';
 import { TextField } from '../../ui/text-field';
 
 /**
- * One step and two screens: everything that grows here, and the shortlist
- * behind it.
+ * One step and two screens: the catalogue of every plant there is, and the
+ * shortlist behind it.
  *
  * The plant list moved in front of the shortlist on 5 September 2026, on the
  * captain's own ask for "a step before recommending plants and allowing the user
  * to select the plants they want", so the gardener chooses out of the whole
- * catalogue first and the recommendation answers what they chose.
+ * catalogue first and the recommendation answers what they chose. That screen
+ * became the catalogue on 11 September 2026, and `PlantsBody` below is where
+ * that is argued.
  *
- * The shortlist is four out of forty and the plant list is the other
- * thirty-six, and `scenario-plant-list.html` says plainly that the shortlist is
- * only defensible because the plant list exists: "Without this screen the
+ * The shortlist is a few of the curated set and the catalogue is the whole of
+ * it, and `scenario-plant-list.html` says plainly that the shortlist is only
+ * defensible because the screen in front of it exists: "Without this screen the
  * narrowing is a decision in disguise, and the gardener who came to this product
  * wanting to grow one specific thing has been told no by a screen that never
  * said the word." That argument is about the two screens both being there rather
@@ -171,11 +173,11 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.muted', scheme),
       marginBottom: tokens.space.xs,
     },
-    // The control a row on the plant list carries, held off the line above it.
+    // The control a row carries, held off the line above it.
     control: {
       marginTop: tokens.space.sm,
     },
-    // Each crop on the long list, spaced the way the card spaces them.
+    // Each crop on a headed list, spaced the way the card spaces them.
     plant: {
       marginBottom: tokens.space.xs,
     },
@@ -507,9 +509,10 @@ interface PickListProps {
  * `docs/design-requests/2026-08-14-a-pick-made-behind-the-escape-route.md`.
  *
  * Nothing new is drawn and nothing new is written: the rows are the shortlist's
- * own `CropPick`, the heading is the plant list's own group heading, and both
- * come from vocabulary the system already publishes. Unticking works here, which
- * is the whole reason the rows are controls rather than statements.
+ * own `CropPick`, the heading is `ALREADY_TICKED`, which the plant-list card
+ * publishes over the same crops, and both come from vocabulary the system
+ * already publishes. Unticking works here, which is the whole reason the rows
+ * are controls rather than statements.
  *
  * @param props - The ticked crops the shortlist did not offer, and the rest of
  *        what a list of them is drawn from.
@@ -601,7 +604,7 @@ function NothingOffered({
  *
  * Above whichever list is up rather than under it, which is the placement rule
  * the failure card sets: the ticks are what the note is about. It is drawn on
- * the plant list as well as on the shortlist, because "grow it anyway" is
+ * the catalogue as well as on the shortlist, because "grow it anyway" is
  * refused by the same ceiling and a screen that refused silently would be a
  * control that does not behave.
  *
@@ -683,19 +686,26 @@ interface PlantChoice {
 }
 
 /**
- * One crop on the plant list, which is a card and never a tick box.
+ * One crop of the list of what is already growing, which is a card and never a
+ * tick box.
  *
- * A tick box drawn on all forty rows would make the shortlist's narrowing look
- * like a suggestion, so a crop is taken one row at a time, by pressing a named
+ * A tick box drawn on every row would make the shortlist's narrowing look like
+ * a suggestion, so a crop is taken one row at a time, by pressing a named
  * control under the line.
  *
- * **The shortlist moved from in front of this list to behind it on 5 September
- * 2026**, on the captain's own ask for "a step before recommending plants and
- * allowing the user to select the plants they want". So the gardener chooses
- * from the whole catalogue first and the recommendation answers what they
- * chose, which is the argument for the named control rather than against it:
- * the shortlist is no longer the screen holding the authority a tick box would
- * dilute.
+ * **It drew the plant list's rows as well until 11 September 2026**, when that
+ * screen became the catalogue and `CatalogueCard` took its cards over, so
+ * `GrowingBody` is the one reader left. The decision below is recorded here
+ * because it was made here and because both cards keep it; `CataloguePress` is
+ * where the control it settled is drawn now.
+ *
+ * **The plant list stood in front of the shortlist rather than behind it from
+ * 5 September 2026**, on the captain's own ask for "a step before recommending
+ * plants and allowing the user to select the plants they want". So the gardener
+ * chooses from the whole catalogue first and the recommendation answers what
+ * they chose, which is the argument for the named control rather than against
+ * it: the shortlist is no longer the screen holding the authority a tick box
+ * would dilute.
  *
  * **What the captain settled on 21 August 2026 is which rows carry that
  * control.** Until then only the struggling group had one, so a gardener could
@@ -708,10 +718,13 @@ interface PlantChoice {
  * unreachable to protect the shortlist's authority costs more than it buys while
  * the failing ones stay reachable.
  *
- * So both groups carry a control and the words are the only difference between
- * them: `GROW_IT` where there is nothing to overrule, `GROW_IT_ANYWAY` where
- * there is. A design audit running beside this owns the presentation, so what is
- * drawn here is the plainest true thing rather than a shape argued for locally.
+ * So every row carries a control and the words are the only difference between
+ * them: `GROW_IT` where there is nothing to overrule and `GROW_IT_ANYWAY` where
+ * there is, which is the pair `CataloguePress` draws. The words here are the
+ * group's own instead, because naming a plant already standing in the bed is
+ * one act whichever group it falls in. A design audit running beside this owns
+ * the presentation, so what is drawn here is the plainest true thing rather
+ * than a shape argued for locally.
  *
  * A press the app cannot honour replaces that control rather than sitting above
  * it. A failure the app has to say normally goes over the control that failed,
@@ -760,11 +773,11 @@ function PlantCard({
 }
 
 /**
- * The screen in front of the shortlist: everything that grows here.
+ * The screen in front of the shortlist: every plant there is.
  *
- * Three groups, and the gardener's own ticks decide the first one rather than
- * what the shortlist offered. The card's own arithmetic says so: two ticked,
- * thirty-one fitting and seven struggling comes to forty.
+ * A thin adapter over `useNarrowing`, exactly as `ShortlistScreen` is. What the
+ * catalogue draws, and why the three headed groups became three statuses on the
+ * cards themselves, is `PlantsBody`'s own docblock.
  *
  * @param props.flow - The flow.
  * @param props.units - The gardener's own units.
@@ -781,7 +794,7 @@ export function PlantsScreen({
   return <PlantsBody {...narrowing} />;
 }
 
-/** One heading and the rows under it, which is how both lists are built. */
+/** One heading and the rows under it, which is how the list is built. */
 interface PlantGroup {
   readonly label: string;
   readonly rows: readonly ShortlistRow[];
@@ -790,13 +803,15 @@ interface PlantGroup {
 }
 
 /**
- * The groups of a plant list, drawn.
+ * The headed groups of a list of crops, drawn.
  *
- * One drawing for both lists, because the shortlist's escape route and the list
- * of what is already growing are the same cards under the same headings: what
- * separates them is which groups they build and what the control on a row says,
- * and both of those are the caller's. A second copy would be two places for one
- * list to come to look like two.
+ * One drawing for two lists until 11 September 2026, because the shortlist's
+ * escape route and the list of what is already growing were the same cards
+ * under the same headings: what separated them was which groups they built and
+ * what the control on a row said, and both of those are the caller's. The
+ * escape route became the catalogue that day and draws its own cards, so
+ * `GrowingBody` is the one caller left; the shape is kept as it is, because
+ * what it takes from a caller is what makes a second list cost no second copy.
  *
  * A group with nothing in it draws nothing at all, heading included, because a
  * heading over no rows is a claim about a garden that is not true.
@@ -897,9 +912,10 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
  * unlabelled `TextField` draws no name above itself and states no placeholder
  * inside itself, so `SEARCH_PLANTS` reached it as an accessibility label alone,
  * and the screen's own heading is `Every plant`, which asks nothing. So a
- * sighted gardener met an empty rounded box at every width in both palettes. The two other fields in the app that draw no
- * label each stand under a heading asking that same question in those same
- * words, which is the reason this one could not borrow.
+ * sighted gardener met an empty rounded box at every width in both palettes.
+ * The two other fields in the app that draw no label each stand under a heading
+ * asking that same question in those same words, which is the reason this one
+ * could not borrow.
  *
  * The filters run off the trailing edge rather than stacking, which is the
  * carousel's own arrangement in `ui/garden/space-carousel.tsx`: four controls
@@ -1254,23 +1270,24 @@ export interface GrowingProps {
 /**
  * The second screen of question six: what is already growing in the container.
  *
- * The plant list, drawn a second time from the same components, because
- * `garden-containers.html` says that is what is behind the question, which is
- * the plant list narrowed to this container. Three groups and one act, exactly
- * as the escape route draws them, and the two things that differ are both said
- * out loud rather than inferred.
+ * The curated set narrowed to this container, because `garden-containers.html`
+ * says that is what is behind the question. Three groups and one act, which is
+ * how the escape route drew every crop until 11 September 2026; it became the
+ * catalogue that day and this is the one caller of `PlantGroups` left. The two
+ * things that differ from that screen are both said out loud rather than
+ * inferred.
  *
- * **The words differ because the act does.** On the plant list a press says the
+ * **The words differ because the act does.** On the catalogue a press says the
  * gardener wants to grow something; here it states a fact about a bed they are
  * looking at. So the heading names what they are doing, the line under it says
- * the product will plan for those plants as they stand, and both groups carry
- * one word rather than the plant list's two: nothing here is being overruled,
+ * the product will plan for those plants as they stand, and every group carries
+ * one word rather than the catalogue's two: nothing here is being overruled,
  * because the plant is in the ground whatever the product thinks of the bed.
  *
- * **The named group carries a control and the ticked group does not.** On the
- * plant list a tick can be taken back on the shortlist; there is no screen
- * behind this one, so a crop named by a mis-press would be a planting the
- * gardener could not reach until the garden had been written.
+ * **The named group carries a control and a ticked card does not.** A crop
+ * ticked on the catalogue can be unticked on the shortlist that follows it;
+ * there is no screen behind this one, so a crop named by a mis-press would be a
+ * planting the gardener could not reach until the garden had been written.
  *
  * Every string here is an extension to the design system, marked as one where it
  * is written in `onboarding/copy.ts` and staged in

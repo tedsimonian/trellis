@@ -32,7 +32,7 @@ export { refusesGrowAnyway } from './conditions';
  * Two fields rather than a whole row, because those are the two a press really
  * reads: the slug is what enters the picks and the struggle is what
  * `refusesGrowAnyway` answers. A `ShortlistRow` satisfies it as it stands, so
- * the two groups of the plant list are untouched by it.
+ * the groups of the list of what is already growing are untouched by it.
  *
  * The catalogue is what asked for it. Its cards carry no sentence at all, which
  * is the whole of what the playtest of 11 September 2026 changed, so a row of it
@@ -46,12 +46,12 @@ export interface GrowRequest {
 }
 
 /**
- * What a press on the plant list did, which is one of three and only one a pick.
+ * What a press that takes a crop did, which is one of three and only one a pick.
  *
- * Shared by both of the list's groups since 21 August 2026, because both draw
- * one act: the gardener saying they want this crop. Only a struggling row can
- * ever answer `no_route`, because only a struggling row has a struggle to
- * refuse.
+ * Shared by every group and every status since 21 August 2026, because all of
+ * them draw one act: the gardener saying they want this crop. Only a struggling
+ * row can ever answer `no_route`, because only a struggling row has a struggle
+ * to refuse.
  */
 export type GrowOutcome =
   /** The crop is in the picks now. */

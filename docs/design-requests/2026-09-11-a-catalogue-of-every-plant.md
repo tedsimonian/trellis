@@ -9,7 +9,7 @@ It is not an argument for reversing any of it: the captain's instruction overrul
 
 ## What moved
 
-The screen behind `See everything else that grows here` was a list of three groups with a written sentence under each crop's name.
+The screen the escape route reaches was a list of three groups with a written sentence under each crop's name.
 It is a catalogue of every plant the curated set holds, searchable, filterable, drawn as a grid on a wide screen and a list on a narrow one, and every card is ticked and crossed against this garden instead of being described in prose.
 
 The captain, in their own words:
@@ -148,7 +148,7 @@ The captain: "The description can removed, and also the list of what currently g
 2. The third card rule, `due`, or whichever hue the system wants for the middle status.
 3. Whether eight condition marks wrap or stand in a column, given the card has to fit two or three across a wide screen.
 4. Whether the grouping is a filter row or headings, on a list of every plant there is.
-5. The nine strings above, in the system's own voice.
+5. The strings above, in the system's own voice.
 6. The four conditions the captain named that no curated field can answer, which is a curation question before it is a drawing one.
 7. Whether a search field standing under a heading that asks nothing carries the published label, given the 29dp of height it costs this view.
 

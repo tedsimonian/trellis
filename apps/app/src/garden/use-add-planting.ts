@@ -65,11 +65,11 @@ export interface AddPlantingHandle {
   /** Ticks or unticks one crop, unless the plan has no room for another. */
   readonly toggle: (slug: string) => void;
   /**
-   * Says yes to a crop off the plant list, and answers what the press did.
+   * Says yes to a crop off the catalogue, and answers what the press did.
    *
-   * One act for both of the list's groups, the same as setting up; see
+   * One act at every status the catalogue draws, the same as setting up; see
    * `PlantCard` in `screens/onboarding/crops.tsx`. The crop and its struggle
-   * rather than the slug, because one of the struggles cannot be overruled at
+   * rather than the slug, because two of the struggles cannot be overruled at
    * all. `onboarding/grow-anyway.ts` holds that rule and the shape for both
    * flows, so setting a garden up and adding to one later refuse the same
    * press.

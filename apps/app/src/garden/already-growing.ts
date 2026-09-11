@@ -61,16 +61,17 @@ import {
  * are questions one and two, how much sun it gets is question three, and the
  * climate cell comes off the place at step 1.
  *
- * ## Two things the plant list does that this one must not
+ * ## Two things setting up's own narrowing does that this one must not
  *
  * Both come from one fact, which is that the plant is already in the ground, so
  * nothing about getting it there applies to it.
  *
  * `speakableIn` drops a crop the product could build no sowing job for today,
- * and a crop marked low confidence on its sowing figures is dropped from every
- * list in the flow. A plant already growing needs no sowing job, and refusing to
- * let a gardener name a plant they are looking at would be the product hiding
- * something it can see. So this reads the whole curated catalogue.
+ * so a crop marked low confidence on its sowing figures is on none of the three
+ * lists it narrows, and the catalogue in front of them stands it with its
+ * sowing row crossed. A plant already growing needs no sowing job, and refusing
+ * to let a gardener name a plant they are looking at would be the product
+ * hiding something it can see. So this reads the whole curated catalogue.
  *
  * And some of the struggles are about a route in rather than about the place.
  * `SETTLED_BY_BEING_IN_THE_GROUND` below is that reading, written as a total
@@ -143,7 +144,7 @@ function byName(a: { readonly crop: CropRecord }, b: { readonly crop: CropRecord
 /**
  * The crops a gardener can name as already growing in this container.
  *
- * A `Shortlist` rather than a shape of its own, because the plant list is what
+ * A `Shortlist` rather than a shape of its own, because `PlantGroups` is what
  * draws it and two shapes for one drawing is how two lists of one catalogue come
  * to disagree. `offered` is empty and `size` is nought, which is the honest
  * reading of a list that offers nothing: nothing is being recommended, so no
@@ -152,7 +153,7 @@ function byName(a: { readonly crop: CropRecord }, b: { readonly crop: CropRecord
  * reads every curated crop rather than a narrowing of them.
  *
  * @param input - The catalogue, the facts, the units and the container's name.
- * @returns Every curated crop, in the two groups the plant list draws.
+ * @returns Every curated crop, in the two groups the list draws.
  */
 export function growingList(input: GrowingListInput): Shortlist {
   const { facts, depthOf, containerName } = input;
@@ -213,7 +214,7 @@ export interface ContainerGrowingInput {
  * the space's, because the place is what the space already answered.
  *
  * @param input - The space, the container, the cell, the catalogue and the day.
- * @returns Every curated crop, in the two groups the plant list draws.
+ * @returns Every curated crop, in the two groups the list draws.
  */
 export function growingListForContainer(input: ContainerGrowingInput): Shortlist {
   return growingList({
