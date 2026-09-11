@@ -1,4 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { createContext, useContext } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { bandAppearance, type QuietNotice } from '../band';
@@ -51,22 +52,29 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       textAlign: 'center',
     },
-    // The one drawing the system gives a genuine failure: a card with the late
-    // rule down its side, saying what happened, saying what is safe, and
+    // The one drawing the system gives a genuine failure: a surface with the
+    // heavy rule down its side, saying what happened, saying what is safe, and
     // offering one action. `.card.ruled.late` in `ds-shared.css`, which every
     // card that states a failure reaches for.
     //
     // The padding is the card's own `12px 16px 16px`, which is the sm step over
-    // the gutter over the md step, and the rule is the heavy weight. It was a
-    // plain hairline card until 2026-08-12, which left the failure wearing the
-    // same box as every other raised surface. Which hue the rule takes is the
-    // two styles below, because from 23 August 2026 one case is not a failure.
+    // the gutter over the md step, and the rule is the heavy weight.
+    //
+    // **The paper is the hue's own, and it stopped being a card's on 11
+    // September 2026.** It was `bg.raised` inside a `border.hairline` at
+    // `radius.md`, which is `TaskCard`'s box term for term: the same paper, the
+    // same boundary, the same corner and the same padding, with a rule down one
+    // side as the only difference. So a failure was drawn as a job, and the
+    // captain read it as one. The answer is the argument `Band` already makes in
+    // its own words, that a card would read as a job, applied to the surface
+    // that was making exactly that mistake: the hue's `surface` for the paper,
+    // its `line` for the boundary, its `base` for the rule and its `ink` for
+    // every word on it, at the band's own `radius.sm`. Nothing is invented and
+    // no role is new; what changes is which of them this surface reaches for.
     failed: {
       alignSelf: 'stretch',
-      backgroundColor: color('bg.raised', scheme),
-      borderColor: color('border.hairline', scheme),
       borderLeftWidth: tokens.border.heavy,
-      borderRadius: tokens.radius.md,
+      borderRadius: tokens.radius.sm,
       borderWidth: tokens.border.hairline,
       gap: tokens.space.sm,
       paddingBottom: tokens.space.md,
@@ -75,31 +83,46 @@ function createStyles(scheme: ColorScheme) {
     },
     failedHeading: {
       ...textStyle('titleMedium'),
-      color: color('text.primary', scheme),
     },
-    // The rule down the side, which is the one thing the hue axis moves. Two
-    // named styles rather than a colour worked out at the call site, which is
-    // how `Band` carries its own hue: both palettes are still built once at
-    // module load, and the drawing never joins a role name to a scheme itself.
+    // The paper, the boundary and the rule, which is what the hue axis moves.
+    // Named styles rather than colours worked out at the call site, which is how
+    // `Band` carries its own hue: both palettes are still built once at module
+    // load, and the drawing never joins a role name to a scheme itself.
     failedLate: {
+      backgroundColor: color('status.late.surface', scheme),
+      borderColor: color('status.late.line', scheme),
       borderLeftColor: color('status.late.base', scheme),
     },
+    failedLateInk: {
+      color: color('status.late.ink', scheme),
+    },
     failedRest: {
+      backgroundColor: color('status.rest.surface', scheme),
+      borderColor: color('status.rest.line', scheme),
       borderLeftColor: color('status.rest.base', scheme),
+    },
+    failedRestInk: {
+      color: color('status.rest.ink', scheme),
     },
     // The hue of the one thing in this system that has to be read before it is
     // acted on. `component-confirm-destructive.html` takes it for the block
     // saying what a deletion costs, on the same reasoning
     // `component-states.html` gives the stale forecast band, and it is
     // deliberately not the late rule: nothing on that screen has failed, and the
-    // gardener is about to do something on purpose.
+    // gardener is about to do something on purpose. Drawing it on the due
+    // surface rather than on a card is that same reasoning carried the rest of
+    // the way, because the band it was argued from has always been drawn there.
     failedDue: {
+      backgroundColor: color('status.due.surface', scheme),
+      borderColor: color('status.due.line', scheme),
       borderLeftColor: color('status.due.base', scheme),
+    },
+    failedDueInk: {
+      color: color('status.due.ink', scheme),
     },
     failedSentence: {
       ...textStyle('bodyMedium'),
       ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
     },
     next: {
       ...textStyle('bodyLarge'),
@@ -145,12 +168,34 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  */
 export const FAILURE_CARD_ID = 'failure-card';
 
-/** Which rule each hue draws, so the lookup is a table and not a chain. */
+/** Which paper each hue draws, so the lookup is a table and not a chain. */
 const HUE_STYLE = {
   late: 'failedLate',
   rest: 'failedRest',
   due: 'failedDue',
 } as const satisfies Readonly<Record<RuledHue, string>>;
+
+/** Which ink each hue writes in, beside the paper it writes on. */
+const HUE_INK = {
+  late: 'failedLateInk',
+  rest: 'failedRestInk',
+  due: 'failedDueInk',
+} as const satisfies Readonly<Record<RuledHue, string>>;
+
+/**
+ * Which hue the card around a sentence is drawn in.
+ *
+ * The ink is the hue's own from 11 September 2026, and `RuledSentence` is drawn
+ * by the caller rather than by the card, so the card has to say which hue it is
+ * without every caller repeating it: `removal-screen.tsx` writes the hue on the
+ * `RuledCard` and the sentences inside it are children. React Native inherits a
+ * text style only into a nested `Text`, and these are siblings inside a `View`,
+ * so nothing carries it down on its own.
+ *
+ * The default is the rust, which is what `RuledCard` itself defaults to, so a
+ * sentence drawn outside one is drawn as a failure's rather than uncoloured.
+ */
+const RuledHueContext = createContext<RuledHue>('late');
 
 /**
  * The ringed check, a sentence, and the next dated thing.
@@ -247,10 +292,9 @@ export function FailureCard({
   readonly hue?: FailureHue;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
     <RuledCard heading={heading} hue={hue} testID={FAILURE_CARD_ID}>
-      <Text style={styles.failedSentence}>{sentence}</Text>
+      <RuledSentence>{sentence}</RuledSentence>
       {children}
     </RuledCard>
   );
@@ -286,18 +330,28 @@ export function RuledCard({
   readonly testID?: string;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const ink = styles[HUE_INK[hue]];
   return (
-    <View style={[styles.failed, styles[HUE_STYLE[hue]]]} testID={testID}>
-      <Text style={styles.failedHeading}>{heading}</Text>
-      {children}
-    </View>
+    <RuledHueContext.Provider value={hue}>
+      <View style={[styles.failed, styles[HUE_STYLE[hue]]]} testID={testID}>
+        <Text style={[styles.failedHeading, ink]}>{heading}</Text>
+        {children}
+      </View>
+    </RuledHueContext.Provider>
   );
 }
 
-/** The sentence a ruled card's body is drawn in, which is the caller's to write. */
+/**
+ * The sentence a ruled card's body is drawn in, which is the caller's to write.
+ *
+ * It takes its ink off the card around it rather than from a prop, because the
+ * caller has already said which hue the card is and saying it twice is two
+ * places for one card to disagree with itself.
+ */
 export function RuledSentence({ children }: { readonly children: string }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  return <Text style={styles.failedSentence}>{children}</Text>;
+  const hue = useContext(RuledHueContext);
+  return <Text style={[styles.failedSentence, styles[HUE_INK[hue]]]}>{children}</Text>;
 }
 
 /**
