@@ -65,7 +65,7 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  *
  * Everything stood in for is outside the app: the phone's clock, its storage,
  * the light sensor, what the phone reserves for itself, and the account. The
- * navigator, the ladder, the cap, the carousel and every screen in the walk are
+ * navigator, the ladder, the cap, the add row and every screen in the walk are
  * the real ones.
  */
 
@@ -74,7 +74,7 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  *
  * Left alone it is the app's own answer, which is no plan at all. A case that
  * sets it puts a real plan behind the real route, which is the only thing in
- * the walk that moves: the ladder, the carousel, the card, the door and every
+ * the walk that moves: the ladder, the add row, the card, the door and every
  * screen behind it are untouched.
  */
 const planInForce = vi.hoisted((): { allowances: PlanAllowances | null } => ({ allowances: null }));

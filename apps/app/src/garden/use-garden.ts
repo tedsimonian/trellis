@@ -31,9 +31,9 @@ export interface GardenHandle {
   readonly screen: GardenScreen | null;
   /** How many plants there are in the whole garden, which the index states. */
   readonly plantings: number;
-  /** Opens one space, from the carousel or from the index. */
+  /** Opens one space, from its card on the overview. */
   readonly open: (spaceId: string) => void;
-  /** Steps back up to the index, where the ladder has one. */
+  /** Steps back up to the overview, where the ladder has one. */
   readonly openIndex: () => void;
   /**
    * Types into the field that finds one bed in a large index.

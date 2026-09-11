@@ -42,7 +42,7 @@ import { describe, expect, it } from 'vitest';
  * reading column caps at 412 and centres, and the three readings a surface is
  * allowed to ask for are in `src/layout/use-width.ts`. A surface that read the
  * window for itself would be deciding what its own width means, which is how
- * the space carousel came to draw a 163dp card on an unfolded panel.
+ * the space switcher came to draw a 163dp card on an unfolded panel.
  */
 
 /** Where `eslint.config.mjs` lives, which is two levels above `apps/app`. */

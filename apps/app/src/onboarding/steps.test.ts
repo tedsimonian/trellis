@@ -124,7 +124,7 @@ describe('the step count both flows are drawn with', () => {
   it('asks a second space what to call it, which setting up never does', () => {
     // The first garden takes its name from the container it is in, because there
     // is nothing yet to tell it apart from. A second space is named so the
-    // carousel and the diary can say which one a job is in.
+    // overview and the diary can say which one a job is in.
     expect(lineOf('another-space')).toContain('Name');
     expect(lineOf('first-garden')).not.toContain('Name');
   });

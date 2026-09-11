@@ -76,7 +76,8 @@ export interface PrototypeSurface {
 /**
  * Which garden the harness stands the app on.
  *
- * `index`, `carousel` and `allotment` are the three gardens the design system's
+ * `index`, `three-spaces` and `allotment` are the three gardens the design
+ * system's
  * own garden cards draw, one per rung of the ladder those cards state. `crowded`
  * is one space of twelve beds, which is the count the space screen used to
  * shortlist and fold at and is now the count its plain list has to stay readable
@@ -86,8 +87,8 @@ export interface PrototypeSurface {
 export type HarnessGarden =
   /** The seven spaces `garden-scale.html` sorts into an index, which is rung two. */
   | 'index'
-  /** The three spaces `garden-plot.html` draws its carousel over, which is rung one. */
-  | 'carousel'
+  /** The three spaces `garden-plot.html` draws, which is the smallest overview. */
+  | 'three-spaces'
   /** The one space of fourteen containers `garden-scale.html` opens, which is rung three. */
   | 'allotment'
   | 'crowded'
@@ -733,13 +734,14 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
  * surface is opened on its own screen for the reason `onboardingAt` gives.
  */
 /**
- * The space the carousel garden opens on, which is what its heading reads.
+ * The first space of the three-space garden, which is the card that opens it.
  *
- * Each of the three garden fixtures opens straight onto what it is for, so no
- * switcher row is pressed to reach any of them: this garden's first space is
- * the back beds and the allotment garden holds one space. It was a pair of row
- * names until 3 September 2026, when the one eight-space fixture became the
- * three the cards draw.
+ * It is a press as well as a heading from 11 September 2026: a garden of three
+ * opens on the overview now, so the card carrying this name is what a surface
+ * about one of those spaces goes through, and the same words head the space it
+ * opens. It was a heading alone while the tab opened straight onto that space,
+ * and a pair of row names before 3 September 2026, when the one eight-space
+ * fixture became the three the cards draw.
  */
 const BACK_BEDS = 'Back beds';
 
@@ -753,9 +755,9 @@ const GROWING_QUIETLY = 'Growing quietly';
  * The control at the foot of the garden index, which is one of the two ways
  * into adding a space.
  *
- * The other is the card at the end of the row under the plot, and both read the
- * same words, so this is only ever asked for on a surface the row is not drawn
- * on. `garden-index-foot` is that surface.
+ * The other is the card in the row under a garden of one space, and both read
+ * the same words, so this is only ever asked for on a surface that row is not
+ * drawn on. `garden-index-foot` is that surface.
  */
 const ADD_A_SPACE = 'Add a space';
 
@@ -1405,10 +1407,10 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Garden',
     drawnWhen: BACK_BEDS,
-    // No row is pressed, because the carousel garden's first space is the back
-    // beds and a garden of three opens on a space rather than on the index.
-    steps: ['Garden'],
-    fixtureGarden: 'carousel',
+    // The card is pressed, because a garden of three opens on the overview from
+    // 11 September 2026 and the back beds is the first card on it.
+    steps: ['Garden', BACK_BEDS],
+    fixtureGarden: 'three-spaces',
   },
   {
     name: 'garden-allotment',
@@ -1458,10 +1460,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // the screen rather than the one field on it.
     titledWhen: 'Plant',
     drawnWhen: HOW_MANY,
-    // One press and not two: the carousel garden opens on the back beds, so the
-    // row this presses is a row of that space's own list of plants.
-    steps: ['Garden', PLANT_ROW],
-    fixtureGarden: 'carousel',
+    // Two presses from 11 September 2026: the three-space garden opens on the
+    // overview, so the back beds card is opened first and the row this presses
+    // is a row of that space's own list of plants.
+    steps: ['Garden', BACK_BEDS, PLANT_ROW],
+    fixtureGarden: 'three-spaces',
   },
   {
     name: 'garden-setup',
