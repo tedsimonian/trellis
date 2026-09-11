@@ -543,15 +543,6 @@ export function couldNotSaveCity(city: string): string {
 }
 
 /**
- * The title of the screen the city row opens.
- *
- * `screens-your-city.html` names the screen, and the name is the correction:
- * the screen states a place the gardener chose and now offers the way to change
- * it, so it is titled after the answer rather than after the record.
- */
-export const PLACE_TITLE = 'Your city';
-
-/**
  * What a change would do, on the band over the two controls of the give-back.
  *
  * The card's own line: "Your 5 beds keep Minneapolis. New beds will use

@@ -1351,6 +1351,19 @@ It was `screens/place-screen.tsx` that drew it until 6 September 2026, and that 
 It led with the zone until 24 August 2026, which is something the product worked out rather than something the gardener said, and it is why somebody who had moved could not find where to say so; the city led it with the zone and the frost date under it from that day until 6 September 2026, when `zoneAndFrostLine` went with every other line that explained the row above it.
 The city stands under the name rather than beside it, because a geocoder wrote that label and nothing here can measure text it did not write; `ui/every-settings-row-fits-one-line.test.ts` is where that rule is written down and where the name half of it is measured, `CITY` in `garden/copy.ts` is the one place the word is written, and `screens/you-screen.test.tsx` holds the row.
 
+**The screen that row opens is titled from that same constant, and a screen title is held to the rules a row name is.**
+The captain's playtest of 11 September 2026 met a header reading `Your city` over a row named `City` and asked for the word the row uses.
+It is `CITY` rather than a second literal, so the row and the screen it opens are one name and renaming the row renames the header; `PLACE_TITLE` in `you/copy.ts` is deleted rather than reworded.
+**What let it ship is that no title was in any list**: `apps/app/src/you/copy.test.ts` holds every row name and every group heading to three rules, which are no question mark, nobody's voice and at most two words, and `Your city` breaks the second of them and was in neither list.
+`EVERY_SCREEN_TITLE` in that file is the second list, holding `YOU_TITLE`, `CITY` and `ACCOUNT_TITLE` to the same three rules, and it asserts that the city screen's title is the row's own constant rather than a string that agrees with it.
+
+**A screen that hand-rolls its frame has nothing to check its own spacing against, and the city screen was the one surface spending neither figure.**
+`PushedScreen`'s `body` and `OnboardingFrame`'s `stage` already agree that a centred answer stands `layout.screenGutter` in and `tokens.space.lg` under the bar, and that a list stands under `tokens.space.md` instead through `bodyListed` and `stageList`.
+`screens/change-city-screen.tsx` draws its own bar, scroll and foot, so it agreed with neither: its question sat at `space.xs` with no top padding at all, and `ContentBlock` and `BackBar` add nothing under the bar, so the gap really was nought.
+It spends both figures since 11 September 2026 and its give-back takes the listed one.
+**It is deliberately not converted to `PushedScreen`**, because that frame sets the foot's own inset and top padding too, so the conversion is a change to the screen rather than to its spacing; that screen and `AccountScreen` are the two that hand-roll what the frame already states, and folding either in is its own piece of work.
+`docs/design-requests/2026-09-11-a-city-screen-named-after-the-row.md` stages both departures and names `city` as the baseline they make stale.
+
 **A bed says which city it is in on its own settings, and never offers to move.**
 `apps/app/src/garden/space-city.ts` is that row and `garden-space-settings.html` is why it is read-only: "a bed somewhere else is a new bed".
 It is the stated row `PickRow` already draws for a row with no handler, which is the rule that a mark promising a destination is drawn only where the destination exists, and it is never greyed out because nothing about it is shut.

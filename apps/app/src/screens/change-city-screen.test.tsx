@@ -3,6 +3,7 @@ import type { ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
 import { loadSeason } from '../day/season';
+import { CITY } from '../garden/copy';
 import { ThemeProvider } from '../theme';
 import { cityOf, type AccountCity } from '../you/city';
 import { bedsKeepAndNewBedsUse, keepCity, takeCity, zoneLine } from '../you/copy';
@@ -114,6 +115,19 @@ describe.each(['light', 'dark'] as const)('the give-back, in %s', (scheme) => {
         bedsKeepAndNewBedsUse(BEDS, standing().location.label, found().location.label),
       ),
     ).toBeTruthy();
+  });
+});
+
+describe('the bar over it', () => {
+  it('is titled with the word the row that opened it is named with', async () => {
+    await draw('light');
+
+    // The captain's playtest of 11 September 2026 asked for this header to read
+    // `City`, and the way it is kept is that there is one word rather than two
+    // agreeing: the title is `CITY` from `garden/copy.ts`, which is the same
+    // constant the row on the You tab is named from, so renaming the row
+    // renames the screen it opens.
+    expect(screen.getByText(CITY)).toBeTruthy();
   });
 });
 
