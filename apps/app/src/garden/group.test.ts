@@ -15,7 +15,6 @@ import {
   GROUP_STATES,
   countAfterStep,
   groupNamed,
-  markOf,
   plantGroups,
   stepIsSpent,
 } from './group';
@@ -92,7 +91,7 @@ describe('plantGroups', () => {
     });
     const group = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0];
     // A count is a claim about a bed. The drawing already draws bare soil here,
-    // and the chip read `Radish 40` beside it until 2026-08-21.
+    // and the label read `Radish 40` beside it until 2026-08-21.
     expect(group?.label).toBe('Radish, finished');
     expect(group?.state).toBe('finished');
   });
@@ -109,7 +108,7 @@ describe('plantGroups', () => {
     const groups = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY);
     // `drawnStateOf` draws both spent on purpose, so the words are the only
     // place the difference can be said. `voice-rules.html` bans the status's
-    // own word, so the chip states the outcome instead.
+    // own word, so the row states the outcome instead.
     expect(groups.map((group) => group.state)).toStrictEqual(['finished', 'failed']);
     expect(groups[1]?.label).toContain('no harvest');
   });
@@ -123,23 +122,6 @@ describe('plantGroups', () => {
     const group = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0];
     expect(group?.label).toBe('Radish 40');
     expect(group?.state).toBe('growing');
-  });
-
-  it('carries the form of what the crop is standing in, which is the glyph it draws', () => {
-    const space = gardenSpaceOf({
-      id: 'space',
-      containers: [
-        { id: 'bed', kind: 'raised_bed' },
-        { id: 'pot', kind: 'pot' },
-      ],
-      plantings: [
-        { id: 'in-the-bed', container: 'bed', crop: 'radish' },
-        { id: 'in-the-pot', container: 'pot', crop: 'basil' },
-      ],
-    });
-    expect(
-      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.form),
-    ).toStrictEqual(['bed', 'pot']);
   });
 
   it('draws no group for a crop nothing has curated, rather than failing the bed', () => {
@@ -158,7 +140,7 @@ describe('plantGroups', () => {
 
   it('says a crop the gardener has only chosen is still to plant', () => {
     // It drew no group at all until 2026-08-20, so a bed whose crops were all
-    // chosen had no chip row under its picture and the empty-space sentence over
+    // chosen had no row under its picture and the empty-space sentence over
     // it. See finding 3 of the fourth walkthrough.
     const space = gardenSpaceOf({
       id: 'space',
@@ -181,7 +163,7 @@ describe('plantGroups', () => {
     expect(plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0]?.state).toBe('planned');
   });
 
-  it('counts only what is in the ground on a chip that states a count', () => {
+  it('counts only what is in the ground on a row that states a count', () => {
     const space = gardenSpaceOf({
       id: 'space',
       containers: [{ id: 'bed' }],
@@ -190,7 +172,7 @@ describe('plantGroups', () => {
         { id: 'next', container: 'bed', crop: 'radish', quantity: 40, status: 'planned' },
       ],
     });
-    // Two sowings of one crop in one bed, so each chip names its own batch: the
+    // Two sowings of one crop in one bed, so each row names its own batch: the
     // day the first went in, and the ordinal for the one that has no day yet.
     expect(
       plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.label),
@@ -198,7 +180,7 @@ describe('plantGroups', () => {
   });
 });
 
-describe('a chip for a plant the calendar has shut the door on', () => {
+describe('the row for a plant the calendar has shut the door on', () => {
   /** The two crops the silence was measured on, as their real curated records. */
   const REAL = cropsOf([curatedCrop('cantaloupe'), curatedCrop('radish')]);
 
@@ -223,7 +205,7 @@ describe('a chip for a plant the calendar has shut the door on', () => {
 
   it('says the plant list’s own words rather than promising a planting', () => {
     // The whole fault, in one assertion. The melon's last sowing window shut on
-    // 5 May and this chip read `Cantaloupe to plant` on 31 October.
+    // 5 May and this row read `Cantaloupe to plant` on 31 October.
     expect(
       plantGroups(CHOSEN, REAL, SEEDED_CLIMATE, HALLOWEEN).map((group) => group.label),
     ).toStrictEqual(['Cantaloupe, past its sowing window', 'Radish, past its sowing window']);
@@ -235,26 +217,25 @@ describe('a chip for a plant the calendar has shut the door on', () => {
     ).toStrictEqual(['Cantaloupe to plant', 'Radish to plant']);
   });
 
-  it('carries the planting site, because that is what the picture above it draws', () => {
+  it('reads as shut, which is the state only the words can tell from waiting', () => {
     const groups = plantGroups(CHOSEN, REAL, SEEDED_CLIMATE, HALLOWEEN);
     expect(groups.map((group) => group.state)).toStrictEqual(['shut', 'shut']);
-    expect(groups.map((group) => group.mark)).toStrictEqual(['site', 'site']);
   });
 });
 
-describe('a chip for a plant the drawing has drained', () => {
+describe('the row for a plant the drawing has drained', () => {
   /**
    * Every pair of status and stage the drawing draws spent for.
    *
    * Two readings end a plant and neither implies the other. A terminal status
    * draws spent from any stage, and `senescence` or `dormant` draws spent under
-   * any status. The chip read the first and not the second until 2026-08-22, so
+   * any status. The row read the first and not the second until 2026-08-22, so
    * these six pairs drew a drained plant and counted it as one that was up.
    *
    * `data/enums/stage_key.yaml` reserves both stages for work that is queued
    * rather than shipped, so no curated record reaches one today and none of this
    * is on a phone yet. That is exactly why it is held here: `STAGE_BY_KEY`
-   * already answers both, and the day a record carries one the chip must not
+   * already answers both, and the day a record carries one the row must not
    * have to be found out again.
    */
   const DRAWN_SPENT_AND_STILL_STANDING: readonly (readonly [PlantingStatus, StageKey])[] = [
@@ -314,12 +295,12 @@ describe('a chip for a plant the drawing has drained', () => {
   });
 });
 
-describe('the states a chip can be in', () => {
-  it('holds the seven the chip draws, so an eighth has to be answered rather than added', () => {
-    // The type is derived from this list, and both tables that decide what a
-    // state says and what mark it carries are keyed on the type. Widening one of
-    // those annotations to get an eighth state past the compiler still fails
-    // here, which is the point of stating the list at run time as well.
+describe('the states a row can be in', () => {
+  it('holds the seven the row says, so an eighth has to be answered rather than added', () => {
+    // The type is derived from this list, and the table that decides what a row
+    // says in place of a count is keyed on the type. Widening that annotation to
+    // get an eighth state past the compiler still fails here, which is the point
+    // of stating the list at run time as well.
     expect([...GROUP_STATES]).toStrictEqual([
       'planned',
       'sown',
@@ -328,21 +309,6 @@ describe('the states a chip can be in', () => {
       'failed',
       'shut',
       'spent',
-    ]);
-  });
-
-  it('gives every one of them a mark, with none falling through to a leaf', () => {
-    // A table that stopped being keyed on the states would answer undefined for
-    // the state it had lost, which the compiler cannot see once somebody widens
-    // the annotation.
-    expect(GROUP_STATES.map(markOf)).toStrictEqual([
-      'site',
-      'seed',
-      'container',
-      'container',
-      'container',
-      'site',
-      'container',
     ]);
   });
 });
@@ -441,7 +407,7 @@ describe('a bed carrying several batches of one crop', () => {
     });
 
     // One radish in the bed and one in the pot are two places rather than two
-    // batches, so neither chip is qualified.
+    // batches, so neither row is qualified.
     expect(
       plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.label),
     ).toStrictEqual(['Radish 6', 'Radish 2']);

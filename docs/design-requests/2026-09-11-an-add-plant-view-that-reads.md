@@ -41,6 +41,7 @@ It is the drawing the Garden tab already gives that same question: `WHAT_IS_GROW
 So nothing was invented for it, and the two lists cannot come to disagree about the same plant: `plantGroups` already says what each is called and `containerNameUnder` already says where it stands.
 Neither trailing slot is filled here, because a gardener on the Garden tab is deciding where to walk and a gardener on this screen is choosing what else to plant.
 `ui/garden/group-chips.tsx` was the last chip row in the product and is deleted with the change, along with `PlantingSiteIcon`, which had no other reader.
+The vocabulary that chose a chip's mark went with it, which is `GroupMark`, `MARK_BY_STATE`, `markOf` and the `mark` and `form` fields on `PlantGroup`, along with `garden/container-form.ts` behind them; each was proved to have no reader with `fallow dead-code --trace` rather than assumed.
 
 **The screen is three blocks in one reading order: what is here, what I suggest, everything else.**
 What made it cramped was that it had no blocks at all.
@@ -74,6 +75,7 @@ What the card also says, that the roll call is "evidence rather than a list of c
 **`garden-planned-planting.html` publishes a mark for a crop that is chosen and not in the ground, and nothing in the app draws one.**
 The chip row was its last reader.
 A plant's own row says where it has got to in words instead, which is what that row has done on the Garden tab since 3 September 2026.
+The table that chose which mark each state carried is deleted rather than left standing on its own test, on firstmate's ruling of 11 September 2026: a mark does not come back by being restored, and whatever visual status the product grows next is derived from the condition matrix being built on the catalogue branch, which is fit against a place rather than growth state.
 
 **The whole catalogue screen moved with this one.**
 `PlantsBody` is the other reader of the same drawing, so the three blocks and the reading order reach the screen behind the escape route as well, on both flows.

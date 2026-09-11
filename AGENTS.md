@@ -1700,10 +1700,10 @@ The two ends reach their dates differently on purpose: a shut window is a judgem
 **What `group.ts` decides is a label, and one row is what draws it.**
 A plant's own row in a space and on its own screen since 3 September 2026, and the same row on the screen that adds a plant to a bed since 11 September 2026; `ui/garden/group-chips.tsx` drew the last chip row until that day and is deleted, and the words are unchanged by either move.
 
-**Two tables in `group.ts` and `copy.ts` are keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
-`Record<GroupState, ...>` is what makes an eighth state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
-`MARK_BY_STATE` is the second of them and it moved a decision out of the drawing: the chip glyph was chosen with a run of `if`s on the state until that table existed, so a new state took the container's leaf by falling through.
-Nothing has drawn that mark since 11 September 2026, when the chip row went, so the table and the `mark` and `form` fields beside it are held up by their own test alone and a plant's row says where it has got to in words.
+**`INSTEAD_OF_A_COUNT` in `copy.ts` is keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
+`Record<GroupState, ...>` is what makes an eighth state fail to compile; the run-time list is what makes it fail a test even if somebody widens that annotation to get past the compiler.
+It was two tables until 11 September 2026, and the second went with the mark below.
+**The vocabulary that chose a mark for a state went with the chip row on 11 September 2026**, which is `GroupMark`, `MARK_BY_STATE`, `markOf` and the `mark` and `form` fields on `PlantGroup`, along with `garden/container-form.ts` behind them: each was proved to have no reader with `fallow dead-code --trace` rather than assumed, and what a plant is doing is said in words on its row instead.
 **A shortlisted space drew no chip row of its own from 18 August 2026 and folded them into a panel from 25 August**, and both of those went on 3 September 2026 with the picture the rung was about.
 A bed draws one row per plant at every count now, so there is nothing to fold and nothing to cap: fifteen chips over five rows was most of a screen of scrolling, and fifteen rows in a plain list is a list.
 
