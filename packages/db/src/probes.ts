@@ -2199,6 +2199,16 @@ async function probeGardenReadBack(db: PGlite): Promise<ProbeResult[]> {
     `SELECT count(*)::text AS count FROM profiles
       WHERE id = '${PROFILE_A}' AND weekly_time_budget = 'thirty_minutes';`,
   );
+  // The same week said as the figure everything downstream now reads. This
+  // document carries a band and no investment, which is what an installed app
+  // sends until its build is replaced, so the band is where the figure has to
+  // come from.
+  const ownWeekAsAFigure = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM profiles
+      WHERE id = '${PROFILE_A}' AND time_investment_amount = 30
+        AND time_investment_unit = 'minute' AND time_investment_period = 'week';`,
+  );
 
   await signIn(db, PROFILE_B);
   const strangerGarden = await countRows(
@@ -2231,6 +2241,7 @@ async function probeGardenReadBack(db: PGlite): Promise<ProbeResult[]> {
     counted('garden_spaces: the gardener reads their whole garden back', 'allowed', wholeGarden),
     counted('climate_cells: the gardener reads the cell their garden sits in', 'allowed', ownCell),
     counted('profiles: the week a garden was written with is the week held', 'allowed', ownWeek),
+    counted('create_garden: the band it sent wrote the figure too', 'allowed', ownWeekAsAFigure),
     counted('garden_spaces: a stranger reads none of that garden', 'rejected', strangerGarden),
     counted('garden_spaces: a space put behind them is not read back', 'rejected', archived),
     counted('garden_spaces: no session at all reads no garden', 'rejected', anonymous),
@@ -2580,11 +2591,14 @@ async function probeAddSpace(db: PGlite): Promise<ProbeResult[]> {
       WHERE s.profile_id = '${PROFILE_A}';`,
   );
   // The week the gardener answered at setting up, which the document tried to
-  // move and could not.
+  // move and could not. All four columns of it, because the band and the figure
+  // move together and a bed may move neither.
   const ownWeek = await countRows(
     db,
     `SELECT count(*)::text AS count FROM profiles
-      WHERE id = '${PROFILE_A}' AND weekly_time_budget = 'thirty_minutes';`,
+      WHERE id = '${PROFILE_A}' AND weekly_time_budget = 'thirty_minutes'
+        AND time_investment_amount = 30 AND time_investment_unit = 'minute'
+        AND time_investment_period = 'week';`,
   );
 
   await signIn(db, PROFILE_B);
@@ -4813,9 +4827,9 @@ async function probeNotifications(db: PGlite): Promise<ProbeResult[]> {
 /**
  * One column of a gardener's own profile that only one function may write.
  *
- * Two of them exist and each is the same six claims, so the shape is described
- * once rather than twice. Every field is a statement rather than a name, because
- * what differs between two of these is the SQL and nothing else.
+ * Three of them exist and each is the same six claims, so the shape is described
+ * once rather than three times. Every field is a statement rather than a name,
+ * because what differs between any two of these is the SQL and nothing else.
  */
 interface OwnColumnWriter {
   /** The function under test, which every probe but one is titled after. */
@@ -4961,7 +4975,7 @@ async function probeDigestPreference(db: PGlite): Promise<ProbeResult[]> {
  * than text.
  */
 async function probeTimeBudget(db: PGlite): Promise<ProbeResult[]> {
-  return await probeOwnColumnWriter(db, {
+  const own = await probeOwnColumnWriter(db, {
     fn: 'set_time_budget',
     column: 'weekly_time_budget',
     call: `SELECT set_time_budget('hour_plus'::weekly_time_budget);`,
@@ -4970,9 +4984,76 @@ async function probeTimeBudget(db: PGlite): Promise<ProbeResult[]> {
     directWrite: `UPDATE profiles SET weekly_time_budget = 'ten_minutes'
                     WHERE id = '${PROFILE_A}';`,
     moved: `weekly_time_budget = 'hour_plus'`,
-    restore: `UPDATE profiles SET weekly_time_budget = 'thirty_minutes'
+    restore: `UPDATE profiles SET weekly_time_budget = 'thirty_minutes',
+                time_investment_amount = 30, time_investment_unit = 'minute',
+                time_investment_period = 'week'
                 WHERE id = '${PROFILE_A}';`,
   });
+
+  // The band row goes on being pressed by an installed app until its build is
+  // replaced, and nothing downstream reads the band any more, so a press that
+  // wrote the band alone would be an answer the gardener gave and the product
+  // then ignored. The restore puts all four back for the same reason.
+  await signIn(db, PROFILE_A);
+  await db.exec(`SELECT set_time_budget('two_hours'::weekly_time_budget);`);
+  await asOwner(db);
+  const carried = await countRows(
+    db,
+    profileClaim(`time_investment_amount = 2 AND time_investment_unit = 'hour'
+                    AND time_investment_period = 'week'`),
+  );
+  await db.exec(`UPDATE profiles SET weekly_time_budget = 'thirty_minutes',
+                   time_investment_amount = 30, time_investment_unit = 'minute',
+                   time_investment_period = 'week'
+                   WHERE id = '${PROFILE_A}';`);
+
+  return [
+    ...own,
+    counted('set_time_budget: the band it took wrote the figure too', 'allowed', carried),
+  ];
+}
+
+/**
+ * The one write path for the figure the planner really reads.
+ *
+ * A band is five answers and a gardener's week is not, so 0051 put an amount, a
+ * unit and a period on the profile and `set_time_investment` is what the Time
+ * investment view writes all three through. It is the band writer's own six
+ * claims and one more, because the three columns are one answer: a call stating
+ * some of them and not the others is refused rather than storing half a figure,
+ * which would be a week nobody chose.
+ *
+ * The refused value is an amount of nought, which is the boundary the column's
+ * own check constraint draws: a time investment is some time.
+ */
+async function probeTimeInvestment(db: PGlite): Promise<ProbeResult[]> {
+  const own = await probeOwnColumnWriter(db, {
+    fn: 'set_time_investment',
+    column: 'time_investment_amount',
+    call: `SELECT set_time_investment(45::smallint, 'minute'::time_unit,
+             'every_two_weeks'::time_period);`,
+    refused: `SELECT set_time_investment(0::smallint, 'minute'::time_unit,
+                'week'::time_period);`,
+    stranger: `SELECT set_time_investment(2::smallint, 'hour'::time_unit, 'day'::time_period);`,
+    directWrite: `UPDATE profiles SET time_investment_amount = 5
+                    WHERE id = '${PROFILE_A}';`,
+    moved: `time_investment_amount = 45 AND time_investment_unit = 'minute'
+              AND time_investment_period = 'every_two_weeks'`,
+    restore: `UPDATE profiles SET time_investment_amount = 30,
+                time_investment_unit = 'minute', time_investment_period = 'week'
+                WHERE id = '${PROFILE_A}';`,
+  });
+
+  await signIn(db, PROFILE_A);
+  const partial = await probe(
+    db,
+    'set_time_investment: an amount with no unit',
+    'rejected',
+    `SELECT set_time_investment(45::smallint, NULL::time_unit, 'week'::time_period);`,
+  );
+
+  await asOwner(db);
+  return [...own, partial];
 }
 
 /**
@@ -5606,6 +5687,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeTimeBudget(db)),
+      ...(await probeTimeInvestment(db)),
       ...(await probeUnitPreferences(db)),
       ...(await probeNotifications(db)),
       ...(await probeAgentRuns(db)),
