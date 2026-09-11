@@ -221,7 +221,20 @@ export function SignInScreen({
           {/* Above the control, because the control underneath is the retry the
             message offers and the card carries no second one of its own. */}
           {problem === null ? null : (
-            <FailureCard heading={COULD_NOT_SIGN_YOU_IN} sentence={problem} />
+            <FailureCard
+              heading={COULD_NOT_SIGN_YOU_IN}
+              // The message leaving is what drops the failure this screen is
+              // holding, and it is the only thing that does. Clearing it before
+              // the next attempt instead would be the same rule kept in every
+              // handler, and a failure that repeats itself word for word never
+              // moves the state at all: `setProblem` bails out on the same
+              // string, the shell keyed on those words is the spent one, and the
+              // second refusal is never said. See `FailureCard`.
+              onGone={() => {
+                setProblem(null);
+              }}
+              sentence={problem}
+            />
           )}
           <GoogleButton
             label={CONTINUE_WITH_GOOGLE}

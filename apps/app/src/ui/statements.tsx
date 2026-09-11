@@ -295,10 +295,24 @@ export function Statement({
  * drawing either way and only the rule is saying something different. The
  * default is the rust, so no existing caller states a hue and none changes.
  *
+ * **A caller that holds a failure drops it here, and `onGone` is the one
+ * mechanism that does it.** A message that has left is gone for good: the shell
+ * draws nothing once it is away, and it is keyed on the words, so while the
+ * caller's own state still holds the same failure the key does not move, the
+ * spent shell stays mounted, and an identical failure raised a second time is
+ * never said at all. So a caller keeping a failure in state of its own passes
+ * `onGone` and clears that state there, rather than clearing it in each handler
+ * before the next attempt: one rule where the message leaves beats a rule every
+ * future call site has to remember. A caller with nothing of its own to drop
+ * passes none, because what it draws is already cleared by the next thing the
+ * gardener does.
+ *
  * @param props.heading - What the agent could not do, in its own voice.
  * @param props.sentence - The reason, and what is still true.
  * @param props.hue - Which status hue the rule is drawn in. Rust by default,
  *        which is every failure.
+ * @param props.onGone - What the caller drops once the message has left, or null
+ *        where the caller holds no failure state of its own.
  * @param props.children - The one action, where the screen does not already
  *        carry it.
  */
@@ -306,11 +320,13 @@ export function FailureCard({
   heading,
   sentence,
   hue = 'late',
+  onGone = null,
   children = null,
 }: {
   readonly heading: string;
   readonly sentence: string;
   readonly hue?: FailureHue;
+  readonly onGone?: (() => void) | null;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   const carriesAnAction = children !== null;
@@ -318,6 +334,7 @@ export function FailureCard({
     <Message
       key={`${heading}\n${sentence}`}
       linger={leavesOnItsOwn(carriesAnAction) ? lingerFor(heading, sentence) : null}
+      onGone={onGone}
     >
       <StandingFailure heading={heading} hue={hue} sentence={sentence}>
         {children}

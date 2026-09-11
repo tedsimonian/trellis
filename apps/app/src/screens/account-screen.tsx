@@ -286,6 +286,12 @@ export function AccountScreen({
       const outcome = await onSignOut();
       if (theWaitRanOut(outcome)) {
         logFailure('sign-out', SIGN_OUT_NOT_ANSWERED);
+        // This states what the attempt came to and is not a second way of
+        // dismissing a message: nothing failed, a maintainer line may not reach
+        // a gardener's surface, and a card left standing from an earlier
+        // refusal is no longer true. What ends a failure the screen really
+        // said is the message leaving, through `onGone` below, and nothing
+        // else clears it.
         setProblem(null);
       } else {
         setProblem(outcome.kind === 'failed' ? outcome.message : null);
@@ -326,7 +332,18 @@ export function AccountScreen({
             the rows above are still true, and dimming them would say something
             about the account that is not the case. */}
           {problem === null ? null : (
-            <FailureCard heading={COULD_NOT_SIGN_YOU_OUT} sentence={problem} />
+            <FailureCard
+              heading={COULD_NOT_SIGN_YOU_OUT}
+              // The message leaving is what drops the failure this screen is
+              // holding. A session that refuses twice in the same words never
+              // moves this state, so without it the second refusal would key
+              // the shell that has already gone and be said to nobody. See
+              // `FailureCard`.
+              onGone={() => {
+                setProblem(null);
+              }}
+              sentence={problem}
+            />
           )}
           <OutlineButton
             label={signingOut ? SIGNING_YOU_OUT : SIGN_OUT}
