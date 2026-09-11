@@ -51,17 +51,23 @@ import { ACCOUNT_DEFAULT_REACH, type Reach } from './reach';
 export const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
 
 /**
- * The two states, under the names a surface asks for them by.
+ * The three states, under the names a surface asks for them by.
  *
  * The names are `reachAt` in `tools/visual-harness/src/surfaces.ts`, so a
  * surface and the answer it stands on are one word rather than two kept in step
- * by hand. Both are stated even though one of them is the account's own answer,
- * because a surface that names `on` has asked for it and must get it wherever it
- * is run.
+ * by hand. All three are stated even though one of them is the account's own
+ * answer, because a surface that names `on` has asked for it and must get it
+ * wherever it is run.
+ *
+ * `frost-off` is the answer nothing could store until 11 September 2026, when
+ * the captain settled that every notification is the gardener's to answer. It
+ * is stated here so the view can be photographed in it: a picture of a frost
+ * warning switched off is what says the row really carries a press.
  */
 const STATES: Readonly<Record<string, Reach>> = {
   on: ACCOUNT_DEFAULT_REACH,
   off: { ...ACCOUNT_DEFAULT_REACH, answers: { daily_message: false } },
+  'frost-off': { ...ACCOUNT_DEFAULT_REACH, answers: { frost_warning: false } },
 };
 
 /**
