@@ -2,7 +2,7 @@ import type { UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
 
 import { countWord } from '../day/copy';
 import { settingValueLabel } from '../settings';
-import { MESSAGES_PER_DAY, type Reach } from './reach';
+import { MESSAGES_PER_DAY, wants, type Reach } from './reach';
 
 /**
  * Every sentence the You screen writes, in one file.
@@ -405,7 +405,7 @@ const STILL_PLAN_AGAINST = 'I still plan a new bed against ';
  * @returns The sentence under the heading.
  */
 export function couldNotSaveSentence(stored: Reach): string {
-  const answer = stored.enabled
+  const answer = wants(stored, 'daily_message')
     ? messagesPerDayPhrase(MESSAGES_PER_DAY)
     : FROST_WARNINGS_ONLY_PHRASE;
   return `${STILL_GET}${answer}${NOTHING_HAS_CHANGED}`;

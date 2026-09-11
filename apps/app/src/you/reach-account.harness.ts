@@ -42,9 +42,10 @@ import { ACCOUNT_DEFAULT_REACH, type Reach } from './reach';
  * Where the harness names which state it wants. Device storage, as the others
  * are.
  *
- * One key answers two surfaces, because both read one store: `use-reach.ts` is
- * held once for the app, so the You tab's daily-message row and the screen
- * behind it cannot say different things. A surface about either names a state
+ * One key answers every surface that draws a stored answer about being reached,
+ * because they all read one store: `use-reach.ts` is held once for the app, so
+ * the You tab's row and the notification settings view behind it cannot say
+ * different things. A surface about either names a state
  * and a surface about neither says nothing and gets the row the app draws.
  */
 export const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
@@ -60,7 +61,7 @@ export const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
  */
 const STATES: Readonly<Record<string, Reach>> = {
   on: ACCOUNT_DEFAULT_REACH,
-  off: { ...ACCOUNT_DEFAULT_REACH, enabled: false },
+  off: { ...ACCOUNT_DEFAULT_REACH, answers: { daily_message: false } },
 };
 
 /**

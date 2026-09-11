@@ -34,7 +34,13 @@ import {
 } from './copy';
 import { CITY } from '../garden/copy';
 import { settingValueLabel } from '../settings';
-import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } from './reach';
+import {
+  ACCOUNT_DEFAULT_REACH,
+  CHOOSABLE_HOURS,
+  MESSAGES_PER_DAY,
+  wants,
+  type Reach,
+} from './reach';
 
 /**
  * What the You screen says, against the words `component-surfaces.html` draws.
@@ -52,10 +58,10 @@ import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } 
  */
 
 /** An account reached once a day at seven, which is what a new profile carries. */
-const AT_SEVEN: Reach = { enabled: true, hourLocal: 7 };
+const AT_SEVEN: Reach = { hourLocal: 7, answers: {} };
 
 /** The same account with the daily message switched off. */
-const SWITCHED_OFF: Reach = { enabled: false, hourLocal: 7 };
+const SWITCHED_OFF: Reach = { hourLocal: 7, answers: { daily_message: false } };
 
 describe('what the screen says about the garden’s own place', () => {
   it('names the zone and nothing else, because a zone is a name and not a measurement', () => {
@@ -331,18 +337,18 @@ describe('the card over the two unit rows', () => {
 describe('where those two figures come from', () => {
   it('reads both off the policy the migration wrote its own defaults against', () => {
     // `0012_purpose_time_budget_and_reach.sql` defaults `digest_hour_local` to 7
-    // because that is the hour quiet hours end on, and `daily_digest_enabled` to
-    // true. Typing either into the app is how the screen and the schema come to
-    // disagree without anything failing.
+    // because that is the hour quiet hours end on. Nothing is said about any
+    // kind, because `0051` stores a row only where the gardener has answered and
+    // every kind's own default is declared in the catalogue.
     expect(ACCOUNT_DEFAULT_REACH).toStrictEqual({
-      enabled: true,
       hourLocal: NOTIFICATION_POLICY.quietHoursEndLocal,
+      answers: {},
     });
     expect(MESSAGES_PER_DAY).toBe(NOTIFICATION_POLICY.maxDigestsPerDay);
   });
 
   it('is the answer the row draws', () => {
-    expect(ACCOUNT_DEFAULT_REACH.enabled ? ON : OFF).toBe(ON);
+    expect(wants(ACCOUNT_DEFAULT_REACH, 'daily_message') ? ON : OFF).toBe(ON);
     expect(hourLabel(ACCOUNT_DEFAULT_REACH.hourLocal)).toBe('7:00');
   });
 });

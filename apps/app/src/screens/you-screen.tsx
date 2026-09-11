@@ -50,7 +50,7 @@ import {
   couldNotSaveUnitsSentence,
   hourLabel,
 } from '../you/copy';
-import { CHOOSABLE_HOURS, type Reach } from '../you/reach';
+import { CHOOSABLE_HOURS, wants, type Reach } from '../you/reach';
 import type { ReachHandle } from '../you/use-reach';
 import type { TimeBudgetHandle } from '../you/use-time-budget';
 
@@ -241,13 +241,14 @@ function messageRows(
   onFlip: () => void,
   onOpenHour: () => void,
 ): readonly PickRowProps[] {
+  const on = wants(reach, 'daily_message');
   const message: PickRowProps = {
     label: DAILY_MESSAGE,
-    value: reach.enabled ? ON : OFF,
-    hint: changesItTo(reach.enabled ? OFF : ON),
+    value: on ? ON : OFF,
+    hint: changesItTo(on ? OFF : ON),
     onPress: onFlip,
   };
-  if (!reach.enabled) return [message];
+  if (!on) return [message];
   return [message, { label: DELIVERY_TIME, value: hourLabel(reach.hourLocal), onOpen: onOpenHour }];
 }
 
@@ -481,7 +482,7 @@ function NotificationsGroup({
   }
   const acts: ReachActs = {
     onFlip: () => {
-      reach.setEnabled(!reach.reach.enabled);
+      reach.setNotification('daily_message', !wants(reach.reach, 'daily_message'));
     },
     onOpenHour,
     onOpenPhoneSettings: () => {

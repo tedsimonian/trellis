@@ -145,13 +145,15 @@ function reachHandle(
   ready = true,
 ): { handle: ReachHandle; set: { enabled: boolean | null; hour: number | null } } {
   const set: { enabled: boolean | null; hour: number | null } = { enabled: null, hour: null };
+  // The one kind this screen's own row turns over. The view behind it answers
+  // every kind there is, and this records which answer that row sent.
   return {
     handle: {
       reach,
       ready,
       saveFailed: false,
-      setEnabled: (value) => {
-        set.enabled = value;
+      setNotification: (kind, value) => {
+        if (kind === 'daily_message') set.enabled = value;
       },
       setHour: (value) => {
         set.hour = value;
@@ -460,7 +462,7 @@ describe('the weekly time, which is two presses rather than three', () => {
 
 describe('the daily message, which turns over on the row', () => {
   it('states which of the two answers stands', async () => {
-    await draw({ reach: reachHandle({ enabled: false, hourLocal: 7 }).handle });
+    await draw({ reach: reachHandle({ hourLocal: 7, answers: { daily_message: false } }).handle });
 
     expect(row(DAILY_MESSAGE, OFF)).toBeTruthy();
   });
@@ -488,13 +490,13 @@ describe('the daily message, which turns over on the row', () => {
 
 describe('the delivery hour, which is two presses rather than three', () => {
   it('states the hour the account holds', async () => {
-    await draw({ reach: reachHandle({ enabled: true, hourLocal: 19 }).handle });
+    await draw({ reach: reachHandle({ hourLocal: 19, answers: { daily_message: true } }).handle });
 
     expect(row(DELIVERY_TIME, hourLabel(19))).toBeTruthy();
   });
 
   it('opens the hours over the tab, and records the one that is pressed', async () => {
-    const reach = reachHandle({ enabled: true, hourLocal: 7 });
+    const reach = reachHandle({ hourLocal: 7, answers: { daily_message: true } });
     await draw({ reach: reach.handle });
 
     await userEvent.press(row(DELIVERY_TIME, hourLabel(7)));
@@ -508,7 +510,7 @@ describe('the delivery hour, which is two presses rather than three', () => {
   });
 
   it('is absent with frost warnings only, because there is no hour to state', async () => {
-    await draw({ reach: reachHandle({ enabled: false, hourLocal: 7 }).handle });
+    await draw({ reach: reachHandle({ hourLocal: 7, answers: { daily_message: false } }).handle });
 
     expect(screen.queryByText(DELIVERY_TIME)).toBeNull();
   });
@@ -516,7 +518,7 @@ describe('the delivery hour, which is two presses rather than three', () => {
 
 describe('the promise the smaller answer rests on', () => {
   it('is a row of its own rather than a sentence under another one', async () => {
-    await draw({ reach: reachHandle({ enabled: false, hourLocal: 7 }).handle });
+    await draw({ reach: reachHandle({ hourLocal: 7, answers: { daily_message: false } }).handle });
 
     // `screens-daily-message.html` refuses a bare switch because it would state
     // one of the two answers and leave the gardener to work out the other. The
