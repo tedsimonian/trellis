@@ -1472,6 +1472,11 @@ async function probeProfileCreation(db: PGlite): Promise<ProbeResult[]> {
  * The five answers onboarding and the You screen collect, read back by the
  * gardener who gave them.
  *
+ * One of the five is no longer collected anywhere: `daily_digest_enabled` is
+ * superseded by `notification_preferences` as of 0051 and read by nothing. It
+ * stays in this read because the question here is whether a column is reachable
+ * at all, which is as true of a column nothing asks for as of one that ships.
+ *
  * A column nobody can read is a silent failure, so this is the check that the
  * table-level GRANT SELECT in 0006 really does cover a column added later and
  * that the read policies scope the new ones exactly as they scope the rest of
@@ -4924,13 +4929,18 @@ async function probeOwnColumnWriter(db: PGlite, writer: OwnColumnWriter): Promis
 }
 
 /**
- * The one write path for the two things the You screen states about reaching a
- * gardener.
+ * The write path 0051 superseded, granted exactly as it always was.
  *
- * Both columns move together, because the hour is a detail of one of the two
- * answers rather than a second question, which is what the screen behind the row
- * draws. The refused value is an hour of 24, which the column's own check
- * constraint rejects.
+ * Both columns move together, because the hour was a detail of one of the two
+ * answers rather than a second question. The refused value is an hour of 24,
+ * which the column's own check constraint rejects.
+ *
+ * Nothing has called it since 11 September 2026: the answer is a row per kind
+ * in `notification_preferences` now and `set_notification_preferences` is what
+ * writes it, which `probeNotificationPreferences` below is about. This function
+ * is left where it is because nothing in this schema is ever dropped, and it is
+ * probed for the same reason: a door the migrations still grant is a door the
+ * migrations still have to answer for.
  */
 async function probeDigestPreference(db: PGlite): Promise<ProbeResult[]> {
   return await probeOwnColumnWriter(db, {

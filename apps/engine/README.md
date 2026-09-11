@@ -235,6 +235,12 @@ The earlier notice is not lost with it, because the card is on the day screen fr
 How hard the frost is is read off that night's own band in the forecast rather than off the urgency frozen onto the task, so a snap that sharpens after the card was written still breaks through.
 One message per space per frost, not one per plant: every breaking task in the space is claimed together.
 
+**Nothing is sent that the gardener did not ask for.**
+Every kind of message is theirs to switch off, including the frost warning, which nothing gated until the captain's playtest of 11 September 2026.
+`isWantedBy` in `deliver.ts` is the whole of the gate, and it is asked of every send rather than of the sweep that picks the audience, because the interrupt has no sweep.
+It reads `NOTIFICATION_KIND_BY_CHANNEL` in `@trellis/domain`, which is total over the channels, so a channel added to the catalogue cannot be sent until somebody has said which kind it carries.
+The answer itself is a row in `notification_preferences` from migration `0051`, and no row means the kind's own declared default; `readDigestSubscribers` carries the rows it already has and `readNotificationAnswers` fetches them for the interrupt, which has no profile read to carry them on.
+
 **A send is claimed before it goes out, never after.**
 `record_notification` in migration `0016` takes an advisory lock on the profile, counts the day's sends against the cap, claims each task through the `task_notifications` primary key, and answers whether the send may go.
 The push only follows a claim that was granted, so two passes racing on one frost send one message.
