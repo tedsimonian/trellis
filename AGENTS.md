@@ -1474,6 +1474,26 @@ It goes above the control that failed, never under it, because that control is t
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
 `apps/app/src/notice.ts` ranks the six things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
 
+**A message is not a card, and it goes away on its own or under a finger.**
+The captain's playtest of 11 September 2026 met both halves of it at once: "For all error messages and toast messages, they should be dismissed automatically after a small duration or when the user swipes on it. Also the UI of an error message or toast message looks exactly the same as our card or list item, make them visually distinct, a toast and error alert should not look the same as our cards."
+The drawing half was measurable rather than a matter of taste: `ds-shared.css` writes `.card.ruled` as `.card` plus a left rule, so a failure really was the task card's own surface, corner, boundary and shadow with one edge changed.
+It is drawn on the hue's own surface now, in `status.<hue>.line` at `radius.sm` with no shadow and the heading and the sentence both inked `status.<hue>.ink`, which is the band's own recipe said about a component that carries a heading and may carry a control; nothing was minted for it and no hue ramp moved.
+That is also what settles the two weights, because both were already two components and only one of them was on the status palette: `Band` is a row with a mark and one sentence for a fact nobody can act on, and the ruled message is a heading, a sentence and at most one control for something that went wrong.
+**The design system publishes no toast at all**, swept on 11 September 2026 over the vendored cards, `docs/` and the tokens: no transient surface, no duration for one standing, and no swipe anywhere but the phone's own system bars.
+So every figure the behaviour spends is named in `docs/design-requests/2026-09-11-a-message-that-is-not-a-card.md` rather than taken from a card.
+
+**How long a message stands is read off what it says, and `apps/app/src/message/dismiss.ts` is the whole rule.**
+`lingerFor` counts the heading and the sentence at `READING_CHARS_PER_SECOND`, which is 200 words a minute at 6.1 characters a word, and holds the answer between Material Design's own short and long snackbar figures.
+`LONGEST_MESSAGE_CHARS` is what the ceiling is sized against rather than a figure chosen beside it: a heading and a body are capped by `renderRule`, so the longest message this product can raise reads in 9.4 seconds and the ceiling is a bound rather than a cut.
+**A message carrying its own action does not take itself away**, which is `leavesOnItsOwn`: the captain asked for a duration or a swipe, and where the message holds the one control that would put the failure right, a duration would take the retry off the screen while the gardener was reaching for it.
+**Three call sites are not messages at all and are `StandingFailure`**, which is the same card with no shell around it: `screens/missing-answer-screen.tsx` and `screens/garden-out-of-reach-screen.tsx`, where the card is the whole screen, and the refusal on the plant list in `screens/onboarding/crops.tsx`, where letting it go would put the refused control back.
+
+**The gesture is core `PanResponder` and the movement is core `Animated`, because a new native module moves the EAS fingerprint.**
+`apps/app/src/ui/message.tsx` is the shell and it decides nothing: how long the message stands and how far a finger has to push it are both the pure module above.
+The claim waits for more than Android's own 8dp touch slop across and more across than along, so a press on the one control a message can carry still reaches that control and a scroll that began on the message is not stolen; the message goes at `touch.min` of travel, in either direction, because the swipe says take this away rather than naming a side.
+Leaving spends `motion.duration.transition` on `LEAVING` and a push that did not go far enough comes back on `motion.duration.feedback` on `ARRIVING`, both through `motionDuration`, so a phone asking for reduced motion still has the message leave rather than slide.
+`apps/app/src/ui/message.test.tsx` drives the responder the way React Native dispatches one, with real touch-history events, because `PanResponder` builds its own gesture state and ignores anything a test hands it beside the event.
+
 **The reason behind a failure goes to the log, and `apps/app/src/log.ts` is the only place the app writes one.**
 `component-states.html` and `scenario-add-space.html` both say it: "No code on the surface; the code goes to the log", so the card carries the gardener's own words and the reason is read in `adb logcat`, in the Metro console, or in the browser console under the visual harness.
 It is one function rather than a reporter, because nothing collects anything off a handset yet.
@@ -4137,6 +4157,11 @@ Naming them is what keeps this a decision rather than an omission, because nothi
 The settings branch invalidated `you`, `account`, `account-working`, `account-failed` and `garden-settings`, which is ten frozen files across the two palettes, and `daily-message`, `daily-message-off`, `daily-message-refused`, `place` and `time-budget` left the catalogue with the screens they photographed.
 The onboarding branch invalidates every frozen picture of both setting-up flows, in both palettes, because the counter over each of them now reads one step fewer and the question ordinal inside the container step is gone: `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
 `onboarding-question-3`, `onboarding-question-4`, `onboarding-question-5`, `onboarding-read-back`, `onboarding-facing`, `onboarding-purpose` and `onboarding-growing` left the catalogue with the screens they photographed, and `onboarding-sun` is the one surface that branch adds with no frozen picture at all, so the refreeze takes it for the first time rather than replacing one.
+
+**The message branch of 11 September 2026 invalidates five surfaces in both palettes, which is ten frozen pictures and the ten readings frozen beside them**, and it takes no refreeze of its own for the reason above.
+`signin-failed`, `account-failed`, `notice-failed`, `notice-refused` and `garden-out-of-reach` each draw a ruled message, and every one of them now draws it on the hue's own surface at `radius.sm` with no shadow where the frozen picture has it on `bg.raised` at `radius.md`.
+No word on any of the five moved, so each reading is stale only in the `picture sha256:` line it opens with, which is what `frozen-together.test.ts` reads.
+**Nothing in the five is a picture of a message that has left**, because `apps/app/src/message/use-linger.harness.ts` holds a message still under the browser route: the shutter opens well past the four seconds the shortest message stands for, so without it every one of those pictures would be a picture of the surface the failure had already gone from.
 
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
