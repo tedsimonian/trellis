@@ -1605,7 +1605,7 @@ The records keep every citation, which is how the project stays honest with itse
 
 **A planting the gardener has chosen and not yet put in is said in words, and `isInTheGround` is the question every count turns on.**
 `apps/app/src/garden/stage.ts` answers `planned` beside the five growth stages, and `plantTally` answers what is in the soil and what is waiting as two numbers.
-The mark for it was a dashed outline standing in the scene where the plant would go, and `ui/garden/planting-site.tsx` went with the scene on 3 September 2026; `PlantingSiteIcon` in `ui/icons.tsx` is the same mark at chip size and stays, because the screen that has just added a plant still draws the chip row.
+The mark for it was a dashed outline standing in the scene where the plant would go, and `ui/garden/planting-site.tsx` went with the scene on 3 September 2026; `PlantingSiteIcon` in `ui/icons.tsx` was the same mark at chip size and went on 11 September 2026 with the chip row that was its only reader, so nothing in the app draws a mark for this state at all and the plant's own row says where it has got to in words.
 A plant on a bed reads `Radish to plant` and never a count, because a count is a claim about a bed nobody has touched yet.
 **`garden-planned-planting.html` is the card for this whole state**, added on 22 August 2026 because the bundle drew nothing for it and the app therefore had nothing to follow.
 It states four forms of the one sentence a space says about what it holds, and only `Nothing is in it yet` is drawn: the other three were the switcher card's line, and a card in a plain list already carries the space's name and the few facts that matter, so a sentence counting the same plants again is the crowding the captain refused on 3 September 2026.
@@ -1698,7 +1698,7 @@ It is a statement rather than a control, so it carries no mark and opens nothing
 The two ends reach their dates differently on purpose: a shut window is a judgement about a crop and a cell, so the phone derives it, while the day a sowing opens is the sowing rule's own window counted back from a frost-guarded planting-out date through the crop's lead weeks, so it arrives on the wire as a held reason and a second reading of it on the device would be a second copy of the rule.
 
 **What `group.ts` decides is a label, and two surfaces draw it.**
-A plant's own row in a space and on its own screen since 3 September 2026, and the chip row `ui/garden/group-chips.tsx` draws on the screen that has just added a plant, which is the one chip row left; the same module answered a row of chips under a drawn bed before that, and the words are unchanged by the move.
+A plant's own row in a space and on its own screen since 3 September 2026, and the same row on the screen that adds a plant to a bed since 11 September 2026; `ui/garden/group-chips.tsx` drew the last chip row until that day and is deleted, and the words are unchanged by either move.
 
 **Two tables in `group.ts` and `copy.ts` are keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
 `Record<GroupState, ...>` is what makes an eighth state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
@@ -2731,6 +2731,14 @@ Every row of its `will struggle here` group carries `Grow it anyway`, and `conta
 Where it was the only tick the screen says it could not finish; where it was one of several the plant silently does not appear, which is an open product decision rather than a defect to patch, because onboarding plants the same crop in the one container it is describing.
 `garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
 Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
+
+**That screen is three blocks in one reading order, and what is already growing is the first of them.**
+The captain played it on 11 September 2026: "The UI is cramped and hard to navigate", "The UX of this page is aweful, it needs a full refactor and rethink, keeping intact the design style", and of the roll call under the line, "Highlight the section more with what is currently growing more, right now it is hard to read and even recognize it is what is currently growing. Also make the items clickable and have them bring you to the correct plant view."
+So both bodies in `crops.tsx` are what is here, what I suggest, and everything else, at the step `space-view.tsx` already puts between the blocks of a screen, and every ad-hoc `marginTop` those blocks replace comes off.
+Nothing was invented for the first block: the Garden tab already draws what is growing in a bed as a heading with a rule and one `GardenRow` per plant, so that drawing is `apps/app/src/ui/garden/plants-list.tsx` and both surfaces read it, `apps/app/src/garden/growing-here.ts` is the one place a bed's plant groups become those rows, and `AddPlantingScreenProps.onOpenPlant` is the press, wired in `AddPlantingRoute` because `AddPlanting` and `Plant` are both on the Garden stack.
+**Neither trailing slot is filled there**, which is a fact about the screen rather than a figure that was unavailable: a gardener on the Garden tab is deciding where to walk and a gardener here is choosing what else to plant, and `GardenRow` already draws nothing on the right for that pair.
+`ui/garden/group-chips.tsx` drew the last chip row in the product and is deleted with it, along with `PlantingSiteIcon`, which had no other reader.
+`docs/design-requests/2026-09-11-an-add-plant-view-that-reads.md` stages every departure and names the cards that still draw the chips.
 
 **The shortlist and the whole catalogue are one drawing, and both flows read it in their own arrangement.**
 `ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named.

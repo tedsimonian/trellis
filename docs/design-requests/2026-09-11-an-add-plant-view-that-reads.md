@@ -35,6 +35,19 @@ Where they go next is the escape route under both, which now says so in three wo
 The control names the act and the line under it says the one thing the control does not, which is that the list holds what this screen left off.
 The clause `and why` went because the reason is written on every row of the list the control opens, so promising it here is the screen reading its own next screen out.
 
+**What is already growing is a heading and a row per plant, and every row opens that plant.**
+It was a wrapped row of filled pills with nothing over it saying what they were and no press on any of them, so the one thing the captain had to recognise was the one thing nothing marked, and the plant they could see could not be opened.
+It is the drawing the Garden tab already gives that same question: `WHAT_IS_GROWING_HERE` over a rule, and `GardenRow` under it carrying the name, where the plant stands, and the press.
+So nothing was invented for it, and the two lists cannot come to disagree about the same plant: `plantGroups` already says what each is called and `containerNameUnder` already says where it stands.
+Neither trailing slot is filled here, because a gardener on the Garden tab is deciding where to walk and a gardener on this screen is choosing what else to plant.
+`ui/garden/group-chips.tsx` was the last chip row in the product and is deleted with the change, along with `PlantingSiteIcon`, which had no other reader.
+
+**The screen is three blocks in one reading order: what is here, what I suggest, everything else.**
+What made it cramped was that it had no blocks at all.
+Every piece of it stood in one run holding itself off its neighbour with a margin of its own, so five things sat at five ad-hoc distances and nothing said which of them belonged together.
+The blocks are separated at the step `space-view.tsx` already puts between the blocks of a screen, one step in holds the suggestion together, and the margins those two gaps replace come off the escape route, the crop list, the note about room and the group headings.
+No token, no colour and no component is new.
+
 ## Design system catch-up
 
 Every entry below now states something the app does not do, and this list is the running record of that.
@@ -52,3 +65,22 @@ Both lines are the card's and the app now writes its own pair.
 `ShortlistBody` is one drawing with two readers, so shortening a sentence for the add-plant view shortens it on the shortlist step of setting up too.
 That is deliberate, for the reason the two have always been one drawing: two copies of one question is how two surfaces come to word it differently.
 It does mean the wording change is wider than the screen the playtest was of, and the system should read it as a change to the shortlist rather than to one route into it.
+
+**`scenario-add-planting.html` publishes the chip row and calls it "the space's own chip row".**
+That argument was sound while the bed itself drew chips, and the bed stopped drawing them on 3 September 2026, so by 11 September the card was asking this screen to draw the one chip row left in the product rather than the drawing the bed really has.
+The app follows the card's own rule rather than its picture: it is still not a new component, and it is still the space's own drawing of what is growing in it.
+What the card also says, that the roll call is "evidence rather than a list of choices", is the one sentence the captain overruled: the items are clickable now, and where they go is the plant's own screen rather than back into this flow.
+
+**`garden-planned-planting.html` publishes a mark for a crop that is chosen and not in the ground, and nothing in the app draws one.**
+The chip row was its last reader.
+A plant's own row says where it has got to in words instead, which is what that row has done on the Garden tab since 3 September 2026.
+
+**The whole catalogue screen moved with this one.**
+`PlantsBody` is the other reader of the same drawing, so the three blocks and the reading order reach the screen behind the escape route as well, on both flows.
+
+## Baselines this invalidates
+
+`pnpm shots baseline` refreezes every surface or none, so this branch names what it makes stale rather than refreezing.
+
+`onboarding-shortlist` and `onboarding-plants` are stale in both palettes: both bodies changed shape, and the escape route under the first of them changed its words.
+No surface in the catalogue photographs the add-plant view itself, so the screen the playtest was of has no frozen picture to make stale.
