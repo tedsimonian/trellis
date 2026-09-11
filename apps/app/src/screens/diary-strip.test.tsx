@@ -7,6 +7,7 @@ import { addDays } from '../day/calendar';
 import { type Season } from '../day/season';
 import { candidateOf, METRIC, seasonOf } from '../day/season.test-helper';
 import { bookChrome } from '../diary/book';
+import { openMonthLabel } from '../diary/copy';
 import type { DiaryHandle } from '../diary/use-diary';
 import { styleOf, type Drawn } from '../ui/drawn.test-helper';
 
@@ -111,9 +112,12 @@ async function drawOn(season: Season, today: string): Promise<void> {
 describe('the month strip', () => {
   it('draws a year under every month once it spans more than one', async () => {
     await drawOn(seasonOfDays(['2026-08-18', '2027-08-12']), '2027-08-12');
+    // Two Augusts twelve months apart: the plan holds one month behind today,
+    // and the months the strip reaches ahead to are all in the year the
+    // gardener is standing in.
     expect(screen.getAllByText('Aug')).toHaveLength(2);
-    expect(screen.getByText("'26")).toBeTruthy();
-    expect(screen.getByText("'27")).toBeTruthy();
+    expect(screen.getAllByText("'26")).toHaveLength(1);
+    expect(screen.getAllByText("'27")).toHaveLength(3);
   });
 
   it('draws no year at all on a strip inside one year', async () => {
@@ -168,6 +172,11 @@ describe('the month strip', () => {
     await drawOn(seasonOfDays(['2026-07-30', '2026-08-11']), '2026-08-12');
     expect(styleOf(chipOf('Aug'))['backgroundColor']).toBeDefined();
     expect(styleOf(chipOf('Jul'))['backgroundColor']).toBeUndefined();
+  });
+
+  it('names each chip as a control, in words rather than in three letters', async () => {
+    await drawOn(seasonOfDays(['2026-07-30', '2026-08-11']), '2026-08-12');
+    expect(screen.getByLabelText(openMonthLabel('September'))).toBeTruthy();
   });
 
   it('says how much growing is left, not how long the plan has run', async () => {

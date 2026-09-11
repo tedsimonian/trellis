@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  NOTHING_YET,
   STOPPED_PLANNING_A_SOWING,
   STOPPED_PLANNING_WORK,
   chapterCount,
@@ -35,13 +36,27 @@ describe('the line under the diary’s title', () => {
 
 describe('a chapter heading', () => {
   it('counts a finished month in entries', () => {
-    expect(chapterCount(1, false)).toBe('1 entry');
-    expect(chapterCount(3, false)).toBe('3 entries');
+    expect(chapterCount(1, 'behind')).toBe('1 entry');
+    expect(chapterCount(3, 'behind')).toBe('3 entries');
   });
 
   it('says how much of the current month is in, because the number will move', () => {
-    expect(chapterCount(0, true)).toBe('0 so far');
-    expect(chapterCount(4, true)).toBe('4 so far');
+    expect(chapterCount(0, 'current')).toBe('0 so far');
+    expect(chapterCount(4, 'current')).toBe('4 so far');
+  });
+
+  it('answers a month the book has not reached rather than counting nothing', () => {
+    // The strip opens a month ahead of today, and nothing is ever filed ahead
+    // of today, so the heading has to say so in words: a gardener asked a
+    // question and an empty answer is still an answer.
+    expect(chapterCount(0, 'ahead')).toBe(NOTHING_YET);
+  });
+
+  it('states a month ahead that does hold something the way the current one is stated', () => {
+    // Nothing files ahead of today today, and a count that could still move is
+    // stated as one either way, so the branch stays true rather than total by
+    // luck.
+    expect(chapterCount(2, 'ahead')).toBe('2 so far');
   });
 });
 

@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { dayOfMonth, longDate, shortWeekdayName } from '../day/calendar';
 import { FROST_WORD } from '../day/copy';
@@ -244,17 +244,23 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  *
  * @param props.name - The month, spelled out.
  * @param props.count - How much of it is in, as the diary's own copy states it.
+ * @param props.onLayout - Where the heading came to rest in the lane, which is
+ *   what a chip on the strip scrolls the book to. It is on the heading's own
+ *   root rather than on a wrapper around it, so nothing about the lane's layout
+ *   moves for it.
  */
 export function DiaryChapter({
   name,
   count,
+  onLayout,
 }: {
   readonly name: string;
   readonly count: string;
+  readonly onLayout?: (event: LayoutChangeEvent) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={styles.chapter}>
+    <View onLayout={onLayout} style={styles.chapter}>
       <Text style={styles.chapterName}>{name}</Text>
       <View style={styles.chapterRule} />
       <Text style={styles.chapterCount}>{count}</Text>
