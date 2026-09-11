@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { forwardRef, useImperativeHandle, type ReactNode } from 'react';
+import { forwardRef, useImperativeHandle, type ComponentType, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
@@ -43,6 +43,18 @@ vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: (): EdgeInsets => NO_INSETS,
 }));
 
+/**
+ * The one export this file reads off React Native's own module.
+ *
+ * A namespace import of `react-native` is refused here, because the app's own
+ * `Pressable` and its own width readings are what a surface may reach for, so
+ * the shape is named rather than borrowed. Only the type is narrowed: the
+ * factory still spreads every export the real module has.
+ */
+interface LaneModule {
+  readonly ScrollView: ComponentType<{ readonly children?: ReactNode }>;
+}
+
 /** What the lane was asked to scroll to, which is the whole of what is recorded. */
 const asked = vi.hoisted(() => [] as unknown[]);
 
@@ -53,7 +65,7 @@ const asked = vi.hoisted(() => [] as unknown[]);
  * the rows under it are drawn exactly as the screen draws them.
  */
 vi.mock('react-native', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-native')>();
+  const actual = await importOriginal<LaneModule>();
   const Lane = forwardRef<unknown, { readonly children?: ReactNode }>((props, ref) => {
     useImperativeHandle(ref, () => ({
       scrollTo: (to: unknown): void => {
@@ -115,10 +127,10 @@ describe('a month chip', () => {
     );
     // Where the heading came to rest, which is what the lane reports for itself
     // on a real device and what the chip scrolls to.
-    fireEvent(screen.getByText('September'), 'layout', {
+    await fireEvent(screen.getByText('September'), 'layout', {
       nativeEvent: { layout: { x: 0, y: CHAPTER_AT, width: 0, height: 0 } },
     });
-    fireEvent.press(screen.getByLabelText(openMonthLabel('September')));
+    await fireEvent.press(screen.getByLabelText(openMonthLabel('September')));
     expect(asked).toEqual([{ y: CHAPTER_AT, animated: true }]);
   });
 });
