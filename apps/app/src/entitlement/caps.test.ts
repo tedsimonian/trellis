@@ -7,7 +7,7 @@ import {
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { drawsSpaceRow } from '../garden/add-entry';
+import { drawsAddSpaceRow } from '../garden/add-entry';
 import { cropOf, cropsOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantTally } from '../garden/planting';
 import { spaceRung } from '../garden/scale';
@@ -120,23 +120,28 @@ describe('the way in to adding a space, now that no plan stops one', () => {
    * in prose there and is proved here, which is the one place both halves are
    * on the same side of the fence. It was chosen as the last count at which the
    * add card is drawn, so that the refusal a gardener met at the cap was
-   * reachable by pressing the real control. With no ceiling under it that
-   * reasoning has nothing left to protect, and what it was standing on is now
-   * plainly visible: the way in ends one count later whatever a plan says.
+   * reachable by pressing the real control.
+   *
+   * **That derivation is retired, and this is what is left of it.** The garden
+   * index gained a way in of its own on 22 August 2026 and the captain's
+   * playtest of 11 September 2026 made the overview the shape every garden of
+   * two or more opens on, with the card that adds a space among the cards that
+   * open one. So the count the way in used to end at no longer exists, and the
+   * figure rests on the cost model alone. `garden/screen.test.ts` is where the
+   * invariant that replaced it lives, at ten counts from nought to forty.
    */
-  it('is drawn at every count up to the figure the free plan used to hold', () => {
-    for (let spaces = 1; spaces <= FREE_GARDEN_SPACES; spaces += 1) {
-      expect(drawsSpaceRow(spaceRung(spaces))).toBe(true);
-    }
+  it('draws the row under the space on the one rung that opens on a space', () => {
+    expect(drawsAddSpaceRow(spaceRung(1))).toBe(true);
   });
 
-  it('is not drawn one count above it, which is the one wall taking the plan off leaves', () => {
-    // From here the tab opens on the garden index, which the design system
-    // draws with no add control at all, so a gardener with four spaces has no
-    // way to describe a fifth. That is `garden-scale.html`'s rung rather than
-    // anything a plan does, and it is staged in
-    // `docs/design-requests/2026-08-13-add-a-space.md`.
-    expect(drawsSpaceRow(spaceRung(FREE_GARDEN_SPACES + 1))).toBe(false);
+  it('hands the way in to the overview one count above that, rather than losing it', () => {
+    // Two spaces up the tab opens on the overview, so the row is gone and the
+    // card among the cards is what adds a space. The wall this used to name at
+    // `FREE_GARDEN_SPACES + 1` is therefore no longer anywhere on the ladder.
+    for (let spaces = 2; spaces <= FREE_GARDEN_SPACES + 1; spaces += 1) {
+      expect(drawsAddSpaceRow(spaceRung(spaces))).toBe(false);
+      expect(spaceRung(spaces)).not.toBe('single');
+    }
   });
 });
 

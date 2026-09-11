@@ -32,8 +32,14 @@ import { SpaceIndex } from './space-index';
  * A third of them was that a row carried no drawing where the card draws a
  * thumbnail, and that claim went on 3 September 2026 with the drawing itself:
  * the captain's playtest of that day refused the drawn scenes across the whole
- * tab, so a row is words now and what this file reads off it is the shape of a
- * list rather than the frame around a picture.
+ * tab, so a space is words now and what this file reads off one is the shape of
+ * a list rather than the frame around a picture.
+ *
+ * Each of those words sits on a card of its own from 11 September 2026, when
+ * the captain's playtest made the Garden tab open on an overview of every space
+ * in card format with the card that adds one among them. So what the file reads
+ * is the same three pieces on a different shape, and the group headings, the
+ * find field and the two status marks are all untouched by the move.
  */
 
 /** The palette the screen is drawn in, swapped per test. */
@@ -114,32 +120,37 @@ async function drawTheIndex(
 }
 
 /**
- * The pressable one row is drawn as, found from the name the row states.
+ * The pressable one space's card is drawn as, found from the name it states.
  *
- * @param row - The row to find.
- * @returns The control the whole row sits inside.
- * @throws {Error} When the row is not a control, which the index's own rule says it is.
+ * @param row - The space to find.
+ * @returns The control the whole card sits inside.
+ * @throws {Error} When the card is not a control, which the overview's own rule says it is.
  */
-function rowElementOf(row: SpaceRow): Drawn {
+function cardElementOf(row: SpaceRow): Drawn {
   let node: Drawn | null = screen.getByText(row.name);
   while (node !== null && node.props['accessibilityRole'] !== 'button') node = node.parent;
-  if (node === null) throw new Error(`The ${row.name} row is not a control.`);
+  if (node === null) throw new Error(`The ${row.name} card is not a control.`);
   return node;
 }
 
 describe.each(SCHEMES)('the garden index as it draws itself in %s', (scheme) => {
-  it('rules one row off from the next, and stands each at the control height', async () => {
-    // What a row is, now that it opens with its own name rather than with a
-    // drawing of the bed: a line of words, ruled off from the line under it, at
-    // the height every control in this product is drawn at. A list read in one
-    // sweep down the screen is what the drawings were taking the room for.
+  it('draws each space as the design system’s own card, raised off the canvas', async () => {
+    // What a space is on this screen from 11 September 2026: `.card` out of the
+    // shared stylesheet, which is a raised surface inside a hairline boundary at
+    // `radius.md` with three padding figures rather than one. It was a ruled row
+    // at the control height until that day, and the captain's playtest asked for
+    // the overview in card format.
     await drawTheIndex(scheme);
 
     for (const row of [ASKING, QUIET]) {
-      expect(styleOf(rowElementOf(row))).toMatchObject({
-        borderBottomColor: color('border.hairline', scheme),
-        borderBottomWidth: tokens.border.hairline,
-        minHeight: tokens.touch.control,
+      expect(styleOf(cardElementOf(row))).toMatchObject({
+        backgroundColor: color('bg.raised', scheme),
+        borderColor: color('border.hairline', scheme),
+        borderRadius: tokens.radius.md,
+        borderWidth: tokens.border.hairline,
+        paddingBottom: tokens.space.md,
+        paddingHorizontal: tokens.space.md,
+        paddingTop: tokens.space.sm,
       });
     }
   });
@@ -231,14 +242,32 @@ describe('the title over the garden index', () => {
 
 describe('the way in to adding a space', () => {
   it('is drawn on the index, because the row that used to carry it is not', async () => {
-    // A garden of four spaces opens on this screen and draws no carousel row at
-    // all, so until 22 August 2026 the only add card in the app was unreachable
-    // from four spaces up and the garden froze at whatever size it had reached.
-    // `garden/screen.test.ts` holds the other half: that the tab always draws
-    // one of the two shapes.
+    // Every garden of two spaces or more opens on this screen and draws no row
+    // under a space at all, so until 22 August 2026 the only add card in the app
+    // was unreachable from the count the tab stopped opening on a space, and the
+    // garden froze at whatever size it had reached. `garden/screen.test.ts`
+    // holds the other half: that the tab always draws one of the two shapes.
     await drawTheIndex('light');
 
     expect(screen.getByRole('button', { name: ADD_A_SPACE })).toBeTruthy();
+  });
+
+  it('is a card among the cards, marked as an offer rather than a bed', async () => {
+    // The captain asked for the add card in among the space cards, so the one
+    // thing separating it from a bed is how it is drawn: a dashed boundary on
+    // the canvas where a space is a solid hairline on a raised surface. That is
+    // the mark this product already spends on a box that is an offer.
+    await drawTheIndex('light');
+
+    let node: Drawn | null = screen.getByText(ADD_A_SPACE);
+    while (node !== null && node.props['accessibilityRole'] !== 'button') node = node.parent;
+
+    expect(styleOf(drawn(node, 'card that adds a space'))).toMatchObject({
+      backgroundColor: color('bg.canvas', 'light'),
+      borderColor: color('border.strong', 'light'),
+      borderStyle: 'dashed',
+      borderWidth: tokens.border.meaningful,
+    });
   });
 
   it('opens the flow that adds one', async () => {

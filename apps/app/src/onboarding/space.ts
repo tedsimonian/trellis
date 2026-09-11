@@ -269,7 +269,7 @@ export function containerCountNoun(kind: ContainerKind | null, count: number): s
  *
  * A name of nothing but spaces is treated as no answer at all, so a gardener who
  * clears the field and presses on gets the phrase back rather than a space with
- * a blank name in the carousel.
+ * a blank name on its card.
  *
  * @param answers - The completed answers.
  * @param label - What is in the space, which is the fallback.

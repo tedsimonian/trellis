@@ -1717,7 +1717,7 @@ export const WHAT_DO_YOU_CALL_THIS_SPACE = askWhatYouCall(SPACE_NOUN);
  *
  * `garden-plot.html` owns this string, in its table of the three strings the
  * add-a-space flow needs that no card wrote. It was raised there on 13 August
- * 2026 and settled the same day. The carousel card that opens the flow is
+ * 2026 and settled the same day. The card that opens the flow is
  * `Add a space`, and no card wrote the one that closes it, so the word is
  * built from the system's own vocabulary rather than written fresh: `this` is
  * the word that card keeps on every surface that speaks about one particular
