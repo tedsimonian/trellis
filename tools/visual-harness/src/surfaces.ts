@@ -1866,7 +1866,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: 'Onboarding, step six again: the crops the product suggests for this bed.',
     signedIn: true,
     titledWhen: 'Trellis',
-    drawnWhen: 'See everything else that grows here',
+    drawnWhen: 'See every crop',
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Shortlist',

@@ -798,9 +798,23 @@ export const PLANT_NOTHING_YET = 'Tick at least one to carry on';
  */
 export const PLANTING_YOUR_GARDEN = 'Planting it...';
 
-/** The escape route, and the second line that is the whole argument for it. */
-export const SEE_EVERYTHING_ELSE = 'See everything else that grows here';
-export const INCLUDING_THE_ONES_I_LEFT_OFF = 'Including the ones I left off, and why.';
+/**
+ * The escape route, and the second line that is the whole argument for it.
+ *
+ * The captain playtested the add-plant view on 11 September 2026 and asked for
+ * both of these to be simpler and more concise. So the control names the act
+ * rather than describing the list behind it, and the line under it says the one
+ * thing that control does not: the list holds the crops this screen left off.
+ * The clause *and why* went with the words the playtest cut, because the reason
+ * is written on every row of the list the control opens and a promise of it here
+ * is the screen reading its own next screen out.
+ *
+ * **An extension to the design system, marked as one.**
+ * `scenario-onboarding.html` and `scenario-plant-list.html` both publish the
+ * longer pair; see `docs/design-requests/2026-09-11-an-add-plant-view-that-reads.md`.
+ */
+export const SEE_EVERYTHING_ELSE = 'See every crop';
+export const INCLUDING_THE_ONES_I_LEFT_OFF = 'Including the ones I left off.';
 
 /**
  * What the shortlist says when the curated set has nothing for this bed.
@@ -810,12 +824,22 @@ export const INCLUDING_THE_ONES_I_LEFT_OFF = 'Including the ones I left off, and
  * it follows: "A crop with no record does not appear, which is the honest
  * failure." Padding the list with something that does not suit would be the
  * failure the whole product is built to avoid.
+ *
+ * **The title says the state and the line under it says nothing twice**, which
+ * is the captain's playtest of 11 September 2026: the heading was a sentence
+ * about curation and the line under it was a second one, so the screen explained
+ * itself where it only had to say what it had. The curation rule is still the
+ * reason and it is still true; it is not what a gardener with an empty list
+ * needs to read. The escape route under both is where they go next, and it now
+ * says so in three words of its own.
+ *
+ * **An extension, marked as one**, for the reason the pair above is: the card
+ * publishes the longer wording.
  */
-export const NOTHING_SUITS_YET = 'Nothing I have curated suits this bed yet.';
+export const NOTHING_SUITS_YET = 'Nothing to suggest yet';
 
-/** What it offers instead, which is the same escape route the shortlist carries. */
-export const NOTHING_SUITS_BODY =
-  'I only put a crop in front of you once I have read three sources on it. Look at everything that does grow here and pick for yourself.';
+/** What it offers instead, which is the same fact said once. */
+export const NOTHING_SUITS_BODY = 'Based on this garden, I have nothing to recommend yet.';
 
 /**
  * What the shortlist says when the year has run out rather than the catalogue.
