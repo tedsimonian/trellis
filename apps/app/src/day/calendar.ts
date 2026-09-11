@@ -493,6 +493,27 @@ export function addDays(date: string, days: number): string | null {
 }
 
 /**
+ * The month key a whole number of months from another one.
+ *
+ * The diary's strip reaches forward month by month, and a month is the one step
+ * no count of days can take: a month is 28, 29, 30 or 31 days long, so stepping
+ * by days lands in the wrong month four times a year. This steps the month
+ * itself and answers the key rather than a date, because the day of the month
+ * has no meaning once a month is what is being counted.
+ *
+ * @param key - A month in `YYYY-MM` form, as `monthKey` writes it.
+ * @param months - How many months to move, which may be negative.
+ * @returns The month moved, in `YYYY-MM` form, or the key unchanged when it is
+ *   not a month.
+ */
+export function monthKeyAfter(key: string, months: number): string {
+  const parts = partsOf(`${key}-01`);
+  if (parts === null) return key;
+  const moved = new Date(Date.UTC(parts.year, parts.month - 1 + months, 1));
+  return monthKey(windowDateOf(moved));
+}
+
+/**
  * A date as a window bar's ends state it: the weekday and the day.
  *
  * `Mon 13`, which is the form the window bar draws at each end of its track.

@@ -10,6 +10,7 @@ import { drawnTextWidth } from '../layout/text-advance';
 import { SECOND_BED, secondBed } from '../season/season.test-helper';
 import { stamp, type AnswerLog } from '../record/answers';
 import {
+  STRIP_MONTHS,
   bookChrome,
   bookRows,
   type DiaryEntry,
@@ -26,6 +27,25 @@ import {
  * so the place is a line under the note and there is nothing anywhere in the
  * book that groups by it.
  */
+
+/** How a month key is written, which is what a chapter is keyed on. */
+const MONTH_KEY_WIDTH = 'YYYY-MM'.length;
+
+/**
+ * The chapter the day the gardener is standing in belongs to, and its rows.
+ *
+ * Every chip the strip draws opens a chapter of its own now, so the lane carries
+ * a heading either side of today's: the months the plan holds behind it, and the
+ * months it reaches ahead to. The claims about where the mark for today sits are
+ * claims about one chapter, and the chapters around it are held on their own
+ * below.
+ */
+function theCurrentMonth(rows: readonly DiaryRow[], today: string): readonly DiaryRow[] {
+  const current = today.slice(0, MONTH_KEY_WIDTH);
+  const from = rows.findIndex((row) => row.kind === 'chapter' && row.key === current);
+  const after = rows.slice(from + 1).findIndex((row) => row.kind === 'chapter');
+  return after === -1 ? rows.slice(from) : rows.slice(from, from + 1 + after);
+}
 
 /** The instant every answer in this file was heard at, so nothing reads a clock. */
 const HEARD_AT = new Date('2026-08-12T09:00:00.000Z');
@@ -165,15 +185,19 @@ describe('the book', () => {
       METRIC,
     );
     const chapters = rows.flatMap((row) => (row.kind === 'chapter' ? [row] : []));
+    // September and October are the months the strip reaches ahead to, and each
+    // one opens a chapter that says what is in it rather than refusing to open.
     expect(chapters.map((chapter) => [chapter.name, chapter.count])).toEqual([
       ['July', '1 entry'],
       ['August', '1 so far'],
+      ['September', 'Nothing yet'],
+      ['October', 'Nothing yet'],
     ]);
   });
 
   it('ends on the mark for today, inside the month today falls in', () => {
     const rows = bookRows(SEASON, [done('job-tomato', '2026-08-11')], '2026-08-12', METRIC);
-    const kinds = rows.map((row) => row.kind);
+    const kinds = theCurrentMonth(rows, '2026-08-12').map((row) => row.kind);
     expect(kinds).toEqual(['chapter', 'entry', 'today', 'quiet']);
     expect(rows.find((row) => row.kind === 'today')).toEqual({
       kind: 'today',
@@ -183,7 +207,11 @@ describe('the book', () => {
 
   it('puts what was filed today under the mark rather than above it', () => {
     const rows = bookRows(SEASON, [done('job-tomato', '2026-08-12')], '2026-08-12', METRIC);
-    expect(rows.map((row) => row.kind)).toEqual(['chapter', 'today', 'entry']);
+    expect(theCurrentMonth(rows, '2026-08-12').map((row) => row.kind)).toEqual([
+      'chapter',
+      'today',
+      'entry',
+    ]);
   });
 
   it('states the position on a day with nothing filed, and never apologises for it', () => {
@@ -194,8 +222,9 @@ describe('the book', () => {
 
   it('says something different on the first day, when the whole book is empty', () => {
     const rows = bookRows(SEASON, [], '2026-08-12', METRIC);
-    expect(rows.map((row) => row.kind)).toEqual(['chapter', 'today', 'quiet']);
-    expect(rows.at(-1)).toEqual({
+    const written = theCurrentMonth(rows, '2026-08-12');
+    expect(written.map((row) => row.kind)).toEqual(['chapter', 'today', 'quiet']);
+    expect(written.at(-1)).toEqual({
       kind: 'quiet',
       sentence: 'Nothing is filed yet. The season files itself here as it happens.',
     });
@@ -478,11 +507,56 @@ describe('a plant whose sowing time ran out', () => {
 });
 
 describe('what the book draws before it has read anything', () => {
-  it('spans the months the season covers, marking the one today falls in', () => {
+  it('reaches forward to the end of the growing season, marking the month today falls in', () => {
+    // The seeded cell's median first autumn frost is 14 October, so the months a
+    // gardener standing in August can still ask about are August, September and
+    // October. What room is left over is filled backward with the months the
+    // plan already holds, which is July.
     expect(bookChrome(SEASON, '2026-08-12').strip).toEqual([
-      { key: '2026-07', label: 'Jul', year: null, current: false },
-      { key: '2026-08', label: 'Aug', year: null, current: true },
+      { key: '2026-07', label: 'Jul', year: null, name: 'July', current: false },
+      { key: '2026-08', label: 'Aug', year: null, name: 'August', current: true },
+      { key: '2026-09', label: 'Sep', year: null, name: 'September', current: false },
+      { key: '2026-10', label: 'Oct', year: null, name: 'October', current: false },
     ]);
+  });
+
+  it('never draws more chips than the strip has room for', () => {
+    // The cap is the measurement on `STRIP_MONTHS`: seven chips fit the 260dp a
+    // container leaves at the 360dp floor and an eighth does not. A garden in a
+    // long growing season would otherwise carry twelve.
+    const january = bookChrome(SEASON, '2026-01-04').strip;
+    expect(january).toHaveLength(STRIP_MONTHS);
+    // Today's own month is never what falls off, which is what a plain last
+    // seven months would have cost a gardener with a season ahead of them.
+    expect(january[0]?.key).toBe('2026-01');
+    expect(january.at(-1)?.key).toBe('2026-07');
+  });
+
+  it('opens a chapter for every chip it draws, so no chip lands on nothing', () => {
+    const chrome = bookChrome(SEASON, '2026-08-12');
+    const chapters = bookRows(SEASON, [], '2026-08-12', METRIC).flatMap((row) =>
+      row.kind === 'chapter' ? [row.key] : [],
+    );
+    for (const month of chrome.strip) expect(chapters).toContain(month.key);
+  });
+
+  it('says a month ahead holds nothing yet rather than leaving it unopenable', () => {
+    // Nothing is ever filed ahead of today, which `closingsOf` and `endingsOf`
+    // each state in their own guard, so the heading is the honest whole answer.
+    const chapters = bookRows(SEASON, [], '2026-08-12', METRIC).flatMap((row) =>
+      row.kind === 'chapter' && row.key === '2026-09' ? [row] : [],
+    );
+    expect(chapters).toEqual([
+      { kind: 'chapter', key: '2026-09', name: 'September', count: 'Nothing yet' },
+    ]);
+  });
+
+  it('reaches no further than the growing season, on a day the frost is behind', () => {
+    // Past the median first autumn frost there is no growing left and the plan
+    // holds nothing, so the strip stops on the month the gardener is in.
+    const strip = bookChrome(SEASON, '2026-11-20').strip;
+    expect(strip.at(-1)?.key).toBe('2026-11');
+    expect(strip.at(-1)?.current).toBe(true);
   });
 
   it('says how much growing the season still has ahead of it', () => {
@@ -516,9 +590,11 @@ describe('a month chip that could be two different months', () => {
 
   it('names its year on every chip once the strip spans more than one', () => {
     expect(bookChrome(SEASON, A_YEAR_ON).strip).toEqual([
-      { key: '2026-07', label: 'Jul', year: "'26", current: false },
-      { key: '2026-08', label: 'Aug', year: "'26", current: false },
-      { key: '2027-08', label: 'Aug', year: "'27", current: true },
+      { key: '2026-07', label: 'Jul', year: "'26", name: 'July 2026', current: false },
+      { key: '2026-08', label: 'Aug', year: "'26", name: 'August 2026', current: false },
+      { key: '2027-08', label: 'Aug', year: "'27", name: 'August 2027', current: true },
+      { key: '2027-09', label: 'Sep', year: "'27", name: 'September 2027', current: false },
+      { key: '2027-10', label: 'Oct', year: "'27", name: 'October 2027', current: false },
     ]);
   });
 

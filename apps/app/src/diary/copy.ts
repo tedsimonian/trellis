@@ -55,19 +55,51 @@ export function seasonProgressLine(daysLeft: number): string {
 }
 
 /**
+ * Where a chapter sits against the day the gardener is standing in.
+ *
+ * Three rather than two, because the strip now opens a month the book has not
+ * reached yet and the heading has to be able to say so. A month ahead is not a
+ * month that happens to be empty: nothing is ever filed ahead of today, which
+ * `closingsOf` and `endingsOf` each state in their own guard, so an empty month
+ * ahead is the honest answer to the question rather than a gap.
+ */
+export type ChapterPlacing = 'behind' | 'current' | 'ahead';
+
+/** What a month with nothing in it yet says, which is an answer and not a refusal. */
+export const NOTHING_YET = 'Nothing yet';
+
+/**
  * What a chapter heading says about its own size.
  *
  * Digits rather than words, because this is a label beside a month name and not
- * a sentence. A month still running says how much of it is in so far, because
- * the number will move.
+ * a sentence. A count that will still move is stated differently from one that
+ * is settled, which is the rule the function has always drawn: a month still
+ * running says how much of it is in so far, and so does a month still ahead.
  *
  * @param count - How many entries the month holds.
- * @param current - True for the month today falls in.
+ * @param placing - Where the month sits against today.
  * @returns The label at the end of the chapter rule.
  */
-export function chapterCount(count: number, current: boolean): string {
-  if (current) return `${count} so far`;
-  return count === 1 ? '1 entry' : `${count} entries`;
+export function chapterCount(count: number, placing: ChapterPlacing): string {
+  if (placing === 'behind') return count === 1 ? '1 entry' : `${count} entries`;
+  if (placing === 'ahead' && count === 0) return NOTHING_YET;
+  return `${count} so far`;
+}
+
+/**
+ * What pressing a chip on the strip does, said for a reader who cannot see it.
+ *
+ * The chip is a control and the design system publishes no pressable month chip
+ * at all, so the name is an extension, marked here and staged in
+ * `docs/design-requests/2026-09-11-months-a-gardener-can-open.md`. It says what
+ * the press does rather than what the chip is, which is the rule every scrim
+ * name in this product already keeps.
+ *
+ * @param month - The month's own name, as the chip's label spells it out.
+ * @returns The control's accessibility name.
+ */
+export function openMonthLabel(month: string): string {
+  return `Open ${month}`;
 }
 
 /** The mark that separates what happened from the day the gardener is standing in. */
