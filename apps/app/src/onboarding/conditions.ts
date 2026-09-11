@@ -361,9 +361,43 @@ export function conditionsFor(input: ConditionInput): ConditionReport {
  * @returns What this garden can do with the crop.
  */
 function statusFrom(verdicts: readonly ConditionVerdict[]): CropStatus {
-  const unmet = verdicts.filter(isUnmet);
-  if (unmet.some((verdict) => !CAN_BE_OVERRULED[verdict.struggle.kind])) return 'cannot_grow_here';
-  return unmet.length > 0 ? 'will_struggle' : 'fits_here';
+  if (refusingIn(verdicts) !== null) return 'cannot_grow_here';
+  return verdicts.some(isUnmet) ? 'will_struggle' : 'fits_here';
+}
+
+/**
+ * The condition that refuses this crop outright, where one does.
+ *
+ * One rule with two readers, because the status and the press have to agree
+ * about the same crop: `statusFrom` above answers `cannot_grow_here` where any
+ * unmet condition cannot be overruled, so a reader taking `firstUnmet` instead
+ * would hand the press a struggle the status was never about. A carrot in a
+ * windowsill tray is that crop: it crosses the container first, which the
+ * gardener may overrule, and the sowing window after it, which nobody can.
+ *
+ * @param verdicts - Every condition, answered.
+ * @returns The first refusal a press cannot go through, or null where none of
+ *          them is one.
+ */
+function refusingIn(verdicts: readonly ConditionVerdict[]): Struggle | null {
+  const refusing = verdicts
+    .filter(isUnmet)
+    .find((verdict) => !CAN_BE_OVERRULED[verdict.struggle.kind]);
+  return refusing?.struggle ?? null;
+}
+
+/**
+ * That same condition, read off a whole report.
+ *
+ * This is what a catalogue card hands the press, rather than `firstUnmet`: the
+ * card is coded by the status, so the struggle it offers has to be the one the
+ * status was decided on.
+ *
+ * @param report - Every condition, answered.
+ * @returns The refusing struggle, or null where the crop can be planted.
+ */
+export function refusingCondition(report: ConditionReport): Struggle | null {
+  return refusingIn(report.verdicts);
 }
 
 /**

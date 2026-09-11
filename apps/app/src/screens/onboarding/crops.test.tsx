@@ -8,7 +8,7 @@ import { loadSeason } from '../../day/season';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from '../../onboarding/answers';
 import { depthBands, lengthBands } from '../../onboarding/bands';
-import { ALREADY_TICKED, GROW_IT_ANYWAY, groupHeading } from '../../onboarding/copy';
+import { ALREADY_TICKED, GROW_IT, GROW_IT_ANYWAY, groupHeading } from '../../onboarding/copy';
 import { shortlistFrom } from '../../onboarding/facts';
 import { firstCursor } from '../../onboarding/flow';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
@@ -178,7 +178,7 @@ describe('a crop the gardener grew anyway, late in the season', () => {
     expect(screen.queryByText(crop.common_name)).toBeNull();
   });
 
-  it('moves into the plant list first group, and stops offering the control it came from', async () => {
+  it('says so on its own card in the catalogue, and stops offering the control it came from', async () => {
     const crop = grownAnyway();
     await render(
       <ThemeProvider>
@@ -186,17 +186,22 @@ describe('a crop the gardener grew anyway, late in the season', () => {
       </ThemeProvider>,
     );
 
-    // One heading with a count of one, and every other crop still struggling
-    // behind it. Before this fix the group was built out of the fitting crops
-    // alone, so a crop grown anyway stayed where it was and still offered the
-    // control that had just been pressed.
-    expect(screen.getByText(groupHeading(ALREADY_TICKED, 1))).toBeTruthy();
+    // The ticked words are on the card where its control was, rather than over
+    // a group of rows: the captain's playtest of 11 September 2026 moved the
+    // grouping onto the filter row and left every plant in one grid, so the
+    // card itself is the only thing that can say a crop is already taken.
+    // Before 14 August 2026 the first group was built out of the fitting crops
+    // alone, so a crop grown anyway stayed where it was and went on offering
+    // the control that had just been pressed.
+    expect(screen.getByText(ALREADY_TICKED)).toBeTruthy();
     expect(screen.getAllByText(crop.common_name)).toHaveLength(1);
-    // Counted off the struggles list rather than off the catalogue, because
-    // `speakableIn` leaves out a crop the product could build no sowing job for
-    // and such a crop is drawn on no list at all, so it never had a control to
-    // offer. See `onboarding/silenced-sowing.test.ts`.
-    const anyway = screen.getAllByText(GROW_IT_ANYWAY).length;
-    expect(anyway).toBe(struggling().length - 1);
+    // Every other plant there is, each still carrying the control this one no
+    // longer does. Counted against the curated catalogue rather than against
+    // the narrowing, because the catalogue narrows nothing: it lists every
+    // plant, including the ones `speakableIn` drops from the three lists. This
+    // date is late enough that nothing fits, so every one of them carries the
+    // struggling word.
+    expect(screen.queryAllByText(GROW_IT)).toHaveLength(0);
+    expect(screen.getAllByText(GROW_IT_ANYWAY)).toHaveLength(CATALOGUE.length - 1);
   });
 });

@@ -8,10 +8,10 @@ import { loadSeason } from '../../day/season';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from '../../onboarding/answers';
 import { depthBands, lengthBands } from '../../onboarding/bands';
+import { refusingCondition } from '../../onboarding/conditions';
 import { CANNOT_PLAN_THIS_ONE, GROW_IT, GROW_IT_ANYWAY } from '../../onboarding/copy';
-import { plantListGroups } from '../../onboarding/chosen';
 import { shortlistFrom } from '../../onboarding/facts';
-import type { Shortlist } from '../../onboarding/shortlist';
+import type { CatalogueRow, Shortlist } from '../../onboarding/shortlist';
 import { useOnboarding } from '../../onboarding/use-onboarding';
 import { ThemeProvider } from '../../theme';
 import { SeededSeasonProvider } from '../../use-season.test-helper';
@@ -102,24 +102,57 @@ function narrowing(): Shortlist {
 }
 
 /**
+ * What this crop's card says when a press on it is refused.
+ *
+ * Read off the same report the card is drawn from, through the same function
+ * the press itself hands over, because a card is coded by its status and the
+ * struggle it offers has to be the one that status was decided on. Reading the
+ * first crossed condition instead would name a different sentence for any crop
+ * whose first cross is one the gardener may press through.
+ *
+ * @param slug - The crop.
+ * @returns The refusing condition's own sentence.
+ */
+function refusalFor(slug: string): string {
+  const row = narrowing().catalogue.find((each) => each.crop.slug === slug);
+  if (row === undefined) throw new Error(`${slug} is not in the catalogue.`);
+  const refusal = refusingCondition(row.report);
+  if (refusal === null) throw new Error(`Nothing refuses ${slug} here.`);
+  return refusal.reason;
+}
+
+/**
+ * The rows drawing one word of the control, in the order the page draws them.
+ *
+ * The catalogue lists every plant there is, sorted by the crop's own name, and
+ * the word on a row's control is read off that row's status: `GROW_IT` where the
+ * crop fits here and `GROW_IT_ANYWAY` on every other row. So a row's place among
+ * the rows sharing its word is that control's place on the page, and a test that
+ * counts two rows wrong presses the wrong crop and still passes.
+ *
+ * A row whose control is no longer drawn comes out of the count. There are two
+ * ways that happens and both are asserted elsewhere in this file: a crop already
+ * ticked draws the line saying so where its control was, and a crop whose press
+ * was refused draws the failure card there.
+ *
+ * @param fitting - True for the rows labelled `GROW_IT`, false for the rest.
+ * @param without - Crops whose control the page no longer draws.
+ * @returns The rows, in the order the page draws them.
+ */
+function controlRows(fitting: boolean, without: readonly string[]): readonly CatalogueRow[] {
+  return narrowing().catalogue.filter(
+    (row) => (row.report.status === 'fits_here') === fitting && !without.includes(row.crop.slug),
+  );
+}
+
+/**
  * Presses this crop's own "Grow it anyway", on the page as it now stands.
- *
- * The struggling group is drawn in the narrowing's own order and every row in it
- * carries one control, so the row's place in that group is the control's place
- * on the page. A crop whose press was already refused has no control left, so it
- * is taken out of the count as well: two rows away from the page's real order is
- * a test that presses the wrong crop and still passes.
- *
- * The group is read against no picks, because no test that presses this control
- * ticks anything first. A tick moves a crop into the first group, where no
- * control is offered at all.
  *
  * @param slug - The crop.
  * @param refused - Crops whose control the refusal has already replaced.
  */
 async function pressGrowAnyway(slug: string, refused: readonly string[] = []): Promise<void> {
-  const { struggles } = plantListGroups(narrowing(), []);
-  const drawn = struggles.filter((row) => !refused.includes(row.crop.slug));
+  const drawn = controlRows(false, refused);
   const index = drawn.findIndex((row) => row.crop.slug === slug);
   if (index < 0) throw new Error(`${slug} has no control on this page.`);
   const control = screen.getAllByText(GROW_IT_ANYWAY)[index];
@@ -167,45 +200,40 @@ async function drawProbe(): Promise<void> {
 /**
  * Presses this crop's own "Grow it", on the page as it now stands.
  *
- * The same arithmetic the struggling control's helper does, against the other
- * group: the fitting group is drawn in the narrowing's own order, every row in
- * it carries one control, so the row's place in the group is the control's place
- * on the page. What is already taken has to come out of the count, because a
- * taken crop leaves this group for the first one; that is `plantListGroups`'
- * own rule and passing the picks in is how this helper reads it rather than
- * restating it.
+ * The same reading against the other word, with the crops already ticked taken
+ * out, because a ticked card draws no control for a second press to land on.
  *
  * @param slug - The crop.
- * @param taken - Crops already pressed, which have left this group.
+ * @param taken - Crops already pressed, whose cards say so instead.
  */
 async function pressGrowIt(slug: string, taken: readonly string[] = []): Promise<void> {
-  const { fits } = plantListGroups(narrowing(), taken);
-  const index = fits.findIndex((row) => row.crop.slug === slug);
+  const drawn = controlRows(true, taken);
+  const index = drawn.findIndex((row) => row.crop.slug === slug);
   if (index < 0) throw new Error(`${slug} has no control on this page.`);
   const control = screen.getAllByText(GROW_IT)[index];
   if (control === undefined) throw new Error(`No control is drawn at ${String(index)}.`);
   await fireEvent.press(control);
 }
 
-describe('a crop on the list of what fits, which the shortlist left off', () => {
+describe('a crop on the catalogue that fits here, which the shortlist left off', () => {
   it('carries a control of its own, one per fitting row', async () => {
     await drawProbe();
 
-    // Every row of the group, and not one more. The fitting group is where the
-    // crops a gardener came looking for are, and before 21 August 2026 it drew
-    // no control at all while the struggling group drew one on every row.
-    expect(screen.getAllByText(GROW_IT)).toHaveLength(narrowing().fits.length);
+    // Every row that fits, and not one more. Those are where the crops a
+    // gardener came looking for are, and before 21 August 2026 they drew no
+    // control at all while every struggling row drew one.
+    expect(screen.getAllByText(GROW_IT)).toHaveLength(controlRows(true, []).length);
   });
 
-  it('does not take the struggling group word, which would say there is something to overrule', async () => {
+  it('does not take the struggling word, which would say there is something to overrule', async () => {
     await drawProbe();
 
-    // The struggling word stays on the struggling group and reaches no further.
-    // A crop that fits has already been judged to suit the place, so "anyway"
-    // on it would put an argument in front of a press that has none. The two
-    // words are the only difference between the two presses, so this is the one
-    // assertion that can tell them apart on the page.
-    expect(screen.queryAllByText(GROW_IT_ANYWAY)).toHaveLength(narrowing().struggles.length);
+    // The struggling word stays on the rows that struggle and reaches no
+    // further. A crop that fits has already been judged to suit the place, so
+    // "anyway" on it would put an argument in front of a press that has none.
+    // The two words are the only difference between the two presses, so this is
+    // the one assertion that can tell them apart on the page.
+    expect(screen.queryAllByText(GROW_IT_ANYWAY)).toHaveLength(controlRows(false, []).length);
   });
 
   it('is in the picks after one press, and offers no refusal', async () => {
@@ -219,7 +247,7 @@ describe('a crop on the list of what fits, which the shortlist left off', () => 
     expect(screen.queryByText(CANNOT_PLAN_THIS_ONE)).toBeNull();
   });
 
-  it('leaves the fitting group once it is taken, so the control cannot be pressed twice', async () => {
+  it('stops offering the control once it is taken, so it cannot be pressed twice', async () => {
     await drawProbe();
     const before = screen.getAllByText(GROW_IT).length;
 
@@ -239,17 +267,19 @@ describe('a crop on the list of what fits, which the shortlist left off', () => 
 });
 
 describe('pressing Grow it anyway on a crop with no route out of the tray', () => {
-  it('says so, in the words the row already used, and ticks nothing', async () => {
+  it('says so, in the words the crossed condition carries, and ticks nothing', async () => {
     await drawProbe();
     const before = screen.getAllByText(GROW_IT_ANYWAY).length;
 
     await pressGrowAnyway('sweet-pepper');
 
     expect(screen.getByText(CANNOT_PLAN_THIS_ONE)).toBeTruthy();
-    // The row's own sentence, which is now on the card twice: once as the reason
-    // it is in this group, and once as the answer to the press.
-    const reason = narrowing().struggles.find((row) => row.crop.slug === 'sweet-pepper')?.reason;
-    expect(screen.getAllByText(reason ?? '')).toHaveLength(2);
+    // The refusing condition's own sentence, drawn once. It was on the card
+    // twice until 11 September 2026, once as the prose saying why the crop was
+    // in the struggling group and once as the answer to the press, and the
+    // catalogue card carries no prose at all, so the answer is the one place a
+    // gardener reads it. The sentence itself did not change.
+    expect(screen.getAllByText(refusalFor('sweet-pepper'))).toHaveLength(1);
     expect(screen.getByTestId(PICKS)).toHaveTextContent('');
     // The control is gone with the answer, because the refusal offers no retry:
     // pressing again would ask the same question and get the same answer.

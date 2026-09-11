@@ -4,6 +4,8 @@ import { countWord, countWordCapitalised } from '../day/copy';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
 import { SUN_BOUNDARY, type SunHoursAnswer } from './answers';
+import type { CatalogueFilter } from './catalogue';
+import type { CropStatus, GrowingCondition } from './conditions';
 
 /**
  * Every sentence onboarding says, in one file.
@@ -458,10 +460,10 @@ export const ALREADY_GROWING_LABEL = {
 /**
  * The heading over the list behind that answer.
  *
- * An extension, in the shape `EVERYTHING_THAT_GROWS_HERE` takes over the plant
- * list it is a second drawing of. It states what the gardener is doing rather
- * than what the product found, because on this list the product found nothing:
- * the gardener is naming what they can see.
+ * An extension, in the shape `EVERY_PLANT_THERE_IS` takes over the catalogue it
+ * is a second drawing of. It states what the gardener is doing rather than what
+ * the product found, because on this list the product found nothing: the
+ * gardener is naming what they can see.
  */
 export const WHAT_IS_GROWING_IN_IT = 'What is growing in it';
 
@@ -863,42 +865,26 @@ export const NOTHING_LEFT_TO_SOW = 'Nothing left to sow this year.';
  * @returns The line.
  */
 export function nothingLeftToSowBody(frost: string): string {
-  return `Sown today, nothing that suits this bed would be ready before your first frost around ${frost}. Everything that grows here is still open to you.`;
+  return `Sown today, nothing that suits this bed would be ready before your first frost around ${frost}. Every plant is still open to you.`;
 }
 
 /* ---------------------------------------------------------------------------
- * The escape route: everything that grows here
+ * The escape route's own groups, which the list of what is already growing
+ * still draws
  * ------------------------------------------------------------------------ */
 
-export const EVERYTHING_THAT_GROWS_HERE = 'Everything that grows here';
-
-/**
- * How many crops suit this place, over the whole list.
+/*
+ * The heading and the line that stood over the escape route are gone, on the
+ * captain's playtest of 11 September 2026: "The 'Everything that grows here' and
+ * the description underneath need to be revised to be simpler, concise. The
+ * description can removed". `EVERY_PLANT_THERE_IS` is the heading that replaced
+ * it and the catalogue carries no line at all.
  *
- * The verb agrees with the count, for the reason `shortlistTitle` agrees with
- * its own: a screen headed "One crops suit zone 5a" is the agent writing badly,
- * and one crop is reachable, because late in the season everything else has
- * fallen to the struggling group.
- *
- * **Nought is worded so that "here they all are" is not said about nothing.**
- * `countWordCapitalised` spells nought as "nothing", so the sentence came out
- * claiming a list of no crops was laid out below, on the one screen that really
- * does still draw the whole catalogue underneath it. The count speaks for the
- * crops that suit the bed outright and the screen draws the struggling ones as
- * well, so the second clause says the list is there rather than naming what is
- * in it.
- *
- * @param count - How many curated crops suit the space at all.
- * @param zone - The hardiness zone.
- * @returns The line under the heading.
+ * The three group names below stayed, because the list of what is already
+ * growing in a container still draws three groups under three headings; see
+ * `GrowingBody` in `screens/onboarding/crops.tsx`. The catalogue groups by its
+ * filter row instead, and each of those carries its own word.
  */
-export function everythingBody(count: number, zone: string): string {
-  if (count === 0) {
-    return `Nothing in the catalogue suits zone ${zone} outright. Here is everything all the same.`;
-  }
-  const suit = count === 1 ? 'crop suits' : 'crops suit';
-  return `${countWordCapitalised(count)} ${suit} zone ${zone}. Here they all are.`;
-}
 
 /** The three groups, in the order the card draws them. */
 export const ALREADY_TICKED = 'Already ticked';
@@ -951,6 +937,127 @@ export const GROW_IT = 'Grow it';
  * above are written to.
  */
 export const CANNOT_PLAN_THIS_ONE = 'I cannot plan this one';
+
+/* ---------------------------------------------------------------------------
+ * The catalogue of every plant there is
+ * ------------------------------------------------------------------------ */
+
+/*
+ * Every string in this section is an extension to the design system, which
+ * draws no catalogue at all: `scenario-plant-list.html` states the shortlist and
+ * the three groups under it, and the captain's playtest of 11 September 2026
+ * asked for a searchable, filterable list of every plant there is instead. They
+ * are staged in `docs/design-requests/2026-09-11-a-catalogue-of-every-plant.md`
+ * for hand-back.
+ */
+
+/**
+ * The heading over the catalogue.
+ *
+ * It replaces "Everything that grows here", which the captain met and asked to
+ * have made simpler, and it says something the old one did not: the list really
+ * is every plant the catalogue holds rather than the ones this garden suits.
+ * That heading was the narrower claim of the two and the screen under it was
+ * already the wider list.
+ */
+export const EVERY_PLANT_THERE_IS = 'Every plant';
+
+/** What the field over the catalogue is for, which is its accessible name too. */
+export const SEARCH_PLANTS = 'Search plants';
+
+/** What the two arrangement controls are called. */
+export const SHOW_AS_GRID = 'Grid';
+export const SHOW_AS_LIST = 'List';
+
+/**
+ * What each filter is called on its own control.
+ *
+ * A total `Record`, so a fourth status cannot reach the catalogue without
+ * somebody having given it a word. `everything` opens the row because that is
+ * where the view opens, and its own label says what it does rather than naming
+ * the catalogue again.
+ */
+export const FILTER_LABEL: Readonly<Record<CatalogueFilter, string>> = {
+  everything: 'All',
+  fits_here: 'Fits here',
+  will_struggle: 'Will struggle',
+  cannot_grow_here: 'Cannot grow here',
+};
+
+/**
+ * What each status is called where a card says its own.
+ *
+ * The same three words the filters carry, because a gardener who filtered to
+ * `Will struggle` and reads `Will struggle` on every card is reading one
+ * vocabulary rather than two. `cannot_grow_here` says what the product can do
+ * rather than what the garden is, which is the rule every refusal in this flow
+ * is written to: the crop is still plantable and the card still carries the
+ * control that plants it.
+ */
+export const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
+  fits_here: 'Fits here',
+  will_struggle: 'Will struggle',
+  cannot_grow_here: 'Cannot grow here',
+};
+
+/**
+ * What each growing condition is called on the row it is ticked or crossed on.
+ *
+ * One or two words each, because they stand in a column beside a mark on a card
+ * that has to fit two or three across a wide screen, and because the captain's
+ * own comparison was a pricing table: the rows are the same on every card, so
+ * the gardener learns them once and reads them at a glance afterwards.
+ *
+ * A total `Record` over the closed set, so a condition added to
+ * `GROWING_CONDITIONS` fails to compile until it has a name a gardener can read.
+ */
+export const CONDITION_LABEL: Readonly<Record<GrowingCondition, string>> = {
+  season_length: 'Season',
+  space_type: 'This space',
+  starting_route: 'Starting',
+  container_kind: 'Container',
+  rooting_depth: 'Depth',
+  growing_medium: 'Fill',
+  sunlight: 'Sun',
+  sowing_window: 'Sowing time',
+};
+
+/**
+ * What a mark on a condition row means, for a gardener who cannot see it.
+ *
+ * A tick and a cross are two shapes and the third is a dashed box, which says
+ * nobody has answered; see `condition-appearance.ts`. Read aloud, a row has to
+ * carry that answer in words, because a screen reader announces the row's name
+ * and would otherwise announce eight identical rows.
+ *
+ * @param condition - Which row.
+ * @param met - What this garden answered.
+ * @returns The row's accessible name.
+ */
+export function conditionRowLabel(
+  condition: GrowingCondition,
+  met: 'met' | 'unmet' | 'not_said',
+): string {
+  const name = CONDITION_LABEL[condition];
+  if (met === 'met') return `${name}: yes`;
+  if (met === 'unmet') return `${name}: no`;
+  return `${name}: not said`;
+}
+
+/**
+ * What the catalogue says when the search matched nothing.
+ *
+ * It names what was typed, because a gardener who mistyped a plant reads their
+ * own spelling back and sees the mistake, and it says the way out rather than
+ * leaving an empty screen. Nothing here says the plant does not exist, because
+ * what is really true is that this catalogue does not hold it.
+ *
+ * @param search - Whatever is in the field.
+ * @returns The line.
+ */
+export function nothingMatchedLine(search: string): string {
+  return `No plant here is called ${search.trim()}. Clear the search to see them all again.`;
+}
 
 /* ---------------------------------------------------------------------------
  * The reason on a row, which is what makes a shortlist a shortlist
