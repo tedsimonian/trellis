@@ -2,9 +2,10 @@ import type { ClimateCell, GardenSpace, UnitPreferences, WeeklyTimeBudget } from
 
 import { BACK } from '../day/copy';
 import { useAddPlanting, type AddPlantingHandle } from '../garden/use-add-planting';
-import { PushedScreen } from '../ui/pushed-screen';
-import { GroupsView } from '../ui/garden/group-chips';
+import { growingHere } from '../garden/growing-here';
 import type { PlantGroup } from '../garden/group';
+import { PlantsList } from '../ui/garden/plants-list';
+import { PushedScreen } from '../ui/pushed-screen';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
 import { RouteBody } from './onboarding/route';
@@ -42,7 +43,7 @@ export interface AddPlantingScreenProps {
   readonly units: UnitPreferences;
   /** How many more plantings the plan holds, or null where it sets no ceiling. */
   readonly roomLeft: number | null;
-  /** What is already growing here, as the space's own chips state it. */
+  /** What is already growing here, in the order the gardener planted it. */
   readonly groups: readonly PlantGroup[];
   /**
    * Today's soil reading off the season's own forecast, or null where it has none.
@@ -54,6 +55,16 @@ export interface AddPlantingScreenProps {
   readonly soilTemperatureC: number | null;
   /** What landing back on the space does, which both ways out call. */
   readonly onLeave: () => void;
+  /**
+   * What opening one of the plants already growing here does.
+   *
+   * The captain asked for it on 11 September 2026, in the same breath as asking
+   * for that section to be recognisable at all: "make the items clickable and
+   * have them bring you to the correct plant view." It is required rather than
+   * nullable, because `AddPlanting` and `Plant` are both on the Garden stack, so
+   * every surface that can reach this screen can reach that one.
+   */
+  readonly onOpenPlant: (plantingId: string) => void;
 }
 
 /**
@@ -133,11 +144,13 @@ function Body(input: {
 /**
  * The flow's own state, in the shape the narrowing draws from.
  *
- * The roll call of what is already growing is carried in as a node, which is the
- * card's own instruction: "The space's own chips, carried on to the screen under
- * the line. Not a new component, and not a fourth group on the escape-route
- * screen." It is evidence rather than a list of choices, so it is drawn with no
- * handler behind it and states nothing the space does not already state.
+ * What is already growing is carried in as a node, which is the card's own
+ * instruction: "carried on to the screen under the line. Not a new component,
+ * and not a fourth group on the escape-route screen." It was the space's own
+ * chip row until 11 September 2026 and it is the space's own plant list now,
+ * which is the same rule followed to the drawing the Garden tab really draws:
+ * the chips carried no heading, so nothing said what they were, and no press, so
+ * the plant a gardener could see could not be opened.
  *
  * @param flow - The flow.
  * @param props - What the screen was opened with.
@@ -155,6 +168,8 @@ function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): 
       flow.openPlants(true);
     },
     onGrow: flow.grow,
-    growing: <GroupsView groups={props.groups} />,
+    growing: (
+      <PlantsList onOpenPlant={props.onOpenPlant} plants={growingHere(props.space, props.groups)} />
+    ),
   };
 }

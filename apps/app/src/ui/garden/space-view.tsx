@@ -2,13 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { RESTING_BAND } from '../../band';
-import {
-  ADD_A_PLANT,
-  CHANGE_WHAT_THIS_BED_IS_FOR,
-  SEE_HOW_THIS_PLANT_IS_DOING,
-  THIS_SPACE,
-  WHAT_IS_GROWING_HERE,
-} from '../../garden/copy';
+import { ADD_A_PLANT, CHANGE_WHAT_THIS_BED_IS_FOR, THIS_SPACE } from '../../garden/copy';
 import type { NameRow, NameTarget } from '../../garden/naming';
 import type { SpaceView } from '../../garden/screen';
 import type { SetupCall } from '../../garden/setup';
@@ -18,8 +12,8 @@ import { OutlineButton } from '../controls';
 import { PickRow } from '../pick-row';
 import { PICK_ROW_HEADING_INSET } from '../pick-row-inset';
 import { PROSE_MEASURE } from '../prose';
-import { GardenRow } from './garden-row';
 import { NothingPlanted } from './nothing-planted';
+import { PlantsList } from './plants-list';
 
 /**
  * One space, opened: what is growing in it, and the few things a gardener does
@@ -60,33 +54,11 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingVertical: tokens.layout.screenGutter,
     },
-    // The heading and the rows under it, at the step the index puts between its
-    // own heading and the first row of a group. The rows carry the rule between
-    // them, so there is no gap of their own to set.
-    group: {
-      gap: tokens.space['2xs'],
-    },
-    // The heading over the plant list: a word and a rule across the rest of the
-    // line, which is the division the index already draws over each of its
-    // groups and the diary draws over each month. A heading with nothing beside
-    // it reads as a row rather than as a division, and this one stands over rows
-    // of exactly that shape.
-    groupHeading: {
-      alignItems: 'baseline',
-      flexDirection: 'row',
-      gap: tokens.space.sm,
-    },
     // `labelSmall`, which is what `garden-scale.html` draws a group heading on
     // the garden at and is the type floor.
     groupHeadingLabel: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
-    },
-    groupHeadingRule: {
-      backgroundColor: color('border.hairline', scheme),
-      flexGrow: 1,
-      flexShrink: 1,
-      height: tokens.border.hairline,
     },
     // The heading over the block at the foot, which states what is in the space
     // at the right of it rather than taking a rule: `garden-plot.html` draws it
@@ -139,15 +111,15 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * time. A row says it once, in the order the gardener planted them, and opens
  * the plant.
  *
- * The rows are uncapped and unfolded. A plant is what a tap acts on, so a cap
- * would leave one unreachable while its neighbour was reached, which is the
- * captain's decision of 9 August 2026; and a list of forty single lines is a
- * list rather than the wall of wrapped chips the fold was buying its way out of.
+ * `PlantsList` is that list, and it is a component of its own from 11 September
+ * 2026 because the add-a-plant view asks the same question and was answering it
+ * in a shape of its own. What is left here is the one thing this screen decides
+ * and that one does not, which is what a bed nobody has chosen anything for says
+ * instead: an empty list draws nothing at all, and an empty bed has a sentence.
  *
  * @param props.space - The space being drawn.
  * @param props.onOpenPlant - What tapping a row does, or null where nothing has
- *        wired the plant screen behind it. The press is the row's only mark, so
- *        a row that leads nowhere is drawn as the statement it is.
+ *        wired the plant screen behind it.
  */
 function PlantsView({
   space,
@@ -156,33 +128,8 @@ function PlantsView({
   readonly space: SpaceView;
   readonly onOpenPlant: ((plantingId: string) => void) | null;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   if (space.empty) return <NothingPlanted />;
-  return (
-    <View style={styles.group}>
-      <View style={styles.groupHeading}>
-        <Text style={styles.groupHeadingLabel}>{WHAT_IS_GROWING_HERE}</Text>
-        <View style={styles.groupHeadingRule} />
-      </View>
-      {space.plants.map((plant) => (
-        <GardenRow
-          hint={SEE_HOW_THIS_PLANT_IS_DOING}
-          key={plant.plantingId}
-          meta={plant.where}
-          name={plant.label}
-          need={plant.need}
-          next={plant.next}
-          onPress={
-            onOpenPlant === null
-              ? null
-              : () => {
-                  onOpenPlant(plant.plantingId);
-                }
-          }
-        />
-      ))}
-    </View>
-  );
+  return <PlantsList onOpenPlant={onOpenPlant} plants={space.plants} />;
 }
 
 /**

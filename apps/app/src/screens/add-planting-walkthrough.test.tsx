@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { loadSeason, weatherOf, type Season, type Spaces } from '../day/season';
 import { shortlistForSpace } from '../garden/add-planting';
-import { ADD_A_PLANT } from '../garden/copy';
+import { ADD_A_PLANT, WHAT_IS_GROWING_HERE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantGroups } from '../garden/group';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -289,14 +289,18 @@ describe('the one question that control opens', () => {
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
-  it('carries the roll call of what is already growing, as evidence rather than choices', async () => {
-    await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
+  it('heads what is already growing, and every row of it opens that plant', async () => {
+    const plantsOpened: string[] = [];
 
-    // The space's own chip, with no handler behind it: a shortlist for a bed
-    // already in use cannot be read without seeing what is in the bed.
-    const chip = screen.getByText('Radish 4');
-    expect(chip).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Radish 4' })).toBeNull();
+    await render(on(1, <AddPlantingScreen {...openedOn(1, plantsOpened)} />));
+
+    // The captain's playtest of 11 September 2026: the section has to be
+    // recognisable as what is currently growing, and each item has to open the
+    // plant. A heading is what the first half of that is, and a press the
+    // second; the chip row this replaced had neither.
+    expect(screen.getByText(WHAT_IS_GROWING_HERE)).toBeTruthy();
+    await userEvent.press(screen.getByRole('button', { name: 'Radish 4' }));
+    expect(plantsOpened).toStrictEqual(['row-0']);
   });
 
   it('plants what the gardener ticked, in a container it worked out for them', async () => {
@@ -326,9 +330,11 @@ describe('the one question that control opens', () => {
  * What the route hands the screen, for a garden of this many plants.
  *
  * @param plantings - How many sowings the space holds.
+ * @param plantsOpened - Where a press on a plant already growing here records
+ *        which one it opened, for the one walk that reads it.
  * @returns The props.
  */
-function openedOn(plantings: number) {
+function openedOn(plantings: number, plantsOpened: string[] = []) {
   const season = seasonOf(plantings);
   const space = season.spaces[0];
   return {
@@ -342,6 +348,9 @@ function openedOn(plantings: number) {
     // reads it, so the route recommendation is judged on the real forecast.
     soilTemperatureC: weatherOf(season, TODAY_DATE)?.soil_temperature_c ?? null,
     onLeave: () => undefined,
+    onOpenPlant: (plantingId: string) => {
+      plantsOpened.push(plantingId);
+    },
   };
 }
 
