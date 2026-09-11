@@ -21,13 +21,12 @@ import { lengthIn } from '../onboarding/bands';
 import {
   shortlistFor,
   type Shortlist,
+  type ShortlistRow,
   type SpaceFacts,
   type Struggle,
 } from '../onboarding/shortlist';
 import { routeFor } from '../onboarding/route';
 import { raisedUnderCoverField, sourceForPick, startingStageFor } from '../onboarding/space';
-
-import { nothingWillHoldLine, THE_LIST_MOVED } from './copy';
 
 /**
  * Putting a plant in a space the gardener already has.
@@ -340,43 +339,6 @@ export function plantingFor(input: NewPlantingInput): Planting | null {
   };
 }
 
-/**
- * A tick that came to no plant, because nothing in the space could hold the crop.
- *
- * `containerForCrop` answers null where `containerSuitsCrop` refuses every
- * container the bed holds, on the two curated gates, which are the kind of
- * container and how deep it is. It is a fact about the bed rather than about the
- * moment, so it reads the same in a minute and the same tomorrow.
- *
- * The reason is the shortlist row's own, carried rather than written again: it
- * is the sentence the gardener read on the row they ticked, and a second sentence
- * about the same crop is a second place for the two to disagree about it.
- */
-export interface NowhereToGo {
-  readonly kind: 'nothing_holds_it';
-  /** The crop, so a caller can name it without a second lookup. */
-  readonly crop: CropRecord;
-  /** Why, in the words the row already said it in. */
-  readonly reason: string;
-}
-
-/**
- * A tick naming a crop the narrowing no longer holds at all.
- *
- * The picks and the narrowing are two readings taken at two moments, and the
- * second is taken again when the phone's own calendar turns over, so a crop
- * whose last sowing window shut overnight leaves all three lists under a tick
- * that is still standing. Narrow, and real: `speakableIn` is what drops it.
- */
-export interface NotOnAnyList {
-  readonly kind: 'not_on_any_list';
-  /** What was ticked, which is all that is known about it. */
-  readonly slug: string;
-}
-
-/** A tick that came to no plant, and which of the two reasons it was. */
-export type DroppedPick = NowhereToGo | NotOnAnyList;
-
 /** What the gardener's ticks come to: the plants, and the records behind them. */
 export interface ChosenPlants {
   /** One planting per crop ticked, in the order they ticked them. */
@@ -390,15 +352,128 @@ export interface ChosenPlants {
    */
   readonly crops: ReadonlyMap<string, CropRecord>;
   /**
-   * Every tick that came to no plant, in the order they were ticked.
+   * Every tick this space had nowhere to put, in the order they were ticked.
    *
-   * Empty on every ordinary press, which is what makes it worth carrying: the
-   * flow used to drop a tick and say nothing about which one or why, so the one
-   * surface that could tell the gardener anything said the sentence for a write
-   * the network dropped. `whyNothingWasPlanted` is what turns this into that
-   * sentence.
+   * Empty on the ordinary run, which is every tick landing in a container. It is
+   * carried rather than inferred by the caller for the reason `crops` is: the
+   * walk that placed the ticks is the only thing that knows which of them it
+   * could not place, and a caller asking again would be asking a second time
+   * whether this bed can hold a crop.
    */
-  readonly dropped: readonly DroppedPick[];
+  readonly unplaced: readonly UnplacedPick[];
+}
+
+/**
+ * Why a crop the gardener ticked is not in the garden.
+ *
+ * One reason today, and it is a fact about the space rather than about the crop:
+ * nothing standing in this bed is a container the crop's own curated record
+ * names, or the deepest one that is is too shallow for it. Both of those are
+ * `containerSuitsCrop`, which is the shortlist's own gate rather than a second
+ * reading of it, so a row that said the bed was wrong and this answer cannot
+ * come apart.
+ *
+ * A union of one rather than a bare string, because the next reason to be found
+ * has to be named where the sentence about it is written rather than folded into
+ * this one.
+ */
+export type UnplacedReason = 'no_container_suits';
+
+/** One tick this space could not take, and why it could not. */
+export interface UnplacedPick {
+  /** The curated record, which is what the sentence about it names. */
+  readonly crop: CropRecord;
+  readonly reason: UnplacedReason;
+}
+
+/** One tick the space could take, and the container it lands in. */
+interface PlacedPick {
+  readonly row: ShortlistRow;
+  readonly container: Container;
+}
+
+/** What a run of ticks comes to: the ones with somewhere to go, and the rest. */
+interface PlacedPicks {
+  readonly placed: readonly PlacedPick[];
+  readonly unplaced: readonly UnplacedPick[];
+}
+
+/**
+ * Every tick sorted into the ones this space can hold and the ones it cannot.
+ *
+ * One walk producing both halves, so the count on the control and the sentence
+ * above it are read off one answer. Two walks would be two answers to one
+ * question, and the gardener can see both at once.
+ *
+ * **A slug the narrowing never offered is left out of both halves.** It is the
+ * one drop here that stays silent, and it stays silent because there is nothing
+ * truthful to say: a pick carries a slug alone, so a slug with no row has no
+ * curated record behind it and no name a gardener would recognise. It is also
+ * unreachable from the screen, because every tick comes off a row of the same
+ * narrowing this is asked with.
+ *
+ * **A container the gardener chose takes every tick, so nothing is unplaced.**
+ * They said where the plant goes before they said what it is, the list they
+ * chose from was narrowed to that one container, and a row it cannot hold still
+ * carries the control that says yes anyway. Refusing here would be the product
+ * overruling an answer it asked for, which is the rule `grow-anyway.ts` keeps at
+ * the other end of the season. So the sentences above speak for the bed's own
+ * flow alone, which is the one that chooses a container per crop and can find
+ * none.
+ *
+ * @param space - The space the plants are going into.
+ * @param picks - The slugs the gardener ticked, in the order they ticked them.
+ * @param shortlist - The narrowing, which says how each crop struggles.
+ * @param chosen - The container the gardener chose, or null where the flow chooses.
+ * @returns The ticks with somewhere to go, and the ticks without.
+ */
+function placePicks(
+  space: GardenSpace,
+  picks: readonly string[],
+  shortlist: Shortlist,
+  chosen: Container | null = null,
+): PlacedPicks {
+  const rows = new Map(
+    [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles].map((row) => [
+      row.crop.slug,
+      row,
+    ]),
+  );
+  const placed: PlacedPick[] = [];
+  const unplaced: UnplacedPick[] = [];
+  for (const slug of picks) {
+    const row = rows.get(slug);
+    if (row === undefined) continue;
+    const container = chosen ?? containerForCrop(space, row.crop);
+    if (container === null) unplaced.push({ crop: row.crop, reason: 'no_container_suits' });
+    else placed.push({ row, container });
+  }
+  return { placed, unplaced };
+}
+
+/**
+ * Which of the gardener's ticks this space has nowhere to put, in tick order.
+ *
+ * Asked while they are still choosing rather than after they have pressed,
+ * because a refusal at the door is honest and a refusal after the questions have
+ * been answered is not; `entitlement/caps.ts` makes the same argument about a
+ * plan that holds no more. It is what the screen's own control counts down from
+ * and what the card above it names, so nothing the gardener ticked can be
+ * dropped without the screen having said so first.
+ *
+ * @param space - The space the plants are going into.
+ * @param picks - The slugs the gardener ticked, in the order they ticked them.
+ * @param shortlist - The narrowing, which says how each crop struggles.
+ * @param chosen - The container the gardener chose, or null where the flow chooses.
+ * @returns The ticks with nowhere to go, in the order they were ticked.
+ */
+export function unplacedIn(
+  space: GardenSpace,
+  picks: readonly string[],
+  shortlist: Shortlist,
+  chosen: Container | null = null,
+): readonly UnplacedPick[] {
+  return placePicks(space, picks, shortlist, chosen).unplaced;
 }
 
 /** Everything the gardener's ticks are turned into plants from. */
@@ -427,7 +502,7 @@ export interface ChosenPlantsInput {
  * Every planting the gardener's ticks come to, in the order they ticked them.
  *
  * A crop the space cannot hold is left out rather than planted somewhere it does
- * not fit.
+ * not fit, and it is reported rather than dropped in silence.
  *
  * **The gardener can reach it, and this file said the opposite here until 20
  * August 2026.** `containerNameFor` above is the answer: it writes the name that
@@ -436,61 +511,43 @@ export interface ChosenPlantsInput {
  * the control that says yes anyway. It is not confined to the two container
  * refusals either, because `struggleFor` answers with the first thing it finds,
  * so a crop that runs past the season and has no container suited to it is drawn
- * with the season sentence and is dropped here all the same.
+ * with the season sentence and is left out here all the same.
  *
- * Dropped rather than thrown, because a control that greys out and says nothing
- * is worse than a garden with one fewer plant in it. Where it was the only tick
- * `useAddPlanting` has nothing to plant and says so; where it was one tick of
- * several the plant simply does not arrive, and nothing is said. Closing that
- * last gap is a product decision rather than a correction: onboarding plants the
- * same crop in the one container it is describing, so the two flows would have
- * to be told apart before the control could be taken off the row.
+ * **Left out rather than thrown, and named rather than left out quietly.** A
+ * control that greys out and says nothing is worse than a garden with one fewer
+ * plant in it, and a tick that disappears without a word is worse than either:
+ * the gardener chose it deliberately, so `unplaced` carries every one of them
+ * back with the record behind it and the screen names them before the press.
+ * Until 11 September 2026 they were dropped in silence, and where the dropped
+ * one was the only tick the screen said the network had not answered about a
+ * refusal that never touched it.
  *
  * **A chosen container is never refused**, so a flow opened from a container's
- * own screen drops nothing at all: the gardener said where the plant goes, the
- * list they chose from was narrowed to that container, and a row the container
- * cannot hold still carries the control that says yes anyway. That is the same
- * rule `grow-anyway.ts` keeps at the other end of the season, and it is why the
- * silence above is only ever the space-wide flow's.
+ * own screen leaves nothing out at all and `unplaced` comes back empty.
+ * `placePicks` above is where that is decided, for this walk and for the
+ * screen's own reading alike, so the card drawn before the press and the
+ * plantings behind it cannot disagree about a tick.
  *
  * @param input - The space, the ticks, the narrowing, the day, the routes and
  *        the container the gardener chose where they chose one.
- * @returns The plantings and the records behind them.
+ * @returns The plantings, the records behind them, and the ticks with nowhere to go.
  */
 export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
   const { space, picks, shortlist, today } = input;
-  const rows = new Map(
-    [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles].map((row) => [
-      row.crop.slug,
-      row,
-    ]),
-  );
-  const dropped: DroppedPick[] = [];
-  const chosen = picks.flatMap((slug) => {
-    const row = rows.get(slug);
-    if (row === undefined) {
-      dropped.push({ kind: 'not_on_any_list', slug });
-      return [];
-    }
-    const into = input.container ?? containerForCrop(space, row.crop);
-    if (into === null) {
-      dropped.push({ kind: 'nothing_holds_it', crop: row.crop, reason: row.reason });
-      return [];
-    }
-    return [{ row, container: into }];
-  });
+  const { placed, unplaced } = placePicks(space, picks, shortlist, input.container ?? null);
   // How many of this act's own ticks land in each container, so each planting
   // takes a share of the ground rather than the whole of it. Counted before any
   // planting is built, because a first tick that took the whole bed and a second
   // that took half of it would be two answers to one question.
   const arriving = new Map<string, number>();
-  for (const { container } of chosen) {
+  for (const { container } of placed) {
     arriving.set(container.id, (arriving.get(container.id) ?? 0) + 1);
   }
 
   const plantings: Planting[] = [];
   const crops = new Map<string, CropRecord>();
-  for (const { row, container } of chosen) {
+  const left = [...unplaced];
+  for (const { row, container } of placed) {
     const planting = plantingFor({
       space,
       crop: row.crop,
@@ -500,52 +557,30 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
       othersArriving: (arriving.get(container.id) ?? 1) - 1,
       route: routeFor(input.routes ?? [], row.crop.slug),
     });
-    // Never taken, because the container this planting goes in was resolved
-    // above and `plantingFor` refuses nothing else. It is the narrowing rather
-    // than a third way for a tick to be dropped, so nothing is recorded here.
-    if (planting === null) continue;
+    // Unreachable from here, because `placePicks` above has already resolved a
+    // container for every tick in `placed` and that is the one thing
+    // `plantingFor` answers null for. It is recorded rather than dropped all the
+    // same: the guard is what keeps this total, and a total function that loses
+    // a tick without saying so is the defect this whole list exists to close.
+    if (planting === null) {
+      left.push({ crop: row.crop, reason: 'no_container_suits' });
+      continue;
+    }
     plantings.push(planting);
     crops.set(row.crop.slug, row.crop);
   }
-  return { plantings, crops, dropped };
+  return { plantings, crops, unplaced: left };
 }
 
 /**
- * The row's own words, where exactly one tick was refused.
+ * The crops behind a run of unplaced ticks, as a sentence names them.
  *
- * Null for every other count, because a sentence carrying one crop's reason
- * after naming three of them would be saying something true of one of the three.
+ * Lower case, because each one is read inside a sentence rather than at the
+ * start of one; `garden/copy.ts` capitalises where a name opens one.
  *
- * @param nowhere - The ticks the bed could not hold.
- * @returns The reason, or null.
+ * @param unplaced - The ticks with nowhere to go, in the order they were ticked.
+ * @returns Their names, in the gardener's own words.
  */
-function soleReason(nowhere: readonly NowhereToGo[]): string | null {
-  const [only] = nowhere;
-  if (nowhere.length !== 1 || only === undefined) return null;
-  return only.reason;
-}
-
-/**
- * Why nothing at all was planted, in the words the gardener reads.
- *
- * Asked only where `plantingsFor` came back with no plantings, which is every
- * tick refused: a press that planted something says nothing about the ticks it
- * dropped, and that silence is an open product decision rather than a defect
- * this answers. See `plantingsFor` above.
- *
- * The two reasons are two sentences, and the bed's own is the one that speaks
- * where both are present: a tick nothing will hold is a fact about the garden
- * the gardener can act on, and a tick that left the list is the product asking
- * to be told again. Naming both would be two answers to one question.
- *
- * @param dropped - Every tick that came to no plant.
- * @returns The sentence under the failure card's own heading.
- */
-export function whyNothingWasPlanted(dropped: readonly DroppedPick[]): string {
-  const nowhere = dropped.flatMap((pick) => (pick.kind === 'nothing_holds_it' ? [pick] : []));
-  if (nowhere.length === 0) return THE_LIST_MOVED;
-  return nothingWillHoldLine(
-    nowhere.map((pick) => pick.crop.common_name),
-    soleReason(nowhere),
-  );
+export function namesOf(unplaced: readonly UnplacedPick[]): readonly string[] {
+  return unplaced.map((pick) => pick.crop.common_name.toLowerCase());
 }

@@ -31,7 +31,7 @@ import type { Garden } from './garden';
  * the design system draws are therefore unreachable in the app, and a surface
  * with no picture cannot be reviewed against the design system's own cards. So
  * this file states three gardens, one per rung of the ladder those cards draw:
- * the three spaces `garden-plot.html` carries a carousel over, the seven
+ * the three spaces `garden-plot.html` draws, the seven
  * `garden-scale.html` sorts into an index, and the one allotment of fourteen
  * containers it opens on rung three. They are three gardens and not one,
  * because no single garden can be on two rungs of the ladder at once.
@@ -239,7 +239,7 @@ const UNREAD_READINGS = {
 /**
  * How many pots stand on the porch step inside the Back beds scene.
  *
- * Two, because `garden-plot.html` draws two of them there and its carousel card
+ * Two, because `garden-plot.html` draws two of them there and its switcher card
  * for the same containers reads `2 pots`. It is one figure rather than two: the
  * container holds this many pots and the planting puts one plant in each, which
  * is what the card draws and what its `Tomato 2` chip counts.
@@ -401,7 +401,7 @@ const INDEX_SPACES: readonly SpaceFixture[] = [
     aspect: 180,
     // Two beds and nothing else, because the row this space is judged against
     // reads `2 beds · lettuce, radish, carrots`. The same bed carries a third
-    // container in the carousel garden below, where it is judged against
+    // container in the three-space garden below, where it is judged against
     // `garden-plot.html`'s own scene instead: the two cards draw two different
     // Back beds, so each fixture follows the card that photographs it rather
     // than one of them being corrected against the other.
@@ -471,20 +471,21 @@ const INDEX_SPACES: readonly SpaceFixture[] = [
 ];
 
 /**
- * The three spaces `garden-plot.html` draws its carousel over, in its order.
+ * The three spaces `garden-plot.html` draws, in its order.
  *
- * Back beds first, because the card opens on it and `spaceOf` opens on the first
- * space where nothing else is asked for. The other two are the cards beside it
- * in the row, and the row's own counts are what each space holds: `Back beds 5
- * plants`, `Porch step 2 pots` and `Kitchen sill 2 plants`.
+ * Back beds first, because the card opens on it and it is the space a surface
+ * standing on this garden presses through to. The other two are the cards beside
+ * it in the card's own switcher row, and that row's counts are what each space
+ * holds: `Back beds 5 plants`, `Porch step 2 pots` and `Kitchen sill 2 plants`.
  *
- * It is a garden of its own rather than three rows of the index above, because
- * the ladder in `scale.ts` draws a carousel at two or three spaces and the index
- * from four: a seven-space garden opens on the index and draws no carousel at
- * all, so the surface `garden-plot.html` photographs was unreachable while one
- * fixture served both cards.
+ * It is a garden of its own rather than three rows of the seven above, because
+ * `garden-plot.html` draws one particular Back beds and `garden-scale.html`
+ * draws another, so each fixture follows the card that photographs it. The two
+ * gardens sat on two different rungs of the ladder until 11 September 2026 and
+ * both sit on the overview now; what still parts them is the card they answer
+ * to.
  */
-const CAROUSEL_SPACES: readonly SpaceFixture[] = [
+const THREE_SPACE_SPACES: readonly SpaceFixture[] = [
   {
     id: 'back-beds',
     name: 'Back beds',
@@ -497,14 +498,14 @@ const CAROUSEL_SPACES: readonly SpaceFixture[] = [
       { id: 'bed-one', kind: 'raised_bed', label: 'Bed one' },
       { id: 'bed-two', kind: 'raised_bed', label: 'Bed two' },
       // The third container the card's scene draws, under the two beds: two
-      // terracotta pots captioned `Porch step`, which its own carousel card
+      // terracotta pots captioned `Porch step`, which its own switcher card
       // calls `2 pots`. Without it the app drew bare ground across the whole
       // lower half of the box, and the pair's colour score read the terracotta
       // the design draws there as a difference.
       { id: 'beds-porch-pots', kind: 'pot', label: 'Porch step', quantity: PORCH_POTS },
     ],
     // What the card's own scene draws and its chip row counts: `Lettuce 2`,
-    // `Radish sown`, `Tomato 2`, which is the five plants its carousel counts.
+    // `Radish sown`, `Tomato 2`, which is the five plants its switcher counts.
     plantings: [
       {
         id: 'bed-one-lettuce',
@@ -528,17 +529,17 @@ const CAROUSEL_SPACES: readonly SpaceFixture[] = [
     ],
   },
   {
-    id: 'carousel-porch-step',
+    id: 'three-porch-step',
     name: 'Porch step',
-    // `Porch step 2 pots` on the card's own carousel, which is two pots holding
+    // `Porch step 2 pots` on the card's own switcher row, which is two pots holding
     // the two tomato seedlings the opened scene beside it draws.
     containers: [
-      { id: 'carousel-porch-pots', kind: 'pot', label: 'pots by the door', quantity: PORCH_POTS },
+      { id: 'three-porch-pots', kind: 'pot', label: 'pots by the door', quantity: PORCH_POTS },
     ],
     plantings: [
       {
-        id: 'carousel-porch-tomato',
-        container: 'carousel-porch-pots',
+        id: 'three-porch-tomato',
+        container: 'three-porch-pots',
         crop: TOMATO,
         quantity: PORCH_POTS,
         stage: 'seedling',
@@ -546,16 +547,16 @@ const CAROUSEL_SPACES: readonly SpaceFixture[] = [
     ],
   },
   {
-    id: 'carousel-kitchen-sill',
+    id: 'three-kitchen-sill',
     name: 'Kitchen sill',
     exposure: 'indoor',
-    // `Kitchen sill 2 plants`, which is the one count that card's carousel
+    // `Kitchen sill 2 plants`, which is the one count that card's switcher row
     // states about this space, in two seed trays on the sill.
     containers: [
-      { id: 'carousel-sill-trays', kind: 'windowsill_tray', label: 'seed trays', quantity: 2 },
+      { id: 'three-sill-trays', kind: 'windowsill_tray', label: 'seed trays', quantity: 2 },
     ],
     plantings: [
-      { id: 'carousel-sill-basil', container: 'carousel-sill-trays', crop: BASIL, quantity: 2 },
+      { id: 'three-sill-basil', container: 'three-sill-trays', crop: BASIL, quantity: 2 },
     ],
   },
 ];
@@ -615,14 +616,14 @@ const INDEX_OPEN_TODAY: readonly CandidateSpec[] = [
 ];
 
 /**
- * The one job open on the carousel garden's own day.
+ * The one job open on the three-space garden's own day.
  *
  * `garden-plot.html` draws one card over its opened space, headed `Move the
  * tomato seedlings under cover` and ruled in the cold hue, about the two pots on
  * the porch step rather than about either bed. So the job names the planting
  * standing in those pots, and its status line reads the frost the card states.
  */
-const CAROUSEL_OPEN_TODAY: readonly CandidateSpec[] = [
+const THREE_SPACE_OPEN_TODAY: readonly CandidateSpec[] = [
   {
     id: 'beds-porch-frost',
     space: 'back-beds',
@@ -705,7 +706,7 @@ const ALLOTMENT_AHEAD: Readonly<Record<string, readonly string[]>> = {
  * per garden would be three places for the same fact.
  */
 const SPACE_BY_PLANTING: ReadonlyMap<string, string> = new Map(
-  [...INDEX_SPACES, ...CAROUSEL_SPACES, ...ALLOTMENT_SPACES].flatMap((space) =>
+  [...INDEX_SPACES, ...THREE_SPACE_SPACES, ...ALLOTMENT_SPACES].flatMap((space) =>
     (space.plantings ?? []).map((planting) => [planting.id, space.id] as const),
   ),
 );
@@ -846,8 +847,8 @@ function fixtureOf(
  */
 const INDEX_FIXTURE = fixtureOf(INDEX_SPACES, 'index', INDEX_OPEN_TODAY, INDEX_AHEAD);
 
-/** The garden `garden-plot.html` draws its carousel over, and its season. */
-const CAROUSEL_FIXTURE = fixtureOf(CAROUSEL_SPACES, 'carousel', CAROUSEL_OPEN_TODAY);
+/** The garden `garden-plot.html` draws, and its season. */
+const THREE_SPACE_FIXTURE = fixtureOf(THREE_SPACE_SPACES, 'three-spaces', THREE_SPACE_OPEN_TODAY);
 
 /** The one space `garden-scale.html`'s third rung draws, and its season. */
 const ALLOTMENT_FIXTURE = fixtureOf(
@@ -859,8 +860,8 @@ const ALLOTMENT_FIXTURE = fixtureOf(
 
 export const HARNESS_INDEX_GARDEN: Garden = INDEX_FIXTURE.garden;
 export const HARNESS_INDEX_SEASON: Season = INDEX_FIXTURE.season;
-export const HARNESS_CAROUSEL_GARDEN: Garden = CAROUSEL_FIXTURE.garden;
-export const HARNESS_CAROUSEL_SEASON: Season = CAROUSEL_FIXTURE.season;
+export const HARNESS_THREE_SPACE_GARDEN: Garden = THREE_SPACE_FIXTURE.garden;
+export const HARNESS_THREE_SPACE_SEASON: Season = THREE_SPACE_FIXTURE.season;
 export const HARNESS_ALLOTMENT_GARDEN: Garden = ALLOTMENT_FIXTURE.garden;
 export const HARNESS_ALLOTMENT_SEASON: Season = ALLOTMENT_FIXTURE.season;
 

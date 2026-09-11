@@ -164,10 +164,10 @@ export const NOTHING_ASKING_FOR_THIS_PLANT = 'Nothing is asking for this one tod
 /**
  * What opens the flow that adds a space, on both surfaces that offer it.
  *
- * The last card in the switcher row, and the outlined control at the foot of the
- * garden index. One string, because it is one job: the two are told
- * apart by where they are drawn rather than by how they read, which is the same
- * reading `ADD_A_PLANT` below is written against.
+ * The card among the cards of the garden overview, and the control in the row
+ * under a garden of one space. One string, because it is one job: the two are
+ * told apart by where they are drawn rather than by how they read, which is the
+ * same reading `ADD_A_PLANT` below is written against.
  */
 export const ADD_A_SPACE = 'Add a space';
 
@@ -1151,6 +1151,14 @@ export const GREENHOUSE = 'Greenhouse';
  * rule. The You tab draws a row of the same name for the same fact and takes
  * the word from here, because the city is a garden's own and a word written
  * twice is two places for one row to be renamed.
+ *
+ * **The screen that row opens is titled from here too**, which is the same
+ * sentence said about a destination rather than about a second row. It carried
+ * `PLACE_TITLE` in `you/copy.ts` reading `Your city` until the captain's
+ * playtest of 11 September 2026 asked for `City`, and a second constant holding
+ * the word this one already holds is the drift this docblock was written
+ * against: the row and the screen it opens are one name, so the header names
+ * the thing the row named rather than agreeing with it by hand.
  */
 export const SUN = 'Sun';
 export const CITY = 'City';
@@ -1796,57 +1804,68 @@ export const YOU_CAN_MOVE_IT_AGAIN =
   'Nothing is lost by moving it, and you can move it again the next time a card asks.';
 
 /* ---------------------------------------------------------------------------
- * Why a tick came to no plant
+ * A tick this bed has nowhere to put
  * ------------------------------------------------------------------------ */
 
 /**
- * Why nothing was planted, where nothing in the bed could hold what was ticked.
+ * The heading over the ticks this bed cannot hold.
  *
- * The card over the control that ends the flow says "I could not plant that",
- * and until 11 September 2026 the sentence under it read "Nothing has been lost.
- * Try again when you have signal." That is the sentence for a write the network
- * dropped, and this is not one: no request was made, nothing about the bed will
- * be different in a minute, and a gardener pressing again gets the same answer
- * for as long as they are willing to press. It is the dead end
- * `garden/read-failure.ts` was corrected for one surface along, said about a
- * planting rather than about a read.
+ * The agent's own statement, in the shape every other failure heading in this
+ * product takes, and it names the act rather than the reason so the sentence
+ * under it is the only place the reason is written. Both numbers are written out
+ * rather than one covering the other, because "I have nowhere to put them" over
+ * one crop reads as the product having lost count of what was ticked.
  *
- * So it names the crops rather than the network, and where exactly one tick was
- * refused it carries that row's own words after it. Those are the words the
- * gardener has already read on the row they pressed `Grow it anyway` on, so the
- * card repeats the reason rather than writing a second one about the same crop,
- * and `orList` is what joins them because the sentence is a negative one.
+ * Every string in this block is an extension to the design system, marked as one
+ * here: the system draws the card and publishes no sentence for a bed with
+ * nothing in it that suits a crop. See
+ * `docs/design-requests/2026-09-11-a-tick-this-bed-cannot-hold.md`.
  *
- * There is deliberately no way out in the sentence. The way out is on the screen
- * behind the card, which is the list they are standing in front of: untick the
- * crop, or take the control the bed itself now carries and add a container that
- * will hold it. Saying so would be the product explaining its own screen.
- *
- * **An extension to the design system, and marked as one.**
- * `scenario-add-planting.html` publishes the heading and the control and no
- * failure sentence at all, so this is staged in
- * `docs/design-requests/2026-09-11-a-planting-that-says-why-it-could-not.md`.
- *
- * @param names - The crops that were refused, in the gardener's own words.
- * @param reason - The row's own reason, where exactly one crop was refused.
- * @returns The sentence under the heading.
+ * @param count - How many ticks the bed has nowhere to put.
+ * @returns The heading.
  */
-export function nothingWillHoldLine(names: readonly string[], reason: string | null): string {
-  const nothing = `Nothing in this bed will hold ${orList(names)}.`;
-  return reason === null ? nothing : `${nothing} ${reason}`;
+export function nowhereToPutHeading(count: number): string {
+  return count === 1 ? 'I have nowhere to put it' : 'I have nowhere to put them';
 }
 
 /**
- * The same, where a tick names a crop the narrowing no longer holds at all.
+ * Why, where the rest of the ticks are going in anyway.
  *
- * The other reason a tick comes to nothing, and a different fact: the crop did
- * not fail to fit, it left the list under the gardener while they were choosing.
- * That happens where the day turns over mid-flow and the narrowing is taken
- * again, because a sowing window that shut overnight takes its crop off every
- * one of the three lists.
+ * Said before the press rather than after it, so a tick is never dropped without
+ * the screen having named it first. It states what will happen to the crop and
+ * then what would change that, which is the two halves every failure sentence in
+ * this product is written in.
  *
- * It asks for the ticks again rather than promising anything, because the list
- * the gardener is looking at is already the corrected one.
+ * The way out named is adding a container, because that is the one act that
+ * makes this bed able to hold the crop and it is a real one: the bed's own
+ * settings carry the control that adds one. Unticking is not named here, because
+ * the other ticks are going in either way and there is nothing to clear.
+ *
+ * @param names - The crops, in the gardener's own words and lower case.
+ * @returns The sentence.
  */
-export const THE_LIST_MOVED =
-  'The list moved while you were choosing, so some of what is ticked is no longer on it. Tick what you want again.';
+export function nowhereToPutSomeLine(names: readonly string[]): string {
+  const them = names.length === 1 ? 'it' : 'them';
+  return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}, so I will leave ${them} out. Add a container that suits ${them} and you can plant ${them} here.`;
+}
+
+/**
+ * The same, where the bed can hold none of what was ticked.
+ *
+ * A second sentence rather than the one above with a clause added, because the
+ * two leave the gardener in two different places: above, the press still plants
+ * something and the bed is what has to change; here the press does nothing at
+ * all, so the tick is the other thing they can change and it is named.
+ *
+ * It says nothing about the network, and that is the whole point of it. Until
+ * 11 September 2026 this case set the sentence that asks the gardener to try
+ * again when they have signal, over a refusal read off the bed in front of them
+ * that never sent a request anywhere.
+ *
+ * @param names - The crops, in the gardener's own words and lower case.
+ * @returns The sentence.
+ */
+export function nowhereToPutAnyLine(names: readonly string[]): string {
+  const them = names.length === 1 ? 'it' : 'them';
+  return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}. Add a container that suits ${them}, or tick something this bed can hold.`;
+}

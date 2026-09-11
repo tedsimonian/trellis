@@ -10,7 +10,7 @@ import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { useThemed } from '../theme';
 import { AppBar, UpPill } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { SpaceCarousel } from '../ui/garden/space-carousel';
+import { AddSpaceRow } from '../ui/garden/add-space-row';
 import { SpaceIndex } from '../ui/garden/space-index';
 import { SpaceViewBody } from '../ui/garden/space-view';
 import { BackIcon } from '../ui/icons';
@@ -21,16 +21,16 @@ import { useTabBottomInset } from '../ui/screen-edges';
  *
  * It answers what have I got and never what should I do next, which is the
  * Tasks screen's question. Two shapes, and which one the tab opens on is a count
- * rather than a preference: below four spaces the tab opens on a space, with the
- * carousel underneath it where there is more than one; from four upward it opens
- * on the garden index, because three cards and the add card fill the carousel
- * row exactly and a space you have to scroll to find is a space you forget you
- * have.
+ * rather than a preference: a garden of one space opens on that space, and every
+ * garden above it opens on the overview, which is a card per space. That is the
+ * captain's playtest of 11 September 2026, and the single-space case is routed
+ * rather than drawn as a list of one, so nobody pays a click to reach the only
+ * bed they have.
  *
  * Both shapes carry the way in to adding a space, and that is the one thing
- * neither may drop: the row holds the add card and the index holds the outlined
- * control at its foot. Which shape is drawn is not the rung alone, because a
- * garden whose open space cannot be found falls to the index on any rung, so
+ * neither may drop: the space holds the row under it and the overview holds the
+ * card last among its own. Which shape is drawn is not the rung alone, because a
+ * garden whose open space cannot be found falls to the overview on any rung, so
  * neither surface may lean on the other for it.
  */
 
@@ -66,8 +66,8 @@ export interface GardenWaysOut {
    */
   readonly onOpenSettings: (spaceId: string) => void;
   /**
-   * What the last card in the row under the plot opens, and what the control at
-   * the foot of the index opens.
+   * What the row under a space opens, and what the last card on the overview
+   * opens.
    */
   readonly onAddSpace: () => void;
   /** What the control under the roll call opens. */
@@ -85,13 +85,13 @@ export interface GardenWaysOut {
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The one block the tab is drawn in: the bar, the list of plants, the two
-    // controls and the carousel all take the same left edge and the same width.
+    // controls and the add row all take the same left edge and the same width.
     // Nothing on the tab reaches past the gutter any more; the drawn scene was
     // the one thing that did, and it went on 3 September 2026.
     block: {
       flex: 1,
     },
-    carousel: {
+    addSpaceRow: {
       borderTopColor: color('border.hairline', scheme),
       borderTopWidth: tokens.border.hairline,
       paddingVertical: tokens.space.sm,
@@ -107,10 +107,11 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * Whether a space was arrived at from the index and can therefore be left for it.
+ * Whether a space was arrived at from the overview and can therefore be left
+ * for it.
  *
- * The two bottom rungs have no index to step back up to, because the tab opens
- * on the space itself.
+ * The bottom rung has no overview to step back up to, because the tab opens on
+ * the space itself and the garden is that one bed.
  */
 function steppable(rung: SpaceRung): boolean {
   return rung === 'index' || rung === 'largeIndex';
@@ -119,7 +120,7 @@ function steppable(rung: SpaceRung): boolean {
 /**
  * One space, with whatever way out of it the ladder gives.
  *
- * @param props.screen - The whole screen, for the rung and the carousel.
+ * @param props.screen - The whole screen, for the rung and the add row.
  * @param props.space - The space being looked at.
  * @param props.garden - The ways the gardener can change any of it.
  * @param props.waysOut - Every screen this tab can push, carried as one value
@@ -193,11 +194,11 @@ function OpenSpace({
             space={space}
           />
         </ScrollView>
-        {screen.carousel === null ? null : (
-          <View style={styles.carousel}>
-            <SpaceCarousel cards={screen.carousel} onAdd={onAddSpace} onOpen={garden.open} />
+        {screen.addSpaceRow ? (
+          <View style={styles.addSpaceRow}>
+            <AddSpaceRow onAdd={onAddSpace} />
           </View>
-        )}
+        ) : null}
       </ContentBlock>
     </View>
   );

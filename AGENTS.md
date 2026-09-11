@@ -654,9 +654,9 @@ The first half was reachability rather than a missing flow, because `AddContaine
 The second half had never been built: a plant went into the bed, `containerForCrop` chose per crop, and nothing on any screen named the choice or let the gardener make it.
 `ContainerScreen` carries `ADD_A_PLANT` at its foot, which is an act rather than an answer and so is placed where the list one level up places its own, and `AddPlanting` takes an optional `containerId` beside the space it already took.
 **A chosen container narrows the list as well as taking the write**, through `factsForSpace`, because recommending a crop the write is about to refuse would be the product arguing with itself: the flow opened from a bed reads every container in it and the flow opened from a container reads that one.
-**A chosen container is never refused at the write**, so that flow drops no tick at all: the gardener chose the container and then chose the crop off a list that told them how it would go, and the product suggests rather than gates.
+**A chosen container is never refused at the write**, so that flow leaves nothing out at all and `unplaced` comes back empty from it: the gardener chose the container and then chose the crop off a list that told them how it would go, and the product suggests rather than gates.
 **Several crops ticked into one chosen container share it**, which is `plantingsFor`'s own arrivals-per-container counting said about one container rather than about whichever container each crop landed in.
-`plantingsFor` takes one input object rather than a run of positional arguments for that reason and for the dropped picks below, and `AddPlantingRoute` resolves the identifier to three states, where a container the space no longer holds draws `MissingAnswerScreen` rather than silently planting into the bed at large.
+`plantingsFor` takes one input object rather than a run of positional arguments because the chosen container is the sixth thing it would otherwise take in a row, and `AddPlantingRoute` resolves the identifier to three states, where a container the space no longer holds draws `MissingAnswerScreen` rather than silently planting into the bed at large.
 **Which plant is in which container was already drawn and was invisible**, because `containerNameUnder` has filled `PlantRow.where` since the plant list was built and onboarding writes exactly one container per space; the door above is what makes a bed hold two, and the row still names one only at `CONTAINERS_WORTH_NAMING`, for the reason the season sheet names a space only in a garden of more than one.
 `docs/design-requests/2026-09-11-a-container-you-can-add-a-plant-to.md` stages all three departures from `garden-containers.html` and `garden-plot.html`.
 
@@ -1364,6 +1364,19 @@ It was `screens/place-screen.tsx` that drew it until 6 September 2026, and that 
 It led with the zone until 24 August 2026, which is something the product worked out rather than something the gardener said, and it is why somebody who had moved could not find where to say so; the city led it with the zone and the frost date under it from that day until 6 September 2026, when `zoneAndFrostLine` went with every other line that explained the row above it.
 The city stands under the name rather than beside it, because a geocoder wrote that label and nothing here can measure text it did not write; `ui/every-settings-row-fits-one-line.test.ts` is where that rule is written down and where the name half of it is measured, `CITY` in `garden/copy.ts` is the one place the word is written, and `screens/you-screen.test.tsx` holds the row.
 
+**The screen that row opens is titled from that same constant, and a screen title is held to the rules a row name is.**
+The captain's playtest of 11 September 2026 met a header reading `Your city` over a row named `City` and asked for the word the row uses.
+It is `CITY` rather than a second literal, so the row and the screen it opens are one name and renaming the row renames the header; `PLACE_TITLE` in `you/copy.ts` is deleted rather than reworded.
+**What let it ship is that no title was in any list**: `apps/app/src/you/copy.test.ts` holds every row name and every group heading to three rules, which are no question mark, nobody's voice and at most two words, and `Your city` breaks the second of them and was in neither list.
+`EVERY_SCREEN_TITLE` in that file is the second list, holding `YOU_TITLE`, `CITY` and `ACCOUNT_TITLE` to the same three rules, and it asserts that the city screen's title is the row's own constant rather than a string that agrees with it.
+
+**A screen that hand-rolls its frame has nothing to check its own spacing against, and the city screen was the one surface spending neither figure.**
+`PushedScreen`'s `body` and `OnboardingFrame`'s `stage` already agree that a centred answer stands `layout.screenGutter` in and `tokens.space.lg` under the bar, and that a list stands under `tokens.space.md` instead through `bodyListed` and `stageList`.
+`screens/change-city-screen.tsx` draws its own bar, scroll and foot, so it agreed with neither: its question sat at `space.xs` with no top padding at all, and `ContentBlock` and `BackBar` add nothing under the bar, so the gap really was nought.
+It spends both figures since 11 September 2026 and its give-back takes the listed one.
+**It is deliberately not converted to `PushedScreen`**, because that frame sets the foot's own inset and top padding too, so the conversion is a change to the screen rather than to its spacing; that screen and `AccountScreen` are the two that hand-roll what the frame already states, and folding either in is its own piece of work.
+`docs/design-requests/2026-09-11-a-city-screen-named-after-the-row.md` stages both departures and names `city` as the baseline they make stale.
+
 **A bed says which city it is in on its own settings, and never offers to move.**
 `apps/app/src/garden/space-city.ts` is that row and `garden-space-settings.html` is why it is read-only: "a bed somewhere else is a new bed".
 It is the stated row `PickRow` already draws for a row with no handler, which is the rule that a mark promising a destination is drawn only where the destination exists, and it is never greyed out because nothing about it is shut.
@@ -1469,7 +1482,7 @@ A store takes its key from that module rather than naming one, and `device-keys.
 A gardener key stays on the phone where the session that reaches it is still held, and what protects the next gardener then is `settleHandset` in `apps/app/src/garden/claim.ts`, which is keyed on the auth user id and clears a garden another gardener claimed.
 
 **A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled card: the agent's own heading, the reason under it, and at most one action.
-The rule down its side is a hue axis rather than a fixed colour, defaulting to the rust of a failure, because from 23 August 2026 one case it draws is not one; see "The fifth absence is the Tasks stack's".
+The rule down its side is a hue axis rather than a fixed colour, defaulting to the rust of a failure, because not every case it draws is one; see "The fifth absence is the Tasks stack's", and the bed that cannot hold a tick under "Adding a plant to a space that already exists".
 It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
 `apps/app/src/notice.ts` ranks the six things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
@@ -1628,21 +1641,26 @@ It states four forms of the one sentence a space says about what it holds, and o
 Both are the captain's to settle, and until then the row is not changed; that chip is no longer drawn at all, because the chip row went on 11 September 2026 and the mark went with it.
 
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
-`apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the switcher row, 4 to 11 open on the garden index, and 12 upward is `largeIndex`, which draws the same three groups with the field that finds one bed over them.
-That fourth rung was called `searchableIndex` until 22 August 2026 and was named for a search no surface drew; the field is built now, in `apps/app/src/garden/find.ts`, and the rung keeps the name of the index it draws because the search is one of the three things `garden-scale.html` asks for at that count and the other two are open.
+`apps/app/src/garden/scale.ts` holds all three: 1 space is the space itself, 2 to 11 open on the garden overview, and 12 upward is `largeIndex`, which draws the same three groups with the field that finds one bed over them.
+**There were four until the captain's playtest of 11 September 2026**, and the one that went is the switcher: a garden of two or three opened on one of its spaces with a row of controls under it for moving between them.
+That playtest asked for the Garden tab to open on "an overview or dashboard of all garden spaces, in card format, with a add space card in there as well", so the overview is what every garden of two or more opens on and there is nothing left for a row of two controls to do.
+The boundary between three spaces and four is gone with it, and `garden-scale.html` still publishes the four-rung ladder; `docs/design-requests/2026-09-11-a-garden-overview-of-cards.md` stages it.
+That last rung was called `searchableIndex` until 22 August 2026 and was named for a search no surface drew; the field is built now, in `apps/app/src/garden/find.ts`, and the rung keeps the name of the index it draws because the search is one of the three things `garden-scale.html` asks for at that count and the other two are open.
 **No rung is a ceiling**, per the captain's ruling of 25 August 2026: every one of them draws every space the gardener has, and the largest is the arrangement a garden of forty is read in rather than the point one stops being drawn.
 **There was a second rung set until 3 September 2026 and it was the containers of one space**, at full size to 6, scaled to 12, and a shortlist of what is asking above that.
 Every one of those three rungs was a statement about how a scene drew a container, so the playtest that took the scene off this tab left nothing for any of them to be an answer about; `garden-scale.html` still publishes that ladder.
-The switcher is a row of controls sized to their own names rather than of cards of a derived width, so what `layout.spaceCarouselVisible` bounds is how many the row is drawn to hold rather than how wide each one is, and `CARDS_PER_CAROUSEL_ROW` reads that token rather than restating the four.
+`layout.spaceCarouselVisible` and `layout.spaceCarouselPeek` are read by nothing since 11 September 2026, because the row they bounded was the switcher.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
 
 **Both shapes of the Garden tab carry the way in to adding a space, and neither may lean on the other for it.**
-The switcher row holds the add control on the two rungs that open on a space; the garden index holds the outlined control at the foot of its list on the two that open on the index.
-Reading the row as the only way in froze a garden at four spaces: the row is replaced by the index at four, the add control went with it, and the flow behind it went on working with nothing on the phone able to reach it.
+The row under a garden of one space holds the add control by itself; the overview holds the card that adds a space among the cards that open one.
+It was an outlined control at the foot of the overview's own list until 11 September 2026, and the captain asked for the card among the cards instead, which is what lets the space drop the row it drew for the same flow at every count above one.
+Reading the row as the only way in froze a garden at four spaces: the row was replaced by the index at four, the add control went with it, and the flow behind it went on working with nothing on the phone able to reach it.
 The invariant is in `garden/screen.test.ts`, which asserts at every space count that the tab opens on one of the two shapes; each shape's own control is proved where it is drawn.
 The index can be drawn on any rung, because a garden whose open space cannot be found falls to it, so the control is never gated on the count.
 
-**A garden index row names what fits whole and then counts the rest, and no crop name is ever cut in half.**
+**A space card on the overview names what fits whole and then counts the rest, and no crop name is ever cut in half.**
+It was a ruled row until 11 September 2026 and the line it writes is unchanged by the move to a card, so every figure below is a figure about that one line.
 The captain settled it on 21 August 2026, after a row read `4 containers · lettuce, radish, ch…`.
 Shortening a crop name would invent an abbreviation the curated catalogue does not hold, and dropping to a bare count throws the naming away, so `Back beds` reads `4 containers · lettuce and 2 more`.
 `tailFor` in `apps/app/src/garden/rows.ts` is that ladder and it steps down rather than truncating: every crop named, then a named list closed with `and n more`, then `3 plantings`, then the head on its own.
@@ -1652,10 +1670,10 @@ What fits is measured against the row's own track rather than against a characte
 Both figures are measured against the real face in `apps/app/src/garden/rows.test.ts` rather than counted.
 `numberOfLines={1}` stays on the row, because naming what fits is what stops the ellipsis and not a licence to take the guard off.
 
-**The switcher row is drawn from one space up, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
-The captain settled it on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add control by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
-Switching and adding are two jobs sharing one row, and only switching needs a second space to exist.
-`garden/screen.ts` reads the two rules and nothing else does: `carousel: null` means no row, and `carousel: []` means the add control alone.
+**The row under a space is drawn at one space and nowhere else, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
+The captain settled the count on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add control by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
+What moved on 11 September 2026 is everything else on that row, because switching and adding were two jobs sharing it and the overview took the switching half: a garden that draws this row has exactly one space, so there is nothing to switch to and the add control is the whole of it.
+`garden/screen.ts` reads the rule and nothing else does, as `addSpaceRow`, and `ui/garden/add-space-row.tsx` draws it.
 
 **A space's containers are named by their kind, and the category word is what a mixture is called.**
 `containersNamed` and `uniformContainerKind` in `packages/domain/src/garden.ts` are the whole rule, and the words come from the same enumeration `CONTAINER_KIND_NAMES` reads.
@@ -2314,7 +2332,7 @@ There is no `freezeOnBlur` in this app, so the Tasks tab goes on rebuilding its 
 Anything that must happen when a surface is _seen_, rather than when it renders, has to be told: `navigation.tsx` reads `useIsFocused` and hands `TasksScreen` a `showing` prop, because React Navigation is that file's alone and no screen in this app knows it is in a navigator.
 
 **Only the second flow asks for a name, and the field opens on the phrase the gardener already confirmed.**
-With one space a name is a label; with two it is how a gardener tells their spaces apart in the carousel and how a task says where to go.
+With one space a name is a label; with two it is how a gardener tells their spaces apart on the overview and how a task says where to go.
 `spaceLabelFor` in `space.ts` writes that phrase and is also what a cleared field falls back to, so pressing on without typing gives exactly what was on the screen.
 
 **The container step is a table, not a screen per answer.**
@@ -2663,9 +2681,11 @@ Every check takes the allowance table as an argument rather than looking it up, 
 Adding one would be the moment to decide whether an entitlement has become a fact about a person.
 
 **Taking the space ceiling out exposed the wall it was chosen to sit under.**
-`FREE_GARDEN_SPACES` is three because that was the last count at which the app drew a way in to adding one: `garden/add-entry.ts` draws the "Add a space" card on the ladder's first two rungs alone, and from four spaces the tab opens on the index, which had no add control at all until 22 August 2026.
-It has one now, at the foot of its own list, so the two shapes of the tab each carry their own way in and neither leans on the other; `garden/screen.test.ts` asserts at 0, 1, 2, 3, 4, 5, 11, 12, 13 and 40 spaces that the tab opens on one of the two, and `screens/add-space-walkthrough.test.tsx` presses the real control on a garden of 1, 4, 12 and 40.
-`entitlement/caps.test.ts` holds the count the way in ends at, and that walkthrough presses the card twice on one garden: once with nothing in force, which reaches the flow, and once with the free table mocked behind the route, which reaches the refusal.
+`FREE_GARDEN_SPACES` is three because that was the last count at which the app drew a way in to adding one: `garden/add-entry.ts` drew the "Add a space" card on the ladder's first two rungs alone, and from four spaces the tab opened on the index, which had no add control at all until 22 August 2026.
+**That premise is gone and the figure is kept**, because the index gained a way in of its own that day and the captain's playtest of 11 September 2026 made the overview the shape every garden of two or more opens on, with the card that adds a space among the cards that open one.
+So there is no count the way in ends at any more and the figure rests on the cost model alone; `packages/domain/src/entitlements.ts` carries the whole reading.
+The two shapes of the tab each carry their own way in and neither leans on the other; `garden/screen.test.ts` asserts at 0, 1, 2, 3, 4, 5, 11, 12, 13 and 40 spaces that the tab opens on one of the two, and `screens/add-space-walkthrough.test.tsx` presses the real control on a garden of 1, 2, 4, 12 and 40.
+`entitlement/caps.test.ts` holds the way in against every count up to the ceiling and one past it, and that walkthrough presses the card twice on one garden: once with nothing in force, which reaches the flow, and once with the free table mocked behind the route, which reaches the refusal.
 
 **The count question is the counting panel, and it can express any number a gardener owns.**
 It was four choice controls until 25 August 2026, one, two, three and `Four or more`, and the open-ended one was stored as the number it opens at, so a gardener with seven pots was planned for as having four.
@@ -2740,10 +2760,20 @@ Captain's decision, 17 August 2026, on `scenario-add-planting.html`: only the cr
 `apps/app/src/garden/add-planting.ts` is the pure half: `shortlistForSpace` narrows the catalogue against the space's own facts, `containerForCrop` ranks the containers the crop suits by fewest plants standing and then by largest volume, and `sourceForPick` reads seed or bought plant off how the crop was reached.
 A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window`, `Too late to start this year` or `Sown outdoors only` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
 A wrong inference is accepted, since asking would cost a question to settle a field the gardener can already see.
-**A crop no container in the space suits is dropped by `plantingsFor` rather than planted somewhere it does not fit, where the bed itself opened the flow, and the escape route really can reach it.**
-Every row of its `will struggle here` group carries `Grow it anyway`, and `containerNameFor` exists to name the container in the very refusal such a row draws, so a tick of one arrives at nothing.
-Where it was the only tick the screen says why, and where it was one of several the plant silently does not appear, which is an open product decision rather than a defect to patch, because onboarding plants the same crop in the one container it is describing.
-A flow opened from one container's own screen drops nothing at all; see "A plant goes into a container the gardener chose" above.
+**A crop no container in the space suits is left out by `plantingsFor` rather than planted somewhere it does not fit, and it is named rather than dropped in silence.**
+Every row of its `will struggle here` group carries `Grow it anyway`, and `containerNameFor` names the container in the very refusal such a row draws, so a tick the bed has nowhere to put is a tick a gardener really can make.
+**The answer is said before the press rather than after it**, which is `entitlement/caps.ts`'s own rule that a refusal at the door is honest and a refusal after the questions have been answered is not: `unplacedIn` asks while the gardener is still choosing, `endingControl` in `onboarding/ending.ts` decides the card that names each crop over the control, and the count on that control is what will really be planted rather than what was ticked.
+So a partial run lands rather than the whole press failing, which is what the captain asked for when they reported it: three of five ticks placed plants the three and names the other two.
+The card takes the slate of the resting hue rather than the rust of a failure, because a bed that cannot hold what was ticked is a standing fact about the garden rather than something that went wrong, and `PLANT_NONE_OF_THESE` is the shut control's own label, because `PLANT_NOTHING_YET` asks for a tick and is untrue of a gardener who has made several.
+Until 11 September 2026 such a tick was dropped where it was made with no record of it anywhere, and where it was the only tick the screen said the gardener should try again when they had signal over a refusal read off the bed in front of them that never touched the network.
+The zero-plantings guard in `garden/use-add-planting.ts` is unreachable from the screen now, because the control is shut at that count, and it is kept as defence in depth saying the bed's own sentence rather than the network's; the network catch beside it keeps `COULD_NOT_FINISH`, because that one really is a connection.
+**It papers over nothing**, because what is really missing is the bed having a container that suits the crop and that is `trellis-containers-you-can-add` rather than this: what is settled here is that the path tells the truth whatever the state of the garden, and goes on telling it once containers land.
+`docs/design-requests/2026-09-11-a-tick-this-bed-cannot-hold.md` stages every sentence, the hue and the label, because the design system publishes none of them.
+**The bed a gardener can add a container to landed the same day**, which is the branch the sentence above names, so the answer about a tick this bed cannot hold now stands beside the door that lets them do something about it.
+**A container the gardener chose is never refused**, so the flow opened from one leaves nothing out at all and every sentence above speaks for the bed's own flow alone, which is the one that chooses a container per crop and can find none.
+They said where the plant goes before they said what it is, the list they chose from was narrowed to that one container, and a row it cannot hold still carries the control that says yes anyway, so refusing here would be the product overruling an answer it asked for, which is the rule `grow-anyway.ts` keeps at the other end of the season.
+`placePicks` in `garden/add-planting.ts` is where that is decided, for `unplacedIn`'s reading before the press and for `plantingsFor`'s walk behind it alike, so the card drawn over the control and the plantings that follow it cannot disagree about a tick.
+**It is one mechanism rather than two**: `unplacedIn` stays the one reading of why a tick came to nothing, and the container is a fact it reads rather than a second sentence explaining the same refusal.
 `garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
 Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
 
@@ -2754,18 +2784,6 @@ Nothing was invented for the first block: the Garden tab already draws what is g
 **Neither trailing slot is filled there**, which is a fact about the screen rather than a figure that was unavailable: a gardener on the Garden tab is deciding where to walk and a gardener here is choosing what else to plant, and `GardenRow` already draws nothing on the right for that pair.
 `ui/garden/group-chips.tsx` drew the last chip row in the product and is deleted with it, along with `PlantingSiteIcon`, which had no other reader.
 `docs/design-requests/2026-09-11-an-add-plant-view-that-reads.md` stages every departure and names the cards that still draw the chips.
-
-**A tick that came to no plant says why, and it said the wrong thing until 11 September 2026.**
-`ChosenPlants.dropped` is that record and `whyNothingWasPlanted` in `garden/add-planting.ts` is the sentence, drawn under `COULD_NOT_PLANT_THAT` on the card `FlowFoot` already puts over the control that ends the flow.
-It read `COULD_NOT_FINISH`, which is "Nothing has been lost. Try again when you have signal.", and nothing about that is true here: no request was made, the bed will be the same bed in a minute, and pressing again gets the same answer for as long as the gardener is willing to press.
-That is the dead end `garden/read-failure.ts` was corrected for one surface along, said about a planting rather than about a read, and it is the ticket `trellis-planting-fails-with-the-wrong-reason`.
-**Two reasons a tick comes to nothing, and they are facts about two different things**, so one sentence cannot be honest about both: `nothing_holds_it` is a crop no container in the bed can hold, and `not_on_any_list` is a crop the narrowing no longer holds at all, which is the day turning over mid-flow and a sowing window that shut overnight taking its crop off all three lists.
-The first names the crops with `orList` and, where exactly one was refused, repeats the shortlist row's own reason after them, because those are the words the gardener has already read on the row they pressed `Grow it anyway` on and a second sentence about one crop is a second place for the two to disagree.
-Where several were refused it states no reason at all, because each was refused for a reason of its own and a sentence carrying one of them after naming three would be true of one of the three.
-Where both kinds were dropped the bed's own sentence speaks, because a tick nothing will hold is a fact about the garden the gardener can act on and a tick that left the list is the product asking to be told again.
-**Neither sentence carries a way out**, for the reason the unit-press card carries none: the way out is the list behind the card, which is to untick the crop or to take the control the bed itself now carries and add a container that will hold it, and saying so would be the product explaining its own screen.
-`COULD_NOT_FINISH` is still what the write's own `catch` branch sets, because a write that really did fail on the way out is what that sentence is for.
-Both new sentences are extensions, marked in `garden/copy.ts` where they are written and staged in `docs/design-requests/2026-09-11-a-planting-that-says-why-it-could-not.md`.
 
 **The shortlist and the whole catalogue are one drawing, and both flows read it in their own arrangement.**
 `ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named.
@@ -4158,6 +4176,13 @@ The settings branch invalidated `you`, `account`, `account-working`, `account-fa
 The onboarding branch invalidates every frozen picture of both setting-up flows, in both palettes, because the counter over each of them now reads one step fewer and the question ordinal inside the container step is gone: `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
 `onboarding-question-3`, `onboarding-question-4`, `onboarding-question-5`, `onboarding-read-back`, `onboarding-facing`, `onboarding-purpose` and `onboarding-growing` left the catalogue with the screens they photographed, and `onboarding-sun` is the one surface that branch adds with no frozen picture at all, so the refreeze takes it for the first time rather than replacing one.
 
+**The overview of 11 September 2026 leaves four pairs stale and no more, and which four was measured rather than assumed.**
+`garden-index` and `garden-index-foot` hold the column of ruled rows the overview replaced with cards, and the outlined control at the foot of that list where the card that adds a space now stands.
+`garden-space` and `garden-plant` hold the switcher row under a space, which went with the rung it was the whole of; both stand on the three-space fixture, which opens on the overview now, so each is reached by pressing the back beds card rather than by the tab landing on the bed.
+Each of those four is stale in both palettes and nothing else is.
+`garden` and `garden-foot` are not, because the one-space garden still opens on its bed and the add control under it is drawn where the switcher's own add card was drawn: the row it replaces was a horizontal scroller centring its content on the cross axis and starting it at the leading edge, and the row that replaces it is a column starting at the same edge, so the control lands in the same place.
+`garden-allotment`, `garden-allotment-quiets`, `garden-waiting`, `garden-crowded` and `garden-setup` all stand on gardens of one space, so none of them ever drew the switcher or the index at all.
+
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
 `.github/workflows/ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when it started, so a change that lands first makes that merge stale and only the merge run tests what is really on `main`.
@@ -4236,7 +4261,7 @@ Both changes move the EAS fingerprint, so the first shipping run after they land
 Only the Garden tab reaches that flow, and only from a garden a browser has never had.
 
 **A surface names which fixture garden it wants, and `harness-garden.ts` holds them all.**
-`prototype` is the eight-space garden the design system's garden cards are drawn on.
+`index`, `three-spaces` and `allotment` are the three gardens the design system's own garden cards draw, one per rung of its ladder: the seven spaces `garden-scale.html` sorts into an index, the three `garden-plot.html` draws, and the one space of fourteen containers `garden-scale.html` opens on rung three.
 `crowded` is one space of twelve beds and `garden-crowded` is its only surface: it is the count the plain list has to stay readable at, and until 3 September 2026 it was the one picture of what a drawing did when everything a space held had to fit one fixed box.
 Six `status-*` gardens each put one job under one status on the day, and `sowing` puts the one job the three surfaces behind a card are reached from.
 `waiting` is one bed holding one cantaloupe the calendar has not reached yet, and `garden-waiting` is its only surface: the seeded season is a week of August with everything already growing, so nothing in the app's own garden waits on a sowing and the sentence that says when one opens could not be photographed at all.
