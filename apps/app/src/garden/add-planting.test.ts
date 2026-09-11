@@ -1,5 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { defaultUnitPreferences, type ClimateCell, type GardenSpace } from '@trellis/domain';
+import {
+  defaultUnitPreferences,
+  type ClimateCell,
+  type Container,
+  type GardenSpace,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -137,6 +142,20 @@ describe('what the containers in a space are called', () => {
     });
     expect(containerNameFor(space)).toBe('a raised bed');
   });
+
+  it('names the one the gardener chose, whatever else the bed holds', () => {
+    // The two readings above are the flow guessing which container a refusal
+    // should name. A flow opened from one container's own screen is not
+    // guessing, so the refusal names that container and no other.
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [
+        { id: 'bed', kind: 'raised_bed', depthCm: 40 },
+        { id: 'pot', kind: 'pot', depthCm: 30 },
+      ],
+    });
+    expect(containerNameFor(space, containerOf(space, 'pot'))).toBe('a pot');
+  });
 });
 
 describe('whether a pick is a seed or a plant somebody else raised', () => {
@@ -246,7 +265,12 @@ describe('everything the gardener ticked', () => {
   it('keeps their own order, and carries the record behind each one', () => {
     const space = oneBed();
     const basil = cropOf('basil', 'Basil', 'herb');
-    const chosen = plantingsFor(space, ['basil', 'radish'], shortlistOf([RADISH, basil]), TODAY);
+    const chosen = plantingsFor({
+      space,
+      picks: ['basil', 'radish'],
+      shortlist: shortlistOf([RADISH, basil]),
+      today: TODAY,
+    });
 
     expect(chosen.plantings.map((planting) => planting.crop_slug)).toStrictEqual([
       'basil',
@@ -257,7 +281,12 @@ describe('everything the gardener ticked', () => {
 
   it('leaves out a crop the space cannot hold rather than planting it somewhere it does not fit', () => {
     const deep = deepRooted();
-    const chosen = plantingsFor(tooShallow(), [deep.slug], shortlistOf([deep]), TODAY);
+    const chosen = plantingsFor({
+      space: tooShallow(),
+      picks: [deep.slug],
+      shortlist: shortlistOf([deep]),
+      today: TODAY,
+    });
 
     expect(chosen.plantings).toStrictEqual([]);
     expect(chosen.crops.size).toBe(0);
@@ -276,7 +305,9 @@ describe('everything the gardener ticked', () => {
     expect(shortlist.struggles.map((row) => row.crop.slug)).toStrictEqual([deep.slug]);
     expect(shortlist.struggles[0]?.struggle?.kind).toBe('not_deep_enough');
     expect(containerForCrop(space, deep)).toBeNull();
-    expect(plantingsFor(space, [deep.slug], shortlist, TODAY).plantings).toStrictEqual([]);
+    expect(
+      plantingsFor({ space, picks: [deep.slug], shortlist, today: TODAY }).plantings,
+    ).toStrictEqual([]);
   });
 
   it('drops it out of the middle of a run of ticks, leaving the rest planted', () => {
@@ -292,16 +323,95 @@ describe('everything the gardener ticked', () => {
         { crop: deep, reason: 'Inline test fixture.', struggle: struggleOf('not_deep_enough') },
       ],
     };
-    const chosen = plantingsFor(space, [deep.slug, shallow.slug], shortlist, TODAY);
+    const chosen = plantingsFor({
+      space,
+      picks: [deep.slug, shallow.slug],
+      shortlist,
+      today: TODAY,
+    });
 
     expect(chosen.plantings.map((planting) => planting.crop_slug)).toStrictEqual([shallow.slug]);
   });
 
   it('ignores a slug the narrowing never offered', () => {
     const space = oneBed();
-    expect(plantingsFor(space, ['sea-kale'], shortlistOf([RADISH]), TODAY).plantings).toStrictEqual(
-      [],
-    );
+    expect(
+      plantingsFor({ space, picks: ['sea-kale'], shortlist: shortlistOf([RADISH]), today: TODAY })
+        .plantings,
+    ).toStrictEqual([]);
+  });
+});
+
+describe('the container the gardener chose', () => {
+  it('narrows the list to that one, so nothing is offered the container cannot hold', () => {
+    // The bed holds one container deep enough for this crop and one that is
+    // not, so which of the two the gardener is standing in front of is the
+    // whole of the difference between the two readings.
+    const space = twoContainers();
+    const deep = deepRooted();
+    const wholeBed = shortlistForSpace({ ...inputFor(space), catalogue: [deep] });
+    const justTheShallowOne = shortlistForSpace({
+      ...inputFor(space),
+      catalogue: [deep],
+      container: containerOf(space, 'shallow'),
+    });
+
+    expect(wholeBed.fits.map((row) => row.crop.slug)).toStrictEqual([deep.slug]);
+    expect(wholeBed.struggles).toStrictEqual([]);
+    expect(justTheShallowOne.fits).toStrictEqual([]);
+    expect(justTheShallowOne.struggles[0]?.struggle?.kind).toBe('not_deep_enough');
+  });
+
+  it('plants into it whatever the crop says about it, and drops nothing', () => {
+    // The row the gardener ticked said the container is too shallow and carried
+    // the control that says yes anyway, which they pressed. The product
+    // suggests and never gates, so this is the one place the flow does not ask
+    // whether the container suits the crop.
+    const space = twoContainers();
+    const deep = deepRooted();
+    const chosen = plantingsFor({
+      space,
+      container: containerOf(space, 'shallow'),
+      picks: [deep.slug],
+      shortlist: shortlistOf([deep]),
+      today: TODAY,
+    });
+
+    // What the flow would have done left to itself, which is the contrast.
+    expect(containerForCrop(space, deep)?.id).toBe('deep');
+    expect(chosen.plantings.map((planting) => planting.container_id)).toStrictEqual(['shallow']);
+  });
+
+  it('shares that one container between every crop ticked into it', () => {
+    const space = oneBed();
+    const bed = containerOf(space, 'bed');
+    const basil = cropOf('basil', 'Basil', 'herb');
+    const cress = shallowRooted();
+    const alone = plantingsFor({
+      space,
+      container: bed,
+      picks: ['radish'],
+      shortlist: shortlistOf([RADISH]),
+      today: TODAY,
+    });
+    const together = plantingsFor({
+      space,
+      container: bed,
+      picks: ['radish', 'basil', cress.slug],
+      shortlist: shortlistOf([RADISH, basil, cress]),
+      today: TODAY,
+    });
+
+    expect(together.plantings.map((planting) => planting.container_id)).toStrictEqual([
+      'bed',
+      'bed',
+      'bed',
+    ]);
+    // That bed is 5,666.67 square centimetres of ground and radish stands
+    // 10.2 cm apart, so it holds 54 of them on its own and 18 with two other
+    // crops arriving beside it in the same press.
+    expect(alone.plantings[0]?.quantity).toBe(54);
+    expect(together.plantings[0]?.quantity).toBe(18);
   });
 });
 
@@ -337,6 +447,36 @@ const BED = { id: 'space', containers: [{ id: 'bed', depthCm: 60 }], sunHours: 8
 /** That bed, built. */
 function oneBed(): GardenSpace {
   return gardenSpaceOf(BED);
+}
+
+/** A bed holding one container deep enough for anything and one that is not. */
+function twoContainers(): GardenSpace {
+  return gardenSpaceOf({
+    id: 'space',
+    containers: [
+      { id: 'deep', depthCm: 60 },
+      { id: 'shallow', depthCm: 10 },
+    ],
+    sunHours: 8,
+  });
+}
+
+/**
+ * One of a space's own containers, refusing an identifier it does not hold.
+ *
+ * Stated as a failure rather than a fallback, which is the rule every fixture
+ * helper in this repository keeps: a test standing on a container the space
+ * stopped holding should say so rather than quietly prove something else.
+ *
+ * @param space - The space.
+ * @param id - Which of its containers.
+ * @returns That container.
+ * @throws {Error} When the space holds no such container.
+ */
+function containerOf(space: GardenSpace, id: string): Container {
+  const container = space.containers.find((held) => held.id === id);
+  if (container === undefined) throw new Error(`The fixture space holds no ${id}.`);
+  return container;
 }
 
 /** A bed too shallow for the crop below, and right about everything else. */

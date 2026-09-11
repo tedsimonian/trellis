@@ -123,10 +123,18 @@ function heldBy(container: Container): number {
  * rows, and every row it draws there carries the control that says yes anyway.
  * `plantingsFor` at the foot of this file is where such a pick lands.
  *
+ * **Where the gardener chose a container, that container is what is named.**
+ * The sentence is drawn on a row of a list narrowed to that one container, so
+ * naming the bed's own mixture would answer a refusal about a pot with the word
+ * for a bed.
+ *
  * @param space - The space.
+ * @param container - The container the gardener chose, or null where the flow
+ *        chooses for itself.
  * @returns The name, with the article the sentence needs.
  */
-export function containerNameFor(space: GardenSpace): string {
+export function containerNameFor(space: GardenSpace, container: Container | null = null): string {
+  if (container !== null) return CONTAINER_KIND_NAMES[container.kind];
   const only = uniformContainerKind(space.containers);
   if (only !== null) return CONTAINER_KIND_NAMES[only];
   const deepest = [...space.containers].sort((a, b) => b.depth_cm - a.depth_cm)[0];
@@ -142,15 +150,29 @@ export function containerNameFor(space: GardenSpace): string {
  * again "would be asking a gardener to restate an answer they can see two rows
  * down".
  *
+ * **A chosen container narrows the facts to that one container.** A gardener
+ * who opened this flow from a container's own screen has already said where the
+ * plant is going, so offering a crop the rest of the bed could hold and this
+ * container cannot would be the product recommending something it is about to
+ * refuse. Every other fact stays the bed's, because a container has no exposure,
+ * no sun and no climate of its own.
+ *
  * @param space - The space the plant is going into.
  * @param climate - The cell the season was planned against, after the guard.
  * @param today - The day the question is being asked on.
+ * @param container - The container the gardener chose, or null where the flow
+ *        chooses for itself.
  * @returns The facts.
  */
-export function factsForSpace(space: GardenSpace, climate: ClimateCell, today: Date): SpaceFacts {
+export function factsForSpace(
+  space: GardenSpace,
+  climate: ClimateCell,
+  today: Date,
+  container: Container | null = null,
+): SpaceFacts {
   return {
     exposure: space.exposure,
-    containers: space.containers.map(containerFactsOf),
+    containers: (container === null ? space.containers : [container]).map(containerFactsOf),
     sunHours: space.sun_hours_estimate,
     climate,
     today,
@@ -170,6 +192,15 @@ export interface SpaceShortlistInput {
   readonly units: UnitPreferences;
   /** The day the question is being asked on. */
   readonly today: Date;
+  /**
+   * The container the gardener chose, or nothing where the flow chooses.
+   *
+   * Present where the flow was opened from a container's own screen, which is
+   * the door the captain asked for on 11 September 2026: "then be able to add
+   * plants to that container". It narrows the list to what that one container
+   * can hold; see `factsForSpace`.
+   */
+  readonly container?: Container | null;
 }
 
 /**
@@ -190,17 +221,25 @@ export interface SpaceShortlistInput {
  * `?? 'trying_it'` means: it is a real answer rather than the absence of one,
  * and a bed written before the question existed has genuinely not answered it.
  *
- * @param input - The space, the catalogue, the cell, the week, the units and the day.
+ * **A chosen container makes a fifth difference**, and it is the only one that
+ * is in this call: the list is narrowed to what that one container can hold, so
+ * a crop the bed's deepest bed would take and this pot would not is drawn as a
+ * struggle rather than as a recommendation. `factsForSpace` is where that
+ * narrowing is made and argued for.
+ *
+ * @param input - The space, the catalogue, the cell, the week, the units, the
+ *        day and the container the gardener chose where they chose one.
  * @returns Every curated crop, sorted into the groups the design system draws.
  */
 export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
+  const container = input.container ?? null;
   return shortlistFor({
     catalogue: input.catalogue,
-    facts: factsForSpace(input.space, input.climate, input.today),
+    facts: factsForSpace(input.space, input.climate, input.today, container),
     purpose: input.space.purpose ?? 'trying_it',
     timeBudget: input.timeBudget,
     depthOf: (centimetres) => lengthIn(centimetres, input.units),
-    containerName: containerNameFor(input.space),
+    containerName: containerNameFor(input.space, container),
   });
 }
 
@@ -233,6 +272,17 @@ export interface NewPlantingInput {
    * guard here.
    */
   readonly route?: StartingRoute | null;
+  /**
+   * The container the gardener chose, or nothing where the flow chooses.
+   *
+   * A chosen container is used whatever the crop's own record says about it,
+   * which is the one place this flow does not consult `containerSuitsCrop`. The
+   * gardener chose the container and then chose the crop knowing what the row
+   * said about the pairing, and the standing rule is that the product may say a
+   * plant is a poor fit and must still let them plant it. Where nothing is
+   * chosen, `containerForCrop` picks as it always has.
+   */
+  readonly container?: Container | null;
 }
 
 /**
@@ -254,7 +304,7 @@ export interface NewPlantingInput {
  * @returns The planting, or null where nothing in the space could hold it.
  */
 export function plantingFor(input: NewPlantingInput): Planting | null {
-  const container = containerForCrop(input.space, input.crop);
+  const container = input.container ?? containerForCrop(input.space, input.crop);
   if (container === null) return null;
   const route = input.route ?? null;
   const source = sourceForPick(input.crop, input.struggle, route);
@@ -302,6 +352,28 @@ export interface ChosenPlants {
   readonly crops: ReadonlyMap<string, CropRecord>;
 }
 
+/** Everything the gardener's ticks are turned into plants from. */
+export interface ChosenPlantsInput {
+  /** The space the plants are going into. */
+  readonly space: GardenSpace;
+  /** The slugs the gardener ticked, in the order they ticked them. */
+  readonly picks: readonly string[];
+  /** The narrowing, which says how each crop struggles. */
+  readonly shortlist: Shortlist;
+  /** Today, as the phone's own calendar states it. */
+  readonly today: string;
+  /** How the gardener said each crop is started, where they were asked. */
+  readonly routes?: readonly StartingAnswer[];
+  /**
+   * The container the gardener chose, or nothing where the flow chooses.
+   *
+   * One container for every tick rather than one per tick, because the flow is
+   * opened from one container's own screen and the question it asks is which
+   * crops go in *this* one.
+   */
+  readonly container?: Container | null;
+}
+
 /**
  * Every planting the gardener's ticks come to, in the order they ticked them.
  *
@@ -325,20 +397,19 @@ export interface ChosenPlants {
  * same crop in the one container it is describing, so the two flows would have
  * to be told apart before the control could be taken off the row.
  *
- * @param space - The space the plants are going into.
- * @param picks - The slugs the gardener ticked, in the order they ticked them.
- * @param shortlist - The narrowing, which says how each crop struggles.
- * @param today - Today, as the phone's own calendar states it.
- * @param routes - How the gardener said each crop is started, where they were asked.
+ * **A chosen container is never refused**, so a flow opened from a container's
+ * own screen drops nothing at all: the gardener said where the plant goes, the
+ * list they chose from was narrowed to that container, and a row the container
+ * cannot hold still carries the control that says yes anyway. That is the same
+ * rule `grow-anyway.ts` keeps at the other end of the season, and it is why the
+ * silence above is only ever the space-wide flow's.
+ *
+ * @param input - The space, the ticks, the narrowing, the day, the routes and
+ *        the container the gardener chose where they chose one.
  * @returns The plantings and the records behind them.
  */
-export function plantingsFor(
-  space: GardenSpace,
-  picks: readonly string[],
-  shortlist: Shortlist,
-  today: string,
-  routes: readonly StartingAnswer[] = [],
-): ChosenPlants {
+export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
+  const { space, picks, shortlist, today } = input;
   const rows = new Map(
     [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles].map((row) => [
       row.crop.slug,
@@ -348,28 +419,29 @@ export function plantingsFor(
   const chosen = picks.flatMap((slug) => {
     const row = rows.get(slug);
     if (row === undefined) return [];
-    const container = containerForCrop(space, row.crop);
-    return container === null ? [] : [{ row, containerId: container.id }];
+    const into = input.container ?? containerForCrop(space, row.crop);
+    return into === null ? [] : [{ row, container: into }];
   });
   // How many of this act's own ticks land in each container, so each planting
   // takes a share of the ground rather than the whole of it. Counted before any
   // planting is built, because a first tick that took the whole bed and a second
   // that took half of it would be two answers to one question.
   const arriving = new Map<string, number>();
-  for (const { containerId } of chosen) {
-    arriving.set(containerId, (arriving.get(containerId) ?? 0) + 1);
+  for (const { container } of chosen) {
+    arriving.set(container.id, (arriving.get(container.id) ?? 0) + 1);
   }
 
   const plantings: Planting[] = [];
   const crops = new Map<string, CropRecord>();
-  for (const { row, containerId } of chosen) {
+  for (const { row, container } of chosen) {
     const planting = plantingFor({
       space,
       crop: row.crop,
       struggle: row.struggle,
       today,
-      othersArriving: (arriving.get(containerId) ?? 1) - 1,
-      route: routeFor(routes, row.crop.slug),
+      container,
+      othersArriving: (arriving.get(container.id) ?? 1) - 1,
+      route: routeFor(input.routes ?? [], row.crop.slug),
     });
     if (planting === null) continue;
     plantings.push(planting);

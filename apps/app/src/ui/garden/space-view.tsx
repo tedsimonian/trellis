@@ -2,7 +2,12 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { RESTING_BAND } from '../../band';
-import { ADD_A_PLANT, CHANGE_WHAT_THIS_BED_IS_FOR, THIS_SPACE } from '../../garden/copy';
+import {
+  ADD_A_CONTAINER,
+  ADD_A_PLANT,
+  CHANGE_WHAT_THIS_BED_IS_FOR,
+  THIS_SPACE,
+} from '../../garden/copy';
 import type { NameRow, NameTarget } from '../../garden/naming';
 import type { SpaceView } from '../../garden/screen';
 import type { SetupCall } from '../../garden/setup';
@@ -178,6 +183,32 @@ function AddPlantingControl({
 }
 
 /**
+ * The control that adds one container to this space, or nothing where none is
+ * wired.
+ *
+ * The same outlined control the act already wears at the foot of the list of
+ * what a bed holds, because one act drawn two ways reads as two acts. It stands
+ * under the control that adds a plant rather than over it: the plant is what a
+ * gardener opened the bed to do, and describing something to plant in is the
+ * step they reach for only when the bed has nowhere left to put one.
+ *
+ * It is drawn at every container count, including a bed that already holds
+ * several, for the reason the plant control is: a ceiling is asked at the door
+ * of the flow rather than by withholding the door.
+ *
+ * @param props.onAddContainer - What it opens, or null where nothing has wired
+ *        the flow behind it.
+ */
+function AddContainerControl({
+  onAddContainer,
+}: {
+  readonly onAddContainer: (() => void) | null;
+}): React.JSX.Element | null {
+  if (onAddContainer === null) return null;
+  return <OutlineButton label={ADD_A_CONTAINER} onPress={onAddContainer} />;
+}
+
+/**
  * The one control that leads to setting the space up, and nothing where there is
  * nothing outstanding.
  *
@@ -334,6 +365,7 @@ function SpaceBlockView({
  * @param props.onOpenPurpose - What tapping the purpose row does, or null.
  * @param props.onOpenName - What tapping the naming row does, or null.
  * @param props.onAddPlanting - What the control under the list does, or null.
+ * @param props.onAddContainer - What the control under that one does, or null.
  * @param props.onOpenSettings - What tapping the last row of the block does, or
  *        null.
  * @param props.onStartAgain - What the control on a resting bed does, or null.
@@ -345,6 +377,7 @@ export function SpaceViewBody({
   onOpenPurpose = null,
   onOpenName = null,
   onAddPlanting = null,
+  onAddContainer = null,
   onOpenSettings = null,
   onStartAgain = null,
 }: {
@@ -354,6 +387,7 @@ export function SpaceViewBody({
   readonly onOpenPurpose?: (() => void) | null;
   readonly onOpenName?: ((target: NameTarget) => void) | null;
   readonly onAddPlanting?: (() => void) | null;
+  readonly onAddContainer?: (() => void) | null;
   readonly onOpenSettings?: (() => void) | null;
   readonly onStartAgain?: (() => void) | null;
 }): React.JSX.Element {
@@ -387,6 +421,13 @@ export function SpaceViewBody({
         because that list is what it adds to.
       */}
       <AddPlantingControl onAddPlanting={onAddPlanting} />
+      {/*
+        And the way in to describing something to plant in, under it. The
+        captain met this act three presses deep on 11 September 2026, which is
+        `ADD_A_CONTAINER`'s own docblock, and this is the second of the two
+        places it is now drawn.
+      */}
+      <AddContainerControl onAddContainer={onAddContainer} />
       <SetupControl onOpenSetup={onOpenSetup} setup={space.setup} />
       <SpaceBlockView
         onOpenName={onOpenName}

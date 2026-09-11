@@ -1,4 +1,10 @@
-import type { ClimateCell, GardenSpace, UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Container,
+  GardenSpace,
+  UnitPreferences,
+  WeeklyTimeBudget,
+} from '@trellis/domain';
 
 import { BACK } from '../day/copy';
 import { useAddPlanting, type AddPlantingHandle } from '../garden/use-add-planting';
@@ -36,6 +42,13 @@ import { RouteBody } from './onboarding/route';
 export interface AddPlantingScreenProps {
   /** The space the plants are going into, which the bar is titled with. */
   readonly space: GardenSpace;
+  /**
+   * The container they are going into, or null where the flow chooses one.
+   *
+   * Which of the two ways in the gardener took, and nothing else; see the same
+   * field on `AddPlantingOptions` for what each of them means.
+   */
+  readonly container: Container | null;
   /** The cell the season was planned against, after the terrain guard. */
   readonly climate: ClimateCell;
   /** The band the gardener said their week holds. */
@@ -76,6 +89,7 @@ export interface AddPlantingScreenProps {
 export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Element {
   const flow = useAddPlanting({
     space: props.space,
+    container: props.container,
     climate: props.climate,
     timeBudget: props.timeBudget,
     units: props.units,

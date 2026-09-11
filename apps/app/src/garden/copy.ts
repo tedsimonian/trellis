@@ -184,6 +184,14 @@ export const ADD_A_SPACE = 'Add a space';
  *
  * It is also the title of the bar over the refusal a spent plan draws, which is
  * that card's own rule: the bar is titled with the thing the gardener pressed.
+ *
+ * **It names a third control from 11 September 2026, at the foot of one
+ * container's own screen**, which is the door the captain asked for that day:
+ * "then be able to add plants to that container". One word rather than two,
+ * because the act is the same act and where it is drawn is what says which
+ * container the plant is going into. `garden-containers.html` draws no control
+ * at all on that screen, so the placement is an extension and is staged in
+ * `docs/design-requests/2026-09-11-a-container-you-can-add-a-plant-to.md`.
  */
 export const ADD_A_PLANT = 'Add a plant';
 
@@ -1557,7 +1565,21 @@ export const WHATEVER_YOU_SAY_NOTHING_MOVES =
 /** The heading over the list of what a bed holds. */
 export const WHAT_IS_IN_THIS_BED = 'What is in this bed';
 
-/** The outlined control at the foot of it, which names the act. */
+/**
+ * The outlined control that names the act, which two surfaces draw.
+ *
+ * At the foot of the list of what a bed holds, which is where
+ * `garden-containers.html` draws it, and on the bed's own screen beside
+ * `ADD_A_PLANT` from 11 September 2026. The captain playtested it that day and
+ * found the act unreachable: "There is no way to add a container to a garden
+ * space". It really was reachable, at Garden, then the bed's settings, then what
+ * is in this bed, then this control, which is three presses behind a screen
+ * nobody looking at a bed would open to plant something. So the bed itself
+ * carries it too, one word for one act in both places, because a second wording
+ * would read as a second act. `garden-plot.html` draws no such control on the
+ * space, so that placement is an extension and is staged in
+ * `docs/design-requests/2026-09-11-a-container-you-can-add-a-plant-to.md`.
+ */
 export const ADD_A_CONTAINER = 'Add a container';
 
 /**
@@ -1586,6 +1608,24 @@ export const NAME = 'Name';
 export const LENGTH = 'Length';
 export const WIDTH = 'Width';
 export const DEPTH = 'Depth';
+
+/**
+ * The one row under `Size` nobody answered, which is how much the container holds.
+ *
+ * The captain asked for it on 11 September 2026: "we need settings and
+ * information on each container available, such as its dimensions, volume". It
+ * is stated rather than asked, and that is the whole of why it is a row with no
+ * chevron on it: `bedVolumeLitres` is the length by the width by the depth, so
+ * the figure follows from three answers the gardener already gave and there is
+ * nothing here for a fourth question to correct. A pot is round and a bag
+ * slumps, so neither states a volume at all and neither draws the row.
+ *
+ * **An extension to the design system, and marked as one.**
+ * `garden-containers.html` draws `Kind`, `Quantity`, `Name` and the three
+ * dimensions and publishes no volume row, so the wording and the placement are
+ * staged in `docs/design-requests/2026-09-11-a-container-you-can-add-a-plant-to.md`.
+ */
+export const VOLUME = 'Volume';
 
 /** The two rows under `Contents`. */
 export const SOIL = 'Soil';

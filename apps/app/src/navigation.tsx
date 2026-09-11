@@ -828,7 +828,18 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   Purpose: { spaceId: string };
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
-  AddPlanting: { spaceId: string };
+  /**
+   * The one question that puts a plant in a bed the gardener already has.
+   *
+   * **The container is optional, and which of the two ways in was taken is the
+   * whole of what it says.** Opened from the bed itself it is left off, and the
+   * flow chooses a container per crop the way it always has; opened from one
+   * container's own screen it names that container, and every crop the gardener
+   * ticks goes into that one. The question the second asks is which crops go in
+   * *this* one, which is the captain's own ask of 11 September 2026, so it is
+   * one container for the run rather than one per tick.
+   */
+  AddPlanting: { spaceId: string; containerId?: string };
   /**
    * One plant, which is the screen a row of the bed's own list opens.
    *
@@ -897,6 +908,9 @@ function GardenScreenRoute({
   const { units } = useAccount();
   return (
     <GardenScreen
+      onAddContainer={(spaceId) => {
+        navigation.navigate('AddContainer', { spaceId });
+      }}
       onAddPlanting={(spaceId) => {
         navigation.navigate('AddPlanting', { spaceId });
       }}
@@ -1115,6 +1129,12 @@ function AddSpaceRoute({
  * the gardener is told the space went rather than being teleported. Both used
  * to be one `null`, which is the blank page the walkthrough of 19 August 2026
  * met three times. See `missing-answer.ts`.
+ *
+ * **A container the route names and the bed no longer holds says so too**, in
+ * the same words `ContainerRoute` says it one screen back, because the flow was
+ * opened from that container's own screen and every crop the gardener ticks is
+ * going into it: planting them somewhere else instead would be the product
+ * answering a question nobody asked.
  */
 function AddPlantingRoute({
   navigation,
@@ -1127,7 +1147,14 @@ function AddPlantingRoute({
   const today = deviceDateOf(useClock());
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const held = heldFromAddingAPlant(caps);
-  const space = season.spaces.find((held_) => held_.id === route.params.spaceId);
+  const { spaceId, containerId } = route.params;
+  const space = season.spaces.find((held_) => held_.id === spaceId);
+  // Nothing where the bed itself opened the flow, which is the flow choosing a
+  // container per crop exactly as it always has.
+  const container =
+    containerId === undefined
+      ? null
+      : (space?.containers.find((held_) => held_.id === containerId) ?? undefined);
   const back = (): void => {
     navigation.popTo('Garden');
   };
@@ -1148,6 +1175,11 @@ function AddPlantingRoute({
       <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={ADD_A_PLANT} />
     );
   }
+  if (container === undefined) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="named" onBack={back} title={ADD_A_PLANT} />
+    );
+  }
   if (season.timeBudget === null) {
     return (
       <MissingAnswerScreen backLabel={BACK} missing="week" onBack={back} title={ADD_A_PLANT} />
@@ -1156,6 +1188,7 @@ function AddPlantingRoute({
   return (
     <AddPlantingScreen
       climate={season.climate}
+      container={container}
       groups={plantGroups(space, season.crops, season.climate, today)}
       onLeave={back}
       // `AddPlanting` and `Plant` are both on this stack, so opening a plant
@@ -1672,6 +1705,9 @@ function ContainerRoute({
         },
       }}
       groups={containerScreen(space, container, units.preferences)}
+      onAddPlant={() => {
+        navigation.navigate('AddPlanting', { spaceId, containerId });
+      }}
       onBack={back}
       title={container.label}
     />

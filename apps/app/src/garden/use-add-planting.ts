@@ -1,5 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, GardenSpace, UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Container,
+  GardenSpace,
+  UnitPreferences,
+  WeeklyTimeBudget,
+} from '@trellis/domain';
 import type { StartingRoute } from '@trellis/task-engine';
 import { useState } from 'react';
 
@@ -96,6 +102,19 @@ export interface AddPlantingHandle {
 export interface AddPlantingOptions {
   /** The space the plants are going into. */
   readonly space: GardenSpace;
+  /**
+   * The container they are going into, or null where the flow chooses.
+   *
+   * Null is the bed's own control, which is what this flow has always done:
+   * every crop is put in whichever container in the bed suits it best. A
+   * container is one container's own screen, where the question the gardener is
+   * being asked is which crops go in *this* one, so it narrows the list as well
+   * as taking the write: a bed too shallow for a crop is one thing, and the one
+   * container the gardener is standing in front of being too shallow is another,
+   * and recommending a crop the write is about to refuse would be the product
+   * arguing with itself.
+   */
+  readonly container: Container | null;
   /** The cell the season was planned against, after the terrain guard. */
   readonly climate: ClimateCell;
   /** The band the gardener said their week holds, which sets the list's length. */
@@ -129,7 +148,7 @@ const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
  * @returns Everything the screen reads and every handler it calls.
  */
 export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
-  const { space, climate, timeBudget, units, roomLeft, onFinished } = options;
+  const { space, container, climate, timeBudget, units, roomLeft, onFinished } = options;
   const [picks, setPicks] = useState<readonly string[]>([]);
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'asking' });
@@ -140,6 +159,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const today = deviceDateOf(clock);
   const shortlist = shortlistForSpace({
     space,
+    container,
     catalogue: CATALOGUE,
     climate,
     timeBudget,
@@ -176,7 +196,9 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
    * A crop no container in this space could hold is dropped by `plantingsFor`,
    * so nothing at all to plant is the one failure this screen can reach without
    * the network. Both say the same sentence, because both leave the gardener's
-   * ticks exactly where they were.
+   * ticks exactly where they were. A chosen container drops nothing at all, for
+   * the reason `plantingFor` gives: the gardener chose both the container and
+   * the crop, and the product suggests rather than gates.
    *
    * The database write is last and is outside the guard above, so a failure
    * there cannot set a phase on a screen the gardener has already left.
@@ -189,7 +211,14 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
    * @param settled - How the gardener said each crop is started.
    */
   const plant = async (settled: readonly StartingAnswer[]): Promise<void> => {
-    const chosen = plantingsFor(space, picks, shortlist, today, settled);
+    const chosen = plantingsFor({
+      space,
+      container,
+      picks,
+      shortlist,
+      today,
+      routes: settled,
+    });
     if (chosen.plantings.length === 0) {
       setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
       return;
