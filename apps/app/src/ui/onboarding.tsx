@@ -12,7 +12,7 @@ import { ContentBlock } from './block';
 import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
-import { FailureCard } from './statements';
+import { StandingFailure } from './statements';
 import { PROSE_MEASURE } from './prose';
 
 /**
@@ -519,6 +519,15 @@ export function Question({
  * from absent, and both used to answer an empty fragment, which draws a blank
  * stage under a progress bar and a Next that both still work.
  *
+ * **Standing, because this card is the step.** Three steps return it as the
+ * whole of what they draw, which are the place that was never found, the
+ * narrowing with nothing to narrow, and the crop no curated record answers to,
+ * so letting it go would put back the blank stage under a working progress bar
+ * that it was written to end. It was the message card until 11 September 2026
+ * and nothing failed: the action on it means the message never leaves on its
+ * own, so only the swipe could reach it, and one finger across the screen took
+ * the heading, the reason and the way out together.
+ *
  * Drawing only. Every sentence arrives as a prop from `onboarding/copy.ts`, and
  * what the action does is the caller's.
  *
@@ -539,9 +548,9 @@ export function MissingAnswer({
   readonly onAction: () => void;
 }): React.JSX.Element {
   return (
-    <FailureCard heading={heading} sentence={sentence}>
+    <StandingFailure heading={heading} sentence={sentence}>
       <ChoiceButton label={action} onPress={onAction} />
-    </FailureCard>
+    </StandingFailure>
   );
 }
 

@@ -279,11 +279,14 @@ export function Statement({
  * inheriting however much of the first one's time was left.
  *
  * **A failure that is the screen's own content is `StandingFailure` instead.**
- * Three screens draw a ruled card where their content would be, and dismissing
- * one leaves a blank screen, which is the defect `missing-answer.ts` exists to
- * prevent. The split is two names rather than a flag on this one, so which kind
- * a caller wants is in the word it wrote and every caller of either can be found
- * by reading for it.
+ * Where a ruled card is drawn in the place a screen's content would be,
+ * dismissing it leaves a blank screen, which is the defect `missing-answer.ts`
+ * exists to prevent. The split is two names rather than a flag on this one, so
+ * which kind a caller wants is in the word it wrote and every caller of either
+ * can be found by reading for it. Which callers those are is a fact about the
+ * app rather than about this file, so it is not counted here: it is measured, by
+ * dragging a finger across each of them in
+ * `a-failure-that-is-the-whole-screen.test.tsx`.
  *
  * **The rule down the side is a hue axis, and rust is what it defaults to.**
  * Every card the app draws through this said a failure until 23 August 2026, so
@@ -346,12 +349,13 @@ export function FailureCard({
 /**
  * The same failure, drawn where it is the screen rather than a message over one.
  *
- * Three screens are in that state and each says so in its own words: the missing
- * answer, the garden that could not be read, and the refusal that replaced a
- * control setting up had offered. On each of them the card is what the gardener
- * came to the screen to read, so it has no duration and no swipe: taking it away
- * would leave a heading, a bar and nothing under it, which is the blank screen
- * `missing-answer.ts` was written to end.
+ * Every caller is in that state and each says so in its own words: the pushed
+ * screen with nothing to draw, the garden that could not be read, the steps of
+ * setting up that cannot ask what they were opened to ask, and the refusal that
+ * replaced a control setting up had offered. On each of them the card is what
+ * the gardener came to the screen to read, so it has no duration and no swipe:
+ * taking it away would leave a heading, a bar and nothing under it, which is the
+ * blank screen `missing-answer.ts` was written to end.
  *
  * It is the same drawing as `FailureCard` and deliberately not a second one, so
  * a correction to how a failure reads lands on both at once. What differs is
