@@ -1488,7 +1488,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Garden',
     // The crowded garden's only space, which the tab opens straight onto
-    // because a garden of one space has no switcher over it.
+    // because a garden of one space is the one count the tab still opens on a
+    // space at all.
     drawnWhen: CROWDED_SPACE,
     steps: ['Garden'],
     fixtureGarden: 'crowded',

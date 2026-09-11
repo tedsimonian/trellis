@@ -414,15 +414,18 @@ describe('the add card on the Garden tab', () => {
     expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();
   });
 
-  it.each([1, 4, 12, FORTY_SPACES])(
+  it.each([1, 2, 4, 12, FORTY_SPACES])(
     'is pressed and opens the flow on a garden of %i spaces',
     async (spaces) => {
-      // One count from each rung of the ladder, and then a garden far past the
-      // last of them. The captain's ruling of 25 August 2026 is that nothing a
-      // gardener builds is capped by a drawing, so the way in to the next space
-      // has to survive every count there is rather than the four the ladder
-      // happens to change shape at. `garden/screen.test.ts` holds the same
-      // claim over the decisions half; this is the press itself.
+      // One count from each rung of the ladder, the first count that opens on
+      // the overview, and then a garden far past the last rung. The captain's
+      // ruling of 25 August 2026 is that nothing a gardener builds is capped by
+      // a drawing, so the way in to the next space has to survive every count
+      // there is rather than the counts the ladder happens to change shape at.
+      // Two is there because it is where the tab stops opening on a space at
+      // all from 11 September 2026, and that is the boundary a way in drawn on
+      // one shape alone would fall through. `garden/screen.test.ts` holds the
+      // same claim over the decisions half; this is the press itself.
       await pressTheAddCard(spaces);
 
       expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();

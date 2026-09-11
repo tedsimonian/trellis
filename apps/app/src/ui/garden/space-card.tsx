@@ -95,10 +95,10 @@ function createStyles(scheme: ColorScheme) {
     // this product already spends on a box that is an offer rather than a
     // thing: `.spacecar .add` is `2px dashed var(--border-strong)`.
     //
-    // A resting bed is dashed one tab over, and the two do not meet: a resting
-    // bed is a card in this list with a name on it, and this one opens a flow
-    // and carries a glyph. The glyph is what tells them apart, which is the rule
-    // the switcher row already keeps.
+    // A resting bed is dashed where the design system marks one, and the two
+    // never meet on this screen: a bed at rest is drawn here exactly as a quiet
+    // one is and its own heading carries the whole mark, which is the rule
+    // `garden-paused-space.html` settled when the drawing came off the row.
     addCard: {
       alignItems: 'center',
       backgroundColor: color('bg.canvas', scheme),

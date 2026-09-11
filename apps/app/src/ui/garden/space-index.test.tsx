@@ -252,6 +252,24 @@ describe('the way in to adding a space', () => {
     expect(screen.getByRole('button', { name: ADD_A_SPACE })).toBeTruthy();
   });
 
+  it('is a card among the cards, marked as an offer rather than a bed', async () => {
+    // The captain asked for the add card in among the space cards, so the one
+    // thing separating it from a bed is how it is drawn: a dashed boundary on
+    // the canvas where a space is a solid hairline on a raised surface. That is
+    // the mark this product already spends on a box that is an offer.
+    await drawTheIndex('light');
+
+    let node: Drawn | null = screen.getByText(ADD_A_SPACE);
+    while (node !== null && node.props['accessibilityRole'] !== 'button') node = node.parent;
+
+    expect(styleOf(drawn(node, 'card that adds a space'))).toMatchObject({
+      backgroundColor: color('bg.canvas', 'light'),
+      borderColor: color('border.strong', 'light'),
+      borderStyle: 'dashed',
+      borderWidth: tokens.border.meaningful,
+    });
+  });
+
   it('opens the flow that adds one', async () => {
     let opened = 0;
     await drawTheIndex('light', () => {
