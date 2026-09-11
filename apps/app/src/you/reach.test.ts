@@ -37,9 +37,9 @@ describe('reading the account', () => {
     // Silence is the kind's own declared default rather than an answer, and
     // `notificationIsWanted` is the one reading of it, so storing one here would
     // be the app claiming the gardener had said something.
-    expect(
-      reachFrom({ digest_hour_local: 7, notification_preferences: [] }).answers,
-    ).toStrictEqual({});
+    expect(reachFrom({ digest_hour_local: 7, notification_preferences: [] }).answers).toStrictEqual(
+      {},
+    );
   });
 
   it('drops a kind this build has never heard of and keeps the rest', () => {
