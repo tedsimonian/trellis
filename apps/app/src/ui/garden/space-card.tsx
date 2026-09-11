@@ -1,13 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { StatusRole } from '../../day/card';
 import type { Need } from '../../garden/attention';
 import { ADD_A_SPACE } from '../../garden/copy';
-import { INDEX_PILL_PADDING_X } from '../../garden/rows';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { PlusIcon } from '../icons';
 import { Pressable } from '../pressable';
+import { QUIET_NAME_WEIGHT, TrailingWord } from './trailing-word';
 
 /**
  * One space on the garden overview, as a card.
@@ -23,7 +22,9 @@ import { Pressable } from '../pressable';
  * gardener today. That is the same three pieces the row it replaces carried,
  * because the question a gardener opens this screen with has not changed: which
  * of my beds do I go to. Adding anything else is the crowding the playtest of 3
- * September 2026 refused one shape earlier.
+ * September 2026 refused one shape earlier. That last piece is
+ * `trailing-word.tsx`, which the ruled row inside a space draws too, because it
+ * is one answer about one garden rather than a card's own drawing of one.
  *
  * It is `.card` from the design system's own stylesheet rather than a shape
  * invented here: `bg.raised` on a hairline boundary at `radius.md`, raised off
@@ -32,24 +33,6 @@ import { Pressable } from '../pressable';
  * is a control and a card that adds one, and both are staged in
  * `docs/design-requests/2026-09-11-a-garden-overview-of-cards.md`.
  */
-
-/** The colour role each status hue writes its word in. */
-const INK_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
-  late: 'status.late.ink',
-  cold: 'status.cold.ink',
-  due: 'status.due.ink',
-  growth: 'status.growth.ink',
-  rest: 'status.rest.ink',
-};
-
-/** The surface each of those words is set on. */
-const SURFACE_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
-  late: 'status.late.surface',
-  cold: 'status.cold.surface',
-  due: 'status.due.surface',
-  growth: 'status.growth.surface',
-  rest: 'status.rest.surface',
-};
 
 /**
  * How many lines the line under a name is allowed.
@@ -60,16 +43,6 @@ const SURFACE_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = 
  * not to write.
  */
 const META_LINES = 1;
-
-/**
- * The weight a quiet card's name is set in.
- *
- * `.index .sp.quiet .txt b` drops to 500 and to secondary ink, which is how a
- * card below the rule reads as quieter without moving or losing anything. It is
- * the one weight in the app that is not a step of the type scale, because the
- * scale carries the step and not the state.
- */
-const QUIET_NAME_WEIGHT = '500';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -134,28 +107,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
     },
-    // The word on the right of a card that wants something: on its own status
-    // surface, which is the pair the sunlight results were measured on.
-    need: {
-      alignItems: 'center',
-      borderRadius: tokens.radius.pill,
-      flexShrink: 0,
-      justifyContent: 'center',
-      paddingHorizontal: INDEX_PILL_PADDING_X,
-      paddingVertical: tokens.space['2xs'],
-    },
-    needWord: {
-      ...textStyle('label'),
-    },
-    // What a quiet card says instead: when it will next want something, in
-    // muted ink and on nothing. A surface here would put a mark on a bed that
-    // is fine, which is the crowding this tab exists to prevent.
-    next: {
-      ...textStyle('counted'),
-      color: color('text.muted', scheme),
-      flexShrink: 0,
-      textAlign: 'right',
-    },
     nameBox: {
       flexGrow: 1,
       flexShrink: 1,
@@ -165,34 +116,6 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-/**
- * The one word on the right of a card.
- *
- * A pill where the bed is asking and a bare date where it is not, which are the
- * same slot drawn two ways rather than two slots.
- *
- * @param props.need - What it is asking for, or null.
- * @param props.next - When it will next want something.
- */
-function CardTrailing({
-  need,
-  next,
-}: {
-  readonly need: Need | null;
-  readonly next: string;
-}): React.JSX.Element {
-  const scheme = useScheme();
-  const styles = useThemed(THEMES);
-  if (need === null) return <Text style={styles.next}>{next}</Text>;
-  return (
-    <View style={[styles.need, { backgroundColor: color(SURFACE_ROLE[need.role], scheme) }]}>
-      <Text style={[styles.needWord, { color: color(INK_ROLE[need.role], scheme) }]}>
-        {need.word}
-      </Text>
-    </View>
-  );
-}
 
 /**
  * One space, as the card that opens it.
@@ -230,7 +153,7 @@ export function SpaceCardView({
         <View style={styles.nameBox}>
           <Text style={[styles.name, quiet && styles.nameQuiet]}>{name}</Text>
         </View>
-        <CardTrailing need={need} next={next} />
+        <TrailingWord need={need} next={next} />
       </View>
       {meta === null ? null : (
         <Text numberOfLines={META_LINES} style={styles.meta}>
