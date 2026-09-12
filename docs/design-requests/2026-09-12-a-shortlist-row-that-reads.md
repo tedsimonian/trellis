@@ -115,14 +115,19 @@ A row on the flow that adds a plant to a container now states, under the crop's 
 
 Four new strings, all extensions, written by `roomOnTheRowLine` in `apps/app/src/garden/copy.ts`:
 
-| String                               | When it is said                                                    |
-| ------------------------------------ | ------------------------------------------------------------------ |
-| `Room for 54 at its own spacing`     | A bed, whose measured ground the crop's own planting guide divides |
-| `Room for 3, one in each`            | A pot or a grow bag, which states no ground to divide              |
-| `No room left at its own spacing`    | The same bed with nothing left                                     |
-| `No room left, it is already shared` | The same pots with nothing left                                    |
+| String                                                        | When it is said                                                    |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `Room for 54 plants here, at its own spacing.`                | A bed, whose measured ground the crop's own planting guide divides |
+| `Room for 3 plants here, one in each.`                        | A pot or a grow bag, which states no ground to divide              |
+| `No room left here at its own spacing. You can add more anyway.`      | The same bed with nothing left                                     |
+| `No room left here, they are already shared. You can add more anyway.` | The same pots with nothing left                                    |
 
 It takes `labelSmall` in `text.secondary`, under the name and over the season bar, because that step's own published `usage` names "a note on a crop row".
+
+**They are the plant view's own sentence with the basis where its total stands.**
+`roomHereLine` and its neighbours in `apps/app/src/garden/copy.ts` landed on `main` in #380 and are what the plant view's `Add more` form already says about the same judgement, so the two surfaces that state what a container makes of a number state it in one voice: the same noun, the same place word, the same digits and the same stop.
+The form asks about a figure the gardener typed, so it closes on what that figure would make; a shortlist row carries no typed number, because `plantCountFor` derives what the press really plants, so the clause naming the basis stands where the total stands there.
+A container with nothing left closes on `ADD_MORE_ANYWAY`, which is that form's own sentence rather than a second wording of the same promise.
 
 **The figure names the fact it was counted from, and that is the departure worth reading.**
 The captain asked for a figure resting on "the container restrictions and the plant guide", which reads as two figures with the smaller binding.

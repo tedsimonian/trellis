@@ -2069,23 +2069,41 @@ const NO_ROOM_LEFT = 0;
  * until somebody has said what a gardener reads for it, which is the same shape
  * every other closed vocabulary in this product is drawn through.
  *
- * Each clause names the fact the figure was really counted from, which is what
- * the captain asked for on 11 September 2026: a bare number says how many and
- * never why, so a gardener who reads three cannot tell a bed with ground for
- * three from three grow bags holding one each. `at its own spacing` is the
- * crop's own planting guide dividing the ground, and `one in each` is the
- * container answering on its own because a pot and a bag state no ground to
- * divide. The crop is named on the row above, so `its` has already been said.
+ * **It is `roomHereLine`'s own sentence with the basis where the total stands**,
+ * so the two surfaces that say what a container makes of a number say it in one
+ * voice. The plant view's form asks about a figure the gardener typed, so it can
+ * close on what that figure would make; a row on the shortlist carries no typed
+ * number at all, because `plantCountFor` derives what the press really plants,
+ * so there is no total for it to name. Everything the two can both say is said
+ * the same way: the noun, the place word, the digits and the stop.
+ *
+ * Naming the fact the figure was counted from is the captain's own ask of
+ * 11 September 2026: a bare number says how many and never why, so a gardener
+ * who reads three cannot tell a bed with ground for three from three grow bags
+ * holding one each. `at its own spacing` is the crop's own planting guide
+ * dividing the ground, and `one in each` is the container answering on its own
+ * because a pot and a bag state no ground to divide. The crop is named on the
+ * row above, so `its` has already been said.
  */
 const ROOM_BY_BASIS: Readonly<Record<CapacityBasis, (count: number) => string>> = {
-  the_ground_at_its_spacing: (count) => `Room for ${String(count)} at its own spacing`,
-  one_for_each_container: (count) => `Room for ${String(count)}, one in each`,
+  the_ground_at_its_spacing: (count) =>
+    `Room for ${String(count)} ${count === 1 ? 'plant' : 'plants'} here, at its own spacing.`,
+  one_for_each_container: (count) =>
+    `Room for ${String(count)} ${count === 1 ? 'plant' : 'plants'} here, one in each.`,
 };
 
-/** The same, where there is no room left at all. */
+/**
+ * The same, where there is no room left at all.
+ *
+ * `ADD_MORE_ANYWAY` rather than a second wording of the same promise, for the
+ * reason the sentences above take the form's own frame: a gardener who has read
+ * that sentence on the plant view has read this product's whole answer to a
+ * container with nothing left, and saying it twice in two ways would read as two
+ * rules rather than one.
+ */
 const NO_ROOM_BY_BASIS: Readonly<Record<CapacityBasis, string>> = {
-  the_ground_at_its_spacing: 'No room left at its own spacing',
-  one_for_each_container: 'No room left, it is already shared',
+  the_ground_at_its_spacing: `No room left here at its own spacing. ${ADD_MORE_ANYWAY}`,
+  one_for_each_container: `No room left here, they are already shared. ${ADD_MORE_ANYWAY}`,
 };
 
 /**
@@ -2096,6 +2114,11 @@ const NO_ROOM_BY_BASIS: Readonly<Record<CapacityBasis, string>> = {
  * still let the gardener plant in it. So a full bed says it is full and the
  * press goes through all the same, which is the rule `grow-anyway.ts` keeps at
  * the other end of the season said about a container.
+ *
+ * It reads `capacityFor` and so cannot disagree with the plant view's own
+ * `addMoreForm` about one container: both divide the container between the
+ * plantings standing in it, and this one counts the planting the press is about
+ * to write, which is the count that form reads off the garden once it has.
  *
  * @param count - How many plants the container has room for, which may be nought.
  * @param basis - Which fact that figure was counted from.
