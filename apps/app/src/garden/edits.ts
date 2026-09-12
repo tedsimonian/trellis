@@ -615,16 +615,30 @@ export function sizeOfContainer(container: Container): ContainerSize {
   };
 }
 
-/** Every field of a size, so a comparison over them cannot miss one. */
-const SIZE_FIELDS = [
-  'depthCm',
-  'depthBand',
-  'lengthCm',
-  'lengthBand',
-  'widthCm',
-  'widthBand',
-  'volumeL',
-] as const satisfies readonly (keyof ContainerSize)[];
+/**
+ * Every field of a size, as a total record over them.
+ *
+ * A `Record` keyed on `keyof ContainerSize` rather than a list of names,
+ * because a list only proves that each name it holds is a field and never that
+ * every field is named: an eighth answer added to `ContainerSize` and forgotten
+ * here would compile, and the comparison below would call two sizes equal while
+ * the gardener's own answer differed. The compiler counts a total record, which
+ * is the shape every other exhaustive table in this product is written as.
+ */
+const EVERY_SIZE_FIELD: Readonly<Record<keyof ContainerSize, true>> = {
+  depthCm: true,
+  depthBand: true,
+  lengthCm: true,
+  lengthBand: true,
+  widthCm: true,
+  widthBand: true,
+  volumeL: true,
+};
+
+/** Those fields as the names a comparison walks, derived rather than written twice. */
+const SIZE_FIELDS: readonly (keyof ContainerSize)[] = Object.keys(
+  EVERY_SIZE_FIELD,
+) as (keyof ContainerSize)[];
 
 /**
  * Whether two sizes are the same size.

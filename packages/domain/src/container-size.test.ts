@@ -13,7 +13,13 @@ import {
   type SizeDimension,
 } from './container-size.js';
 import { bedVolumeLitres, containerSchema, type Container } from './garden.js';
-import type { UnitSystem } from './generated/enums.js';
+import {
+  CONTAINER_DEPTH_BAND_VALUES,
+  CONTAINER_LENGTH_BAND_VALUES,
+  type ContainerDepthBand,
+  type ContainerLengthBand,
+  type UnitSystem,
+} from './generated/enums.js';
 
 /**
  * What a container says about its own size, and what a figure of it is worth.
@@ -95,6 +101,42 @@ describe('what a container says about its own size', () => {
       BOTH_SYSTEMS.flatMap((system) => bandsFor(dimension, system).map((band) => band.id)),
     );
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  /**
+   * Every label the enumeration catalogue declares, beside the question it answers.
+   *
+   * Width is not swept on its own because it reads the length table, which is
+   * what the assertion above this one holds true.
+   */
+  const DECLARED_BANDS: readonly {
+    dimension: SizeDimension;
+    ids: readonly (ContainerDepthBand | ContainerLengthBand)[];
+  }[] = [
+    { dimension: 'depth', ids: CONTAINER_DEPTH_BAND_VALUES },
+    { dimension: 'length', ids: CONTAINER_LENGTH_BAND_VALUES },
+  ];
+
+  it('holds a band for every label the catalogue declares, in exactly one table', () => {
+    // The sweep above walks the tables and asks whether any two share an id.
+    // This one walks `data/enums/*.yaml` through the values it generates and
+    // asks whether every label has a band at all, which is the direction the
+    // type system cannot check: `DepthBand.id` refuses a table entry outside the
+    // vocabulary, and nothing refuses a vocabulary entry outside the table. So a
+    // label added through `docs/enum-extension.md` with no band beside it passes
+    // `pnpm enums:check` and the whole gate, and the first container carrying it
+    // makes `bandNamed` throw inside `redrawn`, where `readStored` swallows it
+    // and the gardener's whole stored season is discarded without a word.
+    for (const { dimension, ids } of DECLARED_BANDS) {
+      const inTables = BOTH_SYSTEMS.flatMap((system) =>
+        bandsFor(dimension, system).map((band) => band.id),
+      );
+
+      expect(inTables.toSorted()).toEqual([...ids].toSorted());
+      for (const id of ids) {
+        expect(bandNamed(dimension, id).id).toBe(id);
+      }
+    }
   });
 
   it('re-derives the figure the app shows from every band there is', () => {

@@ -2,7 +2,10 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
 import {
   TIME_INVESTMENT_BY_WEEKLY_BAND,
+  bandNamed,
+  bedVolumeLitres,
   defaultUnitPreferences,
+  figureOf,
   jobDoneOn,
   minutesAWeekOf,
   readinessMarkFor,
@@ -12,6 +15,9 @@ import {
   withSupplyMark,
   withWatering,
   type ClimateCell,
+  type Container,
+  type ContainerDepthBand,
+  type ContainerLengthBand,
   type Forecast,
   type GardenSpace,
   type Planting,
@@ -45,6 +51,7 @@ import { settleHandset, type ClaimSteps } from './claim';
 import {
   editsOwed,
   knownAfter,
+  sizeOfContainer,
   NOTHING_PUBLISHED,
   type GardenEdit,
   type PublishedAnswers,
@@ -347,16 +354,32 @@ function setVentsOver(db: ProbeDatabase): SetGreenhouseVentilationCall {
   };
 }
 
-/** `set_container_size`, called the way the phone calls it. */
+/**
+ * `set_container_size`, called the way the phone calls it.
+ *
+ * Every side goes as the pair the account keeps, which is the band the gardener
+ * pressed beside the figure it means. A stand-in that sent the figures alone
+ * would be claiming the phone writes a size with its answers thrown away, which
+ * is the one thing
+ * `0056_what_the_gardener_said_about_a_container.sql` exists to stop.
+ */
 function setContainerSizeOver(db: ProbeDatabase): SetContainerSizeCall {
   return async (containerId, size) => {
-    await db.query(`SELECT set_container_size($1::uuid, $2::real, $3::real, $4::real, $5::real);`, [
-      containerId,
-      size.depthCm,
-      size.lengthCm,
-      size.widthCm,
-      size.volumeL,
-    ]);
+    await db.query(
+      `SELECT set_container_size($1::uuid, $2::real, $3::container_depth_band,
+                                 $4::real, $5::container_length_band,
+                                 $6::real, $7::container_length_band, $8::real);`,
+      [
+        containerId,
+        size.depthCm,
+        size.depthBand,
+        size.lengthCm,
+        size.lengthBand,
+        size.widthCm,
+        size.widthBand,
+        size.volumeL,
+      ],
+    );
     return { error: null };
   };
 }
@@ -1902,6 +1925,100 @@ describe('an answer the gardener changed', () => {
       RADISH.slug,
       RADISH.slug,
     ]);
+  });
+
+  /**
+   * How a bed answered in bands is described, and how it is described once the
+   * gardener has measured its depth again.
+   *
+   * Three different bands, so a send that put an answer in the wrong place
+   * would come back naming the wrong side rather than matching by accident.
+   */
+  const AS_DESCRIBED = { depth: '20cm-30cm', length: '1m-2m', width: 'under-1m' } as const;
+  const MEASURED_AGAIN = { ...AS_DESCRIBED, depth: '30cm-60cm' } as const;
+
+  /**
+   * One bed as a gardener who pressed a band for every side leaves it.
+   *
+   * The figures are read off the bands through the product's own derivation
+   * rather than written down beside them, because a figure typed out by hand is
+   * one that can disagree with the answer above it, and a bed whose band and
+   * figure disagree is the one state `containerSchema` and
+   * `0056_what_the_gardener_said_about_a_container.sql` both say cannot exist.
+   *
+   * @param bed - The container as `spaceOf` built it, which states figures alone.
+   * @param bands - The three answers.
+   * @returns The bed, with all seven size columns on it.
+   */
+  function answeredInBands(
+    bed: Container,
+    bands: {
+      readonly depth: ContainerDepthBand;
+      readonly length: ContainerLengthBand;
+      readonly width: ContainerLengthBand;
+    },
+  ): Container {
+    const depthCm = figureOf(bandNamed('depth', bands.depth));
+    const lengthCm = figureOf(bandNamed('length', bands.length));
+    const widthCm = figureOf(bandNamed('width', bands.width));
+    return {
+      ...bed,
+      depth_cm: depthCm,
+      depth_band: bands.depth,
+      length_cm: lengthCm,
+      length_band: bands.length,
+      width_cm: widthCm,
+      width_band: bands.width,
+      volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
+    };
+  }
+
+  it('is the band the gardener pressed, and not only the figure it means', async () => {
+    // The one edit that carries an answer rather than a figure alone. A bed
+    // whose bands did not survive the send would come back saying the gardener
+    // had measured every side themselves, which is what `sizeAnswerFor` reads an
+    // absent band as and is a claim about them that is not true.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-measured-again', 'The bed measured again');
+    const [bed] = space.containers;
+    if (bed === undefined) throw new Error('The bed was set up holding nothing to grow in.');
+
+    const described: GardenSpace = { ...space, containers: [answeredInBands(bed, AS_DESCRIBED)] };
+    const deeper = answeredInBands(bed, MEASURED_AGAIN);
+    const resized: GardenSpace = { ...described, containers: [deeper] };
+
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, described);
+
+    const owed = editsOwed([resized], knownAfter([described], NOTHING_PUBLISHED, []));
+    expect(owed).toStrictEqual([
+      {
+        kind: 'containerSize',
+        spaceId: space.id,
+        containerId: bed.id,
+        size: sizeOfContainer(deeper),
+      },
+    ]);
+
+    const sent = await publishEdits(editStepsOver(db, phone), {
+      spaces: [resized],
+      cellKey: CELL.cell_key,
+      edits: owed,
+    });
+    expect(sent).toStrictEqual(owed);
+
+    // The reinstall. Everything the phone knew is gone, the bands included.
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    const [held] = restored.containers;
+    if (held === undefined) throw new Error('The bed came back holding nothing to grow in.');
+
+    // All seven answers in one comparison, which is what makes this a claim
+    // about the whole size rather than about the one side that moved: the two
+    // the gardener never touched are still bands, and the depth is the band they
+    // pressed rather than the band its figure happens to fall in.
+    expect(sizeOfContainer(held)).toStrictEqual(sizeOfContainer(deeper));
   });
 
   it('stays on the handset where nothing there can name the plant', async () => {
