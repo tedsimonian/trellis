@@ -1868,7 +1868,8 @@ describe('an answer the gardener changed', () => {
     const known = knownAfter([garden], NOTHING_PUBLISHED, []);
 
     // The two answers the Garden tab lets a gardener change: the row at the
-    // foot of the space, and the counted field over each group.
+    // foot of the space, and the count the `Add more` form behind a plant's
+    // own screen moves.
     const changed = answeredAgain(garden, 'flowers', { [sown.id]: 4, [later.id]: 3 });
     const owed = editsOwed([changed], known);
     expect(owed).toStrictEqual([

@@ -22,9 +22,9 @@ import type {
  * are given at setting up and corrected on the rows at the foot of the space,
  * what a bed is for is asked at setting up and corrected on the row under them,
  * and how many plants stand in one group is added to on the `Add more` form a
- * plant's own screen opens; the four are spread over `naming.ts`, `purpose.ts`
- * and `group.ts`. Each is stored on the device the moment it is pressed, and
- * until `0022_changing_a_bed_and_its_plants.sql` and
+ * plant's own screen opens; see `naming.ts`, `purpose.ts` and `group.ts`. Each
+ * is stored on the device the moment it is pressed, and until
+ * `0022_changing_a_bed_and_its_plants.sql` and
  * `0025_what_a_gardener_calls_a_bed.sql` none of them reached the account, so a
  * reinstall lost the lot.
  *

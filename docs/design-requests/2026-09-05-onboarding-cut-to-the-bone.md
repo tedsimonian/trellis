@@ -247,8 +247,6 @@ Five surfaces outside setting up read one of the shorter titles.
 - The flow that adds a container, `apps/app/src/garden/add-container.ts`, which heads itself `Containers`.
 - The Garden tab's sun run, `apps/app/src/garden/sun.ts`, whose first screen heads itself `Sun`.
 - The counted field on a plant, which reads `How many`.
-  **Superseded on 11 September 2026: the plant's own screen draws no counted field at all.**
-  The `Add more` form that replaced it heads its field `How many more`, which is `garden/copy.ts`'s own string rather than this one, so nothing outside setting up reads this title now; see `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md`.
 - The You tab's weekly time budget, which reads `Time a week`.
 
 Every one of those rows reads as a complete row on its own, which is the test the shorter wording was held to: a noun naming the answer, with the answer directly beneath it.
@@ -386,8 +384,7 @@ Those three are the whole of where that line was ever drawn in setting up: `Ques
 `onboarding-time` reads `Time a week` where its reading says `How much time do you have?`.
 And `onboarding-plants` and `onboarding-shortlist` each draw a line under the title that lost the facing clause and the purpose clause along with the questions behind them, on a plant list that is now the step in front of the shortlist rather than an overlay opened from behind it.
 Those are `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
-The other two are outside setting up and are stale because they draw a label this change reworded: `time-budget`, which heads itself `Time a week` where its frozen reading says `How much time do you have?`, and `garden-plant`, whose counted field read `How many` where its frozen reading says `How many of them?`.
-That screen draws no counted field at all since 11 September 2026, so it is stale for more than this wording now, and `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md` is what records the rest of it.
+The other two are outside setting up and are stale because they draw a label this change reworded: `time-budget`, which heads itself `Time a week` where its frozen reading says `How much time do you have?`, and `garden-plant`, whose counted field reads `How many` where its frozen reading says `How many of them?`.
 They are the whole of what is stale outside setting up and adding a space.
 The other surfaces that carry the shorter wording are all Garden tab screens the harness has no entry for at all, which "Where the shorter titles are read" above sets out, so a picture of one has never been taken and none is owed by that refreeze.
 `onboarding-sun` is a new surface rather than a stale one, so it has no frozen pair at all until that refreeze takes its first.
@@ -396,3 +393,17 @@ The seven surfaces whose screens went had their pairs removed here rather than l
 Nothing gates on any of it.
 `pnpm shots compare` reports and does not gate, it is not one of the checks `pnpm gate` runs, and nothing has started `.github/workflows/visual-comparison.yml` since the captain's decision of 4 September 2026, so a stale baseline is a report somebody reads rather than a check that fails.
 `tools/visual-harness/src/frozen-together.test.ts` still passes, because it asks whether each picture and the reading beside it were frozen together rather than whether either is current, and every pair here was either left exactly as it was frozen or removed whole.
+
+## Three lines this record has outlived
+
+**Corrected on 11 September 2026 rather than rewritten**, because a dated record that is silently changed is how a stale claim gets believed by the next reader.
+Three sentences above have stopped being true and each is left exactly where it was written.
+
+The first is `The counted field on a plant, which reads How many`, which "Where the shorter titles are read" lists among the five surfaces outside setting up that read one of the shorter titles.
+The second is the row of the catch-up table giving `garden-plot.html`'s `How many of them?` against `How many`.
+The third is `garden-plant, whose counted field reads How many where its frozen reading says How many of them?` under "The frozen pictures this leaves stale".
+
+**The counted field on a plant went with the plus-and-minus stepper that day**, on the captain's own ask for "a button to 'add more' instead of a plus and minus".
+The plant's own screen states the count as a settings row now, and the `Add more` control under that row opens the form that moves it, one screen further down, where the field heads itself `How many more` out of `garden/copy.ts` rather than out of the table this document shortened.
+So four surfaces outside setting up read one of the shorter titles rather than five, and the title itself is untouched, because `How many` is still what `questionsFor` heads the container count with on the container's own settings.
+`garden-plant` is therefore stale for this reason as well as for the reason `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md` already names.
