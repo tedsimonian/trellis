@@ -359,9 +359,10 @@ export function plantGroups(
 /**
  * The group one identifier names, or null where the space no longer holds it.
  *
- * Null rather than a throw, because a sheet can outlive the group under it: a
- * gardener with the counted field open when the season is replaced has a sheet
- * about a planting that is not there, and closing it is the honest answer.
+ * Null rather than a throw, because a screen can outlive the group under it: a
+ * gardener standing on the plant or on the form that adds more to it when the
+ * season is replaced is looking at a planting that is not there, and closing it
+ * is the honest answer.
  *
  * @param groups - The groups in the space.
  * @param plantingId - Which one.

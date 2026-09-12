@@ -849,7 +849,7 @@ Each takes parameters rather than a `jsonb` document, because none of them maps 
 Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; every one of the eight refuses a bed the gardener has put behind them, and every one refuses a row that is not theirs in the same words a row that does not exist gets.
 `apps/app/src/garden/edits.ts` decides what the account has not heard, `garden/publish-edit.ts` is the write and `garden/use-edits.ts` is the wiring, mounted once in `app.tsx` beside the catch-up.
 The season is the trigger for all four, so the seed needs no wiring of its own: `season/use-sown.ts` puts it in the ground on the Tasks screen and this reads the season it left behind.
-The settled answer travels rather than the press, so a stepper pressed five times is one send; runs are queued one at a time, because two changes to one garden have to land in the order they were made.
+The settled answer travels rather than the press, so five changes to one count are one send; runs are queued one at a time, because two changes to one garden have to land in the order they were made.
 A value that appeared owes nothing, because a bed or a plant that has just been added was written whole by the flow that added it.
 Where a seed went is the one answer that appears on a row the account already holds, so `isKnownPlanting` tells that apart from a plant nothing has been said about and `coversOfUnseenPlants` is what stops it being marked as sent without being sent.
 One answer is one attempt, and the app's own clock buys a second one when the day turns over or the app comes back, which is the trigger the catch-up and the forecast refresh already use.
@@ -1820,10 +1820,10 @@ It was two tables until 11 September 2026, and the second went with the mark bel
 A bed draws one row per plant at every count now, so there is nothing to fold and nothing to cap: fifteen chips over five rows was most of a screen of scrolling, and fifteen rows in a plain list is a list.
 
 **A count is changed through the season store, and the store is handed a function rather than a total.**
-`setCount` on `useSeasonStore` folds `withPlantingCount` into whatever React holds, so two presses in one tick are two plants; working the total out in the render would work both out from the number that render was drawn with and keep only the second.
+`setCount` on `useSeasonStore` folds `withPlantingCount` into whatever React holds, so two commits of the `Add more` form in one tick add twice; working the total out in the render would work both out from the number that render was drawn with and keep only the second.
 That is the same rule `useUnitPreferences` and `RecordProvider` each keep, and the same reason.
 `countAfterStep` is the clamp, and it has a floor and deliberately no ceiling.
-**Changing a count does not re-plan, and that is a stated limit rather than an oversight**: `replaySeason` walks `forecast.days` forward, so replanning against the recording already on the device would shorten the season every time somebody pressed the stepper. The seam is `withPlantingCount` in `apps/app/src/day/season.ts` and it says so.
+**Changing a count does not re-plan, and that is a stated limit rather than an oversight**: `replaySeason` walks `forecast.days` forward, so replanning against the recording already on the device would shorten the season every time somebody added more. The seam is `withPlantingCount` in `apps/app/src/day/season.ts` and it says so.
 
 **Frost outranks late on a garden row, and one list says so for the whole surface.**
 `PRESSURE_ORDER` in `apps/app/src/garden/attention.ts` is the ladder the ring on a container and the word on an index row both read: `cold`, `late`, `due`, `growth`, `rest`.
@@ -3900,11 +3900,12 @@ The write follows the settled value rather than being computed beside it, which 
 `use-unit-preferences.test.tsx`, `garden/use-setup.test.tsx` and `record/provider.test.tsx` press one control that makes two changes, which is the only shape that can catch this.
 
 **Every change to the season stores the whole season, and that is measured rather than assumed.**
-`SeasonProvider` stringifies the whole wire whenever it moves, so one press of the counted field stores the entire season and a gardener going from three plants to fifteen stores it twelve times.
+`SeasonProvider` stringifies the whole wire whenever it moves, so a change to one planting's count stores the entire season.
 Measured 2026-08-14: a season is 196 KB for the garden the repository seeds and 380 KB at what the free tier then allowed, and storing the larger one costs 1.3 ms of JavaScript at Chrome's low-end-mobile CPU setting.
 No plan bounds a garden since 18 August 2026, so what bounds the heavy half is now the curated catalogue's 35 records rather than a plantings ceiling.
-That is not a lag anybody feels, because the store is a passive effect rather than part of the render, the disk write is off the JavaScript thread, and the counted field has no hold-to-repeat, so twelve plants are twelve taps about 200 ms apart.
-`docs/season-write-cost.md` holds every figure, the fix that was therefore not built, and the four changes that would make it worth measuring again.
+That is not a lag anybody feels, because the store is a passive effect rather than part of the render and the disk write is off the JavaScript thread.
+It was taken against twelve of those writes, which is what a stepper pressed twelve times cost; the `Add more` form of 11 September 2026 holds how many more in its own state and writes once when it is committed, so the same three plants to fifteen is one write now and the margin is the wider for it.
+`docs/season-write-cost.md` holds every figure, the fix that was therefore not built, and the changes that would make it worth measuring again.
 
 **How many seasons are stored at once is the other half of that, and the plan is trimmed back to the one the gardener is standing in.**
 A rebuild keeps every day behind today, so the stored season only ever grew: measured at 1,225 days and 1,725,769 bytes after five yearly returns, against a storage limit the app cannot raise.

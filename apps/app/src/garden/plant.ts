@@ -76,7 +76,7 @@ export interface PlantDetail {
    * container is named here whatever else the bed holds.
    */
   readonly container: PlantContainer | null;
-  /** How many plants stand in it, which is what the counted field moves. */
+  /** How many plants stand in it, which this screen states and `Add more` moves. */
   readonly count: number;
   /**
    * The jobs open in it today, in the order the day released them.

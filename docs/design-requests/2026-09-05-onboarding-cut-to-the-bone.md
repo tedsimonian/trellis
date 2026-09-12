@@ -247,6 +247,8 @@ Five surfaces outside setting up read one of the shorter titles.
 - The flow that adds a container, `apps/app/src/garden/add-container.ts`, which heads itself `Containers`.
 - The Garden tab's sun run, `apps/app/src/garden/sun.ts`, whose first screen heads itself `Sun`.
 - The counted field on a plant, which reads `How many`.
+  **Superseded on 11 September 2026: the plant's own screen draws no counted field at all.**
+  The `Add more` form that replaced it heads its field `How many more`, which is `garden/copy.ts`'s own string rather than this one, so nothing outside setting up reads this title now; see `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md`.
 - The You tab's weekly time budget, which reads `Time a week`.
 
 Every one of those rows reads as a complete row on its own, which is the test the shorter wording was held to: a noun naming the answer, with the answer directly beneath it.
@@ -384,7 +386,8 @@ Those three are the whole of where that line was ever drawn in setting up: `Ques
 `onboarding-time` reads `Time a week` where its reading says `How much time do you have?`.
 And `onboarding-plants` and `onboarding-shortlist` each draw a line under the title that lost the facing clause and the purpose clause along with the questions behind them, on a plant list that is now the step in front of the shortlist rather than an overlay opened from behind it.
 Those are `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
-The other two are outside setting up and are stale because they draw a label this change reworded: `time-budget`, which heads itself `Time a week` where its frozen reading says `How much time do you have?`, and `garden-plant`, whose counted field reads `How many` where its frozen reading says `How many of them?`.
+The other two are outside setting up and are stale because they draw a label this change reworded: `time-budget`, which heads itself `Time a week` where its frozen reading says `How much time do you have?`, and `garden-plant`, whose counted field read `How many` where its frozen reading says `How many of them?`.
+That screen draws no counted field at all since 11 September 2026, so it is stale for more than this wording now, and `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md` is what records the rest of it.
 They are the whole of what is stale outside setting up and adding a space.
 The other surfaces that carry the shorter wording are all Garden tab screens the harness has no entry for at all, which "Where the shorter titles are read" above sets out, so a picture of one has never been taken and none is owed by that refreeze.
 `onboarding-sun` is a new surface rather than a stale one, so it has no frozen pair at all until that refreeze takes its first.

@@ -61,8 +61,10 @@ export interface GardenHandle {
  * It holds what the tab is open on and nothing about a plant. A plant's count
  * and a bed's have-or-need marks were both here until 3 September 2026, when the
  * counted field and the list of what each plant needs to grow in each moved to a
- * screen of its own: `use-plant.ts` and `use-setup.ts` are those, and each holds
- * the one answer its own screen collects.
+ * screen of its own: `use-plant.ts` and `use-setup.ts` are those. `use-setup.ts`
+ * still holds the one answer its own screen collects, and `use-plant.ts` holds
+ * none since 11 September 2026, when the stepper became the `Add more` form and
+ * `use-add-more.ts` took the count with it.
  *
  * @param units - The gardener's two unit settings, which every figure is written in.
  * @returns The screen and the four ways to change it.

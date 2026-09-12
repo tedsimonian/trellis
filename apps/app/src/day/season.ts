@@ -769,7 +769,7 @@ export function withGreenhouseFitting(
  * happen.
  *
  * **The new count is a function of the old one rather than a number.** Two
- * presses of the counted field inside one tick are two plants, and a caller that
+ * commits of the `Add more` form inside one tick add twice, and a caller that
  * worked the total out from the season its own render was drawn with would land
  * the second press on the first one's starting number. That is the rule
  * `useUnitPreferences`, `useGarden` and `RecordProvider` are each built on, and

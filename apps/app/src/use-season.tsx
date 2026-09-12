@@ -743,9 +743,9 @@ export function SeasonProvider({
     );
   };
 
-  // Folded the same way. Two presses of the counted field inside one tick are
-  // two plants, and building the next season from the one this render was drawn
-  // with would keep only the second of them.
+  // Folded the same way. Two commits of the `Add more` form inside one tick add
+  // twice, and building the next season from the one this render was drawn with
+  // would keep only the second of them.
   const setCount = (spaceId: string, plantingId: string, next: (count: number) => number): void => {
     setWire((current) =>
       current === null ? current : withPlantingCount(current, spaceId, plantingId, next),
