@@ -71,9 +71,10 @@ const DIGIT_PATTERN = /\d/u;
  * for an answer that was settled before the request was built, and
  * `agent_runs` is the whole cost model.
  *
- * It was one until the engine started gating what it offers on the window, the
- * place and the job. Those three gates are what made the one-item list common
- * rather than rare, so the floor moved with them.
+ * It was one until the engine started gating what it offers on the stretch the
+ * forecast reached, the run of days the window really has, the place and the
+ * job. Those four gates are what made the one-item list common rather than
+ * rare, so the floor moved with them.
  *
  * **The engine reads this floor before it asks**, in `clauseFor`, where the
  * offer is already built and nothing else is needed to decide. The check below

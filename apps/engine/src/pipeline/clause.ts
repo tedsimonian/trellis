@@ -192,7 +192,7 @@ function writableClauseOf(templateId: string): WritableClause | null {
  *
  * **Nothing is asked where there is nothing to choose between**, and that is
  * decided here rather than inside the port, because the offer is already built
- * by this point and the decision needs nothing else. A job whose three gates
+ * by this point and the decision needs nothing else. A job whose four gates
  * left the template's own sentence alone has its answer in it already:
  * `clauseSlots` writes exactly that sentence when no call is made.
  *
@@ -202,9 +202,10 @@ function writableClauseOf(templateId: string): WritableClause | null {
  * The alternative, a row recording the refusal, was not taken. `agent_runs` is
  * the whole cost model and a row for a call nobody made is a cost that does not
  * exist; worse, the one shape honest enough to write it is the degraded row,
- * and the measurement puts this case at about a quarter of the jobs that reach
- * here, so writing it would bury the degradation that row exists to make
- * visible under a flood of passes that worked exactly as designed.
+ * and `docs/weather-clause-offer-measurement-2026-09-12.md` puts this case at
+ * all but 40 of the 1,243 raisings it counted, so writing it would bury the
+ * degradation that row exists to make visible under a flood of passes that
+ * worked exactly as designed.
  *
  * @param writer - The port, which names a purpose and never a model.
  * @param candidate - The approved candidate.
