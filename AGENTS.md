@@ -537,6 +537,9 @@ The boundary is the garden's rather than the calendar's, held back `PLAN_CARRY_D
 **The design system is the source of truth for anything a user sees.**
 A silent one-off is the exact failure the system exists to prevent, and `docs/design-requests/` is where an extension is staged for hand-back.
 
+**One card is behind the rule it draws, and it is `screens-at-every-width.html`**: its container drawings are the capped column the captain reversed on 17 August 2026, and they are the redrawing that decision is still waiting for.
+The card carries that warning itself and states no token removed at version 4.0.0 as a live cap, and its rail half was redrawn on 5 September 2026, so it is the container arrangement alone that is behind.
+
 **A design card's literal is not the token.**
 **The outdoor floor is two figures and neither of them is 15**: 17 for instructions a gardener follows while holding a trowel and 12 for everything else, which only capitals may reach, with `legend` at 13 the one sentence-case step below 15.
 **A CSS rule the design system writes on one property has to arrive whole.**
