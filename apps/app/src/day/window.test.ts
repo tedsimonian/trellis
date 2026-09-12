@@ -123,10 +123,13 @@ describe('what a card with no bar says instead of one', () => {
   });
 
   it('says nothing while the window is still open', () => {
-    // The case a card with no bar could not reach until 31 August 2026, when
-    // the two questions the engine asks stopped drawing one at any point in
-    // their windows. Reading the absent bar as a closed window would have put
-    // "Still open, closed today" over a question with four days left on it.
+    // The case a card with no bar could not reach until 31 August 2026, when the
+    // two questions `isConfirmation` names, which are the `observe.confirm`
+    // family and nothing else, stopped drawing one at any point in their
+    // windows. The question about whether a crop is finished is a third question
+    // the engine asks and is not one of them, and it keeps its bar. Reading the
+    // absent bar as a closed window would have put "Still open, closed today"
+    // over a question with four days left on it.
     const question = taskOf({
       id: 'question-shoots',
       from: '2026-08-09',

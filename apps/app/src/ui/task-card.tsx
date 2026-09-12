@@ -199,13 +199,14 @@ function CardAnswers({
  * down the question would be measuring the wrong thing, and the observation's
  * bar is withheld on a measurement `voice-what-does-it-look-like.html` states in
  * its own words: "With the bar, the longest question on a frost day overflows
- * the floor stage by 59dp and by 93 with a three-line headline. Without it, both fall to 13 and 47, and at 412
- * this arrangement overflows by nothing at all in all eight of its cases there,
- * where six of the eight overflow with the bar." The same card refuses the
- * urgency reading by name: "The task card was read as giving an urgency 3 card
- * no bar, and it gives no such thing: its urgency table names what each rung
- * adds to the card below it, and both of that card's own drawn urgency 3
- * specimens carry a full window bar with ends, a spent hatch and a legend."
+ * the floor stage by 59dp and by 93 with a three-line headline. Without it,
+ * both fall to 13 and 47, and at 412 this arrangement overflows by nothing at
+ * all in all eight of its cases there, where six of the eight overflow with the
+ * bar." The same card refuses the urgency reading by name: "The task card was
+ * read as giving an urgency 3 card no bar, and it gives no such thing: its
+ * urgency table names what each rung adds to the card below it, and both of
+ * that card's own drawn urgency 3 specimens carry a full window bar with ends,
+ * a spent hatch and a legend."
  * Before that the only bar-less card in a list was one whose window had closed,
  * so the sentence could be stated wherever the bar was absent; stating it over a
  * question with four days left would be the card inventing a deadline it has
