@@ -52,12 +52,20 @@ import {
 /**
  * What the diary says when no rule wrote a sentence for the gardener.
  *
- * The ordinary entry rather than a fallback of last resort, because a generator
- * hold is a sentence for a log: it names models, cells, dates and this engine's
- * own machinery, and `packages/domain/src/held.ts` settled years of that
- * question for the wire in the same words. So the book says what the product
- * already publishes about a job whose weather went away, and a rule with
- * something of its own for a gardener says it through `HeldCandidate.said`.
+ * Not a fallback of last resort and not the ordinary entry either: it is what a
+ * withdrawal no rule spoke about is filed under. A generator hold is a sentence
+ * for a log, naming models, cells, dates and this engine's own machinery, and
+ * `packages/domain/src/held.ts` settled years of that question for the wire in
+ * the same words, so nothing of that kind may be read aloud here.
+ *
+ * **A rule that really can be the reason behind a withdrawal writes its own**,
+ * through `HeldCandidate.said`, and this entry is what is left for the case that
+ * has no sentence to write. The commonest frost withdrawal is exactly that case:
+ * a night that thaws out of the protective bands is walked past in silence,
+ * because there is no decision to record about a night nothing is wrong with, so
+ * the weather having changed is the whole of what happened. It stopped being the
+ * only thing this book could say on 13 September 2026, when it was the entry
+ * every cancellation the product could make landed on.
  */
 const UNSTATED_REASON = 'the weather that justified it has changed';
 
@@ -194,8 +202,11 @@ function wordsFor(
  * even where its window has hours of UTC left on it, which is what `today` is
  * read for.
  *
- * A card about a night this pass has no answer for is left alone too, and the
- * forecast is passed through for that: see `theCardsDayWasAnswered`.
+ * A card about a night this pass has no answer for is left alone too, by both
+ * judgements rather than by one, and the forecast is passed through for that:
+ * see `theCardsDayWasAnswered`. It is the same rule either way, because losing a
+ * warning and having it replaced by one about a different night cost the
+ * gardener the same thing.
  *
  * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - Every task still released in the space.
@@ -236,7 +247,7 @@ export function revalidate(
   // any write in the pass, so one such row would end the whole pass with
   // nothing done.
   const known = stillOpen.filter((task) => familyOf(task.template_id) !== null);
-  const superseded = supersededWeatherTasks(space, known, candidates);
+  const superseded = supersededWeatherTasks(space, known, candidates, forecast);
   return [
     ...lost.map((task) => ({
       task,

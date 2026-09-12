@@ -3,7 +3,9 @@ import { CROP_DIR } from '@trellis/config';
 import { indexCropsBySlug, loadCropRecords } from '@trellis/crop-schema';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  HEAT_RUN_LOOKAHEAD_DAYS,
   addDays,
+  formatMeasurement,
   lastUsableDate,
   parseIsoDate,
   type ClimateCell,
@@ -470,5 +472,324 @@ describe('a hardening-off card on a night nobody answered for', () => {
     expect(heldDay?.said).toBe(NOTHING_SAID_ABOUT_TONIGHT);
     for (const word of SOURCING_WORDS) expect(heldDay?.said).not.toContain(word);
     expect(heldDay?.reason).toContain('no national model gave a minimum temperature');
+  });
+});
+
+/** The morning the supersession trace is walked on, which is the pass's own day. */
+const THE_REPLACING_MORNING = '2027-04-16';
+
+/** Five in the garden's own morning of that day. */
+const REPLACING_AT = new Date('2027-04-16T10:00:00Z');
+
+/** The week that morning reads, opening on its own day. */
+const REPLACING_DATES: readonly string[] = [
+  THE_REPLACING_MORNING,
+  '2027-04-17',
+  '2027-04-18',
+  '2027-04-19',
+  '2027-04-20',
+  '2027-04-21',
+  '2027-04-22',
+];
+
+/** The night the open card is about, which the models go quiet over. */
+const THE_SILENT_NIGHT = '2027-04-17';
+
+/** The night after it, which they still answer for and still call frosty. */
+const THE_NIGHT_AFTER = '2027-04-18';
+
+/**
+ * A night the models put in a protective band, at the share that band is read off.
+ *
+ * The elevated band rather than the high one, because the two nights below are
+ * one night apart and the elevated band is the one whose lookahead reaches that
+ * far. Every other figure on the row is the ordinary April day's.
+ */
+function frostyNight(date: string): ForecastDay {
+  return {
+    ...answeredDay(date),
+    temperature_min_c: -1,
+    frost_probability: 0.45,
+    frost_band: 'elevated',
+  };
+}
+
+/**
+ * The week the supersession trace reads: one night unanswered, the next frosty.
+ *
+ * @param silent - Whether the models have gone quiet about the card's own night.
+ * @returns The forecast.
+ */
+function quietThenFrosty(silent: boolean): Forecast {
+  const days: ForecastDay[] = REPLACING_DATES.map((date) => {
+    if (date === THE_SILENT_NIGHT) return silent ? nightNobodyAnsweredFor(date) : answeredDay(date);
+    return date === THE_NIGHT_AFTER ? frostyNight(date) : answeredDay(date);
+  });
+  return { ...weekSilentOn('', REPLACING_DATES), days };
+}
+
+/** Everything the pass would propose against one open card, before it files any of it. */
+async function proposalsAgainst(
+  garden: GardenSpace,
+  forecast: Forecast,
+  card: Task,
+  on: string,
+  at: Date,
+): Promise<readonly Cancellation[]> {
+  const { candidates, held } = await passOver(garden, forecast, on, at);
+  return revalidate(garden, [card], candidates, held, forecast, at, on);
+}
+
+describe('a frost card a fresher warning would replace', () => {
+  it('is left standing where the pass has no answer about the night it names', async () => {
+    // Silence arriving through the supersession door. The card is about the
+    // 17th; this morning the models say nothing about that night and still put
+    // the 18th in a protective band, so the frost walk holds for the 17th and
+    // raises a candidate for the 18th. A frost card's subject is the container,
+    // so the two pair as one job and the warning the gardener is holding reads
+    // as stale about its night.
+    //
+    // Retiring it hands them a warning about the later night and takes away the
+    // one about the nearer night nobody answered for, which is the night that
+    // may already be falling. A card whose own day the pass has no answer about
+    // is left standing.
+    const card = frostCard(THE_SILENT_NIGHT);
+    const forecast = quietThenFrosty(true);
+    const { candidates } = await passOver(space(), forecast, THE_REPLACING_MORNING, REPLACING_AT);
+    const fresher = candidates.filter((one) => one.family === 'frost.protect');
+
+    expect(lastUsableDate(card)).toBe(THE_SILENT_NIGHT);
+    expect(fresher.map((one) => lastUsableDate(one))).toContain(THE_NIGHT_AFTER);
+    expect(
+      await proposalsAgainst(space(), forecast, card, THE_REPLACING_MORNING, REPLACING_AT),
+    ).toStrictEqual([]);
+  });
+
+  it('is replaced where the night it names was answered', async () => {
+    // The control, so the claim above is the guard holding rather than the
+    // supersession having gone blind. The same card and the same fresher
+    // warning over a week that answers for both nights: the pass really did
+    // have something to judge the card on, and the correction goes out.
+    const proposals = await proposalsAgainst(
+      space(),
+      quietThenFrosty(false),
+      frostCard(THE_SILENT_NIGHT),
+      THE_REPLACING_MORNING,
+      REPLACING_AT,
+    );
+
+    expect(proposals.map((one) => one.statusReason)).toStrictEqual(['superseded_by_new_task']);
+  });
+});
+
+/**
+ * What the gardener is left holding once the cancellation is written.
+ *
+ * The other half of the split, read from the gardener's end rather than the
+ * log's. The book keeps a sentence saying why a job left their plan for the rest
+ * of the season, so "the weather that justified it has changed" is a poor entry
+ * where the rule that declined knew something better: it is true of every
+ * cancellation the product can make and therefore says nothing about this one.
+ *
+ * Which families can reach the book at all is decided by their own windows, and
+ * it is narrower than it looks. A card is never taken back on its own last day,
+ * so a family whose window is the pass day's own day can never be withdrawn:
+ * `harden_off` and `greenhouse.vent` were already known to be in that position,
+ * and `water.outdoor` is too, because `pushWaterOutdoor` asks for one day and
+ * the family's floor is twenty-four hours. What is left is the two weather
+ * interrupts, whose windows run to the night or the spell they name.
+ *
+ * The sentences are written where the gate decides all the same, whether or not
+ * today's readers reach them, because a string that can reach a gardener has to
+ * be safe before it does.
+ */
+
+/** The last hot day of the spell the open heat card was raised for. */
+const THE_SPELL_ENDED = '2027-04-17';
+
+/** The two days the spell really lands on in today's forecast, which is further out. */
+const THE_SPELL_MOVED_TO: readonly string[] = ['2027-04-20', '2027-04-21'];
+
+/** A day hot enough for the onset temperature of every crop in the fixture garden. */
+const A_HOT_DAY_C = 32;
+
+/** Rain on every day of the week, which is more than any stage here asks for. */
+const RAIN_A_DAY_MM = 8;
+
+/** The temperature a frost-free heater in the fixture greenhouse is set to hold. */
+const HEATER_SET_POINT_C = 2;
+
+/** The week with the heat spell standing at the far end of it. */
+function theSpellMovedOut(): Forecast {
+  const days: ForecastDay[] = APRIL_DATES.map((date) =>
+    THE_SPELL_MOVED_TO.includes(date)
+      ? { ...answeredDay(date), temperature_max_c: A_HOT_DAY_C }
+      : answeredDay(date),
+  );
+  return { ...weekSilentOn(''), days };
+}
+
+/** The same week with rain on every day of it. */
+function aWetWeek(): Forecast {
+  const days: ForecastDay[] = APRIL_DATES.map((date) => ({
+    ...answeredDay(date),
+    precipitation_mm: RAIN_A_DAY_MM,
+    precipitation_probability: 1,
+  }));
+  return { ...weekSilentOn(''), days };
+}
+
+/**
+ * The open heat card, standing for a spell that has since moved further out.
+ *
+ * The window runs to the end of the spell's last hot day, which is what
+ * `shadeDays` asks for, so `lastUsableDate` reads that day and the card is still
+ * about a day ahead of the pass.
+ */
+function heatCard(): Task {
+  return task({
+    id: 'task-heat',
+    planting_id: 'planting-2',
+    template_id: 'heat.protect.bolt',
+    headline: 'Shade the radish',
+    urgency: 4,
+    window_start: new Date(`${PASS_DAY}T00:00:00Z`),
+    window_end: addDays(parseIsoDate(THE_SPELL_ENDED), 1),
+  });
+}
+
+/** The fixture garden under glass, with a heater the gardener gave a set point for. */
+function heatedGreenhouse(): GardenSpace {
+  return {
+    ...space(),
+    exposure: 'greenhouse',
+    greenhouse: {
+      structure: 'freestanding_polycarbonate',
+      heating: 'frost_free_heater',
+      heater_set_point_c: HEATER_SET_POINT_C,
+      ventilation: 'manual_vents_only',
+      shading: 'none',
+      thermometer: 'min_max_thermometer',
+      glazing_layers: 1,
+      floor_area_m2: 6,
+    },
+  };
+}
+
+/**
+ * A protective night mild enough for that heater to hold through.
+ *
+ * One model in four putting the night under, which is the elevated band, with
+ * the median of the four minima above the set point. That is the one shape in
+ * which the heater rule can fire at all: the high band puts most of the models
+ * below freezing, which puts the median there too, and no heater is set below
+ * freezing.
+ */
+function aNightTheHeaterHolds(date: string): ForecastDay {
+  return {
+    ...answeredDay(date),
+    temperature_min_c: HEATER_SET_POINT_C,
+    frost_probability: 0.25,
+    frost_band: 'elevated',
+  };
+}
+
+/** The week with that night standing in it. */
+function aNightUnderGlass(): Forecast {
+  const days: ForecastDay[] = APRIL_DATES.map((date) =>
+    date === THE_CARD_NIGHT ? aNightTheHeaterHolds(date) : answeredDay(date),
+  );
+  return { ...weekSilentOn(''), days };
+}
+
+/** The card the greenhouse gardener is holding about that night. */
+function greenhouseFrostCard(): Task {
+  return task({
+    id: 'task-frost-glass',
+    template_id: 'frost.protect.cover_greenhouse',
+    headline: 'Cover the cherry tomato',
+    urgency: 4,
+    window_start: new Date(`${PASS_DAY}T00:00:00Z`),
+    window_end: addDays(parseIsoDate(THE_CARD_NIGHT), 1),
+  });
+}
+
+describe('the sentence a cancelled card leaves in the book', () => {
+  it("says what the heat card's own rule decided, in the gardener's own units", async () => {
+    // A spell that has moved further out than the product raises shade cards
+    // for. Nothing has gone wrong with the plant and nothing is wrong with the
+    // weather: the cloth is simply not needed yet, which is a thing a gardener
+    // can act on and "the weather that justified it has changed" is not.
+    const { crops } = await realWorld();
+    const onset = crops.get('radish')?.heat?.day_max_temp_c.min;
+    if (onset === undefined) throw new Error('The radish record states no heat onset.');
+    const card = heatCard();
+
+    expect(lastUsableDate(card)).toBe(THE_SPELL_ENDED);
+
+    const filed = await withdrawalOf(space(), theSpellMovedOut(), card, PASS_DAY, PASS_AT);
+
+    expect(filed.note).toBe(
+      `a spell at or above ${formatMeasurement({ value: onset, unit: 'C' }, CELSIUS)} is still too far off to put shade up for.`,
+    );
+    expect(filed.detail).toContain(`beyond the ${String(HEAT_RUN_LOOKAHEAD_DAYS)} day lookahead`);
+    for (const word of SOURCING_WORDS) expect(filed.note).not.toContain(word);
+  });
+
+  it('names no calendar date in the heat sentence, whatever the log says', async () => {
+    // The log names the day the spell starts on, because a person debugging a
+    // retirement needs it. The book never does: a date in a sentence is the one
+    // thing `dayAndShortMonth` exists to keep out of the product's prose.
+    const filed = await withdrawalOf(space(), theSpellMovedOut(), heatCard(), PASS_DAY, PASS_AT);
+
+    for (const date of APRIL_DATES) expect(filed.note).not.toContain(date);
+    expect(filed.detail).toContain(THE_SPELL_MOVED_TO[0]);
+  });
+
+  it("says what the frost card's own rule decided, without naming the night", async () => {
+    // The one gate of this family a withdrawal can really land on. The card was
+    // raised when the night was colder; this morning the median low sits at the
+    // set point the gardener gave, so their own heater covers it and the walk
+    // proposes nothing. The book says which fact took the card away, and the
+    // figure in it is the gardener's own answer rather than anything measured.
+    const card = greenhouseFrostCard();
+
+    expect(lastUsableDate(card)).toBe(THE_CARD_NIGHT);
+
+    const filed = await withdrawalOf(
+      heatedGreenhouse(),
+      aNightUnderGlass(),
+      card,
+      PASS_DAY,
+      PASS_AT,
+    );
+
+    expect(filed.note).toBe(
+      `the greenhouse heater is set to hold ${formatMeasurement({ value: HEATER_SET_POINT_C, unit: 'C' }, CELSIUS)}, which covers that night.`,
+    );
+    expect(filed.note).not.toContain(THE_CARD_NIGHT);
+    for (const word of SOURCING_WORDS) expect(filed.note).not.toContain(word);
+  });
+
+  it('never reaches the book from a watering card, because that window is one day', async () => {
+    // The finding this answers named `water.outdoor` as one of the families that
+    // can be withdrawn. It cannot: `pushWaterOutdoor` asks for one day and the
+    // family's floor is twenty-four hours, so the window is the pass day's own
+    // day, `lastUsableDate` reads the day the card was raised on, and a card is
+    // never taken back on its own last day. The sentence is written all the
+    // same, so it is safe before some later window reaches it.
+    const dry = await passOver(space(), weekSilentOn(''), PASS_DAY, PASS_AT);
+    const raised = dry.candidates.find((one) => one.family === 'water.outdoor');
+    if (raised === undefined) throw new Error('The generator offered no watering.');
+
+    expect(lastUsableDate(raised)).toBe(PASS_DAY);
+
+    const wet = await passOver(space(), aWetWeek(), PASS_DAY, PASS_AT);
+    const rained = wet.held.find((one) => one.family === 'water.outdoor');
+
+    expect(wet.candidates.filter((one) => one.family === 'water.outdoor')).toStrictEqual([]);
+    expect(rained?.said).toContain('which covers the');
+    expect(rained?.said).toContain('these plants need');
+    for (const word of SOURCING_WORDS) expect(rained?.said).not.toContain(word);
   });
 });

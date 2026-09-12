@@ -386,6 +386,13 @@ function questionRanOut(task: Task, at: Date): boolean {
  * window the same morning would count the product's silence rather than the
  * gardener's.
  *
+ * **It asks `theCardsDayWasAnswered` nowhere and must not.** That question holds
+ * a card the pass has nothing to say about, and this sweep reads no weather at
+ * all: what it acts on is a window that closed and a question that went
+ * unanswered, both facts about days already behind the garden. A forecast the
+ * models went quiet about says nothing either way about whether somebody did the
+ * work, and a card whose window has shut is past being put back.
+ *
  * @param client - The database client.
  * @param spaceId - The space to sweep.
  * @param at - The instant the sweep runs at.

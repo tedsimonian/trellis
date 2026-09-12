@@ -736,7 +736,7 @@ export function runDay(input: DayInput): DayOutcome {
   // A weather card the fresh candidate replaces comes out of the open set before
   // validation, or `rejectForDuplicate` would refuse the replacement against the
   // very card it replaces.
-  const proposed = supersededWeatherTasks(input.space, unsettled, candidates);
+  const proposed = supersededWeatherTasks(input.space, unsettled, candidates, input.forecast);
   // Withdrawal needs no such move: by definition nothing today proposes this
   // job, so the card cannot be refusing anything today. Leaving it in
   // `openTasks` keeps `maxOpenPerSpace` counting what the gardener is really

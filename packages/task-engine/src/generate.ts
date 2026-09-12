@@ -211,10 +211,12 @@ const OBSERVATION_URGENCY: Urgency = 3;
  * way. Neither says why nothing was known, because why is a fact about this
  * product's own sourcing and the gardener is owed the consequence instead.
  *
- * They are the only sentences this file writes for a gardener. Everything else a
- * rule says when it declines is `HeldCandidate.reason`, which is for the log.
+ * They are the two this file names rather than writes in place. Every other
+ * gardener sentence here is built where its gate decides, out of that gate's own
+ * figures, and everything a rule says beyond it is `HeldCandidate.reason`, which
+ * is for the log.
  *
- * **Neither of them reaches a gardener today, and that is a fact about the
+ * **Neither of these two reaches a gardener today, and that is a fact about the
  * readers rather than about these words.** The one surface that draws a held
  * sentence is a cancellation entry, and no withdrawal can select either of
  * these: `unjustifiedWeatherTasks` keeps a card whose own night went unanswered
@@ -293,7 +295,7 @@ export interface HeldCandidate {
 /**
  * A rule's decision not to raise a job: the log's sentence, and what may be said.
  *
- * The two travel together because they are one decision made in one place. A
+ * The three travel together because they are one decision made in one place. A
  * rule that worked out its sentence in one branch and its note in another would
  * have two ladders of gates to keep in step, and the note would drift onto the
  * wrong branch the first time either moved.
@@ -301,6 +303,16 @@ export interface HeldCandidate {
 interface HoldDecision {
   readonly reason: string;
   readonly note: HeldReason | null;
+  /**
+   * The gardener's own sentence, where this gate has one. See `HeldCandidate.said`.
+   *
+   * Null is the ordinary answer and means the product says no more than it
+   * already publishes. It is stated rather than left out, so a gate written
+   * tomorrow has to answer the question rather than inherit a default: the gates
+   * of a family whose card can be taken back are the ones whose answer a
+   * gardener reads in the book for the rest of the season.
+   */
+  readonly said: string | null;
 }
 
 /** What one generation pass produces. */
@@ -590,6 +602,9 @@ function sowDirectHold(
     return {
       reason: `the outdoor sowing window opens on ${formatIsoDate(window.opens)}${anchor}`,
       note: sowingOpensNote(window.opens, lastSowingOn),
+      // No sentence for the book. A sowing window is weather-independent, so no
+      // withdrawal can reach one of these gates at all.
+      said: null,
     };
   }
   if (soil !== null && minimum !== undefined && soil < minimum) {
@@ -599,6 +614,7 @@ function sowDirectHold(
     return {
       reason: `soil temperature ${stated(context, soil, 'C')} is below the ${stated(context, minimum, 'C')} minimum for this crop`,
       note: null,
+      said: null,
     };
   }
   return null;
@@ -1275,12 +1291,14 @@ function sowIndoorHold(
     return {
       reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`,
       note: null,
+      said: null,
     };
   }
   if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
     return {
       reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
       note: sowingOpensNote(window.opens, lastSowingOn),
+      said: null,
     };
   }
   return null;
@@ -2057,11 +2075,13 @@ function waterOutdoorHold(
     return {
       reason: `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
       note: { kind: 'watered_recently', days_ago: since, cadence_days: facts.cadence },
+      said: `these plants were watered ${String(since)} days ago, so they do not need it yet`,
     };
   }
   if (facts.rainMm >= facts.needOverCadence) {
     return {
       reason: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizonDays)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
+      said: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizonDays)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} these plants need`,
       // The days the rain was really counted over, as a span of calendar days
       // and never as a count of rows. Both halves of this hold say that figure
       // rather than the cadence: the phone says it out loud, and naming a day
@@ -2090,7 +2110,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
 
   const held = waterOutdoorHold(context, planting, facts);
   if (held !== null) {
-    hold(builder, 'water.outdoor', item, held.reason, { note: held.note });
+    hold(builder, 'water.outdoor', item, held.reason, { note: held.note, said: held.said });
     return;
   }
   pushWaterOutdoor(builder, item, facts);
@@ -2505,12 +2525,21 @@ function heldByHeater(builder: Builder, item: ResolvedPlanting, day: ForecastDay
   const profile = greenhouseProfileOf(builder.context.space);
   if (profile === null) return false;
   if (!heaterCoversNight(profile, day.temperature_min_c)) return false;
+  const setPoint = stated(builder.context, profile.heater_set_point_c ?? 0, 'C');
   hold(
     builder,
     'frost.protect',
     item,
-    `the greenhouse heater is set to hold ${stated(builder.context, profile.heater_set_point_c ?? 0, 'C')} and the outdoor low on ${day.date} stays at or above it`,
-    { aboutDay: day.date },
+    `the greenhouse heater is set to hold ${setPoint} and the outdoor low on ${day.date} stays at or above it`,
+    // The one hold of this family a withdrawal can really select, so it is the
+    // one that has to carry a sentence for the book. A card raised for a night
+    // the heater then covers is taken back on the night it names, and the
+    // gardener's half says what that means for them without naming the night:
+    // never a calendar date, and never where the figure came from.
+    {
+      aboutDay: day.date,
+      said: `the greenhouse heater is set to hold ${setPoint}, which covers that night`,
+    },
   );
   return true;
 }
@@ -2859,10 +2888,17 @@ function ruleHeatProtect(builder: Builder, items: readonly ResolvedPlanting[]): 
 function shadeAlreadyUp(
   context: GenerationContext,
   group: readonly ResolvedPlanting[],
-): string | null {
+): HoldWords | null {
   const until = shadeStandingUntil(group.map((item) => item.planting));
   if (until === null) return null;
-  return until < context.today ? null : `the shade over these plants is already up until ${until}`;
+  if (until < context.today) return null;
+  return {
+    reason: `the shade over these plants is already up until ${until}`,
+    // The day itself stays in the log. What a gardener is told is the fact
+    // rather than the date, which is the same rule every other sentence in the
+    // product keeps.
+    said: 'the shade over these plants is already up',
+  };
 }
 
 /** The run the group is facing, unless the shade for it is already standing. */
@@ -2876,7 +2912,7 @@ function heatRunOver(
 
   const standing = shadeAlreadyUp(builder.context, group);
   if (standing !== null) {
-    hold(builder, 'heat.protect', speaker.item, standing);
+    hold(builder, 'heat.protect', speaker.item, standing.reason, { said: standing.said });
     return;
   }
   offerHeatProtect(builder, speaker, run);
@@ -2893,6 +2929,14 @@ function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun):
       'heat.protect',
       speaker.item,
       `a run of ${String(run.days)} days at or above ${stated(context, heat.day_max_temp_c.min, 'C')} starts on ${run.startsOn}, which is ${String(daysAway)} days out and beyond the ${String(HEAT_RUN_LOOKAHEAD_DAYS)} day lookahead`,
+      // The hold a withdrawal of this family really lands on. A card raised for
+      // a spell that has since moved further out is taken back, and without a
+      // sentence of its own the book said only that the weather had changed,
+      // which is true of every cancellation the product can make and therefore
+      // tells the gardener nothing.
+      {
+        said: `a spell at or above ${stated(context, heat.day_max_temp_c.min, 'C')} is still too far off to put shade up for`,
+      },
     );
     return;
   }
