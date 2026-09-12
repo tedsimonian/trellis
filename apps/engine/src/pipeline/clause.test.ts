@@ -160,18 +160,33 @@ function writerThat(answer: AgentOutcome<string>) {
   };
 }
 
-/** The sentences one pass offered, for the one candidate it asked about. */
-async function offeredFor(
+/**
+ * What one pass asked about one candidate, or null where it asked nothing.
+ *
+ * Null is the ordinary answer for a job the gates left with its own curated
+ * sentence alone: there is nothing to choose between, so the pass never reaches
+ * the writer at all.
+ */
+async function askedAbout(
   job: TaskCandidate,
   days: readonly ForecastDay[],
   exposure: Exposure = 'outdoor',
-): Promise<readonly string[]> {
+): Promise<WeatherClauseRequest | null> {
   const writer = writerThat({
     result: err({ kind: 'call_failed', reason: 'no', model_id: 'v/model' }),
     run: run('no'),
   });
   await writeClauses(writer, [job], forecast(days), exposure, UNITS);
-  return writer.asked[0]?.offered_clauses ?? [];
+  return writer.asked[0] ?? null;
+}
+
+/** The sentences one pass offered, which is empty where it asked about nothing. */
+async function offeredFor(
+  job: TaskCandidate,
+  days: readonly ForecastDay[],
+  exposure: Exposure = 'outdoor',
+): Promise<readonly string[]> {
+  return (await askedAbout(job, days, exposure))?.offered_clauses ?? [];
 }
 
 /** The sentences the fixture watering job offered over these days. */
@@ -182,6 +197,8 @@ async function offeredOver(days: readonly ForecastDay[]): Promise<readonly strin
 const NO_RAIN = 'No rain at all is forecast between now and the last day to do this.';
 const RAIN_COMING = 'Rain is forecast before the last day to do this.';
 const NO_FROST = 'No frost is in the forecast between now and the last day to do this.';
+const DRIES_THE_GROUND =
+  'The forecast takes more water back out of the ground than it puts in before the last day to do this.';
 
 describe('the sentences a job offers the model', () => {
   it("leads with the template's own curated sentence, which is always apt", async () => {
@@ -209,12 +226,12 @@ describe('the sentences a job offers the model', () => {
     expect(offered).toContain(NO_RAIN);
   });
 
-  it('offers the curated sentence alone where the forecast does not reach the window', async () => {
+  it('asks nothing where the forecast does not reach the window', async () => {
     // Nothing is established by absence. A window the forecast has no day
     // inside carries no statement at all, rather than every statement that is
-    // vacuously true of no days.
-    const offered = await offeredOver([day('2027-05-02')]);
-    expect(offered).toEqual([FALLBACK]);
+    // vacuously true of no days, so the curated sentence stands alone and there
+    // is nothing left to choose between.
+    expect(await askedAbout(watering(), [day('2027-05-02')])).toBeNull();
   });
 });
 
@@ -248,18 +265,14 @@ describe('a window the forecast stopped short of', () => {
     // rain at all between now and the last day" would be asserted about four
     // days the source of truth never published.
     const longWindow = watering({ window_end: new Date('2027-04-20T00:00:00Z') });
-    const offered = await offeredFor(longWindow, [
-      day('2027-04-14'),
-      day('2027-04-15'),
-      day('2027-04-16'),
-    ]);
-    expect(offered).toEqual([FALLBACK]);
+    expect(
+      await askedAbout(longWindow, [day('2027-04-14'), day('2027-04-15'), day('2027-04-16')]),
+    ).toBeNull();
   });
 
   it('withholds it for a gap inside the forecast as well as for one at the end', async () => {
     const threeDays = watering({ window_end: new Date('2027-04-17T00:00:00Z') });
-    const offered = await offeredFor(threeDays, [day('2027-04-14'), day('2027-04-16')]);
-    expect(offered).toEqual([FALLBACK]);
+    expect(await askedAbout(threeDays, [day('2027-04-14'), day('2027-04-16')])).toBeNull();
   });
 
   it('offers it once the forecast reaches every day of the window', async () => {
@@ -331,10 +344,19 @@ describe('where the job is carried out', () => {
     // is not the reason for any of them, and only the overnight step keeps it.
     const days = [day('2027-04-14')];
     const sheltered = hardeningOff('harden_off.sheltered');
-    expect(await offeredFor(sheltered, days)).toEqual([fallbackOf('harden_off.sheltered')]);
+    expect(await askedAbout(sheltered, days)).toBeNull();
 
     const overnight = hardeningOff('harden_off.overnight');
     expect(await offeredFor(overnight, days)).toContain(NO_FROST);
+  });
+
+  it('still writes a daytime hardening day its own curated sentence', () => {
+    // The three daytime steps keep the writable slot as a hook and are offered
+    // nothing today, so what a gardener reads at the top of the card is the
+    // template's own sentence, which is what they read either way.
+    const sheltered = hardeningOff('harden_off.sheltered');
+    const task = synthesise(sheltered, sheltered.window_start, UNITS);
+    expect(task.instructions).toContain('Day 2 of the run, and a little longer than yesterday.');
   });
 });
 
@@ -344,9 +366,15 @@ describe('a sentence that argues against the job', () => {
     // needs, so "rain is forecast" argues for skipping it. The only thing that
     // used to stand between that sentence and the top of the card was a line in
     // the system prompt asking the model not to pick it.
-    const offered = await offeredOver([day('2027-04-14', { precipitation_mm: 4 })]);
+    //
+    // The day below both rains and takes more back out of the ground than it
+    // puts in, so the model really is asked and really does have a choice. The
+    // sentence that argues against the job is simply not one of the options.
+    const offered = await offeredOver([
+      day('2027-04-14', { precipitation_mm: 4, reference_evapotranspiration_mm: 9 }),
+    ]);
+    expect(offered).toContain(DRIES_THE_GROUND);
     expect(offered).not.toContain(RAIN_COMING);
-    expect(offered).toEqual([FALLBACK]);
   });
 });
 
@@ -383,5 +411,40 @@ describe('what reaches the candidate', () => {
     );
     expect(outcome.candidates[0]?.slot_values['connective_weather_clause']).toBeUndefined();
     expect(outcome.runs[0]?.degraded_reason).toBe('the answer names 0 numbers');
+  });
+});
+
+describe('what the ledger records', () => {
+  it('leaves no run row for a job it never asked about', async () => {
+    // The row a refusal used to leave named the model the router had just
+    // picked, on a pass in which no model was called at all. `agent_runs` is
+    // the whole cost model, so a row for a call nobody made is a cost that does
+    // not exist, and the measurement puts this case at about a quarter of the
+    // jobs that reach this seam.
+    const writer = writerThat({ result: ok(NO_RAIN), run: run(null) });
+    const sheltered = hardeningOff('harden_off.sheltered');
+    const outcome = await writeClauses(
+      writer,
+      [sheltered],
+      forecast([day('2027-04-14')]),
+      'outdoor',
+      UNITS,
+    );
+    expect(writer.asked).toHaveLength(0);
+    expect(outcome.runs).toEqual([]);
+    expect(outcome.candidates[0]?.slot_values['connective_weather_clause']).toBeUndefined();
+  });
+
+  it('still records one row for a job it did ask about', async () => {
+    const writer = writerThat({ result: ok(NO_RAIN), run: run(null) });
+    const outcome = await writeClauses(
+      writer,
+      [watering()],
+      forecast([day('2027-04-14')]),
+      'outdoor',
+      UNITS,
+    );
+    expect(writer.asked).toHaveLength(1);
+    expect(outcome.runs).toHaveLength(1);
   });
 });

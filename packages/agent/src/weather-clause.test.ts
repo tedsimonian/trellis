@@ -189,6 +189,27 @@ describe('the clause writer', () => {
     expect(outcome.run.degraded_reason).toContain('fewer than 2 sentences');
   });
 
+  it('names no model on a row for a call it never made', async () => {
+    // The row an operator reads has to be a fact. Nothing was routed and
+    // nothing was called, so naming the model the router would have picked
+    // would put a call in `agent_runs` that nobody made, and `output_rejected`
+    // would say a model answered when none did.
+    const adapter = stubAdapter([{ kind: 'text', text: '1' }]);
+    const outcome = await createWeatherClauseWriter({ registry: registry(), adapter, now }).write({
+      ...REQUEST,
+      offered_clauses: [FALLBACK],
+    });
+    expect(outcome.run.model_id).toBeNull();
+    expect(outcome.run.provider_id).toBeNull();
+    expect(outcome.run.capability_tier).toBeNull();
+    expect(outcome.run.cost_usd).toBeNull();
+    expect(outcome.result.ok).toBe(false);
+    if (!outcome.result.ok) {
+      expect(outcome.result.error.model_id).toBeNull();
+      expect(outcome.result.error.kind).not.toBe('output_rejected');
+    }
+  });
+
   it('spends a call as soon as there is a second sentence to weigh', async () => {
     const adapter = stubAdapter([{ kind: 'text', text: '2' }]);
     const outcome = await createWeatherClauseWriter({ registry: registry(), adapter, now }).write(

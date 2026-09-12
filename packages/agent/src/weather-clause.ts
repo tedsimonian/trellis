@@ -3,7 +3,7 @@ import { findFolkMeasure, findHardcodedUnit } from '@trellis/crop-schema/pure';
 
 import type { ModelAdapter } from './adapters/gateway.js';
 import type { ModelRegistry } from './load.js';
-import { beginPass, failedOutcome } from './pass.js';
+import { beginPass, degradedOutcome, failedOutcome } from './pass.js';
 import type {
   AgentOutcome,
   AgentPurposeId,
@@ -75,12 +75,18 @@ const DIGIT_PATTERN = /\d/u;
  * place and the job. Those three gates are what made the one-item list common
  * rather than rare, so the floor moved with them.
  *
- * A request under the floor is refused in the writer's own shape, as a stated
- * failure with an `agent_runs` row beside it, because the caller reads a
- * refusal and keeps the curated sentence; that is the same outcome a refused
- * answer produces and it costs nothing.
+ * **The engine reads this floor before it asks**, in `clauseFor`, where the
+ * offer is already built and nothing else is needed to decide. The check below
+ * is the defensive half of the same invariant, for a caller that did not ask
+ * first, and it is exported so there is one number rather than two.
+ *
+ * Reaching it degrades rather than fails: no model is routed and none is
+ * called, so the row names no provider and no model, the way
+ * `degradedRunRecord` records any pass that never reached one. Naming the model
+ * the router would have picked would put a call in the operator's report that
+ * nobody made, and `agent_runs` is the whole cost model.
  */
-const FEWEST_OFFERED_CLAUSES = 2;
+export const FEWEST_OFFERED_CLAUSES = 2;
 
 /**
  * Everything wrong with a clause, or nothing.
@@ -234,6 +240,12 @@ export function createWeatherClauseWriter(
 ): WeatherClauseWriter {
   return {
     async write(request): Promise<AgentOutcome<string>> {
+      if (request.offered_clauses.length < FEWEST_OFFERED_CLAUSES) {
+        const startedAt = dependencies.now();
+        const reason = `the job offered fewer than ${String(FEWEST_OFFERED_CLAUSES)} sentences, so the answer was settled before the call`;
+        return degradedOutcome(PURPOSE, reason, startedAt, dependencies.now());
+      }
+
       const pass = beginPass<string>(dependencies.registry, PURPOSE, dependencies.now);
       if (!pass.started) return pass.outcome;
       const { startedAt, decision } = pass;
@@ -249,11 +261,6 @@ export function createWeatherClauseWriter(
           startedAt,
           finishedAt: dependencies.now(),
         });
-
-      if (request.offered_clauses.length < FEWEST_OFFERED_CLAUSES) {
-        const reason = `the job offered fewer than ${String(FEWEST_OFFERED_CLAUSES)} sentences, so the answer was settled before the call`;
-        return failedOutcome('output_rejected', reason, decision.model.modelId, finish(reason));
-      }
 
       const answer = await dependencies.adapter.text({
         modelId: decision.model.modelId,

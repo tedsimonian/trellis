@@ -163,7 +163,12 @@ export interface WeatherClauseRequest {
 
 /** Why the layer could not answer. */
 export type AgentFailureKind =
-  /** The router found no conforming model at the tier the purpose needs. */
+  /**
+   * No model was called, so the row names none.
+   *
+   * Either the router found none conforming at the tier the purpose needs, or
+   * the request carried its own answer and a call was not worth making.
+   */
   | 'no_conforming_model'
   /** A model was chosen and the call did not come back with an answer. */
   | 'call_failed'

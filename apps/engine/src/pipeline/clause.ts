@@ -1,4 +1,8 @@
-import type { AgentRunRecord, WeatherClauseWriter } from '@trellis/agent';
+import {
+  FEWEST_OFFERED_CLAUSES,
+  type AgentRunRecord,
+  type WeatherClauseWriter,
+} from '@trellis/agent';
 import { tokens } from '@trellis/design-tokens';
 import type {
   Exposure,
@@ -163,6 +167,22 @@ function writableClauseOf(templateId: string): WritableClause | null {
 /**
  * Asks for one clause and puts it on the candidate, or leaves the candidate alone.
  *
+ * **Nothing is asked where there is nothing to choose between**, and that is
+ * decided here rather than inside the port, because the offer is already built
+ * by this point and the decision needs nothing else. A job whose three gates
+ * left the template's own sentence alone has its answer in it already:
+ * `clauseSlots` writes exactly that sentence when no call is made.
+ *
+ * **Such a job leaves no `agent_runs` row at all**, which is the same thing
+ * this function already does for a template that declares no writable slot,
+ * because it is the same situation: no model was reached and nothing was spent.
+ * The alternative, a row recording the refusal, was not taken. `agent_runs` is
+ * the whole cost model and a row for a call nobody made is a cost that does not
+ * exist; worse, the one shape honest enough to write it is the degraded row,
+ * and the measurement puts this case at about a quarter of the jobs that reach
+ * here, so writing it would bury the degradation that row exists to make
+ * visible under a flood of passes that worked exactly as designed.
+ *
  * @param writer - The port, which names a purpose and never a model.
  * @param candidate - The approved candidate.
  * @param forecast - The forecast the candidate was generated against.
@@ -180,11 +200,14 @@ async function clauseFor(
   const writable = writableClauseOf(candidate.template_id);
   if (writable === null) return { candidate, run: null };
 
+  const offered = offeredClauses(candidate, forecast, exposure, writable.fallback);
+  if (offered.length < FEWEST_OFFERED_CLAUSES) return { candidate, run: null };
+
   const outcome = await writer.write({
     template_id: writable.template.id,
     headline: synthesise(candidate, candidate.window_start, units).headline,
     available_slots: renderedSlots(writable.template.id, candidate.slot_values, units),
-    offered_clauses: offeredClauses(candidate, forecast, exposure, writable.fallback),
+    offered_clauses: offered,
     max_chars: CLAUSE_MAX_CHARS,
   });
   if (!outcome.result.ok) return { candidate, run: outcome.run };
