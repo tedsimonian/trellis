@@ -228,15 +228,19 @@ describe('what setting up passes, which is trying_it', () => {
   });
 
   /**
-   * What setting up cannot produce from 5 September 2026.
+   * What neither flow can produce any more.
    *
    * An empty shortlist over a list of crops that grow here perfectly well was a
-   * real state in setting up until that day: a bed answered as being for
-   * flowers, and a catalogue holding none. Setting up cannot reach it now,
-   * because `trying_it` excludes nothing, so a silent shortlist there really is
-   * a place nothing curated suits. The Garden tab can still reach it, because
-   * that flow passes the bed's own answer, and the sentence that says the bed
-   * is for something else is what such a row carries.
+   * real state in setting up while the bed's stored answer was still asked for:
+   * a bed answered as being for flowers, and a catalogue holding none. Neither
+   * caller reaches it now, because `trying_it` excludes nothing, so a silent
+   * shortlist really is a place nothing curated suits.
+   *
+   * The answer both callers pass is the whole of what holds it shut, and not
+   * anything inside the module: a bed answered `flowers` over a catalogue of
+   * edibles alone offers nothing while every one of them still sits on `fits`,
+   * which `eligibleFor` in `shortlist.ts` records as one of the two wrong
+   * answers a narrowing surface would get.
    */
   it('is silent only where nothing fits at all', () => {
     for (const band of WEEKLY_TIME_BUDGET_VALUES) {

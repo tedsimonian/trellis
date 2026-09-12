@@ -153,15 +153,24 @@ const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
  * wrong thing about why.** The left-off sentence that said so went on
  * 13 September 2026 with the surface that drew it; see `leftOffReason` below.
  * The rule itself stays because the design system still publishes it, and
- * because what `garden_spaces.purpose` is for is the captain's open question
- * rather than this module's to answer by deleting the answer to it. So a
- * surface that starts passing `food` or `flowers` again gets a reason that is
- * wrong rather than one that is absent: a crop excluded by category falls
- * through to the ran-off-the-end clause and is told the week had room for so
- * many and that this one came after them, when it would not be offered at any
- * length of list. Missing and wrong are different problems, and this is the
- * second one, so the sentence is owed back before either answer is passed
- * again.
+ * because what a stored bed purpose is for is an open question that sits with
+ * the captain rather than this module's to answer by deleting the answer to it.
+ *
+ * **So a surface that starts passing `food` or `flowers` again gets two wrong
+ * answers rather than two missing ones**, and neither of them reads as a nicety
+ * that is merely absent. The first is the row: a crop excluded by category
+ * falls through to the ran-off-the-end clause and is told the week had room for
+ * so many and that this one came after them, when it would not be offered at
+ * any length of list. The second is the whole list: a bed answered `flowers`
+ * over a catalogue holding only edibles narrows `wanted` to nothing, so the
+ * shortlist reports nothing curated while `fits` still holds every edible crop,
+ * each row saying the week had room and that it came after the others, on a
+ * list that offered nothing at all. That second one breaks the invariant
+ * `shortlist.test.ts` states as being silent only where nothing fits at all,
+ * which is that an empty `offered` implies an empty `fits`. One thing contains
+ * both, which is that every caller passes `trying_it` and `trying_it` excludes
+ * no category, so neither is reachable from any surface in the product today.
+ * Both are owed an answer before either narrowing answer is passed again.
  *
  * @param purpose - What the gardener said the bed is for.
  * @param crop - The curated record.
@@ -841,8 +850,7 @@ function leftOffReason(
  * Which of the two left-off clauses this crop takes.
  *
  * Split out from the row above so that choosing the clause and writing the row
- * are one job each, which is what keeps either of them inside the branch ceiling
- * the gate holds this repository to.
+ * are one job each.
  *
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.
