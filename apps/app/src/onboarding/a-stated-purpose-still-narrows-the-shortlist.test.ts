@@ -8,34 +8,34 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { crowdedOutLine, shortlistFullLine } from './copy';
 import { shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
 
 /**
- * What a crop left off a narrowed list is told, which is never what the bed is
- * for any more.
+ * That a stated purpose still narrows the shortlist, which is what is left of
+ * the rule after the sentence that spoke for it went.
  *
  * There were three left-off clauses until 13 September 2026 and the third read
  * `garden_spaces.purpose` to say "Left off because you said this bed is for
  * flowers". A gardener could last read it on 12 September 2026, on which day
  * the plant list stopped drawing a written reason at all and the Garden tab's
  * add-a-plant flow stopped passing the bed's stored answer, leaving the
- * sentence with no path to any glass. It went with `notWhatThisBedIsForLine`,
- * the only thing that wrote it.
+ * sentence with no path to any glass. It went on 13 September 2026 with
+ * `notWhatThisBedIsForLine`, the only thing that wrote it.
  *
- * **The narrowing itself did not go and this is what holds that apart.** Every
- * other claim about the shortlist is made at `trying_it`, which is what both
- * callers pass, so no test in this repository stands where the removed clause
- * used to fire. This one does: it hands `shortlistFor` a `food` bed directly,
- * over the real curated catalogue, which is the one arrangement that reached
- * the third clause. The claim under it is that every left-off row now takes one
- * of the two clauses `copy.ts` still writes, built here from `copy.ts` itself
- * rather than transcribed, so a reworded clause moves this test with it.
+ * **Nothing here covers the withdrawn sentence and this file does not prove the
+ * withdrawal.** No assertion is made about what a left-off row on a narrowed
+ * bed says, because every honest one would pin a sentence that is not settled:
+ * a crop excluded by category now falls through to the clause saying the week
+ * was full and this one came after the others, which is not why it was left
+ * off, and what such a bed should be told instead is the captain's open
+ * question rather than a test's to answer.
  *
- * It bites against putting the clause back: a flower on a bed answered `food`
- * takes neither of the two allowed clauses the moment a third one exists, and
- * the two readings above it refuse to let the claim go vacuous by holding that
- * the bed really is narrowed and that a flower really is left off it.
+ * **What is left is the narrowing, and this is where it really fires.**
+ * `shortlistFor` is handed a `food` bed directly, over the real curated
+ * catalogue, because both callers in the product pass `trying_it` and so no
+ * other test in this repository stands where a purpose excludes anything. It
+ * bites against retiring `eligibleFor`: a bed answered `food` is narrowed, and
+ * a flower is left off it.
  */
 
 /** Every curated crop, which is what the narrowing is computed from. */
@@ -92,22 +92,6 @@ function isOrnamental(crop: CropRecord): boolean {
   return crop.crop_category === 'flowering_annual' || crop.crop_category === 'ornamental';
 }
 
-/**
- * The two clauses `copy.ts` still writes for a crop this list left off.
- *
- * Built from the same functions the module builds them from, so this list is
- * the copy rather than a copy of it.
- *
- * @param list - The narrowing the rows were read off.
- * @returns Every clause a left-off row may carry.
- */
-function clausesStillWritten(list: Shortlist): readonly string[] {
-  return [
-    shortlistFullLine(list.size),
-    ...list.offered.map((row) => crowdedOutLine(row.crop.common_name.toLowerCase())),
-  ];
-}
-
 /** Every row that fits this bed and was not offered, which is what carries a left-off clause. */
 function leftOff(list: Shortlist) {
   const offered = new Set(list.offered.map((row) => row.crop.slug));
@@ -123,14 +107,5 @@ describe('a row left off a bed answered for food', () => {
     expect(food.offered.length).toBeGreaterThan(0);
     expect(food.offered.some((row) => isOrnamental(row.crop))).toBe(false);
     expect(leftOff(food).some((row) => isOrnamental(row.crop))).toBe(true);
-  });
-
-  it('takes one of the two clauses this product still writes', () => {
-    const food = listFor('food');
-    const allowed = clausesStillWritten(food);
-
-    for (const row of leftOff(food)) {
-      expect(allowed.some((clause) => row.reason.includes(clause))).toBe(true);
-    }
   });
 });

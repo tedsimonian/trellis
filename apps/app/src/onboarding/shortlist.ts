@@ -64,10 +64,12 @@ import {
  * **Written for forty crops rather than for however many are curated today.**
  * `scenario-plant-list.html` is drawn against forty and says outright that a
  * shortlist of four out of forty is the pattern this whole flow rests on. Three
- * things follow, and each is marked where it happens: a purpose that excludes a
- * category gets its own left-off reason rather than being told the week was
- * full, no distinguishing clause is used twice on one list, and both long lists
- * are ordered so a gardener can find one specific crop by eye.
+ * things followed and two of them still do, and each is marked where it
+ * happens: no distinguishing clause is used twice on one list, and both long
+ * lists are ordered so a gardener can find one specific crop by eye. The third
+ * was a left-off reason of its own for a crop a purpose excludes, and it went
+ * on 13 September 2026, so such a crop now falls through to the clause that
+ * says the list ran off the end; `leftOffReason` below says what that leaves.
  *
  * **The offer is not narrowed for a crop whose sowing is still ahead.** The
  * captain settled that on 20 August 2026, against finding 5 of the fifth
@@ -147,13 +149,19 @@ const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
  * one, and the second because it "should favour what succeeds quickly over what
  * the space could carry", which is an ordering and not a narrowing.
  *
- * **This is the whole of the narrowing now, and a bed it narrows is told
- * nothing about why.** The left-off sentence that said so went on 13 September
- * 2026 with the surface that drew it; see `leftOffReason` below. The rule
- * itself stays because the design system still publishes it, and because what
- * `garden_spaces.purpose` is for is the captain's open question rather than
- * this module's to answer by deleting the answer to it. A surface that starts
- * passing `food` or `flowers` again owes the gardener that sentence back.
+ * **This is the whole of the narrowing now, and a bed it narrows is told the
+ * wrong thing about why.** The left-off sentence that said so went on
+ * 13 September 2026 with the surface that drew it; see `leftOffReason` below.
+ * The rule itself stays because the design system still publishes it, and
+ * because what `garden_spaces.purpose` is for is the captain's open question
+ * rather than this module's to answer by deleting the answer to it. So a
+ * surface that starts passing `food` or `flowers` again gets a reason that is
+ * wrong rather than one that is absent: a crop excluded by category falls
+ * through to the ran-off-the-end clause and is told the week had room for so
+ * many and that this one came after them, when it would not be offered at any
+ * length of list. Missing and wrong are different problems, and this is the
+ * second one, so the sentence is owed back before either answer is passed
+ * again.
  *
  * @param purpose - What the gardener said the bed is for.
  * @param crop - The curated record.
@@ -773,12 +781,11 @@ function emptyBecause(
 /**
  * Why a crop that suits this place is not on the shortlist.
  *
- * Three answers and they are three different facts. A crop of a kind the bed
- * was never for was excluded by the answer stored on that bed. A crop of a
- * category the shortlist already covers was crowded out by whichever crop took
- * that place, and the card writes exactly that sentence for the spring onion. A
- * crop of a category nothing on the list shares simply ran off the end of a
- * list the gardener's own week set the length of.
+ * Two answers and they are two different facts. A crop of a category the
+ * shortlist already covers was crowded out by whichever crop took that place,
+ * and the card writes exactly that sentence for the spring onion. A crop of a
+ * category nothing on the list shares simply ran off the end of a list the
+ * gardener's own week set the length of.
  *
  * **And it said when the crop can be sown, off the shortlist's own judgement.**
  * The sentence was here for one day on 21 August 2026 and was taken back off by
