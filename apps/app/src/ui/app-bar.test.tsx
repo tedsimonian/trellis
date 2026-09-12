@@ -60,6 +60,7 @@ async function drawBar(scheme: ColorScheme, onPress: (() => void) | null): Promi
         leading={null}
         meta={META}
         title={TITLE}
+        titleControl={null}
         trailing={<UpPill glyph={GridIcon} label={UP_LABEL} onPress={onPress} />}
       />
     </ThemeProvider>,

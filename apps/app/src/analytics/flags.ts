@@ -11,11 +11,12 @@ import { z } from 'zod';
  * `apps/app/src/log.ts` and no further.
  *
  * **A flag is not one of this product's own decisions.** `PLANS_ARE_IN_FORCE`
- * and `ADD_CARD_AT_ONE_SPACE` hold a surface back and each is a decision on the
- * record with a comment saying who took it and when. A service that can be
- * changed from a dashboard is a different thing and does not replace either: it
- * is for a switch somebody has to be able to throw between builds, and the one
- * declared below is exactly that.
+ * holds a surface back and is a decision on the record with a comment saying who
+ * took it and when. `ADD_CARD_AT_ONE_SPACE` was the other and went on 11
+ * September 2026, with the row it held back. A service that can be changed from a
+ * dashboard is a different thing and does not replace it: it is for a switch
+ * somebody has to be able to throw between builds, and the one declared below is
+ * exactly that.
  *
  * **An experiment is a multivariate flag, so one reading answers both.** Which
  * arm this installation was served is read once and held for the session, in

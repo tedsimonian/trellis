@@ -11,7 +11,7 @@ import { ChoiceButton } from './controls';
  *
  * The one drawing of it, read by setting up's step 3 and by the three questions
  * a container joining a bed is described in, for the reason
- * `ui/purpose-choices.tsx` is one drawing: two copies of a closed question is
+ * `ui/asked-screen.tsx` is one drawing: two copies of a closed question is
  * how two surfaces come to disagree about the same shape, and these two are
  * deliberately the same shape, because a container joining a bed is described
  * in the words setting up describes the first one in.

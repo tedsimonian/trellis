@@ -53,8 +53,11 @@
  * because the lever that closes it on that surface is the frame-separated
  * variant above, which reopens a larger difference on another. That surface is
  * gone since 5 September 2026, when setting up stopped asking what a bed is
- * for, and `garden-purpose` draws the same four choice controls, so the residual
- * is expected there and has not been measured again.
+ * for, and the bed's own copy of the question went with the captain's playtest
+ * of 11 September 2026, so no surface in the catalogue draws a row of four
+ * choice controls at all and the residual has not been measured again. The
+ * nearest thing left is `garden-resting`, which draws two of them rather than
+ * four.
  */
 
 /**

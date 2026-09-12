@@ -6,7 +6,6 @@ import type {
   PlantingStatus,
   ReadinessMark,
   ShadeLevel,
-  SpacePurpose,
   StageKey,
   SupplyKind,
 } from '@trellis/domain';
@@ -141,12 +140,6 @@ export type RecordRestOfferCall = (
 export type SetStillTendingCall = (
   spaceId: string,
   on: string,
-) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
-
-/** Tells `set_space_purpose` what a bed the caller owns is for. */
-export type SetSpacePurposeCall = (
-  spaceId: string,
-  purpose: SpacePurpose,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 /** Tells `set_planting_quantity` how many plants one group of the caller's holds. */
@@ -347,7 +340,6 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setName: SetSpaceNameCall;
   readonly setLabel: SetContainerLabelCall;
   readonly setFilled: SetContainerFilledCall;
-  readonly setPurpose: SetSpacePurposeCall;
   readonly setCount: SetPlantingCountCall;
   readonly setContainer: SetPlantingContainerCall;
   readonly setSown: SetPlantingSownCall;
@@ -652,12 +644,11 @@ async function sendAboutAContainer(
   return outcome;
 }
 
-/** The eight answers that are about the bed itself rather than anything in it. */
+/** The seven answers that are about the bed itself rather than anything in it. */
 type BedEdit = Extract<
   GardenEdit,
   {
     kind:
-      | 'purpose'
       | 'sun'
       | 'thermometer'
       | 'vents'
@@ -682,7 +673,6 @@ type CarriedBed<K extends BedEdit['kind']> = (
  * has to forget something once it lands; see `sendName`.
  */
 const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = {
-  purpose: (steps, space, edit) => steps.setPurpose(space, edit.purpose),
   sun: (steps, space, edit) => steps.setSun(space, edit.hours, edit.shade),
   thermometer: (steps, space, edit) => steps.setThermometer(space, edit.thermometer),
   vents: (steps, space, edit) => steps.setVents(space, edit.ventilation),

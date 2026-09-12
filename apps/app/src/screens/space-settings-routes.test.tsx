@@ -223,7 +223,6 @@ function storeOf(season: Season): SeasonHandle {
     season,
     reading: false,
     plant: () => undefined,
-    setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
     rest: (spaceId: string, since: string | null) => {

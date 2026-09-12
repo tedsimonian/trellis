@@ -96,6 +96,7 @@ async function drawTheBar(scheme: ColorScheme): Promise<void> {
         leading={<UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={() => undefined} />}
         meta={META}
         title="Back beds"
+        titleControl={null}
         trailing={null}
       />
     </ThemeProvider>,

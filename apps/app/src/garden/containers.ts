@@ -27,6 +27,7 @@ import {
   CONTAINER,
   containerRestingClause,
   containerSizeClause,
+  CONTAINERS,
   CONTENTS,
   DEPTH,
   KIND,
@@ -48,7 +49,6 @@ import {
   THAT_IS_HOW_MANY,
   THE_ONLY_THING_TO_PLANT_IN,
   VOLUME,
-  WHAT_IS_IN_THIS_BED,
   WIDTH,
 } from './copy';
 import { sentenceCase } from './copy';
@@ -208,7 +208,7 @@ function sizeFiguresOf(
  */
 export function containerList(space: GardenSpace, units: UnitPreferences): ContainerList {
   return {
-    heading: WHAT_IS_IN_THIS_BED,
+    heading: CONTAINERS,
     rows: space.containers.map((container) => ({
       containerId: container.id,
       label: container.label,

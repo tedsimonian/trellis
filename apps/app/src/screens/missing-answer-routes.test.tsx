@@ -3,7 +3,6 @@ import {
   TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   type GardenSpace,
-  type SpacePurpose,
   type TimeInvestment,
 } from '@trellis/domain';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -18,32 +17,22 @@ import {
   ASKING_TODAY,
   BACK_FROM_NAME,
   BACK_FROM_PLANT,
-  BACK_FROM_PURPOSE,
   BACK_FROM_SETUP,
   CALL_IT_THAT,
   NO_NAME_HEADING,
   NO_NAME_SENTENCE,
-  NO_PURPOSE_HEADING,
-  NO_PURPOSE_SENTENCE,
   NO_SPACE_HEADING,
   NO_SPACE_SENTENCE,
   NO_WEEK_HEADING,
   NO_WEEK_SENTENCE,
   plantStandsIn,
   WHAT_EACH_NEEDS,
-  WHAT_THIS_BED_IS_FOR,
   whatYouCall,
 } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { SCREEN_HAD_NOTHING_TO_DRAW } from '../missing-answer';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
-import {
-  askWhatYouCall,
-  HOW_MANY,
-  SPACE_NOUN,
-  WHAT_IS_THIS_BED_FOR,
-  WHERE_IT_GROWS,
-} from '../onboarding/copy';
+import { askWhatYouCall, HOW_MANY, SPACE_NOUN, WHERE_IT_GROWS } from '../onboarding/copy';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -68,16 +57,21 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  * same shape rather than answering `null`, and each is here for the same reason
  * the four above are.
  *
- * It gained one more on 11 September 2026, and that one is not about a bed
- * going at all: the flow that adds a plant can now be opened from one
- * container's own screen, so a container the bed no longer holds is a flow whose
- * whole subject has gone while the bed it names is standing perfectly well.
+ * One of that set has since left the product rather than the file: the screen
+ * that asked what a bed is for went with the question on the captain's playtest
+ * of 11 September 2026, and its two cases went with it.
+ *
+ * It gained one more on the same day, and that one is not about a bed going at
+ * all: the flow that adds a plant can now be opened from one container's own
+ * screen, so a container the bed no longer holds is a flow whose whole subject
+ * has gone while the bed it names is standing perfectly well.
  *
  * So every case here asserts the three things that were missing and none of
  * which a pure module can say: the screen states what is absent, it carries a
  * way off itself that reaches the garden, and a line for a maintainer goes out
- * beside it. The cases at the end are the other half of the same claim, that a
- * route with its answers in place still draws the screen it always did.
+ * beside it. The cases about a route whose answers are all there are the other
+ * half of the same claim, that such a route still draws the screen it always
+ * did.
  *
  * **Each route is handed its own two props rather than walked to.** React
  * Navigation is a stand-in in this runner: every registered screen renders at
@@ -240,19 +234,18 @@ afterEach(() => {
 /**
  * One space with one bed and one sowing in it, which is a garden a gardener has.
  *
- * @param purpose - What they said it is for, or nothing where nobody asked.
+ * It says nothing about what the bed is for, because no route over this tab
+ * reads that column any more: the question left the product on the captain's
+ * playtest of 11 September 2026.
+ *
  * @returns The space.
  */
-function planted(purpose?: SpacePurpose): GardenSpace {
+function planted(): GardenSpace {
   return gardenSpaceOf({
     id: SPACE_ID,
     name: SPACE_NAME,
     containers: [{ id: 'bed' }],
     plantings: [{ id: 'row', container: 'bed', crop: 'radish', quantity: 4 }],
-    // Spread rather than written through, because the fixture's own answer is
-    // absent rather than undefined and the two are different under
-    // `exactOptionalPropertyTypes`.
-    ...(purpose === undefined ? {} : { purpose }),
   });
 }
 
@@ -274,16 +267,12 @@ const WEEK: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
  *
  * @param options.timeInvestment - The week the gardener gave, or null where
  *        nobody asked.
- * @param options.purpose - What the space is for, or nothing.
  * @returns The season.
  */
-function seasonOf(options: {
-  readonly timeInvestment: TimeInvestment | null;
-  readonly purpose?: SpacePurpose;
-}): Season {
+function seasonOf(options: { readonly timeInvestment: TimeInvestment | null }): Season {
   return {
     ...loadSeason(),
-    spaces: [planted(options.purpose)] satisfies Spaces,
+    spaces: [planted()] satisfies Spaces,
     timeInvestment: options.timeInvestment,
   };
 }
@@ -294,7 +283,6 @@ function storeOf(season: Season): SeasonHandle {
     season,
     reading: false,
     plant: () => undefined,
-    setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
     rest: () => undefined,
@@ -417,8 +405,6 @@ function loggedLine(reason: string): string {
 
 const NO_WEEK_REASON = 'the season names no weekly band, so nothing on the screen could be sized';
 const NO_SPACE_REASON = 'the identifier the screen was opened with names no space in this garden';
-const NO_PURPOSE_REASON =
-  'the space names no purpose, so there was no answer on the screen to change';
 const NO_NAME_REASON = 'the identifier the screen was opened with names nothing in that space';
 
 /** What the stack hands the route that adds a space, which takes no parameter. */
@@ -447,20 +433,6 @@ function addingAPlant(
     spaceId,
     ...(containerId === undefined ? {} : { containerId }),
   }) as React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute>;
-}
-
-/**
- * The same for the route that says what a bed is for.
- *
- * @param spaceId - The space it was opened on.
- * @returns The props.
- */
-function askingWhatABedIsFor(
-  spaceId: string,
-): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute> {
-  return stackProps('Purpose', { spaceId }) as React.ComponentProps<
-    typeof GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute
-  >;
 }
 
 /**
@@ -601,48 +573,6 @@ describe('adding a plant', () => {
   });
 });
 
-describe('what one bed is for', () => {
-  it('says the space went where the identifier names nothing, and is left by the way back', async () => {
-    await render(
-      on(
-        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
-        <GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute {...askingWhatABedIsFor(NO_SUCH_SPACE)} />,
-      ),
-    );
-
-    expect(screen.getByText(NO_SPACE_HEADING)).toBeTruthy();
-    expect(screen.getByText(NO_SPACE_SENTENCE)).toBeTruthy();
-    // The bar is titled with the row the gardener pressed, because the space
-    // that would have named it is the thing that is gone.
-    expect(screen.getByText(WHAT_THIS_BED_IS_FOR)).toBeTruthy();
-    expect(screen.queryByText(WHAT_IS_THIS_BED_FOR)).toBeNull();
-
-    await pressTheWayBack(BACK_FROM_PURPOSE);
-
-    expect(leftFor).toStrictEqual([THE_GARDEN]);
-    expect(logged).toContain(loggedLine(NO_SPACE_REASON));
-  });
-
-  it('says there is no answer here to change where the bed states no purpose', async () => {
-    await render(
-      on(
-        seasonOf({ timeInvestment: WEEK }),
-        <GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute {...askingWhatABedIsFor(SPACE_ID)} />,
-      ),
-    );
-
-    expect(screen.getByText(NO_PURPOSE_HEADING)).toBeTruthy();
-    expect(screen.getByText(NO_PURPOSE_SENTENCE)).toBeTruthy();
-    // The space is still here, so the bar still carries its name.
-    expect(screen.getByText(SPACE_NAME)).toBeTruthy();
-
-    await pressTheWayBack(BACK_FROM_PURPOSE);
-
-    expect(leftFor).toStrictEqual([THE_GARDEN]);
-    expect(logged).toContain(loggedLine(NO_PURPOSE_REASON));
-  });
-});
-
 describe('a route whose answers are all there', () => {
   it('opens the flow that adds a space, rather than a card about a missing answer', async () => {
     await render(
@@ -657,19 +587,6 @@ describe('a route whose answers are all there', () => {
     // playtest of 5 September, which took the whole screen out.
     expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();
     expect(screen.queryByText(NO_WEEK_HEADING)).toBeNull();
-    expect(logged).toStrictEqual([]);
-  });
-
-  it('asks what the bed is for, on a bed that already has an answer', async () => {
-    await render(
-      on(
-        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
-        <GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute {...askingWhatABedIsFor(SPACE_ID)} />,
-      ),
-    );
-
-    expect(screen.getByText(WHAT_IS_THIS_BED_FOR)).toBeTruthy();
-    expect(screen.queryByText(NO_PURPOSE_HEADING)).toBeNull();
     expect(logged).toStrictEqual([]);
   });
 
@@ -705,21 +622,21 @@ describe('what the gardener calls something', () => {
   it('says the space went where the identifier names nothing, and is left by the way back', async () => {
     await render(
       on(
-        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.NamingRoute {...askingWhatSomethingIsCalled(NO_SUCH_SPACE)} />,
       ),
     );
 
     expect(screen.getByText(NO_SPACE_HEADING)).toBeTruthy();
     expect(screen.getByText(NO_SPACE_SENTENCE)).toBeTruthy();
-    // The bar is titled with the row the gardener pressed, for the reason the
-    // purpose route gives: the space that would have named it is what is gone.
+    // The bar is titled with the row the gardener pressed, because the space
+    // that would have named it is the thing that is gone.
     expect(screen.getByText(whatYouCall(SPACE_NOUN))).toBeTruthy();
 
     await pressTheWayBack(BACK_FROM_NAME);
 
-    // One step rather than the jump the four routes above make, because this
-    // screen is reached from two depths and only one of them is the garden.
+    // One step rather than the jump the routes above make, because this screen
+    // is reached from two depths and only one of them is the garden.
     expect(leftFor).toStrictEqual([ONE_STEP_BACK]);
     expect(logged).toContain(loggedLine(NO_SPACE_REASON));
   });
@@ -730,7 +647,7 @@ describe('what the gardener calls something', () => {
     // name and the card says what went.
     await render(
       on(
-        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.NamingRoute
           {...askingWhatSomethingIsCalled(SPACE_ID, 'a-bed-that-went')}
         />,
@@ -750,7 +667,7 @@ describe('what the gardener calls something', () => {
   it('draws the field where the row is about something the bed still holds', async () => {
     await render(
       on(
-        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.NamingRoute {...askingWhatSomethingIsCalled(SPACE_ID)} />,
       ),
     );
@@ -845,8 +762,8 @@ describe('what every plant in one bed needs to grow in', () => {
 
     expect(screen.getByText(NO_SPACE_HEADING)).toBeTruthy();
     expect(screen.getByText(NO_SPACE_SENTENCE)).toBeTruthy();
-    // The bar carries the heading the list would have carried, for the reason
-    // the purpose route gives: the bed that would have named it is what is gone.
+    // The bar carries the heading the list would have carried, because the bed
+    // that would have named it is the thing that is gone.
     expect(screen.getByText(WHAT_EACH_NEEDS)).toBeTruthy();
 
     await pressTheWayBack(BACK_FROM_SETUP);

@@ -290,7 +290,7 @@ function sownSpace(space: GardenSpace, crops: WireSeededSeason['crops'], sown: S
 /**
  * The stored season with everything the gardener has sown in the ground.
  *
- * The wire and not the drawn season, for the reason `withSpacePurpose` and
+ * The wire and not the drawn season, for the reason `withSpaceName` and
  * `withPlantingCount` are both on the wire: the wire is what is written back to
  * the device, and rebuilding one shape from the other is how the drawn season
  * and the stored one come to disagree.

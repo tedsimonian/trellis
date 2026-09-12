@@ -1,5 +1,5 @@
 import { instantFor, type MintedGarden } from '@trellis/db/garden';
-import type { GardenSpace, SpacePurpose } from '@trellis/domain';
+import type { GardenSpace, ShadeLevel } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import type { GardenEdit } from './edits';
@@ -74,7 +74,17 @@ const LABEL: GardenEdit = {
   containerId: 'space-1-bed',
   label: 'Bed one',
 };
-const PURPOSE: GardenEdit = { kind: 'purpose', spaceId: SPACE.id, purpose: 'flowers' };
+/**
+ * The answer about the bed itself that most of the tests below send beside a
+ * plant's own, so a bed-level answer landing and a plant-level one being left
+ * behind can be told apart in one run.
+ *
+ * It was what the bed is for until the captain's playtest of 11 September 2026
+ * took that question off the product, and how much sun the bed gets is what
+ * carries the claim now: an answer about the bed, written from its own settings
+ * screen, through a call of its own.
+ */
+const SUN: GardenEdit = { kind: 'sun', spaceId: SPACE.id, hours: 4, shade: 'partial' };
 const FIRST_COUNT: GardenEdit = {
   kind: 'count',
   spaceId: SPACE.id,
@@ -145,8 +155,8 @@ interface Run {
   readonly fills: [string, boolean][];
   /** Every thing whose older name the ledger has been told to drop. */
   readonly forgotten: string[];
-  /** Every bed the account was told about, in the order it was told. */
-  readonly purposes: [string, SpacePurpose][];
+  /** Every bed the account was told how much sun it gets, in that order. */
+  readonly suns: [string, number, ShadeLevel][];
   /** Every group the account was told about, in the order it was told. */
   readonly counts: [string, number][];
   /** Every move, as the plant and the container it went into. */
@@ -194,7 +204,7 @@ function runOver(answers: Answers): Run {
   const labels: [string, string][] = [];
   const fills: [string, boolean][] = [];
   const forgotten: string[] = [];
-  const purposes: [string, SpacePurpose][] = [];
+  const suns: [string, number, ShadeLevel][] = [];
   const counts: [string, number][] = [];
   const moves: [string, string][] = [];
   const sowings: [string, string][] = [];
@@ -213,7 +223,7 @@ function runOver(answers: Answers): Run {
   const made = (): number =>
     names.length +
     labels.length +
-    purposes.length +
+    suns.length +
     fills.length +
     counts.length +
     sowings.length +
@@ -229,7 +239,7 @@ function runOver(answers: Answers): Run {
     labels,
     fills,
     forgotten,
-    purposes,
+    suns,
     counts,
     moves,
     sowings,
@@ -252,7 +262,6 @@ function runOver(answers: Answers): Run {
         ledger = withoutAccountName(ledger, id);
         return Promise.resolve();
       },
-      setSun: () => Promise.resolve({ error: null }),
       setThermometer: () => Promise.resolve({ error: null }),
       setVents: () => Promise.resolve({ error: null }),
       setContainerSize: () => Promise.resolve({ error: null }),
@@ -286,9 +295,9 @@ function runOver(answers: Answers): Run {
         ledger = withSpaceIdentity(ledger, spaceId, minted);
         return Promise.resolve();
       },
-      setPurpose: (spaceId, purpose) => {
+      setSun: (spaceId, hours, shade) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
-        purposes.push([spaceId, purpose]);
+        suns.push([spaceId, hours, shade]);
         return Promise.resolve({ error: null });
       },
       setCount: (plantingId, count) => {
@@ -372,10 +381,10 @@ describe('publishEdits', () => {
   it('sends each answer to the call that can carry it, by the identities the account gave', async () => {
     const run = runOver({ identities: LEDGER });
 
-    const sent = await publishEdits(run.steps, request([PURPOSE, FIRST_COUNT, SECOND_COUNT]));
+    const sent = await publishEdits(run.steps, request([SUN, FIRST_COUNT, SECOND_COUNT]));
 
-    expect(sent).toStrictEqual([PURPOSE, FIRST_COUNT, SECOND_COUNT]);
-    expect(run.purposes).toStrictEqual([[MINTED.space, 'flowers']]);
+    expect(sent).toStrictEqual([SUN, FIRST_COUNT, SECOND_COUNT]);
+    expect(run.suns).toStrictEqual([[MINTED.space, 4, 'partial']]);
     expect(run.counts).toStrictEqual([
       ['0f5f4d4a-0000-4000-8000-000000000011', 4],
       ['0f5f4d4a-0000-4000-8000-000000000012', 3],
@@ -387,47 +396,47 @@ describe('publishEdits', () => {
   it('asks the account to name the bed once, however many answers are about it', async () => {
     const run = runOver({ held: [HELD] });
 
-    await publishEdits(run.steps, request([PURPOSE, FIRST_COUNT, SECOND_COUNT]));
+    await publishEdits(run.steps, request([SUN, FIRST_COUNT, SECOND_COUNT]));
 
     expect(run.reads()).toBe(1);
   });
 
   it('leaves a count behind where nothing can name the plant, and sends the rest', async () => {
     // Every garden whose ledger was written before the plantings travelled. The
-    // bed is named and the plants are not, so what the bed is for still lands.
+    // bed is named and the plants are not, so the bed's own answer still lands.
     const run = runOver({
       identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
     });
 
-    const sent = await publishEdits(run.steps, request([FIRST_COUNT, PURPOSE]));
+    const sent = await publishEdits(run.steps, request([FIRST_COUNT, SUN]));
 
-    expect(sent).toStrictEqual([PURPOSE]);
+    expect(sent).toStrictEqual([SUN]);
     expect(run.counts).toStrictEqual([]);
   });
 
   it('sends nothing at all where nothing can name the bed', async () => {
     const run = runOver({ held: [{ ...HELD, name: 'A bed somewhere else' }] });
 
-    expect(await publishEdits(run.steps, request([PURPOSE, FIRST_COUNT]))).toStrictEqual([]);
-    expect(run.purposes).toStrictEqual([]);
+    expect(await publishEdits(run.steps, request([SUN, FIRST_COUNT]))).toStrictEqual([]);
+    expect(run.suns).toStrictEqual([]);
     expect(run.counts).toStrictEqual([]);
   });
 
   it('stops at the first refusal and answers with what landed', async () => {
     const run = runOver({ identities: LEDGER, refuseAfter: 1 });
 
-    const sent = await publishEdits(run.steps, request([PURPOSE, FIRST_COUNT, SECOND_COUNT]));
+    const sent = await publishEdits(run.steps, request([SUN, FIRST_COUNT, SECOND_COUNT]));
 
     // The network is the ordinary reason a call is refused, and the two after it
     // would learn the same thing at the cost of a request each.
-    expect(sent).toStrictEqual([PURPOSE]);
+    expect(sent).toStrictEqual([SUN]);
     expect(run.counts).toStrictEqual([]);
   });
 
   it('answers rather than throwing when the read never gets there', async () => {
     const run = runOver({ readThrows: true });
 
-    expect(await publishEdits(run.steps, request([PURPOSE]))).toStrictEqual([]);
+    expect(await publishEdits(run.steps, request([SUN]))).toStrictEqual([]);
   });
 
   it('tells the account what the gardener now calls the bed', async () => {
@@ -488,9 +497,9 @@ describe('publishEdits', () => {
       identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, containers: {} }),
     });
 
-    const sent = await publishEdits(run.steps, request([LABEL, PURPOSE]));
+    const sent = await publishEdits(run.steps, request([LABEL, SUN]));
 
-    expect(sent).toStrictEqual([PURPOSE]);
+    expect(sent).toStrictEqual([SUN]);
     expect(run.labels).toStrictEqual([]);
     expect(run.forgotten).toStrictEqual([]);
   });
@@ -498,8 +507,8 @@ describe('publishEdits', () => {
   it('stops at a refused name, so the answers behind it stay owed', async () => {
     const run = runOver({ identities: LEDGER, refuseAfter: 0 });
 
-    expect(await publishEdits(run.steps, request([NAME, PURPOSE]))).toStrictEqual([]);
-    expect(run.purposes).toStrictEqual([]);
+    expect(await publishEdits(run.steps, request([NAME, SUN]))).toStrictEqual([]);
+    expect(run.suns).toStrictEqual([]);
   });
 
   it('tells the account a seed is in the ground, as the instant the column holds', async () => {
@@ -516,9 +525,9 @@ describe('publishEdits', () => {
       identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
     });
 
-    const sent = await publishEdits(run.steps, request([SOWN, PURPOSE]));
+    const sent = await publishEdits(run.steps, request([SOWN, SUN]));
 
-    expect(sent).toStrictEqual([PURPOSE]);
+    expect(sent).toStrictEqual([SUN]);
     expect(run.sowings).toStrictEqual([]);
   });
 
@@ -543,9 +552,9 @@ describe('publishEdits', () => {
       identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
     });
 
-    const sent = await publishEdits(run.steps, request([COVER, PURPOSE]));
+    const sent = await publishEdits(run.steps, request([COVER, SUN]));
 
-    expect(sent).toStrictEqual([PURPOSE]);
+    expect(sent).toStrictEqual([SUN]);
     expect(run.covers).toStrictEqual([]);
   });
 
@@ -575,9 +584,9 @@ describe('publishEdits', () => {
       identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
     });
 
-    const sent = await publishEdits(run.steps, request([JOB_DONE, PURPOSE]));
+    const sent = await publishEdits(run.steps, request([JOB_DONE, SUN]));
 
-    expect(sent).toStrictEqual([PURPOSE]);
+    expect(sent).toStrictEqual([SUN]);
     expect(run.jobsDone).toStrictEqual([]);
   });
 
@@ -618,9 +627,9 @@ describe('publishEdits', () => {
       identities: withSpaceIdentity(NO_LEDGER, SPACE.id, { ...MINTED, plantings: undefined }),
     });
 
-    const sent = await publishEdits(run.steps, request([WATERED, HARDENED, PURPOSE]));
+    const sent = await publishEdits(run.steps, request([WATERED, HARDENED, SUN]));
 
-    expect(sent).toStrictEqual([PURPOSE]);
+    expect(sent).toStrictEqual([SUN]);
     expect(run.waterings).toStrictEqual([]);
     expect(run.hardenings).toStrictEqual([]);
   });

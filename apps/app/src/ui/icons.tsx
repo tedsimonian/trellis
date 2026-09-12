@@ -315,42 +315,6 @@ export function LeafIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
- * A seed with its first two leaves, which a chip carries for a crop still under
- * the ground.
- *
- * The stem takes the heavier stroke and the two seed leaves the standard one,
- * which is the system's own weighting: the vertical is the part that has to
- * survive glare, because without it the two leaves read as a butterfly.
- */
-export function SeedIcon({ size, color }: IconProps): React.JSX.Element {
-  return (
-    <Svg height={size} viewBox={VIEW_BOX} width={size}>
-      <Path
-        d="M12 21.4V10.2"
-        fill="none"
-        stroke={color}
-        strokeLinecap="round"
-        strokeWidth={tokens.icon.strokeHeavy}
-      />
-      <Path
-        d="M12 12.4c-4.2 0-6.2-2.6-6.2-6.2 4.2 0 6.2 2.2 6.2 6.2z"
-        fill="none"
-        stroke={color}
-        strokeLinejoin="round"
-        strokeWidth={tokens.icon.stroke}
-      />
-      <Path
-        d="M12 13.4c4.2 0 6.2-2.6 6.2-6.8-4.2 0-6.2 2.6-6.2 6.8z"
-        fill="none"
-        stroke={color}
-        strokeLinejoin="round"
-        strokeWidth={tokens.icon.stroke}
-      />
-    </Svg>
-  );
-}
-
-/**
  * A pot, which a chip carries for a crop standing in one.
  *
  * The rim is a separate rectangle rather than part of the body, because a pot is
@@ -723,6 +687,87 @@ export function GridIcon({ size, color }: IconProps): React.JSX.Element {
           width={GRID_CELL_SIZE}
         />
       ))}
+    </Svg>
+  );
+}
+
+/**
+ * The gear and the pencil, in the 24 by 24 box.
+ *
+ * **Neither is published by the design system**, swept over every vendored card
+ * on 11 September 2026 and found nowhere, so both are extensions and both are
+ * staged in `docs/design-requests/2026-09-11-a-space-that-opens-its-own-settings.md`
+ * along with the rule they bend. The captain asked for each of them by name in
+ * the playtest of that day: "show a gear icon in the top right corner that opens
+ * the settings for that garden space", and "have the title editable by having an
+ * edit icon next to the header as well".
+ *
+ * **Both stand without a word beside them**, which the rule at the top of this
+ * file allows only for back, close and camera. That is the departure, and it is
+ * the one the captain asked for: a bar that spelled either of them out would put
+ * two words over the name the bar is there to state. Each carries its own
+ * accessibility label instead, so a screen reader hears the word the sighted
+ * gardener is spared.
+ */
+
+/** The middle of the box, which the gear's teeth are struck from. */
+const GEAR_CENTRE = 12;
+
+/** How wide the hub is, which is the hole a gear reads by. */
+const GEAR_HUB_RADIUS = 3.2;
+
+/**
+ * A gear, which opens the settings of whatever the bar above it names.
+ *
+ * Eight teeth on a 45 degree period, struck between a tip radius of 10 and a
+ * root radius of 7.4: each tooth is 18 degrees wide at the tip and each valley 9
+ * degrees wide at the root, which is what keeps a tooth a tooth at
+ * `icon.size.md`. The outline is one closed path, generated from those four
+ * figures rather than drawn by hand, and the hub is the circle through it.
+ */
+export function GearIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M9.71 4.96L10.44 2.12 13.56 2.12 14.29 4.96 15.36 5.41 17.88 3.91 20.09 6.12 18.59 8.64 19.04 9.71 21.88 10.44 21.88 13.56 19.04 14.29 18.59 15.36 20.09 17.88 17.88 20.09 15.36 18.59 14.29 19.04 13.56 21.88 10.44 21.88 9.71 19.04 8.64 18.59 6.12 20.09 3.91 17.88 5.41 15.36 4.96 14.29 2.12 13.56 2.12 10.44 4.96 9.71 5.41 8.64 3.91 6.12 6.12 3.91 8.64 5.41z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Circle
+        cx={GEAR_CENTRE}
+        cy={GEAR_CENTRE}
+        fill="none"
+        r={GEAR_HUB_RADIUS}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * A pencil, which opens the question of what the gardener calls this bed.
+ *
+ * The barrel is a true rectangle rather than a shape that reads as one: its long
+ * sides run along (9.9, -9.9) and its short sides along (2.8, 2.8), which meet at
+ * nothing, so the two ends are square and the diagonal is exactly 45 degrees.
+ * The tip is the triangle off the near end, standing on the barrel's own axis,
+ * and the line across the far end is the ferrule, which is what stops the shape
+ * reading as an arrow.
+ */
+export function EditIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M4.6 19.4L5.7 15.5 15.6 5.6l2.8 2.8L8.5 18.3z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path d="M12.8 8.4l2.8 2.8" fill="none" stroke={color} strokeWidth={tokens.icon.stroke} />
     </Svg>
   );
 }

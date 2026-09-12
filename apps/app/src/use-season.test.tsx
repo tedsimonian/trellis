@@ -36,8 +36,16 @@ const BOTH = 'both';
 const GROWN = 'grown';
 const READY = 'ready';
 
-/** The purpose the one-tick test sets, which is not what the seeded space carries. */
-const OTHER_PURPOSE = 'flowers';
+/**
+ * The name the one-tick test gives the first bed, which is not what the seeded
+ * space carries.
+ *
+ * It was the bed's purpose until 11 September 2026, and it is a name now because
+ * that answer went with the screen that asked it. What the claim needs is any
+ * setter that writes onto a space the rebuild beside it also rewrites, and the
+ * name is the answer a bed still keeps a door of its own to.
+ */
+const OTHER_NAME = 'The far bed';
 
 /** The day the second bed is added on, which is one day into the committed season. */
 const ADDED_ON = dayAt(1);
@@ -90,8 +98,8 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 /**
  * A screen that plants a garden, then adds a bed to it.
  *
- * The third control does both a purpose and a bed in one press, which is the
- * only shape that can catch a setter reading its own render.
+ * The third control does both a name and a bed in one press, which is the only
+ * shape that can catch a setter reading its own render.
  */
 function Probe(): React.JSX.Element {
   const store = useSeasonStore();
@@ -118,14 +126,14 @@ function Probe(): React.JSX.Element {
       />
       <Pressable
         onPress={() => {
-          store.setPurpose(SEEDED_SEASON.spaces[0]?.id ?? '', OTHER_PURPOSE);
+          store.setSpaceName(SEEDED_SEASON.spaces[0]?.id ?? '', OTHER_NAME);
           store.addSpace(added);
         }}
         testID={BOTH}
       />
       <Pressable
         onPress={() => {
-          store.setPurpose(SEEDED_SEASON.spaces[0]?.id ?? '', OTHER_PURPOSE);
+          store.setSpaceName(SEEDED_SEASON.spaces[0]?.id ?? '', OTHER_NAME);
           store.grow(GROWN_ON);
         }}
         testID={GROWN}
@@ -227,7 +235,7 @@ describe('the gardener adding a second space', () => {
     });
   });
 
-  it('keeps a purpose answered in the same tick as the space', async () => {
+  it('keeps a name answered in the same tick as the space', async () => {
     await open();
     await fireEvent.press(screen.getByTestId(PLANT));
     await fireEvent.press(screen.getByTestId(BOTH));
@@ -237,9 +245,9 @@ describe('the gardener adding a second space', () => {
     });
 
     // Both changes, from one press. Building the rebuild out of the season this
-    // render was drawn with would have thrown the purpose away, and building the
-    // purpose out of it would have thrown the bed away.
-    expect(lastWritten().spaces[0]?.purpose).toBe(OTHER_PURPOSE);
+    // render was drawn with would have thrown the name away, and building the
+    // name out of it would have thrown the bed away.
+    expect(lastWritten().spaces[0]?.name).toBe(OTHER_NAME);
     expect(lastWritten().spaces.at(-1)?.id).toBe(SECOND_BED);
   });
 });
@@ -258,7 +266,7 @@ describe('the days passing under a garden', () => {
     // setter built out of the render it was drawn in. The seeded artefact stands
     // this planting at `seedling`, so the stage above is the day's work and not
     // the fixture's.
-    expect(lastWritten().spaces[0]?.purpose).toBe(OTHER_PURPOSE);
+    expect(lastWritten().spaces[0]?.name).toBe(OTHER_NAME);
     expect(
       SEEDED_SEASON.spaces
         .flatMap((space) => space.plantings)

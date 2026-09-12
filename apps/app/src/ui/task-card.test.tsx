@@ -416,9 +416,12 @@ describe('the card the question about a plant is drawn as', () => {
     expect(screen.queryByText('Nothing written down')).toBeNull();
   });
 
-  it('draws no window bar, because urgency 3 is given none', async () => {
-    // The urgency table gives a bar to the two urgencies above this one, and
-    // `voice-what-does-it-look-like.html` draws none. The status line over the
+  it('draws no window bar, because the question is one of the family that gets none', async () => {
+    // The gate is `isConfirmation`, which is the `observe.confirm` family and not
+    // an urgency rung: `voice-what-does-it-look-like.html` draws this question
+    // with no bar on a measurement of what the bar costs the card, and refuses
+    // the urgency reading outright, since both of the task card's own drawn
+    // urgency 3 specimens carry a full window bar. The status line over the
     // headline is what names the deadline instead, and the same window drawn as
     // ordinary work does produce a bar.
     await drawCard(<TaskCard at={AT} surface="day" task={taskOf(LOOK)} units={METRIC} />);

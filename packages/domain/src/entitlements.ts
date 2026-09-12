@@ -171,13 +171,13 @@ export const FREE_HEALTHY_VERDICTS = 1;
  *
  * **It was the last count at which the app still drew a way in to adding one.**
  * `garden/add-entry.ts` drew the "Add a space" card on the first two rungs of
- * `garden-scale.html`'s ladder and on no other: one space, where the card was
- * alone in the row under the plot, and two or three, where it was the last card
- * of the switcher row. From four the tab opened on the garden index, which
- * carried no add control at all, so four was the count at which the way in
- * disappeared. A plan that held four would have taken the refusal off the screen
- * along with the flow, and the refusal has to stay reachable until a paid tier
- * exists.
+ * `garden-scale.html`'s ladder and on no other, and that module is deleted: one
+ * space, where the card was alone in the row under the plot, and two or three,
+ * where it was the last card of the switcher row. From four the tab opened on the
+ * garden index, which carried no add control at all, so four was the count at
+ * which the way in disappeared. A plan that held four would have taken the
+ * refusal off the screen along with the flow, and the refusal has to stay
+ * reachable until a paid tier exists.
  *
  * **That premise is gone and the figure is kept.** The index gained a way in of
  * its own on 22 August 2026, and the captain's playtest of 11 September 2026

@@ -266,7 +266,7 @@ export const LAST_SPACE_ROW = {
 /**
  * What a screen reader says of the removing row on a space.
  *
- * The same shape `changeWhatYouCall` and `CHANGE_WHAT_THIS_BED_IS_FOR` have,
+ * The same shape `changeWhatYouCall` has,
  * which is the verb and then what it acts on, and it names the asking because
  * that is what the press really does: `component-confirm-destructive.html` puts
  * a confirmation between this row and the act, so a hint promising the space was

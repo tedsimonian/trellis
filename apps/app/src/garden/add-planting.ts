@@ -15,6 +15,7 @@ import {
   type Container,
   type GardenSpace,
   type Planting,
+  type SpacePurpose,
   type TimeInvestment,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -55,6 +56,24 @@ import { raisedUnderCoverField, sourceForPick, startingStageFor } from '../onboa
  * silences: a catalogue that suits nothing here, and a year that has run down.
  * Both are drawn. `containerForCrop` below is where the same rule bites.
  */
+
+/**
+ * What every list in this product is narrowed by, which is nothing.
+ *
+ * `trying_it` excludes no category and puts the easiest crop first, so passing
+ * it is the shortlist being asked for all of itself. It is a named constant
+ * rather than the literal at the call site because it is a decision on the
+ * record with a date and a reason on it, in the shape `PLANS_ARE_IN_FORCE`
+ * already takes: the captain ruled on 11 September 2026 that what a bed is for
+ * may not narrow it after the bed exists, and the day the product wants to ask
+ * the question again is the day this constant goes rather than the day somebody
+ * works out what a bare `'trying_it'` in a call was standing for.
+ *
+ * `shortlistFor` keeps its own parameter, because the narrowing is the design
+ * system's published rule and setting up's own list is drawn from it; what
+ * changed is that no surface in the product supplies anything else.
+ */
+const SHORTLIST_IS_NOT_NARROWED: SpacePurpose = 'trying_it';
 
 /**
  * How the flow chooses between two containers that both suit a crop.
@@ -217,13 +236,19 @@ export interface SpaceShortlistInput {
  * is this month. All four fall out of the facts, which is the card's own point:
  * "The component is identical and four things about the answer are not."
  *
- * The bed's own stored answer is read here and nowhere else in the product.
- * Setting up stopped asking what a bed is for on 5 September 2026 and passes a
- * literal `trying_it`, so this flow is the one caller that can narrow the list
- * on a purpose, which is what the row on the bed's own settings is answered
- * for. A space with no stated answer is offered everything, which is what
- * `?? 'trying_it'` means: it is a real answer rather than the absence of one,
- * and a bed written before the question existed has genuinely not answered it.
+ * **The bed's own stored answer is not read here, and nothing in the product
+ * reads it now.** The captain played the space view on 11 September 2026 and
+ * ruled the question out after a bed is described: "it is just an initial
+ * question asked to help set up the space in the beginning, but does not need
+ * to affect the garden after creation as the user can pick any plant they want
+ * to grow potentially". Setting up had already stopped asking it on 5 September
+ * 2026, so this was the last reader of a column nothing could write any more:
+ * a bed described before that day went on being narrowed towards flowers while
+ * the bed beside it was offered everything, and no screen anywhere said why.
+ * So both callers pass `trying_it`, which excludes no category and puts the
+ * easiest crop first, and the gardener narrows the list themselves by choosing
+ * off it. `garden_spaces.purpose` stays where it is and no migration goes with
+ * the cut, which is the convention the onboarding cut of 5 September set.
  *
  * **A chosen container makes a fifth difference**, and it is the only one that
  * is in this call: the list is narrowed to what that one container can hold, so
@@ -240,7 +265,7 @@ export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
   return shortlistFor({
     catalogue: input.catalogue,
     facts: factsForSpace(input.space, input.climate, input.today, container),
-    purpose: input.space.purpose ?? 'trying_it',
+    purpose: SHORTLIST_IS_NOT_NARROWED,
     // Crossed here, once, because the shortlist reads a figure and the gardener
     // gave three parts. This is the one crossing on this road: the screen, the
     // flow and the route above it all carry what was said.

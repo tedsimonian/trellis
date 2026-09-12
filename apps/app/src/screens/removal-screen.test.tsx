@@ -1,6 +1,6 @@
 import { color } from '@trellis/design-tokens';
-import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
-import { DeviceEventEmitter, StyleSheet } from 'react-native';
+import { act, render, screen, userEvent, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -22,6 +22,12 @@ import type { RemovalSteps } from '../removal/write';
 import { clearLandingNote, recordLandingNote, takeLandingNote } from '../sign-in/landing-note';
 import { ACCOUNT_STILL_CACHED, type SignOutOutcome } from '../sign-out';
 import { ThemeProvider } from '../theme';
+import {
+  KEYBOARD_COVERS,
+  layOutTheColumn,
+  theKeyboard,
+  whatTheColumnGaveUp,
+} from '../ui/keyboard.test-helper';
 import { FAILURE_CARD_ID } from '../ui/statements';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 
@@ -206,7 +212,6 @@ function handle(): SeasonHandle {
     season: TWO_BEDS,
     reading: false,
     plant: refused,
-    setPurpose: refused,
     setSpaceName: refused,
     setContainerLabel: refused,
     rest: refused,
@@ -339,64 +344,6 @@ function typedName(): TypedName {
   return TYPED;
 }
 
-/** A phone's own glass, as a frame for the step to be laid out in. */
-const PHONE_WIDTH = 360;
-const PHONE_HEIGHT = 800;
-
-/** Where the top of the keyboard lands, which is what it covers from. */
-const KEYBOARD_TOP = 540;
-
-/** What the keyboard therefore covers, which is what the step has to give up. */
-const KEYBOARD_COVERS = PHONE_HEIGHT - KEYBOARD_TOP;
-
-/**
- * Lays the step out, so there is a frame for the keyboard to be measured against.
- *
- * `KeyboardAvoidingView` reads its own frame off a layout and answers nought
- * until it has one, so a step that was never laid out cannot be shown lifting.
- *
- * @returns Nothing.
- */
-async function layOutTheStep(): Promise<void> {
-  await act(async () => {
-    void fireEvent(screen.getByTestId(TYPING_STEP_COLUMN_ID), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: PHONE_WIDTH, height: PHONE_HEIGHT } },
-      persist: () => undefined,
-    });
-    await Promise.resolve();
-    await Promise.resolve();
-  });
-}
-
-/**
- * Says the keyboard came up, in the words the phone says it in.
- *
- * `keyboardDidShow` and `keyboardDidHide` are what React Native subscribes to on
- * Android, which is the platform this suite runs on; on iOS it subscribes to
- * `keyboardWillShow` and `keyboardWillHide` and reads the same frame through the
- * same `_relativeKeyboardHeight`, so what differs there is when the lift starts
- * rather than what it comes to.
- *
- * @param name - Which of the two the phone said.
- * @returns Nothing.
- */
-async function theKeyboard(name: 'keyboardDidShow' | 'keyboardDidHide'): Promise<void> {
-  await act(async () => {
-    DeviceEventEmitter.emit(name, {
-      duration: 0,
-      easing: 'keyboard',
-      endCoordinates: {
-        height: KEYBOARD_COVERS,
-        screenX: 0,
-        screenY: name === 'keyboardDidShow' ? KEYBOARD_TOP : PHONE_HEIGHT,
-        width: PHONE_WIDTH,
-      },
-    });
-    await Promise.resolve();
-    await Promise.resolve();
-  });
-}
-
 /**
  * The phone's own back gesture, as the step answers it.
  *
@@ -412,12 +359,14 @@ function theBackGesture(): () => void {
   return screen.getByTestId(TYPING_STEP_ID).props['onRequestClose'] as () => void;
 }
 
-/** What the step is holding clear of the keyboard, in pixels. */
+/** What the step is holding clear of the keyboard, in dp. */
 function whatTheStepGaveUp(): number {
-  const style = StyleSheet.flatten(screen.getByTestId(TYPING_STEP_COLUMN_ID).props['style']) as {
-    readonly paddingBottom?: number;
-  };
-  return style.paddingBottom ?? 0;
+  return whatTheColumnGaveUp(TYPING_STEP_COLUMN_ID);
+}
+
+/** Lays the step out, so there is a frame for the keyboard to be measured against. */
+async function layOutTheStep(): Promise<void> {
+  await layOutTheColumn(TYPING_STEP_COLUMN_ID);
 }
 
 /** Types into that field, the way a gardener does. */

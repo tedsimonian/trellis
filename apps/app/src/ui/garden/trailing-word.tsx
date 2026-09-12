@@ -12,16 +12,15 @@ import { textStyle, useScheme, useThemed } from '../../theme';
  * A pill where the thing is asking and a bare date where it is not, which are
  * the same slot drawn two ways rather than two slots. Nothing at all where there
  * is neither: on a plant list the name already says where the plant has got to,
- * so a row with no date has nothing left to withhold.
+ * so a card with no date has nothing left to withhold.
  *
- * **It is one module because it is one slot.** The tab draws it on a ruled row
- * inside a space and on a card on the overview, and the answer it gives is the
- * same answer about the same garden in both places. Two copies of it is how two
- * surfaces come to disagree about the same bed, which is the argument
- * `garden-row.tsx`'s own docblock already makes about the row and the argument
- * `ui/purpose-choices.tsx` makes about a closed question. It became two copies
- * on 11 September 2026, when the overview's rows became cards, and it is one
- * again the same day.
+ * **It is one module because it is one slot.** The tab draws it on a plant's own
+ * card inside a space and on a space's card on the overview, and the answer it
+ * gives is the same answer about the same garden in both places. Two copies of
+ * it is how two surfaces come to disagree about the same bed, which is the
+ * argument `ui/asked-screen.tsx` makes about a closed question said twice. It
+ * became two copies on 11 September 2026, when the overview's rows became cards,
+ * and it is one again the same day.
  *
  * The right of the row is one slot and never two: the word carries the hue and
  * the hue adds nothing the word did not already say, so kind and urgency stay
