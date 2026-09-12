@@ -4,6 +4,7 @@ import {
   type Forecast,
   type ForecastDay,
   type Task,
+  type TaskCandidate,
   type TaskFamily,
 } from '@trellis/domain';
 
@@ -30,6 +31,14 @@ import { TEMPLATES_BY_ID } from './templates.js';
  * question belongs to neither of them: it is asked of the card and the forecast
  * alone, so any rule that removes, replaces or retires a card can ask it, and a
  * fourth door has one call to make rather than a rule to reinvent.
+ *
+ * **The fourth door is `rejectForDuplicate`, and it asks the other half of the
+ * rule**, which is `speaksForTheCandidatesDay` below. Keeping a card the pass
+ * cannot judge is only half of what the gardener needs: the kept card is still
+ * in the open set the duplicate check reads, and a weather card spans every day
+ * of the event it names, so the card held back for a day nobody answered for
+ * went on to refuse the candidate about the day that really was forecast. The
+ * two halves are one rule and are written in one place for that reason.
  *
  * What it is deliberately not asked by is stated where each of those stands.
  * `frostNightHasGone` is about a night already behind the garden, `unsettledIn`
@@ -170,4 +179,52 @@ export function theCardsDayWasAnswered(task: Task, forecast: Forecast): boolean 
   const family = TEMPLATES_BY_ID.get(task.template_id)?.family;
   const wasAnswered = family === undefined ? null : FORECAST_ANSWER_BY_FAMILY[family];
   return wasAnswered === null || wasAnswered(day);
+}
+
+/**
+ * Whether an open card is entitled to answer for the day a candidate is about.
+ *
+ * The other half of the rule above, and the half a duplicate check needs. A card
+ * whose own day the pass has no answer about is kept, which is right, and it
+ * then sits in the open set every later gate reads. A weather window closes on
+ * the weather rather than on a fixed run of days, so such a card overlaps a
+ * candidate about a quite different day and `rejectForDuplicate` refused that
+ * candidate as a repeat of it. The gardener kept the warning about the night
+ * nobody answered for and was told nothing at all about the night that really
+ * was forecast to freeze.
+ *
+ * **Two cards about two different days is the outcome wanted here.** The
+ * invariant both weather writers hold forbids two cards about one event and
+ * never two events, so nothing merges the pair, picks between them or retires
+ * either: one warning is about a day this pass has nothing to say about and the
+ * other is about a day it does, and both are true.
+ *
+ * **It is family general on purpose**, which is the third time this branch has
+ * had to say so. `frost.protect` and `heat.protect` have the identical shape, a
+ * window that runs to the event rather than to a day, and a rule written for
+ * frost alone would leave heat holding the same defect. So the gate is
+ * `weather_dependent`, which is the fact the card itself carries, and the figure
+ * that decides is whichever one that family's judgement turns on, through
+ * `theCardsDayWasAnswered`. A weather-independent card is never held back by
+ * this, because a sowing window reaches months past any forecast and the
+ * silence over it is the ordinary silence of a plan rather than a missing
+ * reading.
+ *
+ * Both days are read as `lastUsableDate`, the window's own final day, exactly as
+ * `frostNightIsAfter` reads the pair beside it. A card and a candidate about the
+ * same day are the case the duplicate check exists for and are left to it.
+ *
+ * @param task - An open task the duplicate check is weighing a candidate against.
+ * @param candidate - Today's candidate.
+ * @param forecast - The forecast today's pass was planned against.
+ * @returns True where the card may refuse the candidate for being a repeat.
+ */
+export function speaksForTheCandidatesDay(
+  task: Task,
+  candidate: TaskCandidate,
+  forecast: Forecast,
+): boolean {
+  if (!task.weather_dependent) return true;
+  if (lastUsableDate(task) === lastUsableDate(candidate)) return true;
+  return theCardsDayWasAnswered(task, forecast);
 }

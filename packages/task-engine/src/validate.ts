@@ -13,6 +13,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
+import { speaksForTheCandidatesDay } from './answered-day.js';
 import { silencingField } from './confidence.js';
 import type { GenerationContext } from './context.js';
 import {
@@ -374,6 +375,19 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
  * reads two calendar dates and it is one-directional; `frostNightIsAfter` holds
  * both halves of why.
  *
+ * A card whose own day this pass has no answer about is the third, which is
+ * `speaksForTheCandidatesDay`, and it is the only one of the three that is not
+ * about frost. Such a card is kept rather than retired, which is the rule
+ * `answered-day.ts` states; keeping it puts it in the open set this check reads,
+ * and because a weather window closes on the event rather than on a fixed run of
+ * days it then overlapped and refused the candidate about a quite different day.
+ * The gardener held a warning about the night nobody answered for and was told
+ * nothing about the night that was forecast to freeze. Two cards about two
+ * different days is what the invariant permits, because what it forbids is two
+ * cards about one day, so neither is merged into the other and neither is
+ * preferred. It is asked of every weather family rather than of frost, because
+ * `heat.protect` has the identical shape.
+ *
  * The three watering families joined them on 21 August 2026, and this check is
  * what settles the morning. A watering card states a depth over a container, so
  * two sowings of radish in one raised bed both due on one morning are one act
@@ -398,6 +412,7 @@ function rejectForDuplicate(
     (task) =>
       !frostNightHasGone(task, context.today) &&
       !frostNightIsAfter(task, candidate) &&
+      speaksForTheCandidatesDay(task, candidate, context.forecast) &&
       sameJob(task) &&
       overlaps(task.window_start, task.window_end),
   );

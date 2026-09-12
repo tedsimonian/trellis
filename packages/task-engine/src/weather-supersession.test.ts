@@ -1,23 +1,26 @@
-import type {
-  Forecast,
-  FrostAnsweredDay,
-  GardenSpace,
-  Planting,
-  StageKey,
-  Task,
-  TaskCandidate,
+import {
+  lastUsableDate,
+  type Forecast,
+  type FrostAnsweredDay,
+  type GardenSpace,
+  type Planting,
+  type StageKey,
+  type Task,
+  type TaskCandidate,
 } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   APRIL_DATES,
   MINNEAPOLIS,
+  contextAt,
   dayNobodyAnsweredFor,
   forecastFrom,
   outdoorSpaceNamed,
   planting,
   realCrops,
 } from './fixtures.test-helper.js';
+import { validateCandidates } from './validate.js';
 import { supersededWeatherTasks, supersessionsHonoured } from './weather-supersession.js';
 import { replaySeason } from './replay.js';
 
@@ -49,6 +52,12 @@ const SATURDAY_NIGHT_ENDS = new Date('2027-04-18T00:00:00.000Z');
 
 /** The night the open card is about, which is the day before its window shuts. */
 const THE_NIGHT_THE_CARD_NAMES = '2027-04-16';
+
+/** The garden's own day every judgement below is made on, which opens the week. */
+const THE_PASS_DAY = '2027-04-15';
+
+/** The night after it, which the fresher candidate is about. */
+const THE_NIGHT_AFTER = '2027-04-17';
 
 /** The bed the open card is about. */
 const COVERED_BED = 'bed';
@@ -122,7 +131,16 @@ function freshFrost(overrides: Partial<TaskCandidate> = {}): TaskCandidate {
     family: 'frost.protect',
     rule_id: 'frost.protect.cover',
     template_id: 'frost.protect.cover',
-    slot_values: {},
+    // The four slots the template names, at the figures the open card's own body
+    // states. They are here so the candidate survives the validator rather than
+    // because the pairing reads any of them: a fixture that cannot be validated
+    // cannot be asked what the gardener ends up holding.
+    slot_values: {
+      plant_name: 'basil',
+      container_label: 'test bed',
+      frost_probability_percent: 45,
+      temperature_min: -1,
+    },
     urgency: 4,
     weather_dependent: true,
     window_start: new Date('2027-04-15T11:00:00.000Z'),
@@ -136,6 +154,37 @@ function freshFrost(overrides: Partial<TaskCandidate> = {}): TaskCandidate {
     },
     ...overrides,
   };
+}
+
+/**
+ * What the gardener is really handed, run the way `runSpacePass` runs it.
+ *
+ * The whole point of this helper is that the supersession is not the end of the
+ * road. A card the pass keeps is still in the open set the validator reads, and
+ * `rejectForDuplicate` is what decides whether the fresher candidate reaches the
+ * gardener at all. So the two steps are taken in the order the pass takes them,
+ * with the retired cards out of the open set and named to the validator, and the
+ * claim is read off what comes out of the second rather than the first.
+ *
+ * @param garden - The space both the cards and the candidates belong to.
+ * @param open - What the gardener is holding this morning.
+ * @param candidates - What the generator proposes today.
+ * @param forecast - The forecast this pass was planned against.
+ * @returns The candidates the gardener is handed.
+ */
+async function releasedOver(
+  garden: GardenSpace,
+  open: readonly Task[],
+  candidates: readonly TaskCandidate[],
+  forecast: Forecast,
+): Promise<readonly TaskCandidate[]> {
+  const retired = supersededWeatherTasks(garden, open, candidates, forecast);
+  const context = await contextAt(THE_PASS_DAY, [], {
+    space: garden,
+    forecast,
+    openTasks: open.filter((task) => !retired.includes(task)),
+  });
+  return validateCandidates(context, candidates, retired).validated;
 }
 
 describe('supersededWeatherTasks', () => {
@@ -194,7 +243,7 @@ describe('supersededWeatherTasks', () => {
     expect(supersededWeatherTasks(twoBeds(), [openFrost()], [elsewhere], THE_WEEK)).toEqual([]);
   });
 
-  it('leaves a card standing where the pass has no answer about the night it names', () => {
+  it('leaves a card standing and still lets the fresher night through', async () => {
     // Silence arriving through the supersession door rather than the withdrawal
     // one, which is the third time one rule read the absence of an answer as an
     // answer. The models go quiet about the night the open card is about and
@@ -202,9 +251,13 @@ describe('supersededWeatherTasks', () => {
     // for that later night; a frost card's subject is the container, so the two
     // pair as one job and the warning the gardener is holding reads as stale.
     //
-    // Replacing it hands them a card about the later night and takes away the
-    // one about the night nobody answered for, which is the nearer of the two
-    // and the one that may already be falling.
+    // Keeping the card is half the rule and the other half is this: the kept
+    // card is still in the open set, a frost window spans every night of the
+    // warning, so it overlapped the fresher candidate and `rejectForDuplicate`
+    // refused that candidate as a repeat of it. The gardener kept the warning
+    // about the night nobody answered for and was told nothing at all about the
+    // night that was forecast to freeze. Two cards about two different nights is
+    // what the invariant permits, because what it forbids is two about one.
     const silent: Forecast = {
       ...THE_WEEK,
       days: THE_WEEK.days.map((day) =>
@@ -212,14 +265,28 @@ describe('supersededWeatherTasks', () => {
       ),
     };
     const theNightAfter = freshFrost({ window_end: SATURDAY_NIGHT_ENDS });
+    expect(lastUsableDate(openFrost())).toBe(THE_NIGHT_THE_CARD_NAMES);
+    expect(lastUsableDate(theNightAfter)).toBe(THE_NIGHT_AFTER);
 
     expect(supersededWeatherTasks(twoBeds(), [openFrost()], [theNightAfter], silent)).toEqual([]);
+    expect(await releasedOver(twoBeds(), [openFrost()], [theNightAfter], silent)).toStrictEqual([
+      theNightAfter,
+    ]);
+  });
+
+  it('replaces that card where the night it names was answered', async () => {
     // The control, so the claim above is the guard holding rather than the
     // pairing having gone blind: the same card and the same fresher candidate
-    // over a week that answers really is a supersession.
+    // over a week that answers really is a supersession, and the replacement
+    // goes out against a card that is no longer in the open set.
+    const theNightAfter = freshFrost({ window_end: SATURDAY_NIGHT_ENDS });
+
     expect(
       supersededWeatherTasks(twoBeds(), [openFrost()], [theNightAfter], THE_WEEK),
     ).toHaveLength(1);
+    expect(await releasedOver(twoBeds(), [openFrost()], [theNightAfter], THE_WEEK)).toStrictEqual([
+      theNightAfter,
+    ]);
   });
 });
 

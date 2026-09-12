@@ -19,6 +19,7 @@ import {
   planting,
 } from './fixtures.test-helper.js';
 import { generateCandidates } from './generate.js';
+import { validateCandidates } from './validate.js';
 import { unjustifiedWeatherTasks } from './withdrawal.js';
 
 /**
@@ -135,6 +136,9 @@ describe('the frost warning', () => {
     // The walk does not stop at the silent night. A night further out that the
     // models did answer for is a night the gardener is told to cover for, which
     // is what stops the hold above turning into a week of silence.
+    //
+    // Read off the validator rather than off the generator, because the claim is
+    // that the gardener is warned and a candidate is one gate short of that.
     const context = await contextAt(PASS_DAY, [basil()], {
       space: oneBed([basil()]),
       forecast: weekWithASilentNight([
@@ -145,7 +149,8 @@ describe('the frost warning', () => {
     });
 
     const { candidates } = generateCandidates(context);
-    const frost = candidates.find((one) => one.family === 'frost.protect');
+    const { validated } = validateCandidates(context, candidates);
+    const frost = validated.find((one) => one.family === 'frost.protect');
 
     expect(frost?.slot_values['frost_probability_percent']).toBe(100);
     expect(frost?.justification.precondition).toContain('2027-04-17');

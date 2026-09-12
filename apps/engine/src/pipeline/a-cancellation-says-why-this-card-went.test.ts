@@ -15,15 +15,25 @@ import {
   type GardenSpace,
   type Planting,
   type Task,
+  type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { generateCandidates } from '@trellis/task-engine';
+import {
+  generateCandidates,
+  validateCandidates,
+  type GenerationContext,
+} from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { cancelledLines } from '../copy.js';
 import { calendarDayIn } from '../timezone.js';
 import { CELL_KEY, answeredDay, space, task } from './fixtures.test-helper.js';
-import { cancellationsToFile, revalidate, type Cancellation } from './revalidate.js';
+import {
+  cancellationsToFile,
+  revalidate,
+  supersededTasks,
+  type Cancellation,
+} from './revalidate.js';
 
 /**
  * What the book says about a card the pass took back, which is a claim.
@@ -156,15 +166,32 @@ interface Filed {
   readonly detail: string;
 }
 
-/** One pass over one garden, run the way `runSpacePass` runs it. */
-async function passOver(
+/**
+ * Everything one pass is allowed to see, over the real catalogue and cell.
+ *
+ * The open set is a parameter because the generator and the validator want two
+ * different answers to it. `generateCandidates` reads nothing about which tasks
+ * are open, which is what makes re-running it ask "would this job be proposed
+ * now"; `validateCandidates` reads the set the gardener would be holding once
+ * the pass has done what it proposes, which is a retirement short of what they
+ * hold this morning. `runSpacePass` builds both the same way.
+ *
+ * @param garden - The space being planned.
+ * @param forecast - The forecast this pass reads.
+ * @param on - The garden's own calendar day.
+ * @param at - The instant the pass runs at.
+ * @param openTasks - What the gardener is holding, for the gate that reads it.
+ * @returns The context.
+ */
+async function contextFor(
   garden: GardenSpace,
   forecast: Forecast,
   on: string,
   at: Date,
-): Promise<GeneratorOutput> {
+  openTasks: readonly Task[] = [],
+): Promise<GenerationContext> {
   const { crops, climate } = await realWorld();
-  return generateCandidates({
+  return {
     at,
     today: on,
     units: CELSIUS,
@@ -173,11 +200,21 @@ async function passOver(
     climate,
     forecast,
     minutesAWeek: null,
-    openTasks: [],
+    openTasks,
     unanswered: [],
     releasedToday: 0,
     releasedThisWeek: 0,
-  });
+  };
+}
+
+/** One pass over one garden, run the way `runSpacePass` runs it. */
+async function passOver(
+  garden: GardenSpace,
+  forecast: Forecast,
+  on: string,
+  at: Date,
+): Promise<GeneratorOutput> {
+  return generateCandidates(await contextFor(garden, forecast, on, at));
 }
 
 /** What the generator hands the pass, which is what both judgements are made on. */
@@ -540,8 +577,66 @@ async function proposalsAgainst(
   return revalidate(garden, [card], candidates, held, forecast, at, on);
 }
 
+/** What one pass leaves the gardener holding, which is the claim these traces make. */
+interface Holding {
+  /** The card they came in with, where the pass did not take it back. */
+  readonly kept: readonly Task[];
+  /** What the validator released, which is what becomes a new card. */
+  readonly released: readonly TaskCandidate[];
+}
+
+/**
+ * One whole pass over one open card, in the order `runSpacePass` takes it.
+ *
+ * The step the traces below exist for is the last one. A judgement that keeps a
+ * card is only half an outcome: the kept card stays in the open set, and
+ * `rejectForDuplicate` is what decides whether the fresh candidate ever reaches
+ * the gardener. So the retired cards come out of the open set and are named to
+ * the validator, exactly as the pass does it, and the claim is read off what the
+ * validator released rather than off what the revalidation proposed.
+ *
+ * @param garden - The space being planned.
+ * @param forecast - The forecast this pass reads.
+ * @param card - The one card the gardener is already holding.
+ * @param on - The garden's own calendar day.
+ * @param at - The instant the pass runs at.
+ * @returns What the gardener is left with.
+ */
+async function holdingAfter(
+  garden: GardenSpace,
+  forecast: Forecast,
+  card: Task,
+  on: string,
+  at: Date,
+): Promise<Holding> {
+  const { candidates, held } = await passOver(garden, forecast, on, at);
+  const proposed = revalidate(garden, [card], candidates, held, forecast, at, on);
+  const kept = [card].filter((one) => !proposed.some((entry) => entry.task.id === one.id));
+  const context = await contextFor(garden, forecast, on, at, kept);
+  const { validated } = validateCandidates(context, candidates, supersededTasks(proposed));
+  return { kept, released: validated };
+}
+
+/**
+ * The fixture garden narrowed to the one plant a trace is about.
+ *
+ * A weather card is one card per container, so a garden with three plants in two
+ * beds answers a claim about one card with two of them. Narrowing is what keeps
+ * "the gardener receives the later card" a claim about a card rather than about
+ * a list.
+ *
+ * @param plantingId - The plant the trace is about.
+ * @returns The garden holding it alone.
+ */
+function oneBedOf(plantingId: string): GardenSpace {
+  const base = space();
+  const only = base.plantings.find((row) => row.id === plantingId);
+  if (only === undefined) throw new Error(`The fixture garden has no planting ${plantingId}.`);
+  return { ...base, plantings: [only] };
+}
+
 describe('a frost card a fresher warning would replace', () => {
-  it('is left standing where the pass has no answer about the night it names', async () => {
+  it('is left standing, and the night that is forecast to freeze still gets through', async () => {
     // Silence arriving through the supersession door. The card is about the
     // 17th; this morning the models say nothing about that night and still put
     // the 18th in a protective band, so the frost walk holds for the 17th and
@@ -551,34 +646,154 @@ describe('a frost card a fresher warning would replace', () => {
     //
     // Retiring it hands them a warning about the later night and takes away the
     // one about the nearer night nobody answered for, which is the night that
-    // may already be falling. A card whose own day the pass has no answer about
-    // is left standing.
+    // may already be falling. So the card is left standing, and that is half the
+    // rule. The other half is here: a frost window spans every night of the
+    // warning, so the card left standing overlapped the fresh candidate and
+    // refused it as a repeat, and the gardener heard nothing at all about the
+    // night that really was forecast to freeze. Both warnings are true and they
+    // are about two different nights, which is what the invariant permits.
+    const garden = oneBedOf('planting-1');
     const card = frostCard(THE_SILENT_NIGHT);
-    const forecast = quietThenFrosty(true);
-    const { candidates } = await passOver(space(), forecast, THE_REPLACING_MORNING, REPLACING_AT);
-    const fresher = candidates.filter((one) => one.family === 'frost.protect');
-
-    expect(lastUsableDate(card)).toBe(THE_SILENT_NIGHT);
-    expect(fresher.map((one) => lastUsableDate(one))).toContain(THE_NIGHT_AFTER);
-    expect(
-      await proposalsAgainst(space(), forecast, card, THE_REPLACING_MORNING, REPLACING_AT),
-    ).toStrictEqual([]);
-  });
-
-  it('is replaced where the night it names was answered', async () => {
-    // The control, so the claim above is the guard holding rather than the
-    // supersession having gone blind. The same card and the same fresher
-    // warning over a week that answers for both nights: the pass really did
-    // have something to judge the card on, and the correction goes out.
-    const proposals = await proposalsAgainst(
-      space(),
-      quietThenFrosty(false),
-      frostCard(THE_SILENT_NIGHT),
+    const holding = await holdingAfter(
+      garden,
+      quietThenFrosty(true),
+      card,
       THE_REPLACING_MORNING,
       REPLACING_AT,
     );
 
+    expect(lastUsableDate(card)).toBe(THE_SILENT_NIGHT);
+    expect(holding.kept).toStrictEqual([card]);
+    expect(
+      holding.released
+        .filter((one) => one.family === 'frost.protect')
+        .map((one) => lastUsableDate(one)),
+    ).toStrictEqual([THE_NIGHT_AFTER]);
+  });
+
+  it('is replaced by it where the night it names was answered', async () => {
+    // The control, so the claim above is the guard holding rather than the
+    // supersession having gone blind. The same card and the same fresher
+    // warning over a week that answers for both nights: the pass really did
+    // have something to judge the card on, the correction goes out, and this
+    // time it goes out in place of the card rather than beside it.
+    const garden = oneBedOf('planting-1');
+    const forecast = quietThenFrosty(false);
+    const card = frostCard(THE_SILENT_NIGHT);
+    const proposals = await proposalsAgainst(
+      garden,
+      forecast,
+      card,
+      THE_REPLACING_MORNING,
+      REPLACING_AT,
+    );
+    const holding = await holdingAfter(garden, forecast, card, THE_REPLACING_MORNING, REPLACING_AT);
+
     expect(proposals.map((one) => one.statusReason)).toStrictEqual(['superseded_by_new_task']);
+    expect(holding.kept).toStrictEqual([]);
+    expect(
+      holding.released
+        .filter((one) => one.family === 'frost.protect')
+        .map((one) => lastUsableDate(one)),
+    ).toStrictEqual([THE_NIGHT_AFTER]);
+  });
+});
+
+/** A day hot enough for the onset temperature of every crop in the fixture garden. */
+const A_HOT_DAY_C = 32;
+
+/** The day the heat trace's card is about, which this pass has no row for at all. */
+const THE_MISSING_DAY = '2027-04-16';
+
+/** The two days the spell really lands on, which are answered and are hot. */
+const THE_SPELL_AHEAD: readonly string[] = ['2027-04-17', '2027-04-18'];
+
+/** The last hot day of that spell, which is the day the fresh card is about. */
+const THE_SPELL_ENDS_ON = '2027-04-18';
+
+/**
+ * The week with the card's own day gone out of the middle of it.
+ *
+ * A day the aggregate gave an incomplete reading for is dropped at the weather
+ * edge rather than carried as a blank, so `forecast.days` is a list of the days
+ * that were forecast and never a run of consecutive ones. That is the shape of
+ * silence a heat card meets: the two figures its judgement turns on are on every
+ * row or the row is not there, so the only way this pass can have nothing to say
+ * about the day a heat card names is for the row to be missing.
+ *
+ * @param gap - Whether the card's own day has gone.
+ * @returns The forecast.
+ */
+function aSpellAfterAGap(gap: boolean): Forecast {
+  const days: ForecastDay[] = APRIL_DATES.filter((date) => !gap || date !== THE_MISSING_DAY).map(
+    (date) =>
+      THE_SPELL_AHEAD.includes(date)
+        ? { ...answeredDay(date), temperature_max_c: A_HOT_DAY_C }
+        : answeredDay(date),
+  );
+  return { ...weekSilentOn(''), days };
+}
+
+/** The open heat card, standing for a spell that ended on the day the pass lost. */
+function heatCardOverTheGap(): Task {
+  return task({
+    id: 'task-heat-gap',
+    planting_id: 'planting-2',
+    template_id: 'heat.protect.bolt',
+    headline: 'Shade the radish',
+    urgency: 4,
+    window_start: new Date(`${PASS_DAY}T00:00:00Z`),
+    window_end: addDays(parseIsoDate(THE_MISSING_DAY), 1),
+  });
+}
+
+describe('a heat card a fresher spell would replace', () => {
+  it('is left standing, and the spell that is forecast still gets through', async () => {
+    // The same shape as the frost trace above, on the other family that holds a
+    // card about an event rather than about a day. `heat.protect` had no
+    // carve-out of any kind in the duplicate rule, so writing this for frost
+    // alone would have left the identical defect standing here.
+    //
+    // The card stands for a spell ending on the day this pass lost, so there is
+    // no figure of any kind to judge it on and it is kept. A heat window runs to
+    // the end of the spell, so the kept card overlapped the fresh candidate for
+    // the spell that really is coming and refused it: the gardener kept a card
+    // about a spell nobody could say anything about and was told nothing about
+    // the days forecast to reach the temperature the crop bolts at.
+    const garden = oneBedOf('planting-2');
+    const card = heatCardOverTheGap();
+    const forecast = aSpellAfterAGap(true);
+    expect(forecast.days.map((one) => one.date)).not.toContain(THE_MISSING_DAY);
+
+    const holding = await holdingAfter(garden, forecast, card, PASS_DAY, PASS_AT);
+
+    expect(lastUsableDate(card)).toBe(THE_MISSING_DAY);
+    expect(holding.kept).toStrictEqual([card]);
+    expect(
+      holding.released
+        .filter((one) => one.family === 'heat.protect')
+        .map((one) => lastUsableDate(one)),
+    ).toStrictEqual([THE_SPELL_ENDS_ON]);
+  });
+
+  it('is replaced by it where the day it names was forecast', async () => {
+    // The control on the heat side. The same card and the same spell over a week
+    // with no gap in it: the pass really did have the day the card is about, the
+    // card is retired as stale rather than kept, and the correction goes out in
+    // its place.
+    const garden = oneBedOf('planting-2');
+    const forecast = aSpellAfterAGap(false);
+    const card = heatCardOverTheGap();
+    const proposals = await proposalsAgainst(garden, forecast, card, PASS_DAY, PASS_AT);
+    const holding = await holdingAfter(garden, forecast, card, PASS_DAY, PASS_AT);
+
+    expect(proposals.map((one) => one.statusReason)).toStrictEqual(['superseded_by_new_task']);
+    expect(holding.kept).toStrictEqual([]);
+    expect(
+      holding.released
+        .filter((one) => one.family === 'heat.protect')
+        .map((one) => lastUsableDate(one)),
+    ).toStrictEqual([THE_SPELL_ENDS_ON]);
   });
 });
 
@@ -609,9 +824,6 @@ const THE_SPELL_ENDED = '2027-04-17';
 
 /** The two days the spell really lands on in today's forecast, which is further out. */
 const THE_SPELL_MOVED_TO: readonly string[] = ['2027-04-20', '2027-04-21'];
-
-/** A day hot enough for the onset temperature of every crop in the fixture garden. */
-const A_HOT_DAY_C = 32;
 
 /** Rain on every day of the week, which is more than any stage here asks for. */
 const RAIN_A_DAY_MM = 8;
