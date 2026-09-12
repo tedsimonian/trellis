@@ -127,7 +127,7 @@ That is why `rain_covers_watering` carries the horizon in days and not the depth
 
 The ESLint half is the file list in `eslint.config.mjs` that carries `NO_FOLK_MEASURES` and `NO_HARDCODED_UNITS`.
 `apps/app/src/held/spoken.ts` is on it, beside the nine copy modules that were already there.
-It is on the visual harness's own list of copy modules too, in `tools/visual-harness/src/surfaces.test.ts`, because a surface recognised by a held sentence is recognised by a line this file holds.
+The visual harness names this module too, because `day-resting` is recognised by a held sentence: that surface says in `tools/visual-harness/src/surfaces.ts` which module writes the line it waits on, and `tools/visual-harness/SURFACES.md` is where the rule behind that is written.
 
 ## The quiet day's rain sentence, and why it is in the future tense
 

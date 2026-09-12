@@ -142,13 +142,9 @@ The line has to be the whole of a piece of copy that module declares, so a longe
 **A phone run is never refused by it**, because it reads the working tree and a phone draws whatever build is installed on it, so on that route it would be answering about the wrong artefact.
 The device line is still swept by `src/surfaces.test.ts`, which runs the check over the whole catalogue on both routes, so a dead one fails `pnpm test` rather than a capture.
 
-**What that catches is a line that moved and a line that died with its own words, and three things it does not catch.**
-The first is a line another screen still needs.
-The fault of 12 September 2026 is that shape: the plant screen's dead label was a shared constant in `apps/app/src/onboarding/copy.ts`, which still exports it for the `onboarding-how-many` specimen, so the module still writes the line and the check would have passed.
-There is a live instance too, which is `READ_IT_ONCE` at `src/surfaces.ts:1088`, the readiness line for both `city` at `:1858` and `onboarding-live` at `:2026`, both naming that same module.
-The second is a phone waiting on a line the installed build never carried, which goes green here and still spends its whole deadline, and which nothing reading source can close.
-The third is a longer sentence standing in for one of the nine surfaces that declare `recognisedByPartOfALine`, which still match by containment inside their own module.
-`README.md` says what the check that preceded this one missed, why one module is the right question, names those nine, and says what closing the first shape would take.
+**What that catches is a line that moved and a line that died with its own words, and three things it does not catch**, so a green run is not on its own a reason to trust an entry.
+They are a line another screen still keeps alive in the same module, which one pair of entries in this catalogue is in today, a phone waiting on a line the installed build never carried, and a longer sentence standing in for one of the nine surfaces that declare `recognisedByPartOfALine`.
+`README.md` names each of them and the pair, says what the check that preceded this one missed and why one module is the right question, and says what closing the first shape would take.
 
 The fixture garden stands the whole app on its own season rather than only the Garden tab.
 The season sheet says which space each row's job is in, and it says it only where a garden holds more than one, so the seeded season can never photograph that line.
