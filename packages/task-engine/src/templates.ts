@@ -104,8 +104,9 @@ export type WorkGroup =
  *
  * The captain chose the hybrid: a template per plant and task type, with
  * validated data in named slots, plus at most one connective weather sentence
- * the model may write. Every other slot is a value from a crop record or a
- * forecast, and no model ever touches one.
+ * a model has any say over, and even that one it chooses rather than writes.
+ * Every other slot is a value from a crop record or a forecast, and no model
+ * ever touches one.
  *
  * **No template names a unit.** Design system amendment A6: the gardener chooses
  * whether they read millimetres or inches and Celsius or Fahrenheit, so a slot
@@ -231,20 +232,29 @@ export interface TaskTemplate {
    */
   readonly technique?: TaskTechnique;
   /**
-   * Slots a model may write, and only those.
+   * Slots a model may settle, and only those.
    *
-   * A `safety_critical` template has none, and the validator enforces it. No
-   * model-written text anywhere touches edibility, toxicity or chemical use,
+   * What it settles is which sentence of this product's own goes in the slot,
+   * from the offer `establishedWeatherClauses` and this template's own fallback
+   * make between them; it writes no text of its own anywhere. A
+   * `safety_critical` template declares none, and the validator enforces it, so
+   * no slot a model has a say over touches edibility, toxicity or chemical use,
    * and every greenhouse condition template is safety critical because a
    * temperature target is a number from a record, never a sentence from a model.
+   *
+   * Declaring none does not mean the template has no clause. A template may
+   * carry a curated clause in `fallback_clauses` and leave this empty, which is
+   * what `sow.indoor.open_window` does, and `clauseSlots` reads both.
    */
   readonly model_writable_slots: readonly string[];
   readonly safety_critical: boolean;
   /**
-   * The deterministic clause used in place of the model-written one.
+   * This product's own clause for the slot, which is also the one the offer
+   * leads with.
    *
-   * Every template has one, so a model failure produces flatter copy rather
-   * than no task. In this slice it is the only path, because there is no model.
+   * Every template carrying a clause slot has one, so a refused or unmade
+   * choice produces flatter copy rather than no task, and a template may keep
+   * one while declaring the slot unwritable.
    */
   readonly fallback_clauses: Readonly<Record<string, string>>;
 }

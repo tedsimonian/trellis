@@ -270,10 +270,12 @@ export interface TaskBatchReviewer {
 }
 
 /**
- * Writes the single connective weather sentence a task template exposes.
+ * Settles the single connective weather sentence a task template exposes.
  *
- * The model writes that slot and nothing else. A `safety_critical` template
- * exposes no writable slot at all, so this is never called for one.
+ * The model chooses that sentence from the ones the request offers and writes
+ * none of its own, and it has a say over nothing else on the task. A
+ * `safety_critical` template exposes no writable slot at all, so this is never
+ * called for one.
  *
  * Never throws for a model-side failure. The caller substitutes the template's
  * own deterministic fallback clause.

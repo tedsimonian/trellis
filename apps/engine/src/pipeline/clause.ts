@@ -66,7 +66,7 @@ export interface ClauseOutcome {
  * window ends at an exclusive instant sitting on the midnight that starts the
  * day *after* the last usable one, so reading the end instant as a date added a
  * day the job cannot be done on to the run of days its own sentence is proved
- * over. Six of the eleven writable-clause templates carry a one-day window, so
+ * over. Six of the ten writable-clause templates carry a one-day window, so
  * the proof set was two days for a one-day job. That helper is this
  * repository's one definition of the day a gardener is told, which is why the
  * arithmetic is read from it rather than written again here.

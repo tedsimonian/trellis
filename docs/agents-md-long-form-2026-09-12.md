@@ -1080,9 +1080,8 @@ So a missing review pass is identical to the model approving everything, and the
 `DEGRADED_PROMOTION_URGENCY` is where that lives.
 
 **The one sentence a model may write is a template, not a finished sentence.**
-`connective_weather_clause` comes back with slot names in it, and `synthesise` fills them in the gardener's own units, so changing a unit setting re-renders the clause along with everything else on the card.
-Five checks stand between the model and the gardener, in `clauseRejection`: a slot the request did not offer, a digit typed instead of taken from a slot, a folk measure, a hardcoded unit, and the design system's own length cap measured against the filled sentence.
-The two vocabulary gates read the same files the crop records and the template catalogue are held to, so a model cannot say what a curator may not.
+That was the shape until 12 September 2026, when the model stopped writing the sentence and started choosing it from a numbered list the engine proves against the forecast: every one of the five checks in `clauseRejection` is a check on form, and a false sentence carrying no digit, no folk measure and no unit passed all of them.
+`packages/agent/README.md` is where the job as it stands is written down, with the four gates that decide what may be offered and the pinning both model calls now carry.
 
 **The diary is a prompt-injection surface and is fenced.**
 It is passed as delimited data, labelled as data in the instruction above it, placed last so nothing after it reads as a continuation, and it never goes in the system prompt.
@@ -1139,8 +1138,8 @@ The key is four identifiers joined and has to come back exactly; one run in twen
 
 **The review call pins `REVIEW_TEMPERATURE`.**
 A veto-only gate with a fixed rule set and a strict schema has to be replayable before a verdict can be argued with, and left at the provider's default the same garden got a different day's work on two identical mornings.
-`ModelRequest.temperature` is absent everywhere else, which leaves the provider's own default for the one call whose answer is prose.
 The judgement scorer sets it too, because a score taken at a different temperature is a score of a call nobody makes.
+`ModelRequest.temperature` was absent everywhere else until 12 September 2026, when the clause call took `CLAUSE_TEMPERATURE` for the same reason; `packages/agent/README.md` is where both pinnings are argued.
 
 **Change the review prompt or the review call and the committed conformance is stale.**
 `SUITE_VERSION` in `probe.ts` and `PROBE_SUITE_VERSION` in `load.ts` move together, and `loadModelRegistry` refuses a `conformance.json` measured by another suite rather than trusting it, so the bump and `pnpm agent:probe` are one piece of work.

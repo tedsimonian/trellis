@@ -200,10 +200,10 @@ function frozenCopy(task: TaskCopy): TaskCopy {
 interface Written {
   readonly copy: TaskCopy;
   /**
-   * The model-writable slots as finished text.
+   * The clause slots as finished text.
    *
    * `synthesise` merges these onto the task it mints, so a caller holding a
-   * freshly minted task has the clause the model wrote for this one job.
+   * freshly minted task has the clause this one job ended up with.
    *
    * **A task read back out of `tasks` carries the raw clause instead, and that
    * is what makes a retelling of one whole.** `promote_candidate` writes
