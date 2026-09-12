@@ -71,20 +71,22 @@ The model replies with a number and `clauseChoice` reads it back against the sam
 That is what closes the truth gap, and nothing else could: every check on a written sentence is a check on form, so "the ground has stayed dry for a week" passed all of them on a week the forecast recorded rain, because it carries no digit, no folk measure and no unit.
 A false sentence is not refused now, it is inexpressible.
 
-**Being true of the garden is not enough to be offered, and three gates say so.**
+**Being true of the garden is not enough to be offered, and four gates say so.**
 A sentence naming the whole window is withheld unless the forecast reached every day of that window, because a live forecast reaches seven days and a direct-sowing window reaches three weeks, so a universal claim read off the prefix asserts something about days nobody published.
+A sentence written as a stretch of days is withheld from a window that is one day long, whatever the forecast reached, because a watering window and a day of the hardening-off run are both exactly 24 hours: "No rain at all is forecast between now and the last day to do this." is proved by a dry today and read as covering a tomorrow the forecast may hold 6 mm for, and it would replace the curated sentence that carries the real figure.
 A sentence about rain or evaporation is withheld from a job carried out under a roof, because no rain lands on a tray on a windowsill or on the bed beside the bench; the sentence about the night survives there, because by dawn an unheated house sits close to outside.
 And a sentence is withheld from any job it argues against, so a watering job raised because the forecast rain falls short of the crop's need is never handed "Rain is forecast before the last day to do this." to explain itself with.
 The system prompt still says never to choose a sentence that argues against the job, and that line is now belt and braces rather than the mechanism.
-The third gate names templates rather than families, because `harden_off.overnight` leaves the plants out and the three daytime hardening steps end with them back indoors, so one family holds jobs a frost sentence argues for and jobs it argues against.
+The gate that asks what a sentence argues for names templates rather than families, because `harden_off.overnight` leaves the plants out and the three daytime hardening steps end with them back indoors, so one family holds jobs a frost sentence argues for and jobs it argues against.
 
 **A job is asked about only where the gates left a choice**, which is `FEWEST_OFFERED_CLAUSES` at two.
 An offer of one sentence has its answer in it before the request is built, so the engine's own seam refuses it before the writer is asked to route, and the job keeps the curated sentence a list of one would have chosen anyway.
 Such a job leaves no `agent_runs` row, for the same reason a template that declares no writable clause leaves none: no model was reached and nothing was spent, and a row naming the model the router would have picked would put a call in the operator's report that nobody made.
 The floor is checked again inside the writer as a defensive invariant, and reaching it there degrades rather than fails, so the row names no provider and no model.
-What the gates leave is measured rather than assumed: over ten committed fixture gardens and 2,450 planned days, 1,243 released candidates carrying this slot reached the seam and 937 of them were offered two sentences or more.
-`docs/weather-clause-offer-measurement-2026-09-12.md` holds the table, the method and the script.
-The 190 daytime hardening-off raisings in it are the plainest case for the third gate, because every one of them used to be a billed call to choose between the template's own sentence and a frost sentence about a night the job does not touch.
+What the gates leave is measured rather than assumed: over ten committed fixture gardens and 2,450 planned days, 1,243 released candidates carrying this slot reached the seam, 937 of them were offered two sentences or more before the wording gate, and 44 of them are after it.
+`docs/weather-clause-offer-measurement-2026-09-12.md` holds both tables, the method and the script.
+The 190 daytime hardening-off raisings in it are the plainest case for the gate that asks what a sentence argues for, because every one of them used to be a billed call to choose between the template's own sentence and a frost sentence about a night the job does not touch.
+The 884 watering calls that go to none are the plainest case for the wording gate, and they are the case for reading the measurement before anything further is built on this mechanism.
 
 The answer is a number rather than the sentence for the reason the review prompt gives ordinals rather than candidate keys: a sentence copied back can be copied back slightly differently, and a single digit has nothing to mistranscribe.
 An answer naming exactly one number is read as that number whatever punctuates it; one naming none or two is refused, and the caller keeps the template's own sentence, so a refusal costs flatter copy rather than a missing task.

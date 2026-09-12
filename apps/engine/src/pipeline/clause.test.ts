@@ -30,8 +30,8 @@ function fallbackOf(templateId: string): string {
   return clause;
 }
 
-/** The watering template most cases here use, and its own curated sentence. */
-const FALLBACK = fallbackOf('water.outdoor.dry_spell');
+/** The sowing template most cases here use, and its own curated sentence. */
+const FALLBACK = fallbackOf('sow.direct.open_window_unread');
 
 /** The slots the watering template requires, so a headline can be written at all. */
 const SLOTS = {
@@ -45,11 +45,14 @@ const SLOTS = {
 /**
  * A watering job whose window is the one day its family's bounds allow.
  *
- * `WINDOW_BOUNDS_BY_FAMILY['water.outdoor']` runs from 24 to 36 hours, so the
- * shared fixture's week-long window is not a window this family ever gets. The
- * length matters here in a way it does not elsewhere in the pipeline: a
- * sentence naming the whole window is withheld unless the forecast reached
- * every day of it.
+ * `WINDOW_BOUNDS_BY_FAMILY['water.outdoor']` runs from 24 to 36 hours and
+ * `pushWater` asks for one day, so the shared fixture's week-long window is not
+ * a window this family ever gets. The length matters here in a way it does not
+ * elsewhere in the pipeline, and it settles two different questions: a sentence
+ * naming the whole window is withheld unless the forecast reached every day of
+ * it, and a sentence written as a stretch of days is withheld outright from a
+ * window that has one day in it. Both sentences that argue for a watering are
+ * written that way, so this is the fixture for a job that is asked nothing.
  */
 function watering(overrides: Partial<TaskCandidate> = {}) {
   return candidate({
@@ -60,7 +63,14 @@ function watering(overrides: Partial<TaskCandidate> = {}) {
   });
 }
 
-/** A direct sowing, which is the family a sentence about coming rain argues for. */
+/**
+ * A direct sowing, which is the family a sentence about coming rain argues for.
+ *
+ * Its window runs from 14 to 16 April, which is the 14th and the 15th, and that
+ * is what makes it the fixture for every case here that needs a real offer to
+ * look at: a sowing window is seven to twenty-one days, so a sentence written
+ * as a stretch of days is one a window of this family can keep.
+ */
 function sowing(overrides: Partial<TaskCandidate> = {}) {
   return candidate({
     family: 'sow.direct',
@@ -189,41 +199,50 @@ async function offeredFor(
   return (await askedAbout(job, days, exposure))?.offered_clauses ?? [];
 }
 
-/** The sentences the fixture watering job offered over these days. */
+/** The sentences the fixture sowing job offered over these days. */
 async function offeredOver(days: readonly ForecastDay[]): Promise<readonly string[]> {
-  return offeredFor(watering(), days);
+  return offeredFor(sowing(), days);
 }
+
+/** Both days of the fixture sowing's window, with nothing remarkable in either. */
+const SETTLED = [day('2027-04-14'), day('2027-04-15')];
 
 const NO_RAIN = 'No rain at all is forecast between now and the last day to do this.';
 const RAIN_COMING = 'Rain is forecast before the last day to do this.';
 const NO_FROST = 'No frost is in the forecast between now and the last day to do this.';
-const DRIES_THE_GROUND =
-  'The forecast takes more water back out of the ground than it puts in before the last day to do this.';
 
 describe('the sentences a job offers the model', () => {
   it("leads with the template's own curated sentence, which is always apt", async () => {
-    const offered = await offeredOver([day('2027-04-14')]);
+    const offered = await offeredOver(SETTLED);
     expect(offered[0]).toBe(FALLBACK);
   });
 
-  it('never offers a dry week on a week the forecast recorded rain', async () => {
-    // The defect this pass was built to close. A model writing its own sentence
-    // could say the ground had stayed dry and pass every check there was,
-    // because that sentence carries no digit, no folk measure and no unit. It
-    // cannot be said now because it is not on the list.
-    const wet = await offeredOver([day('2027-04-14', { precipitation_mm: 6 })]);
-    expect(wet).not.toContain(NO_RAIN);
+  it('never offers a frost-free window on a window the forecast holds frost in', async () => {
+    // The defect this pass was built to close, in the shape it survives in. A
+    // model writing its own sentence could say no frost was coming and pass
+    // every check there was, because that sentence carries no digit, no folk
+    // measure and no unit. It cannot be said now because it is not on the list.
+    //
+    // Rain on the first day either way, so the model really is asked and really
+    // does have a second sentence to weigh in both halves of this.
+    const frosty = await offeredOver([
+      day('2027-04-14', { precipitation_mm: 3 }),
+      day('2027-04-15', { frost_band: 'watch' }),
+    ]);
+    expect(frosty).toContain(RAIN_COMING);
+    expect(frosty).not.toContain(NO_FROST);
 
-    const dry = await offeredOver([day('2027-04-14')]);
-    expect(dry).toContain(NO_RAIN);
+    const mild = await offeredOver([day('2027-04-14', { precipitation_mm: 3 }), day('2027-04-15')]);
+    expect(mild).toContain(NO_FROST);
   });
 
   it("reads only the days the job's own window covers", async () => {
     const offered = await offeredOver([
       day('2027-04-14'),
-      day('2027-05-02', { precipitation_mm: 9 }),
+      day('2027-04-15'),
+      day('2027-05-02', { frost_band: 'watch' }),
     ]);
-    expect(offered).toContain(NO_RAIN);
+    expect(offered).toContain(NO_FROST);
   });
 
   it('asks nothing where the forecast does not reach the window', async () => {
@@ -231,7 +250,7 @@ describe('the sentences a job offers the model', () => {
     // inside carries no statement at all, rather than every statement that is
     // vacuously true of no days, so the curated sentence stands alone and there
     // is nothing left to choose between.
-    expect(await askedAbout(watering(), [day('2027-05-02')])).toBeNull();
+    expect(await askedAbout(sowing(), [day('2027-05-02')])).toBeNull();
   });
 });
 
@@ -240,49 +259,82 @@ describe('the day a window ends on', () => {
     // A window end is the exclusive midnight that starts the day after the last
     // usable day, so reading it as a date added a day the gardener is never
     // told about to the run of days the sentence is proved over. This job's
-    // window closes at midnight on 15 April, so 14 April is the whole of it and
-    // rain on the 15th says nothing about it.
+    // window closes at midnight on 16 April, so the 14th and the 15th are the
+    // whole of it and a frost on the 16th says nothing about it.
     const offered = await offeredOver([
       day('2027-04-14'),
-      day('2027-04-15', { precipitation_mm: 8 }),
+      day('2027-04-15'),
+      day('2027-04-16', { frost_band: 'watch' }),
     ]);
-    expect(offered).toContain(NO_RAIN);
+    expect(offered).toContain(NO_FROST);
   });
 
   it('still reads the last day the job can be done on', async () => {
-    const twoDays = watering({ window_end: new Date('2027-04-16T00:00:00Z') });
-    const offered = await offeredFor(twoDays, [
-      day('2027-04-14'),
-      day('2027-04-15', { precipitation_mm: 8 }),
+    const threeDays = sowing({ window_end: new Date('2027-04-17T00:00:00Z') });
+    const offered = await offeredFor(threeDays, [
+      day('2027-04-14', { precipitation_mm: 3 }),
+      day('2027-04-15'),
+      day('2027-04-16', { frost_band: 'watch' }),
     ]);
-    expect(offered).not.toContain(NO_RAIN);
+    expect(offered).toContain(RAIN_COMING);
+    expect(offered).not.toContain(NO_FROST);
   });
 });
 
 describe('a window the forecast stopped short of', () => {
   it('withholds a sentence naming the whole window', async () => {
-    // The window runs to 20 April and the forecast stops on the 16th, so "no
-    // rain at all between now and the last day" would be asserted about four
-    // days the source of truth never published.
-    const longWindow = watering({ window_end: new Date('2027-04-20T00:00:00Z') });
+    // The window runs to 19 April and the forecast stops on the 16th, so "no
+    // frost between now and the last day" would be asserted about three days
+    // the source of truth never published.
+    const longWindow = sowing({ window_end: new Date('2027-04-20T00:00:00Z') });
     expect(
       await askedAbout(longWindow, [day('2027-04-14'), day('2027-04-15'), day('2027-04-16')]),
     ).toBeNull();
   });
 
   it('withholds it for a gap inside the forecast as well as for one at the end', async () => {
-    const threeDays = watering({ window_end: new Date('2027-04-17T00:00:00Z') });
+    const threeDays = sowing({ window_end: new Date('2027-04-17T00:00:00Z') });
     expect(await askedAbout(threeDays, [day('2027-04-14'), day('2027-04-16')])).toBeNull();
   });
 
   it('offers it once the forecast reaches every day of the window', async () => {
-    const threeDays = watering({ window_end: new Date('2027-04-17T00:00:00Z') });
+    const threeDays = sowing({ window_end: new Date('2027-04-17T00:00:00Z') });
     const offered = await offeredFor(threeDays, [
       day('2027-04-14'),
       day('2027-04-15'),
       day('2027-04-16'),
     ]);
-    expect(offered).toContain(NO_RAIN);
+    expect(offered).toContain(NO_FROST);
+  });
+});
+
+describe('a window that is a single day', () => {
+  it('asks nothing at all about a watering, whatever the forecast says', async () => {
+    // Every watering window is exactly today, and both sentences that argue for
+    // a watering are written as a stretch between now and the last day to do
+    // the job. So the curated sentence stands alone, the floor refuses the
+    // offer before anything is routed, and no call is made.
+    const dry = [day('2027-04-14', { reference_evapotranspiration_mm: 9 })];
+    expect(await askedAbout(watering(), dry)).toBeNull();
+  });
+
+  it('leaves the gardener the rainfall figure rather than a claim about tomorrow', async () => {
+    // Why withholding is the answer here and narrowing the wording was not this
+    // pass's to do. The curated sentence carries `{rain_depth}`, so a gardener
+    // on a day the forecast holds 6 mm for tomorrow reads the figure the
+    // forecast published. "No rain at all is forecast between now and the last
+    // day to do this." would have taken that figure off the card and put a
+    // sentence their own next day contradicts in its place.
+    const tomorrowIsWet = [day('2027-04-14'), day('2027-04-15', { precipitation_mm: 6 })];
+    const job = watering();
+    expect(await askedAbout(job, tomorrowIsWet)).toBeNull();
+    expect(synthesise(job, job.window_start, UNITS).instructions).toContain('Only 2 mm of rain');
+  });
+
+  it('asks nothing about the overnight hardening day either', async () => {
+    // The one step of the run any statement argues for, and its window is the
+    // single day `WINDOW_BOUNDS_BY_FAMILY.harden_off` allows it.
+    expect(await askedAbout(hardeningOff('harden_off.overnight'), [day('2027-04-14')])).toBeNull();
   });
 });
 
@@ -339,15 +391,12 @@ describe('where the job is carried out', () => {
     expect(task.instructions).toContain(fallbackOf('sow.indoor.open_window'));
   });
 
-  it('withholds the frost sentence from a hardening-off day that ends indoors', async () => {
+  it('asks nothing about a hardening-off day that ends indoors', async () => {
     // Three of the four steps bring the plants back in, so a frost-free night
-    // is not the reason for any of them, and only the overnight step keeps it.
-    const days = [day('2027-04-14')];
+    // is not the reason for any of them. The fourth is refused by its own
+    // one-day window instead, which the block above holds.
     const sheltered = hardeningOff('harden_off.sheltered');
-    expect(await askedAbout(sheltered, days)).toBeNull();
-
-    const overnight = hardeningOff('harden_off.overnight');
-    expect(await offeredFor(overnight, days)).toContain(NO_FROST);
+    expect(await askedAbout(sheltered, [day('2027-04-14')])).toBeNull();
   });
 
   it('still writes a daytime hardening day its own curated sentence', () => {
@@ -361,34 +410,26 @@ describe('where the job is carried out', () => {
 });
 
 describe('a sentence that argues against the job', () => {
-  it('is never offered to a watering, whatever the forecast says', async () => {
-    // A watering job is raised because the rain falls short of what the crop
-    // needs, so "rain is forecast" argues for skipping it. The only thing that
-    // used to stand between that sentence and the top of the card was a line in
-    // the system prompt asking the model not to pick it.
+  it('is never offered to the job it argues against', async () => {
+    // Nothing is going to water a seed in, which is a reason to put a sowing
+    // off rather than to bring it forward. The only thing that used to stand
+    // between that sentence and the top of the card was a line in the system
+    // prompt asking the model not to pick it.
     //
-    // The day below both rains and takes more back out of the ground than it
-    // puts in, so the model really is asked and really does have a choice. The
-    // sentence that argues against the job is simply not one of the options.
-    const offered = await offeredOver([
-      day('2027-04-14', { precipitation_mm: 4, reference_evapotranspiration_mm: 9 }),
-    ]);
-    expect(offered).toContain(DRIES_THE_GROUND);
-    expect(offered).not.toContain(RAIN_COMING);
+    // The window below is frost free as well as dry, so the model really is
+    // asked and really does have a choice. The sentence that argues against the
+    // job is simply not one of the options.
+    const offered = await offeredOver(SETTLED);
+    expect(offered).toContain(NO_FROST);
+    expect(offered).not.toContain(NO_RAIN);
   });
 });
 
 describe('what reaches the candidate', () => {
   it('writes the chosen sentence onto the candidate', async () => {
-    const writer = writerThat({ result: ok(NO_RAIN), run: run(null) });
-    const outcome = await writeClauses(
-      writer,
-      [watering()],
-      forecast([day('2027-04-14')]),
-      'outdoor',
-      UNITS,
-    );
-    expect(outcome.candidates[0]?.slot_values['connective_weather_clause']).toBe(NO_RAIN);
+    const writer = writerThat({ result: ok(NO_FROST), run: run(null) });
+    const outcome = await writeClauses(writer, [sowing()], forecast(SETTLED), 'outdoor', UNITS);
+    expect(outcome.candidates[0]?.slot_values['connective_weather_clause']).toBe(NO_FROST);
   });
 
   it('leaves the curated sentence in place when the choice was refused', async () => {
@@ -402,13 +443,7 @@ describe('what reaches the candidate', () => {
       }),
       run: run('the answer names 0 numbers'),
     });
-    const outcome = await writeClauses(
-      writer,
-      [watering()],
-      forecast([day('2027-04-14')]),
-      'outdoor',
-      UNITS,
-    );
+    const outcome = await writeClauses(writer, [sowing()], forecast(SETTLED), 'outdoor', UNITS);
     expect(outcome.candidates[0]?.slot_values['connective_weather_clause']).toBeUndefined();
     expect(outcome.runs[0]?.degraded_reason).toBe('the answer names 0 numbers');
   });
@@ -421,7 +456,7 @@ describe('what the ledger records', () => {
     // the whole cost model, so a row for a call nobody made is a cost that does
     // not exist, and the measurement puts this case at about a quarter of the
     // jobs that reach this seam.
-    const writer = writerThat({ result: ok(NO_RAIN), run: run(null) });
+    const writer = writerThat({ result: ok(NO_FROST), run: run(null) });
     const sheltered = hardeningOff('harden_off.sheltered');
     const outcome = await writeClauses(
       writer,
@@ -436,14 +471,8 @@ describe('what the ledger records', () => {
   });
 
   it('still records one row for a job it did ask about', async () => {
-    const writer = writerThat({ result: ok(NO_RAIN), run: run(null) });
-    const outcome = await writeClauses(
-      writer,
-      [watering()],
-      forecast([day('2027-04-14')]),
-      'outdoor',
-      UNITS,
-    );
+    const writer = writerThat({ result: ok(NO_FROST), run: run(null) });
+    const outcome = await writeClauses(writer, [sowing()], forecast(SETTLED), 'outdoor', UNITS);
     expect(writer.asked).toHaveLength(1);
     expect(outcome.runs).toHaveLength(1);
   });

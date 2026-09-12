@@ -30,13 +30,26 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  * synthesised fact wearing a proof, which is the defect this catalogue exists
  * to close rather than a shape it may take.
  *
- * **Being true of the garden is not enough, and three more gates say so.** A
+ * **Being true of the garden is not enough, and four more gates say so.** A
  * sentence is offered only where the forecast reached the whole of the window
- * it names, only where the weather it reads is the weather the job's own act is
- * carried out in, and only where it argues for that job rather than against it.
- * Each of the three is a property recorded on the statement and read by
- * `establishedWeatherClauses`, so the guarantee is arithmetic here rather than
- * a line in a prompt asking a model to be careful.
+ * it names, only where the window really has the run of days the sentence's own
+ * wording names, only where the weather it reads is the weather the job's own
+ * act is carried out in, and only where it argues for that job rather than
+ * against it. Each of the four is a property recorded on the statement and read
+ * by `establishedWeatherClauses`, so the guarantee is arithmetic here rather
+ * than a line in a prompt asking a model to be careful.
+ *
+ * **The wording gate is what a short window costs, and it costs most of this
+ * catalogue.** A watering window is exactly twenty-four hours and so is a day
+ * of the hardening-off run, and three of the four sentences below are written
+ * as a stretch between now and the last day to do the job. So neither family
+ * may be offered anything at all, which leaves `no_rain_in_the_window` and
+ * `the_window_dries_the_ground` with no job left to argue for: the two
+ * waterings are the only templates either of them names. Withholding is the
+ * answer here rather than narrower wording because the sentences a gardener
+ * reads are the design system's to write, and
+ * `docs/design-requests/2026-09-12-the-four-sentences-a-model-chooses-between.md`
+ * is where a wording that a one-day window could keep is asked for.
  *
  * The catalogue is deliberately short. What makes a clause worth offering is
  * that it is true and that it argues for the job, and the ten templates
@@ -75,6 +88,28 @@ export type StatementReach = 'one_day_settles_it' | 'every_day_bears_on_it';
  */
 export type StatementWeather = 'the_days_own_weather' | 'the_nights_minimum';
 
+/**
+ * What the sentence's own wording tells a gardener it covers.
+ *
+ * Deliberately not `reach`, although the two agree across the catalogue as it
+ * stands. `reach` is about what proves a statement and this is about what
+ * reading it promises, and they are different questions: a claim one day
+ * settles could still be written as a run of days, and on the day somebody
+ * writes one the proof would wave it through while the sentence went on naming
+ * days the window does not have. Recording the wording separately is what makes
+ * a fifth statement declare the answer rather than inherit one.
+ *
+ * "No rain at all is forecast between now and the last day to do this." names a
+ * stretch outright. A watering window is exactly twenty-four hours, so on a day
+ * the forecast holds six millimetres for tomorrow that sentence is read as
+ * covering tomorrow and is false. It is worse than a bare falsehood, because it
+ * replaces the template's own curated sentence, which carries the real rainfall
+ * figure: the gardener loses the six millimetres and gains an untruth in one
+ * move. Silence is the right answer wherever the truthful sentence cannot be
+ * made.
+ */
+export type StatementWording = 'spans_a_run_of_days' | 'stands_on_one_day';
+
 /** One statement, and the sentence the product states it as. */
 export interface WeatherStatement {
   /** What the statement is, for the catalogue's own tests and nothing else. */
@@ -98,6 +133,8 @@ export interface WeatherStatement {
   readonly clause: string;
   /** Whether a forecast that stops short of the window can still settle it. */
   readonly reach: StatementReach;
+  /** What the wording promises, which a window of one day may not be able to keep. */
+  readonly wording: StatementWording;
   /** Which weather it reads, which says whose act it can be true of. */
   readonly reads: StatementWeather;
   /**
@@ -135,6 +172,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     holds: (days) => days.every((day) => day.frost_band === 'none'),
     clause: 'No frost is in the forecast between now and the last day to do this.',
     reach: 'every_day_bears_on_it',
+    wording: 'spans_a_run_of_days',
     reads: 'the_nights_minimum',
     // The jobs that commit a tender plant or seed to the night. A planting out
     // under glass is one of them, because an unheated house sits close to
@@ -155,6 +193,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     holds: (days) => days.some((day) => day.precipitation_mm > 0),
     clause: 'Rain is forecast before the last day to do this.',
     reach: 'one_day_settles_it',
+    wording: 'stands_on_one_day',
     reads: 'the_days_own_weather',
     // Rain waters a seed in and settles a plant into its hole. It argues
     // against a watering, which is the whole reason this field exists, and it
@@ -166,6 +205,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     holds: (days) => days.every((day) => day.precipitation_mm === 0),
     clause: 'No rain at all is forecast between now and the last day to do this.',
     reach: 'every_day_bears_on_it',
+    wording: 'spans_a_run_of_days',
     reads: 'the_days_own_weather',
     // Nothing is going to do this job for the gardener, which is a reason to
     // water and a reason to put a sowing off rather than to bring it forward.
@@ -177,6 +217,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     clause:
       'The forecast takes more water back out of the ground than it puts in before the last day to do this.',
     reach: 'every_day_bears_on_it',
+    wording: 'spans_a_run_of_days',
     reads: 'the_days_own_weather',
     argues_for: ['water.outdoor.dry_spell', 'water.outdoor.keep_it_even'],
   },
@@ -321,6 +362,10 @@ export interface JobWindow {
    * indistinguishable from a whole window once it has been handed over, and a
    * window-wide sentence read off a prefix asserts something about days the
    * source of truth never published.
+   *
+   * Two gates read it and they ask different things of it. One asks whether the
+   * forecast reached the whole window, and the other asks whether the window is
+   * long enough for a sentence written as a stretch of days to be about at all.
    */
   readonly windowDays: number;
 }
@@ -328,6 +373,31 @@ export interface JobWindow {
 /** Whether the forecast reached every day of the window. */
 function coversTheWholeWindow(window: JobWindow): boolean {
   return window.days.length >= window.windowDays;
+}
+
+/**
+ * The shortest window any family is given, which is a job that has to be done
+ * today and has no second day in it for a sentence to name.
+ *
+ * `WINDOW_BOUNDS_BY_FAMILY` puts `harden_off` at exactly twenty-four hours, and
+ * `water.outdoor` runs from twenty-four, which is the length `pushWater` always
+ * asks for.
+ */
+const SHORTEST_WINDOW_DAYS = 1;
+
+/**
+ * Whether the window really has the run of days this sentence's wording names.
+ *
+ * A separate question from `coversTheWholeWindow`, which asks whether the
+ * forecast reached the window. This one asks whether the window is long enough
+ * for the sentence to be about, and it fails on a window the forecast covers
+ * entirely: a watering window is today, the forecast reaches today, and "no
+ * rain at all between now and the last day to do this" still reads as a promise
+ * about tomorrow that nothing here proved and that tomorrow's own forecast row
+ * can flatly contradict.
+ */
+function hasTheDaysItsWordingNames(statement: WeatherStatement, window: JobWindow): boolean {
+  return statement.wording === 'stands_on_one_day' || window.windowDays > SHORTEST_WINDOW_DAYS;
 }
 
 /** Whether this job's act happens in the weather the statement reads. */
@@ -341,6 +411,7 @@ function readsThisJobsWeather(statement: WeatherStatement, weather: JobWeather):
 function mayBeOffered(statement: WeatherStatement, window: JobWindow): boolean {
   if (!statement.argues_for.includes(window.templateId)) return false;
   if (!readsThisJobsWeather(statement, window.weather)) return false;
+  if (!hasTheDaysItsWordingNames(statement, window)) return false;
   return statement.reach === 'one_day_settles_it' || coversTheWholeWindow(window);
 }
 

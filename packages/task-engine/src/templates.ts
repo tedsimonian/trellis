@@ -732,17 +732,22 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   // unit system, so none of them is a measurement and none goes through the
   // conversion layer.
   //
-  // All four declare a connective weather clause and only `harden_off.overnight`
-  // can be offered a sentence for it today. No statement in `weather-clauses.ts`
-  // names the three daytime steps in `argues_for`, because the only weather
-  // statements written so far are about the night or about rain on the ground,
-  // and these three end with the plants coming back indoors.
+  // All four declare a connective weather clause and none of the four can be
+  // offered a sentence for it today, for two different reasons. No statement in
+  // `weather-clauses.ts` names the three daytime steps in `argues_for`, because
+  // the only weather statements written so far are about the night or about
+  // rain on the ground, and these three end with the plants coming back
+  // indoors. `harden_off.overnight` is named by the frost statement and is
+  // refused by the window instead: a day of the run is exactly twenty-four
+  // hours, and that sentence is written as a stretch between now and the last
+  // day to do the job.
   //
   // The declaration is kept on all four as a hook, and that is deliberately not
   // what was done to `sow.indoor.open_window`. There no statement could ever be
   // true of a tray under a roof, so the slot was false as a declaration. Here a
-  // statement naming a daytime hardening step could be written, and none has
-  // been; until one is, the offer is the fallback alone, `clauseFor` asks
+  // statement naming a daytime hardening step could be written, and a wording
+  // the overnight step's own one-day window could keep could be written too;
+  // until one of them is, the offer is the fallback alone, `clauseFor` asks
   // nothing, and no model call and no `agent_runs` row are spent on it.
   {
     id: 'harden_off.first_day',

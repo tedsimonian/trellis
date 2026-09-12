@@ -190,8 +190,10 @@ describe('a job carried out under a cover of its own', () => {
   it('is still offered the sentence about the night', () => {
     // By dawn an unheated house has lost its heat to a clear sky, so it sits
     // close to outside and a greenhouse never suppresses a frost statement.
+    // Two days because a planting-out window is five to ten of them, and a
+    // sentence written as a stretch is refused a window of one.
     expect(
-      establishedWeatherClauses(windowOf('transplant.plant_out', [day()], UNDER_GLASS)),
+      establishedWeatherClauses(windowOf('transplant.plant_out', [day(), day()], UNDER_GLASS)),
     ).toContain(clauseOf('no_frost_in_the_window'));
   });
 
@@ -218,6 +220,20 @@ describe('a sentence that argues against the job', () => {
     expect(establishedWeatherClauses(windowOf('sow.direct.open_window', wet))).toContain(
       clauseOf('rain_before_the_window_closes'),
     );
+  });
+
+  it('tells two templates of one family apart, which is why the grain is the template', () => {
+    // Rain waters a plant into its hole outdoors and never reaches the bed
+    // beside the bench, and both jobs are `transplant`. The exposure gate
+    // cannot catch this one: the bed under glass stands in a garden the
+    // forecast describes perfectly well.
+    const wet = [day({ precipitation_mm: 3 }), day()];
+    expect(establishedWeatherClauses(windowOf('transplant.plant_out', wet))).toContain(
+      clauseOf('rain_before_the_window_closes'),
+    );
+    expect(
+      establishedWeatherClauses(windowOf('transplant.plant_out_greenhouse', wet)),
+    ).not.toContain(clauseOf('rain_before_the_window_closes'));
   });
 
   it('withholds a dry window from a sowing and offers it to a watering', () => {
@@ -317,28 +333,91 @@ describe('the sentences themselves', () => {
   });
 });
 
-describe('the hardening-off run, which is why the grain is the template', () => {
+describe('the hardening-off run, which is one day at a time', () => {
   /** Every day of the run is a one-day window, and today is frost free. */
   const FROST_FREE = [day()];
 
-  it('offers the frost-free night only to the step that leaves the plants out', () => {
-    // `harden_off.overnight` is the one step whose act is the night, and its
-    // own curated sentence already says exactly this.
-    expect(establishedWeatherClauses(windowOf('harden_off.overnight', FROST_FREE))).toContain(
+  /** Every step of the run, in the order the gardener meets them. */
+  const EVERY_STEP = [
+    'harden_off.first_day',
+    'harden_off.sheltered',
+    'harden_off.open_sun',
+    'harden_off.overnight',
+  ];
+
+  it('offers no step of the run anything at all', () => {
+    // `WINDOW_BOUNDS_BY_FAMILY.harden_off` is exactly twenty-four hours,
+    // because one card is one day of the run rather than the run itself. So
+    // every one of these windows is today, and the only sentence that argues
+    // for any of them is written as a stretch between now and the last day.
+    for (const templateId of EVERY_STEP) {
+      expect(establishedWeatherClauses(windowOf(templateId, FROST_FREE))).toEqual([]);
+    }
+  });
+
+  it('still tells the overnight step apart from the three that end indoors', () => {
+    // The window rule above is not the template rule, and this is what says so:
+    // give the same four a window with a run of days in it and three of them
+    // are still offered nothing, because a one-hour shaded session in the
+    // afternoon is not a night the plants spend outside. Family grain could not
+    // tell the four apart at all.
+    const TWO_DAYS = { windowDays: 2 } as const;
+    const frostFree = [day(), day()];
+    expect(
+      establishedWeatherClauses(windowOf('harden_off.overnight', frostFree, TWO_DAYS)),
+    ).toContain(clauseOf('no_frost_in_the_window'));
+    for (const templateId of EVERY_STEP.slice(0, -1)) {
+      expect(establishedWeatherClauses(windowOf(templateId, frostFree, TWO_DAYS))).toEqual([]);
+    }
+  });
+});
+
+describe('a window that is a single day', () => {
+  it('withholds every sentence written as a stretch of days', () => {
+    // `pushWater` asks for one day and the family floor is twenty-four hours,
+    // so a watering window is always exactly today. "No rain at all is forecast
+    // between now and the last day to do this." reads as a run of days on a
+    // window that has one, and on a day the forecast holds rain for tomorrow
+    // the gardener reads it as denying that rain.
+    expect(establishedWeatherClauses(windowOf('water.outdoor.dry_spell', [day()]))).not.toContain(
+      clauseOf('no_rain_in_the_window'),
+    );
+
+    const drying = [day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 })];
+    expect(establishedWeatherClauses(windowOf('water.outdoor.dry_spell', drying))).not.toContain(
+      clauseOf('the_window_dries_the_ground'),
+    );
+
+    expect(establishedWeatherClauses(windowOf('transplant.plant_out', [day()]))).not.toContain(
       clauseOf('no_frost_in_the_window'),
     );
   });
 
-  it('withholds it from the three steps that end with the plants coming back in', () => {
-    // A one-hour shaded session in the afternoon is not a night the plants
-    // spend outside, so a frost-free night cannot be the reason for it. Family
-    // grain could not tell these three from the one above.
-    for (const templateId of [
-      'harden_off.first_day',
-      'harden_off.sheltered',
-      'harden_off.open_sun',
-    ]) {
-      expect(establishedWeatherClauses(windowOf(templateId, FROST_FREE))).toEqual([]);
+  it('keeps the one sentence that promises nothing about a stretch', () => {
+    // "Rain is forecast before the last day to do this." names a deadline
+    // rather than a run of days, so a window of one day is a window it can be
+    // true of and it is offered exactly as it was.
+    const wet = [day({ precipitation_mm: 2 })];
+    expect(establishedWeatherClauses(windowOf('sow.direct.open_window', wet))).toContain(
+      clauseOf('rain_before_the_window_closes'),
+    );
+  });
+
+  it('offers the stretch-worded sentence again as soon as the window has two days', () => {
+    expect(
+      establishedWeatherClauses(windowOf('water.outdoor.dry_spell', [day(), day()])),
+    ).toContain(clauseOf('no_rain_in_the_window'));
+  });
+
+  it('leaves the two watering sentences with no job left to argue for', () => {
+    // The two templates below are the whole of what either statement names,
+    // every watering window is one day, and the day here is dry and drying, so
+    // this is their entire reachable surface and it is empty. Worth proving
+    // rather than leaving to be noticed, because a wording a one-day window can
+    // keep is what would give them a job back.
+    const dryAndDrying = [day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 })];
+    for (const templateId of ['water.outdoor.dry_spell', 'water.outdoor.keep_it_even']) {
+      expect(establishedWeatherClauses(windowOf(templateId, dryAndDrying))).toEqual([]);
     }
   });
 });
