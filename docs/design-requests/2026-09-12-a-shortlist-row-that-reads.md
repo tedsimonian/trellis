@@ -115,11 +115,11 @@ A row on the flow that adds a plant to a container now states, under the crop's 
 
 Four new strings, all extensions, written by `roomOnTheRowLine` in `apps/app/src/garden/copy.ts`:
 
-| String                                                        | When it is said                                                    |
-| ------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `Room for 54 plants here, at its own spacing.`                | A bed, whose measured ground the crop's own planting guide divides |
-| `Room for 3 plants here, one in each.`                        | A pot or a grow bag, which states no ground to divide              |
-| `No room left here at its own spacing. You can add more anyway.`      | The same bed with nothing left                                     |
+| String                                                                 | When it is said                                                    |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `Room for 54 plants here, at its own spacing.`                         | A bed, whose measured ground the crop's own planting guide divides |
+| `Room for 3 plants here, one in each.`                                 | A pot or a grow bag, which states no ground to divide              |
+| `No room left here at its own spacing. You can add more anyway.`       | The same bed with nothing left                                     |
 | `No room left here, they are already shared. You can add more anyway.` | The same pots with nothing left                                    |
 
 It takes `labelSmall` in `text.secondary`, under the name and over the season bar, because that step's own published `usage` names "a note on a crop row".
