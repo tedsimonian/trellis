@@ -81,6 +81,14 @@ export interface GardenWaysOut {
   readonly onAddSpace: () => void;
   /** What the control at the foot of a space opens. */
   readonly onAddPlanting: (spaceId: string) => void;
+  /**
+   * What the control under that one opens, which describes a new container.
+   *
+   * It is the same flow the list of what a bed holds opens, reached from the bed
+   * itself because the captain found the act three presses deep on 11 September
+   * 2026; `ADD_A_CONTAINER` in `garden/copy.ts` carries the whole of that.
+   */
+  readonly onAddContainer: (spaceId: string) => void;
 }
 
 function createStyles(scheme: ColorScheme) {
@@ -121,7 +129,8 @@ function OpenSpace({
   readonly garden: GardenHandle;
   readonly waysOut: GardenWaysOut;
 }): React.JSX.Element {
-  const { onOpenPlant, onOpenSetup, onOpenName, onOpenSettings, onAddPlanting } = waysOut;
+  const { onOpenPlant, onOpenSetup, onOpenName, onOpenSettings, onAddPlanting, onAddContainer } =
+    waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   return (
@@ -155,6 +164,9 @@ function OpenSpace({
         />
         <ScrollView>
           <SpaceViewBody
+            onAddContainer={() => {
+              onAddContainer(space.spaceId);
+            }}
             onAddPlanting={() => {
               onAddPlanting(space.spaceId);
             }}

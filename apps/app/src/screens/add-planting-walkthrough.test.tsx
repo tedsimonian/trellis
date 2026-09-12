@@ -303,6 +303,7 @@ describe('the way in, on the Garden tab', () => {
           onAddPlanting={(spaceId) => {
             opened.push(spaceId);
           }}
+          onAddContainer={() => undefined}
           onAddSpace={() => undefined}
           onOpenName={() => undefined}
           onOpenPlant={() => undefined}
@@ -425,6 +426,9 @@ function onAWindowsill() {
   });
   return {
     space,
+    // The bed's own control, which is the way in every walk in this file takes;
+    // `openedOn` below carries the reasoning.
+    container: null,
     climate: season.climate,
     timeInvestment: WEEK,
     units: UNITS,
@@ -466,6 +470,9 @@ function openedOn(plantings: number, plantsOpened: string[] = []) {
   const space = season.spaces[0];
   return {
     space,
+    // The bed's own control, which is the way in this file walks: the flow
+    // chooses a container per crop, which is what keeps it at one question.
+    container: null,
     climate: season.climate,
     timeInvestment: WEEK,
     units: UNITS,

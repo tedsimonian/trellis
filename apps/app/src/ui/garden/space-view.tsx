@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { RESTING_BAND } from '../../band';
-import { ADD_A_PLANT } from '../../garden/copy';
+import { ADD_A_CONTAINER, ADD_A_PLANT } from '../../garden/copy';
 import type { SpaceView } from '../../garden/screen';
 import type { SetupCall } from '../../garden/setup';
 import { textStyle, useThemed } from '../../theme';
@@ -151,6 +151,32 @@ function AddPlantingControl({
 }
 
 /**
+ * The control that adds one container to this space, or nothing where none is
+ * wired.
+ *
+ * The same outlined control the act already wears at the foot of the list of
+ * what a bed holds, because one act drawn two ways reads as two acts. It stands
+ * under the control that adds a plant rather than over it: the plant is what a
+ * gardener opened the bed to do, and describing something to plant in is the
+ * step they reach for only when the bed has nowhere left to put one.
+ *
+ * It is drawn at every container count, including a bed that already holds
+ * several, for the reason the plant control is: a ceiling is asked at the door
+ * of the flow rather than by withholding the door.
+ *
+ * @param props.onAddContainer - What it opens, or null where nothing has wired
+ *        the flow behind it.
+ */
+function AddContainerControl({
+  onAddContainer,
+}: {
+  readonly onAddContainer: (() => void) | null;
+}): React.JSX.Element | null {
+  if (onAddContainer === null) return null;
+  return <OutlineButton label={ADD_A_CONTAINER} onPress={onAddContainer} />;
+}
+
+/**
  * The one control that leads to setting the space up, and nothing where there is
  * nothing outstanding.
  *
@@ -202,20 +228,26 @@ function SetupControl({
  * where the work would otherwise be. What is growing here follows, because it is
  * what the gardener came to this screen to read and what they choose between.
  *
- * **Adding a plant is last**, on the captain's playtest of 11 September 2026:
- * "Move the 'add a plant' button to the bottom". It stood directly under the
- * list until that day, where the block of answers at the foot was what the
+ * **Adding a plant is at the bottom**, on the captain's playtest of 11 September
+ * 2026: "Move the 'add a plant' button to the bottom". It stood directly under
+ * the list until that day, where the block of answers at the foot was what the
  * screen ended on; that block is behind the gear now, so the bottom of the
- * screen is where the acts are and the last of them is the one a gardener comes
+ * screen is where the acts are and the first of them is the one a gardener comes
  * back to a bed to make. Setting the bed up stays above it, because it is drawn
  * only while something is outstanding and a control that comes and goes cannot
- * be the one the screen ends on.
+ * be one of the two the screen ends on.
+ *
+ * **Describing something to plant in is under it**, from the same day's
+ * container work: the plant is what a gardener opened the bed to do, and a
+ * container is the step they reach for only when the bed has nowhere left to put
+ * one. `AddContainerControl` above carries the whole of that reasoning.
  *
  * @param props.space - The space, as a value.
  * @param props.onOpenPlant - What tapping a plant does, or null where nothing
  *        has wired the plant screen behind it.
  * @param props.onOpenSetup - What the setup control does, or null. Same rule.
- * @param props.onAddPlanting - What the control at the foot does, or null.
+ * @param props.onAddPlanting - What the first control at the foot does, or null.
+ * @param props.onAddContainer - What the control under that one does, or null.
  * @param props.onStartAgain - What the control on a resting bed does, or null.
  */
 export function SpaceViewBody({
@@ -223,12 +255,14 @@ export function SpaceViewBody({
   onOpenPlant = null,
   onOpenSetup = null,
   onAddPlanting = null,
+  onAddContainer = null,
   onStartAgain = null,
 }: {
   readonly space: SpaceView;
   readonly onOpenPlant?: ((plantingId: string) => void) | null;
   readonly onOpenSetup?: (() => void) | null;
   readonly onAddPlanting?: (() => void) | null;
+  readonly onAddContainer?: (() => void) | null;
   readonly onStartAgain?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -263,6 +297,13 @@ export function SpaceViewBody({
         bed already holds.
       */}
       <AddPlantingControl onAddPlanting={onAddPlanting} />
+      {/*
+        And the way in to describing something to plant in, under it. The
+        captain met this act three presses deep on 11 September 2026, which is
+        `ADD_A_CONTAINER`'s own docblock, and this is the second of the two
+        places it is now drawn.
+      */}
+      <AddContainerControl onAddContainer={onAddContainer} />
     </View>
   );
 }

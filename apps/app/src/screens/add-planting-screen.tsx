@@ -1,4 +1,10 @@
-import type { ClimateCell, GardenSpace, TimeInvestment, UnitPreferences } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Container,
+  GardenSpace,
+  TimeInvestment,
+  UnitPreferences,
+} from '@trellis/domain';
 
 import { BACK } from '../day/copy';
 import { namesOf } from '../garden/add-planting';
@@ -37,6 +43,13 @@ import { RouteBody } from './onboarding/route';
 export interface AddPlantingScreenProps {
   /** The space the plants are going into, which the bar is titled with. */
   readonly space: GardenSpace;
+  /**
+   * The container they are going into, or null where the flow chooses one.
+   *
+   * Which of the two ways in the gardener took, and nothing else; see the same
+   * field on `AddPlantingOptions` for what each of them means.
+   */
+  readonly container: Container | null;
   /** The cell the season was planned against, after the terrain guard. */
   readonly climate: ClimateCell;
   /** What the gardener said they would give. */
@@ -77,6 +90,7 @@ export interface AddPlantingScreenProps {
 export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Element {
   const flow = useAddPlanting({
     space: props.space,
+    container: props.container,
     climate: props.climate,
     timeInvestment: props.timeInvestment,
     units: props.units,
@@ -112,6 +126,11 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
  * A route question is answered by pressing one of its own choices, so there is
  * nothing for a control at the foot to do; the escape route has never had one.
  *
+ * This is the one of the three flows that hands the foot a way to drop what it
+ * is holding, because it is the one that holds anything: the other two carry no
+ * ticks the bed cannot place, so a spent failed phase on either of them
+ * suppresses nothing and is cleared by the next answer the gardener gives.
+ *
  * @param flow - The flow.
  * @returns The control, or nothing.
  */
@@ -119,6 +138,7 @@ function footOf(flow: AddPlantingHandle): React.JSX.Element | null {
   if (flow.plantsOpen || flow.routeAsked !== null) return null;
   return (
     <FlowFoot
+      onFailureGone={flow.failureGone}
       onFinish={flow.finish}
       state={{
         kind: 'a-plant-here',

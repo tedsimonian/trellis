@@ -18,6 +18,7 @@ import type * as PlanModule from '../entitlement/plan';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { NOTHING_SAID } from '../garden/add-container';
 import {
+  ADD_A_PLANT,
   CALL_IT_THAT,
   NO_LET_THESE_REST,
   ONE_FEWER,
@@ -32,8 +33,8 @@ import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 
 /**
- * The three doors into a container that the container's own screen opens, and
- * the one door into adding another.
+ * The doors a container's own screen opens, and the one door into adding
+ * another.
  *
  * `garden-containers.html` is the card. `garden/containers.ts` and
  * `garden/add-container.ts` each prove their own half as a decision; what
@@ -49,9 +50,14 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  * **Adding a container asks the plan first.** Adding a space and adding a plant
  * both ask before the flow starts, on the argument that a refusal at the door is
  * honest and a refusal after the questions have been answered is not. This was
- * the third of those three doors and it asked nothing at all, so a gardener whose
- * plan held no more container was walked through the three questions and had the
+ * the last of those doors and it asked nothing at all, so a gardener whose plan
+ * held no more container was walked through the three questions and had the
  * container written anyway.
+ *
+ * **A plant goes into the container the gardener is looking at.** That door was
+ * built on 11 September 2026 and it is the last describe here; what it can get
+ * wrong is carrying the bed and forgetting the container, which is the exact
+ * state the whole flow was built to end.
  *
  * Everything stood in for is outside the app: the phone's clock, its storage,
  * what it reserves for itself, the light sensor and the account. The routes, the
@@ -593,5 +599,30 @@ describe('resting one thing in a bed', () => {
     await userEvent.press(screen.getByRole('button', { name: YES_KEEP_THESE_ON_MY_LIST }));
 
     expect(restedContainers).toEqual([{ containerId: CONTAINER_ID, since: null }]);
+  });
+});
+
+/**
+ * The door the captain asked for on 11 September 2026: "There is no way to add a
+ * container to a garden space, so when we add a plant, it just goes into a
+ * garden space, but the AI will never know what it is planted in."
+ *
+ * `garden/add-planting.ts` proves its own half, which is that a chosen container
+ * narrows the list and takes every planting the run writes. What no pure module
+ * can say is that the control at the foot of a container's own screen really
+ * carries that container along with the bed, and carrying the bed alone is
+ * exactly the state this whole flow was built to end.
+ */
+describe('adding a plant from the container it is going into', () => {
+  it('carries the container the gardener is looking at, and never the bed alone', async () => {
+    await render(
+      on(seasonOf(bed([2])), <GARDEN_ROUTES_FOR_TESTS.ContainerRoute {...oneContainer()} />),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: ADD_A_PLANT }));
+
+    expect(wentAlong).toEqual([
+      { name: 'AddPlanting', params: { spaceId: SPACE_ID, containerId: CONTAINER_ID } },
+    ]);
   });
 });

@@ -172,7 +172,7 @@ The third is the sentence the app no longer satisfies, and it is the sentence th
 **The depth verdict, its four corrections and its ladder.**
 "Deep enough for anything I could suggest. The deepest rooting one is the cantaloupe, at 61 cm" is not drawn anywhere now.
 It is not silently lost: the shortlist row for a crop a bed is too shallow for still names the crop and states the depth it wants against the depth the bed has, which is the one place a gardener meets the same fact and the one place it is about a crop they were choosing.
-`apps/app/src/onboarding/depth.ts` is unchanged, including the rounding allowance that stops a bed being refused for being exactly the depth it was asked for.
+`depthSuffices` is unchanged, including the rounding allowance that stops a bed being refused for being exactly the depth it was asked for.
 
 **"Four gardeners in five are told their bed is shallow, and that is a product question rather than a wording one."**
 That reading was taken over five depth bands on the read-back's own verdict, and the surface it was taken on is gone.

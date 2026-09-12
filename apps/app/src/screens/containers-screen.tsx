@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { ContainerGroup, ContainerList, ContainerRow } from '../garden/containers';
-import { BACK_FROM_CONTAINERS } from '../garden/copy';
+import { ADD_A_PLANT, BACK_FROM_CONTAINERS } from '../garden/copy';
 import { textStyle, useThemed } from '../theme';
 import { OutlineButton } from '../ui/controls';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
@@ -163,25 +163,41 @@ export function ContainerListScreen({
 /**
  * One container's own screen.
  *
+ * **The control at its foot puts a plant in this container**, and it is the
+ * captain's own ask of 11 September 2026: "then be able to add plants to that
+ * container". It is at the foot rather than in a group because it is an act
+ * rather than an answer, which is the same place and the same reasoning the list
+ * one level up draws `Add a container` at, and the flow it opens is the one the
+ * bed's own screen opens with the container carried into it.
+ *
  * @param props.title - What the gardener calls the container, in the bar.
  * @param props.groups - What `containerScreen` decided.
  * @param props.acts - What each kind of press does.
+ * @param props.onAddPlant - What the control at the foot opens.
  * @param props.onBack - The way back to the list.
  */
 export function ContainerScreen({
   title,
   groups,
   acts,
+  onAddPlant,
   onBack,
 }: {
   readonly title: string;
   readonly groups: readonly ContainerGroup[];
   readonly acts: ContainerActs;
+  readonly onAddPlant: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <PushedScreen backLabel={BACK_FROM_CONTAINERS} listed onBack={onBack} title={title}>
+    <PushedScreen
+      backLabel={BACK_FROM_CONTAINERS}
+      foot={<OutlineButton label={ADD_A_PLANT} onPress={onAddPlant} />}
+      listed
+      onBack={onBack}
+      title={title}
+    >
       <View>
         {groups.map((group, index) => (
           <View key={group.heading} style={index === 0 ? undefined : styles.group}>
