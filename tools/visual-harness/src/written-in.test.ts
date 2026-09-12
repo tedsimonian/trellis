@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { APP_SURFACES, drawnSentencesOf, type AppSurface } from './surfaces.js';
+import { bindingNamed } from './what-the-screen-reaches.js';
 import {
   linesWrittenIn,
   moduleOnDisk,
-  refuseCopyNobodyWrites,
-  waitingOnCopyNobodyWrites,
+  refuseCopyNobodyDraws,
+  waitingOnCopyNobodyDraws,
   type ReadModule,
 } from './written-in.js';
 
@@ -37,14 +38,37 @@ function surfaceNamed(name: string): AppSurface {
 }
 
 /**
- * A reader that answers with one module's source and nothing else.
+ * The working tree, with one module answering differently.
  *
- * @param module - The module it answers for.
- * @param source - What that module says.
+ * An overlay rather than a reader of one module, because the check walks the
+ * app's own import graph now: a reader that answered for one module and null for
+ * every other would report every screen as reaching nothing, and every case
+ * would pass for the wrong reason.
+ *
+ * @param module - The module it answers differently for.
+ * @param source - What that module says instead.
  * @returns The reader.
  */
 function holding(module: string, source: string): ReadModule {
-  return (asked) => (asked === module ? source : null);
+  return (asked) => (asked === module ? source : moduleOnDisk(asked));
+}
+
+/**
+ * The same module, with one piece of its copy written another way.
+ *
+ * The declaration keeps its own name, which is what the screen reaches it by, so
+ * a case about how a line is written is not also a case about a screen that
+ * stopped reaching it.
+ *
+ * @param module - The module.
+ * @param line - The copy to rewrite.
+ * @param instead - What to write in its place.
+ * @returns A reader answering with the rewritten module.
+ */
+function withTheLineRewritten(module: string, line: string, instead: string): ReadModule {
+  const source = moduleOnDisk(module);
+  if (source === null) throw new Error(`${module} is not there to rewrite.`);
+  return holding(module, source.split(line).join(instead));
 }
 
 /**
@@ -138,16 +162,16 @@ describe('linesWrittenIn', () => {
   });
 });
 
-describe('waitingOnCopyNobodyWrites', () => {
+describe('waitingOnCopyNobodyDraws', () => {
   it('says nothing where every surface names a module that still writes its line', () => {
-    expect(waitingOnCopyNobodyWrites(APP_SURFACES, 'web', moduleOnDisk)).toEqual([]);
+    expect(waitingOnCopyNobodyDraws(APP_SURFACES, 'web', moduleOnDisk)).toEqual([]);
   });
 
   it('names the surface, the line and the module when the line is taken out of it', () => {
     const surface = surfaceNamed('garden-plant');
     const [line] = drawnSentencesOf(surface.drawnWhen);
 
-    const broken = waitingOnCopyNobodyWrites([surface], 'web', withTheLineTakenOut(surface, line));
+    const broken = waitingOnCopyNobodyDraws([surface], 'web', withTheLineTakenOut(surface, line));
 
     expect(broken).toHaveLength(1);
     expect(broken[0]).toContain('garden-plant');
@@ -171,7 +195,7 @@ describe('waitingOnCopyNobodyWrites', () => {
     expect(source).not.toBeNull();
     expect(linesWrittenIn(source ?? '')).toContain('what and how many');
 
-    const broken = waitingOnCopyNobodyWrites([surface], 'web', withoutTheLabel);
+    const broken = waitingOnCopyNobodyDraws([surface], 'web', withoutTheLabel);
 
     expect(broken).toHaveLength(1);
     expect(broken[0]).toContain('onboarding-how-many');
@@ -183,7 +207,7 @@ describe('waitingOnCopyNobodyWrites', () => {
     const lines = drawnSentencesOf(surface.drawnWhen);
     expect(lines.length).toBeGreaterThan(1);
 
-    const broken = waitingOnCopyNobodyWrites([surface], 'web', holding(surface.writtenIn, ''));
+    const broken = waitingOnCopyNobodyDraws([surface], 'web', holding(surface.writtenIn, ''));
 
     expect(broken).toHaveLength(lines.length);
     for (const line of lines) {
@@ -194,7 +218,7 @@ describe('waitingOnCopyNobodyWrites', () => {
   it('says the module is not there, rather than that the line moved', () => {
     const surface = surfaceNamed('garden-plant');
 
-    const [only] = waitingOnCopyNobodyWrites([surface], 'web', () => null);
+    const [only] = waitingOnCopyNobodyDraws([surface], 'web', () => null);
 
     expect(only).toContain('there is no such module');
     expect(only).toContain(surface.writtenIn);
@@ -205,7 +229,7 @@ describe('waitingOnCopyNobodyWrites', () => {
     const onDevice = surface.drawnWhenOnDevice;
     if (onDevice === undefined) throw new Error('garden no longer names a line for a phone.');
 
-    const broken = waitingOnCopyNobodyWrites([surface], 'device', (asked) =>
+    const broken = waitingOnCopyNobodyDraws([surface], 'device', (asked) =>
       asked === onDevice.writtenIn ? '' : moduleOnDisk(asked),
     );
 
@@ -225,8 +249,8 @@ describe('waitingOnCopyNobodyWrites', () => {
     const withoutTheSeededName = (asked: string): string | null =>
       asked === surface.writtenIn ? '' : moduleOnDisk(asked);
 
-    expect(waitingOnCopyNobodyWrites([surface], 'device', withoutTheSeededName)).toEqual([]);
-    expect(waitingOnCopyNobodyWrites([surface], 'web', withoutTheSeededName)).toHaveLength(1);
+    expect(waitingOnCopyNobodyDraws([surface], 'device', withoutTheSeededName)).toEqual([]);
+    expect(waitingOnCopyNobodyDraws([surface], 'web', withoutTheSeededName)).toHaveLength(1);
   });
 
   // The exception is asked for rather than assumed, so a surface that has not
@@ -239,18 +263,19 @@ describe('waitingOnCopyNobodyWrites', () => {
       "export const KINDS = { pot: 'Pots or containers' };",
     );
 
-    expect(waitingOnCopyNobodyWrites([surface], 'web', onlyTheLongerSentence)).toHaveLength(1);
+    expect(waitingOnCopyNobodyDraws([surface], 'web', onlyTheLongerSentence)).toHaveLength(1);
   });
 
   it('lets a surface that declares one be recognised by part of a piece', () => {
     const surface = surfaceNamed('day-resting');
     expect(surface.recognisedByPartOfALine).toBe(true);
-    const theClauseItIsAssembledFrom = holding(
-      surface.writtenIn,
-      "const RAIN_COVERS_WATERING_TODAY = 'rain today covers the watering';",
-    );
+    const [line] = drawnSentencesOf(surface.drawnWhen);
 
-    expect(waitingOnCopyNobodyWrites([surface], 'web', theClauseItIsAssembledFrom)).toEqual([]);
+    // The module really does write it as part of a longer clause and never as a
+    // piece of its own, so the exception is what the claim stands on rather than
+    // a widening the module would have satisfied anyway.
+    expect(linesWrittenIn(moduleOnDisk(surface.writtenIn) ?? '')).not.toContain(line);
+    expect(waitingOnCopyNobodyDraws([surface], 'web', moduleOnDisk)).toEqual([]);
   });
 
   // A design system name comes back off the page as its own copy while the label
@@ -259,9 +284,9 @@ describe('waitingOnCopyNobodyWrites', () => {
   it('folds case, the way the page is asked the same question', () => {
     const surface = surfaceNamed('onboarding-question-1');
     const [line] = drawnSentencesOf(surface.drawnWhen);
-    const shouted = holding(surface.writtenIn, `const TITLE = '${line.toUpperCase()}';`);
+    const shouted = withTheLineRewritten(surface.writtenIn, line, line.toUpperCase());
 
-    expect(waitingOnCopyNobodyWrites([surface], 'web', shouted)).toEqual([]);
+    expect(waitingOnCopyNobodyDraws([surface], 'web', shouted)).toEqual([]);
   });
 
   it('will not have a line vouched for by an identifier of the same name', () => {
@@ -269,14 +294,147 @@ describe('waitingOnCopyNobodyWrites', () => {
     const [line] = drawnSentencesOf(surface.drawnWhen);
     const namedButNeverWritten = holding(surface.writtenIn, `export const ${line} = TITLE;`);
 
-    expect(waitingOnCopyNobodyWrites([surface], 'web', namedButNeverWritten)).toHaveLength(1);
+    expect(waitingOnCopyNobodyDraws([surface], 'web', namedButNeverWritten)).toHaveLength(1);
   });
 });
 
-describe('refuseCopyNobodyWrites', () => {
+/**
+ * The City screen, with the place question taken off it.
+ *
+ * Which is exactly the shape of the fault this whole walk exists for: the
+ * sentence stays written in `onboarding/copy.ts` for the onboarding screen that
+ * still draws it, and the screen that used to draw it beside it stops. Nothing
+ * about the module changes, so the module half of the check sees nothing at all.
+ */
+const CITY_WITHOUT_THE_PLACE_QUESTION = `
+import { BACK_TO_YOU, keepCity, takeCity } from '../you/copy';
+
+export function ChangeCityScreen(): readonly string[] {
+  return [BACK_TO_YOU, keepCity('a city'), takeCity('a city')];
+}
+`;
+
+describe('the screen a line is bound to', () => {
+  // The proof that the module grain did not close the class it was written for.
+  // `READ_IT_ONCE` is claimed by `city` and by `onboarding-live` out of one
+  // module, so under the module check alone City could stop drawing it and the
+  // run would still start on a screen the harness would then wait ten minutes
+  // for.
+  it('refuses the surface that stopped drawing a line another surface still draws', () => {
+    const city = surfaceNamed('city');
+    const live = surfaceNamed('onboarding-live');
+    const [line] = drawnSentencesOf(city.drawnWhen);
+    expect(drawnSentencesOf(live.drawnWhen)).toContain(line);
+    expect(live.writtenIn).toBe(city.writtenIn);
+    const cityDrawsSomethingElse = holding(
+      'apps/app/src/screens/change-city-screen.tsx',
+      CITY_WITHOUT_THE_PLACE_QUESTION,
+    );
+
+    // The module goes on writing it, which is the whole of what the check before
+    // this one asked, so that half is silent.
+    const stillWritten = linesWrittenIn(cityDrawsSomethingElse(city.writtenIn) ?? '');
+    expect(stillWritten.some((piece) => piece.includes(line))).toBe(true);
+
+    const broken = waitingOnCopyNobodyDraws([city], 'web', cityDrawsSomethingElse);
+
+    expect(broken).toHaveLength(1);
+    expect(broken[0]).toContain('city');
+    expect(broken[0]).toContain(JSON.stringify(line));
+    expect(broken[0]).toContain(bindingNamed(city.drawnBy));
+    expect(broken[0]).toContain(bindingNamed({ module: city.writtenIn, name: 'LOCATION_PROMISE' }));
+  });
+
+  // The other half of the same proof: a refusal that fired on every surface
+  // sharing the module would be a check nobody could keep, so the screen that
+  // still draws the line is left alone by the same reading.
+  it('leaves the surface that still draws it alone', () => {
+    const live = surfaceNamed('onboarding-live');
+    const cityDrawsSomethingElse = holding(
+      'apps/app/src/screens/change-city-screen.tsx',
+      CITY_WITHOUT_THE_PLACE_QUESTION,
+    );
+
+    expect(waitingOnCopyNobodyDraws([live], 'web', cityDrawsSomethingElse)).toEqual([]);
+  });
+
+  // A screen reaches the export it names and not the module around it, which is
+  // the grain the 12 September 2026 fault needed: `HOW_MANY` and
+  // `LOCATION_PROMISE` are written in one module and drawn on two screens.
+  it('reaches one export of a copy module rather than the module around it', () => {
+    const plant = surfaceNamed('garden-plant');
+    const howMany = surfaceNamed('onboarding-how-many');
+    const [countingLine] = drawnSentencesOf(howMany.drawnWhen);
+    const plantClaimingTheCountingLine: AppSurface = {
+      ...plant,
+      drawnWhen: countingLine,
+      writtenIn: howMany.writtenIn,
+    };
+
+    const broken = waitingOnCopyNobodyDraws([plantClaimingTheCountingLine], 'web', moduleOnDisk);
+
+    expect(broken).toHaveLength(1);
+    expect(broken[0]).toContain(bindingNamed(plant.drawnBy));
+  });
+
+  // The exception is for a line no static read can follow, so a surface that
+  // claims it while the screen plainly reaches the line is told to take it off
+  // rather than quietly excused.
+  it('refuses the exception on a line the screen does reach', () => {
+    const surface = surfaceNamed('garden-plant');
+    const excused: AppSurface = {
+      ...surface,
+      statedRatherThanDrawn: 'apps/app/src/garden/harness-garden.test.ts',
+    };
+
+    const broken = waitingOnCopyNobodyDraws([excused], 'web', moduleOnDisk);
+
+    expect(broken).toHaveLength(1);
+    expect(broken[0]).toContain('statedRatherThanDrawn');
+    expect(broken[0]).toContain('garden-plant');
+  });
+
+  it('refuses a proof that is not a module of this repository', () => {
+    const surface = surfaceNamed('day-frost');
+    const provenByNothing: AppSurface = {
+      ...surface,
+      statedRatherThanDrawn: 'apps/app/src/garden/no-such-test.test.ts',
+    };
+
+    const [only] = waitingOnCopyNobodyDraws([provenByNothing], 'web', moduleOnDisk);
+
+    expect(only).toContain('there is no such module');
+    expect(only).toContain('apps/app/src/garden/no-such-test.test.ts');
+  });
+
+  // A proof that has stopped naming the declaration it proves is proving
+  // something else, and a stated line with nothing behind it is the check
+  // emptied.
+  it('refuses a proof that never names the declaration writing the line', () => {
+    const surface = surfaceNamed('day-frost');
+    const provenBySomethingElse: AppSurface = {
+      ...surface,
+      statedRatherThanDrawn: 'apps/app/src/garden/copy.test.ts',
+    };
+
+    const [only] = waitingOnCopyNobodyDraws([provenBySomethingElse], 'web', moduleOnDisk);
+
+    expect(only).toContain('STATUS_KICKERS');
+    expect(only).toContain('apps/app/src/garden/copy.test.ts');
+  });
+
+  it('says nothing about the eight surfaces whose line is stated rather than drawn', () => {
+    const stated = APP_SURFACES.filter((surface) => surface.statedRatherThanDrawn !== undefined);
+
+    expect(stated).toHaveLength(8);
+    expect(waitingOnCopyNobodyDraws(stated, 'web', moduleOnDisk)).toEqual([]);
+  });
+});
+
+describe('refuseCopyNobodyDraws', () => {
   it('lets a run whose copy is all still written go on', () => {
     expect(() => {
-      refuseCopyNobodyWrites(APP_SURFACES, 'web', moduleOnDisk);
+      refuseCopyNobodyDraws(APP_SURFACES, 'web', moduleOnDisk);
     }).not.toThrow();
   });
 
@@ -285,22 +443,22 @@ describe('refuseCopyNobodyWrites', () => {
     const [line] = drawnSentencesOf(surface.drawnWhen);
 
     expect(() => {
-      refuseCopyNobodyWrites([surface], 'web', withTheLineTakenOut(surface, line));
+      refuseCopyNobodyDraws([surface], 'web', withTheLineTakenOut(surface, line));
     }).toThrow(/garden-plant/u);
   });
 
   // The phone draws the build installed on it and this reads the working tree,
   // so the same reading would refuse a run the handset would have completed. The
-  // claim is still answered, by `waitingOnCopyNobodyWrites` above and by the
+  // claim is still answered, by `waitingOnCopyNobodyDraws` above and by the
   // catalogue sweep, which is where a statement about the checkout belongs.
   it('lets a phone run through, whatever the working tree says about the line', () => {
     const surface = surfaceNamed('garden-plant');
     const [line] = drawnSentencesOf(surface.drawnWhen);
     const emptied = withTheLineTakenOut(surface, line);
 
-    expect(waitingOnCopyNobodyWrites([surface], 'device', emptied)).toHaveLength(1);
+    expect(waitingOnCopyNobodyDraws([surface], 'device', emptied)).toHaveLength(1);
     expect(() => {
-      refuseCopyNobodyWrites([surface], 'device', emptied);
+      refuseCopyNobodyDraws([surface], 'device', emptied);
     }).not.toThrow();
   });
 
@@ -311,9 +469,9 @@ describe('refuseCopyNobodyWrites', () => {
     const withoutTheHeading = (asked: string): string | null =>
       asked === onDevice.writtenIn ? '' : moduleOnDisk(asked);
 
-    expect(waitingOnCopyNobodyWrites([surface], 'device', withoutTheHeading)).toHaveLength(1);
+    expect(waitingOnCopyNobodyDraws([surface], 'device', withoutTheHeading)).toHaveLength(1);
     expect(() => {
-      refuseCopyNobodyWrites([surface], 'device', withoutTheHeading);
+      refuseCopyNobodyDraws([surface], 'device', withoutTheHeading);
     }).not.toThrow();
   });
 });

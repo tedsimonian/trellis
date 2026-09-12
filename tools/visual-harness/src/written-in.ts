@@ -1,13 +1,18 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-import { REPO_ROOT } from '@trellis/config';
-import ts from 'typescript';
-
 import { recognisedOn, type AppRoute, type AppSurface, type RecognisedBy } from './surfaces.js';
+import {
+  bindingNamed,
+  bindingsWriting,
+  copyByBinding,
+  linesWrittenIn,
+  moduleOnDisk,
+  folded,
+  whatEachScreenReaches,
+  type ReachedFrom,
+  type ReadModule,
+} from './what-the-screen-reaches.js';
 
 /**
- * Whether the module a surface says writes its readiness copy still writes it.
+ * Whether the screen a surface names still draws the line the harness waits on.
  *
  * The harness decides a screen is ready by waiting for a line it expects that
  * screen to draw. A line the app stopped drawing fails nothing: the wait runs
@@ -17,28 +22,35 @@ import { recognisedOn, type AppRoute, type AppSurface, type RecognisedBy } from 
  * is the only thing anybody judges the app from, and every judgement made from
  * it is wrong in a way nobody can see.
  *
- * **The check this replaces asked the wrong question.** It looked for the line
- * anywhere in a union of thirteen files, so a line that had died on the surface
- * that drew it stayed alive as long as any of those files still held the words,
- * in a comment as readily as in a label.
+ * **Two checks that have to pass together, because each closes what the other
+ * leaves open.**
  *
- * So the catalogue names the one module each surface's readiness copy is written
- * in, and this asks that module alone. It asks it three ways narrower than the
- * union did: one file rather than thirteen, the copy that file declares rather
- * than its whole text, and a whole piece of that copy rather than anything
- * inside one.
+ * The first is the module. The catalogue names the one module a surface's line
+ * is written in, and this asks that module alone, for a whole piece of the copy
+ * it declares rather than anything inside one. The check before it looked for
+ * the line anywhere in a union of thirteen files, so a line that had died on the
+ * surface drawing it stayed alive as long as any of those files still held the
+ * words, in a comment as readily as in a label.
  *
- * **What that catches is a line that moved and a line that died with its own
- * words. What it does not catch is a line another screen still needs**, and the
- * fault of 12 September 2026 is exactly that shape: `How many` was the label of
- * a counted field on the plant, written in `onboarding/copy.ts` because setting
- * up asks the same question, so `garden-plant` would have named that module, the
- * field went, `HOW_MANY` stayed behind for `onboarding-how-many`, and this check
- * would have passed it. The live instance in the catalogue is `READ_IT_ONCE`,
- * which recognises `city` and `onboarding-live` and is written in that same
- * module, so either screen could stop drawing it and the run would still start.
- * Closing that needs the claim bound to the screen that draws the line rather
- * than to the module that writes it, and this is not that.
+ * The second is the screen, and it is what this module was rewritten for.
+ * Naming the module does not bind the line to the screen that draws it, because
+ * a copy module is shared: `READ_IT_ONCE` is claimed by `city` and by
+ * `onboarding-live` out of `onboarding/copy.ts`, so under the module check alone
+ * City could stop drawing it entirely and the run would still start. The fault
+ * of 12 September 2026 was the same shape, with `How many` written once in that
+ * module and drawn by a counted field on the plant and by the counting screen
+ * setting up: the field went, the constant stayed for the other screen, and the
+ * module check would have passed it. So every surface names the binding that
+ * draws its line, this walks the app's own import graph from there, and the
+ * declaration that writes the line has to be one that screen can reach.
+ * `what-the-screen-reaches.ts` is the walk and says how it reads the bundle.
+ *
+ * **What it catches is a line that moved to another screen, a line that moved
+ * to another module, and a line that died with its own words.** What no static
+ * read can catch is a line the screen assembles at run time or reads back off
+ * the device, and those are declared: `statedRatherThanDrawn` names the test
+ * that proves each of them, the check reads that test, and a surface claiming
+ * the exception while the screen really does reach the line is refused.
  *
  * **This reads the working tree, so only the browser route is refused by it.**
  * A phone run photographs whatever build is installed on the handset, which is
@@ -52,154 +64,18 @@ import { recognisedOn, type AppRoute, type AppSurface, type RecognisedBy } from 
  * speak for.
  */
 
-/**
- * How a module is read, so a case can hand over a module rather than write one
- * to disk.
- *
- * @param path - The module, relative to the repository root.
- * @returns Its source, or null where there is no such file.
- */
-export type ReadModule = (path: string) => string | null;
+export { linesWrittenIn, moduleOnDisk, type ReadModule } from './what-the-screen-reaches.js';
 
-/** Reads a module off the working tree, which is what a real run asks. */
-export const moduleOnDisk: ReadModule = (path) => {
-  try {
-    return readFileSync(join(REPO_ROOT, path), 'utf8');
-  } catch {
-    return null;
-  }
-};
-
-/**
- * The name the parser files a module under, which nothing here reads.
- *
- * The source is handed over rather than opened by the parser, so this only has
- * to end in `.ts` for the module to be read as TypeScript.
- */
-const PARSED_AS = 'a-module.ts';
-
-/**
- * Every piece of copy a module writes, which is what it can be said to say.
- *
- * The string literals and nothing else, taken off the real TypeScript parser
- * rather than off a reader of this harness's own. Comments are dropped because
- * prose about a label is not the label: `garden/copy.ts` says "How many
- * characters stand in the field" in a doc comment, and a check reading the file
- * whole would let that sentence vouch for a field the screen no longer draws.
- * Identifiers are dropped for the same reason a fold of case is safe here and
- * not in the file at large: a constant called `TEMPERATURE` is not the word
- * `Temperature` on a row.
- *
- * A template is read as the pieces between its substitutions rather than whole,
- * so a line that only looks continuous because a slot was skipped over cannot
- * match. That is what lets a curated sentence such as the one a waiting plant
- * draws be recognised by the half in front of its first slot.
- *
- * @param source - The module's own text.
- * @returns Each literal, with the escapes a piece of copy carries resolved,
- *   which is what the parser hands back.
- */
-export function linesWrittenIn(source: string): readonly string[] {
-  const written: string[] = [];
-  readTheCopy(
-    ts.createSourceFile(PARSED_AS, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS),
-    written,
-  );
-  return written;
+/** A module as this check reads it: its own text, and the copy each declaration writes. */
+interface ModuleAsRead {
+  /** The module's own text. */
+  readonly source: string;
+  /** The copy each of its top-level declarations writes, by the name it is declared under. */
+  readonly copy: ReadonlyMap<string, readonly string[]>;
 }
 
-/**
- * The piece of copy a node is, where it is one.
- *
- * A template literal token is the text of one piece of a template: its head, one
- * of its middles, its tail, or the whole of a template with no substitution in
- * it at all.
- *
- * @param node - The node.
- * @returns Its text, or nothing where the node is not a literal.
- */
-function copyIn(node: ts.Node): string | undefined {
-  if (ts.isStringLiteral(node) || ts.isTemplateLiteralToken(node)) return node.text;
-  return undefined;
-}
-
-/**
- * Walks a parsed module, collecting the copy it declares.
- *
- * @param node - The node to read, which starts as the module itself.
- * @param written - What has been collected, added to by this.
- */
-function readTheCopy(node: ts.Node, written: string[]): void {
-  const piece = copyIn(node);
-  if (piece !== undefined) written.push(piece);
-  ts.forEachChild(node, (child) => {
-    readTheCopy(child, written);
-  });
-}
-
-/**
- * A piece of copy and a line, folded so the two can be compared.
- *
- * Case, because a design system name comes back off the page as its own copy
- * while the label is drawn in capitals, and folding it is what lets a catalogue
- * state the copy. The ends, because a piece beside a template's slot carries the
- * space that separates it from the value.
- *
- * @param text - Either of them.
- * @returns It, folded.
- */
-function folded(text: string): string {
-  return text.trim().toLowerCase();
-}
-
-/**
- * Whether one piece of a module's copy is the whole of a line.
- *
- * The rule, and the reason it is the rule: a line looked for anywhere inside a
- * piece is vouched for by any longer literal that happens to hold the words, so
- * `what and how many` would stand in for the counting screen's `How many` after
- * that label had been deleted.
- *
- * @param pieces - The copy the module declares.
- * @param line - What the surface is recognised by.
- * @returns Whether one of them is it.
- */
-function writtenWhole(pieces: readonly string[], line: string): boolean {
-  const looked = folded(line);
-  return pieces.some((piece) => folded(piece) === looked);
-}
-
-/**
- * Whether one piece of a module's copy holds a line inside it.
- *
- * The exception, for a surface that says it is recognised by part of a longer
- * sentence; `recognisedByPartOfALine` in `surfaces.ts` is where that is asked
- * for and argued for.
- *
- * @param pieces - The copy the module declares.
- * @param line - What the surface is recognised by.
- * @returns Whether one of them holds it.
- */
-function holdsTheLine(pieces: readonly string[], line: string): boolean {
-  const looked = folded(line);
-  return pieces.some((piece) => folded(piece).includes(looked));
-}
-
-/**
- * Whether a module still writes the line a route waits on.
- *
- * @param pieces - The copy the module declares.
- * @param recognised - The line, and whether it is part of a piece or all of one.
- * @returns Whether it does.
- */
-function saysTheLine(pieces: readonly string[], recognised: RecognisedBy): boolean {
-  return recognised.partOfALine
-    ? holdsTheLine(pieces, recognised.line)
-    : writtenWhole(pieces, recognised.line);
-}
-
-/** The copy a module declares, or null where there is no such module. */
-type CopyOf = (module: string) => readonly string[] | null;
+/** A module, or null where there is no such module. */
+type ModuleOf = (module: string) => ModuleAsRead | null;
 
 /**
  * Reads and parses each module once, however many surfaces name it.
@@ -211,15 +87,15 @@ type CopyOf = (module: string) => readonly string[] | null;
  * @param read - How a module is read.
  * @returns A reader answering from what it has already parsed.
  */
-function readEachModuleOnce(read: ReadModule): CopyOf {
-  const parsed = new Map<string, readonly string[] | null>();
+function readEachModuleOnce(read: ReadModule): ModuleOf {
+  const parsed = new Map<string, ModuleAsRead | null>();
   return (module) => {
     const already = parsed.get(module);
     if (already !== undefined) return already;
     const source = read(module);
-    const pieces = source === null ? null : linesWrittenIn(source);
-    parsed.set(module, pieces);
-    return pieces;
+    const asRead = source === null ? null : { source, copy: copyByBinding(source) };
+    parsed.set(module, asRead);
+    return asRead;
   };
 }
 
@@ -230,35 +106,185 @@ const ROUTE_NAMED: Readonly<Record<AppRoute, string>> = {
 };
 
 /**
+ * How a failure opens, which is the line and the surface it is about.
+ *
+ * @param surface - The surface.
+ * @param route - Which route the run is taking, since it is the one that waits.
+ * @param line - The line, as the catalogue states it.
+ * @returns The opening of every complaint about that claim.
+ */
+function waitingOn(surface: AppSurface, route: AppRoute, line: string): string {
+  return `${ROUTE_NAMED[route]} waits on ${JSON.stringify(line)} to know ${surface.name} is on the screen`;
+}
+
+/**
+ * Whether the copy a module declares holds a line anywhere in one piece.
+ *
+ * Only asked to tell two failures apart: a module that has stopped writing the
+ * line at all, and one that writes it somewhere no declaration can be named
+ * for, which is a line inside a statement rather than inside a constant.
+ *
+ * @param copy - The copy each of that module's declarations writes.
+ * @param recognised - The line, and whether it is part of a piece or all of one.
+ * @returns Whether the module says it at all.
+ */
+function saysTheLineSomewhere(
+  copy: ReadonlyMap<string, readonly string[]>,
+  recognised: RecognisedBy,
+): boolean {
+  return bindingsWriting(copy, recognised.line, recognised.partOfALine).length > 0;
+}
+
+/**
+ * What is wrong with the module half of one claim, where anything is.
+ *
+ * @param surface - The surface.
+ * @param route - Which route the run is taking.
+ * @param recognised - The line it waits on, and where it says that is written.
+ * @param moduleOf - How a module is read.
+ * @returns The complaint, or nothing where the module still writes the line.
+ */
+function moduleComplaint(
+  surface: AppSurface,
+  route: AppRoute,
+  recognised: RecognisedBy,
+  moduleOf: ModuleOf,
+): string | null {
+  const asRead = moduleOf(recognised.writtenIn);
+  const line = JSON.stringify(recognised.line);
+  if (asRead === null) {
+    return `${surface.name} says ${recognised.writtenIn} writes ${line}, and there is no such module.`;
+  }
+  if (saysTheLineSomewhere(asRead.copy, recognised)) return null;
+  if (writesItSomewhere(asRead.source, recognised)) {
+    return `${waitingOn(surface, route, recognised.line)}, and ${recognised.writtenIn} writes it outside any declaration that can be named, so nothing can say which screen draws it. Give the line a constant of its own.`;
+  }
+  return `${waitingOn(surface, route, recognised.line)}, and ${recognised.writtenIn} does not write it. Either the line moved, and the surface has to name the module that writes it now, or the surface stopped drawing it, and it has to be recognised by a line the surface really draws.`;
+}
+
+/**
+ * Whether a module writes a line anywhere at all, inside a declaration or not.
+ *
+ * @param source - The module's own text.
+ * @param recognised - The line, and whether it is part of a piece or all of one.
+ * @returns Whether the module says it.
+ */
+function writesItSomewhere(source: string, recognised: RecognisedBy): boolean {
+  const looked = folded(recognised.line);
+  return linesWrittenIn(source).some((piece) =>
+    recognised.partOfALine ? folded(piece).includes(looked) : folded(piece) === looked,
+  );
+}
+
+/**
+ * What is wrong with the screen half of one claim, where anything is.
+ *
+ * Asked only where the module half passed, because a line no module writes has
+ * no declaration for a screen to reach and saying so twice would say nothing
+ * twice.
+ *
+ * @param surface - The surface.
+ * @param route - Which route the run is taking.
+ * @param recognised - The line it waits on, and where it says that is written.
+ * @param moduleOf - How a module is read.
+ * @param reaches - What each binding of the app reaches.
+ * @returns The complaint, or nothing where the screen still draws the line.
+ */
+function screenComplaint(
+  surface: AppSurface,
+  route: AppRoute,
+  recognised: RecognisedBy,
+  moduleOf: ModuleOf,
+  reaches: ReachedFrom,
+): string | null {
+  const asRead = moduleOf(recognised.writtenIn);
+  if (asRead === null) return null;
+  const writing = bindingsWriting(asRead.copy, recognised.line, recognised.partOfALine);
+  if (writing.length === 0) return null;
+  const reached = reaches(surface.drawnBy);
+  const drawn = writing.filter((name) =>
+    reached.has(bindingNamed({ module: recognised.writtenIn, name })),
+  );
+  const written = writing.map((name) => bindingNamed({ module: recognised.writtenIn, name }));
+  if (surface.statedRatherThanDrawn === undefined) {
+    if (drawn.length > 0) return null;
+    return `${waitingOn(surface, route, recognised.line)}, and ${bindingNamed(surface.drawnBy)} does not reach ${written.join(' or ')}, which is where that line is written. Either another screen draws it now, and this surface has to name that one, or this screen stopped drawing it. A line no screen can reach because it is assembled at run time says so with statedRatherThanDrawn.`;
+  }
+  if (drawn.length > 0) {
+    return `${surface.name} says ${JSON.stringify(recognised.line)} is stated rather than drawn, and ${bindingNamed(surface.drawnBy)} reaches ${drawn.map((name) => bindingNamed({ module: recognised.writtenIn, name })).join(' and ')}, which writes it. Take statedRatherThanDrawn off and let the line be bound to the screen.`;
+  }
+  return proofComplaint(surface, recognised, surface.statedRatherThanDrawn, writing, moduleOf);
+}
+
+/**
+ * What is wrong with the proof a stated line stands on, where anything is.
+ *
+ * @param surface - The surface.
+ * @param recognised - The line it waits on.
+ * @param provenBy - The test it says proves the line.
+ * @param writing - The declarations that write the line.
+ * @param moduleOf - How a module is read, which reads the test too.
+ * @returns The complaint, or nothing where the test still names the declaration.
+ */
+function proofComplaint(
+  surface: AppSurface,
+  recognised: RecognisedBy,
+  provenBy: string,
+  writing: readonly string[],
+  moduleOf: ModuleOf,
+): string | null {
+  const asRead = moduleOf(provenBy);
+  if (asRead === null) {
+    return `${surface.name} says ${JSON.stringify(recognised.line)} is proven by ${provenBy}, and there is no such module.`;
+  }
+  const named = namesMentioned(asRead.source);
+  if (writing.some((name) => named.has(name))) return null;
+  return `${surface.name} says ${JSON.stringify(recognised.line)} is proven by ${provenBy}, and that module never names ${writing.join(' or ')}, which is what writes the line. Name the test that really holds it.`;
+}
+
+/** Every word a module writes that could be a name, which is what a test naming one shows. */
+const A_NAME = /[A-Za-z_$][A-Za-z0-9_$]*/gu;
+
+/**
+ * The names a module mentions, read as words rather than parsed.
+ *
+ * The question a proof is held to is whether the test names the declaration it
+ * proves, and a word is enough to answer it: a test that has stopped mentioning
+ * the constant is not proving it, however the mention is written.
+ *
+ * @param source - The module's own text.
+ * @returns Every word in it that is shaped like a name.
+ */
+function namesMentioned(source: string): ReadonlySet<string> {
+  return new Set(source.match(A_NAME) ?? []);
+}
+
+/**
  * What is wrong with one claim a surface makes, where anything is.
  *
  * @param surface - The surface.
  * @param route - Which route the run is taking, since it is the one that waits.
  * @param recognised - The line it waits on, and where it says that is written.
- * @param copyOf - The copy a module declares.
- * @returns The complaint, or nothing where the module still writes the line.
+ * @param moduleOf - How a module is read.
+ * @param reaches - What each binding of the app reaches.
+ * @returns The complaints, which is at most one about the module and one about
+ *   the screen.
  */
 function complaintsAbout(
   surface: AppSurface,
   route: AppRoute,
   recognised: RecognisedBy,
-  copyOf: CopyOf,
+  moduleOf: ModuleOf,
+  reaches: ReachedFrom,
 ): readonly string[] {
-  const pieces = copyOf(recognised.writtenIn);
-  const line = JSON.stringify(recognised.line);
-  if (pieces === null) {
-    return [
-      `${surface.name} says ${recognised.writtenIn} writes ${line}, and there is no such module.`,
-    ];
-  }
-  if (saysTheLine(pieces, recognised)) return [];
   return [
-    `${ROUTE_NAMED[route]} waits on ${line} to know ${surface.name} is on the screen, and ${recognised.writtenIn} does not write it. Either the line moved, and the surface has to name the module that writes it now, or the surface stopped drawing it, and it has to be recognised by a line the surface really draws.`,
-  ];
+    moduleComplaint(surface, route, recognised, moduleOf),
+    screenComplaint(surface, route, recognised, moduleOf, reaches),
+  ].filter((complaint): complaint is string => complaint !== null);
 }
 
 /**
- * Every surface waiting on copy the module it names no longer writes.
+ * Every surface waiting on copy the screen it names no longer draws.
  *
  * The route is asked for rather than swept, because the two routes wait on
  * different lines where a surface names one for a phone, and a run refused for a
@@ -268,25 +294,27 @@ function complaintsAbout(
  * @param surfaces - The surfaces a run will drive.
  * @param route - Which route it will drive them through.
  * @param read - How a module is read.
- * @returns One complaint per broken claim, naming the surface, the line and the
- *   module it expected. Empty where every surface's copy is still written where
- *   it says.
+ * @returns One complaint per broken claim, naming the surface, the line, the
+ *   module it expected and the screen it expected to reach it from. Empty where
+ *   every surface's copy is still written where it says and still drawn by the
+ *   screen it names.
  */
-export function waitingOnCopyNobodyWrites(
+export function waitingOnCopyNobodyDraws(
   surfaces: readonly AppSurface[],
   route: AppRoute,
   read: ReadModule = moduleOnDisk,
 ): readonly string[] {
-  const copyOf = readEachModuleOnce(read);
+  const moduleOf = readEachModuleOnce(read);
+  const reaches = whatEachScreenReaches(read);
   return surfaces.flatMap((surface) =>
     recognisedOn(surface, route).flatMap((recognised) =>
-      complaintsAbout(surface, route, recognised, copyOf),
+      complaintsAbout(surface, route, recognised, moduleOf, reaches),
     ),
   );
 }
 
 /**
- * Refuses a browser run whose surfaces wait on copy nothing writes any more.
+ * Refuses a browser run whose surfaces wait on copy nothing draws any more.
  *
  * Before the browser is started rather than after a wait has run out, because
  * the whole cost of this fault is that it is silent until a deadline has been
@@ -308,17 +336,17 @@ export function waitingOnCopyNobodyWrites(
  * @param surfaces - The surfaces the run will drive.
  * @param route - Which route it will drive them through.
  * @param read - How a module is read, which a case hands over.
- * @throws {Error} When a browser run waits on copy its module no longer writes.
+ * @throws {Error} When a browser run waits on copy its screen no longer draws.
  */
-export function refuseCopyNobodyWrites(
+export function refuseCopyNobodyDraws(
   surfaces: readonly AppSurface[],
   route: AppRoute,
   read: ReadModule = moduleOnDisk,
 ): void {
   if (route === 'device') return;
-  const broken = waitingOnCopyNobodyWrites(surfaces, route, read);
+  const broken = waitingOnCopyNobodyDraws(surfaces, route, read);
   if (broken.length === 0) return;
   throw new Error(
-    `${broken.length === 1 ? 'A surface waits' : `${broken.length} surfaces wait`} on copy nothing writes any more, so the wait would run its whole deadline down and the picture would be of a screen that never arrived.\n${broken.map((one) => `  ${one}`).join('\n')}`,
+    `${broken.length === 1 ? 'A surface waits' : `${broken.length} surfaces wait`} on copy nothing draws any more, so the wait would run its whole deadline down and the picture would be of a screen that never arrived.\n${broken.map((one) => `  ${one}`).join('\n')}`,
   );
 }

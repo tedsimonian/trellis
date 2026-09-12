@@ -12,7 +12,8 @@ import {
   seasonIsWithheld,
   type AppSurface,
 } from './surfaces.js';
-import { moduleOnDisk, waitingOnCopyNobodyWrites } from './written-in.js';
+import { copyByBinding } from './what-the-screen-reaches.js';
+import { moduleOnDisk, waitingOnCopyNobodyDraws } from './written-in.js';
 
 /**
  * The text a surface is recognised by has to be text the app actually draws.
@@ -28,15 +29,18 @@ import { moduleOnDisk, waitingOnCopyNobodyWrites } from './written-in.js';
  * **The check that asked this used to read a union of thirteen files**, which is
  * the wrong question: a line that had died on the surface drawing it stayed
  * alive as long as any file in that union still held the words, in a doc comment
- * as readily as in a label.
+ * as readily as in a label. **Naming one module was not enough either**, because
+ * a copy module is shared: one sentence of `onboarding/copy.ts` recognises both
+ * `city` and `onboarding-live`, so either could stop drawing it while the module
+ * went on writing it for the other.
  *
- * So every surface names the one module its readiness copy is written in, and
- * `written-in.ts` asks that module alone, for a whole piece of the copy it
- * declares. That file holds the rest of the reasoning, the cases that prove the
- * check bites and the one shape it still cannot see, which is a line another
- * screen's surface keeps alive in the same module; this is the same check run
- * over the whole catalogue, so a stale line fails on the pull request that
- * writes it rather than ten minutes into a capture.
+ * So every surface names the one module its readiness copy is written in and the
+ * binding that draws it, and `written-in.ts` asks both: that module alone writes
+ * a whole piece equal to the line, and the declaration writing it is one that
+ * screen can reach. That file holds the rest of the reasoning and the cases that
+ * prove the check bites; this is the same check run over the whole catalogue, so
+ * a stale line fails on the pull request that writes it rather than ten minutes
+ * into a capture.
  *
  * The modules a surface may name are whatever this catalogue names, rather than
  * a list kept here: several are not copy at all, and that is the point. A
@@ -53,7 +57,7 @@ describe('APP_SURFACES', () => {
   it.each(APP_ROUTES)(
     'is recognised on the %s route, on every surface, by a line the module it names still writes',
     (route) => {
-      expect(waitingOnCopyNobodyWrites(APP_SURFACES, route, moduleOnDisk)).toEqual([]);
+      expect(waitingOnCopyNobodyDraws(APP_SURFACES, route, moduleOnDisk)).toEqual([]);
     },
   );
 
@@ -67,6 +71,47 @@ describe('APP_SURFACES', () => {
     );
 
     expect(wandering.map((surface) => surface.name)).toEqual([]);
+  });
+
+  // A screen is `.tsx` and a route is written in one, so the drawing binding
+  // takes the wider rule; what it may never be is a path out of this
+  // repository, because the walk resolves every request against it.
+  it('says which binding draws it as a module of this repository and a name inside it', () => {
+    const wandering = APP_SURFACES.filter(
+      (surface) =>
+        surface.drawnBy.module.startsWith('/') ||
+        surface.drawnBy.module.includes('..') ||
+        !/\.tsx?$/u.test(surface.drawnBy.module) ||
+        surface.drawnBy.name === '',
+    );
+
+    expect(wandering.map((surface) => surface.name)).toEqual([]);
+  });
+
+  // The exception exists for a line no static read can follow, and a test is
+  // what stands in for the walk, so it names a test of this repository.
+  it('names the proof of a stated line as a test of this repository', () => {
+    const wandering = APP_SURFACES.filter(
+      (surface) =>
+        surface.statedRatherThanDrawn !== undefined &&
+        (surface.statedRatherThanDrawn.startsWith('/') ||
+          surface.statedRatherThanDrawn.includes('..') ||
+          !/\.test\.tsx?$/u.test(surface.statedRatherThanDrawn)),
+    );
+
+    expect(wandering.map((surface) => surface.name)).toEqual([]);
+  });
+
+  // The binding a surface names has to be one the app really declares, because
+  // a walk from a name nothing declares reaches nothing and would refuse every
+  // line on that surface for the wrong reason.
+  it('names a binding the app really declares', () => {
+    const missing = APP_SURFACES.filter((surface) => {
+      const source = moduleOnDisk(surface.drawnBy.module);
+      return source === null || !copyByBinding(source).has(surface.drawnBy.name);
+    });
+
+    expect(missing.map((surface) => surface.name)).toEqual([]);
   });
 });
 

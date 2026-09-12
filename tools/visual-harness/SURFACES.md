@@ -145,16 +145,17 @@ So an onboarding surface also names what that read answered, and `restore.harnes
 A surface that withholds the season and names no answer draws the out-of-reach screen instead of its own, which is what took all eighteen of them off the comparison on 18 August 2026.
 `readsTheRealDatabase` in `src/surfaces.ts` is the check that stops it, and `src/surfaces.test.ts` runs it over the whole catalogue.
 
-Every surface also says which module the line it is recognised by is written in, through `writtenIn`, and a surface recognised on a phone by a different line says where that one is written too.
-A browser run refuses to start where the module no longer writes the line, because a wait on copy nothing draws any more does not fail: it spends its whole deadline, or it opens the shutter late on a half-drawn screen and files the picture under the name of the surface that never arrived.
+Every surface also says which module the line it is recognised by is written in, through `writtenIn`, and which binding draws it, through `drawnBy`; a surface recognised on a phone by a different line says where that one is written too.
+A browser run refuses to start where the module no longer writes the line, or where the named binding can no longer reach the declaration that writes it, because a wait on copy nothing draws any more does not fail: it spends its whole deadline, or it opens the shutter late on a half-drawn screen and files the picture under the name of the surface that never arrived.
 The line has to be the whole of a piece of copy that module declares, so a longer sentence holding the same words cannot stand in for it, and a surface recognised by one sentence of a longer constant says so in its own entry and names the words the rest of it carries.
+`drawnBy` is the route rather than the screen component wherever the app has one, because this app hands a screen its words as props and a screen component therefore reaches no copy at all.
 
 **A phone run is never refused by it**, because it reads the working tree and a phone draws whatever build is installed on it, so on that route it would be answering about the wrong artefact.
 The device line is still swept by `src/surfaces.test.ts`, which runs the check over the whole catalogue on both routes, so a dead one fails `pnpm test` rather than a capture.
 
-**What that catches is a line that moved and a line that died with its own words, and three things it does not catch**, so a green run is not on its own a reason to trust an entry.
-They are a line another screen still keeps alive in the same module, which one pair of entries in this catalogue is in today, a phone waiting on a line the installed build never carried, and a longer sentence standing in for one of the nine surfaces that declare `recognisedByPartOfALine`.
-`README.md` names each of them and the pair, says what the check that preceded this one missed and why one module is the right question, and says what closing the first shape would take.
+**What that catches is a line that moved to another screen, a line that moved to another module, and a line that died with its own words, and three things it does not catch**, so a green run is not on its own a reason to trust an entry.
+They are a line the screen assembles at run time or reads back off the device, which the eight surfaces declaring `statedRatherThanDrawn` are in and each of which names the test holding it instead, a phone waiting on a line the installed build never carried, and a longer sentence standing in for one of the nine surfaces that declare `recognisedByPartOfALine`.
+`README.md` names each of them, says what the two checks that preceded this one missed and why a module and a binding together are the right question, and says what the walk behind `drawnBy` does and does not follow.
 
 The fixture garden stands the whole app on its own season rather than only the Garden tab.
 The season sheet says which space each row's job is in, and it says it only where a garden holds more than one, so the seeded season can never photograph that line.
