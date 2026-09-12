@@ -53,7 +53,7 @@ import { textStyle, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
 import { Card, CropPick, MissingAnswer, Question, type CardRule } from '../../ui/onboarding';
-import { FailureCard } from '../../ui/statements';
+import { StandingFailure } from '../../ui/statements';
 
 /**
  * One step and two screens: everything that grows here, and the shortlist
@@ -619,7 +619,12 @@ function PlantCard({
           <View style={styles.control}>
             {refused ? (
               // The row's own sentence, not a second one written for this card.
-              <FailureCard heading={CANNOT_PLAN_THIS_ONE} sentence={row.reason} />
+              // Standing, because it has replaced the control rather than being
+              // raised over it: a refusal offers no retry, so the card is what
+              // this row now says and letting it go would put the refused
+              // control back where the gardener had just been told there is no
+              // route.
+              <StandingFailure heading={CANNOT_PLAN_THIS_ONE} sentence={row.reason} />
             ) : (
               <ChoiceButton
                 label={choice.label}
