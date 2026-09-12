@@ -38,6 +38,9 @@ const INCHES_PER_FOOT = 12;
 /** Centimetres in a metre. */
 const CM_PER_M = 100;
 
+/** Millimetres in a centimetre. */
+const MM_PER_CM = 10;
+
 /**
  * A boundary in centimetres, worked out here rather than imported.
  *
@@ -47,8 +50,9 @@ const CM_PER_M = 100;
  */
 function centimetresOf(measurement: Measurement): number {
   if (measurement.unit === 'm') return measurement.value * CM_PER_M;
-  if (measurement.unit === 'ft') return (measurement.value * MM_PER_INCH * INCHES_PER_FOOT) / 10;
-  if (measurement.unit === 'in') return (measurement.value * MM_PER_INCH) / 10;
+  if (measurement.unit === 'ft')
+    return (measurement.value * MM_PER_INCH * INCHES_PER_FOOT) / MM_PER_CM;
+  if (measurement.unit === 'in') return (measurement.value * MM_PER_INCH) / MM_PER_CM;
   return measurement.value;
 }
 
