@@ -6,6 +6,7 @@ import {
   type Container,
   type GardenSpace,
 } from '@trellis/domain';
+import { capacityFor } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -562,17 +563,35 @@ describe('how much room the bed has for each crop', () => {
   it('counts against the container the gardener chose, whatever the bed would have chosen', () => {
     // The flow opened from one container's own screen never refuses a crop, so
     // the figure has to be about that container rather than about the one the
-    // bed would have reached for.
+    // bed would have reached for. The crop is one both of them hold, so what
+    // this measures is which container was counted rather than whether one was.
+    const space = twoContainers();
+    const cress = shallowRooted();
+    const shortlist = shortlistOf([cress]);
+
+    expect(roomForPicks({ space, picks: [], shortlist }).get(cress.slug)?.container.id).toBe('deep');
+    expect(
+      roomForPicks({ space, picks: [], shortlist, container: containerOf(space, 'shallow') }).get(
+        cress.slug,
+      )?.container.id,
+    ).toBe('shallow');
+  });
+
+  it('says nothing at all where the container will not hold the crop', () => {
+    // `capacityFor`'s own rule about its count, said on the row: the arithmetic
+    // answers for a container of any area, so a figure here would say how many
+    // of something fit somewhere the product has just said the crop will not
+    // grow. The marks already on that row name the unmet condition, so the row
+    // says it without borrowing a sentence.
     const space = twoContainers();
     const deep = deepRooted();
     const shortlist = shortlistOf([deep]);
+    const chosen = containerOf(space, 'shallow');
 
-    expect(roomForPicks({ space, picks: [], shortlist }).get(deep.slug)?.container.id).toBe('deep');
-    expect(
-      roomForPicks({ space, picks: [], shortlist, container: containerOf(space, 'shallow') }).get(
-        deep.slug,
-      )?.container.id,
-    ).toBe('shallow');
+    expect(capacityFor({ container: chosen, crop: deep, sharing: 1 }).holdsTheCrop).toBe(false);
+    expect(roomForPicks({ space, picks: [], shortlist, container: chosen }).has(deep.slug)).toBe(
+      false,
+    );
   });
 });
 

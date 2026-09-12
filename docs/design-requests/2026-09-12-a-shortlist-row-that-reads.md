@@ -115,19 +115,30 @@ A row on the flow that adds a plant to a container now states, under the crop's 
 
 Four new strings, all extensions, written by `roomOnTheRowLine` in `apps/app/src/garden/copy.ts`:
 
-| String                                                                 | When it is said                                                    |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `Room for 54 plants here, at its own spacing.`                         | A bed, whose measured ground the crop's own planting guide divides |
-| `Room for 3 plants here, one in each.`                                 | A pot or a grow bag, which states no ground to divide              |
-| `No room left here at its own spacing. You can add more anyway.`       | The same bed with nothing left                                     |
-| `No room left here, they are already shared. You can add more anyway.` | The same pots with nothing left                                    |
+| String                                                                   | When it is said                                                    |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `Room for 54 plants here, at its own spacing.`                           | A bed, whose measured ground the crop's own planting guide divides |
+| `Room for 3 plants here, one in each.`                                   | A pot or a grow bag, which states no ground to divide              |
+| `No room left here at its own spacing. You can plant here anyway.`       | The same bed with nothing left                                     |
+| `No room left here, they are already shared. You can plant here anyway.` | The same pots with nothing left                                    |
 
 It takes `labelSmall` in `text.secondary`, under the name and over the season bar, because that step's own published `usage` names "a note on a crop row".
 
-**They are the plant view's own sentence with the basis where its total stands.**
-`roomHereLine` and its neighbours in `apps/app/src/garden/copy.ts` landed on `main` in #380 and are what the plant view's `Add more` form already says about the same judgement, so the two surfaces that state what a container makes of a number state it in one voice: the same noun, the same place word, the same digits and the same stop.
-The form asks about a figure the gardener typed, so it closes on what that figure would make; a shortlist row carries no typed number, because `plantCountFor` derives what the press really plants, so the clause naming the basis stands where the total stands there.
-A container with nothing left closes on `ADD_MORE_ANYWAY`, which is that form's own sentence rather than a second wording of the same promise.
+**The two surfaces say it in one voice, and the side that landed first is the side that moved.**
+`ROOM_BY_BASIS` and `NO_ROOM_BY_BASIS` in `apps/app/src/garden/copy.ts` are that vocabulary: one wording per basis over a total `Record`, read by this row and by the `Add more` form on a plant alike, so a third basis is a compile failure rather than a sentence one of the two surfaces forgot to write.
+`roomHereLine` and its neighbours landed on `main` in #380 stating no basis at all, and that form had `capacity.basis` in hand and dropped it, so the form is where the vocabulary is now read from and `roomNote` in `apps/app/src/garden/add-more.ts` carries the basis through.
+The reason is the paragraph below rather than which side landed first: a bare number says how many and never why, and naming the fact a figure was counted from is the captain's own ask of 11 September 2026.
+
+**The form keeps the half only a form can say**, which is `That would make N.`
+A form asks about a figure the gardener typed, so it can close on what that figure would make; this row carries no typed number at all, because `plantCountFor` derives what the press really plants.
+
+**One promise sentence covers both acts**, which is `PLANT_HERE_ANYWAY`.
+It read `You can add more anyway` until 12 September 2026, when this row began stating a room figure of its own and that wording stopped being true of a row planting a crop for the first time.
+
+**A row a container will not hold carries no figure at all**, which is `capacityFor`'s own rule about its count read on this surface.
+`roomForPicks` in `apps/app/src/garden/add-planting.ts` asks `holdsTheCrop` and states nothing where it is false, because the arithmetic answers for a container of any area and stating it would say how many of something fit somewhere the product has just said the crop will not grow.
+The row is where this parts from the form: the condition marks already on this row name the unmet gate and name it about the crop, and the form draws no marks, so the form keeps two gate sentences of its own instead.
+A row the space can place no container for carries none either, and `unplacedIn` is what says so at the foot of the screen.
 
 **The figure names the fact it was counted from, and that is the departure worth reading.**
 The captain asked for a figure resting on "the container restrictions and the plant guide", which reads as two figures with the smaller binding.

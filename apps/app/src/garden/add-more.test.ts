@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 import { ADDING_OPENS_AT, addMoreForm } from './add-more';
 import {
-  ADD_MORE_ANYWAY,
   crowdedHereLine,
   noCountForTheDepthLine,
   noCountForTheKindLine,
   noRoomHereLine,
+  PLANT_HERE_ANYWAY,
   roomHereLine,
 } from './copy';
 import type { Garden } from './garden';
@@ -125,7 +125,8 @@ describe('addMoreForm', () => {
   });
 
   it('says where the plant is, how many stand there, and what would be left', () => {
-    const room = capacityIn(ROOMY, 'radish', 1).count - 4;
+    const judged = capacityIn(ROOMY, 'radish', 1);
+    const room = judged.count - 4;
 
     expect(addMoreForm(ROOMY, gardenAround(ROOMY), 'radishes', 1)).toStrictEqual({
       spaceId: 'back-beds',
@@ -135,12 +136,13 @@ describe('addMoreForm', () => {
       containerLabel: 'The first bed',
       standing: 4,
       adding: 1,
-      note: { hue: 'rest', mark: 'leaf', sentence: roomHereLine(room, 5) },
+      note: { hue: 'rest', mark: 'leaf', sentence: roomHereLine(room, 5, judged.basis) },
     });
   });
 
   it('says that many will not fit, and lets the gardener add them anyway', () => {
-    const room = capacityIn(TIGHT, 'radish', 1).count - 4;
+    const judged = capacityIn(TIGHT, 'radish', 1);
+    const room = judged.count - 4;
     // The bed really is tighter than the ask, which is what this case is about:
     // a curation that widened the radish would otherwise move this quietly onto
     // the arm above.
@@ -151,19 +153,24 @@ describe('addMoreForm', () => {
     expect(note).toStrictEqual({
       hue: 'due',
       mark: 'alert',
-      sentence: crowdedHereLine(room, 6),
+      sentence: crowdedHereLine(room, 6, judged.basis),
     });
     // A warning is never a refusal, and the sentence itself says so.
-    expect(note?.sentence).toContain(ADD_MORE_ANYWAY);
+    expect(note?.sentence).toContain(PLANT_HERE_ANYWAY);
   });
 
   it('says there is no room left, and lets the gardener add anyway', () => {
-    expect(capacityIn(FULL, 'radish', 1).count - 5).toBe(0);
+    const judged = capacityIn(FULL, 'radish', 1);
+    expect(judged.count - 5).toBe(0);
 
     const note = addMoreForm(FULL, gardenAround(FULL), 'radishes', 1)?.note;
 
-    expect(note).toStrictEqual({ hue: 'due', mark: 'alert', sentence: noRoomHereLine(6) });
-    expect(note?.sentence).toContain(ADD_MORE_ANYWAY);
+    expect(note).toStrictEqual({
+      hue: 'due',
+      mark: 'alert',
+      sentence: noRoomHereLine(6, judged.basis),
+    });
+    expect(note?.sentence).toContain(PLANT_HERE_ANYWAY);
   });
 
   it('cannot count where the crop does not go in this kind of thing at all', () => {
@@ -196,13 +203,14 @@ describe('addMoreForm', () => {
   });
 
   it('divides the container between the crops standing in it', () => {
-    const shared = capacityIn(SHARED, 'radish', 2).count;
+    const judged = capacityIn(SHARED, 'radish', 2);
+    const shared = judged.count;
     // Two crops in one bed are two halves of it, so the share is really smaller
     // than the whole and the form is reading the bed rather than the planting.
     expect(shared).toBeLessThan(capacityIn(SHARED, 'radish', 1).count);
 
     expect(addMoreForm(SHARED, gardenAround(SHARED), 'radishes', 1)?.note.sentence).toBe(
-      roomHereLine(shared - 4, 5),
+      roomHereLine(shared - 4, 5, judged.basis),
     );
   });
 

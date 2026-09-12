@@ -687,58 +687,111 @@ export const BACK_FROM_ADD_MORE = 'Back';
 export const THAT_IS_HOW_MANY_MORE = 'That is how many more';
 
 /**
- * What the form says where the container has room to spare, and the opening
- * clause of what it says where it does not.
+ * What a container has room for, as one sentence, on either surface that says it.
  *
- * Both figures, which is the rule every refusal on the crop shortlist already
- * keeps: "the constraint it breaks, with both numbers". The room is
- * `capacityFor`'s own count for this crop in this container, and the total is
- * what the group would stand at once the form is committed.
+ * Two surfaces state what a container makes of a number: the form behind
+ * `Add more` on a plant, and the row on the list a plant is chosen from. They
+ * are one vocabulary rather than two, because a gardener who reads a figure on
+ * one and a differently worded figure on the other has no way to tell a
+ * different wording from a different answer.
+ *
+ * **The figure names the fact it was counted from**, which is the captain's own
+ * ask of 11 September 2026: a gardener has to "know how many they can plant
+ * based on the container restrictions and the plant guide", and a bare number
+ * says how many and never why, so somebody who reads three cannot tell a bed
+ * with ground for three from three grow bags holding one each. `at its own
+ * spacing` is the crop's own planting guide dividing the ground the gardener
+ * measured, and `one in each` is the container answering out of its own count,
+ * because a pot and a bag state no ground to divide. Both are `Capacity.basis`
+ * said in words, so neither is a claim this file makes about the garden.
+ *
+ * A total `Record` over `CapacityBasis` so a third basis is a compile failure
+ * until somebody has said what a gardener reads for it, which is the shape every
+ * other closed vocabulary in this product is drawn through.
  *
  * Digits rather than spelled figures, on the `Quantity` row's own precedent: a
  * count of plants in one container is a figure a gardener reads off a settings
  * row, and a bed can hold enough of a small crop that a spelled count would be a
  * paragraph.
  *
- * The container is not named in it, because the line over the form already says
- * which bed and which container this is, and a sentence that named it again
- * would state one fact twice on one screen.
+ * The container is not named in it, because both surfaces have named it already:
+ * the form's own line says which bed and which container this is, and the row
+ * stands on a list opened from the container it counts.
+ */
+const ROOM_BY_BASIS: Readonly<Record<CapacityBasis, (room: number) => string>> = {
+  the_ground_at_its_spacing: (room) =>
+    `Room for ${String(room)} ${room === 1 ? 'plant' : 'plants'} here, at its own spacing.`,
+  one_for_each_container: (room) =>
+    `Room for ${String(room)} ${room === 1 ? 'plant' : 'plants'} here, one in each.`,
+};
+
+/**
+ * The same, where the container is already at what it holds.
  *
- * @param room - How many plants of this crop the container has ground for.
+ * A sentence of its own rather than the one above at nought, because "Room for
+ * 0 plants" is a figure that reads as one that failed to arrive rather than as
+ * an answer, which is the same reading `plantsInThemValue` makes one screen
+ * along. Each still names its own basis, so the two surfaces agree about why a
+ * full container is full as well as about that it is.
+ */
+const NO_ROOM_BY_BASIS: Readonly<Record<CapacityBasis, string>> = {
+  the_ground_at_its_spacing: 'No room left here at its own spacing.',
+  one_for_each_container: 'No room left here, they are already shared.',
+};
+
+/**
+ * What the press would leave standing in the container.
+ *
+ * The form's own half of the answer and never the row's: a form asks about a
+ * figure the gardener typed, so it can close on what that figure would make, and
+ * a row carries no typed number at all, because `plantCountFor` derives what the
+ * press really plants.
+ *
  * @param total - What the group would stand at.
  * @returns The sentence.
  */
-export function roomHereLine(room: number, total: number): string {
-  const plants = room === 1 ? 'plant' : 'plants';
-  return `Room for ${String(room)} ${plants} here, and that would make ${String(total)}.`;
+function thatWouldMakeLine(total: number): string {
+  return `That would make ${String(total)}.`;
 }
 
 /**
- * What the form adds where it is about to say more than the container holds.
+ * What either surface says where the container will not hold what is asked.
  *
  * **A warning is never a refusal**, which is the rule the whole capacity
- * judgement is built on: "the app may say a plant is a poor fit or impossible
- * here, and must still let them plant it". The control stays live and this is
- * the sentence that says so, so a gardener is never left reading a figure and
- * guessing whether the product will take their answer.
+ * judgement is built on: the app may say a plant is a poor fit or a container is
+ * tight, and must still let the gardener plant it. The control stays live and
+ * this is the sentence that says so, so a gardener is never left reading a
+ * figure and guessing whether the product will take their answer.
  *
- * It names no count, so it reads the same for one plant and for twenty.
+ * It names no count and no act, so it reads the same beside a form adding more
+ * to a group and beside a row planting a crop for the first time. It read `You
+ * can add more anyway` until 12 September 2026, when the row began stating a
+ * room figure of its own and the form's act stopped being the only one this
+ * promise had to cover.
  */
-export const ADD_MORE_ANYWAY = 'You can add more anyway.';
+export const PLANT_HERE_ANYWAY = 'You can plant here anyway.';
+
+/**
+ * What the form says where the container has room to spare.
+ *
+ * @param room - How many plants of this crop the container has ground for.
+ * @param total - What the group would stand at.
+ * @param basis - Which fact that figure was counted from.
+ * @returns The sentence.
+ */
+export function roomHereLine(room: number, total: number, basis: CapacityBasis): string {
+  return `${ROOM_BY_BASIS[basis](room)} ${thatWouldMakeLine(total)}`;
+}
 
 /**
  * What the form says where the container is already at what it holds.
  *
- * A sentence of its own rather than `roomHereLine` at nought, because "Room for
- * 0 plants" is a figure that reads as one that failed to arrive rather than as
- * an answer, which is the same reading `plantsInThemValue` makes one screen
- * along.
- *
  * @param total - What the group would stand at.
+ * @param basis - Which fact the container's own count was taken from.
  * @returns The sentence.
  */
-export function noRoomHereLine(total: number): string {
-  return `No room left here, and that would make ${String(total)}. ${ADD_MORE_ANYWAY}`;
+export function noRoomHereLine(total: number, basis: CapacityBasis): string {
+  return `${NO_ROOM_BY_BASIS[basis]} ${thatWouldMakeLine(total)} ${PLANT_HERE_ANYWAY}`;
 }
 
 /**
@@ -752,10 +805,40 @@ export function noRoomHereLine(total: number): string {
  *
  * @param room - How many plants of this crop the container has ground for.
  * @param total - What the group would stand at.
+ * @param basis - Which fact that figure was counted from.
  * @returns The sentence.
  */
-export function crowdedHereLine(room: number, total: number): string {
-  return `${roomHereLine(room, total)} ${ADD_MORE_ANYWAY}`;
+export function crowdedHereLine(room: number, total: number, basis: CapacityBasis): string {
+  return `${roomHereLine(room, total, basis)} ${PLANT_HERE_ANYWAY}`;
+}
+
+/** A container with nothing left, which is what a count of nought reads. */
+const NO_ROOM_LEFT = 0;
+
+/**
+ * How much room this container has for this crop, as a row on the list says it.
+ *
+ * The form's own two sentences without the half only a form can say, which is
+ * what one voice costs each surface: the row names the same figure and the same
+ * basis in the same words, and states no total, because there is no typed number
+ * for one to be about.
+ *
+ * A statement and never a refusal, for the reason the form's own sentences are:
+ * the row that carries it also carries the control that adds the crop, so a full
+ * bed says it is full, says the press still stands, and takes the press.
+ *
+ * It reads `capacityFor` and so cannot disagree with the plant view's own
+ * `addMoreForm` about one container: both divide the container between the
+ * plantings standing in it, and this one counts the planting the press is about
+ * to write, which is the count that form reads off the garden once it has.
+ *
+ * @param count - How many plants the container has room for, which may be nought.
+ * @param basis - Which fact that figure was counted from.
+ * @returns The note, as one line under the crop's own name.
+ */
+export function roomOnTheRowLine(count: number, basis: CapacityBasis): string {
+  if (count > NO_ROOM_LEFT) return ROOM_BY_BASIS[basis](count);
+  return `${NO_ROOM_BY_BASIS[basis]} ${PLANT_HERE_ANYWAY}`;
 }
 
 /**
@@ -767,6 +850,11 @@ export function crowdedHereLine(room: number, total: number): string {
  * container the crop does not go in is still a container of some area, so the
  * arithmetic answers, and stating it would be the product telling a gardener how
  * many of something will fit somewhere it has just said it will not grow.
+ *
+ * The row on the list states nothing at all in this case rather than borrowing
+ * this sentence, because the condition marks already on that row say which gate
+ * is unmet and say it about the crop rather than about one container. The form
+ * draws no marks, so it is the surface that has to say it in words.
  *
  * @param cropName - The crop's own name.
  * @returns The sentence.
@@ -2057,73 +2145,4 @@ export function nowhereToPutSomeLine(names: readonly string[]): string {
 export function nowhereToPutAnyLine(names: readonly string[]): string {
   const them = names.length === 1 ? 'it' : 'them';
   return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}. Add a container that suits ${them}, or tick something this bed can hold.`;
-}
-
-/** A container with nothing left, which is what a count of nought reads. */
-const NO_ROOM_LEFT = 0;
-
-/**
- * What a row says where the container has room, one wording per basis.
- *
- * A total `Record` over `CapacityBasis` so a third basis is a compile failure
- * until somebody has said what a gardener reads for it, which is the same shape
- * every other closed vocabulary in this product is drawn through.
- *
- * **It is `roomHereLine`'s own sentence with the basis where the total stands**,
- * so the two surfaces that say what a container makes of a number say it in one
- * voice. The plant view's form asks about a figure the gardener typed, so it can
- * close on what that figure would make; a row on the shortlist carries no typed
- * number at all, because `plantCountFor` derives what the press really plants,
- * so there is no total for it to name. Everything the two can both say is said
- * the same way: the noun, the place word, the digits and the stop.
- *
- * Naming the fact the figure was counted from is the captain's own ask of
- * 11 September 2026: a bare number says how many and never why, so a gardener
- * who reads three cannot tell a bed with ground for three from three grow bags
- * holding one each. `at its own spacing` is the crop's own planting guide
- * dividing the ground, and `one in each` is the container answering on its own
- * because a pot and a bag state no ground to divide. The crop is named on the
- * row above, so `its` has already been said.
- */
-const ROOM_BY_BASIS: Readonly<Record<CapacityBasis, (count: number) => string>> = {
-  the_ground_at_its_spacing: (count) =>
-    `Room for ${String(count)} ${count === 1 ? 'plant' : 'plants'} here, at its own spacing.`,
-  one_for_each_container: (count) =>
-    `Room for ${String(count)} ${count === 1 ? 'plant' : 'plants'} here, one in each.`,
-};
-
-/**
- * The same, where there is no room left at all.
- *
- * `ADD_MORE_ANYWAY` rather than a second wording of the same promise, for the
- * reason the sentences above take the form's own frame: a gardener who has read
- * that sentence on the plant view has read this product's whole answer to a
- * container with nothing left, and saying it twice in two ways would read as two
- * rules rather than one.
- */
-const NO_ROOM_BY_BASIS: Readonly<Record<CapacityBasis, string>> = {
-  the_ground_at_its_spacing: `No room left here at its own spacing. ${ADD_MORE_ANYWAY}`,
-  one_for_each_container: `No room left here, they are already shared. ${ADD_MORE_ANYWAY}`,
-};
-
-/**
- * How much room this container has for this crop, as the row states it.
- *
- * A statement and never a refusal: the row that carries it also carries the
- * control that adds the crop, because the app may say a bed is tight and must
- * still let the gardener plant in it. So a full bed says it is full and the
- * press goes through all the same, which is the rule `grow-anyway.ts` keeps at
- * the other end of the season said about a container.
- *
- * It reads `capacityFor` and so cannot disagree with the plant view's own
- * `addMoreForm` about one container: both divide the container between the
- * plantings standing in it, and this one counts the planting the press is about
- * to write, which is the count that form reads off the garden once it has.
- *
- * @param count - How many plants the container has room for, which may be nought.
- * @param basis - Which fact that figure was counted from.
- * @returns The note, as one line under the crop's own name.
- */
-export function roomOnTheRowLine(count: number, basis: CapacityBasis): string {
-  return count > NO_ROOM_LEFT ? ROOM_BY_BASIS[basis](count) : NO_ROOM_BY_BASIS[basis];
 }

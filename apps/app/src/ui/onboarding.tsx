@@ -833,7 +833,13 @@ function SeasonSpanBar({ span }: { readonly span: SeasonSpan }): React.JSX.Eleme
  * than a figure, because what a gardener has to be able to read is which fact
  * the number was counted from; `roomOnTheRowLine` in `garden/copy.ts` writes it
  * and `roomForPicks` in `garden/add-planting.ts` counts it. It is null on both
- * onboarding flows, where there is no container in hand to count against.
+ * onboarding flows, where there is no container in hand to count against, and
+ * null again on a row whose container will not hold the crop, which is
+ * `capacityFor`'s own rule about its count: the arithmetic answers for a
+ * container of any area, so a figure there would say how many of something fit
+ * somewhere the product has just said the crop will not grow. The condition
+ * marks this row already draws name that unmet gate, so the row says it without
+ * borrowing a sentence.
  *
  * @param props.name - The crop, in the words a gardener uses.
  * @param props.span - Where it sits in the season, or null where the record cannot date it.

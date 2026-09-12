@@ -79,11 +79,18 @@ Five shapes, and the judgement behind every one of them is `capacityFor` in `pac
 
 | What the container says           | The sentence                                                                               |
 | --------------------------------- | ------------------------------------------------------------------------------------------ |
-| Room to spare                     | `Room for 6 plants here, and that would make 10.`                                          |
-| Room, but not for this many       | The same sentence, then `You can add more anyway.`                                         |
-| No room left                      | `No room left here, and that would make 20. You can add more anyway.`                      |
+| Room to spare                     | `Room for 6 plants here, at its own spacing. That would make 10.`                          |
+| Room, but not for this many       | The same sentence, then `You can plant here anyway.`                                       |
+| No room left                      | `No room left here at its own spacing. That would make 20. You can plant here anyway.`     |
 | The crop does not go in this kind | `Radish does not go in a container like this one, so I cannot say how many more will fit.` |
 | Not deep enough for the crop      | `This one is not deep enough for Radish, so I cannot say how many more will fit.`          |
+
+**The first three moved on 12 September 2026, and this is the side that moved.**
+They read `Room for 6 plants here, and that would make 10.` and closed on `You can add more anyway.` when this landed, and the shortlist row that states the same judgement one screen along could say neither half: a row carries no typed number, so it has no total to name, and it plants a crop for the first time rather than adding more to a group.
+Two surfaces inventing two wordings for one judgement is what was refused, so both now read one vocabulary, which is `ROOM_BY_BASIS` and `NO_ROOM_BY_BASIS` in `apps/app/src/garden/copy.ts`, and this form appends the half only a form can say.
+**The clause naming the basis is what the sentence gained**, which is the captain's own ask of 11 September 2026 that a gardener know how many they can plant "based on the container restrictions and the plant guide": `capacityFor` already answered which fact it counted the room from, this form had `capacity.basis` in hand and dropped it, and a bare number says how many and never why.
+`at its own spacing` is a bed's measured ground divided by the square one plant stands in, and a pot or a grow bag reads `one in each`, because neither states ground to divide.
+`docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md` is where the row's own half of it is staged.
 
 **A warning is never a refusal**, and that is a property of the judgement rather than a rule this screen keeps.
 `capacityFor` has two hard gates, which are the material and the depth, and a container that is merely full trips neither: the room condition it answers is one that never refuses.
@@ -97,8 +104,8 @@ The band is `scenario-add-space.html`'s own component, hue and mark, drawn on a 
 That is the extension: the card states the component on the day and publishes no use of it inside a question.
 It was chosen over the ruled failure card because nothing here has failed and there is nothing to retry, and over plain prose because a fact about the garden the gardener is not in trouble over is exactly what that component says.
 
-The hue is the resting one with the leaf where the container has room, and the due one with the alert where the crop cannot go in the container at all.
-A crowded container keeps the resting hue, because it is not a failure either.
+The hue is the resting one with the leaf where the container has room for what is being asked for, and the due one with the alert everywhere else, which is a container with nothing left, a container with less room than the gardener typed, and a crop that cannot go in the container at all.
+This document said a crowded container kept the resting hue, and `roomNote` in `apps/app/src/garden/add-more.ts` has drawn it due since the form was built, so the sentence is corrected here rather than the code being changed to match it: the due hue is a figure the gardener is about to go past, which is what a crowded container is, and neither hue shuts anything.
 
 ## What did not change
 

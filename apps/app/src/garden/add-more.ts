@@ -1,6 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Container, GardenSpace, Planting } from '@trellis/domain';
-import { capacityFor, type Capacity } from '@trellis/task-engine';
+import { capacityFor, type Capacity, type CapacityBasis } from '@trellis/task-engine';
 
 import type { BandAppearance } from '../band';
 import {
@@ -115,6 +115,19 @@ function gateNote(capacity: Capacity, cropName: string): AddMoreNote | null {
   return null;
 }
 
+/** A container with nothing left, which is what a room of nought reads. */
+const NO_ROOM_LEFT = 0;
+
+/** The three figures a room sentence is written from. */
+interface RoomRequest {
+  /** How many more the container has ground for, which may be nought or less. */
+  readonly room: number;
+  /** What the group would stand at once the form is committed. */
+  readonly total: number;
+  /** How many more the gardener is asking for. */
+  readonly adding: number;
+}
+
 /**
  * What the room left says, once both gates have passed.
  *
@@ -124,19 +137,23 @@ function gateNote(capacity: Capacity, cropName: string): AddMoreNote | null {
  * to go past, and the resting hue and the leaf are for one they are not; neither
  * shuts anything.
  *
- * @param room - How many more the container has ground for.
- * @param total - What the group would stand at.
- * @param adding - How many more the gardener is asking for.
+ * The basis is carried through rather than dropped, because a bare number says
+ * how many and never why: `capacityFor` already answered which fact it counted
+ * from, and this form is one of the two surfaces that states that count.
+ *
+ * @param request - The room left, the total and what is being added.
+ * @param basis - Which fact `capacityFor` counted the container's room from.
  * @returns The note.
  */
-function roomNote(room: number, total: number, adding: number): AddMoreNote {
-  if (room <= 0) {
-    return { hue: 'due', mark: 'alert', sentence: noRoomHereLine(total) };
+function roomNote(request: RoomRequest, basis: CapacityBasis): AddMoreNote {
+  const { room, total, adding } = request;
+  if (room <= NO_ROOM_LEFT) {
+    return { hue: 'due', mark: 'alert', sentence: noRoomHereLine(total, basis) };
   }
   if (adding > room) {
-    return { hue: 'due', mark: 'alert', sentence: crowdedHereLine(room, total) };
+    return { hue: 'due', mark: 'alert', sentence: crowdedHereLine(room, total, basis) };
   }
-  return { hue: 'rest', mark: 'leaf', sentence: roomHereLine(room, total) };
+  return { hue: 'rest', mark: 'leaf', sentence: roomHereLine(room, total, basis) };
 }
 
 /**
@@ -155,9 +172,12 @@ function noteFor(
   request: { readonly adding: number; readonly sharing: number },
 ): AddMoreNote {
   const capacity = capacityFor({ container, crop, sharing: request.sharing });
-  const room = capacity.count - planting.quantity;
-  const total = planting.quantity + request.adding;
-  return gateNote(capacity, crop.common_name) ?? roomNote(room, total, request.adding);
+  const room = {
+    room: capacity.count - planting.quantity,
+    total: planting.quantity + request.adding,
+    adding: request.adding,
+  };
+  return gateNote(capacity, crop.common_name) ?? roomNote(room, capacity.basis);
 }
 
 /**

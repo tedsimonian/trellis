@@ -582,8 +582,17 @@ export interface CropRoomInput {
  * once: a figure about a container that was never found would be a claim about
  * nothing.
  *
+ * **A row the container will not hold carries none either**, which is
+ * `capacityFor`'s own rule about its count: the arithmetic answers for a
+ * container of any area, so stating it where a hard gate is unmet would say how
+ * many of something fit somewhere the product has just said the crop will not
+ * grow. The row is where this parts from the form that adds more: the marks
+ * already on this row name the unmet condition and name it about the crop, so
+ * the row says it without borrowing a sentence, and the form, which draws no
+ * marks, keeps its two gate sentences.
+ *
  * @param input - The space, the ticks, the narrowing and the chosen container.
- * @returns One reading per crop the space can place, keyed on its slug.
+ * @returns One reading per crop a container here will hold, keyed on its slug.
  */
 export function roomForPicks(input: CropRoomInput): ReadonlyMap<string, CropRoom> {
   const { space, picks, shortlist } = input;
@@ -604,6 +613,7 @@ export function roomForPicks(input: CropRoomInput): ReadonlyMap<string, CropRoom
       crop: row.crop,
       sharing: cropsIn(space, container) + others.length + 1,
     });
+    if (!capacity.holdsTheCrop) continue;
     room.set(row.crop.slug, { count: capacity.count, basis: capacity.basis, container });
   }
   return room;

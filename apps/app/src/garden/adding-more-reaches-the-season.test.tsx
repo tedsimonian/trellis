@@ -1,3 +1,5 @@
+import type { Container } from '@trellis/domain';
+import { capacityFor } from '@trellis/task-engine';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +11,7 @@ import { AddMoreScreen } from '../screens/add-more-screen';
 import { ThemeProvider } from '../theme';
 import { SeasonProvider, useSeasonStore } from '../use-season';
 import { noRoomHereLine, ONE_MORE, THAT_IS_HOW_MANY_MORE } from './copy';
+import { curatedCrop, SEEDED_SPACE } from './garden.test-helper';
 import { useAddMore } from './use-add-more';
 
 /**
@@ -81,8 +84,41 @@ const PLANTING = (SPACE?.plantings ?? []).find((planting) => planting.crop_slug 
 /** What the group stands at before the walk presses anything. */
 const STANDING = PLANTING?.quantity ?? 0;
 
+/**
+ * The thing in the bed the basil stands in, off the real season.
+ *
+ * Stated as a failure rather than a fallback, which is `garden.test-helper.ts`'s
+ * own rule: a seeded garden that stops holding this plant is a fixture that
+ * needs rebuilding rather than one to quietly substitute something for.
+ *
+ * @returns The container.
+ */
+function theBed(): Container {
+  const held = (SEEDED_SPACE?.containers ?? []).find(
+    (container) => container.id === PLANTING?.container_id,
+  );
+  if (held === undefined) throw new Error('The seeded garden holds no bed for the basil.');
+  return held;
+}
+
 /** How many more the walk asks for, which is two presses above what the form opens on. */
 const ASKED_FOR = 3;
+
+/**
+ * Which fact the bed's own room was counted from.
+ *
+ * Read back off `capacityFor` rather than written down, for the reason every
+ * figure in `add-more.test.ts` is read back: the sentence under test is that
+ * judgement said in words, so a basis typed in here would be this file holding
+ * a second opinion about the seeded bed.
+ */
+const BASIS = capacityFor({
+  container: theBed(),
+  crop: curatedCrop('basil'),
+  sharing: (SEEDED_SPACE?.plantings ?? []).filter(
+    (planting) => planting.container_id === theBed().id,
+  ).length,
+}).basis;
 
 /** The form, wired to the real hook exactly as `AddMoreRoute` wires it. */
 function Form(): React.JSX.Element | null {
@@ -164,14 +200,14 @@ describe('the gardener adding more plants to a group', () => {
     await open();
 
     // What the form opens on, which is one more than the group already has.
-    expect(screen.getByText(noRoomHereLine(STANDING + 1))).toBeTruthy();
+    expect(screen.getByText(noRoomHereLine(STANDING + 1, BASIS))).toBeTruthy();
 
     await oneMore();
     await oneMore();
 
     // The same sentence about a bigger total: the warning is the one thing on
     // this screen that reads the number above it.
-    expect(screen.getByText(noRoomHereLine(STANDING + ASKED_FOR))).toBeTruthy();
+    expect(screen.getByText(noRoomHereLine(STANDING + ASKED_FOR, BASIS))).toBeTruthy();
   });
 
   it('writes nothing until the form is committed', async () => {
@@ -200,6 +236,6 @@ describe('the gardener adding more plants to a group', () => {
     // And the form is drawn from the season React is holding, so the sentence
     // over the control now counts from the bigger group: the garden really moved
     // rather than only the write behind it.
-    expect(screen.getByText(noRoomHereLine(STANDING + ASKED_FOR + ASKED_FOR))).toBeTruthy();
+    expect(screen.getByText(noRoomHereLine(STANDING + ASKED_FOR + ASKED_FOR, BASIS))).toBeTruthy();
   });
 });
