@@ -444,9 +444,9 @@ interface PlacedPicks {
 /**
  * Every tick sorted into the ones this space can hold and the ones it cannot.
  *
- * One walk producing both halves, so the count on the control and the sentence
- * above it are read off one answer. Two walks would be two answers to one
- * question, and the gardener can see both at once.
+ * One walk producing both halves, so the control and the sentence above it are
+ * read off one answer. Two walks would be two answers to one question, and the
+ * gardener can see both at once.
  *
  * **A slug the narrowing never offered is left out of both halves.** It is the
  * one drop here that stays silent, and it stays silent because there is nothing

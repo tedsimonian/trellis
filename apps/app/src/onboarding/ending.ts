@@ -66,8 +66,8 @@ export interface EndingState {
    *
    * Named here rather than after the press, because a tick that disappears with
    * nothing said is worse than a refusal: it is what the gardener chose. The
-   * count on the control comes off this too, so the number they are promised and
-   * the number that lands are one answer.
+   * word on the control comes off this too, so a bed with somewhere to put one
+   * of two ticks reads `Add plant` rather than promising both.
    */
   readonly cannotPlace?: readonly string[];
 }

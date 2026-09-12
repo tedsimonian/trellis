@@ -2544,10 +2544,11 @@ Three sentences the design system does not publish are marked as extensions and 
 **It is no longer unreachable and no longer silent**, since the captain's playtest of 11 September 2026: the catalogue lists every plant there is, so such a crop stands there with its sowing row crossed under a status saying the product has no plan it could build, which is what the gardener was owed and never told.
 The way out is still curating the field rather than adding a control, because what the product can do about the crop has not changed.
 
-**Every card carries the control, at every status, and the word on it is the only difference between them.**
-`GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on every other, drawn by `CataloguePress` under every card of the catalogue, in `apps/app/src/screens/onboarding/crops.tsx`.
+**Every card the gardener has not taken carries the control, at every status, and the word on it is the only difference between them.**
+`GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on every other, drawn by `CataloguePress` under each of those cards, in `apps/app/src/screens/onboarding/crops.tsx`.
 Only the struggling group had one until 21 August 2026, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.
 It is every card at every status since 11 September 2026, on the captain's own ruling that "If they decide to plant something that is clearly impossible to grow, we provide the necessary information, but it is ultimately there decision to go forward with it", and the crosses on the card are that information.
+**A card whose crop is already on the list has carried none since 12 September 2026**, and states `ALREADY_ADDED` on the sunken ground where the control stood, which is the captain's own ask of 11 September 2026 that a crop already added be greyed out and say so; `CatalogueFoot` in that same file is where the two are told apart, and `docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md` stages it.
 One act behind every one of them, `flow.grow(row)`, because the refusal is a property of the row rather than of the status and a crop that fits has no struggle to refuse.
 The list is still not a tick box: a crop is taken one card at a time by a named control at the foot of it, and the shortlist is the screen after it.
 `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` stages the first half and `docs/design-requests/2026-09-11-a-catalogue-of-every-plant.md` the second.
@@ -3087,7 +3088,7 @@ So the two days are reachable after a crop has been added and not while one is b
 The catalogue draws no sentence at all since 11 September 2026, because a card there carries the conditions themselves; see "The catalogue is every plant there is" above.
 The fitting group had it for a day: the change of 21 August 2026 put it on every row of the long list and finding 2 of MVP walkthrough 9 took it back off the next day, because a row there carried no tick and neither melon is offered on any shortlist those answers produce, so the product was naming a plan nothing could take up.
 The captain gave that group a control of its own later the same day, which left half that argument standing on nothing, and settled the rest on 24 August 2026: a row a crop can be taken from is a row a choice is made on, so it carried the same two days the shortlist row carried.
-`sowingWindowFor` is the one function that writes it, so `reasonsFor` builds one wording rather than two and a crop on both lists reads alike on both.
+`sowingWindowFor` was the one function that wrote it, so `reasonsFor` built one wording rather than two and a crop on both lists read alike on both.
 Saying instead that the window would probably not open is still refused: it would need the day a Minneapolis cell reaches 18.3 C, which no curated figure anywhere states, so it would be the product inventing a number.
 A fitting row can never carry a day that has gone, because `struggleFor` reads the same outlook one step earlier and moves a crop whose every window has shut onto the struggling list, where the row names the day it shut and keeps its "Grow it anyway".
 Neither date is a promise that a job will be released, because the soil gate can hold a sowing inside its own window, which is exactly what happens to those two: the archived soil sits near 10 C on all three days against the 18.3 C both records publish.
@@ -4019,7 +4020,8 @@ Never round a real gap onto a step the system did not use, and never retype a fi
 A type step is the exception to the second half of that: it is five coupled values rather than one number, so a surface takes the whole step the document declares and never assembles one out of a card's literals.
 
 **The outdoor floor is two figures, and neither of them is 15.**
-`foundations-type.html` enforces 17 for the instructions a gardener follows while holding a trowel, and 12 for everything else, which only capitals may reach; the one sentence-case step below 15 is `legend` at 13, and it is the window bar's and nothing else.
+`foundations-type.html` enforces 17 for the instructions a gardener follows while holding a trowel, and 12 for everything else, which only capitals may reach; the one sentence-case step below 15 is `legend` at 13.
+Two surfaces draw it and no others: the window bar, and the two-ended legend row the season bar gained under a shortlist row on 12 September 2026, which borrows the window bar's own row along with its track and is staged in `docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md`.
 So a surface promoting a card's own literal onto the scale takes the smallest declared step at that weight, never the smallest step at 15.
 The space carousel promoted `.spacecar`'s 13/600 label to `titleMedium` at 17 to clear a floor no card states, and the words the design system draws on one line came out on two.
 

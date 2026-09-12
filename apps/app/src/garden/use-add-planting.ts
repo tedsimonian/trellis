@@ -74,10 +74,10 @@ export interface AddPlantingHandle {
    * The ticks this bed has nowhere to put, in the order they were ticked.
    *
    * Read while the gardener is still choosing rather than after they press, so
-   * the count on the control and the card above it are true before the act. A
-   * tick can only get here through the escape route behind the shortlist, which
-   * is the one door that draws a crop no container in this bed suits and offers
-   * to grow it anyway.
+   * the control and the card above it are true before the act. A tick can only
+   * get here through the escape route behind the shortlist, which is the one
+   * door that draws a crop no container in this bed suits and offers to grow it
+   * anyway.
    */
   readonly cannotPlace: readonly UnplacedPick[];
   /**
