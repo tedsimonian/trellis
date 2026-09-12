@@ -1472,6 +1472,11 @@ async function probeProfileCreation(db: PGlite): Promise<ProbeResult[]> {
  * The five answers onboarding and the You screen collect, read back by the
  * gardener who gave them.
  *
+ * One of the five is no longer collected anywhere: `daily_digest_enabled` is
+ * superseded by `notification_preferences` as of 0051 and read by nothing. It
+ * stays in this read because the question here is whether a column is reachable
+ * at all, which is as true of a column nothing asks for as of one that ships.
+ *
  * A column nobody can read is a silent failure, so this is the check that the
  * table-level GRANT SELECT in 0006 really does cover a column added later and
  * that the read policies scope the new ones exactly as they scope the rest of
@@ -4924,13 +4929,18 @@ async function probeOwnColumnWriter(db: PGlite, writer: OwnColumnWriter): Promis
 }
 
 /**
- * The one write path for the two things the You screen states about reaching a
- * gardener.
+ * The write path 0051 superseded, granted exactly as it always was.
  *
- * Both columns move together, because the hour is a detail of one of the two
- * answers rather than a second question, which is what the screen behind the row
- * draws. The refused value is an hour of 24, which the column's own check
- * constraint rejects.
+ * Both columns move together, because the hour was a detail of one of the two
+ * answers rather than a second question. The refused value is an hour of 24,
+ * which the column's own check constraint rejects.
+ *
+ * Nothing has called it since 11 September 2026: the answer is a row per kind
+ * in `notification_preferences` now and `set_notification_preferences` is what
+ * writes it, which `probeNotificationPreferences` below is about. This function
+ * is left where it is because nothing in this schema is ever dropped, and it is
+ * probed for the same reason: a door the migrations still grant is a door the
+ * migrations still have to answer for.
  */
 async function probeDigestPreference(db: PGlite): Promise<ProbeResult[]> {
   return await probeOwnColumnWriter(db, {
@@ -4944,6 +4954,139 @@ async function probeDigestPreference(db: PGlite): Promise<ProbeResult[]> {
     restore: `UPDATE profiles SET daily_digest_enabled = true, digest_hour_local = 7
                 WHERE id = '${PROFILE_A}';`,
   });
+}
+
+/**
+ * How many answers one gardener holds about being reached.
+ *
+ * @param profileId - The gardener.
+ * @param claim - A predicate over the row, or nothing for every row they hold.
+ * @returns The query.
+ */
+function answerClaim(profileId: string, claim = 'true'): string {
+  return `SELECT count(*)::text AS count FROM notification_preferences
+       WHERE profile_id = '${profileId}' AND ${claim};`;
+}
+
+/**
+ * Every kind of notification is the gardener's to answer, which is a row each.
+ *
+ * The captain's playtest of 11 September 2026 found the frost warning gated by
+ * nothing at all: `profiles.daily_digest_enabled` gated the two digest channels
+ * and 0016 recorded leaving the interrupt ungated as deliberate. 0051 is the
+ * answer, and it is a row per kind rather than a column per kind because the
+ * vocabulary grows: a kind added to the catalogue is a row this table already
+ * holds rather than a migration to every profile.
+ *
+ * So the claims are about the shape that makes that safe. Absence is the
+ * ordinary state and means the kind's own declared default, so an account
+ * nobody has asked holds no row at all; a kind the vocabulary does not hold is
+ * refused by the cast rather than written; the settled answer travels, so the
+ * same answer sent twice is one row; the hour moves with the same call, because
+ * it is one fixed fact about one kind; and the signed-in role holds no INSERT
+ * on the table, so this function is the whole of the way in.
+ *
+ * It is not `probeOwnColumnWriter`, because that shape is one column on
+ * `profiles` with one writer and this call writes rows in another table beside
+ * a column on that one.
+ */
+async function probeNotificationPreferences(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const unasked = await countRows(db, answerClaim(PROFILE_A));
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_notification_preferences: a caller with no session',
+    'rejected',
+    `SELECT set_notification_preferences('{"frost_warning": false}'::jsonb, 7::smallint);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const answered = await probe(
+    db,
+    'set_notification_preferences: the gardener answers every kind',
+    'allowed',
+    `SELECT set_notification_preferences(
+       '{"daily_message": true, "frost_warning": false}'::jsonb, 9::smallint);`,
+  );
+  const unknownKind = await probe(
+    db,
+    'set_notification_preferences: a kind the catalogue does not hold',
+    'rejected',
+    `SELECT set_notification_preferences('{"parcel_delivered": true}'::jsonb, 9::smallint);`,
+  );
+  const noHour = await probe(
+    db,
+    'set_notification_preferences: a call carrying no hour',
+    'rejected',
+    `SELECT set_notification_preferences('{"daily_message": true}'::jsonb, NULL);`,
+  );
+  const direct = await probe(
+    db,
+    'notification_preferences: the gardener writes a row directly',
+    'rejected',
+    `INSERT INTO notification_preferences (profile_id, kind, enabled)
+       VALUES ('${PROFILE_A}', 'frost_warning', true);`,
+  );
+  const stored = await countRows(
+    db,
+    answerClaim(PROFILE_A, `kind = 'frost_warning' AND NOT enabled`),
+  );
+  const hourMoved = await countRows(db, profileClaim('digest_hour_local = 9'));
+
+  // The settled answer travels, so answering the same kind again is the same
+  // row rather than a second one.
+  await db.exec(
+    `SELECT set_notification_preferences('{"frost_warning": true}'::jsonb, 9::smallint);`,
+  );
+  const afterSecondAnswer = await countRows(db, answerClaim(PROFILE_A));
+
+  // Somebody else's answers, through the one call that could reach them. The
+  // profile comes from the session and the function takes no profile at all, so
+  // there is nothing to aim at another row.
+  await signIn(db, PROFILE_B);
+  await db.exec(
+    `SELECT set_notification_preferences('{"frost_warning": false}'::jsonb, 8::smallint);`,
+  );
+  const strangerReadsOwn = await countRows(db, answerClaim(PROFILE_A));
+
+  await asOwner(db);
+  const unmoved = await countRows(db, answerClaim(PROFILE_A, 'enabled'));
+
+  // Put both accounts back to having answered nothing, because a stage that
+  // leaves the seed changed is a stage the next one has to know about.
+  await db.exec(`DELETE FROM notification_preferences;`);
+  await db.exec(`UPDATE profiles SET digest_hour_local = 7;`);
+  return [
+    counted(
+      'notification_preferences: an account nobody has asked holds no answer',
+      'rejected',
+      unasked,
+    ),
+    anonymous,
+    answered,
+    unknownKind,
+    noHour,
+    direct,
+    counted('set_notification_preferences: the answer is stored', 'allowed', stored),
+    counted('set_notification_preferences: the hour moves with it', 'allowed', hourMoved),
+    counted(
+      'set_notification_preferences: answering twice is one row',
+      'allowed',
+      afterSecondAnswer === 2 ? 1 : 0,
+    ),
+    counted(
+      'notification_preferences: a stranger reads none of the answers',
+      'rejected',
+      strangerReadsOwn,
+    ),
+    counted(
+      'set_notification_preferences: a stranger call left the answers alone',
+      'allowed',
+      unmoved,
+    ),
+  ];
 }
 
 /**
@@ -5605,6 +5748,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probePlantingStage(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
+      ...(await probeNotificationPreferences(db)),
       ...(await probeTimeBudget(db)),
       ...(await probeUnitPreferences(db)),
       ...(await probeNotifications(db)),

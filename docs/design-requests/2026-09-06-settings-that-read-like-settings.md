@@ -7,6 +7,11 @@ Raised 6 September 2026, out of the captain's playtest of 5 September 2026.
 It records every place where a settings surface now draws something a published card draws differently, so that each departure is on the record rather than silent.
 It is not an argument for reversing any of them: the captain's instruction overrules a card, and the app follows the captain.
 
+**Amended 11 September 2026, and the notifications half of this has moved off the tab.**
+The captain's playtest of that day asked for every notification to be adjustable and for the answers to sit in a view of their own, so the `Notifications` group is one row named `Messages` and the daily message, the frost warning and the hour are three rows of the view behind it.
+Every departure recorded below about those three rows is therefore a reading of 6 September rather than of the product, the frost row included, which states `On` or `Off` now and carries the press that turns it over.
+`docs/design-requests/2026-09-11-every-notification-is-the-gardeners.md` is the record of that view and of every card it departs from.
+
 The captain's own words are the whole of the brief:
 
 > Right now it is too many words, too much information and everything's asked as a question.
@@ -257,6 +262,7 @@ So the stale baselines are named here rather than left silently wrong.
 `you`, `account`, `account-working`, `account-failed` and `garden-settings` are the surfaces this change invalidates, which is ten frozen files across the two palettes, and every one of the ten still holds at least one sentence this change removed.
 Five names left the catalogue with the screens they photographed, which are `daily-message`, `daily-message-off`, `daily-message-refused`, `place` and `time-budget`, and both halves of each of those went with them here.
 Five joined it and have no baseline at all yet, which are `city`, `you-time`, `you-hour`, `you-message-off` and `you-notifications-off`.
+Two of those five, `you-message-off` and `you-notifications-off`, left the catalogue again on 11 September 2026 with the tab states they photographed, so the refreeze never takes them; `AGENTS.md` carries the standing list of what the wave leaves stale.
 Nothing gates on any of it, because `pnpm shots compare` reports rather than gates and is run on the maintainer's own machine, so the measured half of this document is words and presses rather than pictures.
 
 It did not change what any of these answers do.

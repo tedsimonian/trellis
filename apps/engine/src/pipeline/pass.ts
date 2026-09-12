@@ -17,6 +17,7 @@ import { assumedNotDoneLines, cancelledLines, supersededLines, type DiaryLines }
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
+import { readNotificationAnswers } from '../read/reach.js';
 import { readDiaryWindow, readRecentTasks } from '../read/recent.js';
 import { readUnansweredTasks } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
@@ -311,6 +312,13 @@ function isStillOpen(cancelled: readonly Cancellation[]): (task: Task) => boolea
  *
  * Composed and delivered rather than queued, because there is nothing to queue
  * it into: the whole point of this channel is that it is not scheduled.
+ *
+ * The gardener's own answer is read here rather than carried on the context,
+ * and it is read after the message is composed rather than before: a pass that
+ * owes no frost warning is every pass on every day there is no frost, so asking
+ * first would put one read on every space on every morning to answer a question
+ * almost none of them ask. The digest path never calls this, because
+ * `readDigestSubscribers` already has the rows.
  */
 async function raiseFrostInterrupt(
   client: EngineClient,
@@ -319,11 +327,12 @@ async function raiseFrostInterrupt(
 ): Promise<DeliveryOutcome | null> {
   const message = composeFrostInterrupt(context);
   if (message === null) return null;
+  const answers = await readNotificationAnswers(client, context.profileId);
   return deliver(
     client,
     push,
     message,
-    { profileId: context.profileId, timeZone: context.timeZone },
+    { profileId: context.profileId, timeZone: context.timeZone, answers },
     context.at,
   );
 }

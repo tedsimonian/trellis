@@ -1,8 +1,11 @@
 import { send } from '@trellis/db/postgrest';
 import {
   NOTIFICATION_CHANNELS,
+  NOTIFICATION_KIND_BY_CHANNEL,
   NOTIFICATION_POLICY,
   insideQuietHours,
+  notificationIsWanted,
+  type NotificationAnswers,
   type NotificationChannel,
 } from '@trellis/domain';
 import { z } from 'zod';
@@ -16,11 +19,19 @@ import type { PushOutcome, PushSender } from './push.js';
 /**
  * Getting one composed message to one gardener, and everything that can stop it.
  *
- * Four things stand between a message and a handset, and they are checked in
- * this order because each is cheaper than the next: quiet hours, which is
- * arithmetic; having an address at all, which is one read; the day's budget,
- * which is one call; and the push service, which is a request that leaves the
- * building.
+ * Five things stand between a message and a handset, and they are checked in
+ * this order because each is cheaper than the next: quiet hours and whether the
+ * gardener wants this kind at all, both of which are arithmetic over what the
+ * caller already holds; having an address at all, which is one read; the day's
+ * budget, which is one call; and the push service, which is a request that
+ * leaves the building.
+ *
+ * The gardener's own answer is checked here rather than at either caller,
+ * because this is the one place every message passes through and a gate a
+ * caller has to remember is a gate the next caller forgets. The captain's
+ * playtest of 11 September 2026 is why it exists at all: the frost warning was
+ * gated by nothing, so it was the one thing the product sent that nobody could
+ * turn off.
  *
  * The budget is claimed before the message is sent and not after. A crash
  * between the two then costs a message rather than producing a second one, and
@@ -34,6 +45,7 @@ import type { PushOutcome, PushSender } from './push.js';
 export type DeliveryOutcome =
   | { readonly kind: 'sent'; readonly handsets: number; readonly failures: readonly string[] }
   | { readonly kind: 'quiet-hours' }
+  | { readonly kind: 'not-wanted' }
   | { readonly kind: 'no-device' }
   | { readonly kind: 'budget-spent' };
 
@@ -42,6 +54,15 @@ export interface Recipient {
   readonly profileId: string;
   /** Their own timezone, which quiet hours and the day's budget are counted on. */
   readonly timeZone: string;
+  /**
+   * What they have said about each kind of message.
+   *
+   * Required rather than optional, so a caller that has not read the answers
+   * fails to compile rather than sending something the gardener switched off.
+   * An empty object is a real answer and means they have answered nothing,
+   * which `notificationIsWanted` reads as each kind's own declared default.
+   */
+  readonly answers: NotificationAnswers;
 }
 
 /** What `record_notification` answers: whether the claim was granted. */
@@ -109,6 +130,23 @@ export function isHeldBackNow(channel: NotificationChannel, timeZone: string, at
   return insideQuietHours(localHourIn(timeZone, at));
 }
 
+/**
+ * Whether the gardener wants what this channel carries.
+ *
+ * The channel is what a message is sent on and the kind is what a gardener
+ * answers about, and `NOTIFICATION_KIND_BY_CHANNEL` is the one mapping between
+ * them: the two digest channels are one morning message and are answered
+ * together, because a gardener who asked for the daily message did not ask for
+ * it on quiet days alone.
+ *
+ * @param channel - Which of the three this message is on.
+ * @param answers - What the gardener has said.
+ * @returns True where the product may send it.
+ */
+export function isWantedBy(channel: NotificationChannel, answers: NotificationAnswers): boolean {
+  return notificationIsWanted(NOTIFICATION_KIND_BY_CHANNEL[channel], answers);
+}
+
 /** The outcome a send produced, read off the push service's own answer. */
 function sentOutcome(pushed: PushOutcome): DeliveryOutcome {
   return { kind: 'sent', handsets: pushed.accepted, failures: pushed.failures };
@@ -132,6 +170,7 @@ export async function deliver(
   at: Date,
 ): Promise<DeliveryOutcome> {
   if (isHeldBackNow(message.channel, recipient.timeZone, at)) return { kind: 'quiet-hours' };
+  if (!isWantedBy(message.channel, recipient.answers)) return { kind: 'not-wanted' };
 
   const tokens = await readPushTokens(client, recipient.profileId);
   // No handset is not a failure. Permission is asked after the first task is

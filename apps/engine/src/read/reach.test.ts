@@ -17,6 +17,9 @@ const MINNEAPOLIS: DigestSubscriber = {
   timeZone: 'America/Chicago',
   hourLocal: 7,
   units: { length: 'imperial', temperature: 'fahrenheit' },
+  // Nothing said about any kind, which is what a fresh account holds and what
+  // the bucket rule is indifferent to: who is due is the hour alone.
+  answers: {},
 };
 
 const SEOUL: DigestSubscriber = {
@@ -24,6 +27,7 @@ const SEOUL: DigestSubscriber = {
   timeZone: 'Asia/Seoul',
   hourLocal: 7,
   units: { length: 'metric', temperature: 'celsius' },
+  answers: {},
 };
 
 describe('subscribersDueAt', () => {

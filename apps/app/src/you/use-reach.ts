@@ -1,9 +1,10 @@
+import { type NotificationKind } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
 import { accountWrites } from '../account-writes';
 
 import { readReach, writeReach } from './reach-account';
-import { ACCOUNT_DEFAULT_REACH, type Reach } from './reach';
+import { ACCOUNT_DEFAULT_REACH, withNotification, type Reach } from './reach';
 
 /**
  * The gardener's own answer about being reached, held once for the app.
@@ -17,10 +18,16 @@ import { ACCOUNT_DEFAULT_REACH, type Reach } from './reach';
  * account setting silently is a different matter from losing a device one".
  * This is that shape, and the retry is the one action the failed state offers.
  *
+ * **It is one store for every kind of message and for the hour alike**, because
+ * they are one setting: `set_notification_preferences` takes the whole of how
+ * the product reaches one gardener in one call, and the notification settings
+ * view is one screen. A store per kind would be a store per row, which is the
+ * arrangement this whole view was built to stop.
+ *
  * Both setters fold into whatever React holds rather than into the render they
  * were drawn from, and the write follows the settled value rather than being
- * computed beside it. Switching the message off and moving its hour in one tick
- * then keeps both, on the screen and in the database alike.
+ * computed beside it. Turning the daily message off and moving its hour in one
+ * tick then keeps both, on the screen and in the database alike.
  *
  * **The write goes through `account-writes.ts`, which is the one boundary every
  * account setting is written through.** Two rows pressed in separate ticks used
@@ -38,13 +45,15 @@ import { ACCOUNT_DEFAULT_REACH, type Reach } from './reach';
  * then moving it back would tell the gardener the change happened." So a write
  * that did not land puts the held answer back to whatever the account still
  * holds, and the screen draws the failure over it. That roll-back is exact
- * rather than approximate now, because only one write can have been in the air:
- * what the account holds is what the last landed write carried, or what the read
- * found.
+ * rather than approximate, because only one write can have been in the air: what
+ * the account holds is what the last landed write carried, or what the read
+ * found. It takes every row back with it, which is the property that lets a
+ * refused offer be dropped at all: one write carries the whole answer, so the
+ * answer it rolls back to is the whole answer too.
  *
  * **The failed state offers no action of its own**, for the same card's reason:
- * the two answers are already on the screen and they are the retry it offers, so
- * a control inside the message would be "a second control for the same act,
+ * the rows are already on the screen and they are the retry it offers, so a
+ * control inside the failure would be "a second control for the same act,
  * sitting below the one that already does it".
  */
 
@@ -54,9 +63,9 @@ export interface ReachHandle {
   readonly reach: Reach;
   /** True once the account has been read, so a stored answer does not flash. */
   readonly ready: boolean;
-  /** Whether the daily message is wanted at all. */
-  readonly setEnabled: (value: boolean) => void;
-  /** Which hour of the gardener's own day it arrives on. */
+  /** Whether one kind of message is wanted. */
+  readonly setNotification: (kind: NotificationKind, enabled: boolean) => void;
+  /** Which hour of the gardener's own day the daily message arrives on. */
   readonly setHour: (value: number) => void;
   /** True when the last change did not reach the account. */
   readonly saveFailed: boolean;
@@ -78,7 +87,7 @@ export function useReach(): ReachHandle {
   // This store's own writer, which is what keeps one write in the air at a time.
   // Held rather than made per render, so the one in the air is the one every
   // later offer is refused by.
-  const writes = useRef(accountWrites<Reach>('daily_message'));
+  const writes = useRef(accountWrites<Reach>('notifications'));
 
   useEffect(() => {
     let subscribed = true;
@@ -90,10 +99,10 @@ export function useReach(): ReachHandle {
         setReady(true);
       },
       () => {
-        // A read that did not land leaves the screen with nothing to state. The
-        // row is drawn from `ready`, so it stays off the list rather than
-        // stating the account default, which would be the app inventing an
-        // answer the gardener may never have given.
+        // A read that did not land leaves the view with nothing to state. The
+        // rows are drawn from `ready`, so they stay off the list rather than
+        // stating each kind's declared default, which would be the app inventing
+        // answers the gardener may never have given.
       },
     );
     return () => {
@@ -122,10 +131,10 @@ export function useReach(): ReachHandle {
         setSaveFailed(false);
       },
       refused: () => {
-        // The mark goes back where the account still has it, which is the card's
-        // own rule. The same object rather than a copy of it, so the guard above
-        // recognises it as the stored answer and no second write follows the
-        // roll-back.
+        // The marks go back where the account still has them, which is the
+        // card's own rule. The same object rather than a copy of it, so the
+        // guard above recognises it as the stored answer and no second write
+        // follows the roll-back.
         if (stored !== null) setReach(stored);
         setSaveFailed(true);
       },
@@ -136,8 +145,8 @@ export function useReach(): ReachHandle {
     reach,
     ready,
     saveFailed,
-    setEnabled: (value) => {
-      setReach((current) => ({ ...current, enabled: value }));
+    setNotification: (kind, enabled) => {
+      setReach((current) => withNotification(current, kind, enabled));
       setSaveFailed(false);
     },
     setHour: (value) => {
