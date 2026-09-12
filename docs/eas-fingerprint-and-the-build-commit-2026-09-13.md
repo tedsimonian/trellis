@@ -51,7 +51,7 @@ It parses that string, deletes the one key and hands back the rest.
 
 Two literals live in that file that are declared elsewhere: `@expo/fingerprint`'s own id for the config source, and this app's own name for the field.
 Neither can be imported, because Node loads `fingerprint.config.js` with no transpiler.
-The second is held against `BUILD_COMMIT_EXTRA_KEY` by the test, and the first is covered by the test taking the real fingerprint rather than a copy of the rule: an upstream rename stops the removal, and the test goes red rather than a build doing so.
+Neither needs a comparison to hold it either, because the test takes the real fingerprint rather than a copy of the rule: an upstream rename or a drift from `BUILD_COMMIT_EXTRA_KEY` stops the removal, so the two machines hash different configs again and the test goes red rather than a build doing so.
 
 The Account screen is unaffected.
 The hook rewrites the copy being hashed and nothing else, so the manifest `app.config.ts` produces still carries `extra.buildCommit` and `buildCommitIn` still reads it.
@@ -61,12 +61,14 @@ The hook rewrites the copy being hashed and nothing else, so the manifest `app.c
 The fingerprint depended on the commit, so every commit minted a runtime version no other build shared.
 That is visible in the table: five builds, five different fingerprints, and the only thing that moved between four of them was the commit.
 An installed build could therefore never be offered a JavaScript update, and the `get_android_build` step in `.eas/workflows/internal-android.yml` could only ever match a build made at the identical commit, which is the one case nobody runs it for.
-With `extra` out of the hash the runtime version is one figure across commits that change no native input, which is what "updates, not rebuilds, for JavaScript" needs to be true.
+With the commit out of the hash the runtime version is one figure across commits that change no native input, which is what "updates, not rebuilds, for JavaScript" needs to be true.
 
 ## What proved it
 
-Build 57, cut from a clean tree on a developer machine with nothing set by hand, at commit `039d084d`.
-It finished, which is the phase that used to error, and its fingerprint is `79612937`, which is the figure both machines answered.
+Build 57, cut from a clean tree on a developer machine with nothing set by hand.
+It passed `CONFIGURE_EXPO_UPDATES`, which is the phase that used to error, and its fingerprint is `79612937`, which is the figure both machines answered.
+The build service records that build at commit `039d084d`, which is its own record of what it built rather than a reference into this repository: this branch was rebased, so no such object is reachable here.
+The work it proves is the commit on this branch whose subject is `fix(app): keep the build commit out of the EAS fingerprint`, named that way because a hash written down here goes stale the next time the branch is rebased or amended.
 
 The commit still reaches the screen.
 `assets/app.config` inside that APK is the embedded copy `Constants.expoConfig` is read from on a launch that is running no update, and it carries `buildCommit: 039d084d6a69606c1dee50f5e5bf8ae2e059ddc5`, which is that commit in full.

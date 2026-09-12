@@ -295,7 +295,7 @@ A field a gardener names something in stays on the glass; see "Things that are l
 **Run it by hand with `--ref`.**
 
 ```
-
+pnpm eas workflow:run .eas/workflows/internal-android.yml --ref main
 ```
 
 **The pipeline lives on EAS, not in GitHub Actions**, in `apps/app/.eas/workflows/` beside `eas.json` as Expo requires, and `Base directory` in the project's GitHub settings has to be `apps/app`.

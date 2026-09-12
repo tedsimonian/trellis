@@ -26,9 +26,12 @@
 // The two literals are `@expo/fingerprint`'s own name for the evaluated config
 // and this app's own name for the field. `BUILD_COMMIT_EXTRA_KEY` in
 // `src/build-identity.ts` is where the second is really declared, and it cannot
-// be imported here because Node loads this file with no transpiler, so
-// `fingerprint-off-the-build-worker.test.ts` holds the two against each other
-// as well as proving the removal itself over the real fingerprint.
+// be imported here because Node loads this file with no transpiler. A
+// divergence between the two copies is caught behaviourally rather than by a
+// comparison: either literal drifting stops the removal, so the two machines
+// hash different configs again and
+// `fingerprint-off-the-build-worker.test.ts` goes red over the real
+// fingerprint.
 
 /** `@expo/fingerprint`'s id for the hashed copy of the evaluated app config. */
 const EXPO_CONFIG_SOURCE_ID = 'expoConfig';
@@ -63,10 +66,4 @@ function withoutTheBuildCommit(source, chunk) {
 
 module.exports = {
   fileHookTransform: withoutTheBuildCommit,
-
-  // Read by `fingerprint-off-the-build-worker.test.ts` and by nothing else.
-  // `@expo/fingerprint` takes only the keys it declares and ignores this one,
-  // which is what lets the test hold this file's copy of the field name against
-  // the one `src/build-identity.ts` declares.
-  buildCommitExtraKey: BUILD_COMMIT_EXTRA_KEY,
 };

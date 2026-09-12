@@ -48,11 +48,14 @@ export const EAS_COMMIT_ENV_KEY = 'EAS_BUILD_GIT_COMMIT_HASH';
  * A closed set, because a name on it may not reach the EAS fingerprint: the
  * runtime version is a hash of the evaluated app config, the machine that
  * starts a build takes that hash with these names absent, the worker takes it
- * with them present, and EAS errors the build where the two differ. A second
- * name of this kind is declared here and inherits that guarantee rather than
- * needing anybody to notice it wants one; `apps/app/fingerprint.config.js` is
- * what keeps the promise and
- * `apps/app/fingerprint-off-the-build-worker.test.ts` is what proves it.
+ * with them present, and EAS errors the build where the two differ.
+ *
+ * What a second name declared here inherits is the coverage, not a fix. The
+ * hook in `apps/app/fingerprint.config.js` removes `extra.buildCommit` by name
+ * and nothing else, so a second worker-only name on this list turns
+ * `apps/app/fingerprint-off-the-build-worker.test.ts` red until somebody keeps
+ * that one out of the hash too. Going red is the point: declaring the name here
+ * is what forces the work, instead of leaving a build to discover it.
  */
 export const NAMES_ONLY_A_BUILD_WORKER_SETS: readonly string[] = [EAS_COMMIT_ENV_KEY];
 

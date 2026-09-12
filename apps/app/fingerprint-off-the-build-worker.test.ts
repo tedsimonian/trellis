@@ -1,11 +1,10 @@
-import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { createFingerprintAsync } from 'expo/fingerprint';
 import type { Fingerprint, Options } from 'expo/fingerprint';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { BUILD_COMMIT_EXTRA_KEY, NAMES_ONLY_A_BUILD_WORKER_SETS } from './src/build-identity';
+import { NAMES_ONLY_A_BUILD_WORKER_SETS } from './src/build-identity';
 
 /**
  * The gate on the one thing that can make a build refuse itself.
@@ -22,10 +21,9 @@ import { BUILD_COMMIT_EXTRA_KEY, NAMES_ONLY_A_BUILD_WORKER_SETS } from './src/bu
  * twice through `@expo/fingerprint` itself, once with every worker-only name
  * absent and once with each of them carrying a value, and the two have to agree.
  *
- * It also holds the narrowing that came with it. `fingerprint.config.js` removes
- * one field rather than the whole `extra` block, so this asserts both halves of
- * that: the field it names is the field the app publishes, and everything else
- * in `extra` is still hashed.
+ * It also holds the narrowing that came with it: `fingerprint.config.js` removes
+ * one field rather than the whole `extra` block, so everything else in `extra`
+ * is still hashed.
  *
  * `docs/eas-fingerprint-and-the-build-commit-2026-09-13.md` is the measurement
  * behind it, including the two builds this caught.
@@ -33,6 +31,15 @@ import { BUILD_COMMIT_EXTRA_KEY, NAMES_ONLY_A_BUILD_WORKER_SETS } from './src/bu
 
 /** Where the Expo project sits, which is this file's own directory. */
 const PROJECT_ROOT = import.meta.dirname;
+
+/**
+ * `@expo/fingerprint`'s own id for the hashed copy of the evaluated app config.
+ *
+ * The source the hook in `fingerprint.config.js` rewrites, and the source whose
+ * absence would make every assertion below vacuous, because a config that will
+ * not evaluate is dropped from the fingerprint rather than failing the run.
+ */
+const EXPO_CONFIG_SOURCE_ID = 'expoConfig';
 
 /**
  * A value no other source could hold, stood in for a real commit.
@@ -68,24 +75,64 @@ const FINGERPRINT_OPTIONS: Options = {
   silent: true,
 };
 
-/** The fingerprint configuration, loaded the way `@expo/fingerprint` loads it. */
-const FINGERPRINT_CONFIG: unknown = createRequire(import.meta.url)('./fingerprint.config.js');
-
 /**
  * Takes the project fingerprint the way `eas build` takes it for this app.
  *
+ * The evaluated config has to be in the sources that come back, because
+ * `@expo/fingerprint` answers an empty source list where the config would not
+ * evaluate at all: two fingerprints taken without it agree for the wrong reason
+ * and no source carries the sentinel, which would pass the assertions below
+ * while proving nothing.
+ *
  * @param workerEnv - Worker-only names to set for this run. Any name left out is
  *   removed from the environment, which is the developer machine's case.
+ * @param publicEnv - The public values the app config is evaluated against.
  * @returns The fingerprint, sources and all.
  */
-async function fingerprintWith(workerEnv: Readonly<Record<string, string>>): Promise<Fingerprint> {
-  for (const [name, value] of Object.entries(PUBLIC_ENV_FOR_THE_RUN)) {
+async function takeTheFingerprint(
+  workerEnv: Readonly<Record<string, string>>,
+  publicEnv: Readonly<Record<string, string>> = PUBLIC_ENV_FOR_THE_RUN,
+): Promise<Fingerprint> {
+  for (const [name, value] of Object.entries(publicEnv)) {
     vi.stubEnv(name, value);
   }
   for (const name of NAMES_ONLY_A_BUILD_WORKER_SETS) {
     vi.stubEnv(name, workerEnv[name]);
   }
-  return await createFingerprintAsync(PROJECT_ROOT, FINGERPRINT_OPTIONS);
+
+  const fingerprint = await createFingerprintAsync(PROJECT_ROOT, FINGERPRINT_OPTIONS);
+
+  expect(fingerprint.sources).toContainEqual(
+    expect.objectContaining({ type: 'contents', id: EXPO_CONFIG_SOURCE_ID }),
+  );
+  return fingerprint;
+}
+
+/**
+ * One reading per environment shape, keyed on the worker-only names set for it.
+ *
+ * Each reading walks the whole project and spawns a child process to evaluate
+ * `app.config.ts`, so the shapes the tests share are taken once between them.
+ */
+const readingsTaken = new Map<string, Promise<Fingerprint>>();
+
+/**
+ * The fingerprint for one environment shape, taken the first time it is asked
+ * for and handed back unchanged afterwards.
+ *
+ * @param workerEnv - Worker-only names to set for this run.
+ * @returns The fingerprint, sources and all.
+ */
+function fingerprintWith(workerEnv: Readonly<Record<string, string>>): Promise<Fingerprint> {
+  const shape = JSON.stringify(workerEnv);
+  const alreadyTaken = readingsTaken.get(shape);
+  if (alreadyTaken !== undefined) {
+    return alreadyTaken;
+  }
+
+  const beingTaken = takeTheFingerprint(workerEnv);
+  readingsTaken.set(shape, beingTaken);
+  return beingTaken;
 }
 
 afterEach(() => {
@@ -114,13 +161,11 @@ describe('the fingerprint the runtime version is taken from', () => {
 
   it('still hashes the rest of extra, so only the commit was taken out', async () => {
     const asRecorded = await fingerprintWith({});
-    vi.stubEnv('EXPO_PUBLIC_SUPABASE_URL', 'https://somewhere-else.supabase.co');
-    const withAnotherAddress = await createFingerprintAsync(PROJECT_ROOT, FINGERPRINT_OPTIONS);
+    const withAnotherAddress = await takeTheFingerprint(
+      {},
+      { ...PUBLIC_ENV_FOR_THE_RUN, EXPO_PUBLIC_SUPABASE_URL: 'https://somewhere-else.supabase.co' },
+    );
 
     expect(withAnotherAddress.hash).not.toBe(asRecorded.hash);
-  });
-
-  it('names the field the app publishes the commit under, which it cannot import', () => {
-    expect(FINGERPRINT_CONFIG).toMatchObject({ buildCommitExtraKey: BUILD_COMMIT_EXTRA_KEY });
   });
 });
