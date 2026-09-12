@@ -492,10 +492,10 @@ export const IT_IS_GROWING_HERE = 'It is growing here';
 /**
  * The heading over what the gardener has named on that list.
  *
- * An extension, and deliberately not `ALREADY_TICKED`, which the shortlist draws
- * over the crops it carries in. A tick is a choice to grow something and this is
- * a report about a bed, so the two headings are the two acts said in the two
- * voices the screens are already written in.
+ * An extension, and deliberately not `ALREADY_ADDED`, which the catalogue draws
+ * on a card whose crop the gardener has taken. Adding is a choice to grow
+ * something and this is a report about a bed, so the two words are the two acts
+ * said in the two voices the screens are already written in.
  */
 export const ALREADY_NAMED = 'Already named';
 
@@ -840,16 +840,72 @@ export function shortlistTitle(count: number): string {
  */
 export function shortlistBody(zone: string, month: string | null): string {
   const picked = `Picked for zone ${zone}`;
-  return `Tick the ones you want. ${month === null ? picked : `${picked}, starting in ${month}`}.`;
+  return `Add the ones you want. ${month === null ? picked : `${picked}, starting in ${month}`}.`;
 }
 
-/** What the primary says once something is ticked, which is the count a press will really plant. */
+/**
+ * The two ends of the legend under a row's season bar.
+ *
+ * Extensions, and the answer to the captain's playtest of 11 September 2026:
+ * "we don't know at a glance what the progress bar is for, make that more clear
+ * and easy to understand for absolute beginners." The leading end names the
+ * filled part and the trailing end names the track it sits in, which is the one
+ * sentence the bar was always making and never said.
+ *
+ * Two labels rather than one, because the bar states two things at once: how
+ * long the crop takes, and that the time it takes fits inside the gardener's own
+ * season. A single label over the fill would leave the track unexplained, which
+ * is the half a beginner has no way to guess.
+ */
+export const SPAN_FILL_LEGEND = 'Time to grow';
+export const SPAN_TRACK_LEGEND = 'Your season';
+
+/**
+ * What the one control on a row the gardener has not taken does.
+ *
+ * An extension. It names the crop rather than saying `Add`, because a list of
+ * rows carrying the same two-letter label reads aloud as the same control over
+ * and over and a gardener hearing it cannot tell which row they are on.
+ *
+ * @param name - The crop, in the words a gardener uses.
+ * @returns The control's accessible name.
+ */
+export function addPlantLabel(name: string): string {
+  return `Add ${name}`;
+}
+
+/**
+ * What that control does on a row the gardener has taken.
+ *
+ * An extension, and the pair of the one above for the same reason. The word is
+ * the captain's own: "instead on the list item, show a remove icon".
+ *
+ * @param name - The crop, in the words a gardener uses.
+ * @returns The control's accessible name.
+ */
+export function removePlantLabel(name: string): string {
+  return `Remove ${name}`;
+}
+
+/**
+ * What the primary says once something is on the list.
+ *
+ * The captain's own instruction of 11 September 2026: "The 'plant the one i
+ * ticked' button should be renamed to 'Add plants' or 'Add plant' based on how
+ * many are selected." So the noun agrees with the count and the count itself is
+ * not written out: what the press will really plant is the list above the
+ * control, which the gardener is looking at, and a figure here was a second
+ * statement of something already on the screen.
+ *
+ * @param count - How many crops the list holds.
+ * @returns The control's label.
+ */
 export function plantLabel(count: number): string {
-  return `Plant the ${countWord(count)} I ticked`;
+  return count === 1 ? 'Add plant' : 'Add plants';
 }
 
-/** What it says with nothing ticked, when it is disabled. */
-export const PLANT_NOTHING_YET = 'Tick at least one to carry on';
+/** What it says with nothing on the list, when it is disabled. */
+export const PLANT_NOTHING_YET = 'Add at least one to carry on';
 
 /**
  * The same control where everything ticked is something this bed cannot hold.
@@ -864,7 +920,7 @@ export const PLANT_NOTHING_YET = 'Tick at least one to carry on';
  * from nothing else: setting up plants into the container it is describing, so a
  * tick there always has somewhere to go.
  */
-export const PLANT_NONE_OF_THESE = 'Tick one this bed can hold';
+export const PLANT_NONE_OF_THESE = 'Add one this bed can hold';
 
 /**
  * The same control while the garden is being planted.
@@ -953,8 +1009,8 @@ export function nothingLeftToSowBody(frost: string): string {
 }
 
 /* ---------------------------------------------------------------------------
- * The three group headings the plant list drew, and where each is drawn now
- * ------------------------------------------------------------------------ */
+ * The group headings the plant list drew, and where each is drawn now
+ * ------------------------------------------------------------------- */
 
 /*
  * The heading and the line that stood over the escape route are gone, on the
@@ -963,19 +1019,39 @@ export function nothingLeftToSowBody(frost: string): string {
  * description can removed". `EVERY_PLANT_THERE_IS` is the heading that replaced
  * it and the catalogue carries no line at all.
  *
- * The three group names below stayed, and they are read in two places rather
- * than one. The list of what is already growing in a container draws the last
- * two of them over its own groups; see `GrowingBody` in
- * `screens/onboarding/crops.tsx`. `Already ticked` is the shortlist's, over the
- * crops it carries in, and a catalogue card says the same two words in place of
- * its control once the crop is taken. The catalogue groups by its filter row
- * instead, and each of those carries its own word.
+ * Two of the three group names below stayed, and the list of what is already
+ * growing in a container draws both of them over its own groups; see
+ * `GrowingBody` in `screens/onboarding/crops.tsx`. The catalogue groups by its
+ * filter row instead, and each of those carries its own word.
+ *
+ * `Already ticked` is the third and it is gone, on the captain's playtest of
+ * 11 September 2026: "Remove the 'Already ticked', instead on the list item,
+ * show a remove icon, we will assume anything on that list is what they want to
+ * plant." The shortlist drew it as a heading over the crops it carried in, and
+ * every row of that list now says for itself what the heading said in words, by
+ * carrying the control that takes it off.
  */
 
-/** The three groups, in the order the card draws them. */
-export const ALREADY_TICKED = 'Already ticked';
+/** The two groups the list of what is already growing draws. */
 export const FITS_YOUR_SEASON = 'Fits your season';
 export const WILL_STRUGGLE_HERE = 'Will struggle here';
+
+/**
+ * What a catalogue card says in place of its control once the crop is taken.
+ *
+ * The second half of the same playtest: "if we go to add more plants, the plants
+ * we already added should be disabled or highlighted in some way to show we
+ * already added it. Or we can just grey it out and show a watermark saying
+ * already added." So the card is greyed out and says this where its control
+ * stood, and it keeps its place in the list rather than being filtered out of
+ * it.
+ *
+ * `Added` rather than `Ticked`, because nothing in this step is ticked any more:
+ * the shortlist adds and removes, and one word for the act across both screens
+ * is what stops the catalogue reporting a different act from the one the
+ * gardener made.
+ */
+export const ALREADY_ADDED = 'Already added';
 
 /**
  * A group heading with its count, which is how the card draws every one of them.
@@ -1349,7 +1425,7 @@ export function crowdedOutLine(taken: string): string {
  * is where the question was filed and where the answer is recorded.
  *
  * **A catalogue card carries no sentence at all**, since that same playtest, so
- * this reason reaches the gardener one screen along: `carriedTicks` in
+ * this reason reaches the gardener one screen along: `shortlistRows` in
  * `chosen.ts` carries a crop the shortlist left off into its own `Already
  * ticked` group, on these words.
  *

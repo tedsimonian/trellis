@@ -9,6 +9,11 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import {
+  GROWING_CONDITIONS,
+  type ConditionReport,
+  type GrowingCondition,
+} from '../onboarding/conditions';
 import type { Shortlist, Struggle, StruggleKind } from '../onboarding/shortlist';
 import {
   containerForCrop,
@@ -81,6 +86,35 @@ const CELL: ClimateCell = {
 /** One way a crop does not fit, as a row carries it. */
 function struggleOf(kind: StruggleKind): Struggle {
   return { kind, reason: 'Inline test fixture.' };
+}
+
+/** The one condition a stated row crosses, and how it crosses it. */
+interface CrossedCondition {
+  readonly condition: GrowingCondition;
+  readonly struggle: Struggle;
+}
+
+/**
+ * Every condition answered, for a row this file states rather than compares.
+ *
+ * A report is always the whole `GROWING_CONDITIONS` set, so a fixture states all
+ * of them: met throughout for a crop the bed suits, and one named row crossed
+ * under the struggle the caller gave for a crop it does not. Which condition
+ * reports which kind of struggle is `conditionsFor`'s own business, so the
+ * crossed row is named by the caller rather than derived here; a table of that
+ * mapping in a test fixture would be a second answer to a question the narrowing
+ * already answers.
+ *
+ * @param crossed - The condition this row crosses, or null where it crosses none.
+ * @returns One verdict per condition, and the status they add up to.
+ */
+function reportOf(crossed: CrossedCondition | null): ConditionReport {
+  const verdicts = GROWING_CONDITIONS.map((condition) =>
+    crossed !== null && crossed.condition === condition
+      ? { condition, mark: 'unmet' as const, struggle: crossed.struggle }
+      : { condition, mark: 'met' as const, struggle: null },
+  );
+  return { verdicts, status: crossed === null ? 'fits_here' : 'will_struggle' };
 }
 
 describe('which container a crop goes in', () => {
@@ -330,10 +364,16 @@ describe('everything the gardener ticked', () => {
     const space = tooShallow();
     const deep = deepRooted();
     const shallow = shallowRooted();
+    const tooShallowForIt = struggleOf('not_deep_enough');
     const shortlist: Shortlist = {
       ...shortlistOf([shallow]),
       struggles: [
-        { crop: deep, reason: 'Inline test fixture.', struggle: struggleOf('not_deep_enough') },
+        {
+          crop: deep,
+          reason: tooShallowForIt.reason,
+          struggle: tooShallowForIt,
+          report: reportOf({ condition: 'rooting_depth', struggle: tooShallowForIt }),
+        },
       ],
     };
     const picks = [deep.slug, shallow.slug];
@@ -540,7 +580,12 @@ function shallowRooted(): CropRecord {
  * claiming a comparison nobody made.
  */
 function shortlistOf(crops: readonly CropRecord[]): Shortlist {
-  const rows = crops.map((crop) => ({ crop, reason: 'Inline test fixture.', struggle: null }));
+  const rows = crops.map((crop) => ({
+    crop,
+    reason: 'Inline test fixture.',
+    struggle: null,
+    report: reportOf(null),
+  }));
   return {
     offered: rows,
     offeredNothingBecause: null,

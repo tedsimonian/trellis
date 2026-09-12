@@ -20,7 +20,7 @@ import type { Shortlist, ShortlistRow } from './shortlist';
  *
  * The plant list read this until 11 September 2026, when it became the
  * catalogue and took to grouping by the status on each card; the list of what is
- * already growing in a container is the reader left, and `carriedTicks` beside
+ * already growing in a container is the reader left, and `shortlistRows` beside
  * it is the shortlist's.
  *
  * Until 2026-08-14 the plant list built its first group out of the fitting
@@ -111,21 +111,33 @@ export function plantListGroups(shortlist: Shortlist, picks: readonly string[]):
 }
 
 /**
- * The ticked crops the shortlist did not offer, which its own screen carries in.
+ * Every row the shortlist screen draws, in the order it draws them.
  *
- * A crop chosen off the whole catalogue is still the gardener's choice, and the
- * screen that counts those choices on its own button has to be able to show
- * them. Without this, a gardener who grew something anyway landed back on a
- * shortlist that said nothing about it.
+ * The crops the product offered, then the crops the gardener took off the whole
+ * catalogue that it did not offer. A crop chosen off that catalogue is still the
+ * gardener's choice, and the screen that counts those choices on its own button
+ * has to be able to show them; without the second half, a gardener who grew
+ * something anyway landed back on a shortlist that said nothing about it.
+ *
+ * **One list rather than two, since the captain's playtest of 11 September
+ * 2026**: "Remove the 'Already ticked', instead on the list item, show a remove
+ * icon, we will assume anything on that list is what they want to plant." The
+ * crops carried in used to stand under a heading of their own, which said in
+ * words what every row now says for itself by carrying the control that takes it
+ * off. Nothing is pre-added by it: an offered row the gardener has not chosen
+ * carries the control that adds it, which is the rule
+ * `component-inputs.html` states for this control and which the primary's own
+ * disabled state rests on.
  *
  * @param shortlist - The narrowing.
- * @param picks - The slugs the gardener has ticked.
- * @returns The rows the shortlist draws under the ones it offered.
+ * @param picks - The slugs the gardener has chosen.
+ * @returns Every row the screen draws, each crop once.
  */
-export function carriedTicks(
+export function shortlistRows(
   shortlist: Shortlist,
   picks: readonly string[],
 ): readonly ShortlistRow[] {
   const offered = new Set(shortlist.offered.map((row) => row.crop.slug));
-  return tickedRows(shortlist, picks).filter((row) => !offered.has(row.crop.slug));
+  const carried = tickedRows(shortlist, picks).filter((row) => !offered.has(row.crop.slug));
+  return [...shortlist.offered, ...carried];
 }

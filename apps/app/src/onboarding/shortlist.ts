@@ -227,6 +227,21 @@ export interface ShortlistRow {
   readonly crop: CropRecord;
   /** Why it is where it is. Never a description of the plant. */
   readonly reason: string;
+  /**
+   * Every condition, answered, and what they add up to.
+   *
+   * The same report the catalogue row for this crop carries, carried rather
+   * than derived a second time: `shortlistFor` already answers each crop once
+   * and every one of these lists is a view of that answer, so a row drawing its
+   * conditions and a card drawing them cannot come to disagree about one plant.
+   *
+   * It is here because the row draws them. The captain's playtest of 11
+   * September 2026 asked for the description to go and the list of conditions to
+   * take its place, and a surface that read the catalogue back by slug to find
+   * them would be the screen making the join instead of the narrowing that
+   * already made it.
+   */
+  readonly report: ConditionReport;
   /** How it does not fit, on a row that does not. */
   readonly struggle: Struggle | null;
 }
@@ -419,7 +434,7 @@ function sowingWindowFor(crop: CropRecord, facts: SpaceFacts): string | null {
  * @param purpose - What the gardener said the bed is for.
  * @returns A comparator over curated records.
  */
-function orderFor(purpose: SpacePurpose): (a: CropRecord, b: CropRecord) => number {
+function orderFor(purpose: SpacePurpose): (a: CatalogueRow, b: CatalogueRow) => number {
   const byEase = (a: CropRecord, b: CropRecord): number => a.difficulty - b.difficulty;
   const bySpeed = (a: CropRecord, b: CropRecord): number =>
     a.sowing.days_to_maturity.max - b.sowing.days_to_maturity.max;
@@ -427,7 +442,7 @@ function orderFor(purpose: SpacePurpose): (a: CropRecord, b: CropRecord) => numb
   const keys = purpose === 'trying_it' ? [byEase, bySpeed, bySlug] : [bySpeed, byEase, bySlug];
   return (a, b) => {
     for (const key of keys) {
-      const order = key(a, b);
+      const order = key(a.crop, b.crop);
       if (order !== 0) return order;
     }
     return 0;
@@ -511,6 +526,8 @@ interface ShortlistReason {
   readonly crop: CropRecord;
   /** The whole reason, which the shortlist row draws and a carried tick repeats. */
   readonly reason: string;
+  /** The crop's own answered conditions, carried through so the row can draw them. */
+  readonly report: ConditionReport;
 }
 
 /**
@@ -536,11 +553,14 @@ interface ShortlistReason {
  * @param facts - The space, its cell and the day being asked about.
  * @returns One reason per crop, beside the crop it is about.
  */
-function reasonsFor(offered: readonly CropRecord[], facts: SpaceFacts): readonly ShortlistReason[] {
-  const longest = Math.max(...offered.map((crop) => crop.sowing.days_to_maturity.max));
-  const sunniest = Math.max(...offered.map((crop) => crop.suitability.sun_hours_min));
+function reasonsFor(
+  offered: readonly CatalogueRow[],
+  facts: SpaceFacts,
+): readonly ShortlistReason[] {
+  const longest = Math.max(...offered.map((row) => row.crop.sowing.days_to_maturity.max));
+  const sunniest = Math.max(...offered.map((row) => row.crop.suitability.sun_hours_min));
   const spokenFor = new Set<string>();
-  return offered.map((crop) => {
+  return offered.map(({ crop, report }) => {
     const rule = CLAUSE_RULES.find(
       (candidate) =>
         !spokenFor.has(candidate.clause) &&
@@ -551,6 +571,7 @@ function reasonsFor(offered: readonly CropRecord[], facts: SpaceFacts): readonly
     return {
       crop,
       reason: shortlistReason(maturityOf(crop), rule?.clause ?? null, sowingWindowFor(crop, facts)),
+      report,
     };
   });
 }
@@ -659,24 +680,31 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     .sort(byName);
 
   const struggles: ShortlistRow[] = [];
-  const fitting: CropRecord[] = [];
+  const fitting: CatalogueRow[] = [];
   for (const row of speakableIn(everyCrop)) {
     const struggle = firstUnmet(row.report);
-    if (struggle === null) fitting.push(row.crop);
-    else struggles.push({ crop: row.crop, reason: struggle.reason, struggle });
+    if (struggle === null) fitting.push(row);
+    else struggles.push({ crop: row.crop, reason: struggle.reason, report: row.report, struggle });
   }
 
-  const wanted = fitting.filter((crop) => eligibleFor(purpose, crop)).sort(orderFor(purpose));
-  const offeredCrops = wanted.slice(0, size);
-  const reasons = reasonsFor(offeredCrops, facts);
-  const offered = reasons.map((row) => ({ crop: row.crop, reason: row.reason, struggle: null }));
+  const wanted = fitting.filter((row) => eligibleFor(purpose, row.crop)).sort(orderFor(purpose));
+  const offeredRows = wanted.slice(0, size);
+  const offeredCrops = offeredRows.map((row) => row.crop);
+  const reasons = reasonsFor(offeredRows, facts);
+  const offered = reasons.map((row) => ({
+    crop: row.crop,
+    reason: row.reason,
+    report: row.report,
+    struggle: null,
+  }));
 
   const onTheShortlist = new Map(reasons.map((row) => [row.crop.slug, row.reason]));
   const fits = fitting
-    .map((crop) => ({
+    .map(({ crop, report }) => ({
       crop,
       reason:
         onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, purpose, facts),
+      report,
       struggle: null,
     }))
     .sort(byName);

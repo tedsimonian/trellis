@@ -2,6 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { addPlantLabel, removePlantLabel, SPAN_FILL_LEGEND, SPAN_TRACK_LEGEND } from '../onboarding/copy';
 import type { SeasonSpan } from '../onboarding/span';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
@@ -10,7 +11,7 @@ import { BACK } from '../day/copy';
 import { BACK_TARGET_INSET } from './app-bar';
 import { ContentBlock } from './block';
 import { ChoiceButton } from './controls';
-import { CheckIcon } from './icons';
+import { MinusIcon, PlusIcon } from './icons';
 import { Pressable } from './pressable';
 import { StandingFailure } from './statements';
 import { PROSE_MEASURE } from './prose';
@@ -88,6 +89,26 @@ const PICK_CHOSEN_BORDER = tokens.border.meaningful;
 const PICK_CHOSEN_PADDING = tokens.space.sm - (tokens.border.meaningful - tokens.border.hairline);
 
 /**
+ * The glyph inside the one control a shortlist row carries, in dp.
+ *
+ * `foundations-iconography.html` names this case in full and calls `icon.size.sm`
+ * a floor rather than a size to be judged against the words beside it, so the
+ * plus and the minus are drawn at that step and never smaller.
+ */
+const PICK_CONTROL_GLYPH = tokens.icon.size.sm;
+
+/**
+ * How far past its own ink that control is pressable, in dp.
+ *
+ * `foundations-space-shape.html` states the rule this spends: "48 is the
+ * pressable area, not the drawn control". The control is drawn at the size the
+ * tick and the empty box were drawn at, so ticking a row can never move the rows
+ * under it, and the difference up to `tokens.touch.min` is spent as reach on
+ * every side rather than by growing the control.
+ */
+const PICK_CONTROL_REACH = (tokens.touch.min - PICK_MARK_SIZE) / 2;
+
+/**
  * How tall a crop's season bar is, in dp.
  *
  * It is the window bar, drawn on a shortlist row rather than on a task: the
@@ -148,6 +169,20 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.space.md,
       paddingTop: tokens.space.sm,
+    },
+    // The same card once the gardener has already added the crop, which the
+    // captain asked for on 11 September 2026: "we can just grey it out and show
+    // a watermark saying already added". The card is kept in the list rather
+    // than filtered out of it, so the grey is what tells the gardener they have
+    // it without taking it off the screen they are reading.
+    //
+    // It is the sunken ground rather than a new colour or an opacity: that role
+    // is what the system already uses for a surface that has been spent, and it
+    // is what a boundary control steps to when it is pressed. The shadow comes
+    // off with it, because a card cannot be sunken and raised at once.
+    cardTaken: {
+      ...elevation('flat'),
+      backgroundColor: color('bg.sunken', scheme),
     },
     // The rule down its leading edge, which `.card.ruled` draws at the heavy
     // border step and colours by what the card is carrying: growth for a fact
@@ -213,7 +248,8 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
-    // One shortlist row: the name and its mark, the season bar, the reason.
+    // One shortlist row: the name and its control, the labelled season bar, and
+    // the conditions the caller hands it.
     pick: {
       alignSelf: 'stretch',
       backgroundColor: color('bg.raised', scheme),
@@ -223,13 +259,25 @@ function createStyles(scheme: ColorScheme) {
       marginBottom: tokens.space.xs,
       padding: tokens.space.sm,
     },
-    // The empty box, at exactly the size of the tick that replaces it.
-    pickBox: {
+    // The one control on a row, and the only thing on it that can remove a crop.
+    // The captain's own reason is why the row around it is not a control at all:
+    // "Do not make the whole list item clickable to remove as that is bad ux and
+    // the user might accidently remove something they didn't want."
+    //
+    // It stands in the slot the tick and the empty box used to share and at the
+    // size they shared, so the row's geometry is unchanged and a row whose
+    // answer changes does not move the rows under it.
+    pickChoose: {
+      alignItems: 'center',
       borderColor: color('action.outline', scheme),
       borderRadius: tokens.radius.xs,
-      borderWidth: tokens.border.meaningful,
+      borderWidth: tokens.border.hairline,
       height: PICK_MARK_SIZE,
+      justifyContent: 'center',
       width: PICK_MARK_SIZE,
+    },
+    pickChoosePressed: {
+      backgroundColor: color('bg.sunken', scheme),
     },
     pickChosen: {
       borderColor: color('action.primaryFill', scheme),
@@ -246,25 +294,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
       flexShrink: 1,
-    },
-    pickPressed: {
-      backgroundColor: color('bg.sunken', scheme),
-    },
-    // Why this crop is on the list. `bodyMedium` and not `counted`, though the
-    // card writes `13.5px/19px`, which is `counted`'s own size: the card leaves
-    // the weight inherited at 400 and `counted` is 600, so no step is that pair
-    // and the app had been drawing a sentence at the weight of a count. A type
-    // step is five coupled values, so a surface takes a whole one rather than
-    // assembling one, and the step's own usage string is what picks it:
-    // `bodyMedium` says "Secondary prose and card bodies", and a shortlist row
-    // is a card whose body this is. `counted` says the counted line, which this
-    // is not. Four cards write the same 13.5 on 400 and no step carries it, so
-    // the gap goes back to the system rather than being invented here.
-    pickWhy: {
-      ...textStyle('bodyMedium'),
-      ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
-      marginTop: tokens.space.xs,
     },
     scroll: {
       flex: 1,
@@ -298,6 +327,25 @@ function createStyles(scheme: ColorScheme) {
       alignSelf: 'stretch',
       backgroundColor: color('status.growth.base', scheme),
       borderRadius: tokens.radius.pill,
+    },
+    // What the bar measures, said in words under it. The window bar's own
+    // two-ended legend row read across, because `SPAN_HEIGHT` already borrows
+    // that bar's track: pushed to the two ends with the floor between them, so a
+    // long pair shrinks rather than colliding.
+    spanLegend: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.xs,
+      justifyContent: 'space-between',
+      marginTop: tokens.space['2xs'],
+    },
+    // Both ends take one step and one ink, so neither reads as the more
+    // important half, and the ink is the bar's own status hue because the fill
+    // and this row are two drawings of one fact.
+    spanLegendEnd: {
+      ...textStyle('legend'),
+      color: color('status.growth.ink', scheme),
+      flexShrink: 1,
     },
     spanTrack: {
       backgroundColor: color('bg.sunken', scheme),
@@ -614,6 +662,8 @@ const RULE_STYLE: Readonly<Record<CardRule, 'cardGrowth' | 'cardDue' | 'cardLate
  * @param props.body - What that means, in the gardener's own terms, or nothing
  *        where the card carries its own content instead.
  * @param props.rule - The status the rule carries, or null for a plain card.
+ * @param props.taken - Whether the gardener has already taken what the card
+ *        offers, which greys the card out and leaves it where it was.
  * @param props.children - Anything under the line, such as the one control a
  *        struggling crop offers.
  */
@@ -621,16 +671,24 @@ export function Card({
   heading,
   body = null,
   rule = null,
+  taken = false,
   children = null,
 }: {
   readonly heading: string;
   readonly body?: string | null;
   readonly rule?: CardRule | null;
+  readonly taken?: boolean;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={[styles.card, rule === null ? null : styles[RULE_STYLE[rule]]]}>
+    <View
+      style={[
+        styles.card,
+        rule === null ? null : styles[RULE_STYLE[rule]],
+        taken && styles.cardTaken,
+      ]}
+    >
       <CardTitle body={body} heading={heading} />
       {children}
     </View>
@@ -665,63 +723,103 @@ function CardTitle({
   );
 }
 
-/** Where a crop sits in the season, drawn on the season's own track. */
+/**
+ * Where a crop sits in the season, drawn on the season's own track and said in
+ * words under it.
+ *
+ * **The bar is labelled rather than replaced with the figure it stood in for**,
+ * which is the choice the captain's playtest of 11 September 2026 left open:
+ * "the list item is hard to understand since we don't know at a glance what the
+ * progress bar is for, make that more clear and easy to understand for absolute
+ * beginners." `onboarding/span.ts` is why it is the bar that stays: the row's
+ * whole argument is that every bar fits inside your season, and a bare count of
+ * days cannot make that argument, because it leaves the gardener to do the
+ * arithmetic against two frost dates they read one screen ago.
+ *
+ * The legend is the window bar's own row read across rather than a shape
+ * invented here. `SPAN_HEIGHT` is `layout.windowBarTrack`, so this bar already
+ * borrows that bar's track, and it borrows the two-ended row under it along with
+ * it: the leading end names the fill and the trailing end names the track.
+ *
+ * @param props.span - Where the crop sits, as two shares of the season.
+ */
 function SeasonSpanBar({ span }: { readonly span: SeasonSpan }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={styles.spanTrack}>
-      <View style={{ width: share(span.start) }} />
-      <View style={[styles.span, { width: share(span.length) }]} />
+    <View>
+      <View style={styles.spanTrack}>
+        <View style={{ width: share(span.start) }} />
+        <View style={[styles.span, { width: share(span.length) }]} />
+      </View>
+      <View style={styles.spanLegend}>
+        <Text style={styles.spanLegendEnd}>{SPAN_FILL_LEGEND}</Text>
+        <Text style={styles.spanLegendEnd}>{SPAN_TRACK_LEGEND}</Text>
+      </View>
     </View>
   );
 }
 
 /**
- * One crop on the shortlist: its name, its mark, its season and its reason.
+ * One crop on a list a gardener chooses from: its name, its control, its season
+ * and whatever the caller states about it.
+ *
+ * **The row is not a control and the control is not the row.** The captain
+ * playtested this on 11 September 2026 and gave the reason: "Do not make the
+ * whole list item clickable to remove as that is bad ux and the user might
+ * accidently remove something they didn't want." So the row is a plain `View`,
+ * and the one press on it is the small deliberate control at the head, which
+ * adds the crop where it is not on the list and takes it off where it is. There
+ * is deliberately nothing else the row does on a press: opening the plant from
+ * here was considered and refused, because the catalogue one control away is
+ * where a crop is read about and a second way in would be a second answer to
+ * where that happens.
+ *
+ * **The description is gone and the conditions take its place**, which is the
+ * other half of the same playtest. They arrive as `children` rather than being
+ * drawn here, so the deterministic component the catalogue already draws is the
+ * one component either surface reads: two drawings of one report would drift.
  *
  * @param props.name - The crop, in the words a gardener uses.
- * @param props.reason - Why it is on the list. Never a description of the plant.
  * @param props.span - Where it sits in the season, or null where the record cannot date it.
- * @param props.chosen - Whether the gardener has ticked it.
- * @param props.onToggle - What ticking it does.
+ * @param props.chosen - Whether the gardener has taken it.
+ * @param props.onToggle - What the control does.
+ * @param props.children - What is stated about the crop, which is its conditions.
  */
 export function CropPick({
   name,
-  reason,
   span,
   chosen,
   onToggle,
+  children,
 }: {
   readonly name: string;
-  readonly reason: string;
   readonly span: SeasonSpan | null;
   readonly chosen: boolean;
   readonly onToggle: () => void;
+  readonly children: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   return (
-    <Pressable
-      accessibilityLabel={`${name}. ${reason}`}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: chosen }}
-      onPress={onToggle}
-      style={({ pressed }) => [
-        styles.pick,
-        chosen && styles.pickChosen,
-        pressed && styles.pickPressed,
-      ]}
-    >
+    <View style={[styles.pick, chosen && styles.pickChosen]}>
       <View style={styles.pickHead}>
         <Text style={styles.pickName}>{name}</Text>
-        {chosen ? (
-          <CheckIcon color={color('text.primary', scheme)} size={PICK_MARK_SIZE} />
-        ) : (
-          <View style={styles.pickBox} />
-        )}
+        <Pressable
+          accessibilityLabel={chosen ? removePlantLabel(name) : addPlantLabel(name)}
+          accessibilityRole="button"
+          hitSlop={PICK_CONTROL_REACH}
+          onPress={onToggle}
+          style={({ pressed }) => [styles.pickChoose, pressed && styles.pickChoosePressed]}
+        >
+          {chosen ? (
+            <MinusIcon color={color('text.primary', scheme)} size={PICK_CONTROL_GLYPH} />
+          ) : (
+            <PlusIcon color={color('text.primary', scheme)} size={PICK_CONTROL_GLYPH} />
+          )}
+        </Pressable>
       </View>
       {span === null ? null : <SeasonSpanBar span={span} />}
-      <Text style={styles.pickWhy}>{reason}</Text>
-    </Pressable>
+      {children}
+    </View>
   );
 }

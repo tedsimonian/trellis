@@ -19,6 +19,7 @@ import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantGroups } from '../garden/group';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import {
+  addPlantLabel,
   howShouldIStartIt,
   INCLUDING_THE_ONES_I_LEFT_OFF,
   NOTHING_SUITS_BODY,
@@ -324,7 +325,10 @@ describe('the one question that control opens', () => {
     if (first === undefined) throw new Error('The narrowing offered nothing to tick.');
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(first.common_name));
+    // The row itself stopped being pressable on 11 September 2026, on the
+    // captain's own instruction that the whole list item must not add or remove
+    // a crop, so a walk presses the control on the row rather than its name.
+    await userEvent.press(screen.getByLabelText(addPlantLabel(first.common_name)));
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
 
     await waitFor(() => {
@@ -479,7 +483,7 @@ describe('how a crop that can be started more than one way is started', () => {
     const crop = twoRoutesToday();
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(crop.common_name));
+    await userEvent.press(screen.getByLabelText(addPlantLabel(crop.common_name)));
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
 
     expect(screen.getByText(howShouldIStartIt(crop.common_name.toLowerCase()))).toBeTruthy();
@@ -495,7 +499,7 @@ describe('how a crop that can be started more than one way is started', () => {
     const crop = twoRoutesToday();
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(crop.common_name));
+    await userEvent.press(screen.getByLabelText(addPlantLabel(crop.common_name)));
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
     // Against the recommendation, which is the half that proves the answer is
     // the gardener's rather than the product's.
@@ -514,7 +518,7 @@ describe('how a crop that can be started more than one way is started', () => {
     const crop = twoRoutesToday();
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(crop.common_name));
+    await userEvent.press(screen.getByLabelText(addPlantLabel(crop.common_name)));
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
     await userEvent.press(screen.getByRole('button', { name: BACK }));
 
@@ -537,7 +541,7 @@ describe('how a crop that can be started more than one way is started', () => {
     if (single === undefined) throw new Error('Everything offered today has a choice behind it.');
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(single.common_name));
+    await userEvent.press(screen.getByLabelText(addPlantLabel(single.common_name)));
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
 
     // Straight to the plants, because putting a question in front of an answer
