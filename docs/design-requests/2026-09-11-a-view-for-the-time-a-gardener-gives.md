@@ -102,6 +102,10 @@ It did from 6 September 2026 until this change; the row opens the Time investmen
 **The same file at line 46 says `you-time` is the sheet opened from the tab.**
 `you-time` is a pushed route on the You stack now, titled `Time`, and it photographs the view rather than a sheet.
 
+**The same file at line 107 says a band is a value in `data/enums/weekly_time_budget.yaml`, its label and its weekly release cap, and at line 59 that `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` was untouched.**
+That table is gone: a band names a figure of minutes a week in `TIME_INVESTMENT_BY_WEEKLY_BAND` and the curve answers the cap from that figure, so what a new band needs is its own week rather than its own number of jobs.
+The five numbers are unchanged, which is what makes the move a migration; `AGENTS.md` holds what adding a band costs today.
+
 **`docs/design-requests/2026-09-06-settings-that-read-like-settings.md:37` says the weekly band opens the sheet that offers the bands.**
 It is one clause of a sentence about four rows, and the other three are unchanged.
 
@@ -113,6 +117,9 @@ The app gives it a screen now, which is not the card's screen: the card's is set
 
 **The same file at line 259 is not superseded and needs no correction.**
 It records that `city`, `you-time`, `you-hour`, `you-message-off` and `you-notifications-off` have no frozen baseline at all, and all five still have none.
+
+**`docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md:126` names `SHORTLIST_SIZE_BY_TIME_BUDGET` as one of the two jobs the time question does.**
+It does both of them still, and the shortlist reads `SHORTLIST_SIZE_CURVE` at the minutes a week the answer comes to, because the length of the list moved onto the same curve reading the release cap did.
 
 ## Baselines this invalidates
 
