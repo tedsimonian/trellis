@@ -1677,7 +1677,8 @@ export const SPACE_NOUN = 'space';
  * A builder rather than one constant, because the naming card asks the same
  * question about a container with the noun swapped, "so the two screens ask one
  * question in one voice". It is declared here, beside the flow that asks it
- * first, in the way the four purpose answers are; see `garden/purpose.ts`.
+ * first, in the way the six questions a space carries are; see
+ * `onboarding/questions.ts`, which the Garden tab reopens every one of.
  *
  * @param noun - What the thing is: a space, or a container's own kind.
  * @returns The question.

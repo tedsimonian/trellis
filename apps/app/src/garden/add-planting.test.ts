@@ -334,27 +334,33 @@ describe('everything the gardener ticked', () => {
 
 describe('the space as the narrowing sees it', () => {
   /**
-   * The bed's own stored answer is read here and nowhere else in the product.
+   * The bed's own stored answer reaches nothing, and the place is the whole of
+   * what this flow reads.
    *
-   * Setting up stopped asking what a bed is for on 5 September 2026 and passes
-   * a literal `trying_it`, so this flow is the one caller that can narrow a
-   * list on what a bed is for at all. Which crops each answer really offers is
-   * measured over the curated catalogue in
-   * `a-bed-answered-on-its-own-settings.test.ts`; what belongs here is that the
-   * answer reaches the narrowing, and what a bed nobody answered falls to.
+   * This was the last caller that narrowed a list on what a bed is for, and the
+   * captain ruled the question out after a bed is described on 11 September
+   * 2026. So the two cases below are a pair rather than two claims: the first
+   * says the answer moves nothing, and the second says the place still moves
+   * everything, which is what stops the first being satisfied by a narrowing
+   * that had stopped working altogether. Which crops every stored answer really
+   * offers over the curated catalogue is measured in
+   * `a-stored-answer-no-longer-narrows-the-list.test.ts`.
    */
-  it('reads what the bed says it is for, so two answers offer two lists', () => {
+  it('offers one list whatever the bed says it is for', () => {
     const food = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'food' })));
     const flowers = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'flowers' })));
+    const unanswered = shortlistForSpace(inputFor(oneBed()));
 
-    expect(offeredSlugs(food)).not.toStrictEqual(offeredSlugs(flowers));
+    expect(offeredSlugs(food)).toStrictEqual(offeredSlugs(unanswered));
+    expect(offeredSlugs(flowers)).toStrictEqual(offeredSlugs(unanswered));
   });
 
-  it('offers a bed nobody answered everything, which is what trying it means', () => {
-    const unanswered = shortlistForSpace(inputFor(gardenSpaceOf(BED)));
-    const trying = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'trying_it' })));
+  it('offers a shallower bed a different list, which is what it does read', () => {
+    const deep = shortlistForSpace(inputFor(oneBed()));
+    const shallow = shortlistForSpace(inputFor(tooShallow()));
 
-    expect(offeredSlugs(unanswered)).toStrictEqual(offeredSlugs(trying));
+    expect(offeredSlugs(deep).length).toBeGreaterThan(0);
+    expect(offeredSlugs(shallow)).not.toStrictEqual(offeredSlugs(deep));
   });
 });
 

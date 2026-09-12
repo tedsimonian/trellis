@@ -113,14 +113,18 @@ describe('plantGroups', () => {
     expect(groups[1]?.label).toContain('no harvest');
   });
 
-  it('still counts a plant that is really growing', () => {
+  it('still counts a plant that is really growing, beside its name rather than in it', () => {
+    // The captain asked for the badge on 11 September 2026, so the figure came
+    // off the label and stands beside it. Up and growing is the one state that
+    // ever stated one, which is why every other case below reads null.
     const space = gardenSpaceOf({
       id: 'space',
       containers: [{ id: 'bed' }],
       plantings: [{ id: 'up', container: 'bed', crop: 'radish', quantity: 40 }],
     });
     const group = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0];
-    expect(group?.label).toBe('Radish 40');
+    expect(group?.label).toBe('Radish');
+    expect(group?.shownCount).toBe(40);
     expect(group?.state).toBe('growing');
   });
 
@@ -174,9 +178,14 @@ describe('plantGroups', () => {
     });
     // Two sowings of one crop in one bed, so each row names its own batch: the
     // day the first went in, and the ordinal for the one that has no day yet.
-    expect(
-      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.label),
-    ).toStrictEqual(['Radish 6, sown 19 Mar', 'Radish to plant, batch 2']);
+    const groups = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY);
+    expect(groups.map((group) => group.label)).toStrictEqual([
+      'Radish, sown 19 Mar',
+      'Radish to plant, batch 2',
+    ]);
+    // And only the one in the ground is counted, which is the claim the badge
+    // carries now that the label states no figure.
+    expect(groups.map((group) => group.shownCount)).toStrictEqual([6, null]);
   });
 });
 
@@ -386,14 +395,14 @@ describe('a bed carrying several batches of one crop', () => {
       })),
     });
 
-    expect(
-      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.label),
-    ).toStrictEqual([
-      'Radish 6, sown 15 Apr',
-      'Radish 6, sown 15 May',
-      'Radish 6, sown 10 Jun',
-      'Radish 6, sown 3 Jul',
+    const groups = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY);
+    expect(groups.map((group) => group.label)).toStrictEqual([
+      'Radish, sown 15 Apr',
+      'Radish, sown 15 May',
+      'Radish, sown 10 Jun',
+      'Radish, sown 3 Jul',
     ]);
+    expect(groups.map((group) => group.shownCount)).toStrictEqual([6, 6, 6, 6]);
   });
 
   it('says nothing about batches where a crop stands alone in its container', () => {
@@ -407,9 +416,11 @@ describe('a bed carrying several batches of one crop', () => {
     });
 
     // One radish in the bed and one in the pot are two places rather than two
-    // batches, so neither row is qualified.
-    expect(
-      plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY).map((group) => group.label),
-    ).toStrictEqual(['Radish 6', 'Radish 2']);
+    // batches, so neither row is qualified. The two names are therefore the
+    // same word, and what tells the rows apart is the badge beside each and the
+    // container its own card names.
+    const groups = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY);
+    expect(groups.map((group) => group.label)).toStrictEqual(['Radish', 'Radish']);
+    expect(groups.map((group) => group.shownCount)).toStrictEqual([6, 2]);
   });
 });

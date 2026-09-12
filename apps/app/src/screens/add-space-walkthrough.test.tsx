@@ -15,7 +15,7 @@ import { loadSeason, type Season, type Spaces } from '../day/season';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { capHeading } from '../entitlement/copy';
 import type * as PlanModule from '../entitlement/plan';
-import { ADD_A_SPACE } from '../garden/copy';
+import { ADD_A_SPACE, UP_TO_GARDEN } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GardenTab } from '../navigation';
 import {
@@ -299,7 +299,23 @@ function storeOf(count: number): SeasonHandle {
   };
 }
 
-/** Opens the Garden tab on a garden of this many spaces, and presses the add card. */
+/**
+ * Opens the Garden tab on a garden of this many spaces, and presses the add card.
+ *
+ * The overview is the one shape that carries the card since the captain's
+ * playtest of 11 September 2026: "remove '+ add a space' button since we are now
+ * showing that add a space button on the garden overview section". A garden of
+ * one space still opens on its own bed rather than on a list of one, so the walk
+ * steps up through the control in that bed's own bar, which is exactly the route
+ * `opensOnIndex` in `garden/screen.ts` argues has to exist at every count or a
+ * garden of one is a garden that can never grow.
+ *
+ * The step is taken off what is on the glass rather than off the count, because
+ * which shape the tab opens on is a fact `garden/screen.ts` owns and a walk that
+ * decided it here would be this file carrying a second copy of the ladder.
+ *
+ * @param spaces - How many spaces the garden holds.
+ */
 async function pressTheAddCard(spaces: number): Promise<void> {
   await render(
     <ThemeProvider>
@@ -313,10 +329,17 @@ async function pressTheAddCard(spaces: number): Promise<void> {
     </ThemeProvider>,
   );
   // The garden reads what the gardener has marked before it draws, which takes
-  // a frame, so the row under the plot is not there on the first one.
+  // a frame, so neither shape is on the glass on the first one.
   await waitFor(() => {
-    expect(screen.getByRole('button', { name: ADD_A_SPACE })).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: ADD_A_SPACE }) ??
+        screen.queryByRole('button', { name: UP_TO_GARDEN }),
+    ).not.toBeNull();
   });
+
+  const upToTheOverview = screen.queryByRole('button', { name: UP_TO_GARDEN });
+  if (upToTheOverview !== null) await userEvent.press(upToTheOverview);
+
   await userEvent.press(screen.getByRole('button', { name: ADD_A_SPACE }));
 }
 

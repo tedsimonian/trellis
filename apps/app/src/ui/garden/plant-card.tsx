@@ -56,9 +56,12 @@ import { TrailingWord } from './trailing-word';
  * being pressed is drawn on `bg.sunken`, which is the badge's own fill, so the
  * pill would dissolve into the card at the moment the gardener is acting on it.
  * The two roles simply swap instead, which separates by exactly the same amount
- * in both palettes because it is the same pair either way, and which is the
- * shape `SeasonButton` already takes for a mark that has to stay visible under
- * its own control.
+ * in both palettes because it is the same pair of tones either way. It is the
+ * same idea the ringed season control already keeps, where the glyph moves with
+ * the ring under a press rather than being left to stand against a boundary that
+ * moved without it; what is new here is that a surface swaps with the mark on it
+ * rather than both moving one way along the ramp, and the design request asks
+ * the system which of the two a chip inside a pressed card should do.
  */
 
 /**

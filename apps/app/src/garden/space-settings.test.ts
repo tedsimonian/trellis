@@ -94,7 +94,7 @@ describe('a garden space settings screen', () => {
 
   it('states the four facts the generator reads, and lets one of them be changed', () => {
     const [planned] = spaceSettings(backBeds(), 2);
-    expect(planned?.heading).toBe('Conditions');
+    expect(planned?.heading).toBe('Environment');
     expect(planned?.rows.map((row) => row.kind)).toEqual(['sun', 'city', 'stated', 'stated']);
   });
 
