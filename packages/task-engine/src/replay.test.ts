@@ -2,7 +2,7 @@ import {
   WEEKLY_RELEASE_WINDOW_DAYS,
   formatIsoDate,
   fromDayOfYear,
-  type Forecast,
+  type ForecastReading,
   type FrostAnsweredDay,
   type FrostBand,
   type GardenSpace,
@@ -93,15 +93,17 @@ function twoBeds(): readonly GardenSpace[] {
  * because nobody in these fixtures is standing anywhere but the first day of
  * their own weather. A case about the two parting states its own `from`.
  */
-function replay(overrides: Partial<SeasonInput> = {}) {
-  const forecast = overrides.forecast ?? forecastFrom(APRIL_DATES);
+function replay(overrides: Partial<SeasonInput> = {}, dates: readonly string[] = APRIL_DATES) {
   return replaySeason({
     spaces: twoBeds(),
     crops,
     climate: MINNEAPOLIS,
-    from: forecast.days[0]?.date ?? '',
+    // Stated by this helper off the dates it built the week from, and never
+    // read back off the forecast, which is the rule `SeasonInput.from` exists
+    // for: a plan opens on the day being planned rather than on a row.
+    from: dates[0] ?? '',
     ...overrides,
-    forecast,
+    forecast: forecastFrom(dates),
   });
 }
 
@@ -176,9 +178,7 @@ describe('how far a plan reaches', () => {
     // week of real weather the product can say something true about.
     const november = ['2027-11-02', '2027-11-03', '2027-11-04'];
 
-    expect(replay({ forecast: forecastFrom(november) }).days.map((day) => day.date)).toStrictEqual(
-      november,
-    );
+    expect(replay({}, november).days.map((day) => day.date)).toStrictEqual(november);
   });
 });
 
@@ -214,11 +214,13 @@ describe('a replay that starts part way through a season', () => {
     const whole = replay({ timeInvestment: THE_TIGHTEST_ANSWER });
     // The first day, handed back as history, and the six days after it replanned.
     const [carriedDay, ...rest] = firstWeekOf(whole);
-    const replanned = replay({
-      timeInvestment: THE_TIGHTEST_ANSWER,
-      carried: carriedDay === undefined ? [] : [carriedDay],
-      forecast: forecastFrom(rest.map((day) => day.date)),
-    });
+    const replanned = replay(
+      {
+        timeInvestment: THE_TIGHTEST_ANSWER,
+        carried: carriedDay === undefined ? [] : [carriedDay],
+      },
+      rest.map((day) => day.date),
+    );
 
     expect(
       releasedCount(firstWeekOf(replanned).slice(0, rest.length)) +
@@ -229,10 +231,10 @@ describe('a replay that starts part way through a season', () => {
   it('hands out a fresh week to a replay with nothing behind it', () => {
     const whole = replay({ timeInvestment: THE_TIGHTEST_ANSWER });
     const [carriedDay, ...rest] = firstWeekOf(whole);
-    const forgetful = replay({
-      timeInvestment: THE_TIGHTEST_ANSWER,
-      forecast: forecastFrom(rest.map((day) => day.date)),
-    });
+    const forgetful = replay(
+      { timeInvestment: THE_TIGHTEST_ANSWER },
+      rest.map((day) => day.date),
+    );
 
     // The same six days, planned as though the week before them never happened.
     // This is the state `carried` exists to prevent, and it is asserted so that
@@ -277,7 +279,11 @@ describe('a frost card the fresh forecast overtook', () => {
   }
 
   /** The same days, with one frosty night in them at a stated band. */
-  function withFrost(dates: readonly string[], band: FrostBand, probability: number): Forecast {
+  function withFrost(
+    dates: readonly string[],
+    band: FrostBand,
+    probability: number,
+  ): ForecastReading {
     const overrides: Partial<FrostAnsweredDay>[] = dates.map((date) =>
       date === FROST_NIGHT
         ? { frost_probability: probability, frost_band: band, temperature_min_c: -1 }
@@ -293,7 +299,7 @@ describe('a frost card the fresh forecast overtook', () => {
    * which is what the carried day says: the plan is anchored on the day being
    * planned rather than on the first row of the weather handed to it.
    */
-  function plan(forecast: Forecast, carried: readonly SeededDay[] = []) {
+  function plan(forecast: ForecastReading, carried: readonly SeededDay[] = []) {
     return replaySeason({
       spaces: basilBed(),
       crops,
@@ -527,10 +533,11 @@ describe('a plan that outlives one of its own plants', () => {
     // the restore path and `season/refresh.ts` both replay from a fresh forecast
     // on the day the gardener came back, and every day of that plan is after the
     // frost that ended last year's plants.
-    const season = replay({
-      spaces: [bedOfOneLateBasil()],
-      forecast: forecastFrom(['2028-04-20', '2028-04-21', '2028-04-22']),
-    });
+    const season = replay({ spaces: [bedOfOneLateBasil()] }, [
+      '2028-04-20',
+      '2028-04-21',
+      '2028-04-22',
+    ]);
 
     expect(season.days.every((day) => day.date > FIRST_AUTUMN_FROST)).toBe(true);
     expect(season.days.flatMap((day) => day.released)).toStrictEqual([]);

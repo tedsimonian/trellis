@@ -4,10 +4,11 @@ import { rowsForCrop } from '@trellis/crop-publish';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { loadAuthShim, loadMigrations } from '@trellis/db';
 import { newGarden } from '@trellis/db/garden';
+import { readForecast } from '@trellis/domain';
 import type {
   ClimateCell,
-  Forecast,
   ForecastDay,
+  ForecastReading,
   GardenSpace,
   UnitPreferences,
 } from '@trellis/domain';
@@ -103,8 +104,8 @@ function frostNight(): ForecastDay {
 }
 
 /** The forecast the pass planned against, in the garden's own timezone. */
-function forecast(): Forecast {
-  return {
+function forecast(): ForecastReading {
+  return readForecast({
     cell_key: '44.98_-93.27',
     latitude: 44.98,
     longitude: -93.27,
@@ -112,7 +113,7 @@ function forecast(): Forecast {
     issued_at: '2027-04-16T06:00:00Z',
     provenance: 'the units test',
     days: [frostNight()],
-  };
+  });
 }
 
 /** The frost job the high band produces: urgency 5, and about a frost. */

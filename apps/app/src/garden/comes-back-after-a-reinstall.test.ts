@@ -1,14 +1,15 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
 import {
-  TIME_INVESTMENT_BY_WEEKLY_BAND,
   bandNamed,
   bedVolumeLitres,
   defaultUnitPreferences,
   figureOf,
   jobDoneOn,
   minutesAWeekOf,
+  readForecast,
   readinessMarkFor,
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   watersThePlant,
   withJobDone,
   withShadeUp,
@@ -1324,7 +1325,7 @@ function wateringMorningsOver(space: GardenSpace, from: string): readonly string
       space,
       crops: CROPS,
       climate: CELL,
-      forecast: FORECAST,
+      forecast: readForecast(FORECAST),
       // The seeded season's own week, and these three mornings are the first
       // three days of it, so every one of them is a day it was issued for.
       forecastReach: 'reaches_today',

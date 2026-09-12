@@ -1,10 +1,4 @@
-import {
-  HEAT_RUN_DAYS,
-  addDays,
-  formatIsoDate,
-  parseIsoDate,
-  type ForecastDay,
-} from '@trellis/domain';
+import { HEAT_RUN_DAYS, type ForecastDay, type ForecastDays } from '@trellis/domain';
 import type { CropHeat } from '@trellis/crop-schema/pure';
 
 /**
@@ -28,6 +22,16 @@ export interface HeatRun {
   readonly startsOn: string;
   /** How many consecutive days the run holds for, counted inside the horizon. */
   readonly days: number;
+  /**
+   * The last day of the run itself, which is the day the count above ends on.
+   *
+   * Carried out of the walk that proved the run rather than worked back out of
+   * `startsOn` and `days`, because the walk is the only thing that knows the
+   * run was really contiguous. It is what the justification's own rows are read
+   * between, and it is not `lastHotDay`: the run is the stretch that made the
+   * card fire and the spell below is every day out to the last hot one.
+   */
+  readonly endsOn: string;
   /** The highest daily maximum inside the run, which is the figure the task states. */
   readonly peakTemperatureC: number;
   /**
@@ -68,70 +72,57 @@ function dayCounts(day: ForecastDay, heat: CropHeat): boolean {
 }
 
 /**
- * True where the second forecast row is the calendar day straight after the first.
- *
- * A run is a stretch of days and not a stretch of rows. A day the source gave an
- * incomplete reading for is dropped from the forecast rather than written down
- * as a day with no weather, so two rows can sit side by side in the list with a
- * day nobody forecast between them.
- */
-function isTheNextDay(earlier: ForecastDay, later: ForecastDay): boolean {
-  return formatIsoDate(addDays(parseIsoDate(earlier.date), 1)) === later.date;
-}
-
-/**
- * The run beginning at one position in the forecast, or null when there is none.
+ * The run beginning on one calendar day, or null when there is none.
  *
  * A run has to be complete inside the horizon before it is reported. Two hot
  * days at the end of the forecast, with the third unknown, are two hot days and
  * not a shortened run: the engine never treats an absent day as a cool one.
  *
  * A day missing from the middle of the forecast ends the run for the same
- * reason, read the other way about. Walking the rows and counting them as days
+ * reason, read the other way about. **The walk steps by asking the calendar for
+ * the next day**, through `ForecastDays.dayAfter`, so a gap ends the run
+ * exactly as the far end of the forecast does. Stepping along the rows instead
  * would carry the run straight over the gap and state a spell that holds on a
  * day nothing forecast, which is the absent day read as a hot one.
  */
-function runFrom(days: readonly ForecastDay[], start: number, heat: CropHeat): HeatRun | null {
+function runFrom(days: ForecastDays, startsOn: string, heat: CropHeat): HeatRun | null {
   let length = 0;
   let peak = Number.NEGATIVE_INFINITY;
-  let previous: ForecastDay | undefined;
-  for (let index = start; index < days.length; index += 1) {
-    const day = days[index];
-    if (day === undefined || !dayCounts(day, heat)) break;
-    if (previous !== undefined && !isTheNextDay(previous, day)) break;
+  let endsOn = startsOn;
+  let day = days.on(startsOn);
+  while (day !== undefined && dayCounts(day, heat)) {
     length += 1;
     peak = Math.max(peak, day.temperature_max_c);
-    previous = day;
+    endsOn = day.date;
+    day = days.dayAfter(day.date);
   }
   if (length < HEAT_RUN_DAYS) return null;
 
-  const first = days[start];
-  if (first === undefined) return null;
   return {
-    startsOn: first.date,
+    startsOn,
     days: length,
+    endsOn,
     peakTemperatureC: peak,
-    lastHotDay: lastHotDayFrom(days, start, heat),
+    lastHotDay: lastHotDayFrom(days, startsOn, heat),
   };
 }
 
 /**
- * The last day from one position onward that is still at or above the onset.
+ * The last day from one day onward that is still at or above the onset.
  *
  * The spell's far end. It walks the whole remaining forecast rather than
  * stopping at the first cool day, which is what lets one mild morning sit inside
  * a spell instead of ending it.
  *
  * @param days - The forecast, already truncated to the trustworthy horizon.
- * @param start - The position the run begins at, which is hot by definition.
+ * @param startsOn - The day the run begins on, which is hot by definition.
  * @param heat - The crop's curated heat group.
  * @returns The date of the last hot day, never earlier than the run's own first.
  */
-function lastHotDayFrom(days: readonly ForecastDay[], start: number, heat: CropHeat): string {
-  let last = days[start]?.date ?? '';
-  for (let index = start + 1; index < days.length; index += 1) {
-    const day = days[index];
-    if (day !== undefined && dayCounts(day, heat)) last = day.date;
+function lastHotDayFrom(days: ForecastDays, startsOn: string, heat: CropHeat): string {
+  let last = startsOn;
+  for (const day of days.inDateOrder()) {
+    if (day.date > startsOn && dayCounts(day, heat)) last = day.date;
   }
   return last;
 }
@@ -149,9 +140,9 @@ function lastHotDayFrom(days: readonly ForecastDay[], start: number, heat: CropH
  * @returns The run, or null when no run of the required length fits inside the
  *          forecast.
  */
-export function firstHeatRun(days: readonly ForecastDay[], heat: CropHeat): HeatRun | null {
-  for (let start = 0; start < days.length; start += 1) {
-    const run = runFrom(days, start, heat);
+export function firstHeatRun(days: ForecastDays, heat: CropHeat): HeatRun | null {
+  for (const day of days.inDateOrder()) {
+    const run = runFrom(days, day.date, heat);
     if (run !== null) return run;
   }
   return null;

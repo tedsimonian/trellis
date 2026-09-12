@@ -1,7 +1,7 @@
 import {
   frostWasAnswered,
   lastUsableDate,
-  type Forecast,
+  type ForecastReading,
   type ForecastDay,
   type Task,
   type TaskCandidate,
@@ -173,8 +173,8 @@ const FORECAST_ANSWER_BY_FAMILY: Readonly<Record<TaskFamily, AnswerOnTheDay | nu
  * @param forecast - The forecast today's pass was planned against.
  * @returns True where the pass has the answer this card's judgement needs.
  */
-export function theCardsDayWasAnswered(task: Task, forecast: Forecast): boolean {
-  const day = forecast.days.find((row) => row.date === lastUsableDate(task));
+export function theCardsDayWasAnswered(task: Task, forecast: ForecastReading): boolean {
+  const day = forecast.days.on(lastUsableDate(task));
   if (day === undefined) return false;
   const family = TEMPLATES_BY_ID.get(task.template_id)?.family;
   const wasAnswered = family === undefined ? null : FORECAST_ANSWER_BY_FAMILY[family];
@@ -222,7 +222,7 @@ export function theCardsDayWasAnswered(task: Task, forecast: Forecast): boolean 
 export function speaksForTheCandidatesDay(
   task: Task,
   candidate: TaskCandidate,
-  forecast: Forecast,
+  forecast: ForecastReading,
 ): boolean {
   if (!task.weather_dependent) return true;
   if (lastUsableDate(task) === lastUsableDate(candidate)) return true;

@@ -7,6 +7,7 @@ import {
   guardFrostDates,
 } from '@trellis/climate/pure';
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { readForecast } from '@trellis/domain';
 import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trellis/domain';
 import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
 import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
@@ -251,7 +252,9 @@ export function plannedSeason(request: PlanRequest): PlannedSeason {
     spaces: request.spaces,
     crops: request.crops,
     climate: cell,
-    forecast: request.forecast,
+    // The one crossing from the recording the weather host answered with to the
+    // series the rules read; see `readForecast` in `@trellis/domain`.
+    forecast: readForecast(request.forecast),
     from: request.today,
     // What the gardener said, part for part. The crossing to minutes a week is
     // made once on the way into the pass, in `@trellis/task-engine`, so no

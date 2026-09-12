@@ -6,7 +6,7 @@ import {
   formatIsoDate,
   parseIsoDate,
   type ClimateCell,
-  type Forecast,
+  type ForecastReading,
   type GardenSpace,
 } from '@trellis/domain';
 import { hardeningOffOpens, plantOutDate, type GenerationContext } from '@trellis/task-engine';
@@ -66,7 +66,7 @@ function contextFor(climate: ClimateCell): GenerationContext {
     space: {} as unknown as GardenSpace,
     crops: new Map(),
     climate,
-    forecast: {} as unknown as Forecast,
+    forecast: {} as unknown as ForecastReading,
     forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: [],

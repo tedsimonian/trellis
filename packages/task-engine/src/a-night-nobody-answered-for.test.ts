@@ -1,8 +1,9 @@
 import {
   addDays,
+  forecastDays,
   lastUsableDate,
   parseIsoDate,
-  type Forecast,
+  type ForecastReading,
   type FrostAnsweredDay,
   type GardenSpace,
   type Planting,
@@ -17,6 +18,7 @@ import {
   forecastFrom,
   outdoorSpaceNamed,
   planting,
+  rowsOf,
 } from './fixtures.test-helper.js';
 import { generateCandidates } from './generate.js';
 import { validateCandidates } from './validate.js';
@@ -97,18 +99,20 @@ const TWO_DAY_DATES: readonly string[] = [PASS_DAY, THE_SILENT_NIGHT];
 function weekWithASilentNight(
   rows: Partial<FrostAnsweredDay>[] = [],
   dates: readonly string[] = APRIL_DATES,
-): Forecast {
+): ForecastReading {
   const week = forecastFrom(dates, rows);
   return {
     ...week,
-    days: week.days.map((row) =>
-      row.date === THE_SILENT_NIGHT
-        ? dayNobodyAnsweredFor(row.date, {
-            temperature_min_c: row.temperature_min_c,
-            temperature_max_c: row.temperature_max_c,
-            precipitation_mm: row.precipitation_mm,
-          })
-        : row,
+    days: forecastDays(
+      rowsOf(week).map((row) =>
+        row.date === THE_SILENT_NIGHT
+          ? dayNobodyAnsweredFor(row.date, {
+              temperature_min_c: row.temperature_min_c,
+              temperature_max_c: row.temperature_max_c,
+              precipitation_mm: row.precipitation_mm,
+            })
+          : row,
+      ),
     ),
   };
 }
@@ -229,7 +233,10 @@ describe('a heat card standing over a night nobody answered for', () => {
     ]);
     const card = openHeatCard();
     const itsOwnDay = lastUsableDate(card);
-    const gapped = { ...week, days: week.days.filter((row) => row.date !== itsOwnDay) };
+    const gapped = {
+      ...week,
+      days: forecastDays(rowsOf(week).filter((row) => row.date !== itsOwnDay)),
+    };
     const context = await contextAt(PASS_DAY, [radish()], { space, forecast: gapped });
 
     const { candidates } = generateCandidates(context);
@@ -359,7 +366,10 @@ describe('a frost card standing over the night nobody answered for', () => {
     // is taken back on nothing.
     const space = oneBed([basil()]);
     const week = forecastFrom(APRIL_DATES);
-    const gapped = { ...week, days: week.days.filter((row) => row.date !== THE_SILENT_NIGHT) };
+    const gapped = {
+      ...week,
+      days: forecastDays(rowsOf(week).filter((row) => row.date !== THE_SILENT_NIGHT)),
+    };
     const context = await contextAt(PASS_DAY, [basil()], { space, forecast: gapped });
 
     const { candidates } = generateCandidates(context);

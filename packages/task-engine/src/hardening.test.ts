@@ -6,6 +6,7 @@ import {
   addDays,
   dayAndShortMonth,
   differenceInDays,
+  forecastDays,
   formatIsoDate,
   parseIsoDate,
   type ClimateCell,
@@ -28,6 +29,7 @@ import {
   outdoorSpaceNamed,
   planting,
   realCrops,
+  rowsOf,
 } from './fixtures.test-helper.js';
 
 /**
@@ -388,8 +390,10 @@ describe('the weather each kind of day is exposed to', () => {
       {
         forecast: {
           ...week,
-          days: week.days.map((row) =>
-            row.date === THE_FIRST_NIGHT_OUT ? dayNobodyAnsweredFor(row.date) : row,
+          days: forecastDays(
+            rowsOf(week).map((row) =>
+              row.date === THE_FIRST_NIGHT_OUT ? dayNobodyAnsweredFor(row.date) : row,
+            ),
           ),
         },
       },

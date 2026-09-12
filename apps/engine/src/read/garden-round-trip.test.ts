@@ -6,6 +6,7 @@ import { loadAuthShim, loadMigrations } from '@trellis/db';
 import { newGarden } from '@trellis/db/garden';
 import {
   lastUsableDate,
+  readForecast,
   unitPreferencesOf,
   type ClimateCell,
   type Forecast,
@@ -229,7 +230,7 @@ async function suppliesAskedFor(
     space: state.space,
     crops: state.crops,
     climate: cell,
-    forecast: await forecastFor(state.space, day),
+    forecast: readForecast(await forecastFor(state.space, day)),
     forecastReach: 'reaches_today',
     minutesAWeek: minutesAWeekFrom(state),
     openTasks: [],
@@ -265,7 +266,7 @@ async function bedsAskedToBeShaded(
     space: state.space,
     crops: state.crops,
     climate: cell,
-    forecast: await forecastFor(state.space, day),
+    forecast: readForecast(await forecastFor(state.space, day)),
     forecastReach: 'reaches_today',
     minutesAWeek: minutesAWeekFrom(state),
     openTasks: [],
