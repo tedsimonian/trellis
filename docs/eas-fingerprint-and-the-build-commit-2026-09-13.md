@@ -36,8 +36,12 @@ Taken with `node apps/app/node_modules/expo-updates/bin/cli.js runtimeversion:re
 
 Builds 48 and 54 are the two that errored, they are the two whose fingerprint is `109d6914`, and they are 42 commits apart, the one dated 4 September and the other 13 September.
 One hash at two different commits is the tell: with the commit absent the fingerprint stops depending on the commit, which is the shape of the config the starting machine hashed both times.
-The intermittency is the workaround being remembered or not.
-A build started with the commit exported by hand agrees with the worker and finishes; one started without it does not.
+Builds 49, 53 and 55 were started by something that had `EAS_BUILD_GIT_COMMIT_HASH` set when the app config was evaluated, and nothing recorded here says what that something was.
+Two candidates fit.
+The first is the workaround exported by hand on the starting machine, which is what was done for build 55.
+The second is `pnpm eas workflow:run`, which the docblock above `FINGERPRINTED_EAS_COMMANDS` in `apps/app/scripts/generated-native-projects.ts` records as starting the pipeline on EAS, "where every reading is taken of one tree, so it cannot disagree with itself", so a build started that way agrees with the worker without anybody setting anything.
+The build records cannot choose between them, because every build in the list names the same initiating actor either way.
+So the intermittency is unexplained, and it no longer matters, because the fix takes the field out of the hash whichever machine starts the build.
 
 ## Why the one field, and not the whole `extra` block
 
