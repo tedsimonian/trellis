@@ -569,7 +569,9 @@ describe('how much room the bed has for each crop', () => {
     const cress = shallowRooted();
     const shortlist = shortlistOf([cress]);
 
-    expect(roomForPicks({ space, picks: [], shortlist }).get(cress.slug)?.container.id).toBe('deep');
+    expect(roomForPicks({ space, picks: [], shortlist }).get(cress.slug)?.container.id).toBe(
+      'deep',
+    );
     expect(
       roomForPicks({ space, picks: [], shortlist, container: containerOf(space, 'shallow') }).get(
         cress.slug,

@@ -94,9 +94,7 @@ const STANDING = PLANTING?.quantity ?? 0;
  * @returns The container.
  */
 function theBed(): Container {
-  const held = (SEEDED_SPACE?.containers ?? []).find(
-    (container) => container.id === PLANTING?.container_id,
-  );
+  const held = SEEDED_SPACE.containers.find((container) => container.id === PLANTING?.container_id);
   if (held === undefined) throw new Error('The seeded garden holds no bed for the basil.');
   return held;
 }
@@ -115,9 +113,8 @@ const ASKED_FOR = 3;
 const BASIS = capacityFor({
   container: theBed(),
   crop: curatedCrop('basil'),
-  sharing: (SEEDED_SPACE?.plantings ?? []).filter(
-    (planting) => planting.container_id === theBed().id,
-  ).length,
+  sharing: SEEDED_SPACE.plantings.filter((planting) => planting.container_id === theBed().id)
+    .length,
 }).basis;
 
 /** The form, wired to the real hook exactly as `AddMoreRoute` wires it. */
