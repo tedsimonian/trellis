@@ -643,7 +643,9 @@ const SPACES_SQL = `
          coalesce((SELECT jsonb_agg(jsonb_build_object(
                      'id', c.id::text, 'kind', c.kind::text, 'label', c.label,
                      'depth_cm', c.depth_cm, 'volume_l', c.volume_l,
-                     'length_cm', c.length_cm, 'width_cm', c.width_cm,
+                     'depth_band', c.depth_band::text,
+                     'length_cm', c.length_cm, 'length_band', c.length_band::text,
+                     'width_cm', c.width_cm, 'width_band', c.width_band::text,
                      'growing_medium', c.growing_medium::text,
                      'already_filled', c.already_filled,
                      'resting_since', to_jsonb(c.resting_since) #>> '{}',

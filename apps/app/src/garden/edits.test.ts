@@ -225,7 +225,15 @@ describe('answersIn', () => {
       thermometers: {},
       vents: {},
       containerSizes: {
-        'space-1-bed': { depthCm: 30, lengthCm: null, widthCm: null, volumeL: 340 },
+        'space-1-bed': {
+          depthCm: 30,
+          depthBand: null,
+          lengthCm: null,
+          lengthBand: null,
+          widthCm: null,
+          widthBand: null,
+          volumeL: 340,
+        },
       },
       containerCounts: { 'space-1-bed': 1 },
     });
@@ -1022,7 +1030,15 @@ describe('what a bed itself owes once it is standing', () => {
         kind: 'containerSize',
         spaceId: 'space-1',
         containerId: 'space-1-bed',
-        size: { depthCm: 45, lengthCm: null, widthCm: null, volumeL: 500 },
+        size: {
+          depthCm: 45,
+          depthBand: null,
+          lengthCm: null,
+          lengthBand: null,
+          widthCm: null,
+          widthBand: null,
+          volumeL: 500,
+        },
       },
     ]);
   });

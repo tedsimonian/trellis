@@ -3,7 +3,9 @@ import { canBeBoughtAsPlants, plantCountFor, type StartingRoute } from '@trellis
 import {
   gardenSpaceSchema,
   parseIsoDate,
+  type ContainerDepthBand,
   type ContainerKind,
+  type ContainerLengthBand,
   type Exposure,
   type GardenSpace,
   type GreenhouseProfile,
@@ -181,35 +183,49 @@ export interface SpaceInput {
   readonly catalogue: Readonly<Record<string, CropRecord>>;
 }
 
-/** The three figures the container is described by, in centimetres. */
+/**
+ * The three bands the gardener pressed, and the figure each one means.
+ *
+ * The pair travels rather than the figure alone, because the figure is derived
+ * from the band and a container that kept only the derivation could never be
+ * corrected when the rule behind it moved; see `container-size.ts`.
+ */
 interface ContainerSize {
+  readonly depthBand: ContainerDepthBand;
   readonly depthCm: number;
-  /** Null where the container is not a bed, so neither was asked. */
+  /** Null where the container is not a bed, so neither side was asked. */
+  readonly lengthBand: ContainerLengthBand | null;
   readonly lengthCm: number | null;
+  readonly widthBand: ContainerLengthBand | null;
   readonly widthCm: number | null;
 }
 
 /**
- * The figures behind the bands the gardener picked.
+ * The bands the gardener picked, and the figures behind them.
  *
  * @param answers - The completed answers.
  * @param units - The gardener's own units, which pick the table.
- * @returns The three figures, two of which are null for a container.
+ * @returns The three answers, two of which are null for a container.
  */
 function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSize {
   const lengths = lengthBands(units.length);
-  const depthCm = figureOf(bandById(depthBands(units.length), answers.depthBandId));
+  const depth = bandById(depthBands(units.length), answers.depthBandId);
+  const depthAnswer = { depthBand: depth.id, depthCm: figureOf(depth) };
   if (
     !isBed(answers.containerKind) ||
     answers.lengthBandId === null ||
     answers.widthBandId === null
   ) {
-    return { depthCm, lengthCm: null, widthCm: null };
+    return { ...depthAnswer, lengthBand: null, lengthCm: null, widthBand: null, widthCm: null };
   }
+  const long = bandById(lengths, answers.lengthBandId);
+  const wide = bandById(lengths, answers.widthBandId);
   return {
-    depthCm,
-    lengthCm: figureOf(bandById(lengths, answers.lengthBandId)),
-    widthCm: figureOf(bandById(lengths, answers.widthBandId)),
+    ...depthAnswer,
+    lengthBand: long.id,
+    lengthCm: figureOf(long),
+    widthBand: wide.id,
+    widthCm: figureOf(wide),
   };
 }
 
@@ -519,7 +535,7 @@ function sunAnswered(answer: SunHoursAnswer): { readonly sun_hours_estimate?: nu
  */
 export function spaceFrom(input: SpaceInput): GardenSpace {
   const { id, answers, units } = input;
-  const { depthCm, lengthCm, widthCm } = sizeOf(answers, units);
+  const { depthBand, depthCm, lengthBand, lengthCm, widthBand, widthCm } = sizeOf(answers, units);
   const containerId = `${id}-container`;
   const label = spaceLabelFor(answers.containerKind, answers.count);
   const name = spaceName(answers, label);
@@ -535,6 +551,11 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     // label when the Garden tab can add one.
     label: label.toLowerCase(),
     depth_cm: depthCm,
+    // The band the gardener pressed, beside the figure it means. The figure is
+    // what every rule reads and the band is what a correction re-derives it
+    // from, and a container that kept only the figure could not be corrected at
+    // all; see `container-size.ts`.
+    depth_band: depthBand,
     // Only a bed, and only because its volume is a box the product can
     // multiply out. See `bedVolumeLitres`.
     //
@@ -542,11 +563,13 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     // 2026. They were asked and discarded before that, so a container could
     // state a volume and could never state its own size back, which is what
     // `garden-containers.html` draws a row for each of.
-    ...(lengthCm === null || widthCm === null
+    ...(lengthBand === null || widthBand === null || lengthCm === null || widthCm === null
       ? {}
       : {
           length_cm: lengthCm,
+          length_band: lengthBand,
           width_cm: widthCm,
+          width_band: widthBand,
           volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
         }),
     quantity: answers.count,

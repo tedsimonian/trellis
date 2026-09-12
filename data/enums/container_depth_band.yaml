@@ -1,0 +1,55 @@
+name: container_depth_band
+scope: shared
+value_type: string
+postgres_type: container_depth_band
+ordered: false
+summary: >-
+  How deep a gardener said a container is, as the banded answers the soil depth
+  question offers. It is the answer itself, and the centimetre figure on the
+  container is derived from it, so a correction to the derivation re-derives
+  every row rather than guessing which band produced a stored number. Each unit
+  system has its own five, declared shallowest first, because the boundaries are
+  chosen per system rather than converted; the two runs are not comparable with
+  each other, which is why the whole vocabulary is unordered. The figure each
+  band means lives with the boundaries, in DEPTH_BANDS in @trellis/domain.
+values:
+  - value: under-10cm
+    rationale: >-
+      Nothing to ten centimetres, metric. Closed at the bottom because no
+      container is shallower than nothing, so it is planned at its middle.
+  - value: 10cm-20cm
+    rationale: >-
+      Ten to twenty centimetres, metric. The rounded form of the four to eight
+      inch band, whose own middle is the six inches the catalogue decides on.
+  - value: 20cm-30cm
+    rationale: >-
+      Twenty to thirty centimetres, metric. The rounded form of the eight to
+      twelve inch band, whose middle is the ten inches the catalogue decides on.
+  - value: 30cm-60cm
+    rationale: >-
+      Thirty to sixty centimetres, metric. The rounded form of the twelve to
+      twenty-four inch band, which is the deepest decision point curation has.
+  - value: over-60cm
+    rationale: >-
+      Deeper than sixty centimetres, metric. Open at the top and therefore
+      planned at its floor, which is the least the gardener can have meant.
+  - value: under-4in
+    rationale: >-
+      Nothing to four inches, imperial. Four inches is the shallowest rooting
+      depth any curated crop record asks for, from NC State's own Table 18-1.
+  - value: 4in-8in
+    rationale: >-
+      Four to eight inches, imperial. Its middle is six inches, which is a
+      decision point the catalogue holds and a band boundary cannot carry.
+  - value: 8in-12in
+    rationale: >-
+      Eight to twelve inches, imperial. Its middle is ten inches, which is a
+      decision point the catalogue holds and a band boundary cannot carry.
+  - value: 12in-24in
+    rationale: >-
+      Twelve to twenty-four inches, imperial. Twenty-four inches is what the
+      cantaloupe and the watermelon ask for, and is the catalogue's deepest.
+  - value: over-24in
+    rationale: >-
+      Deeper than twenty-four inches, imperial. Open at the top and therefore
+      planned at its floor, which is the least the gardener can have meant.

@@ -8,14 +8,17 @@ import type { Measurement, UnitPreferences } from '@trellis/domain';
 
 import {
   bandById,
-  bandHolding,
   bandLabel,
+  bandsFor,
   bedVolumeLitres,
   depthBands,
-  figureInBandUnit,
+  figureInUnit,
   figureOf,
   lengthBands,
-  type Band,
+  sizeAnswerFor,
+  unitOfAnswer,
+  type SizeAnswer,
+  type SizeDimension,
 } from '../onboarding/bands';
 import { isTheOnlyContainer } from '../removal/gone';
 import type { AlreadyFilledAnswer } from '../onboarding/answers';
@@ -168,16 +171,48 @@ function plantsIn(space: GardenSpace, container: Container): number {
 }
 
 /**
- * The three size answers, each in the unit its own question was answered in.
+ * One dimension's figure, in the unit its own question was answered in, or null
+ * where nobody was asked.
  *
- * A length is answered in metres and a depth in centimetres, so the figures come
- * back through the band tables rather than out of the stored centimetres: a bed
- * a metre and a half long reads `1.5 m` and never `150 cm`. Length and width are
- * null on a container nobody was asked about, which is every pot, every grow bag
- * and every container described before 24 August 2026.
+ * A length is answered in metres and a depth in centimetres, so the figure is
+ * stated in the unit the answer carries rather than in the centimetres the
+ * column holds: a bed a metre and a half long reads `1.5 m` and never `150 cm`.
+ * A band names its own unit and a measurement takes the unit its question is
+ * asked in, which `unitOfAnswer` is the one reading of.
+ *
+ * The figure is the record's own rather than the answer's, and the difference is
+ * why this is not `figureFor`: a container's own row states the band, because
+ * pressing it re-asks the band question, and a size restated through a band
+ * would report a bed the record holds as 35 cm deep as being 45 cm deep.
  *
  * @param container - The container.
- * @param units - The gardener's two settings, which choose the band table.
+ * @param dimension - Which of the three.
+ * @param units - The gardener's two settings, which choose the unit a stated
+ *        measurement is read in.
+ * @returns The figure, or null.
+ */
+function sizeFigureOf(
+  container: Container,
+  dimension: SizeDimension,
+  units: UnitPreferences,
+): Measurement | null {
+  const answer = sizeAnswerFor(container, dimension);
+  if (answer === null) return null;
+  const cm = { length: container.length_cm, width: container.width_cm, depth: container.depth_cm }[
+    dimension
+  ];
+  if (cm === undefined) return null;
+  return figureInUnit(cm, unitOfAnswer(answer, dimension, units.length));
+}
+
+/**
+ * The three size answers, each in the unit its own question was answered in.
+ *
+ * Length and width are null on a container nobody was asked about, which is
+ * every pot, every grow bag and every container described before 24 August 2026.
+ *
+ * @param container - The container.
+ * @param units - The gardener's two settings.
  * @returns The figures.
  */
 function sizeFiguresOf(
@@ -188,14 +223,12 @@ function sizeFiguresOf(
   readonly length: Measurement | null;
   readonly width: Measurement | null;
 } {
-  const lengths = lengthBands(units.length);
-  const measure = (cm: number | undefined, bands: readonly Band[]): Measurement | null =>
-    cm === undefined ? null : figureInBandUnit(bandHolding(bands, cm), cm);
-  const depths = depthBands(units.length);
+  const depth = sizeFigureOf(container, 'depth', units);
+  if (depth === null) throw new Error('A container with no depth to root in.');
   return {
-    depth: figureInBandUnit(bandHolding(depths, container.depth_cm), container.depth_cm),
-    length: measure(container.length_cm, lengths),
-    width: measure(container.width_cm, lengths),
+    depth,
+    length: sizeFigureOf(container, 'length', units),
+    width: sizeFigureOf(container, 'width', units),
   };
 }
 
@@ -337,32 +370,55 @@ const SIZE_ROWS = [
  * @returns The group.
  */
 function howBigItIs(container: Container, units: UnitPreferences): ContainerGroup {
-  const stored = {
-    length: container.length_cm,
-    width: container.width_cm,
-    depth: container.depth_cm,
-  };
-  const table = (dimension: 'length' | 'width' | 'depth'): readonly Band[] =>
-    dimension === 'depth' ? depthBands(units.length) : lengthBands(units.length);
   return {
     heading: SIZE,
     rows: [
       ...SIZE_ROWS.flatMap((row) => {
-        const cm = stored[row.dimension];
-        if (cm === undefined) return [];
-        const band = bandHolding(table(row.dimension), cm);
+        const answer = sizeAnswerFor(container, row.dimension);
+        if (answer === null) return [];
         return [
           {
             kind: 'size' as const,
             dimension: row.dimension,
             label: row.label,
-            value: bandLabel(band, units, UNDER, row.openHigh, BAND_JOINER),
+            value: sizeRowValue(answer, container, row.dimension, row.openHigh, units),
           },
         ];
       }),
       ...volumeRows(container, units),
     ],
   };
+}
+
+/**
+ * What one size row states, which is the answer the gardener gave.
+ *
+ * The band where they pressed one, and the figure where they stated one. The row
+ * used to read the band back off the stored figure, which is right only while
+ * the derivation never changes and was wrong the day it did; it also told a
+ * gardener whose bed is recorded at 45 cm that it is `30 cm to 60 cm` deep, when
+ * nobody had ever said that.
+ *
+ * @param answer - What the gardener said about this dimension.
+ * @param container - The container, for the figure a measurement states.
+ * @param dimension - Which of the three.
+ * @param openHigh - What an open top end is called on this row.
+ * @param units - The gardener's two settings.
+ * @returns The words on the right of the row.
+ */
+function sizeRowValue(
+  answer: SizeAnswer,
+  container: Container,
+  dimension: SizeDimension,
+  openHigh: string,
+  units: UnitPreferences,
+): string {
+  if (answer.kind === 'band') {
+    return bandLabel(answer.band, units, UNDER, openHigh, BAND_JOINER);
+  }
+  const figure = sizeFigureOf(container, dimension, units);
+  if (figure === null) throw new Error(`A stated ${dimension} with no figure behind it.`);
+  return formatMeasurement(figure, units);
 }
 
 /**
@@ -601,7 +657,18 @@ const FILLED_ANSWER_OF: Readonly<Record<'true' | 'false', AlreadyFilledAnswer>> 
 };
 
 /**
- * One of the three size screens, with the band the stored figure falls in marked.
+ * One of the three size screens, with the band the gardener pressed marked.
+ *
+ * **Nothing is marked where the answer is not one of the bands on offer**, which
+ * is a container whose figure somebody stated outright and one answered in the
+ * other unit system, since the two tables share no band at all. That is the same
+ * refusal `standingFill` makes: marking a band the gardener never pressed would
+ * be the product telling them what they said, and pressing any band here answers
+ * the question properly.
+ *
+ * It used to mark the band the stored figure fell in. That reads a band back off
+ * a number, which is right only while the derivation never changes, and the
+ * derivation changed on 12 September 2026.
  *
  * @param container - The container.
  * @param asked - The question, for its own words.
@@ -612,14 +679,13 @@ const FILLED_ANSWER_OF: Readonly<Record<'true' | 'false', AlreadyFilledAnswer>> 
 function sizeAsk(
   container: Container,
   asked: Question,
-  dimension: 'length' | 'width' | 'depth',
+  dimension: SizeDimension,
   units: UnitPreferences,
 ): ContainerAsk | null {
-  const cm = { length: container.length_cm, width: container.width_cm, depth: container.depth_cm }[
-    dimension
-  ];
-  if (cm === undefined) return null;
-  const table = dimension === 'depth' ? depthBands(units.length) : lengthBands(units.length);
+  const answer = sizeAnswerFor(container, dimension);
+  if (answer === null) return null;
+  const table = bandsFor(dimension, units.length);
+  const standing = answer.kind === 'band' ? answer.band.id : null;
   return {
     title: asked.title,
     body: asked.body,
@@ -629,7 +695,7 @@ function sizeAsk(
         value: band.id,
         label: bandLabel(band, units, UNDER, OPEN_HIGH[dimension], BAND_JOINER),
       })),
-      standing: bandHolding(table, cm).id,
+      standing: table.some((band) => band.id === standing) ? standing : null,
     },
   };
 }
@@ -637,11 +703,13 @@ function sizeAsk(
 /**
  * The size a container takes once one of its three answers has been given again.
  *
- * The other two are carried across untouched and the volume is derived from
- * whichever three figures the container ends up with, so a bed that grows longer
- * states a volume that agrees with its own sides. `bedVolumeLitres` is the one
- * derivation and this does not restate it; a container with no length and width
- * states no volume, exactly as setting up writes one.
+ * The band is stored beside the figure it means, so the answer the gardener just
+ * pressed survives the write and the figure stays a derivation. The other two
+ * answers are carried across untouched and the volume is derived from whichever
+ * three figures the container ends up with, so a bed that grows longer states a
+ * volume that agrees with its own sides. `bedVolumeLitres` is the one derivation
+ * and this does not restate it; a container with no length and width states no
+ * volume, exactly as setting up writes one.
  *
  * @param container - The container as it stands.
  * @param question - Which of the three the gardener answered.
@@ -651,18 +719,34 @@ function sizeAsk(
  */
 export function containerSizeAfter(
   container: Container,
-  question: 'length' | 'width' | 'depth',
+  question: SizeDimension,
   bandId: string,
   units: UnitPreferences,
 ): ContainerSize {
-  const table = question === 'depth' ? depthBands(units.length) : lengthBands(units.length);
-  const answered = figureOf(bandById(table, bandId));
   const held = sizeOfContainer(container);
-  const size = {
-    depthCm: question === 'depth' ? answered : held.depthCm,
-    lengthCm: question === 'length' ? answered : held.lengthCm,
-    widthCm: question === 'width' ? answered : held.widthCm,
-  };
+  if (question === 'depth') {
+    const band = bandById(depthBands(units.length), bandId);
+    return withVolume({ ...held, depthCm: figureOf(band), depthBand: band.id });
+  }
+  const band = bandById(lengthBands(units.length), bandId);
+  const cm = figureOf(band);
+  return withVolume(
+    question === 'length'
+      ? { ...held, lengthCm: cm, lengthBand: band.id }
+      : { ...held, widthCm: cm, widthBand: band.id },
+  );
+}
+
+/**
+ * The same size with its volume worked out again from the three sides.
+ *
+ * One reading rather than one per answer, because a bed that grows longer has to
+ * state a volume that agrees with its own sides however the gardener got there.
+ *
+ * @param size - The size, with whichever answer the gardener just gave in it.
+ * @returns The size, with the volume its sides come to.
+ */
+function withVolume(size: ContainerSize): ContainerSize {
   return {
     ...size,
     volumeL:

@@ -5,8 +5,8 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { SUN_BOUNDARY, sunHoursFrom } from './answers';
 import {
   bandById,
-  bandHolding,
   bandLabel,
+  bandNamed,
   bedVolumeLitres,
   depthBands,
   figureOf,
@@ -125,15 +125,19 @@ describe('the figure behind a band', () => {
     }
   });
 
-  it('lands every figure back inside the band it came from', () => {
-    // `bandHolding` is the inverse the container's own settings screen reads, so
-    // a figure that read back as the band above it marked the wrong answer on
-    // that screen. Planning the bottom band at its top did exactly that.
+  it('finds every band again by the identity a container stores it as', () => {
+    // What the container's own settings screen reads. It used to recognise the
+    // band by the figure it produced, which is right only while the derivation
+    // never changes, and the derivation changed on 12 September 2026. The two
+    // tables share no identity at all, so an identity settles both which band it
+    // is and which system it was pressed in.
     for (const system of ['metric', 'imperial'] as const) {
-      for (const table of [lengthBands(system), depthBands(system)]) {
-        for (const band of table) {
-          expect(bandHolding(table, figureOf(band)).id).toBe(band.id);
-        }
+      for (const band of lengthBands(system)) {
+        expect(bandNamed('length', band.id)).toEqual(band);
+        expect(bandNamed('width', band.id)).toEqual(band);
+      }
+      for (const band of depthBands(system)) {
+        expect(bandNamed('depth', band.id)).toEqual(band);
       }
     }
   });

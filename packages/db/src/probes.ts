@@ -1606,9 +1606,16 @@ function probeGarden(lastFrostDoy: number): NewGarden {
         key: 'bed',
         kind: 'raised_bed',
         label: 'one raised bed',
+        // Answered as a band and derived into a figure, which is what the app
+        // writes and what `0056_what_the_gardener_said_about_a_container.sql`
+        // keeps: the band is read back below, because a garden that came back
+        // without it would come back claiming the gardener had measured the bed.
         depth_cm: 30,
-        length_cm: null,
-        width_cm: null,
+        depth_band: '20cm-30cm',
+        length_cm: 150,
+        length_band: '1m-2m',
+        width_cm: 50,
+        width_band: 'under-1m',
         volume_l: 320,
         growing_medium: 'raised_bed_mix',
         // The gardener said the bed was already full when they described it,
@@ -2318,8 +2325,11 @@ const SECOND_BED: NewGarden = {
       kind: 'pot',
       label: 'three pots',
       depth_cm: 25,
+      depth_band: '20cm-30cm',
       length_cm: null,
+      length_band: null,
       width_cm: null,
+      width_band: null,
       volume_l: 12,
       growing_medium: 'soilless_potting_mix',
       // Nobody was asked, which is the null every container written before
@@ -2498,9 +2508,15 @@ function probeBed(place: string): NewSpace & { readonly time_budget: string } {
         key: 'trough',
         kind: 'grow_bag',
         label: 'one grow bag',
+        // A depth somebody stated rather than a band anybody pressed, which is
+        // how every garden in `data/fixtures` describes one and is the other
+        // half of what the size columns can say.
         depth_cm: 25,
+        depth_band: null,
         length_cm: null,
+        length_band: null,
         width_cm: null,
+        width_band: null,
         volume_l: 40,
         growing_medium: 'soilless_potting_mix',
         already_filled: null,
@@ -3207,18 +3223,26 @@ async function probeSpaceSettings(db: PGlite): Promise<ProbeResult[]> {
     db,
     'set_container_size: the gardener measures the bed again',
     'allowed',
-    `SELECT set_container_size('${container}', 45, NULL, NULL, 500);`,
+    `SELECT set_container_size('${container}', 45, '30cm-60cm', NULL, NULL, NULL, NULL, 500);`,
   );
   const sizeMoved = await countRows(
     db,
-    `SELECT (depth_cm = 45 AND volume_l = 500)::int::text AS count
+    `SELECT (depth_cm = 45 AND depth_band = '30cm-60cm' AND volume_l = 500)::int::text AS count
        FROM containers WHERE id = '${container}';`,
   );
   const noDepth = await probe(
     db,
     'set_container_size: a container with no depth to root in',
     'rejected',
-    `SELECT set_container_size('${container}', NULL, NULL, NULL, 500);`,
+    `SELECT set_container_size('${container}', NULL, NULL, NULL, NULL, NULL, NULL, 500);`,
+  );
+  // A band with no figure beside it is half an answer: the figure is what every
+  // rule reads and the band is what a correction re-derives it from.
+  const bandWithNoFigure = await probe(
+    db,
+    'set_container_size: a band with no figure behind it',
+    'rejected',
+    `SELECT set_container_size('${container}', 45, '30cm-60cm', NULL, '1m-2m', NULL, NULL, 500);`,
   );
   const counting = await probe(
     db,
@@ -3240,7 +3264,7 @@ async function probeSpaceSettings(db: PGlite): Promise<ProbeResult[]> {
     db,
     'add_container: the gardener describes one more thing to plant in',
     'allowed',
-    `SELECT add_container('${space}', '{"kind":"pot","label":"one pot","quantity":1,"depth_cm":25,"growing_medium":"soilless_potting_mix"}'::jsonb);`,
+    `SELECT add_container('${space}', '{"kind":"pot","label":"one pot","quantity":1,"depth_cm":25,"depth_band":"20cm-30cm","growing_medium":"soilless_potting_mix"}'::jsonb);`,
   );
   const nowHoldsTwo = await countRows(
     db,
@@ -3251,7 +3275,8 @@ async function probeSpaceSettings(db: PGlite): Promise<ProbeResult[]> {
   await asOwner(db);
   await db.exec(`DELETE FROM containers WHERE garden_space_id = '${space}' AND label = 'one pot';`);
   await db.exec(
-    `UPDATE containers SET depth_cm = 30, volume_l = 320, quantity = 1 WHERE id = '${container}';`,
+    `UPDATE containers SET depth_cm = 30, depth_band = '20cm-30cm', volume_l = 320, quantity = 1
+       WHERE id = '${container}';`,
   );
   await db.exec(
     `UPDATE garden_spaces SET sun_hours_estimate = 6, shade_level = 'none' WHERE id = '${space}';`,
@@ -3268,6 +3293,7 @@ async function probeSpaceSettings(db: PGlite): Promise<ProbeResult[]> {
     counted('garden_spaces: a bed nobody has watched holds no figure', 'allowed', figureCleared),
     noWord,
     notAHouse,
+    bandWithNoFigure,
     resized,
     counted('containers: the bed is the size it was measured at', 'allowed', sizeMoved),
     noDepth,

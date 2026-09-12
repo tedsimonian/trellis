@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 import {
+  containerDepthBandSchema,
   containerKindSchema,
+  containerLengthBandSchema,
   exposureSchema,
   greenhouseHeatingSchema,
   greenhouseReadingKindSchema,
@@ -377,93 +379,147 @@ export function bedGrowingAreaCm2(container: {
   return ((container.volume_l * CUBIC_CM_PER_LITRE) / container.depth_cm) * container.quantity;
 }
 
-/** The thing the plants are in: what it is, how deep it is, and what fills it. */
-export const containerSchema = z.strictObject({
-  id: z.string().min(1),
-  kind: containerKindSchema,
-  label: z.string().min(1),
-  /**
-   * Usable rooting depth. This is the number a crop's
-   * `container_depth_min_cm` is checked against, and the check is a hard gate
-   * rather than a warning: a radish in a 5 cm tray does not grow a radish.
-   */
-  depth_cm: z.number().positive(),
-  /**
-   * How long one of these is, in centimetres, or absent where nobody was asked.
-   *
-   * Onboarding has always asked how long and how wide a bed is, multiplied both
-   * by the depth into `volume_l` and thrown the two answers away, so no surface
-   * could state a size back to a gardener and no surface could let them correct
-   * one. `garden-containers.html` draws a row for each of the three, so the two
-   * that were discarded are kept from 24 August 2026.
-   *
-   * Optional, and absent means nobody was asked rather than meaning nothing: a
-   * pot and a grow bag are never asked, because neither is a box a length and a
-   * width describe, and no container described before that day was either. That
-   * is the same reading `already_filled` below takes.
-   */
-  length_cm: z.number().positive().optional(),
-  /** How wide one of these is, in centimetres, on the same terms as the length. */
-  width_cm: z.number().positive().optional(),
-  volume_l: z.number().positive().optional(),
-  /**
-   * What the container is actually filled with.
-   *
-   * Optional, and absent means the gardener has not said rather than meaning
-   * anything about the fill. Defaulting it would be the product inventing user
-   * context, which the vision forbids outright, and the fill is the one field
-   * on the container where a wrong assumption costs the crop.
-   */
-  growing_medium: growingMediumSchema.optional(),
-  /**
-   * Whether the container already holds its fill, as the gardener answered when
-   * they added it.
-   *
-   * A different question from `growing_medium`, which says *what* is in it. A
-   * gardener knows perfectly well whether the bed is full and very often could
-   * not name the mix, so asking for the value in order to learn the fact would
-   * be asking the harder question to answer the easier one. The captain's
-   * decision of 24 August 2026 asks for the fact: "Whether a container is
-   * already filled. Asked when the container is added, correctable afterwards.
-   * Today this is a constant, which is why the app asks a gardener to fill a bed
-   * that is already full."
-   *
-   * Optional, and absent means nobody has said. That is what every container
-   * written before this field existed carries, and it resolves to exactly the
-   * behaviour those gardens already had: the fill job is raised, because a
-   * container the product has never been told about is a container it cannot
-   * claim is full. Defaulting it either way would be the product inventing user
-   * context, which is the same refusal `growing_medium` above makes.
-   *
-   * `fillVolume` in the task engine is the one reader, and it reads this beside
-   * the medium: a container that records what is in it is a container that is
-   * filled, and a container that says it is filled is one too.
-   */
-  already_filled: z.boolean().optional(),
-  /**
-   * The day the gardener rested this container, or absent while they are
-   * tending it.
-   *
-   * The same field `garden_spaces.resting_since` is, one level down, and it
-   * means exactly the same thing: nothing standing in it is planned for, and
-   * none of the gardener's week is spent on it. The captain settled it on 25
-   * August 2026, because a gardener with one bed of eight containers who has
-   * finished with two of them had no way at all to say so.
-   *
-   * `resolvePlantings` in the task engine is the one reader that matters. It
-   * drops every planting standing here before a single rule runs, so a resting
-   * container proposes nothing rather than proposing work that is filtered
-   * somewhere downstream, which is what keeps it out of the weekly count without
-   * the count having to know about resting. That is the same argument
-   * `isResting` makes for the bed.
-   *
-   * It is not archiving. `archived_at` writes the plants out as `removed` and
-   * cannot take the last container in a bed; this moves nothing and refuses
-   * nothing, and one press starts it again.
-   */
-  resting_since: z.string().min(1).optional(),
-  quantity: z.number().int().positive(),
-});
+/**
+ * The thing the plants are in: what it is, how deep it is, and what fills it.
+ *
+ * **Each of the three sizes is a figure and, beside it, the answer that figure
+ * was derived from.** The band is what the gardener pressed and the figure is
+ * what the product plans with, and storing only the second was the defect the
+ * captain named on 12 September 2026: a derivation whose rule changes leaves
+ * every row holding a number nothing can honestly correct. `container-size.ts`
+ * is the whole of that reading and `sizeAnswerFor` is the one place a band's
+ * absence is interpreted.
+ */
+export const containerSchema = z
+  .strictObject({
+    id: z.string().min(1),
+    kind: containerKindSchema,
+    label: z.string().min(1),
+    /**
+     * Usable rooting depth. This is the number a crop's
+     * `container_depth_min_cm` is checked against, and the check is a hard gate
+     * rather than a warning: a radish in a 5 cm tray does not grow a radish.
+     *
+     * It is derived from `depth_band` wherever one is there, and is the answer
+     * itself where none is.
+     */
+    depth_cm: z.number().positive(),
+    /**
+     * Which band the gardener pressed to say how deep it is, or absent where the
+     * figure beside it is the answer.
+     *
+     * Absent is a statement rather than a silence: it says somebody stated the
+     * depth outright, which is what every garden in `data/fixtures` does and what
+     * a typed measurement would do. It is never "a band we have forgotten",
+     * because a row that could not say which band it was answered as was cleared
+     * by `0056_what_the_gardener_said_about_a_container.sql` rather than guessed
+     * at.
+     */
+    depth_band: containerDepthBandSchema.optional(),
+    /**
+     * How long one of these is, in centimetres, or absent where nobody was asked.
+     *
+     * Onboarding has always asked how long and how wide a bed is, multiplied both
+     * by the depth into `volume_l` and thrown the two answers away, so no surface
+     * could state a size back to a gardener and no surface could let them correct
+     * one. `garden-containers.html` draws a row for each of the three, so the two
+     * that were discarded are kept from 24 August 2026.
+     *
+     * Optional, and absent means nobody was asked rather than meaning nothing: a
+     * pot and a grow bag are never asked, because neither is a box a length and a
+     * width describe, and no container described before that day was either. That
+     * is the same reading `already_filled` below takes.
+     */
+    length_cm: z.number().positive().optional(),
+    /**
+     * Which band the gardener pressed to say how long it is, or absent where the
+     * figure beside it is the answer or where nobody was asked at all.
+     *
+     * The length and the width are answered from one table, which is why both
+     * carry the same vocabulary: a bed narrower than a metre and a bed shorter
+     * than a metre are the same answer about a different side.
+     */
+    length_band: containerLengthBandSchema.optional(),
+    /** How wide one of these is, in centimetres, on the same terms as the length. */
+    width_cm: z.number().positive().optional(),
+    /** Which band the gardener pressed to say how wide it is, on the same terms. */
+    width_band: containerLengthBandSchema.optional(),
+    volume_l: z.number().positive().optional(),
+    /**
+     * What the container is actually filled with.
+     *
+     * Optional, and absent means the gardener has not said rather than meaning
+     * anything about the fill. Defaulting it would be the product inventing user
+     * context, which the vision forbids outright, and the fill is the one field
+     * on the container where a wrong assumption costs the crop.
+     */
+    growing_medium: growingMediumSchema.optional(),
+    /**
+     * Whether the container already holds its fill, as the gardener answered when
+     * they added it.
+     *
+     * A different question from `growing_medium`, which says *what* is in it. A
+     * gardener knows perfectly well whether the bed is full and very often could
+     * not name the mix, so asking for the value in order to learn the fact would
+     * be asking the harder question to answer the easier one. The captain's
+     * decision of 24 August 2026 asks for the fact: "Whether a container is
+     * already filled. Asked when the container is added, correctable afterwards.
+     * Today this is a constant, which is why the app asks a gardener to fill a bed
+     * that is already full."
+     *
+     * Optional, and absent means nobody has said. That is what every container
+     * written before this field existed carries, and it resolves to exactly the
+     * behaviour those gardens already had: the fill job is raised, because a
+     * container the product has never been told about is a container it cannot
+     * claim is full. Defaulting it either way would be the product inventing user
+     * context, which is the same refusal `growing_medium` above makes.
+     *
+     * `fillVolume` in the task engine is the one reader, and it reads this beside
+     * the medium: a container that records what is in it is a container that is
+     * filled, and a container that says it is filled is one too.
+     */
+    already_filled: z.boolean().optional(),
+    /**
+     * The day the gardener rested this container, or absent while they are
+     * tending it.
+     *
+     * The same field `garden_spaces.resting_since` is, one level down, and it
+     * means exactly the same thing: nothing standing in it is planned for, and
+     * none of the gardener's week is spent on it. The captain settled it on 25
+     * August 2026, because a gardener with one bed of eight containers who has
+     * finished with two of them had no way at all to say so.
+     *
+     * `resolvePlantings` in the task engine is the one reader that matters. It
+     * drops every planting standing here before a single rule runs, so a resting
+     * container proposes nothing rather than proposing work that is filtered
+     * somewhere downstream, which is what keeps it out of the weekly count without
+     * the count having to know about resting. That is the same argument
+     * `isResting` makes for the bed.
+     *
+     * It is not archiving. `archived_at` writes the plants out as `removed` and
+     * cannot take the last container in a bed; this moves nothing and refuses
+     * nothing, and one press starts it again.
+     */
+    resting_since: z.string().min(1).optional(),
+    quantity: z.number().int().positive(),
+  })
+  .check((ctx) => {
+    // A band with no figure beside it is half an answer. The figure is what every
+    // rule in the product reads and the band is what a correction re-derives it
+    // from, so a record carrying one without the other is a record no reader can
+    // use; the same pair is refused in SQL by `a_band_states_its_own_figure` in
+    // `0056_what_the_gardener_said_about_a_container.sql`.
+    for (const side of ['length', 'width'] as const) {
+      if (ctx.value[`${side}_band`] === undefined || ctx.value[`${side}_cm`] !== undefined)
+        continue;
+      ctx.issues.push({
+        code: 'custom',
+        input: ctx.value,
+        path: [`${side}_cm`],
+        message: `A container answered a ${side} band states the ${side} that band means.`,
+      });
+    }
+  });
 export type Container = z.infer<typeof containerSchema>;
 
 /**

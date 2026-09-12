@@ -39,11 +39,43 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['higher_tier_won', 'widened_range', 'regional_override', 'unresolved'],
   },
+  container_depth_band: {
+    description:
+      'How deep a gardener said a container is, as the banded answers the soil depth question offers. It is the answer itself, and the centimetre figure on the container is derived from it, so a correction to the derivation re-derives every row rather than guessing which band produced a stored number. Each unit system has its own five, declared shallowest first, because the boundaries are chosen per system rather than converted; the two runs are not comparable with each other, which is why the whole vocabulary is unordered. The figure each band means lives with the boundaries, in DEPTH_BANDS in @trellis/domain.',
+    type: 'string',
+    enum: [
+      'under-10cm',
+      '10cm-20cm',
+      '20cm-30cm',
+      '30cm-60cm',
+      'over-60cm',
+      'under-4in',
+      '4in-8in',
+      '8in-12in',
+      '12in-24in',
+      'over-24in',
+    ],
+  },
   container_kind: {
     description:
       "What the plants are growing in. Shared between the crop record's `container_kinds` allow-list and the `containers.kind` column, so a crop cannot declare suitability for something a user cannot own.",
     type: 'string',
     enum: ['ground', 'raised_bed', 'pot', 'plastic_container', 'grow_bag', 'windowsill_tray'],
+  },
+  container_length_band: {
+    description:
+      'How long or how wide a gardener said a bed is, as the banded answers both questions offer. One vocabulary rather than two, because the two questions are asked from the same table: a bed narrower than a metre and a bed shorter than a metre are the same answer about a different side. It is the answer itself, and the centimetre figure on the container is derived from it, so a correction to the derivation re-derives every row rather than guessing which band produced a stored number. Each unit system has its own four, declared shortest first, because the boundaries are whole feet rather than the metric ones converted; the two runs are not comparable with each other, which is why the whole vocabulary is unordered. The figure each band means lives with the boundaries, in LENGTH_BANDS in @trellis/domain.',
+    type: 'string',
+    enum: [
+      'under-1m',
+      '1m-2m',
+      '2m-4m',
+      'over-4m',
+      'under-3ft',
+      '3ft-6ft',
+      '6ft-12ft',
+      'over-12ft',
+    ],
   },
   correction_blast_radius: {
     description:
