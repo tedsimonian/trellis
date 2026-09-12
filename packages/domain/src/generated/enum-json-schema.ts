@@ -404,7 +404,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   space_purpose: {
     description:
-      'What the gardener says a space is for. Nothing in the product asks it now and nothing reads the stored answer: setting up dropped the question on 5 September 2026 and the Garden tab dropped the last reader on 11 September 2026, so a space written since is left with no purpose at all and `set_space_purpose` is a write path with no caller. The vocabulary is kept because the design system still publishes the rule that a purpose narrows and orders the crop shortlist alongside `crop_category`, and `shortlistFor` still takes one, with both callers passing `trying_it`, which excludes no category. Nothing else could derive it either: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants.',
+      'What the gardener says a space is for. Nothing in the product asks it now and nothing reads the stored answer: setting up dropped the question on 7 September 2026 and the Garden tab dropped the last reader on 12 September 2026, so a space written since is left with no purpose at all and `set_space_purpose` is a write path with no caller. The vocabulary is kept because the design system still publishes the rule that a purpose narrows and orders the crop shortlist alongside `crop_category`, and `shortlistFor` still takes one, with both callers passing `trying_it`, which excludes no category. Nothing else could derive it either: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants.',
     type: 'string',
     enum: ['food', 'flowers', 'both', 'trying_it'],
   },
@@ -604,7 +604,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   weekly_time_budget: {
     description:
-      'How much time the gardener has in a week, as a band. It is the vocabulary the weekly question offers while a first garden is being set up, which is the only flow that asks it, and a band is a way in rather than a second answer: a pick records the amount, the unit and the period behind it, which is what a profile has held since 11 September 2026, and nothing downstream reads the band. The minutes a week it comes to are the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
+      'How much time the gardener has in a week, as a band. It is the vocabulary the weekly question offers while a first garden is being set up, which is the only flow that asks it, and a band is a way in rather than a second answer: a pick records the amount, the unit and the period behind it, which is what a profile has held since 12 September 2026, and nothing downstream reads the band. The minutes a week it comes to are the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
     type: 'string',
     enum: ['ten_minutes', 'thirty_minutes', 'one_hour', 'two_hours', 'hour_plus'],
   },

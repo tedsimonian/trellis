@@ -6,7 +6,7 @@ ordered: false
 summary: >-
   What the gardener says a space is for. Nothing in the product asks it now and
   nothing reads the stored answer: setting up dropped the question on
-  5 September 2026 and the Garden tab dropped the last reader on 11 September
+  7 September 2026 and the Garden tab dropped the last reader on 12 September
   2026, so a space written since is left with no purpose at all and
   `set_space_purpose` is a write path with no caller. The vocabulary is kept
   because the design system still publishes the rule that a purpose narrows and
