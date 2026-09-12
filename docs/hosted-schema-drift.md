@@ -11,6 +11,7 @@ A dateline over the lot would say the whole of it had been checked on one day, w
 **A reading of a hosted project carries the day it was taken, where it is taken.**
 Nothing here can re-take one: it needs a credential, and the project a reading names may not be there any more.
 **Every count that is a fact about this repository's own migrations was read off `supabase/migrations` on 2 September 2026**, by applying them to an in-process PostgreSQL and asking its catalogue, which is the same database `pnpm db:verify` builds.
+**The function grants are the exception and carry no date at all**, because `packages/db/src/what-the-migrations-grant.ts` reads them off the migrations every time the suite runs and holds this document to what it reads; "The function grants are the one that is reachable from outside" below is where they are.
 
 **The measurement this document began as is filed separately**, in `docs/development-database-behind-2026-08-22.md`.
 That is the development project reading `level` while its schema was short of eight Postgres types, which is what `pnpm db:drift`'s schema question was built from and what `supabase/migrations/00325_types_added_to_0001_after_it_was_applied.sql` repaired.

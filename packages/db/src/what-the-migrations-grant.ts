@@ -306,7 +306,7 @@ export const WHAT_THE_DOCUMENT_STATES: readonly StatedList[] = [
 ];
 
 /** What the document states in one place, or why it could not be read at all. */
-export type DocumentedNames =
+type DocumentedNames =
   | { readonly read: true; readonly names: readonly string[] }
   | { readonly read: false; readonly why: string };
 
@@ -369,7 +369,7 @@ function theLineHolding(markdown: string, anchor: string): { before: string; aft
  * @param where - The anchor and how the list is written around it.
  * @returns What the document states there, or why it could not be found.
  */
-export function statedInTheDocument(markdown: string, where: WhereItIsStated): DocumentedNames {
+function statedInTheDocument(markdown: string, where: WhereItIsStated): DocumentedNames {
   const found = occurrences(markdown, where.anchor);
   if (found !== 1) {
     return {
