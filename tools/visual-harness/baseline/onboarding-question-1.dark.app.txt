@@ -1,9 +1,7 @@
-picture sha256:9aa1cec7e4eb2a83bbf7362489d3df4bfc38ca8e13dfea52acf6f52d15008605
+picture sha256:3b12a80557777d474be7ab8bc847784bc73fd1a12513fde2b71efd3d97f7d745
 
-3 of 7
-1 of 6 · what and how many
-What will you plant in?
-Pick the one that fits best. You can add more later.
+3 of 6
+Containers
 A bed in the ground
 A raised bed
 Pots or containers

@@ -1,22 +1,20 @@
-picture sha256:3e511288c01f55702e274e84e69ef41b6aae7073f810fbbf6206c0ff770dbed4
+picture sha256:6902134c921216f5805818eb90402fee18d072a1075e21de2f1ec0a28dda214a
 
 You
-Your garden
+Garden
+City
 Minneapolis, MN
-Zone 5a, last frost around 21 April
-About 10 minutes a week
-How many jobs I hand you in a week
-How I reach you
-One message a day
-At 7:00, and frost warnings whenever they come
-How I show it
+Time investment
+10 minutes a week
+Notifications
+Messages
+Display
 Theme
 Light
 Measurements
 Imperial
 Temperature
 Fahrenheit
-Your account
 Account
 harness@trellis.invalid
 Tasks

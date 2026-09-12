@@ -1,7 +1,7 @@
-picture sha256:665a9e2b916faae03f996e24da50c3b1a5b860aca3a5619027f0fb41f9e049b2
+picture sha256:f1a2ac7d23ae12f66368ffd8c59c24f8bc8112ae3a0f370c9556673285938f6c
 
 The diary
-18 weeks in. Everything, everywhere.
+Seven more growing weeks.
 Aug
 Sep
 Oct

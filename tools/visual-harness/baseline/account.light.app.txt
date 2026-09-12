@@ -1,14 +1,16 @@
-picture sha256:8f07530757c81cd400b94b679f7c112e2e3948953273473f8a99f90e14846d3d
+picture sha256:fa00e32d00391e1dca4e86d4243e6214c43ed2b3b100ae7dd8b7ac62428e6237
 
 Account
-Signed in as
+Email
 harness@trellis.invalid
-You signed in with Google.
-This version
+Signed in with
+Google
+App
+Version
 0.0.0
 Weather data
-Open-Meteo
 open-meteo.com, under CC BY 4.0
+Open-Meteo
 Delete my account
 Everything goes, and none of it comes back
 Sign out

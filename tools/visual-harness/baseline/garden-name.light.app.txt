@@ -1,4 +1,4 @@
-picture sha256:60712fc83eef5c1da7e479e502f71b69fa9efa834881d4927d94f480c9481626
+picture sha256:c7b63687ce96c9a7be739d5b3869536c363aae388ba3a12e1d71321461d4e3ef
 
 Back yard raised bed
 What do you call this space?
