@@ -152,61 +152,131 @@ function byName(signatures: ReadonlyMap<string, string>): Map<string, string> {
 }
 
 /**
+ * What the migrations have said about who may execute what, so far.
+ *
+ * The reading walks the migrations in application order, so this is the state
+ * of `public` as of the line being read rather than as of the end. A later drop
+ * takes entries back out of it, which is why the groups are derived once the
+ * walk is over rather than as it goes.
+ */
+interface WhatHasBeenSaidSoFar {
+  /** Every name a `CREATE` has put in `public`, against the migration that did. */
+  readonly created: Map<string, string>;
+  /** Every signature granted to the signed-in role, against the migration that did. */
+  readonly toTheSignedInRole: Map<string, string>;
+  /** Every signature granted to the engine's role, against the migration that did. */
+  readonly toTheEngineRole: Map<string, string>;
+  /** Every name taken back off `PUBLIC`, which is what closes the default. */
+  readonly revokedFromPublic: Set<string>;
+}
+
+/**
+ * What one statement names on a line, or nothing where the line is not it.
+ *
+ * Every pattern above captures one group and it is always the function the
+ * statement is about, by name or by signature, so one reading serves all five.
+ *
+ * @param pattern - The statement to ask the line about.
+ * @param line - One line of a migration, as it is written.
+ * @returns What that statement names there, or nothing where it does not match.
+ */
+function whatItNames(pattern: RegExp, line: string): string | undefined {
+  return pattern.exec(line)?.[1];
+}
+
+/**
+ * Records where something is, keeping the first migration to say so.
+ *
+ * Anything granted, created or revoked more than once keeps the first migration
+ * that said so after the last drop of it, which is the migration that put it
+ * where it now is rather than the last one to restate it.
+ *
+ * @param held - What has been said about this kind of statement so far.
+ * @param stated - The name or the signature the statement names.
+ * @param migration - The name of the migration the statement is in.
+ */
+function keepTheFirstToSayIt(held: Map<string, string>, stated: string, migration: string): void {
+  if (!held.has(stated)) held.set(stated, migration);
+}
+
+/**
+ * Sorts what one line of a migration says into what has been said so far.
+ *
+ * One line at a time, and every statement this reading knows asked of it in
+ * turn, because a line says one thing: the first pattern that matches is the
+ * whole of what it said, and the rest are not asked. That is what keeps the
+ * drop in `0015` and `0019` from being read as anything else.
+ *
+ * A line saying nothing this reading knows leaves everything as it stood, which
+ * is most of every migration. A statement written in a shape no pattern above
+ * recognises goes unread rather than misread, which is the case the catalogue
+ * reading in the test exists to fail on.
+ *
+ * @param line - One line of a migration, as it is written.
+ * @param migration - The name of the migration the line is in.
+ * @param soFar - What the migrations before this line have said, which is filled.
+ */
+function sortWhatTheLineSays(line: string, migration: string, soFar: WhatHasBeenSaidSoFar): void {
+  const createdName = whatItNames(A_CREATED_FUNCTION, line);
+  if (createdName !== undefined) {
+    keepTheFirstToSayIt(soFar.created, createdName, migration);
+    return;
+  }
+  const toSignedIn = whatItNames(A_GRANT_TO_THE_SIGNED_IN_ROLE, line);
+  if (toSignedIn !== undefined) {
+    keepTheFirstToSayIt(soFar.toTheSignedInRole, toSignedIn, migration);
+    return;
+  }
+  const toEngine = whatItNames(A_GRANT_TO_THE_ENGINE_ROLE, line);
+  if (toEngine !== undefined) {
+    keepTheFirstToSayIt(soFar.toTheEngineRole, toEngine, migration);
+    return;
+  }
+  const revoked = whatItNames(A_REVOKE_FROM_PUBLIC, line);
+  if (revoked !== undefined) {
+    soFar.revokedFromPublic.add(revoked);
+    return;
+  }
+  const dropped = whatItNames(A_DROPPED_FUNCTION, line);
+  if (dropped === undefined) return;
+  soFar.toTheSignedInRole.delete(dropped);
+  soFar.toTheEngineRole.delete(dropped);
+  // A dropped function takes its access list with it, so what a later
+  // `CREATE` puts back starts at Postgres's own default again.
+  soFar.created.delete(nameIn(dropped));
+  soFar.revokedFromPublic.delete(nameIn(dropped));
+}
+
+/**
  * Everything the migrations say about who may execute what, as they now stand.
  *
  * Read in application order, and in line order inside each migration, because
  * `0015` and `0019` each drop a function and write another one of the same name
  * with a different parameter list in the same file. A reading that took every
  * grant in a migration before every drop would keep the signature that is gone
- * and lose the one that replaced it.
- *
- * Anything granted, created or revoked more than once keeps the first migration
- * that said so after the last drop of it, which is the migration that put it
- * where it now is rather than the last one to restate it.
+ * and lose the one that replaced it. That is why the walk below is one loop
+ * over the lines in the order they are written and never a pass per statement
+ * kind: `0019` re-grants the very signature it dropped, so a pass that took
+ * every grant before every drop would lose `create_garden` altogether.
  *
  * @param migrations - Every migration, in the order a project applies them.
  * @returns Each group, ordered by what the document states it as.
  */
 export function whatTheMigrationsGrant(migrations: readonly Migration[]): WhatTheMigrationsGrant {
-  const created = new Map<string, string>();
-  const toTheSignedInRole = new Map<string, string>();
-  const toTheEngineRole = new Map<string, string>();
-  const revokedFromPublic = new Set<string>();
+  const soFar: WhatHasBeenSaidSoFar = {
+    created: new Map<string, string>(),
+    toTheSignedInRole: new Map<string, string>(),
+    toTheEngineRole: new Map<string, string>(),
+    revokedFromPublic: new Set<string>(),
+  };
 
   for (const migration of migrations) {
     for (const line of migration.sql.split('\n')) {
-      const createdName = A_CREATED_FUNCTION.exec(line)?.[1];
-      if (createdName !== undefined) {
-        if (!created.has(createdName)) created.set(createdName, migration.name);
-        continue;
-      }
-      const toSignedIn = A_GRANT_TO_THE_SIGNED_IN_ROLE.exec(line)?.[1];
-      if (toSignedIn !== undefined) {
-        if (!toTheSignedInRole.has(toSignedIn)) toTheSignedInRole.set(toSignedIn, migration.name);
-        continue;
-      }
-      const toEngine = A_GRANT_TO_THE_ENGINE_ROLE.exec(line)?.[1];
-      if (toEngine !== undefined) {
-        if (!toTheEngineRole.has(toEngine)) toTheEngineRole.set(toEngine, migration.name);
-        continue;
-      }
-      const revoked = A_REVOKE_FROM_PUBLIC.exec(line)?.[1];
-      if (revoked !== undefined) {
-        revokedFromPublic.add(revoked);
-        continue;
-      }
-      const dropped = A_DROPPED_FUNCTION.exec(line)?.[1];
-      if (dropped !== undefined) {
-        toTheSignedInRole.delete(dropped);
-        toTheEngineRole.delete(dropped);
-        // A dropped function takes its access list with it, so what a later
-        // `CREATE` puts back starts at Postgres's own default again.
-        created.delete(nameIn(dropped));
-        revokedFromPublic.delete(nameIn(dropped));
-      }
+      sortWhatTheLineSays(line, migration.name, soFar);
     }
   }
 
+  const { created, revokedFromPublic, toTheSignedInRole, toTheEngineRole } = soFar;
   const signedInByName = byName(toTheSignedInRole);
   const engineByName = byName(toTheEngineRole);
   const ungranted = new Map(
