@@ -68,11 +68,16 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  * same shape rather than answering `null`, and each is here for the same reason
  * the four above are.
  *
+ * It gained one more on 11 September 2026, and that one is not about a bed
+ * going at all: the flow that adds a plant can now be opened from one
+ * container's own screen, so a container the bed no longer holds is a flow whose
+ * whole subject has gone while the bed it names is standing perfectly well.
+ *
  * So every case here asserts the three things that were missing and none of
  * which a pure module can say: the screen states what is absent, it carries a
  * way off itself that reaches the garden, and a line for a maintainer goes out
- * beside it. The three cases at the end are the other half of the same claim,
- * that a route with its answers in place still draws the screen it always did.
+ * beside it. The cases at the end are the other half of the same claim, that a
+ * route with its answers in place still draws the screen it always did.
  *
  * **Each route is handed its own two props rather than walked to.** React
  * Navigation is a stand-in in this runner: every registered screen renders at
@@ -112,6 +117,12 @@ const PLANTING_ID = 'row';
 
 /** An identifier that space does not hold, which is the plant that went. */
 const NO_SUCH_PLANTING = 'a-plant-that-went';
+
+/** The one thing in that space to plant in, which the flow can be opened from. */
+const CONTAINER_ID = 'bed';
+
+/** An identifier that space does not hold, which is the container that went. */
+const NO_SUCH_CONTAINER = 'a-container-that-went';
 
 /** Where all three routes land when the gardener leaves them. */
 const THE_GARDEN = 'Garden';
@@ -421,14 +432,21 @@ function addingASpace(): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.Add
  * The same for the route that adds a plant.
  *
  * @param spaceId - The space it was opened on.
+ * @param containerId - The container it was opened from, or nothing where the
+ *        bed itself opened it and the flow chooses one per crop.
  * @returns The props.
  */
 function addingAPlant(
   spaceId: string,
+  containerId?: string,
 ): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute> {
-  return stackProps('AddPlanting', { spaceId }) as React.ComponentProps<
-    typeof GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute
-  >;
+  // Spread rather than written through, because the route tells a container the
+  // bed no longer holds from no container at all, and an absent key is the only
+  // way to say the second.
+  return stackProps('AddPlanting', {
+    spaceId,
+    ...(containerId === undefined ? {} : { containerId }),
+  }) as React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute>;
 }
 
 /**
@@ -560,6 +578,27 @@ describe('adding a plant', () => {
     expect(leftFor).toStrictEqual([THE_GARDEN]);
     expect(logged).toContain(loggedLine(NO_SPACE_REASON));
   });
+
+  it('says the container went where the bed no longer holds the one it names', async () => {
+    // Never a quiet fall back to the bed at large. This flow was opened from one
+    // container's own screen, so every crop the gardener ticks is going into
+    // that container, and planting them somewhere else would be the product
+    // answering a question nobody asked.
+    await render(
+      on(
+        seasonOf({ timeInvestment: WEEK }),
+        <GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute {...addingAPlant(SPACE_ID, NO_SUCH_CONTAINER)} />,
+      ),
+    );
+
+    expect(screen.getByText(NO_NAME_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_NAME_SENTENCE)).toBeTruthy();
+
+    await pressTheWayBack(BACK);
+
+    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    expect(logged).toContain(loggedLine(NO_NAME_REASON));
+  });
 });
 
 describe('what one bed is for', () => {
@@ -645,6 +684,19 @@ describe('a route whose answers are all there', () => {
     expect(screen.getByText(SPACE_NAME)).toBeTruthy();
     expect(screen.queryByText(NO_WEEK_HEADING)).toBeNull();
     expect(screen.queryByText(NO_SPACE_HEADING)).toBeNull();
+    expect(logged).toStrictEqual([]);
+  });
+
+  it('offers the same thing where the bed still holds that container', async () => {
+    await render(
+      on(
+        seasonOf({ timeInvestment: WEEK }),
+        <GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute {...addingAPlant(SPACE_ID, CONTAINER_ID)} />,
+      ),
+    );
+
+    expect(screen.getByText(SPACE_NAME)).toBeTruthy();
+    expect(screen.queryByText(NO_NAME_HEADING)).toBeNull();
     expect(logged).toStrictEqual([]);
   });
 });

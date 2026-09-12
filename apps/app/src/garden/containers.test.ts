@@ -117,8 +117,8 @@ describe('what is in a bed', () => {
     const space = backBeds();
     const groups = containerScreen(space, containerOf(space, 'beds'), METRIC);
     const rows = group(groups, SIZE).rows;
-    expect(rows.map((row) => row.label)).toEqual(['Length', 'Width', 'Depth']);
-    expect(rows.map((row) => (row.kind === 'size' ? row.value : null))).toEqual([
+    expect(rows.map((row) => row.label)).toEqual(['Length', 'Width', 'Depth', 'Volume']);
+    expect(rows.flatMap((row) => (row.kind === 'size' ? [row.value] : []))).toEqual([
       '1 m to 2 m',
       'Under 1 m',
       '30 cm to 60 cm',
@@ -131,6 +131,26 @@ describe('what is in a bed', () => {
     const rows = group(groups, SIZE).rows;
     expect(rows).toHaveLength(1);
     expect(rows[0]?.kind === 'size' ? rows[0].dimension : null).toBe('depth');
+  });
+
+  it('states how much a bed holds, under the three answers that give the figure', () => {
+    // The volume is written by the flow that describes a bed, out of the three
+    // dimensions above it, so the row is stated rather than opened: there is no
+    // fourth question behind it and answering one of the three moves it.
+    const space = backBeds();
+    const rows = group(containerScreen(space, containerOf(space, 'beds'), METRIC), SIZE).rows;
+    const volume = rows.at(-1);
+    expect(volume?.label).toBe('Volume');
+    expect(volume?.kind).toBe('stated');
+    expect(volume?.kind === 'stated' ? volume.value : null).toBe('337.5 litres');
+  });
+
+  it('states no volume for a container no volume was written for', () => {
+    // A bag slumps and a pot is round, so neither states a length or a width for
+    // a volume to be derived from, and the row is absent rather than empty.
+    const space = backBeds();
+    const rows = group(containerScreen(space, containerOf(space, 'bags'), METRIC), SIZE).rows;
+    expect(rows.map((row) => row.label)).toEqual(['Depth']);
   });
 
   it('says nobody has been asked about the fill, rather than saying it needs filling', () => {

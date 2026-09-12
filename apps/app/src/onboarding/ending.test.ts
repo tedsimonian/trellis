@@ -88,6 +88,7 @@ describe('the control that plants a first garden', () => {
       heading: COULD_NOT_PLANT_YOUR_GARDEN,
       sentence: COULD_NOT_FINISH,
       hue: 'late',
+      standing: false,
     });
     // Back at rest, so the same control is the retry the card offers.
     expect(ending.working).toBe(false);
@@ -145,6 +146,7 @@ describe('the control that adds one plant to a space that exists', () => {
       heading: COULD_NOT_PLANT_THAT,
       sentence: COULD_NOT_FINISH,
       hue: 'late',
+      standing: false,
     });
   });
 });
@@ -171,6 +173,7 @@ describe('a tick this bed has nowhere to put', () => {
       heading: nowhereToPutHeading(1),
       sentence: nowhereToPutSomeLine(['cantaloupe']),
       hue: 'rest',
+      standing: true,
     });
   });
 
@@ -180,6 +183,17 @@ describe('a tick this bed has nowhere to put', () => {
     );
 
     expect(ending.problem?.hue).toBe('rest');
+  });
+
+  it('stands, because nothing on the screen would ever say it again', () => {
+    const ending = endingControl(
+      standing('a-plant-here', ['radish', 'cantaloupe'], ASKING, ['cantaloupe']),
+    );
+
+    // Derived from the ticks rather than held anywhere, so a card that took
+    // itself away would leave a count shorter than the gardener's own ticks
+    // explained by nothing, for as long as those ticks stand.
+    expect(ending.problem?.standing).toBe(true);
   });
 
   it('asks for a different tick, and is shut, where the bed can hold none of them', () => {
@@ -195,6 +209,7 @@ describe('a tick this bed has nowhere to put', () => {
       heading: nowhereToPutHeading(2),
       sentence: nowhereToPutAnyLine(['cantaloupe', 'watermelon']),
       hue: 'rest',
+      standing: true,
     });
   });
 
@@ -210,6 +225,9 @@ describe('a tick this bed has nowhere to put', () => {
 
     expect(ending.problem?.heading).toBe(COULD_NOT_PLANT_THAT);
     expect(ending.problem?.hue).toBe('late');
+    // And it is the one of the two that goes away, because the control under it
+    // is the retry and the gardener's next act settles it either way.
+    expect(ending.problem?.standing).toBe(false);
   });
 
   it('draws nothing over a control that is mid-act', () => {

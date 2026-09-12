@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { plantCountFor } from '@trellis/task-engine';
+import { containerFactsOf, plantCountFor } from '@trellis/task-engine';
 import {
   canHoldAFinalPosition,
   isFinalPosition,
@@ -14,7 +14,6 @@ import { SOMETHING_IS_ALREADY_GROWING } from '../onboarding/answers';
 import { conditionsFor, firstUnmet } from '../onboarding/conditions';
 import type { QuestionId } from '../onboarding/questions';
 import {
-  factContainer,
   maturityOf,
   type CatalogueRow,
   type Shortlist,
@@ -221,7 +220,7 @@ export function growingListForContainer(input: ContainerGrowingInput): Shortlist
     catalogue: input.catalogue,
     facts: {
       exposure: input.space.exposure,
-      containers: [factContainer(input.container)],
+      containers: [containerFactsOf(input.container)],
       sunHours: input.space.sun_hours_estimate,
       climate: input.climate,
       today: input.today,

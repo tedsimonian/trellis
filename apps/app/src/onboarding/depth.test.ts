@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { depthBands, figureOf, lengthIn } from './bands';
-import { DEPTH_ROUNDING_CM, depthSuffices } from './depth';
+import { DEPTH_ROUNDING_CM, depthSuffices } from '@trellis/task-engine';
 import { struggleFor, type SpaceFacts } from './shortlist';
 
 /**

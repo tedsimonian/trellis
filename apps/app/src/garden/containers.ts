@@ -1,4 +1,9 @@
-import { CONTAINER_KIND_NAMES, type Container, type GardenSpace } from '@trellis/domain';
+import {
+  CONTAINER_KIND_NAMES,
+  formatMeasurement,
+  type Container,
+  type GardenSpace,
+} from '@trellis/domain';
 import type { Measurement, UnitPreferences } from '@trellis/domain';
 
 import {
@@ -42,6 +47,7 @@ import {
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
   THE_ONLY_THING_TO_PLANT_IN,
+  VOLUME,
   WHAT_IS_IN_THIS_BED,
   WIDTH,
 } from './copy';
@@ -272,11 +278,20 @@ const SIZE_ROWS = [
 ] as const;
 
 /**
- * The size group, which is one row per answer the gardener gave.
+ * The size group, which is one row per answer the gardener gave and one more
+ * that follows from three of them.
  *
  * A container whose own shape is not a box was asked for its depth alone, so it
  * has one row rather than three. Drawing a length row for a pot would be the
  * product asking a question it refuses to ask when the pot is described.
+ *
+ * The volume is that same rule read the other way: a bed states one because its
+ * three dimensions multiply out to one, and a pot states none because nothing it
+ * was asked for could produce one. So the row is present exactly where
+ * `containers.volume_l` is, which is `bedVolumeLitres`' own answer, and it opens
+ * nothing, because a figure the product worked out is not an answer a gardener
+ * can correct. It states one container's own volume rather than the group's,
+ * which is what every other row here states.
  *
  * @param container - The container.
  * @param units - The gardener's two settings.
@@ -292,20 +307,48 @@ function howBigItIs(container: Container, units: UnitPreferences): ContainerGrou
     dimension === 'depth' ? depthBands(units.length) : lengthBands(units.length);
   return {
     heading: SIZE,
-    rows: SIZE_ROWS.flatMap((row) => {
-      const cm = stored[row.dimension];
-      if (cm === undefined) return [];
-      const band = bandHolding(table(row.dimension), cm);
-      return [
-        {
-          kind: 'size' as const,
-          dimension: row.dimension,
-          label: row.label,
-          value: bandLabel(band, units, UNDER, row.openHigh, BAND_JOINER),
-        },
-      ];
-    }),
+    rows: [
+      ...SIZE_ROWS.flatMap((row) => {
+        const cm = stored[row.dimension];
+        if (cm === undefined) return [];
+        const band = bandHolding(table(row.dimension), cm);
+        return [
+          {
+            kind: 'size' as const,
+            dimension: row.dimension,
+            label: row.label,
+            value: bandLabel(band, units, UNDER, row.openHigh, BAND_JOINER),
+          },
+        ];
+      }),
+      ...volumeRows(container, units),
+    ],
   };
+}
+
+/**
+ * How much one container holds, or no row at all where nothing says.
+ *
+ * A list of nought or one rather than a nullable row, so the group's own rows
+ * are built by spreading rather than by a branch that has to remember to drop a
+ * null. `formatMeasurement` renders litres or gallons off the gardener's own
+ * length setting, which is the same setting the three dimensions above are
+ * drawn in.
+ *
+ * @param container - The container.
+ * @param units - The gardener's two settings.
+ * @returns The row, or nothing.
+ */
+function volumeRows(container: Container, units: UnitPreferences): readonly ContainerRow[] {
+  const litres = container.volume_l;
+  if (litres === undefined) return [];
+  return [
+    {
+      kind: 'stated',
+      label: VOLUME,
+      value: formatMeasurement({ value: litres, unit: 'l' }, units),
+    },
+  ];
 }
 
 /**
