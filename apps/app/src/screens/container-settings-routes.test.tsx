@@ -1,10 +1,11 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import {
   PLAN_ALLOWANCES,
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   type GardenSpace,
   type PlanAllowances,
-  type WeeklyTimeBudget,
+  type TimeInvestment,
 } from '@trellis/domain';
 import type * as ReactNavigation from '@react-navigation/native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -97,8 +98,13 @@ const SPACE_ID = 'space-0';
 /** The container inside it, which is what a rename and a count are about. */
 const CONTAINER_ID = 'space-0-bed';
 
-/** The band the seeded gardener gave, so nothing on the screen is sized from nothing. */
-const WEEK: WeeklyTimeBudget = 'thirty_minutes';
+/**
+ * The week the seeded gardener gave, so nothing on the screen is sized from nothing.
+ *
+ * A band's own investment rather than three parts written out here, so the season
+ * below holds exactly what setting up's own sheet would have written.
+ */
+const WEEK: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
 
 /**
  * What the free plan holds, read off the captain's own table rather than typed.
@@ -259,7 +265,7 @@ function bed(groups: readonly number[]): GardenSpace {
  * @returns The season.
  */
 function seasonOf(space: GardenSpace): Season {
-  return { ...loadSeason(), spaces: [space] as unknown as Spaces, timeBudget: WEEK };
+  return { ...loadSeason(), spaces: [space] as unknown as Spaces, timeInvestment: WEEK };
 }
 
 /**

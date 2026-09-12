@@ -2,8 +2,8 @@ import type {
   ClimateCell,
   Container,
   GardenSpace,
+  TimeInvestment,
   UnitPreferences,
-  WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import { BACK } from '../day/copy';
@@ -52,8 +52,8 @@ export interface AddPlantingScreenProps {
   readonly container: Container | null;
   /** The cell the season was planned against, after the terrain guard. */
   readonly climate: ClimateCell;
-  /** The band the gardener said their week holds. */
-  readonly timeBudget: WeeklyTimeBudget;
+  /** What the gardener said they would give. */
+  readonly timeInvestment: TimeInvestment;
   /** The gardener's own units, which every figure in a reason is written in. */
   readonly units: UnitPreferences;
   /** How many more plantings the plan holds, or null where it sets no ceiling. */
@@ -92,7 +92,7 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
     space: props.space,
     container: props.container,
     climate: props.climate,
-    timeBudget: props.timeBudget,
+    timeInvestment: props.timeInvestment,
     units: props.units,
     roomLeft: props.roomLeft,
     soilTemperatureC: props.soilTemperatureC,

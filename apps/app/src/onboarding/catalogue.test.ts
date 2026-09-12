@@ -1,5 +1,9 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { defaultUnitPreferences, type ClimateCell } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  defaultUnitPreferences,
+  type ClimateCell,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -61,7 +65,7 @@ const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  timeBudget: 'thirty_minutes',
+  timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
 };
 
 /** A day the shortlist still has something to offer, which is the spring. */

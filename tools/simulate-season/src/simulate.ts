@@ -5,6 +5,7 @@ import {
   differenceInDays,
   formatIsoDate,
   lastUsableDate,
+  minutesAWeekForBand,
   parseIsoDate,
   withSupplyMark,
   type ClimateCell,
@@ -154,6 +155,15 @@ export interface SeasonRun {
   /** A whole-season recording, longer than any forecast. */
   readonly recording: Forecast;
   readonly units: UnitPreferences;
+  /**
+   * The band `--time-budget` named, or null where the flag was left off.
+   *
+   * A band and not the figure the engine reads, because the flag is a
+   * shorthand: five words a person can type, each of which stands for a real
+   * investment. `minutesAWeekForBand` is the crossing, made once per run in
+   * `simulateSeason`, so the arms this repository quotes a figure from and the
+   * committed reading beside them go on naming the same five words.
+   */
   readonly timeBudget: WeeklyTimeBudget | null;
   readonly behaviour: BehaviourName;
   readonly seed: string;
@@ -894,6 +904,9 @@ function recordReleases(into: Resolution[], outcome: DayOutcome, date: string): 
  */
 export function simulateSeason(run: SeasonRun): SeasonResult {
   const dates = datesOf(run);
+  // The flag's own band as the figure the cap counts, once for the whole walk:
+  // a gardener's answer does not move while a season is being planned.
+  const minutesAWeek = minutesAWeekForBand(run.timeBudget);
   const resolutions: Resolution[] = [];
   const held: HeldCandidate[] = [];
   const rejections: { family: TaskFamily; reason: string }[] = [];
@@ -925,7 +938,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         crops: run.crops,
         climate: run.climate,
         forecast: forecastOn(run.recording, date),
-        timeBudget: run.timeBudget,
+        minutesAWeek,
         openTasks: openIn(resolutions, space.id, at),
         // Nothing, because `openIn` here already drops a card the moment it is
         // answered. See `DayInput.answered`, which is the phone's problem alone.

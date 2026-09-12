@@ -10,12 +10,7 @@ import {
   type HeldSpace,
   type MintedGarden,
 } from '@trellis/db/garden';
-import {
-  weeklyTimeBudgetSchema,
-  type ClimateCell,
-  type Forecast,
-  type GardenSpace,
-} from '@trellis/domain';
+import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trellis/domain';
 import { z } from 'zod';
 
 import type { WireSeededSeason } from '../generated/seeded-season';
@@ -463,11 +458,24 @@ function identitiesFor(spaces: readonly HeldSpace[]): readonly RestoredIdentity[
   }));
 }
 
-/** The week the gardener said they have, as the column states it. */
-function budgetFrom(rows: unknown): string {
+/**
+ * How much time the gardener said they would give, out of the three columns.
+ *
+ * The row is read rather than the season's own copy, because the account is
+ * where that answer lives and this phone has never seen this garden.
+ *
+ * @param rows - The profile read, untyped.
+ * @returns What they said.
+ * @throws {GardenReadFailed} When the gardener has no profile row.
+ */
+function investmentFrom(rows: unknown): TimeInvestment {
   const [profile] = heldProfilesSchema.parse(rows);
   if (profile === undefined) throw new GardenReadFailed('nothing_there', NO_PROFILE);
-  return profile.weekly_time_budget;
+  return {
+    amount: profile.time_investment_amount,
+    unit: profile.time_investment_unit,
+    period: profile.time_investment_period,
+  };
 }
 
 /** The measured cell the garden's place sits in. */
@@ -489,8 +497,8 @@ interface HeldGarden {
    * and every space of theirs carries it.
    */
   readonly place: PlaceRequest;
-  /** The week the gardener said they have, as the column states it. */
-  readonly budget: string;
+  /** How much time the gardener said they would give, as the three columns state it. */
+  readonly investment: TimeInvestment;
   readonly cell: ClimateCell;
 }
 
@@ -526,7 +534,7 @@ async function heldGardenFrom(
       longitude: first.locations.longitude,
       timezone: first.locations.timezone,
     },
-    budget: budgetFrom(profile),
+    investment: investmentFrom(profile),
     cell: onlyCell(cell),
   };
 }
@@ -587,7 +595,7 @@ async function plannedFrom(
     // The measured cell, which is what the column holds. `plannedSeason` runs
     // the terrain guard over it, in the one place every plan runs it.
     climate: garden.cell,
-    timeBudget: weeklyTimeBudgetSchema.parse(garden.budget),
+    timeInvestment: garden.investment,
   });
   return {
     kind: 'restored',

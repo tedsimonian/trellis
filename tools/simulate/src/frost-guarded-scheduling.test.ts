@@ -67,7 +67,7 @@ function contextFor(climate: ClimateCell): GenerationContext {
     crops: new Map(),
     climate,
     forecast: {} as unknown as Forecast,
-    timeBudget: null,
+    minutesAWeek: null,
     openTasks: [],
     unanswered: [],
     releasedToday: 0,

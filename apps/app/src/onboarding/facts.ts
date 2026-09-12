@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { CONTAINER_KIND_NAMES, type UnitPreferences } from '@trellis/domain';
+import { CONTAINER_KIND_NAMES, minutesAWeekOf, type UnitPreferences } from '@trellis/domain';
 
 import { answered, sunHoursFrom, type OnboardingAnswers } from './answers';
 import { bandById, depthBands, figureOf, lengthIn } from './bands';
@@ -79,7 +79,7 @@ export function shortlistFrom(
   today: Date,
 ): Shortlist | null {
   const facts = spaceFactsFrom(answers, units, today);
-  const given = answered(answers, ['timeBudget', 'containerKind']);
+  const given = answered(answers, ['timeInvestment', 'containerKind']);
   if (facts === null || given === null) return null;
   return shortlistFor({
     catalogue,
@@ -87,7 +87,10 @@ export function shortlistFrom(
     // Setting up stopped asking what a bed is for on 5 September 2026, and
     // `trying_it` is what an unasked bed means.
     purpose: 'trying_it',
-    timeBudget: given.timeBudget,
+    // Crossed here, once, because the shortlist reads a figure and the gardener
+    // gave three parts. Every other consumer of this answer reads the same
+    // figure, so there is one crossing per caller rather than one per reader.
+    minutesAWeek: minutesAWeekOf(given.timeInvestment),
     depthOf: (centimetres) => lengthIn(centimetres, units),
     containerName: CONTAINER_KIND_NAMES[given.containerKind],
   });

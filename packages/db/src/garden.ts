@@ -2,13 +2,15 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   climateCellSchema,
   gardenSpaceSchema,
+  timePeriodSchema,
+  timeUnitSchema,
   type ClimateCell,
   type Container,
   type GardenSpace,
   type GreenhouseProfile,
   type Planting,
   type PropagationMethod,
-  type WeeklyTimeBudget,
+  type TimeInvestment,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -403,19 +405,28 @@ export interface NewGarden extends NewSpaceContents {
   readonly climate_cell: ClimateCellColumns;
   readonly location: LocationColumns;
   /**
-   * The week the gardener said they have, or null where nobody asked.
+   * How much time the gardener said they would give, or null where nobody asked.
    *
    * The one field of this document that is not about the garden. It lands on
-   * `profiles.weekly_time_budget`, which is where the schema has always said it
-   * belongs, and it travels with the garden because it is the answer the plan
-   * beside those rows was built against: writing it separately would let a
-   * garden reach the database carrying a week that did not.
+   * the three `profiles.time_investment_*` columns, which is where the schema
+   * says it belongs, and it travels with the garden because it is the answer
+   * the plan beside those rows was built against: writing it separately would
+   * let a garden reach the database carrying a week that did not.
    *
-   * Null leaves whatever the profile already holds. The column has a default
+   * All three parts or none of them. `create_garden` refuses a part-stated
+   * investment by name rather than filling the rest in, so one field carrying
+   * the whole answer is what makes that refusable at all.
+   *
+   * `create_garden` still takes a `time_budget` beside this and nothing here
+   * sends one: a band is what a build already in a gardener's hand sends, and
+   * the function keeps reading it for exactly those. What this repository
+   * writes is the free figure, because that is the answer the gardener gave.
+   *
+   * Null leaves whatever the profile already holds. The columns have defaults
    * and a gardener may have answered before, so a caller with nothing to say
    * says nothing rather than overwriting an answer with a guess.
    */
-  readonly time_budget: WeeklyTimeBudget | null;
+  readonly time_investment: TimeInvestment | null;
 }
 
 /**
@@ -488,8 +499,8 @@ export interface NewGardenInput {
   readonly cell: ClimateCell;
   /** The curated record behind every crop the space plants, keyed by slug. */
   readonly crops: ReadonlyMap<string, CropRecord>;
-  /** The week the gardener said they have, or absent where nobody asked. */
-  readonly timeBudget?: WeeklyTimeBudget;
+  /** What the gardener said they would give, or absent where nobody asked. */
+  readonly timeInvestment?: TimeInvestment;
 }
 
 /**
@@ -535,7 +546,7 @@ function spaceContents(
 export function newGarden(input: NewGardenInput): NewGarden {
   const { space, cell, crops } = input;
   return {
-    time_budget: input.timeBudget ?? null,
+    time_investment: input.timeInvestment ?? null,
     climate_cell: climateCellColumns(cell),
     location: locationColumns(space),
     ...spaceContents(space, crops),
@@ -886,12 +897,20 @@ export const heldCellSchema = z.object({
 /**
  * The `profiles` columns a garden is planned against.
  *
- * The week and nothing else. The two unit settings sit in the same row and are
- * not read here: they are a display preference the device already holds, and
- * the slice that first writes them at run time is where they start coming back.
+ * How much time the gardener will give, and nothing else. It is three columns
+ * rather than one because that is what the answer is: an amount, a unit and a
+ * period, which `minutesAWeekOf` crosses to the one figure the planner reads.
+ * `weekly_time_budget` is not read here at all, because a band is a coarser
+ * statement of the same answer and reading it would be reading it twice.
+ *
+ * The two unit settings sit in the same row and are not read here either: they
+ * are a display preference the device already holds, and the slice that first
+ * writes them at run time is where they start coming back.
  */
 export const heldProfileSchema = z.object({
-  weekly_time_budget: z.string().min(1),
+  time_investment_amount: z.number().int().positive(),
+  time_investment_unit: timeUnitSchema,
+  time_investment_period: timePeriodSchema,
 });
 
 /** One space the database holds, with everything in it. */

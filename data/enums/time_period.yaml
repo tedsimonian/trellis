@@ -1,0 +1,38 @@
+name: time_period
+scope: shared
+value_type: string
+postgres_type: time_period
+ordered: true
+summary: >-
+  How often the amount of time a gardener stated comes round. It is the third
+  part of a time investment, beside the amount and the unit, and it is what
+  turns thirty minutes into a rate the planner can reason with rather than a
+  quantity with no span under it. Ordered, shortest span first, because the set
+  runs from a day to a year and every surface that offers it draws them in that
+  order.
+values:
+  - value: day
+    rationale: >-
+      Every day, which is the shortest period offered and the one that makes
+      even a small amount into a large week: ten minutes a day is more than an
+      hour a week.
+  - value: week
+    rationale: >-
+      Every week, which is the period the planner itself counts in and the one
+      every band this vocabulary supersedes was stated in, so it is where a
+      gardener who answered before this existed lands.
+  - value: every_two_weeks
+    rationale: >-
+      Every two weeks, which is what the captain's own list of 11 September 2026
+      called bi-weekly. The label states which of that word's two readings is
+      meant, because bi-weekly is read as twice a week just as often and the
+      list it was given in ascends.
+  - value: month
+    rationale: >-
+      Every month, counted as a twelfth of a mean Gregorian year rather than as
+      four weeks, so a month and a year agree with each other about how many
+      months there are in one.
+  - value: year
+    rationale: >-
+      Every year, which is the longest period offered and is the gardener saying
+      their whole investment is one afternoon, once.

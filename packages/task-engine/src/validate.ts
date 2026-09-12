@@ -2,10 +2,10 @@ import {
   ENUM_DEFINITIONS,
   MIN_BAND_CLAMPED_WINDOW_HOURS,
   TASK_VOLUME_CAPS,
-  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   WITHHOLDING_COST_BY_FAMILY,
+  weeklyReleaseCap,
   type JudgedCandidate,
   type SlotValue,
   type Task,
@@ -417,15 +417,21 @@ function rejectForDuplicate(
  * tasks, or null where nobody has been asked.
  *
  * The one gate here that is a person's stated choice rather than a designed
- * ceiling. Onboarding step 4 promises exactly this: "This sets how many jobs I
- * hand you in a week."
+ * ceiling. Setting up's weekly question promises exactly this: "This sets how
+ * many jobs I hand you in a week."
+ *
+ * It reads the figure the gardener's answer comes to rather than a band they
+ * picked, because the answer is free: an amount, a unit and a period, which
+ * `weeklyReleaseCap` reads off one curve. Each of the five bands still lands on
+ * exactly the count it always did, because every anchor of that curve is one of
+ * the retired table's own figures.
  */
 function weeklyBudgetReason(
   context: GenerationContext,
   accepted: readonly TaskCandidate[],
 ): string | null {
-  if (context.timeBudget === null) return null;
-  const cap = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET[context.timeBudget];
+  if (context.minutesAWeek === null) return null;
+  const cap = weeklyReleaseCap(context.minutesAWeek);
   if (context.releasedThisWeek + accepted.length < cap) return null;
   return (
     `this gardener asked for ${String(cap)} jobs a week and has already had ` +

@@ -3,8 +3,8 @@ import type {
   ClimateCell,
   Container,
   GardenSpace,
+  TimeInvestment,
   UnitPreferences,
-  WeeklyTimeBudget,
 } from '@trellis/domain';
 import type { StartingRoute } from '@trellis/task-engine';
 import { useState } from 'react';
@@ -148,8 +148,8 @@ export interface AddPlantingOptions {
   readonly container: Container | null;
   /** The cell the season was planned against, after the terrain guard. */
   readonly climate: ClimateCell;
-  /** The band the gardener said their week holds, which sets the list's length. */
-  readonly timeBudget: WeeklyTimeBudget;
+  /** What the gardener said they would give, which sets the list's length. */
+  readonly timeInvestment: TimeInvestment;
   /** The gardener's own units, which every figure in a reason is written in. */
   readonly units: UnitPreferences;
   /** How many more plantings the plan holds, or null where it sets no ceiling. */
@@ -179,7 +179,7 @@ const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
  * @returns Everything the screen reads and every handler it calls.
  */
 export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
-  const { space, container, climate, timeBudget, units, roomLeft, onFinished } = options;
+  const { space, container, climate, timeInvestment, units, roomLeft, onFinished } = options;
   const [picks, setPicks] = useState<readonly string[]>([]);
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'asking' });
@@ -193,7 +193,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     container,
     catalogue: CATALOGUE,
     climate,
-    timeBudget,
+    timeInvestment,
     units,
     today: dayStartOf(today),
   });

@@ -1,6 +1,11 @@
 import { guardFrostDates, loadClimateCells } from '@trellis/climate';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, WeeklyTimeBudget } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  minutesAWeekOf,
+  type ClimateCell,
+  type WeeklyTimeBudget,
+} from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -120,7 +125,7 @@ function bedIn(key: string, day: string): SpaceFacts {
  *
  * @param key - Which place.
  * @param day - The day the garden is being set up on.
- * @param timeBudget - What the gardener said their week holds.
+ * @param timeBudget - The band the gardener's week is stated as here.
  * @returns The whole narrowing.
  */
 function listIn(key: string, day: string, timeBudget: WeeklyTimeBudget): Shortlist {
@@ -130,7 +135,10 @@ function listIn(key: string, day: string, timeBudget: WeeklyTimeBudget): Shortli
     // What setting up passes, which is the answer every claim in this file is
     // made against.
     purpose: 'trying_it',
-    timeBudget,
+    // A band rather than a figure at the call sites, because every claim in
+    // this file names the band it is made at, and the crossing to minutes a
+    // week is the one the shortlist itself reads.
+    minutesAWeek: minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND[timeBudget]),
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',
   });
