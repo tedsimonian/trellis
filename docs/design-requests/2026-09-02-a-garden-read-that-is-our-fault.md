@@ -1,5 +1,10 @@
 # A garden read that is our fault
 
+**A record of what was asked on 2 September 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Recorded 2 September 2026, while building the second half of the sign-in defect of 1 September.
 
 On 1 September the captain signed in on a fresh install and was told the garden could not be reached and to try again when they were closer to the location.

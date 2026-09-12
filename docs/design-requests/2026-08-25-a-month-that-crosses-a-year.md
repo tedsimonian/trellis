@@ -1,5 +1,10 @@
 # A month that crosses a year
 
+**A record of what was asked on 25 August 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Raised 2026-08-25, against `component-surfaces.html`, `timeline-diary-entry.html` and the season sheet.
 
 Two surfaces in this product can span more than one year, and until now neither could say which year it was drawing.

@@ -1,5 +1,10 @@
 # The day moving on from a job the detail view is open on
 
+**A record of what was asked on 23 August 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Recorded 23 August 2026, after the design system settled the wording and the hue for a case the app was drawing nothing at all for.
 Unlike most files in this directory, this is not a request waiting on an answer: firstmate landed the section on the card first, and this records what was settled, what the app built from it, and what it still leaves open.
 

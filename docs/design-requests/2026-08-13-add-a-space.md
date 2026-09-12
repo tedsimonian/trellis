@@ -1,5 +1,10 @@
 # Adding a space: what the design system does not yet cover
 
+**A record of what was asked on 13 August 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Staged for hand-back to the design project.
 Nothing here was written into the design system: firstmate owns every write to it.
 Each item names the card it belongs beside, what the app does today, and why.

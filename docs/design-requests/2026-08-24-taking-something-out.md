@@ -1,5 +1,10 @@
 # Taking something out of a garden
 
+**A record of what was asked on 24 August 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Recorded 24 August 2026, while building the one confirmation screen the captain's ruling of the same day asks for.
 
 Section 5 of `data/trellis-captain-decisions/2026-08-24-mvp-scope-and-garden-spaces.md` says that every destructive option in the application gets a confirmation screen.

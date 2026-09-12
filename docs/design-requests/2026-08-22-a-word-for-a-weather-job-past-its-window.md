@@ -1,5 +1,10 @@
 # A word for a weather job past its own window
 
+**A record of what was asked on 22 August 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Staged for hand-back to the design project.
 Nothing here was written into the design system: firstmate owns every write to it.
 
@@ -167,3 +172,16 @@ It is a one-clause edit and it was not staged in this pass, because that file al
 **`screens-season-today.html`'s ordering table has four ranks and no entry for a job under no pressure.**
 The status line card publishes the consequence, which is that a passed job does not keep rank 1.
 Whether the ordering table itself grows a fifth rank is a question about that card.
+
+---
+
+**Both parts of the section above landed**, the hue ladder in the wording `apps/app/src/day/card.ts` quotes with the day it was read off each card, and the ordering table on a card held in this repository.
+`timeline-task-card.html` was corrected after this was written, and both it and `component-status-line.html` name the slate "a card under no pressure at all".
+`statusRole` in `apps/app/src/day/card.ts` quotes that wording with the day it was read off each card, which is 12 September 2026, and it is where the answer lives now.
+So the one-clause edit this file says was not staged is done, and the paragraph saying it was not is the ask rather than the state of the card.
+
+**`screens-season-today.html` grew the fifth rank on 30 August 2026.**
+Its ordering table ranks `Under no pressure` fifth, against the example `Last night's frost, past the time for it`, under a rule headed "The fifth rank is the slate, and the garden already ranks it" that dates itself and says it is catching the table up with the seventh status the status line published on 22 August, which is the question this file asked.
+The vendored copy under `tools/visual-harness/cards/` is where that answer is read.
+
+None of "What the app will have to change once the cards are pushed" is built: the app has six statuses and no `passed`.

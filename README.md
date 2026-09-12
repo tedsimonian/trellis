@@ -65,7 +65,7 @@ That is the token document and the sunlight measurements copied out of the desig
 `pnpm design:pull` regenerates them, and only firstmate pulls a fresh token file out of the design project.
 
 Everything the system states in words or pictures is still held in that design workspace: the component cards, the screen and scenario cards, the foundation cards the tokens were drawn from, and the copy voice.
-None of those are in this repository, so ask for the card rather than approximating what it says.
+Only the handful the visual harness compares the app against is vendored here, under `tools/visual-harness/cards/` and refreshed by `pnpm cards:pull`, so read one of those where it answers the question and ask for the card everywhere else rather than approximating what it says.
 
 ## Where the decisions live
 

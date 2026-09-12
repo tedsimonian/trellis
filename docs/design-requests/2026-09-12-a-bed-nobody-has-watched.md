@@ -1,5 +1,10 @@
 # A bed nobody has watched
 
+**A record of what was asked on 12 September 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Raised 2026-09-12, against `scenario-four-questions.html`, `garden-space-settings.html` and `garden-plot.html`.
 
 The captain's standing rule for the whole product, in their own words on 12 September 2026:
@@ -93,13 +98,13 @@ That is the honest answer rather than a wider one, because the product has nothi
 A sentence recording a measurement or a decision taken on a date stays as it was written; a sentence claiming what the app does today is corrected.
 These are the second kind, and they are named here rather than edited in place.
 
-**`docs/design-requests/2026-08-25-how-much-sun-does-it-get.md:21` gives the line under question three as ending `say so and I will plan for the middle`.**
+**`docs/design-requests/2026-08-25-how-much-sun-does-it-get.md:26` gives the line under question three as ending `say so and I will plan for the middle`.**
 It ends `say so and I will not guess`, for the reason item 1 above gives.
 
-**The same file at line 50 says the vague answer plans at six hours.**
+**The same file at line 55 says the vague answer plans at six hours.**
 It states no figure at all now, so nothing plans against one: the bed carries none, the catalogue's sunlight row answers `not_said` on every record, and the four bands that do state a figure are unchanged.
 
-**The same file at line 128 says `sun_hours_estimate` is a figure one band was turned into, so the band is read back out of it and marked.**
+**The same file at line 133 says `sun_hours_estimate` is a figure one band was turned into, so the band is read back out of it and marked.**
 That is still how the four counted bands are marked.
 `not_sure` is marked off the absence of a figure instead, which is why nothing has to stand in for it any more; the row the run opens on states the same band, which is item 2 above.
 

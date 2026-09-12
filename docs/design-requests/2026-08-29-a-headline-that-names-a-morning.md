@@ -1,5 +1,10 @@
 # A headline that names a morning
 
+**A record of what was asked on 29 August 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Raised 2026-08-29, against `timeline-task-card.html` and `scenario-notifications.html`.
 
 `greenhouse.vent.excursion_likely` heads itself `Open the greenhouse this morning`.

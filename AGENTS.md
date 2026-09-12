@@ -537,6 +537,7 @@ The boundary is the garden's rather than the calendar's, held back `PLAN_CARRY_D
 
 **The design system is the source of truth for anything a user sees.**
 A silent one-off is the exact failure the system exists to prevent, and `docs/design-requests/` is where an extension is staged for hand-back.
+**A design request is a dated record of what was asked on a day and never a statement of how the product behaves now**, so it is read against the design system and the code rather than believed over them; `docs/design-requests/README.md` is the convention, including the header block every request carries and the closing line one gets when its ask lands.
 
 **One card is behind the rule it draws, and it is `screens-at-every-width.html`**: its container drawings are the capped column the captain reversed on 17 August 2026, and they are the redrawing that decision is still waiting for.
 The card carries that warning itself and states no token removed at version 4.0.0 as a live cap, and its rail half was redrawn on 5 September 2026, so it is the container arrangement alone that is behind.

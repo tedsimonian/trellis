@@ -1,5 +1,10 @@
 # Nothing a gardener builds is capped by a drawing
 
+**A record of what was asked on 25 August 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Recorded 25 August 2026, while building the captain's ruling of the same day.
 
 The ruling: the only thing that may ever cap what a gardener builds is the plan they are on, and no plan caps anything today because everything has to be testable.

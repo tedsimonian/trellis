@@ -1,5 +1,10 @@
 # A view for the time a gardener gives
 
+**A record of what was asked on 11 September 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Staged for hand-back to the design project.
 Nothing here was written into the design project: firstmate owns every write to it.
 
@@ -96,29 +101,29 @@ The question for the system is whether the panel's labels belong to the panel or
 A sentence recording a measurement or a decision taken on a date stays as it was written; a sentence claiming what the app does today is corrected.
 These are the second kind, and they are named here rather than edited in place.
 
-**`docs/design-requests/2026-09-05-where-the-list-of-bands-belongs.md:29` says the row on the You tab opens the bands sheet directly.**
+**`docs/design-requests/2026-09-05-where-the-list-of-bands-belongs.md:34` says the row on the You tab opens the bands sheet directly.**
 It did from 6 September 2026 until this change; the row opens the Time investment view now, and the two surfaces that draw the bands question are setting up's step and nothing else.
 
-**The same file at line 46 says `you-time` is the sheet opened from the tab.**
+**The same file at line 51 says `you-time` is the sheet opened from the tab.**
 `you-time` is a pushed route on the You stack now, titled `Time`, and it photographs the view rather than a sheet.
 
-**The same file at line 107 says a band is a value in `data/enums/weekly_time_budget.yaml`, its label and its weekly release cap, and at line 59 that `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` was untouched.**
+**The same file at line 112 says a band is a value in `data/enums/weekly_time_budget.yaml`, its label and its weekly release cap, and at line 64 that `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` was untouched.**
 That table is gone: a band names a figure of minutes a week in `TIME_INVESTMENT_BY_WEEKLY_BAND` and the curve answers the cap from that figure, so what a new band needs is its own week rather than its own number of jobs.
 The five numbers are unchanged, which is what makes the move a migration; `AGENTS.md` holds what adding a band costs today.
 
-**`docs/design-requests/2026-09-06-settings-that-read-like-settings.md:37` says the weekly band opens the sheet that offers the bands.**
+**`docs/design-requests/2026-09-06-settings-that-read-like-settings.md:47` says the weekly band opens the sheet that offers the bands.**
 It is one clause of a sentence about four rows, and the other three are unchanged.
 
-**The same file at line 67 says the app draws `Weekly time` and `30 minutes`.**
+**The same file at line 77 says the app draws `Weekly time` and `30 minutes`.**
 It draws `Time investment` and the gardener's own figure.
 
-**The same file at line 71 says the app gives the weekly band a sheet where the card gives it a screen.**
+**The same file at line 81 says the app gives the weekly band a sheet where the card gives it a screen.**
 The app gives it a screen now, which is not the card's screen: the card's is setting up's step with the counter taken off, and this one asks a question setting up does not ask.
 
-**The same file at line 259 is not superseded and needs no correction.**
+**The same file at line 269 is not superseded and needs no correction.**
 It records that `city`, `you-time`, `you-hour`, `you-message-off` and `you-notifications-off` have no frozen baseline at all, and all five still have none.
 
-**`docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md:126` names `SHORTLIST_SIZE_BY_TIME_BUDGET` as one of the two jobs the time question does.**
+**`docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md:131` names `SHORTLIST_SIZE_BY_TIME_BUDGET` as one of the two jobs the time question does.**
 It does both of them still, and the shortlist reads `SHORTLIST_SIZE_CURVE` at the minutes a week the answer comes to, because the length of the list moved onto the same curve reading the release cap did.
 
 ## Baselines this invalidates
@@ -128,5 +133,5 @@ It does both of them still, and the shortlist reads `SHORTLIST_SIZE_CURVE` at th
 `you` is stale in both palettes, which is four frozen files counting the readings beside the pictures: the second row under `Garden` changed its name and gained a caption.
 
 Nothing else is made stale, and that is measured rather than assumed.
-`you-time` is re-shaped from a sheet over the tab into a pushed route titled `Time`, and `you-message-off` and `you-notifications-off` each draw the renamed row; none of the three has ever been frozen, which `docs/design-requests/2026-09-06-settings-that-read-like-settings.md:259` already records.
+`you-time` is re-shaped from a sheet over the tab into a pushed route titled `Time`, and `you-message-off` and `you-notifications-off` each draw the renamed row; none of the three has ever been frozen, which `docs/design-requests/2026-09-06-settings-that-read-like-settings.md:269` already records.
 `onboarding-time` is untouched, because setting up still asks the five bands.

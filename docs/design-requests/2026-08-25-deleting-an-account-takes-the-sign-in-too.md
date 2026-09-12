@@ -1,5 +1,10 @@
 # Deleting an account takes the sign-in too
 
+**A record of what was asked on 25 August 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 Recorded 25 August 2026, while making the confirmation screen's own promise true.
 Amended 3 September 2026, when the captain took the retry off it.
 

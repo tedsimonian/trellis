@@ -1,5 +1,10 @@
 # A crop whose sowing window shut and has no second one: what the design system does not yet cover
 
+**A record of what was asked on 14 August 2026, and not a statement of how the product behaves now.**
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
+
 **Answered 16 August 2026.**
 `scenario-plant-list.html` now draws this refusal, and it settled the words the app had coined.
 The label is `Past its sowing window` and the sentence is `It shut 46 days ago and this crop has no second sowing`.
@@ -54,3 +59,9 @@ Whether the system wants these three to stay three sentences.
 A gardener reads all three as "not this year", and the difference between them is which fact ran out: the place, the frost, or the record.
 The product's own reason for keeping them apart is that only one of the three reads the same in March, which is the argument the 13 August entry already made for splitting the first two.
 Three may be the right number, and it may be one more than a gardener can tell apart on a list.
+
+---
+
+**Landed 16 August 2026**, which is what the Answered block above records, and that block is the evidence: it names the card and quotes the label and the sentence it settled.
+`scenario-plant-list.html` drew the refusal and settled those words, and `noSowingLeftLine` in `apps/app/src/onboarding/copy.ts` writes them, which is where they live now.
+Item 3 asked whether the system wanted these three reasons to stay three, and drawing this one with a label of its own is that answer.
