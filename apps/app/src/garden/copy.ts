@@ -2127,12 +2127,12 @@ export function nowhereToPutSomeLine(names: readonly string[]): string {
 }
 
 /**
- * The same, where the bed can hold none of what was ticked.
+ * The same, where the bed can hold none of what was added.
  *
  * A second sentence rather than the one above with a clause added, because the
  * two leave the gardener in two different places: above, the press still plants
  * something and the bed is what has to change; here the press does nothing at
- * all, so the tick is the other thing they can change and it is named.
+ * all, so what they added is the other thing they can change and it is named.
  *
  * It says nothing about the network, and that is the whole point of it. Until
  * 11 September 2026 this case set the sentence that asks the gardener to try
@@ -2144,5 +2144,5 @@ export function nowhereToPutSomeLine(names: readonly string[]): string {
  */
 export function nowhereToPutAnyLine(names: readonly string[]): string {
   const them = names.length === 1 ? 'it' : 'them';
-  return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}. Add a container that suits ${them}, or tick something this bed can hold.`;
+  return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}. Add a container that suits ${them}, or add a plant this bed can hold.`;
 }

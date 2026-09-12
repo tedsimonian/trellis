@@ -43,6 +43,10 @@ And the way out, which is a container, because that really is the whole of what 
 The clause about leaving it out is dropped, because nothing is going in and saying so would be untrue.
 The second way out is offered here and not above, because a gardener with three plants going does not need to be told to tick something else.
 
+**The second clause was reworded on 12 September 2026** and reads `or add a plant this bed can hold.`, because the screen draws an Add control on every row and no longer draws a tick anywhere.
+`docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md` owns that rename.
+What is asked here is unchanged by it, because it is the second way out rather than the verb naming it.
+
 **What is asked:** the sentence, or confirmation of this one.
 
 ## 4. The card is drawn in the resting rule rather than the failure's
