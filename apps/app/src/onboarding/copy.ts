@@ -1802,7 +1802,7 @@ export const CONTAINER_SINGULAR = {
  * The words the banded answers are read in
  * ------------------------------------------------------------------------ */
 
-/** What an open bottom end is called on a length or a depth band. */
+/** What a band that starts at nothing is called on a length or a depth table. */
 export const UNDER = 'Under';
 
 /** What an open top end is called on a length band. */
