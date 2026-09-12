@@ -95,6 +95,18 @@ Removing a label, reordering two labels that have already shipped, and dropping 
 A row in `enum_extensions` carries the rationale, the sources, who proposed it and the migration id.
 That table is the audit trail for the vocabulary itself, in the same way `crop_revisions` is the audit trail for the values.
 
+## Correcting a summary, which is not an extension
+
+A vocabulary's `summary` is prose, so changing one adds no label and moves none.
+`pnpm enums:generate` rewrites the four artefacts that carry the words, which are the three TypeScript ones and the migration below, and it writes no catch-up migration at all, because `catchUpFor` in `tools/codegen/src/catch-up.ts` derives its step from the labels and answers null when a type has gained none.
+
+`supabase/migrations/0001_enums.sql` is still rewritten in place, and that is the whole cost.
+The summary reaches that file only as `--` line comments over the `CREATE TYPE`, so a summary-only regeneration leaves every executable line byte for byte as it was, and an already applied migration goes on saying exactly what it said to the database.
+Prove it on the branch rather than asserting it: strip the blank lines and the `--` comments from both sides of the diff and compare what is left.
+
+The catch-up migrations already written keep whatever wording they were generated with.
+They are history, for the reason step 6 gives, so a corrected summary makes them no staler than they already are and they are not a thing to chase.
+
 ## The seven places that stay open
 
 Being honest about this is what keeps the rule credible.
