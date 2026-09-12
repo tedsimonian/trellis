@@ -610,6 +610,17 @@ Read them before blessing them, for the same reason.
 A reading names the picture it was read off, so committing the readings without the pictures leaves a baseline whose halves came from two moments; that is what happened on 24 August 2026, and "The reading names the picture it was read off" above is the whole of it.
 `src/frozen-together.test.ts` fails the branch that carries one, so the half-freeze is caught rather than merged, and `git status` after a refresh is the cheaper place to notice it.
 
+**Also take the orphans out by hand, because the refresh only ever writes.**
+A surface that left the catalogue keeps its frozen files, and nothing reads them or reports them: `compare` derives what it judges from the app catalogue, so an orphan is not a `missing` pair and not a stale one either.
+It just sits there looking like coverage of a screen that does not exist.
+`garden-purpose` was the one on 13 September 2026.
+
+**A commit that touches `baseline/` is not necessarily a refreeze, so read the last full one rather than the last commit.**
+`git log -- baseline` is what a person reaches for to date the frozen set, and it answers a different question: a commit there may be deletions of surfaces that left the catalogue, or a refreeze of one or two surfaces under `--surface`.
+Three commits after `d17c7bdb` (#357, 5 September 2026) read as refreezes and were two sets of deletions and one two-surface partial, so the whole 5 to 7 September wave was still stale when the 11 to 12 September wave deferred on top of it, and every pull request body in the later wave named only its own surfaces.
+The refreeze of 13 September found 37 drifted surfaces where those bodies between them named 20.
+`docs/visual-refreeze-2026-09-13.md` is that accounting.
+
 The workflow captures the app side with `--capture all`, which takes every app capture afresh and never reaches for the prototype, because the prototype is not there to reach for.
 It does not skip when something is missing: a missing picture is a pair with the outcome `missing`, it is counted, and it fails the run whether or not the run is gating.
 A job that passed because it quietly captured nothing would be worse than no job at all.
