@@ -64,10 +64,16 @@ export type SetContainerFilledCall = (
   filled: boolean,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
-/** Tells `set_space_sun` how much sun a bed the caller owns gets. */
+/**
+ * Tells `set_space_sun` how much sun a bed the caller owns gets.
+ *
+ * Null where nobody has watched the bed, which is what `not_sure` answers. The
+ * function takes a null figure and clears the column rather than refusing it,
+ * because a gardener saying they have not watched the bed is an answer.
+ */
 export type SetSpaceSunCall = (
   spaceId: string,
-  hours: number,
+  hours: number | null,
   shade: ShadeLevel,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
@@ -673,7 +679,7 @@ type CarriedBed<K extends BedEdit['kind']> = (
  * has to forget something once it lands; see `sendName`.
  */
 const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = {
-  sun: (steps, space, edit) => steps.setSun(space, edit.hours, edit.shade),
+  sun: (steps, space, edit) => steps.setSun(space, edit.hours ?? null, edit.shade),
   thermometer: (steps, space, edit) => steps.setThermometer(space, edit.thermometer),
   vents: (steps, space, edit) => steps.setVents(space, edit.ventilation),
   resting: (steps, space, edit) => steps.setResting(space, edit.since),

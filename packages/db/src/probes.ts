@@ -3180,6 +3180,23 @@ async function probeSpaceSettings(db: PGlite): Promise<ProbeResult[]> {
     `SELECT (sun_hours_estimate = 4 AND shade_level = 'partial')::int::text AS count
        FROM garden_spaces WHERE id = '${space}';`,
   );
+  const unwatched = await probe(
+    db,
+    'set_space_sun: the gardener says they have not watched the bed',
+    'allowed',
+    `SELECT set_space_sun('${space}', NULL, 'none');`,
+  );
+  const figureCleared = await countRows(
+    db,
+    `SELECT (sun_hours_estimate IS NULL AND shade_level = 'none')::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+  const noWord = await probe(
+    db,
+    'set_space_sun: a request naming neither half',
+    'rejected',
+    `SELECT set_space_sun('${space}', NULL, NULL);`,
+  );
   const notAHouse = await probe(
     db,
     'set_greenhouse_thermometer: a bed that is not under glass',
@@ -3236,6 +3253,9 @@ async function probeSpaceSettings(db: PGlite): Promise<ProbeResult[]> {
   await db.exec(
     `UPDATE containers SET depth_cm = 30, volume_l = 320, quantity = 1 WHERE id = '${container}';`,
   );
+  await db.exec(
+    `UPDATE garden_spaces SET sun_hours_estimate = 6, shade_level = 'none' WHERE id = '${space}';`,
+  );
 
   return [
     anonymous,
@@ -3244,6 +3264,9 @@ async function probeSpaceSettings(db: PGlite): Promise<ProbeResult[]> {
     direct,
     sun,
     counted('garden_spaces: the hours and the word moved together', 'allowed', bothMoved),
+    unwatched,
+    counted('garden_spaces: a bed nobody has watched holds no figure', 'allowed', figureCleared),
+    noWord,
     notAHouse,
     resized,
     counted('containers: the bed is the size it was measured at', 'allowed', sizeMoved),

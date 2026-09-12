@@ -32,6 +32,10 @@ describe('spaceMeta', () => {
     expect(spaceMeta('Outdoors', null, 6)).toBe('Outdoors · 6 h sun');
   });
 
+  it('says nothing about the sun on a bed nobody has watched', () => {
+    expect(spaceMeta('Outdoors', 'south', undefined)).toBe('Outdoors · south');
+  });
+
   it('leaves what is in the space to the screen body, however it is named', () => {
     // The fourth fact, dropped on 20 August 2026 because four beside a 98dp back
     // control wrapped the bar. It is `SpaceView.containers` now, and no shape of

@@ -9,7 +9,7 @@ The repository holds the whole chain the product runs on: the monorepo and its m
 The phone still replays a gardener's first season on the device the moment they finish onboarding, because the app does not read a server-planned season yet.
 
 **This file is the durable half of the contributor notes, and it is deliberately short**, because `CLAUDE.md` imports it with `@AGENTS.md` so every agent session that opens a file here carries the whole of it.
-The long form it was cut down from is `docs/agents-md-long-form-2026-09-12.md`, kept whole and byte for byte: every measurement, every dated incident and every piece of reasoning this file states without arguing for is there, under the same headings.
+The long form it was cut down from is `docs/agents-md-long-form-2026-09-12.md`, whose original text is preserved unchanged under a dated header marking that document frozen: every measurement, every dated incident and every piece of reasoning this file states without arguing for is there, under the same headings.
 Where the two disagree, this file is right and the long form is the record of how it got that way.
 
 ## Before you branch
@@ -452,6 +452,7 @@ The shortlist row states that figure before the press through one vocabulary bot
 **Whether a container is already filled is a fact on the container and not a constant**, and it is a different question from `growing_medium`; null is nobody having said and is not false.
 **Never invent a number.**
 **Absent is not zero either, and a slot left out is the way to say so.**
+**A bed nobody has watched carries no sun figure**: `not_sure` at question three writes no `sun_hours_estimate`, the catalogue's sunlight row answers `not_said`, and the bed's settings row states the band that was pressed.
 **A template's identifier may not depend on anything that varies day to day.**
 **A template is how a job is written and a work group is the job itself**, and `work_group` is a required field on every template, so a split template cannot get a group by omission; `familyOf` is too coarse to stand in for it.
 `isTheSameJob` and `jobKey` are the two readers and there is deliberately no third spelling of the question; the app folds on the plant and the engine on the family's own subject grain, and that difference is stated rather than closed.

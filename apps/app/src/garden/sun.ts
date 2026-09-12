@@ -43,7 +43,9 @@ import { THINGS_GROW_AND_FENCES_GO_UP } from './copy';
  * **Only the first screen marks its standing answer.**
  * `garden_spaces.sun_hours_estimate` is the figure a band was turned into, and
  * `sunHoursAnswerFor` reads the band back out of it, so the answer that stands
- * is knowable and is marked. `garden_spaces.shade_level` is the heavier of the
+ * is knowable and is marked. A bed carrying no figure is the one band that
+ * states none, so `not_sure` is marked off the absence rather than off a figure
+ * standing in for it. `garden_spaces.shade_level` is the heavier of the
  * other two answers, so neither of them can be read back: `open` and `not_sure`
  * are both `none`, and a stored `partial` could have come from either screen.
  * Marking a representative answer there would be the product telling the
@@ -80,9 +82,16 @@ export interface SunRun {
   readonly above?: AboveAnswer;
 }
 
-/** The two figures the account is told, which is what `set_space_sun` writes. */
+/** The two answers the account is told, which is what `set_space_sun` writes. */
 export interface SunAnswer {
-  readonly hours: number;
+  /**
+   * The hours the band states, or undefined where the band states none.
+   *
+   * `not_sure` is a real answer and it states no figure: a gardener who has not
+   * watched the bed has counted no hours, so the column is cleared rather than
+   * written with one. See `sunHoursFrom`.
+   */
+  readonly hours: number | undefined;
   readonly shade: ShadeLevel;
 }
 

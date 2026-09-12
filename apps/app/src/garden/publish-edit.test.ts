@@ -156,7 +156,7 @@ interface Run {
   /** Every thing whose older name the ledger has been told to drop. */
   readonly forgotten: string[];
   /** Every bed the account was told how much sun it gets, in that order. */
-  readonly suns: [string, number, ShadeLevel][];
+  readonly suns: [string, number | null, ShadeLevel][];
   /** Every group the account was told about, in the order it was told. */
   readonly counts: [string, number][];
   /** Every move, as the plant and the container it went into. */
@@ -204,7 +204,7 @@ function runOver(answers: Answers): Run {
   const labels: [string, string][] = [];
   const fills: [string, boolean][] = [];
   const forgotten: string[] = [];
-  const suns: [string, number, ShadeLevel][] = [];
+  const suns: [string, number | null, ShadeLevel][] = [];
   const counts: [string, number][] = [];
   const moves: [string, string][] = [];
   const sowings: [string, string][] = [];
@@ -391,6 +391,25 @@ describe('publishEdits', () => {
     ]);
     // The ledger answers, so nothing is asked and nothing is worked out.
     expect(run.reads()).toBe(0);
+  });
+
+  it('tells the account a bed is unwatched rather than sending the hours it used to hold', async () => {
+    // "I have not watched it" is an answer and `set_space_sun` clears the column
+    // on a null figure, so that is what has to arrive. Sending the hours the bed
+    // used to carry would leave the account holding an observation the gardener
+    // has just taken back.
+    const run = runOver({ identities: LEDGER });
+    const unwatched: GardenEdit = {
+      kind: 'sun',
+      spaceId: SPACE.id,
+      hours: undefined,
+      shade: 'none',
+    };
+
+    const sent = await publishEdits(run.steps, request([unwatched]));
+
+    expect(sent).toStrictEqual([unwatched]);
+    expect(run.suns).toStrictEqual([[MINTED.space, null, 'none']]);
   });
 
   it('asks the account to name the bed once, however many answers are about it', async () => {

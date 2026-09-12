@@ -445,8 +445,8 @@ export type GardenEdit =
       readonly kind: 'sun';
       /** The bed it is about, by the identifier the device knows it by. */
       readonly spaceId: string;
-      /** How many hours of sun it gets. */
-      readonly hours: number;
+      /** How many hours of sun it gets, or undefined where nobody has watched it. */
+      readonly hours: number | undefined;
       /** What the gardener called that, which is the word the figure came from. */
       readonly shade: ShadeLevel;
     }
@@ -550,8 +550,15 @@ export interface GardenAnswers {
 
 /** How much sun a bed gets, as the two halves of the one answer. */
 export interface SunAnswer {
-  /** The figure, in hours. */
-  readonly hours: number;
+  /**
+   * The figure, in hours, or undefined where nobody has watched the bed.
+   *
+   * Undefined is what `not_sure` writes, and it has to travel here as well as
+   * anywhere else: a bed the account holds as unwatched and a bed it holds at
+   * six hours are two different beds, so the ledger that decides what the
+   * account still owes has to tell them apart.
+   */
+  readonly hours: number | undefined;
   /** The word the gardener chose, which is where the figure came from. */
   readonly shade: ShadeLevel;
 }

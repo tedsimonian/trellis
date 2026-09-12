@@ -5,8 +5,8 @@ import {
   type GreenhouseVentilation,
 } from '@trellis/domain';
 
-import { bearingFromDegrees } from '../onboarding/answers';
-import { BEARING_WORD, hoursPhrase } from '../onboarding/copy';
+import { bearingFromDegrees, sunHoursAnswerFor } from '../onboarding/answers';
+import { BEARING_WORD, SUN_HOURS_LABEL } from '../onboarding/copy';
 import { settingValueLabel } from '../settings';
 
 import {
@@ -148,11 +148,19 @@ function environment(space: GardenSpace): SettingsGroup {
   return {
     heading: ENVIRONMENT,
     rows: [
-      // `hoursPhrase` rather than a wording of its own, which is the one place
-      // in this app a count of hours meets its noun: the read-back at setting up
-      // states the same figure through it, so the two surfaces cannot come to
-      // count hours two different ways.
-      { kind: 'sun', label: SUN, value: hoursPhrase(space.sun_hours_estimate) },
+      // The band the gardener pressed, in the words question three offered it
+      // in, rather than the figure that band plans with. A row has to say what
+      // was answered: the middle of `4 to 6 hours` is five, and stating "5
+      // hours" back would be the product telling the gardener a figure they
+      // never gave. `not_sure` states none at all, so a bed nobody has watched
+      // reads "I have not watched it" rather than the six it used to claim.
+      // `garden/sun.ts` marks the same band on the screen this row opens, off
+      // the same reading, so the row and the question cannot disagree.
+      {
+        kind: 'sun',
+        label: SUN,
+        value: SUN_HOURS_LABEL[sunHoursAnswerFor(space.sun_hours_estimate)],
+      },
       // Read through `space-city.ts` rather than built again here: the city
       // row arrived on the space itself before this screen existed, and one
       // row written twice is two places for it to disagree about the same bed.

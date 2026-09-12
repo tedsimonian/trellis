@@ -464,13 +464,13 @@ export const postPlantingShadeUp: SetPlantingShadeUpCall = async (
  * itself.
  *
  * @param spaceId - The `garden_spaces` row, by the identity the database minted.
- * @param hours - How many hours of sun it gets.
+ * @param hours - How many hours of sun it gets, or null where nobody has watched it.
  * @param shade - The word the figure came from.
  * @returns Whatever Supabase said about it.
  */
 export const postSpaceSun: SetSpaceSunCall = async (
   spaceId: string,
-  hours: number,
+  hours: number | null,
   shade: ShadeLevel,
 ) => {
   const { error } = await supabase

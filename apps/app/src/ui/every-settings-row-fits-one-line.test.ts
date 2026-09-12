@@ -54,16 +54,16 @@ import {
   sentenceCase,
 } from '../garden/copy';
 import { drawnTextWidth } from '../layout/text-advance';
-import { ASPECT_ANSWERS, SUN_HOURS_ANSWERS, sunHoursFrom } from '../onboarding/answers';
+import { ASPECT_ANSWERS, SUN_HOURS_ANSWERS } from '../onboarding/answers';
 import { bandLabel, depthBands, lengthBands } from '../onboarding/bands';
 import {
   BAND_JOINER,
   BEARING_WORD,
   DEEPER_THAN,
   LONGER_THAN,
+  SUN_HOURS_LABEL,
   UNDER,
   WIDER_THAN,
-  hoursPhrase,
 } from '../onboarding/copy';
 import { DELETE_ACCOUNT_ROW, DELETE_SPACE_ROW, LAST_SPACE_ROW } from '../removal/copy';
 import { settingValueLabel } from '../settings';
@@ -377,7 +377,9 @@ const OPENS: readonly Row[] = [
   ['list', DELETE_ACCOUNT_ROW.label, ''],
   // A bed's own settings. `Setup` states nothing at all, which is a name and a
   // chevron and is measured because the name still has to fit beside the mark.
-  ...SUN_HOURS_ANSWERS.map((answer): Row => ['pushed', SUN, hoursPhrase(sunHoursFrom(answer))]),
+  // The sun row states the band that was pressed rather than the figure that
+  // band plans with, so every one of the five is measured in its own words.
+  ...SUN_HOURS_ANSWERS.map((answer): Row => ['pushed', SUN, SUN_HOURS_LABEL[answer]]),
   ['pushed', CONTAINERS, WIDEST_COUNT],
   ['pushed', SETUP, ''],
   // The row that ends the bed, which is one name on a garden of several and

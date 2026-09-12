@@ -101,13 +101,28 @@ describe('a garden space settings screen', () => {
   it('names each row and states its answer beside it, and explains none of them', () => {
     const [planned] = spaceSettings(backBeds(), 2);
     expect(planned?.rows).toEqual([
-      { kind: 'sun', label: 'Sun', value: '6 hours' },
+      // The band that was pressed, not the figure it plans with: six hours
+      // falls inside `6 to 8 hours`, and the row states what was answered.
+      { kind: 'sun', label: 'Sun', value: '6 to 8 hours' },
       // The one answer here a geocoder wrote, so it is under the name rather
       // than beside it. `space-city.ts` holds the whole of that rule.
       { kind: 'city', label: 'City', caption: 'Minneapolis, MN' },
       { kind: 'stated', label: 'Cover', value: 'Under the open sky' },
       { kind: 'stated', label: 'Facing', value: 'East' },
     ]);
+  });
+
+  it('says a bed nobody has watched is a bed nobody has watched', () => {
+    // The whole of the defect this row carried until 12 September 2026: a
+    // gardener who answered "I have not watched it" had six hours written onto
+    // their bed, and this row read the six back to them as a fact about it.
+    const [planned] = spaceSettings(backBeds({ sun_hours_estimate: undefined }), 2);
+
+    expect(planned?.rows[0]).toEqual({
+      kind: 'sun',
+      label: 'Sun',
+      value: 'I have not watched it',
+    });
   });
 
   it('gives a bed nobody pointed the compass at the fourth answer rather than no row', () => {

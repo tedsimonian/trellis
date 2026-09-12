@@ -961,6 +961,19 @@ describe('what a bed itself owes once it is standing', () => {
     ]);
   });
 
+  it('names a bed the gardener no longer claims to have watched, and carries no figure', () => {
+    // "I have not watched it" is an answer, so a bed that held a counted figure
+    // and now holds none owes the account a send exactly as a moved figure does.
+    // What it carries is the absence: sending the old hours would leave the
+    // account holding an observation the gardener has just taken back.
+    const unwatched: GardenSpace = { ...BED };
+    delete unwatched.sun_hours_estimate;
+
+    expect(editsOwed([unwatched], told([BED]))).toStrictEqual([
+      { kind: 'sun', spaceId: 'space-1', hours: undefined, shade: BED.shade_level },
+    ]);
+  });
+
   it('owes it where either half moved, because the two are one answer', () => {
     // A bed holding a figure and a word that disagree is a bed whose settings
     // screen argues with itself, so the send carries both and either one moving

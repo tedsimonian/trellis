@@ -1,3 +1,11 @@
+**This document is frozen.**
+It was captured on 12 September 2026 and it is never updated.
+Every present-tense sentence in it describes the code as it stood that day rather than as it stands now, so read a sentence here as a record of what was once true and never as a statement of what is true today.
+`AGENTS.md` is the current statement and it wins wherever the two disagree.
+`ASSUMED_SUN_HOURS` is the worked example: this record still names that constant, and the codebase no longer has it.
+
+---
+
 # The long-form contributor notes, as they stood on 12 September 2026
 
 This is `AGENTS.md` as it was on 12 September 2026, kept whole and unedited below the rule.

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { Container, Planting } from '@trellis/domain';
 
+import { spaceSettings } from '../garden/space-settings';
 import { SEEDED_SEASON } from '../generated/seeded-season';
-import { withContainerAdded, withContainerLabel, withSpaceName } from './season';
+import { sunHoursFrom } from '../onboarding/answers';
+import { withContainerAdded, withContainerLabel, withSpaceName, withSpaceSun } from './season';
 
 /**
  * Changing one answer about a bed changes that answer and nothing else.
@@ -188,5 +190,56 @@ describe('a container arriving with something already growing in it', () => {
 
     expect(space?.plantings).toStrictEqual(before?.plantings);
     expect(added.crops).toStrictEqual(SEEDED_SEASON.crops);
+  });
+});
+
+describe('changing how much sun a bed gets', () => {
+  /** What the bed's own settings row states, which is the surface that reads it. */
+  function sunRowAfter(wire: typeof SEEDED_SEASON): string {
+    const row = spaceSettings(spaceAfter(wire), 1)[0]?.rows[0];
+    if (row?.kind !== 'sun') throw new Error('The settings screen drew no sun row.');
+    return row.value;
+  }
+
+  it('stops stating a figure once the gardener says they have not watched the bed', () => {
+    // The seeded bed was watched, so it carries hours. Pressing the last band is
+    // the gardener taking that observation back, and the figure has to go with
+    // it: a merge can only add a field, so a bed left holding the old hours
+    // would go on being read as watched on the device however it was answered.
+    const after = withSpaceSun(SEEDED_SEASON, SEEDED_SPACE_ID, undefined, 'none');
+
+    expect(sunRowAfter(after)).toBe('I have not watched it');
+    expect(Object.hasOwn(spaceAfter(after), 'sun_hours_estimate')).toBe(false);
+  });
+
+  it('states a band again the moment they answer one', () => {
+    const unwatched = withSpaceSun(SEEDED_SEASON, SEEDED_SPACE_ID, undefined, 'none');
+    const after = withSpaceSun(unwatched, SEEDED_SPACE_ID, sunHoursFrom('4h_to_6h'), 'light');
+
+    expect(sunRowAfter(after)).toBe('4 to 6 hours');
+  });
+
+  it('keeps everything else about the space, and rewrites no day of the season', () => {
+    const after = withSpaceSun(SEEDED_SEASON, SEEDED_SPACE_ID, undefined, 'none');
+
+    expect({
+      ...spaceAfter(after),
+      sun_hours_estimate: SEEDED_SPACE?.sun_hours_estimate,
+      shade_level: SEEDED_SPACE?.shade_level,
+    }).toEqual(SEEDED_SPACE);
+    expect(after.days).toBe(SEEDED_SEASON.days);
+    expect(after.forecast).toBe(SEEDED_SEASON.forecast);
+  });
+
+  it('leaves the season it was given untouched', () => {
+    const before = SEEDED_SPACE?.sun_hours_estimate;
+    withSpaceSun(SEEDED_SEASON, SEEDED_SPACE_ID, undefined, 'none');
+    expect(SEEDED_SPACE?.sun_hours_estimate).toBe(before);
+  });
+
+  it('hands back the very same season for a space it does not hold', () => {
+    expect(withSpaceSun(SEEDED_SEASON, 'space-that-is-not-here', undefined, 'none')).toBe(
+      SEEDED_SEASON,
+    );
   });
 });

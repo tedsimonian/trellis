@@ -563,19 +563,19 @@ export function containerPhrase(count: number, kind: string): string {
  * A count of hours with the noun that agrees with it.
  *
  * Hours are not a unit setting, because the word is the same in both systems, so
- * nothing here goes through `formatMeasurement`. The sun row on a bed's own
- * settings reads the same figure through this, so no two surfaces in this app
- * come to count hours two different ways.
+ * nothing here goes through `formatMeasurement`.
  *
- * `TIME_BUDGET_ANSWER` composes it too, for the same reason rather than for a
- * shared subject: the sun bands count the hours a bed gets and the time bands
+ * **Local to this file since 12 September 2026.** The sun row on a bed's own
+ * settings read the stored figure through it until then, and it now states the
+ * band the gardener pressed instead, so the time bands below are the only
+ * callers left: the sun bands count the hours a bed gets and the time bands
  * count the hours a gardener has, and neither may be the second place in this
  * app where a figure and its noun are joined by hand.
  *
  * @param hours - The figure.
  * @returns The phrase, such as "5 hours".
  */
-export function hoursPhrase(hours: number): string {
+function hoursPhrase(hours: number): string {
   return timePhrase(hours, 'hour');
 }
 
@@ -1839,17 +1839,28 @@ export const BAND_JOINER = 'to';
  * same voice: a gardener cannot time the sun with a watch and is not being asked
  * to. It says outright that the last answer is a real one, because a vague band
  * offered without that reads as the answer for somebody who is giving up.
+ *
+ * **What the last answer promises changed on 12 September 2026.** It read "say
+ * so and I will plan for the middle", and the middle was six hours written onto
+ * the bed as though somebody had counted them: the bed's own settings stated the
+ * six back, and six clears the floor of thirty-two of the thirty-five curated
+ * records, so the catalogue ticked Sunlight for exactly the gardener who had
+ * said they did not know. The bed now carries no figure and the sentence says
+ * what that means. Staged in
+ * `docs/design-requests/2026-09-12-a-bed-nobody-has-watched.md`.
  */
 export const NEAR_ENOUGH_ON_A_BRIGHT_DAY =
-  'Near enough on a bright day. If you have not watched it, say so and I will plan for the middle.';
+  'Near enough on a bright day. If you have not watched it, say so and I will not guess.';
 
 /**
  * The five answers, in the order they are offered.
  *
  * Each figure is `SUN_BOUNDARY`'s own rather than typed here, so the words a
  * gardener reads and the ranges the plan uses are one fact. The vague answer is
- * last, where every other vocabulary in this flow puts `not_sure`, and it says
- * what it will do rather than only what it does not know.
+ * last, where every other vocabulary in this flow puts `not_sure`.
+ *
+ * It is also what the bed's own settings row states back, because the row has to
+ * say what was pressed; see `garden/space-settings.ts`.
  */
 export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   under_4h: `Less than ${String(SUN_BOUNDARY.few)} hours`,

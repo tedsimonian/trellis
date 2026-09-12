@@ -64,7 +64,12 @@ import {
  * module asks rather than a field a record offers.
  *
  * **Every condition is grounded in a curated field and a garden fact, and
- * nothing here is invented.** The captain's own list named "climate, moisture,
+ * nothing here is invented.** That sentence was not true of the sunlight row
+ * until 12 September 2026: a bed answered `not_sure` was stored as six hours and
+ * this module could not tell that from a bed somebody had watched, so it ticked
+ * Sunlight on thirty-two of the thirty-five records for a gardener who had said
+ * they did not know. The figure is no longer stored and the row now answers
+ * `not_said`; see `sunlightMet`. The captain's own list named "climate, moisture,
  * sun, shade, wind, and many other conditions", and four of those are not in the
  * set: no crop record publishes a wind tolerance, none publishes a moisture the
  * garden could be compared against, `shade_level` is what stands around a bed
@@ -105,8 +110,8 @@ export type GrowingCondition = (typeof GROWING_CONDITIONS)[number];
  * already insist on everywhere else: a fact nobody has stated is not a fact that
  * is false. A container whose fill the gardener has never been asked about must
  * not be drawn as a container with the wrong fill in it. `not_said` is that
- * answer, it never moves the status, and exactly one condition can produce it;
- * see `growingMediumMet`.
+ * answer, it never moves the status, and two conditions can produce it: see
+ * `growingMediumMet` and `sunlightMet`.
  *
  * It is the same three states the have-or-need mark already publishes, which is
  * the comparison the captain drew themselves: a tick, a cross, and the row
@@ -216,8 +221,15 @@ export interface SpaceFacts {
    * list of one, which is the same answer it always gave.
    */
   readonly containers: readonly ContainerFacts[];
-  /** Hours of sun a day the space is reckoned to get. */
-  readonly sunHours: number;
+  /**
+   * Hours of sun a day the gardener counted, or undefined where nobody watched.
+   *
+   * Undefined is the answer `not_sure` writes, and it is why the sunlight row
+   * has three marks rather than two: a bed nobody has watched is not a bed that
+   * gets six hours, so there is nothing here to compare a crop's floor against
+   * and `sunlightMet` says so instead of ticking the row.
+   */
+  readonly sunHours: number | undefined;
   /** The cell for the place, after the terrain guard. */
   readonly climate: ClimateCell;
   /**
@@ -582,13 +594,27 @@ function growingMediumMet(asked: Asked): Answer {
 /**
  * Whether the space gets the hours of direct sun the crop wants.
  *
+ * **A bed nobody has watched answers nothing**, which is the second condition
+ * to reach `not_said` and it reaches it for the reason the first one does: a
+ * fact nobody has stated is not a fact that is true. `not_sure` is a real answer
+ * to question three and it says the gardener has not counted the hours, so the
+ * space carries no figure at all. Until 12 September 2026 it carried six, and
+ * six clears the floor of thirty-two of the thirty-five curated records, so the
+ * gardener who had told the product they did not know read a tick against
+ * Sunlight on almost every card in the catalogue.
+ *
+ * Neither mark is available instead. A tick claims the bed gets the sun, a cross
+ * claims it does not, and nothing measured either.
+ *
  * @param asked - The crop and the garden.
- * @returns Met, or the refusal with both figures in it.
+ * @returns Met, unanswered, or the refusal with both figures in it.
  */
 function sunlightMet(asked: Asked): Answer {
+  const counted = asked.facts.sunHours;
+  if (counted === undefined) return 'not_said';
   const needs = asked.crop.suitability.sun_hours_min;
-  if (needs <= asked.facts.sunHours) return 'met';
-  return { kind: 'not_enough_sun', reason: notEnoughSunLine(needs, asked.facts.sunHours) };
+  if (needs <= counted) return 'met';
+  return { kind: 'not_enough_sun', reason: notEnoughSunLine(needs, counted) };
 }
 
 /**

@@ -100,7 +100,7 @@ Every one of the fifty is owned by `postgres`, which is the role a migration run
 | `authenticated` | 50 of 50                 | 42                                       |
 | `service_role`  | 50 of 50                 | Nothing at all                           |
 | `trellis_app`   | 3 of 50                  | 3                                        |
-| `PUBLIC`        | 7 of 50                  | Nothing, and it revokes from it 53 times |
+| `PUBLIC`        | 7 of 50                  | Nothing, and it revokes from it 58 times |
 
 `service_role` holding everything is not drift, for the reason it is not drift on the tables: it is the engine's own key.
 

@@ -10,7 +10,6 @@ import { loadSeason } from '../day/season';
 import {
   ABOVE_ANSWERS,
   ASPECT_ANSWERS,
-  ASSUMED_SUN_HOURS,
   BESIDE_ANSWERS,
   NO_ANSWERS,
   TIME_BUDGET_OPENS_AT,
@@ -137,12 +136,6 @@ describe('which way a bed already described faces', () => {
   it('names no bearing for a space that was never asked, or answered off the compass', () => {
     expect(bearingFromDegrees(undefined)).toBeNull();
     expect(bearingFromDegrees(45)).toBeNull();
-  });
-});
-
-describe('the sun figure', () => {
-  it('is the six hours the design system states, and is what not sure plans at', () => {
-    expect(ASSUMED_SUN_HOURS).toBe(6);
   });
 });
 

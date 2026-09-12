@@ -522,11 +522,12 @@ describe('a gardener who will not hand over their location', () => {
     expect(space?.plantings).toHaveLength(picks);
     // The sun question's last answer is the vague one, so this walk is also the
     // proof that a gardener who has never watched their bed reaches a planted
-    // garden rather than an empty shortlist. The figure the space carries is
-    // that band's own, which is what `ASSUMED_SUN_HOURS` stopped being on
-    // 25 August 2026: a constant written onto every space, and now the meaning
-    // of one answer out of five.
-    expect(space?.sun_hours_estimate).toBe(sunHoursFrom('not_sure'));
+    // garden rather than an empty shortlist. The bed it writes carries no figure
+    // at all, which is the whole of what that answer means since 12 September
+    // 2026: six hours used to be written onto it and stated back as though
+    // somebody had counted them.
+    expect(space?.sun_hours_estimate).toBeUndefined();
+    expect(sunHoursFrom('not_sure')).toBeUndefined();
     // Every crop the narrowing offers has at least one route the product can
     // plan, so every planting setting up writes now says where its seed went.
     // Sixteen curated records could not say it for themselves, and before

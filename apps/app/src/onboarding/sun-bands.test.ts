@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import {
-  ASSUMED_SUN_HOURS,
   NO_ANSWERS,
   SUN_BOUNDARY,
   SUN_HOURS_ANSWERS,
@@ -74,12 +73,13 @@ describe('where the boundaries came from', () => {
   });
 
   it('reads the middle boundary off the figure most of the catalogue asks for', () => {
-    // Thirty-two of the thirty-five records, which is why the vague answer
-    // takes it: it is the catalogue's own middle rather than a guess.
+    // Thirty-two of the thirty-five records, which is the catalogue's own
+    // middle. It is also why the vague answer may state no figure at all: any
+    // figure at or above it would tick Sunlight on almost every card, for
+    // exactly the gardener who said they had not watched the bed.
     const asking = CATALOGUE.filter((crop) => crop.suitability.sun_hours_min === SUN_BOUNDARY.most);
 
     expect(asking.length).toBeGreaterThan(CATALOGUE.length / 2);
-    expect(ASSUMED_SUN_HOURS).toBe(SUN_BOUNDARY.most);
   });
 });
 
@@ -101,10 +101,24 @@ describe('what a band plans with', () => {
   });
 
   it('never claims more sun than the band above it', () => {
-    const figures = SUN_HOURS_ANSWERS.filter((answer) => answer !== 'not_sure').map(sunHoursFrom);
+    const figures = SUN_HOURS_ANSWERS.map(sunHoursFrom).filter(
+      (hours): hours is number => hours !== undefined,
+    );
     const climbing = [...figures].sort((first, second) => first - second);
 
     expect(figures).toEqual(climbing);
+  });
+
+  it('states no figure at all for the gardener who has not watched the bed', () => {
+    // The whole of the split. Six is a reasonable figure to reason with and it
+    // is not a fact about this bed, so the band that says nobody counted the
+    // hours stores nothing rather than the number that clears the floor of
+    // thirty-two of the thirty-five curated records.
+    expect(sunHoursFrom('not_sure')).toBeUndefined();
+    const counted = SUN_HOURS_ANSWERS.filter((answer) => answer !== 'not_sure');
+    for (const answer of counted) {
+      expect(sunHoursFrom(answer)).toBeTypeOf('number');
+    }
   });
 
   it('reads every figure back to the band it was offered under', () => {
@@ -113,11 +127,9 @@ describe('what a band plans with', () => {
     }
   });
 
-  it('reads a garden planned before the question existed as the vague answer', () => {
-    // Every space written before 25 August 2026 carries `ASSUMED_SUN_HOURS`,
-    // which is exactly what `not_sure` means. Reading it as the band that holds
-    // six would be the product telling those gardeners they had answered.
-    expect(sunHoursAnswerFor(ASSUMED_SUN_HOURS)).toBe('not_sure');
+  it('reads a bed carrying no figure as the band that states none', () => {
+    // The absence names the answer, so nothing has to stand in for it.
+    expect(sunHoursAnswerFor(undefined)).toBe('not_sure');
   });
 
   it('holds a figure no band mints inside the band that contains it', () => {
@@ -126,6 +138,7 @@ describe('what a band plans with', () => {
     // still has to mark something, so the band it falls in is what it marks.
     expect(sunHoursAnswerFor(1)).toBe('under_4h');
     expect(sunHoursAnswerFor(4)).toBe('4h_to_6h');
+    expect(sunHoursAnswerFor(6)).toBe('6h_to_8h');
     expect(sunHoursAnswerFor(6.5)).toBe('6h_to_8h');
     expect(sunHoursAnswerFor(14)).toBe('over_8h');
   });
@@ -139,18 +152,32 @@ describe('what each band leaves a gardener to grow', () => {
 
     expect(shortlist?.offered.length).toBeGreaterThan(0);
     expect(shortlist?.offeredNothingBecause).toBeNull();
-    // The sun is what this band decides, so what it may not do is leave a crop
-    // on the growing list that wants more of it than the band claims. Every
-    // other narrowing on that list is somebody else's rule.
-    const wanting = (shortlist?.fits ?? []).map((row) => row.crop.suitability.sun_hours_min);
-    expect(Math.max(...wanting)).toBeLessThanOrEqual(ASSUMED_SUN_HOURS);
-    expect(wanting).toContain(SUN_BOUNDARY.most);
+    expect((shortlist?.fits ?? []).map((row) => row.crop.suitability.sun_hours_min)).toContain(
+      SUN_BOUNDARY.most,
+    );
+  });
+
+  it('narrows nothing on a bed nobody has watched, and says so on every card', () => {
+    // The sun is the one thing this band decides, and it decides nothing:
+    // nobody counted the hours, so no crop can be ruled out on them and no card
+    // may tick the row either. Every other narrowing on the list is somebody
+    // else's rule, so the whole of what the vague answer changes is a sunlight
+    // row that answers `not_said` on all thirty-five records.
+    const shortlist = shortlistFrom(bedWith('not_sure'), UNITS, CATALOGUE, APRIL);
+    const marks = (shortlist?.catalogue ?? []).map(
+      (row) => row.report.verdicts.find((verdict) => verdict.condition === 'sunlight')?.mark,
+    );
+
+    expect(marks.length).toBe(CATALOGUE.length);
+    expect(new Set(marks)).toStrictEqual(new Set(['not_said']));
   });
 
   it('offers the whole catalogue nothing less as the answer climbs', () => {
-    expect(fitsIn('4h_to_6h')).toBeLessThanOrEqual(fitsIn('not_sure'));
-    expect(fitsIn('not_sure')).toBeLessThanOrEqual(fitsIn('6h_to_8h'));
+    expect(fitsIn('4h_to_6h')).toBeLessThanOrEqual(fitsIn('6h_to_8h'));
     expect(fitsIn('6h_to_8h')).toBeLessThanOrEqual(fitsIn('over_8h'));
+    // A band nobody answered rules nothing out, so it stands level with the
+    // widest band rather than anywhere on the ladder above.
+    expect(fitsIn('not_sure')).toBe(fitsIn('over_8h'));
   });
 
   it('leaves a bed under four hours nothing that thrives, and says so rather than lying', () => {
