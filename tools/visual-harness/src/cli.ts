@@ -27,6 +27,7 @@ import { printComparison } from './print.js';
 import { capturePrototype, PROTOTYPE_PORT } from './prototype.js';
 import { writeReport } from './report.js';
 import { APP_SURFACES, PROTOTYPE_SURFACES, selectSurfaces, type AppSurface } from './surfaces.js';
+import { refuseCopyNobodyWrites } from './written-in.js';
 
 /**
  * `pnpm shots cards`, `pnpm shots app` and `pnpm shots compare`: two commands
@@ -365,6 +366,12 @@ async function runApp(
   refuseFrameOnDevice(route);
 
   const surfaces = appSurfacesFor(route, names);
+  // Before the browser is started or the phone is reached, because a surface
+  // waiting on copy nothing writes any more does not fail: the wait runs its
+  // whole deadline down, or the shutter opens late on a half-drawn screen and
+  // the picture is filed under the name of the surface that never arrived. Both
+  // routes wait, so both are refused here. See `written-in.ts`.
+  refuseCopyNobodyWrites(surfaces);
   const themes = requestedThemes();
   const directory = into ?? (await outputDirectory());
 

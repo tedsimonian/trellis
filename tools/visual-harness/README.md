@@ -882,6 +882,25 @@ The router already publishes the answer, this harness already trusts it for the 
 
 A surface with no steps is already the one the harness asked for, so it waits on the same `drawnWhen` the shutter checks.
 
+## A line nothing writes any more fails before the browser starts
+
+Every wait above is a wait on a line this repository says a screen draws, and a line the app stopped drawing ends no wait.
+The deadline runs out and the run blames whatever the message names, or the shutter opens late on a half-drawn screen and the picture is filed under the name of the surface that never arrived.
+There is no emulator on this machine, so that picture is the only evidence anybody has, and it looks exactly like evidence.
+
+So every surface says which module its line is written in, through `writtenIn` in `src/surfaces.ts`, and `refuseCopyNobodyWrites` in `src/written-in.ts` asks that module before the browser is started or the phone is reached.
+A line the module no longer writes stops the run there, naming the surface, the line and the module it expected.
+There is no grace period and no soft mode: a run that went on would produce a picture, and a picture of the wrong screen is worse than no picture.
+
+**The check this replaces asked the wrong question.**
+It looked for the line anywhere in a union of thirteen files, so a line that had died on the surface drawing it stayed alive as long as any of them still held the words, in a doc comment as readily as in a label.
+`How many` was the label of a counted field on the plant, written in `onboarding/copy.ts` because setting up asks the same question, and when the field went the words stayed and nothing failed.
+Naming one module turns that into a question with an answer, and reading only the copy a module declares is what stops its own prose vouching for a label it no longer carries.
+
+The field names the module the words are written in rather than the screen component that draws them, because a screen names a constant and holds no copy of its own.
+`src/written-in.test.ts` is what proves the check bites, by taking a line out of the module its surface names and asking for the failure by name.
+`src/surfaces.test.ts` runs the same check over the whole catalogue, so a stale line fails on the pull request that writes it rather than ten minutes into a capture.
+
 ## The two deadlines, and why they differ by a factor of twenty
 
 The gate above and the shutter's own wait afterwards are both the same loop, and they are given ten minutes and half a minute.

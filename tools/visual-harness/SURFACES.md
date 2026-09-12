@@ -135,6 +135,10 @@ So an onboarding surface also names what that read answered, and `restore.harnes
 A surface that withholds the season and names no answer draws the out-of-reach screen instead of its own, which is what took all eighteen of them off the comparison on 18 August 2026.
 `readsTheRealDatabase` in `src/surfaces.ts` is the check that stops it, and `src/surfaces.test.ts` runs it over the whole catalogue.
 
+Every surface also says which module the line it is recognised by is written in, through `writtenIn`, and a surface recognised on a phone by a different line says where that one is written too.
+A run refuses to start where the module no longer writes the line, because a wait on copy nothing draws any more does not fail: it spends its whole deadline, or it opens the shutter late on a half-drawn screen and files the picture under the name of the surface that never arrived.
+`README.md` says what the check that preceded it missed and why one module is the right question.
+
 The fixture garden stands the whole app on its own season rather than only the Garden tab.
 The season sheet says which space each row's job is in, and it says it only where a garden holds more than one, so the seeded season can never photograph that line.
 

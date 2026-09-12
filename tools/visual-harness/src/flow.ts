@@ -487,7 +487,7 @@ function backHome(): string {
  */
 function recognisedBy(surface: AppSurface): readonly [string, ...string[]] {
   const onDevice = surface.drawnWhenOnDevice;
-  return onDevice === undefined ? drawnSentencesOf(surface.drawnWhen) : [onDevice];
+  return onDevice === undefined ? drawnSentencesOf(surface.drawnWhen) : [onDevice.line];
 }
 
 /**
