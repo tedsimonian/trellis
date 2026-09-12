@@ -1,15 +1,16 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 
 import { useRailInset } from '../layout/use-width';
-import { useThemed } from '../theme';
+import { textStyle, useThemed } from '../theme';
 import { ContentBlock } from './block';
 import { elevation } from './elevation';
 import { useFootPadding } from './screen-edges';
 import { Pressable } from './pressable';
 
 /**
- * A bottom sheet, and the handle at the top of one.
+ * A bottom sheet: the surface itself, the handle at the top of one, and the
+ * head a sheet that asks one question off a list is opened by.
  *
  * `component-surfaces.html` names the sheet as one of the product's three
  * surfaces: it "rises from the bottom for a detail that should not lose its
@@ -29,20 +30,26 @@ import { Pressable } from './pressable';
  * asked for on every sheet.
  */
 
-/**
- * The handle at the top of a bottom sheet.
- *
- * It is decoration and not a control: no sheet here is dragged, and a sheet is
- * dismissed by its scrim. So it carries no target, no label and no role, and a
- * screen reader is not told about it at all.
- *
- * `screens-season-today.html` draws it 44 by 5. Neither figure is on a scale the
- * system declares, its width sitting under the 48dp touch floor and its height
- * between the two smallest spacing steps, so it takes the nearest thing the
- * system does declare in each direction.
- */
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // Where a list stops, and why. `bodyMedium` in the secondary ink, with the
+    // 8dp it leaves over the first row. One pair rather than two that agree: the
+    // completion picker and the settings sheet each used to state it, and each
+    // named the other as the reason its own figures were what they were.
+    boundary: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      paddingBottom: tokens.space.xs,
+    },
+    // The handle at the top of a bottom sheet. It is decoration and not a
+    // control: no sheet here is dragged, and a sheet is dismissed by its scrim.
+    // So it carries no target, no label and no role, and a screen reader is not
+    // told about it at all.
+    //
+    // `screens-season-today.html` draws it 44 by 5. Neither figure is on a scale
+    // the system declares, its width sitting under the 48dp touch floor and its
+    // height between the two smallest spacing steps, so it takes the nearest
+    // thing the system does declare in each direction.
     grab: {
       alignSelf: 'center',
       backgroundColor: color('border.strong', scheme),
@@ -50,6 +57,23 @@ function createStyles(scheme: ColorScheme) {
       height: tokens.space['2xs'],
       marginBottom: tokens.space.sm,
       width: tokens.touch.min,
+    },
+    // `displayHeader`, whose stated use is a sheet's title: serif at 22 inside
+    // the sheet's own head. `scenario-late-completion.html` draws the completion
+    // picker's question in it and `screens-daily-message.html` takes the same
+    // step for its own list. The step arrived with version 2.2.0 of the token
+    // document; the heading was `titleLarge` while the scale had nothing between
+    // 20 and 25 to put it on.
+    heading: {
+      ...textStyle('displayHeader'),
+      color: color('text.primary', scheme),
+    },
+    // The 8dp over the first row on a sheet that states no bound, which is the
+    // gap the boundary sentence carries on a sheet that does. The gap belongs to
+    // the list rather than to whichever line happens to stand above it, so a
+    // sheet with nothing to say about its own bound is not drawn flush.
+    headingAlone: {
+      paddingBottom: tokens.space.xs,
     },
     // The surface behind the sheet, which is also how the sheet is dismissed
     // without a control that competes with the answers. It is a target and
@@ -110,6 +134,57 @@ export function SheetGrab(): React.JSX.Element {
       importantForAccessibility="no-hide-descendants"
       style={styles.grab}
     />
+  );
+}
+
+/**
+ * The head of a sheet that asks one question off a list: what it asks, and
+ * where the list stops.
+ *
+ * Two sheets draw this pair and they are the two that ask a closed question:
+ * the late completion's list of days in `ui/day-picker.tsx`, and the settings
+ * sheet in `ui/pick-sheet.tsx`. Each draws its own rows, which is where they
+ * genuinely differ, and each drew this same head, which is what this is.
+ *
+ * It is one component rather than the same two styles written twice because the
+ * two files had already declared they must agree: each named the other in its
+ * own comment as the reason its figures were what they were, and a rule kept by
+ * two comments pointing at each other is a rule nothing holds up. It stands in
+ * this module rather than one of theirs because a sheet's head belongs beside
+ * the sheet's own surface and its handle, which is the rest of the shell.
+ *
+ * It draws no view of its own, so the two lines are children of the sheet's
+ * block exactly as they were when each sheet wrote them out.
+ *
+ * @param props.heading - What the sheet asks, which is its own title.
+ * @param props.boundary - Where the list stops and why, on a list that offers
+ *        less than the whole of something. Absent where the list is the whole
+ *        vocabulary and there is nothing left out to explain. It is written as
+ *        an absence a caller may also state, because a sheet that takes the
+ *        answer as its own optional prop has one to hand on.
+ * @returns The title, and the sentence under it where there is one.
+ */
+export function SheetHead({
+  heading,
+  boundary,
+}: {
+  readonly heading: string;
+  readonly boundary?: string | undefined;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      {/*
+        The gap over the first row falls to the title where there is no sentence
+        to carry it. It is written as the two cases rather than as a style the
+        second one switches off, because a sheet's head is either a title alone
+        or a title over a sentence and there is no third shape.
+      */}
+      <Text style={boundary === undefined ? [styles.heading, styles.headingAlone] : styles.heading}>
+        {heading}
+      </Text>
+      {boundary === undefined ? null : <Text style={styles.boundary}>{boundary}</Text>}
+    </>
   );
 }
 
