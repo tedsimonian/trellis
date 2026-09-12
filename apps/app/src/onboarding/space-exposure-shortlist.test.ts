@@ -475,3 +475,57 @@ describe('an outdoor bed', () => {
     expect(row?.reason).toContain('Past its sowing window');
   });
 });
+
+describe('a crop chosen after every sowing of it had shut', () => {
+  it('is sown one way in a space that could have taken either', () => {
+    // The third door onto the sweet pepper failure, closed. Cantaloupe states
+    // both ways of starting; under glass the bed is a final position and the
+    // tray really does reach it, so both routes stand and both windows are
+    // behind 20 June. The product recommends nothing on that day, so until
+    // 13 September 2026 the pick carried no route at all, the planting was
+    // written with `raised_under_cover` absent, and neither sowing rule would
+    // choose between two standing routes: the press was honoured with a plan
+    // holding a packet of seed and no sowing to use it on.
+    //
+    // One family and not two is the whole claim. Before 12 September 2026 both
+    // rules fired here and the gardener was handed two cards about one plant
+    // saying different things about where it was going.
+    const sowings = new Set(sowingsReleasedFor('greenhouse', 'cantaloupe', '2027-06-20'));
+
+    expect([...sowings]).toStrictEqual(['sow.direct']);
+  });
+
+  it('says the same of the other two crops under glass this can happen to', () => {
+    // Cauliflower and watermelon are the rest of it. Sixteen curated records
+    // publish both ways of starting, and swept over every day of 2027 against
+    // this cell these three are the only ones of them the product can recommend
+    // no route for at all under glass: the other thirteen either keep a window
+    // or can be bought as a plant, and buying is a recommendation, so the pick
+    // records that instead.
+    for (const slug of ['cauliflower', 'watermelon']) {
+      const sowings = new Set(sowingsReleasedFor('greenhouse', slug, '2027-06-20'));
+
+      expect([...sowings], slug).toStrictEqual(['sow.direct']);
+    }
+  });
+
+  it('is sown the same way in the open bed it was already sown in', () => {
+    // The half that was never broken, held so it stays that way. Outdoors the
+    // tray can never reach the ground for these three, so one route stands and
+    // the engine has always planned it without an answer. The route the pick now
+    // records is the same one.
+    for (const slug of ['cantaloupe', 'cauliflower', 'watermelon']) {
+      const sowings = new Set(sowingsReleasedFor('outdoor', slug, '2027-06-20'));
+
+      expect([...sowings], slug).toStrictEqual(['sow.direct']);
+    }
+  });
+
+  it('still gets the seed that sowing needs', () => {
+    // `orderForRelease` states it: a job that pays for another is released ahead
+    // of it. A plan carrying the acquisition and no sowing is exactly the shape
+    // the sweet pepper failure took, and it is the shape this branch briefly
+    // gave a greenhouse.
+    expect(familiesReleasedFor('greenhouse', 'cantaloupe', '2027-06-20')).toContain('acquire');
+  });
+});

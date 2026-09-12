@@ -1,6 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, Exposure } from '@trellis/domain';
 import {
+  insistedRouteFor,
   offerFor,
   plannableRouteCount,
   startingRoutesFor,
@@ -105,18 +106,23 @@ export function routesFor(crop: CropRecord, judgement: RouteJudgement): Starting
  * that is the day the gardener was standing in and the day the windows were read
  * against.
  *
- * **A crop the product can plan no route for gets no entry at all.** There is no
- * recommendation to state and nothing to ask, so `sourceForPick` falls back to
- * the reading it made before this existed. That is reachable through "Grow it
+ * **A crop the product can plan no route for is the one the gardener insisted
+ * on, and it gets an entry all the same.** That is reachable through "Grow it
  * anyway" on a crop every window has shut for and that cannot be bought as a
- * plant, which `insisted.ts` then offers a sowing from the day it was chosen.
+ * plant, and `insisted.ts` then offers a sowing from the day it was chosen. The
+ * entry is what carries the route of that sowing onto the planting, because the
+ * two sowing rules read `plantings.raised_under_cover` and will not choose
+ * between two standing routes for themselves; `insistedRouteFor` is the answer
+ * and its own doc is why it is not a guess. Nothing is asked about it: the
+ * product only puts the question where more than one route can be planned, and
+ * here none can.
  *
  * @param input.held - The answers as they stand.
  * @param input.picks - Every crop ticked, in the order they were ticked.
  * @param input.catalogue - Every curated record.
  * @param input.judgement - The place, the day and what the ground is doing, or
  *        null before there is a place to judge against.
- * @returns The answers, one entry per pick the product has a recommendation for.
+ * @returns The answers, one entry per pick the product can name a route for.
  */
 export function routesAfterPicks(input: {
   readonly held: readonly StartingAnswer[];
@@ -147,9 +153,13 @@ function freshAnswer(
   const crop = catalogue.find((record) => record.slug === slug);
   if (crop === undefined) return null;
   const routes = routesFor(crop, judgement);
-  const { recommended } = routes;
-  if (recommended === null) return null;
-  return { slug, route: recommended, asked: plannableRouteCount(routes) > 1 };
+  // The recommendation where the product has one, and the route it would honour
+  // an insistence on where it has none. Both are the product's own judgement
+  // rather than the gardener's, which is why `asked` is read the same way for
+  // each: a crop with one plannable route is recorded without a question too.
+  const route = routes.recommended ?? insistedRouteFor(routes);
+  if (route === null) return null;
+  return { slug, route, asked: plannableRouteCount(routes) > 1 };
 }
 
 /**

@@ -491,6 +491,7 @@ A job the gardener has answered is never replaced, which is the phone's problem 
 **"Not yet" is a fourth answer, not a deferral and not a refusal.**
 **Where a seed went is a fact about the planting.**
 **One planting reaches one sowing rule and never both, and the planting's own `raised_under_cover` is what decides which**, which is `sowingRouteFor`; where nobody has answered, only a crop whose record states one way of starting is sown at all.
+**A pick the product can plan no route for still records one**, which is `insistedRouteFor`, read where the pick is made: it is the route of the sowing `insisted.ts` would honour, so a press taken through "Grow it anyway" never writes a planting no sowing rule will speak for.
 **The seeded fixture is a bad witness for anything about the planting lifecycle**, because three of its four plantings are hand-written `active`; prove a lifecycle claim on a garden built the way onboarding builds one.
 **Hardening off is a run of daily cards, derived and counted from what the gardener confirmed.**
 **A sowing under cover is a promise to plant out, and the product does not make one it cannot keep**, which is `reachesTheGround`.

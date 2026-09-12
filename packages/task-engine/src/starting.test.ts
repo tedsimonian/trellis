@@ -1,10 +1,11 @@
-import { formatIsoDate, type ClimateCell } from '@trellis/domain';
+import { formatIsoDate, type ClimateCell, type Exposure } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { MINNEAPOLIS, realCrops } from './fixtures.test-helper.js';
 import {
+  insistedRouteFor,
   offerFor,
   plannableRouteCount,
   startingRoutesFor,
@@ -60,6 +61,17 @@ function routesOn(
 /** Why one route could not be planned, or null where it could. */
 function blockOn(routes: StartingRoutes, route: StartingRoute): RouteBlocked | null {
   return offerFor(routes, route).blocked;
+}
+
+/** The same judgement, in a space that is not an open bed. */
+function routesIn(exposure: Exposure, slug: string, day: string): StartingRoutes {
+  return startingRoutesFor({
+    crop: record(slug),
+    climate: MINNEAPOLIS,
+    at: new Date(`${day}T00:00:00.000Z`),
+    exposure,
+    soilTemperatureC: null,
+  });
 }
 
 describe('all three routes are always named', () => {
@@ -368,5 +380,71 @@ describe('which of two sowings the calendar picks', () => {
     expect(cover.opens?.getTime()).toBe(bed.opens?.getTime());
     expect(routes.recommended).toBe('where_it_grows');
     expect(routes.because).toEqual({ kind: 'fewer_steps' });
+  });
+});
+
+describe('the route a crop chosen after every sowing shut is started on', () => {
+  it('is the shorter road where the place can take both', () => {
+    // Cantaloupe under glass is the case this exists for. Its record states both
+    // ways of starting, its hardening-off figure is marked low so an open bed can
+    // never carry the tray into the ground, and a bed under glass can: both
+    // routes stand, both windows are behind 20 June, and the product recommends
+    // nothing at all. Before 13 September 2026 the pick recorded no route, so
+    // `plantings.raised_under_cover` was absent and neither sowing rule spoke.
+    const routes = routesIn('greenhouse', 'cantaloupe', '2027-06-20');
+
+    expect(routes.recommended).toBeNull();
+    expect(blockOn(routes, 'under_cover')).toBe('window_has_shut');
+    expect(blockOn(routes, 'where_it_grows')).toBe('window_has_shut');
+    expect(insistedRouteFor(routes)).toBe('where_it_grows');
+  });
+
+  it('is the tray where the place is the one thing shutting the bed', () => {
+    // A dwelling holds no final position, so the seed can only go into a tray.
+    // The calendar shut the tray and the place shut the bed, and only the first
+    // of those is an insistence the product can honour.
+    const routes = routesIn('indoor', 'basil', '2027-06-20');
+
+    expect(blockOn(routes, 'where_it_grows')).toBe('no_final_position_here');
+    expect(insistedRouteFor(routes)).toBe('under_cover');
+  });
+
+  it('is nothing where the record rather than the calendar shut the route', () => {
+    // Sweet pepper in an open bed, which is the refusal `grow-anyway.ts` makes
+    // out loud: the record states no direct sowing and marks the figure the move
+    // out of the tray rests on low, so there is no sowing to stand behind on any
+    // day of any year. Naming a route here would be the product promising a plan
+    // it has already said it cannot build.
+    const routes = routesIn('outdoor', 'sweet-pepper', '2027-06-20');
+
+    expect(blockOn(routes, 'under_cover')).toBe('never_reaches_the_ground');
+    expect(blockOn(routes, 'where_it_grows')).toBe('not_a_way_this_crop_starts');
+    expect(insistedRouteFor(routes)).toBeNull();
+  });
+
+  it('is nothing while the product can still plan a route of its own', () => {
+    // There is nothing to insist on: the recommendation is what the pick records
+    // and this answer is never reached.
+    expect(insistedRouteFor(routesOn('radish', '2027-04-15'))).toBeNull();
+  });
+
+  it('is a route the record states and this place takes, on every crop and every day', () => {
+    // The whole safety claim, swept rather than sampled: an answer here becomes
+    // `plantings.raised_under_cover`, and a planting written onto a route the
+    // record does not state or this place cannot take is one no sowing rule
+    // would ever speak for.
+    for (const exposure of ['outdoor', 'greenhouse', 'indoor'] as const) {
+      for (const [slug, crop] of crops) {
+        for (const day of ['2027-02-10', '2027-04-15', '2027-06-20', '2027-09-01']) {
+          const routes = routesIn(exposure, slug, day);
+          const insisted = insistedRouteFor(routes);
+          if (insisted === null) continue;
+          expect(offerFor(routes, insisted).blocked, `${slug} in a ${exposure} on ${day}`).toBe(
+            'window_has_shut',
+          );
+          expect(crop.sowing.propagation_methods.length, slug).toBeGreaterThan(0);
+        }
+      }
+    }
   });
 });

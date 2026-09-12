@@ -456,6 +456,22 @@ function startsOn(offer: RouteOffer, at: Date): Date {
   return offer.opens ?? at;
 }
 
+/**
+ * Which of the two seed routes the product takes where the calendar separates
+ * them not at all.
+ *
+ * Sowing where it will grow is one act; the tray is a sowing, a fortnight of
+ * hardening off and a planting out. So the shorter road wins wherever the two
+ * start on the same day.
+ *
+ * **One constant rather than two spellings of one rule.** Two readers ask it,
+ * and they have to give one answer: `betweenTheSeedRoutes` asks it of two routes
+ * whose windows open on the same day, and `insistedRouteFor` asks it of two the
+ * gardener chose after both had shut, whose insisted runs open on the same day
+ * by construction.
+ */
+const THE_SHORTER_ROAD: SeedRoute = 'where_it_grows';
+
 /** Which of the two seed routes wins, and why, when both can be planned. */
 function betweenTheSeedRoutes(
   at: Date,
@@ -465,7 +481,7 @@ function betweenTheSeedRoutes(
   const coverStarts = startsOn(underCover, at);
   const bedStarts = startsOn(inTheBed, at);
   if (coverStarts.getTime() === bedStarts.getTime()) {
-    return { route: 'where_it_grows', because: { kind: 'fewer_steps' } };
+    return { route: THE_SHORTER_ROAD, because: { kind: 'fewer_steps' } };
   }
   const sooner = coverStarts.getTime() < bedStarts.getTime();
   return {
@@ -556,6 +572,56 @@ export function startingRoutesFor(input: StartingInput): StartingRoutes {
  */
 export function plannableRouteCount(routes: StartingRoutes): number {
   return routes.offers.filter((offer) => offer.blocked === null).length;
+}
+
+/**
+ * The route a crop chosen after every sowing of it had shut is started on, or
+ * null where choosing it anyway buys no sowing at all.
+ *
+ * **A press that is honoured has to produce a plan.** `insisted.ts` is the other
+ * half of that rule: a crop chosen after the last window for it shut is offered
+ * its sowing from the day it was chosen, and `grow-anyway.ts` refuses the press
+ * outright in the two cases where no plan could exist. A pick that is neither
+ * refused nor planned is the sweet pepper failure of before 21 August 2026, two
+ * cards telling a gardener to buy seed and then two hundred days of silence, and
+ * `CAN_BE_OVERRULED` records it as the reason those two refusals are refusals.
+ *
+ * **The judgement recommends nothing here, and that is the gap this closes.**
+ * `adviseOn` speaks for the ordinary calendar and knows nothing of the escape
+ * hatch, so a pick every window has shut for comes back with no recommendation,
+ * `routesAfterPicks` records no answer, and `plantings.raised_under_cover` is
+ * left absent. `sowingRouteFor` in `generate.ts` will not choose between two
+ * standing routes on a planting that says nothing, and it is right not to: which
+ * of them a gardener is on is the one thing only they know. So the answer has to
+ * be settled where the pick is made, on the day it is made, with the place and
+ * the record both in hand.
+ *
+ * **Nothing here is invented, and the set is what makes that true.** A route is
+ * taken only where its own offer is blocked by `window_has_shut`, which is
+ * `windowsOf`'s answer for a route this record states, this place can take and no
+ * curated figure silenced, whose every window is behind the gardener. That is
+ * exactly the set `insistedSowWindow` and `insistedIndoorSowWindow` will build a
+ * run from. A route the record does not state, a place that holds no final
+ * position and a figure marked low each answer something else, and each answers
+ * it here as silence.
+ *
+ * **Where both are shut the calendar separates them not at all.** Both insisted
+ * runs open on `plantings.stage_entered_on`, the day the gardener chose the crop,
+ * so there is no sooner and no later to read: `THE_SHORTER_ROAD` is the same
+ * answer `betweenTheSeedRoutes` gives two routes that open on one day, and it is
+ * read from the one constant rather than decided again.
+ *
+ * @param routes - What the product can do about starting this crop here today.
+ * @returns The route, or null.
+ */
+export function insistedRouteFor(routes: StartingRoutes): SeedRoute | null {
+  const onlyTheCalendarShutIt = SEED_ROUTES.filter(
+    (route) => offerFor(routes, route).blocked === 'window_has_shut',
+  );
+  if (onlyTheCalendarShutIt.length === 0) return null;
+  return onlyTheCalendarShutIt.includes(THE_SHORTER_ROAD)
+    ? THE_SHORTER_ROAD
+    : (onlyTheCalendarShutIt[0] ?? null);
 }
 
 /**

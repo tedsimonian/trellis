@@ -209,9 +209,12 @@ export interface OnboardingAnswers {
    * carries what it decided, so `flow.ts` can count the screens the shortlist's
    * own step has without reaching a crop record, a climate cell or the clock.
    *
-   * Empty is a garden nobody has ticked anything for, and also a crop the
-   * product can recommend no route for at all: both leave `sourceForPick` on the
-   * reading it made before the question existed.
+   * Empty is a garden nobody has ticked anything for, which leaves
+   * `sourceForPick` on the reading it made before the question existed. A crop
+   * the product can recommend no route for is not empty: it carries the route an
+   * insisted sowing of it would take, because the two sowing rules read
+   * `plantings.raised_under_cover` and a pick with no entry leaves that column
+   * absent. See `insistedRouteFor`.
    */
   readonly routes: readonly StartingAnswer[];
 }
