@@ -1,4 +1,4 @@
-import type { WeeklyTimeBudget } from '@trellis/domain';
+import type { TimeUnit, WeeklyTimeBudget } from '@trellis/domain';
 
 import { countWord, countWordCapitalised } from '../day/copy';
 import type { WireReplanAdded } from '../generated/seeded-season';
@@ -575,6 +575,83 @@ export const SOMETHING_TO_EAT = 'Something to eat';
 export const FLOWERS_TO_LOOK_AT = 'Flowers to look at';
 export const BOTH = 'Both';
 export const JUST_WANT_TO_TRY_IT = 'I just want to try it';
+
+/**
+ * A count of hours with the noun that agrees with it.
+ *
+ * Hours are not a unit setting, because the word is the same in both systems, so
+ * nothing here goes through `formatMeasurement`. The sun row on a bed's own
+ * settings reads the same figure through this, so no two surfaces in this app
+ * come to count hours two different ways.
+ *
+ * `TIME_BUDGET_ANSWER` composes it too, for the same reason rather than for a
+ * shared subject: the sun bands count the hours a bed gets and the time bands
+ * count the hours a gardener has, and neither may be the second place in this
+ * app where a figure and its noun are joined by hand.
+ *
+ * @param hours - The figure.
+ * @returns The phrase, such as "5 hours".
+ */
+export function hoursPhrase(hours: number): string {
+  return timePhrase(hours, 'hour');
+}
+
+/**
+ * The noun a count of time meets, one entry per unit.
+ *
+ * A table rather than a condition at each call site, because `TimeUnit` is a
+ * closed vocabulary and a `Record` over it fails to compile the day the
+ * catalogue declares a third unit, rather than falling through to whichever arm
+ * somebody wrote last.
+ *
+ * Neither noun goes through `formatMeasurement`, because neither is a unit
+ * setting: an hour is an hour and a minute is a minute in both systems, which is
+ * why `hours` is deliberately absent from `unit-tokens.json`.
+ *
+ * **It stands above the bands rather than beside the sun ones it reads like**,
+ * because `TIME_BUDGET_VALUE` below composes `hoursPhrase` while its own table
+ * is being built. A function declaration is hoisted and a `const` is not, so a
+ * table declared after that call is still in its own dead zone when the module
+ * is evaluated, and every surface reading this file throws on the import.
+ */
+const TIME_NOUN: Readonly<Record<TimeUnit, { readonly one: string; readonly many: string }>> = {
+  minute: { one: 'minute', many: 'minutes' },
+  hour: { one: 'hour', many: 'hours' },
+};
+
+/**
+ * The noun on its own, agreeing with the figure that stands in front of it.
+ *
+ * The bare noun rather than the whole phrase, because the counting panel draws
+ * the figure itself and states the noun beside it; a phrase there would draw the
+ * number twice.
+ *
+ * @param amount - The figure the noun agrees with.
+ * @param unit - Which of the two nouns it takes.
+ * @returns The noun alone, such as "minutes".
+ */
+export function timeNoun(amount: number, unit: TimeUnit): string {
+  const noun = TIME_NOUN[unit];
+  return amount === 1 ? noun.one : noun.many;
+}
+
+/**
+ * A count of time with the noun that agrees with it.
+ *
+ * This is the one place in the app a count of time meets its noun, which is what
+ * `hoursPhrase` above already said about hours; it is the same rule said about
+ * the unit the gardener chose rather than about the one unit the bands could
+ * state. So the Time investment view, the sun bands and the weekly bands all
+ * count through one function and no two of them can come to word a count of
+ * minutes or of hours differently.
+ *
+ * @param amount - The figure.
+ * @param unit - Which of the two nouns it takes.
+ * @returns The phrase, such as "30 minutes".
+ */
+export function timePhrase(amount: number, unit: TimeUnit): string {
+  return `${String(amount)} ${timeNoun(amount, unit)}`;
+}
 
 /* ---------------------------------------------------------------------------
  * Step 4: how much time
@@ -1528,26 +1605,6 @@ export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   over_8h: `${String(SUN_BOUNDARY.all)} hours or more`,
   not_sure: 'I have not watched it',
 };
-
-/**
- * A count of hours with the noun that agrees with it.
- *
- * Hours are not a unit setting, because the word is the same in both systems, so
- * nothing here goes through `formatMeasurement`. The sun row on a bed's own
- * settings reads the same figure through this, so no two surfaces in this app
- * come to count hours two different ways.
- *
- * `TIME_BUDGET_ANSWER` composes it too, for the same reason rather than for a
- * shared subject: the sun bands count the hours a bed gets and the time bands
- * count the hours a gardener has, and neither may be the second place in this
- * app where a figure and its noun are joined by hand.
- *
- * @param hours - The figure.
- * @returns The phrase, such as "5 hours".
- */
-export function hoursPhrase(hours: number): string {
-  return `${String(hours)} ${hours === 1 ? 'hour' : 'hours'}`;
-}
 
 /* ---------------------------------------------------------------------------
  * The answers to questions four and five

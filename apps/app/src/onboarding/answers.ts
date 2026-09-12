@@ -1,4 +1,5 @@
 import {
+  WEEKLY_TIME_BUDGET_VALUES,
   defaultUnitPreferences,
   type ClimateCell,
   type ContainerKind,
@@ -11,8 +12,6 @@ import {
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 import type { StartingRoute } from '@trellis/task-engine';
-
-import { ACCOUNT_DEFAULT_TIME_BUDGET } from '../you/time-budget';
 
 /**
  * Everything the gardener has said so far, in one record.
@@ -236,19 +235,24 @@ export const NO_ANSWERS: OnboardingAnswers = {
  * The band setting up's weekly question opens on, and the band an unanswered
  * one records.
  *
- * `ACCOUNT_DEFAULT_TIME_BUDGET` under the name onboarding reads it by, rather
- * than a second reading of `WEEKLY_TIME_BUDGET_VALUES[0]`. The catalogue states
- * the order and its reason in one line, "ordered, low to high, because an
- * unanswered question falls to the lowest band", and there is exactly one
- * derivation from it in the app: two would be two places for the fall-through
- * to disagree about which band is the lowest.
+ * The first value the catalogue declares, read here rather than in a second
+ * module. The catalogue states the order and its reason in one line, "ordered,
+ * low to high, because an unanswered question falls to the lowest band", so the
+ * fall-through is that order and this is the one derivation from it in the app.
+ *
+ * **It read the account's own default until 11 September 2026**, which was the
+ * same first value under another name. The account stopped holding a band that
+ * day, because a profile now holds an amount, a unit and a period, so there is
+ * no account default left to borrow and the catalogue is asked directly. What a
+ * gardener who never opens the list records is unchanged, which is the claim
+ * `answers.test.ts` makes against `TIME_INVESTMENT_UNTIL_ASKED`.
  *
  * It is the shape `COUNT_OPENS_AT` in `questions.ts` already takes, and it is
  * there for the same reason: a question answered by a control that records
  * without moving the flow on has to open on a real answer, because pressing on
  * without touching it is itself an answer.
  */
-export const TIME_BUDGET_OPENS_AT: WeeklyTimeBudget = ACCOUNT_DEFAULT_TIME_BUDGET;
+export const TIME_BUDGET_OPENS_AT: WeeklyTimeBudget = WEEKLY_TIME_BUDGET_VALUES[0];
 
 /** The named answers, with their nulls taken off. */
 export type Given<K extends keyof OnboardingAnswers> = {

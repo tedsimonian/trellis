@@ -433,11 +433,15 @@ export function timeInvestmentForBand(band: WeeklyTimeBudget | null): TimeInvest
  * answer: the gardener said one of them, and a control marking the other would
  * be restating their answer back to them in words they did not choose.
  *
+ * The band lookup below is one reader and the account store is the other: an
+ * investment is three parts rather than a label, so the store cannot ask whether
+ * what stands is what the account holds with `===` the way it could of a band.
+ *
  * @param one - An investment.
  * @param other - Another.
  * @returns True where every part matches.
  */
-function sameInvestment(one: TimeInvestment, other: TimeInvestment): boolean {
+export function sameInvestment(one: TimeInvestment, other: TimeInvestment): boolean {
   return one.amount === other.amount && one.unit === other.unit && one.period === other.period;
 }
 

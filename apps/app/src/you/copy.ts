@@ -1,6 +1,7 @@
-import type { UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
+import type { TimeInvestment, TimePeriod, TimeUnit, UnitPreferences } from '@trellis/domain';
 
 import { countWord } from '../day/copy';
+import { timePhrase } from '../onboarding/copy';
 import { settingValueLabel } from '../settings';
 import { MESSAGES_PER_DAY, type Reach } from './reach';
 
@@ -97,7 +98,7 @@ export const ACCOUNT = 'Account';
 export const NOTIFICATIONS_NONE_DELIVERED = 'Notifications, none delivered';
 
 /**
- * The second of the two rows under `Garden`.
+ * The second of the two rows under `Garden`, and the title of the view it opens.
  *
  * The first of them is the city, and `CITY` in `garden/copy.ts` is what names
  * it: a bed's own settings draw a row of that name for the same fact, and a
@@ -110,9 +111,19 @@ export const NOTIFICATIONS_NONE_DELIVERED = 'Notifications, none delivered';
  * the time they have was headed `About 30 minutes a week` and explained
  * underneath. The captain's playtest of 5 September 2026 asked for a settings
  * page that states rather than asks, so the name is on the left and the answer
- * is on the right, which is the shape the theme row beside it has always taken.
+ * is beside it, which is the shape the theme row beside it has always taken.
+ *
+ * **It read `Weekly time` until 11 September 2026**, and the captain's own
+ * words that day were to make the setting more comprehensive and to name it
+ * `Time investment`. The row's answer is no longer a band's own sentence
+ * either, because there are no bands behind it: it is whatever three parts the
+ * gardener gave, written by `investmentPhrase` below.
+ *
+ * One name for the row and for the view's own bar, because the row is the way
+ * in to that view and a second wording would have the two disagree about what
+ * the gardener pressed.
  */
-export const WEEKLY_TIME = 'Weekly time';
+export const TIME_INVESTMENT = 'Time investment';
 
 /**
  * The rows under `Notifications`, in the order they are drawn.
@@ -446,70 +457,145 @@ export function couldNotSaveUnitsSentence(owed: UnitPreferences): string {
 }
 
 /* ---------------------------------------------------------------------------
- * The sheet the weekly-time row opens
+ * The Time investment view, which the second row of "Garden" opens
  * ------------------------------------------------------------------------ */
 
 /**
- * Every question and answer on it is step 4's own, imported from
- * `onboarding/copy.ts` rather than written again. `component-surfaces.html`
- * asks for the settings copy of that question to be step 6 itself: "Nothing is
- * written twice, and there is no second wording to keep in step." The screen it
- * drew went on 6 September 2026 and the sheet the row opens is what is left, so
- * the rule holds over one fewer surface than it was written for.
+ * The row opened a sheet of five bands until 11 September 2026, and the captain
+ * asked that day for complete dynamic control over how much time a gardener can
+ * invest: an amount, a unit and a length, so that "10 minutes a week", "1 hour a
+ * day" and "30 minutes bi-weekly" are all sayable.
  *
- * What is written here is the one sentence step 4 has no use for, which is what
- * the tab says when the account would not take an answer.
+ * A band is a closed answer and this is three open ones, so the row opens a view
+ * of its own rather than a list, which is the captain's own standing rule that a
+ * setting carrying more than one control gets a view reached from the You page.
+ * What is written below is every word that view says and the one sentence the
+ * tab says when the account would not take an answer.
+ *
+ * **The words a gardener reads are built from the figure they gave and never
+ * from a band.** `bandOfInvestment` still exists, because setting up asks the
+ * question as a list and the planner's own tables were band-keyed, and nothing
+ * on this view reads it: a week the five bands could not have stated is exactly
+ * the week this view was built to let somebody give, so a phrase read off a band
+ * would go quiet on it.
  */
 
 /**
- * Every band as the phrase a sentence carries one in, which is the failure card
- * over the row.
+ * How each period reads after a count of time, which is mid-sentence.
  *
- * `component-surfaces.html` draws that card around `thirty_minutes` and writes
- * it "You still have 30 minutes a week and nothing has changed", so the phrase
- * mid-sentence is the answer without the word the question's own frame opens
- * on. The others are built the same way, which is the construction
- * `couldNotSaveSentence` already uses for the daily message: the answer a
- * gardener pressed and the words they read afterwards are the same.
+ * A `Record` over the vocabulary, so a period added to `data/enums/time_period.yaml`
+ * fails to compile here until somebody has said how it reads.
  *
- * So each is `TIME_BUDGET_ANSWER`'s own words with the leading *About* taken
- * off, and the two bands the captain added on 5 September 2026 follow the rule
- * the three before them already did rather than inventing a wording of their
- * own.
- *
- * `hour_plus` is the one departure, and it is that answer's own wording rather
- * than a choice made here: it opens on *More than* instead of *About*, so there
- * is no leading word to drop and it keeps every word with only the first
- * lowercased. It therefore reads "more than 2 hours a week", which is the whole
- * of the answer rather than the answer less a word. It keeps its shipped value
- * name too; `onboarding/copy.ts` says why that value cannot be renamed.
- *
- * A `Record` over the vocabulary, so a sixth band cannot reach a gardener with
- * no phrase for it.
+ * `every_two_weeks` is the one that cannot take the article the other four do,
+ * and it is the one the captain called bi-weekly. The catalogue records why the
+ * value states the reading rather than the word: bi-weekly means twice a week to
+ * some gardeners and every two weeks to others, so the product says which it
+ * means and never makes anybody guess.
  */
-const TIME_BUDGET_PHRASE: Readonly<Record<WeeklyTimeBudget, string>> = {
-  ten_minutes: '10 minutes a week',
-  thirty_minutes: '30 minutes a week',
-  one_hour: '1 hour a week',
-  two_hours: '2 hours a week',
-  hour_plus: 'more than 2 hours a week',
+export const EVERY: Readonly<Record<TimePeriod, string>> = {
+  day: 'a day',
+  week: 'a week',
+  every_two_weeks: 'every 2 weeks',
+  month: 'a month',
+  year: 'a year',
 };
+
+/**
+ * How each period reads on its own control, which is at the head of a line.
+ *
+ * A second wording rather than the phrase above capitalised, because the two are
+ * doing different jobs: `a day` is what a sentence carries and `Every day` is
+ * what a gardener presses. Reusing one for the other would put "A day" on a
+ * control or "every day a day" in a sentence.
+ */
+export const PERIOD_LABEL: Readonly<Record<TimePeriod, string>> = {
+  day: 'Every day',
+  week: 'Every week',
+  every_two_weeks: 'Every 2 weeks',
+  month: 'Every month',
+  year: 'Every year',
+};
+
+/**
+ * How each unit reads on its own control.
+ *
+ * Plural on both, because the control names the unit the dial counts in rather
+ * than one of anything; the noun that agrees with the figure is drawn under the
+ * figure itself, by `timeNoun`.
+ */
+export const UNIT_LABEL: Readonly<Record<TimeUnit, string>> = {
+  minute: 'Minutes',
+  hour: 'Hours',
+};
+
+/**
+ * The whole answer in plain words, which is what the view states back and what
+ * the row on the tab carries.
+ *
+ * The captain asked for the resulting figure in plain words, and this is the one
+ * place it is written, so the view the gardener sets it on, the row they read it
+ * off and the sentence the failure card says all say it identically.
+ *
+ * The count and its noun come from `timePhrase`, which is the one place in this
+ * app a count of time meets its noun; see `onboarding/copy.ts`.
+ *
+ * @param investment - The three parts the gardener gave.
+ * @returns The phrase, such as "30 minutes a week".
+ */
+export function investmentPhrase(investment: TimeInvestment): string {
+  return `${timePhrase(investment.amount, investment.unit)} ${EVERY[investment.period]}`;
+}
+
+/**
+ * What each of the dial's two targets does, for a screen reader.
+ *
+ * The counting panel's own labels are `One fewer` and `One more`, in
+ * `garden/copy.ts`, and they are wrong here: this dial's minute step is five, so
+ * a press is five minutes rather than one of anything. They name the direction
+ * instead, which is true at either step and in either unit.
+ */
+export const LESS_TIME = 'Less time';
+export const MORE_TIME = 'More time';
+
+/**
+ * The one sentence the view says about what the plan can honestly do with an
+ * answer given over a period that is not a week.
+ *
+ * Every period on offer is stored and planned with, because the planner reads
+ * one canonical figure, which is minutes a week; `packages/domain/src/time-investment.ts`
+ * is where that conversion is made. So an hour a month is really planned for and
+ * is not quietly rounded away, and what it is not is an hour saved up and spent
+ * on one morning of that month.
+ *
+ * Said rather than hidden, because the gardener decides: the option stays on the
+ * view and this says what choosing it means. It is one sentence, because the
+ * whole tab reads as a settings list and a paragraph explaining a control is
+ * exactly what the captain's playtest of 5 September 2026 cut from it.
+ */
+export const PLANNED_A_WEEK_AT_A_TIME =
+  'I plan a week at a time, so your answer becomes a share of each week rather than being saved for the day or the month you named.';
 
 /** The half of the failure sentence before the answer the account still holds. */
 const STILL_HAVE = 'You still have ';
 
 /**
- * What the card above the answers says when the account would not take one.
+ * What the card above the rows says when the account would not take an answer.
  *
  * The heading is `FAILED_HEADING`, which `component-surfaces.html` states word
  * for word. This is the sentence under it, and the card's own rule is that it
  * "states two facts and no code: what I could not do, and what is still true".
  *
- * @param stored - The band the account still holds.
+ * The card draws that sentence around `thirty_minutes` as "You still have 30
+ * minutes a week and nothing has changed", so the shape is the card's and only
+ * the phrase in the middle is now built rather than chosen: it is whatever three
+ * parts the account still holds, which is more weeks than five wordings could
+ * have covered.
+ *
+ * @param stored - The investment the account still holds.
  * @returns The sentence under the heading.
  */
-export function couldNotSaveTimeBudget(stored: WeeklyTimeBudget): string {
-  return `${STILL_HAVE}${TIME_BUDGET_PHRASE[stored]}${NOTHING_HAS_CHANGED}`;
+export function couldNotSaveTimeInvestment(stored: TimeInvestment): string {
+  return `${STILL_HAVE}${investmentPhrase(stored)}${NOTHING_HAS_CHANGED}`;
 }
 
 /* ---------------------------------------------------------------------------

@@ -8,7 +8,6 @@ import { CITY } from '../garden/copy';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { openNotificationSettings } from '../notify/settings-link';
 import { useNotificationPermission } from '../notify/use-permission';
-import { TIME_BUDGET_VALUE } from '../onboarding/copy';
 import { settingValueLabel } from '../settings';
 import { textStyle, useThemed, useThemeHandle } from '../theme';
 import { nextThemeChoice } from '../theme-choice';
@@ -19,7 +18,6 @@ import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../ui/statements';
-import { TimeBudgetSheet } from '../ui/time-budget-picker';
 import { nextLengthSystem, nextTemperatureUnit } from '../unit-preferences';
 import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import type { AccountCity } from '../you/city';
@@ -41,18 +39,19 @@ import {
   PHONE_NOTIFICATIONS,
   TEMPERATURE,
   THEME,
-  WEEKLY_TIME,
+  TIME_INVESTMENT,
   YOU_TITLE,
   changesItTo,
   couldNotSaveCity,
   couldNotSaveSentence,
-  couldNotSaveTimeBudget,
+  couldNotSaveTimeInvestment,
   couldNotSaveUnitsSentence,
   hourLabel,
+  investmentPhrase,
 } from '../you/copy';
 import { CHOOSABLE_HOURS, type Reach } from '../you/reach';
 import type { ReachHandle } from '../you/use-reach';
-import type { TimeBudgetHandle } from '../you/use-time-budget';
+import type { TimeInvestmentHandle } from '../you/use-time-investment';
 
 /**
  * The You tab: the things a gardener changes about themselves or their garden,
@@ -78,10 +77,18 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  * was two answers and an hour. Each was a screen holding one question, which
  * `component-surfaces.html`'s own rows already stated the answer to, so the
  * gardener pressed once to read what the row had just told them and again to
- * answer. The city row now opens the question itself, the weekly band opens the
- * sheet that offers the bands, the daily message turns over in place, and the
- * hour opens the sheet the message screen already opened. Nothing that was
- * reachable stopped being reachable and no confirmation was taken off anything.
+ * answer. The city row now opens the question itself, the daily message turns
+ * over in place, and the hour opens the sheet the message screen already
+ * opened. Nothing that was reachable stopped being reachable and no
+ * confirmation was taken off anything.
+ *
+ * **One row opens a view all the same, and it is `Time investment`.** The
+ * captain asked on 11 September 2026 for complete dynamic control over how much
+ * time a gardener can give, which is an amount, a unit and a period, and the
+ * captain's own standing rule is that a setting carrying more than one control
+ * is reached from this page rather than crammed into a row. So this is not the
+ * screen the playtest cut coming back: that one held one question the row had
+ * already answered, and this one holds three controls no row can carry.
  *
  * **Four groups, and one question decides which one a row is in: what does the
  * answer change?** `component-surfaces.html` states the four tests and they are
@@ -102,7 +109,7 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  * of them are the account's, and each stands for the whole of one write rather
  * than for one column: the two unit rows write a column each and share a card,
  * the daily message and its hour write two more and share another, and the
- * weekly band writes its own. The fourth is the city, which is a device key
+ * time investment writes its own three. The fourth is the city, which is a device key
  * rather than a column, so what can refuse it is device storage rather than the
  * account. The theme is the one answer on this tab with no card of its own.
  *
@@ -170,9 +177,6 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, drawn once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** Which of the two sheets is up, or none. */
-type Picking = 'time' | 'hour' | null;
-
 /**
  * The rows about the garden, which are the rows whose answers change what the
  * product plans.
@@ -195,27 +199,36 @@ type Picking = 'time' | 'hour' | null;
  *
  * **The second row waits and the one above it does not**, which is the one
  * place this screen draws part of a group. The city is on the device and the
- * weekly band is on the account, and holding the heading until the network
- * answered would leave the top of the tab empty for as long as that took, and
- * empty for good where it never answers.
+ * week is on the account, and holding the heading until the network answered
+ * would leave the top of the tab empty for as long as that took, and empty for
+ * good where it never answers.
+ *
+ * **The second row states its answer in the caption too, and that is
+ * measured.** `Time investment` is 124.40dp at the row's own name step against
+ * the 196.00dp track a row that opens something leaves, so 71.60dp is what a
+ * value beside it would have; the shortest answer this view can produce is
+ * `1 hour a day` at 82.64dp and the longest is `55 minutes every 2 weeks` at
+ * 173.01dp, so not one of them fits. The row therefore draws the city row's own
+ * shape on the same tab, which is the name with its answer under it, and
+ * `ui/every-settings-row-fits-one-line.test.ts` holds the sweep.
  *
  * @param city - The city a new bed is planned against.
- * @param timeBudget - What the account says the gardener's week holds.
+ * @param time - What the account says the gardener's week holds.
  * @param onOpenCity - Where the first row leads.
- * @param onOpenTime - What the second row opens.
+ * @param onOpenTime - Where the second row leads.
  * @returns The rows, in the order the design system draws them.
  */
 function gardenRows(
   city: AccountCity,
-  timeBudget: TimeBudgetHandle,
+  time: TimeInvestmentHandle,
   onOpenCity: () => void,
   onOpenTime: () => void,
 ): readonly PickRowProps[] {
   const place: PickRowProps = { label: CITY, caption: city.location.label, onOpen: onOpenCity };
-  if (!timeBudget.ready) return [place];
+  if (!time.ready) return [place];
   return [
     place,
-    { label: WEEKLY_TIME, value: TIME_BUDGET_VALUE[timeBudget.budget], onOpen: onOpenTime },
+    { label: TIME_INVESTMENT, caption: investmentPhrase(time.investment), onOpen: onOpenTime },
   ];
 }
 
@@ -518,63 +531,6 @@ function DisplayGroup({
 }
 
 /**
- * Whichever of the two sheets a row opened, over the whole tab.
- *
- * One at a time by construction, because which is up is one value rather than
- * two flags: a gardener presses one row to open one list, and there is no press
- * on this tab that could open both.
- *
- * Both are the lists the screens this tab replaced already opened, unchanged:
- * `ui/time-budget-picker.tsx` is step 4's own bands and `ui/hour-picker.tsx` is
- * the daily message's own hours. Picking is the whole change and closes the
- * sheet, because nothing here is confirmed.
- *
- * @param props.picking - Which sheet is up, or none.
- * @param props.reach - What the account says about being reached.
- * @param props.timeBudget - What the account says the gardener's week holds.
- * @param props.onClose - What closing it does.
- * @returns The sheet, or nothing.
- */
-function PickingSheet({
-  picking,
-  reach,
-  timeBudget,
-  onClose,
-}: {
-  readonly picking: Picking;
-  readonly reach: ReachHandle;
-  readonly timeBudget: TimeBudgetHandle;
-  readonly onClose: () => void;
-}): React.JSX.Element | null {
-  if (picking === 'time') {
-    return (
-      <TimeBudgetSheet
-        budget={timeBudget.budget}
-        onDismiss={onClose}
-        onPick={(band) => {
-          timeBudget.setBudget(band);
-          onClose();
-        }}
-      />
-    );
-  }
-  if (picking === 'hour') {
-    return (
-      <HourPickerSheet
-        hour={reach.reach.hourLocal}
-        hours={CHOOSABLE_HOURS}
-        onDismiss={onClose}
-        onPick={(hour) => {
-          reach.setHour(hour);
-          onClose();
-        }}
-      />
-    );
-  }
-  return null;
-}
-
-/**
  * The You tab.
  *
  * @param props.session - The live session.
@@ -582,8 +538,9 @@ function PickingSheet({
  * @param props.citySaveFailed - Whether the last change of city was not kept.
  * @param props.units - The account's two unit settings, and their setters.
  * @param props.reach - What the account says about being reached.
- * @param props.timeBudget - What the account says the gardener's week holds.
+ * @param props.time - What the account says the gardener's week holds.
  * @param props.onOpenCity - Where the city row leads.
+ * @param props.onOpenTime - Where the time investment row leads.
  * @param props.onOpenAccount - Where the account row leads.
  */
 export function YouScreen({
@@ -592,8 +549,9 @@ export function YouScreen({
   citySaveFailed,
   units,
   reach,
-  timeBudget,
+  time,
   onOpenCity,
+  onOpenTime,
   onOpenAccount,
 }: {
   readonly session: Session;
@@ -601,16 +559,19 @@ export function YouScreen({
   readonly citySaveFailed: boolean;
   readonly units: UnitPreferencesHandle;
   readonly reach: ReachHandle;
-  readonly timeBudget: TimeBudgetHandle;
+  readonly time: TimeInvestmentHandle;
   readonly onOpenCity: () => void;
+  readonly onOpenTime: () => void;
   readonly onOpenAccount: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
-  const [picking, setPicking] = useState<Picking>(null);
-  const close = (): void => {
-    setPicking(null);
-  };
+  // One sheet is left on this tab, so which is up is a yes or no rather than a
+  // name: the weekly band's own list went when that row started opening a view
+  // of its own, and `ui/hour-picker.tsx` is the daily message's own hours,
+  // unchanged from the screen this tab replaced. Picking is the whole change
+  // and closes the sheet, because nothing here is confirmed.
+  const [hourUp, setHourUp] = useState(false);
   // A heading is never drawn over nothing, so two of the four groups decide for
   // themselves whether they can be drawn at all; `NotificationsGroup` and
   // `DisplayGroup` each say what they are waiting on.
@@ -629,19 +590,14 @@ export function YouScreen({
         <ScrollView contentContainerStyle={styles.list}>
           <SaveFailure sentence={couldNotSaveCity(city.location.label)} shown={citySaveFailed} />
           <SaveFailure
-            sentence={couldNotSaveTimeBudget(timeBudget.budget)}
-            shown={timeBudget.saveFailed}
+            sentence={couldNotSaveTimeInvestment(time.investment)}
+            shown={time.saveFailed}
           />
-          <PickGroup
-            label={GARDEN}
-            rows={gardenRows(city, timeBudget, onOpenCity, () => {
-              setPicking('time');
-            })}
-          />
+          <PickGroup label={GARDEN} rows={gardenRows(city, time, onOpenCity, onOpenTime)} />
           <SaveFailure sentence={couldNotSaveSentence(reach.reach)} shown={reach.saveFailed} />
           <NotificationsGroup
             onOpenHour={() => {
-              setPicking('hour');
+              setHourUp(true);
             }}
             reach={reach}
           />
@@ -653,7 +609,19 @@ export function YouScreen({
           <PickGroup label={ACCOUNT} rows={accountRows(session, onOpenAccount)} />
         </ScrollView>
       </ContentBlock>
-      <PickingSheet onClose={close} picking={picking} reach={reach} timeBudget={timeBudget} />
+      {hourUp ? (
+        <HourPickerSheet
+          hour={reach.reach.hourLocal}
+          hours={CHOOSABLE_HOURS}
+          onDismiss={() => {
+            setHourUp(false);
+          }}
+          onPick={(hour) => {
+            reach.setHour(hour);
+            setHourUp(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

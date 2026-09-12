@@ -1,13 +1,12 @@
 import type { Session } from '@supabase/supabase-js';
 import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { TemperatureUnit, UnitSystem, WeeklyTimeBudget } from '@trellis/domain';
+import type { TemperatureUnit, TimeInvestment, UnitSystem } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FAILED_HEADING } from '../day/copy';
 import { loadSeason } from '../day/season';
 import { CITY } from '../garden/copy';
-import { TIME_A_WEEK, TIME_BUDGET_ANSWER, TIME_BUDGET_VALUE } from '../onboarding/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { SeededSeasonProvider } from '../use-season.test-helper';
 import { styleOf } from '../ui/drawn.test-helper';
@@ -33,19 +32,20 @@ import {
   SIGN_OUT,
   TEMPERATURE,
   THEME,
-  WEEKLY_TIME,
+  TIME_INVESTMENT,
   WHEN_IT_ARRIVES,
   YOU_TITLE,
   couldNotSaveCity,
   couldNotSaveSentence,
-  couldNotSaveTimeBudget,
+  couldNotSaveTimeInvestment,
   couldNotSaveUnitsSentence,
   hourLabel,
+  investmentPhrase,
 } from '../you/copy';
 import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, type Reach } from '../you/reach';
-import { ACCOUNT_DEFAULT_TIME_BUDGET } from '../you/time-budget';
+import { ACCOUNT_DEFAULT_TIME_INVESTMENT } from '../you/time-investment';
 import type { ReachHandle } from '../you/use-reach';
-import type { TimeBudgetHandle } from '../you/use-time-budget';
+import type { TimeInvestmentHandle } from '../you/use-time-investment';
 import { YouScreen } from './you-screen';
 
 /**
@@ -53,13 +53,20 @@ import { YouScreen } from './you-screen';
  *
  * Three requirements, and this file is where two of them are proved. **Fewer
  * presses**: every case that changes something counts the presses it took, and
- * the four answers that used to be a screen each are one press or two here.
- * **Fewer words**: a row is a name and its answer, so the cases read the rows by
- * their announced name rather than by a sentence under them, and there is
- * nothing left on this screen to read a helper line off.
+ * the answers that used to be a screen each are one press or two here. **Fewer
+ * words**: a row is a name and its answer, so the cases read the rows by their
+ * announced name rather than by a sentence under them, and there is nothing left
+ * on this screen to read a helper line off.
  *
  * The third requirement is grouping, and that is what the group cases hold: four
  * one-word headings, each drawn whole or not at all.
+ *
+ * **One row opens a view all the same, and it is `Time investment`.** The
+ * captain asked on 11 September 2026 for an amount, a unit and a period, and the
+ * captain's own standing rule is that a setting carrying more than one control
+ * is reached from this page rather than crammed into a row. So its case counts
+ * the one press that opens the view, where the band it replaces took two to
+ * answer, and what the view itself offers is `you/time-investment-view.test.ts`.
  *
  * **The rows that state an account answer are drawn over stub handles**, because
  * the stores are a Supabase read and a Supabase write and both are proved in
@@ -167,22 +174,22 @@ function reachHandle(
  * A plain object for the reason `reachHandle` is one, and carrying `ready` for
  * the same reason: it is what the second row of the first group waits on.
  *
- * @param budget - The stored band.
+ * @param investment - The stored week.
  * @param ready - Whether the account has answered yet.
  * @returns The handle, and what the setter was last given.
  */
-function timeBudgetHandle(
-  budget: WeeklyTimeBudget = ACCOUNT_DEFAULT_TIME_BUDGET,
+function timeInvestmentHandle(
+  investment: TimeInvestment = ACCOUNT_DEFAULT_TIME_INVESTMENT,
   ready = true,
-): { handle: TimeBudgetHandle; set: { budget: WeeklyTimeBudget | null } } {
-  const set: { budget: WeeklyTimeBudget | null } = { budget: null };
+): { handle: TimeInvestmentHandle; set: { investment: TimeInvestment | null } } {
+  const set: { investment: TimeInvestment | null } = { investment: null };
   return {
     handle: {
-      budget,
+      investment,
       ready,
       saveFailed: false,
-      setBudget: (value) => {
-        set.budget = value;
+      setInvestment: (value) => {
+        set.investment = value;
       },
     },
     set,
@@ -191,6 +198,12 @@ function timeBudgetHandle(
 
 /** The address the account row is named by. */
 const ADDRESS = 'gardener@trellis.invalid';
+
+/** Half an hour a week, which is the week the band `thirty_minutes` bought. */
+const THIRTY_MINUTES_A_WEEK: TimeInvestment = { amount: 30, unit: 'minute', period: 'week' };
+
+/** An hour a day, which is the captain's own example of a week no band names. */
+const AN_HOUR_A_DAY: TimeInvestment = { amount: 1, unit: 'hour', period: 'day' };
 
 /**
  * The city the first garden row states.
@@ -252,13 +265,15 @@ interface Drawing {
   /** What the account says about being reached. */
   readonly reach?: ReachHandle;
   /** What the account says the gardener's week holds. */
-  readonly timeBudget?: TimeBudgetHandle;
+  readonly time?: TimeInvestmentHandle;
   /** What the phone says about letting messages through. */
   readonly notifications?: 'granted' | 'denied';
   /** Whether the device refused the last change of city. */
   readonly citySaveFailed?: boolean;
   /** Where the city row leads. */
   readonly onOpenCity?: () => void;
+  /** Where the time investment row leads. */
+  readonly onOpenTime?: () => void;
   /** Where the account row leads. */
   readonly onOpenAccount?: () => void;
   /** The signed-in session, whose address names the account row. */
@@ -282,10 +297,11 @@ function drawnByDefault(): Required<Drawing> {
     scheme: 'light',
     units: unitsHandle().handle,
     reach: reachHandle().handle,
-    timeBudget: timeBudgetHandle().handle,
+    time: timeInvestmentHandle().handle,
     notifications: 'granted',
     citySaveFailed: false,
     onOpenCity: () => undefined,
+    onOpenTime: () => undefined,
     onOpenAccount: () => undefined,
     session: SESSION,
   };
@@ -310,9 +326,10 @@ async function draw(drawing: Drawing = {}): Promise<void> {
           citySaveFailed={drawn.citySaveFailed}
           onOpenAccount={drawn.onOpenAccount}
           onOpenCity={drawn.onOpenCity}
+          onOpenTime={drawn.onOpenTime}
           reach={drawn.reach}
           session={drawn.session}
-          timeBudget={drawn.timeBudget}
+          time={drawn.time}
           units={drawn.units}
         />
       </SeededSeasonProvider>
@@ -364,14 +381,17 @@ describe.each(SCHEMES)('the shape of the tab, in %s', (scheme) => {
   });
 
   it('states each row as a name and its answer, and nothing under either', async () => {
-    await draw({ scheme, timeBudget: timeBudgetHandle('thirty_minutes').handle });
+    await draw({ scheme, time: timeInvestmentHandle(THIRTY_MINUTES_A_WEEK).handle });
 
     // The band was the row's own heading with an explanation under it until 6
     // September 2026, so the row a gardener scanned for the time they have was
-    // headed `About 30 minutes a week`. The name is on the left now and the
-    // answer is on the right, which is the shape the theme row beside it has
-    // always taken.
-    expect(row(WEEKLY_TIME, TIME_BUDGET_VALUE.thirty_minutes)).toBeTruthy();
+    // headed `About 30 minutes a week`. The name is what stands on the left now,
+    // and the answer is what stands with it: beside the name where it fits, and
+    // under the name where it does not, which is the city row's own shape on
+    // this same tab. `Time investment` is the second of those, and it is a
+    // measurement rather than a taste, held by
+    // `ui/every-settings-row-fits-one-line.test.ts`.
+    expect(row(TIME_INVESTMENT, investmentPhrase(THIRTY_MINUTES_A_WEEK))).toBeTruthy();
     expect(row(CITY, PLACE)).toBeTruthy();
     expect(row(DAILY_MESSAGE, ON)).toBeTruthy();
   });
@@ -426,35 +446,37 @@ describe('the city, which is one press rather than two', () => {
   });
 });
 
-describe('the weekly time, which is two presses rather than three', () => {
-  it('opens the bands over the tab rather than on a screen of their own', async () => {
-    await draw({ timeBudget: timeBudgetHandle('ten_minutes').handle });
+describe('the time investment, which opens a view of its own', () => {
+  it('opens that view rather than the list of bands the row used to carry', async () => {
+    const opened = vi.fn();
+    await draw({ onOpenTime: opened, time: timeInvestmentHandle(AN_HOUR_A_DAY).handle });
 
-    await userEvent.press(row(WEEKLY_TIME, TIME_BUDGET_VALUE.ten_minutes));
+    await userEvent.press(row(TIME_INVESTMENT, investmentPhrase(AN_HOUR_A_DAY)));
 
-    expect(sheet().getByText(TIME_A_WEEK)).toBeTruthy();
-  });
-
-  it('records the band the second press names, and closes', async () => {
-    const timeBudget = timeBudgetHandle('ten_minutes');
-    await draw({ timeBudget: timeBudget.handle });
-
-    await userEvent.press(row(WEEKLY_TIME, TIME_BUDGET_VALUE.ten_minutes));
-    await userEvent.press(sheet().getByRole('button', { name: TIME_BUDGET_ANSWER.two_hours }));
-
-    expect(timeBudget.set.budget).toBe('two_hours');
+    // A sheet held the five bands until 11 September 2026, and a sheet is the
+    // right shape for one question with a closed set of answers. This is three
+    // controls, which is the case the captain's own rule reserves a view for.
+    expect(opened).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId(SHEET_SURFACE_ID)).toBeNull();
   });
 
-  it('joins the row above it rather than holding it back', async () => {
-    await draw({ timeBudget: timeBudgetHandle(ACCOUNT_DEFAULT_TIME_BUDGET, false).handle });
+  it('states a week no band could have named, without a press at all', async () => {
+    await draw({ time: timeInvestmentHandle(AN_HOUR_A_DAY).handle });
 
-    // The city is on the device and the band is on the account, so holding the
+    // The captain's own example of what the bands could not hold. The row is
+    // what says the tab still reads without opening anything.
+    expect(screen.getByText(investmentPhrase(AN_HOUR_A_DAY))).toBeTruthy();
+  });
+
+  it('joins the row above it rather than holding it back', async () => {
+    await draw({ time: timeInvestmentHandle(ACCOUNT_DEFAULT_TIME_INVESTMENT, false).handle });
+
+    // The city is on the device and the week is on the account, so holding the
     // heading until the network answered would leave the top of the tab empty
     // for as long as that took.
     expect(screen.getByText(GARDEN)).toBeTruthy();
     expect(row(CITY, PLACE)).toBeTruthy();
-    expect(screen.queryByText(WEEKLY_TIME)).toBeNull();
+    expect(screen.queryByText(TIME_INVESTMENT)).toBeNull();
   });
 });
 
@@ -710,11 +732,15 @@ describe('a change the account or the device would not take', () => {
     expect(screen.getByText(couldNotSaveCity(PLACE))).toBeTruthy();
   });
 
-  it('says it for the weekly band', async () => {
-    const timeBudget = timeBudgetHandle('two_hours');
-    await draw({ timeBudget: { ...timeBudget.handle, saveFailed: true } });
+  it('says it for the time investment', async () => {
+    const time = timeInvestmentHandle(AN_HOUR_A_DAY);
+    await draw({ time: { ...time.handle, saveFailed: true } });
 
-    expect(screen.getByText(couldNotSaveTimeBudget('two_hours'))).toBeTruthy();
+    // Said on the tab rather than on the view the answer was given on, because
+    // every press on that view is itself the answer and the way back in its bar
+    // is the whole way out: a gardener who has left is told over the row that
+    // states what the account still holds.
+    expect(screen.getByText(couldNotSaveTimeInvestment(AN_HOUR_A_DAY))).toBeTruthy();
   });
 
   it('says it for the daily message', async () => {

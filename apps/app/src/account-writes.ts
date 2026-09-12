@@ -21,8 +21,8 @@ import { logFailure } from './log';
  *
  * **A refused offer is safe to drop only because one setting's write carries the
  * whole of that setting's answer.** `set_unit_preferences` takes both columns,
- * `set_digest_preference` takes both of its own, and `set_time_budget` takes the
- * one there is. Each store therefore holds one value that is the whole answer,
+ * `set_digest_preference` takes both of its own, and `set_time_investment` takes
+ * all three of its own. Each store therefore holds one value that is the whole answer,
  * and a later value is the earlier one with the change after it already folded
  * in, so nothing is lost by sending only the latest. A setting whose write
  * carried a fragment could not use this boundary, and there is none.
@@ -56,13 +56,13 @@ import { logFailure } from './log';
  *
  * Closed, so a fourth cannot be added without saying what the log calls it. It
  * is also the list itself: these are the write paths this boundary owns, which
- * is `set_unit_preferences`, `set_digest_preference` and `set_time_budget`.
+ * is `set_unit_preferences`, `set_digest_preference` and `set_time_investment`.
  *
  * The city a new bed is planned against is deliberately not one of them.
  * `you/change-city.ts` writes a device key rather than an account column, so it
  * has no account write to order; it joins this list on the day it gets one.
  */
-export type AccountSetting = 'units' | 'daily_message' | 'weekly_time_budget';
+export type AccountSetting = 'units' | 'daily_message' | 'time_investment';
 
 /**
  * What the log calls a change to each of them that did not reach the account.
@@ -75,7 +75,7 @@ export type AccountSetting = 'units' | 'daily_message' | 'weekly_time_budget';
 const NOT_WRITTEN: Readonly<Record<AccountSetting, string>> = {
   units: 'a change to the units did not reach the account',
   daily_message: 'a change to the daily message did not reach the account',
-  weekly_time_budget: 'a change to the weekly time budget did not reach the account',
+  time_investment: 'a change to the time investment did not reach the account',
 };
 
 /** What one offer is: the answer, the call that sends it, and the two outcomes. */

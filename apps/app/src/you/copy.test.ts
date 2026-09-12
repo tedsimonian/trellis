@@ -1,4 +1,10 @@
-import { NOTIFICATION_POLICY, TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
+import {
+  NOTIFICATION_POLICY,
+  TEMPERATURE_UNIT_VALUES,
+  TIME_PERIOD_VALUES,
+  TIME_UNIT_VALUES,
+  UNIT_SYSTEM_VALUES,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,9 +13,12 @@ import {
   DAILY_MESSAGE,
   DELIVERY_TIME,
   DISPLAY,
+  EVERY,
   FROST_WARNINGS,
   GARDEN,
+  LESS_TIME,
   MEASUREMENTS,
+  MORE_TIME,
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
   NO_BUILD_NUMBER,
@@ -17,17 +26,22 @@ import {
   NO_EMAIL,
   OFF,
   ON,
+  PERIOD_LABEL,
   PHONE_NOTIFICATIONS,
+  PLANNED_A_WEEK_AT_A_TIME,
   TEMPERATURE,
   THEME,
-  WEEKLY_TIME,
+  TIME_INVESTMENT,
+  UNIT_LABEL,
   buildLine,
   changesItTo,
   commitLine,
   couldNotSaveSentence,
+  couldNotSaveTimeInvestment,
   couldNotSaveUnitsSentence,
   hourBoundLine,
   hourLabel,
+  investmentPhrase,
   zoneLine,
 } from './copy';
 import { CITY } from '../garden/copy';
@@ -78,7 +92,7 @@ describe('what the screen says about the garden’s own place', () => {
 const EVERY_NAME = [
   GARDEN,
   CITY,
-  WEEKLY_TIME,
+  TIME_INVESTMENT,
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
   PHONE_NOTIFICATIONS,
@@ -269,6 +283,87 @@ describe('the card over the two unit rows', () => {
         settingValueLabel(stored.temperature),
       ]);
     }
+  });
+});
+
+describe('the words the Time investment view says', () => {
+  it('says the whole answer in plain words, which is what the captain asked for', () => {
+    // Their own three examples of 11 September 2026, word for word: "they can
+    // input 10 minutes a week, 1 hour a day, 30 minutes bi-weekly, and so on".
+    expect(investmentPhrase({ amount: 10, unit: 'minute', period: 'week' })).toBe(
+      '10 minutes a week',
+    );
+    expect(investmentPhrase({ amount: 1, unit: 'hour', period: 'day' })).toBe('1 hour a day');
+    expect(investmentPhrase({ amount: 30, unit: 'minute', period: 'every_two_weeks' })).toBe(
+      '30 minutes every 2 weeks',
+    );
+  });
+
+  it('agrees the noun with the figure standing in front of it', () => {
+    // `timePhrase` is the one place in the app a count of time meets its noun,
+    // so this is that agreement read through the phrase the row states.
+    expect(investmentPhrase({ amount: 1, unit: 'minute', period: 'week' })).toBe('1 minute a week');
+    expect(investmentPhrase({ amount: 2, unit: 'hour', period: 'year' })).toBe('2 hours a year');
+  });
+
+  it('says a period two ways, because one is pressed and the other is read', () => {
+    // `a day` is what a sentence carries and `Every day` is what a gardener
+    // presses, so neither can stand in for the other, and two controls reading
+    // alike would be two ways to say one thing.
+    for (const period of TIME_PERIOD_VALUES) {
+      expect(PERIOD_LABEL[period]).not.toBe(EVERY[period]);
+    }
+    expect(new Set(TIME_PERIOD_VALUES.map((period) => PERIOD_LABEL[period])).size).toBe(
+      TIME_PERIOD_VALUES.length,
+    );
+    expect(new Set(TIME_UNIT_VALUES.map((unit) => UNIT_LABEL[unit])).size).toBe(
+      TIME_UNIT_VALUES.length,
+    );
+  });
+
+  it('states the reading rather than the word the captain used for it', () => {
+    // Bi-weekly means twice a week to some gardeners and every two weeks to
+    // others, so the product says which it means and nobody has to guess.
+    expect(PERIOD_LABEL.every_two_weeks).toBe('Every 2 weeks');
+    expect(EVERY.every_two_weeks).toBe('every 2 weeks');
+    for (const period of TIME_PERIOD_VALUES) {
+      expect(PERIOD_LABEL[period].toLowerCase()).not.toContain('bi-weekly');
+      expect(EVERY[period].toLowerCase()).not.toContain('bi-weekly');
+    }
+  });
+
+  it('names the direction on the dial rather than a step of one', () => {
+    // The counting panel's own labels are `One fewer` and `One more`, and both
+    // are wrong here: this dial's minute step is five, so a press is five
+    // minutes rather than one of anything.
+    for (const label of [LESS_TIME, MORE_TIME]) {
+      expect(label.toLowerCase().split(/[^a-z]+/u)).not.toContain('one');
+    }
+  });
+
+  it('says where the plan cannot honestly act, in one sentence', () => {
+    // The option stays on the view and this says what choosing it means, because
+    // the gardener decides. One sentence, because a paragraph explaining a
+    // control is what the captain's playtest of 5 September 2026 cut.
+    expect(PLANNED_A_WEEK_AT_A_TIME.match(/\./gu)).toHaveLength(1);
+    expect(PLANNED_A_WEEK_AT_A_TIME.endsWith('.')).toBe(true);
+  });
+
+  it('states the answer the account still holds where it would not take a change', () => {
+    // The card's own construction with this setting's answer in it, which is the
+    // shape `couldNotSaveSentence` beside it already draws.
+    expect(couldNotSaveTimeInvestment({ amount: 30, unit: 'minute', period: 'week' })).toBe(
+      'You still have 30 minutes a week and nothing has changed. Try again.',
+    );
+  });
+
+  it('says it in the words the row and the view already say it in', () => {
+    // A week the five bands could not have stated is exactly the week this view
+    // was built to let somebody give, so a sentence built off a band would go
+    // quiet on it.
+    const stored = { amount: 12, unit: 'hour', period: 'month' } as const;
+
+    expect(couldNotSaveTimeInvestment(stored)).toContain(investmentPhrase(stored));
   });
 });
 
