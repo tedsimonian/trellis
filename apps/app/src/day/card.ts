@@ -140,9 +140,12 @@ export function cardStatus(task: Task, at: Date): CardStatus {
 /**
  * Which hue the card's status rule carries.
  *
- * Straight from the task card: rust is late, blue is weather you cannot argue
- * with, ochre is a window closing, green is routine, slate is a deliberate hold.
- * Frost and heat are both weather nobody argues with, so both take the blue.
+ * Straight from the task card, in its own words: "blue is weather you cannot
+ * argue with, rust is late, ochre is a window closing, green is routine, slate
+ * is a card under no pressure at all". Frost and heat are both weather nobody
+ * argues with, so both take the blue, and `component-status-line.html` says the
+ * same of the slate where it names the statuses that carry it: "a card under no
+ * pressure at all".
  *
  * It is the status looked up rather than a second ladder, because the hue and
  * the glyph reading two different rules is exactly how a card ends up saying

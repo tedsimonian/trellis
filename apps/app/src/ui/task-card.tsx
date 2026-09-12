@@ -189,12 +189,25 @@ function CardAnswers({
  * What sits under the prose: the window bar, a closed window's sentence, or none.
  *
  * Three states rather than two, and the third became reachable on 31 August
- * 2026. Neither of the engine's questions draws a bar at any point in its
- * window: a confirmation is about a job that has already been and gone, so a bar
- * counting down the question would be measuring the wrong thing, and an
- * observation carries urgency 3, which the urgency table draws no bar at. Before
- * that the only bar-less card in a list was one whose window had closed, so the
- * sentence could be stated wherever the bar was absent; stating it over a
+ * 2026. The bar is withheld for the engine's two questions and the gate is the
+ * family rather than the urgency: `isConfirmation` is true of the
+ * `observe.confirm` family and of nothing else, so the question about whether a
+ * crop is finished, which is the `end_of_life` family, keeps its bar:
+ * `voice-is-it-finished.html` says so outright, that "it takes a real window, a
+ * real status line, a real window bar and a real place in the day's stack". A
+ * confirmation is about a job that has already been and gone, so a bar counting
+ * down the question would be measuring the wrong thing, and the observation's
+ * bar is withheld on a measurement `voice-what-does-it-look-like.html` states in
+ * its own words: "With the bar, the longest question on a frost day overflows
+ * the floor stage by 59dp and by 93 with a three-line headline. Without it, both fall to 13 and 47, and at 412
+ * this arrangement overflows by nothing at all in all eight of its cases there,
+ * where six of the eight overflow with the bar." The same card refuses the
+ * urgency reading by name: "The task card was read as giving an urgency 3 card
+ * no bar, and it gives no such thing: its urgency table names what each rung
+ * adds to the card below it, and both of that card's own drawn urgency 3
+ * specimens carry a full window bar with ends, a spent hatch and a legend."
+ * Before that the only bar-less card in a list was one whose window had closed,
+ * so the sentence could be stated wherever the bar was absent; stating it over a
  * question with four days left would be the card inventing a deadline it has
  * just refused to draw, which is what `overdueLine` answers null for.
  *
