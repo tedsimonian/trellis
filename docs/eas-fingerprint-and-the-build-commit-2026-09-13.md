@@ -4,7 +4,7 @@ Two internal builds errored 48 seconds in, at the `CONFIGURE_EXPO_UPDATES` phase
 Measured 2026-09-13, from build records on the EAS project and from eas-cli 23.0.0's own source.
 
 **Result: `extra.buildCommit` is no longer hashed, because the machine that starts a build cannot know it and the machine that runs it always does.**
-`apps/app/fingerprint.config.js` removes that one field, and `apps/app/fingerprint-off-the-build-worker.test.ts` fails the day anything worker-only reaches the hash again.
+`apps/app/fingerprint.config.js` removes that one field, and `apps/app/fingerprint-off-the-build-worker.test.ts` holds that line for every name declared on `NAMES_ONLY_A_BUILD_WORKER_SETS`.
 
 ## What the two machines were each hashing
 

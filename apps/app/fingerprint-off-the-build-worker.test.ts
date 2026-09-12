@@ -15,11 +15,12 @@ import { NAMES_ONLY_A_BUILD_WORKER_SETS } from './src/build-identity';
  * and the EAS worker that runs it. EAS compares them at `CONFIGURE_EXPO_UPDATES`
  * and errors the whole build where they differ.
  *
- * So a value only the worker can know may not reach the hash, whatever else it
- * reaches. That is what this test asserts, and it asserts it over the real
- * fingerprint rather than over a copy of the rule: the app config is evaluated
- * twice through `@expo/fingerprint` itself, once with every worker-only name
- * absent and once with each of them carrying a value, and the two have to agree.
+ * So a value only the worker can know may not reach the hash. That is what this
+ * test asserts for every name declared on `NAMES_ONLY_A_BUILD_WORKER_SETS`, and
+ * it asserts it over the real fingerprint rather than over a copy of the rule:
+ * the app config is evaluated twice through `@expo/fingerprint` itself, once
+ * with every one of those names absent and once with each of them carrying a
+ * value, and the two have to agree.
  *
  * It also holds the narrowing that came with it: `fingerprint.config.js` removes
  * one field rather than the whole `extra` block, so everything else in `extra`
