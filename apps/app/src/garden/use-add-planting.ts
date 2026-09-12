@@ -15,7 +15,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type StartingAnswer } from '../onboarding/answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../onboarding/grow-anyway';
 import { COULD_NOT_FINISH } from '../onboarding/copy';
-import { nowhereToPutAnyLine } from './copy';
+import { nowhereToPutAnyLine, roomOnTheRowLine } from './copy';
 import {
   routeChosen,
   routeAsk,
@@ -32,6 +32,7 @@ import { useSeasonStore } from '../use-season';
 import {
   namesOf,
   plantingsFor,
+  roomForPicks,
   shortlistForSpace,
   unplacedIn,
   type UnplacedPick,
@@ -79,6 +80,22 @@ export interface AddPlantingHandle {
    * to grow it anyway.
    */
   readonly cannotPlace: readonly UnplacedPick[];
+  /**
+   * How much room the container has for each crop, keyed on slug, as a row says it.
+   *
+   * The captain's last ask of 11 September 2026: "we need a way for them to add
+   * it to a container, and know how many they can plant based on the container
+   * restrictions and the plant guide." A finished sentence rather than a figure,
+   * because a bare number says how many and never why, and which of the two
+   * facts decided it is the half a gardener cannot work out for themselves; see
+   * `CAPACITY_BASES` in `packages/task-engine/src/capacity.ts`.
+   *
+   * Every row the space can place carries one, whether or not it is ticked, and
+   * the figure a row states before a tick is the figure it states after it,
+   * because the crop is counted into its own share either way. A crop the space
+   * has nowhere to put carries none, which is `cannotPlace`'s own answer.
+   */
+  readonly room: ReadonlyMap<string, string>;
   /** Whether the escape route behind the shortlist is open. */
   readonly plantsOpen: boolean;
   /** What the flow is doing, which is what the control at its foot draws. */
@@ -338,6 +355,12 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   return {
     shortlist,
     picks,
+    room: new Map(
+      [...roomForPicks({ space, picks, shortlist, container })].map(([slug, held]) => [
+        slug,
+        roomOnTheRowLine(held.count, held.basis),
+      ]),
+    ),
     cannotPlace: unplacedIn(space, picks, shortlist, container),
     plantsOpen,
     phase,

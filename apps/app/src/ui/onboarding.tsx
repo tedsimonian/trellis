@@ -2,7 +2,12 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { addPlantLabel, removePlantLabel, SPAN_FILL_LEGEND, SPAN_TRACK_LEGEND } from '../onboarding/copy';
+import {
+  addPlantLabel,
+  removePlantLabel,
+  SPAN_FILL_LEGEND,
+  SPAN_TRACK_LEGEND,
+} from '../onboarding/copy';
 import type { SeasonSpan } from '../onboarding/span';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
@@ -294,6 +299,15 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
       flexShrink: 1,
+    },
+    // How much room the container has for this crop, under the name and over
+    // the season bar. `labelSmall` because its own published `usage` names "a
+    // note on a crop row", and because the outdoor floor puts 12 out of reach of
+    // anything but capitals, which this step is.
+    pickRoom: {
+      ...textStyle('labelSmall'),
+      color: color('text.secondary', scheme),
+      marginTop: tokens.space.xs,
     },
     scroll: {
       flex: 1,
@@ -779,10 +793,20 @@ function SeasonSpanBar({ span }: { readonly span: SeasonSpan }): React.JSX.Eleme
  * drawn here, so the deterministic component the catalogue already draws is the
  * one component either surface reads: two drawings of one report would drift.
  *
+ * **How much room the container has for the crop stands under the name**, which
+ * is the last of the captain's asks of that day: "we need a way for them to add
+ * it to a container, and know how many they can plant based on the container
+ * restrictions and the plant guide." It arrives as a finished sentence rather
+ * than a figure, because what a gardener has to be able to read is which fact
+ * the number was counted from; `roomOnTheRowLine` in `garden/copy.ts` writes it
+ * and `roomForPicks` in `garden/add-planting.ts` counts it. It is null on both
+ * onboarding flows, where there is no container in hand to count against.
+ *
  * @param props.name - The crop, in the words a gardener uses.
  * @param props.span - Where it sits in the season, or null where the record cannot date it.
  * @param props.chosen - Whether the gardener has taken it.
  * @param props.onToggle - What the control does.
+ * @param props.room - How much room the container has for it, or null where none is known.
  * @param props.children - What is stated about the crop, which is its conditions.
  */
 export function CropPick({
@@ -790,12 +814,14 @@ export function CropPick({
   span,
   chosen,
   onToggle,
+  room = null,
   children,
 }: {
   readonly name: string;
   readonly span: SeasonSpan | null;
   readonly chosen: boolean;
   readonly onToggle: () => void;
+  readonly room?: string | null;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -818,6 +844,7 @@ export function CropPick({
           )}
         </Pressable>
       </View>
+      {room === null ? null : <Text style={styles.pickRoom}>{room}</Text>}
       {span === null ? null : <SeasonSpanBar span={span} />}
       {children}
     </View>

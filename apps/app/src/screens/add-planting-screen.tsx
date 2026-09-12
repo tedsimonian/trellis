@@ -190,6 +190,7 @@ function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): 
     today: flow.today,
     picks: flow.picks,
     roomLeft: props.roomLeft,
+    room: flow.room,
     onToggle: flow.toggle,
     onSeeEverything: () => {
       flow.openPlants(true);

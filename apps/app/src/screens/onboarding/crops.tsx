@@ -347,6 +347,24 @@ export interface NarrowingProps {
    * no garden behind it and passes nothing.
    */
   readonly growing?: React.ReactNode;
+  /**
+   * How much room the container has for each crop, keyed on slug, or nothing.
+   *
+   * The captain's last ask of 11 September 2026: "we need a way for them to add
+   * it to a container, and know how many they can plant based on the container
+   * restrictions and the plant guide." Only the flow that adds a plant to a bed
+   * the gardener already has can answer it, because only there is a real
+   * `Container` in hand; setting up holds `ContainerFacts`, which carries the
+   * kind, the depth and the medium and no measured ground at all. That is the
+   * captain's own wording as well, which says "when we add a plant to a
+   * container", so the two onboarding flows pass nothing and the row draws no
+   * line.
+   *
+   * A crop the space has nowhere to put carries no entry rather than a nought,
+   * because there is no container for a figure to be about; `unplacedIn` is what
+   * says so on the control at the foot of the screen.
+   */
+  readonly room?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -386,6 +404,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
           climate={props.climate}
           onToggle={props.onToggle}
           picks={props.picks}
+          room={props.room}
           rows={shortlistRows(props.shortlist, props.picks)}
         />
       </View>
@@ -495,6 +514,8 @@ interface PickListProps {
   readonly climate: ClimateCell;
   /** The day the season bars are drawn against. */
   readonly at: Date;
+  /** How much room the container has for each crop, keyed on slug, or nothing. */
+  readonly room?: ReadonlyMap<string, string> | undefined;
 }
 
 /**
@@ -648,6 +669,7 @@ function shortlistLine(
  * @param props.onToggle - What adding or removing this crop does.
  * @param props.climate - The cell the season bar is drawn against.
  * @param props.at - The day the season bar is drawn against.
+ * @param props.room - How much room each container has, or nothing on the onboarding flows.
  */
 function Pick({
   row,
@@ -655,6 +677,7 @@ function Pick({
   onToggle,
   climate,
   at,
+  room,
 }: PickListProps & { readonly row: ShortlistRow }): React.JSX.Element {
   return (
     <CropPick
@@ -663,6 +686,7 @@ function Pick({
       onToggle={() => {
         onToggle(row.crop.slug);
       }}
+      room={room?.get(row.crop.slug) ?? null}
       span={seasonSpanFor(row.crop, climate, at)}
     >
       <ConditionMarks verdicts={row.report.verdicts} />

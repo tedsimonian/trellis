@@ -21,6 +21,7 @@ import {
   plantingFor,
   namesOf,
   plantingsFor,
+  roomForPicks,
   shortlistForSpace,
   unplacedIn,
 } from './add-planting';
@@ -479,6 +480,99 @@ describe('the container the gardener chose', () => {
     // crops arriving beside it in the same press.
     expect(alone.plantings[0]?.quantity).toBe(54);
     expect(together.plantings[0]?.quantity).toBe(18);
+  });
+});
+
+describe('how much room the bed has for each crop', () => {
+  it('states the figure the press will really write, so the row and the planting agree', () => {
+    // The one claim that matters: a gardener reads a number on the row, presses
+    // the control beside it, and gets that many plants. Two derivations of one
+    // figure is two numbers free to disagree, so this measures the row against
+    // what `plantingsFor` writes rather than against arithmetic restated here.
+    const space = oneBed();
+    const shortlist = shortlistOf([RADISH]);
+    const room = roomForPicks({ space, picks: ['radish'], shortlist });
+    const chosen = plantingsFor({ space, picks: ['radish'], shortlist, today: TODAY });
+
+    expect(room.get('radish')?.count).toBe(54);
+    expect(chosen.plantings[0]?.quantity).toBe(54);
+  });
+
+  it('reads the same before the tick as after it, because the crop is counted either way', () => {
+    // The share is the crops standing in the container plus this act's own
+    // arrivals plus this crop itself, so ticking the crop the figure is about
+    // cannot move it. A figure that fell the moment it was pressed would read as
+    // the product taking room away for the act of choosing.
+    const space = oneBed();
+    const shortlist = shortlistOf([RADISH]);
+
+    expect(roomForPicks({ space, picks: [], shortlist }).get('radish')?.count).toBe(
+      roomForPicks({ space, picks: ['radish'], shortlist }).get('radish')?.count,
+    );
+  });
+
+  it('falls as other crops are ticked into the same container, which is the bed being shared', () => {
+    const space = oneBed();
+    const basil = cropOf('basil', 'Basil', 'herb');
+    const cress = shallowRooted();
+    const shortlist = shortlistOf([RADISH, basil, cress]);
+
+    expect(roomForPicks({ space, picks: ['radish'], shortlist }).get('radish')?.count).toBe(54);
+    expect(
+      roomForPicks({ space, picks: ['radish', 'basil', cress.slug], shortlist }).get('radish')
+        ?.count,
+    ).toBe(18);
+  });
+
+  it('names the ground it divided where the container states one, which is a bed', () => {
+    const space = oneBed();
+    expect(
+      roomForPicks({ space, picks: [], shortlist: shortlistOf([RADISH]) }).get('radish'),
+    ).toMatchObject({ basis: 'the_ground_at_its_spacing' });
+  });
+
+  it('names the containers themselves where none of them states ground to divide', () => {
+    // A pot is round and a bag slumps, so neither is a box a volume divides out
+    // of and the crop's own spacing has nothing to divide into. The answer is
+    // then the container's own count, which is three bags holding one each.
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bags', kind: 'grow_bag', quantity: 3, depthCm: 35 }],
+    });
+    const room = roomForPicks({ space, picks: [], shortlist: shortlistOf([RADISH]) });
+
+    expect(room.get('radish')?.basis).toBe('one_for_each_container');
+    expect(room.get('radish')?.count).toBe(3);
+  });
+
+  it('says nothing at all about a crop the space has nowhere to put', () => {
+    // `unplacedIn` is what says that tick came to nothing, in the gardener's own
+    // words and once. A figure here would be a claim about a container that was
+    // never found.
+    const deep = deepRooted();
+    const room = roomForPicks({
+      space: tooShallow(),
+      picks: [deep.slug],
+      shortlist: shortlistOf([deep]),
+    });
+
+    expect(room.has(deep.slug)).toBe(false);
+  });
+
+  it('counts against the container the gardener chose, whatever the bed would have chosen', () => {
+    // The flow opened from one container's own screen never refuses a crop, so
+    // the figure has to be about that container rather than about the one the
+    // bed would have reached for.
+    const space = twoContainers();
+    const deep = deepRooted();
+    const shortlist = shortlistOf([deep]);
+
+    expect(roomForPicks({ space, picks: [], shortlist }).get(deep.slug)?.container.id).toBe('deep');
+    expect(
+      roomForPicks({ space, picks: [], shortlist, container: containerOf(space, 'shallow') }).get(
+        deep.slug,
+      )?.container.id,
+    ).toBe('shallow');
   });
 });
 

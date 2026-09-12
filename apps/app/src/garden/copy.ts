@@ -4,6 +4,7 @@ import {
   type Measurement,
   type UnitPreferences,
 } from '@trellis/domain';
+import type { CapacityBasis } from '@trellis/task-engine';
 
 import { dayAndShortMonth } from '../day/calendar';
 import { countWord, countWordCapitalised } from '../day/copy';
@@ -1868,4 +1869,50 @@ export function nowhereToPutSomeLine(names: readonly string[]): string {
 export function nowhereToPutAnyLine(names: readonly string[]): string {
   const them = names.length === 1 ? 'it' : 'them';
   return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}. Add a container that suits ${them}, or tick something this bed can hold.`;
+}
+
+/** A container with nothing left, which is what a count of nought reads. */
+const NO_ROOM_LEFT = 0;
+
+/**
+ * What a row says where the container has room, one wording per basis.
+ *
+ * A total `Record` over `CapacityBasis` so a third basis is a compile failure
+ * until somebody has said what a gardener reads for it, which is the same shape
+ * every other closed vocabulary in this product is drawn through.
+ *
+ * Each clause names the fact the figure was really counted from, which is what
+ * the captain asked for on 11 September 2026: a bare number says how many and
+ * never why, so a gardener who reads three cannot tell a bed with ground for
+ * three from three grow bags holding one each. `at its own spacing` is the
+ * crop's own planting guide dividing the ground, and `one in each` is the
+ * container answering on its own because a pot and a bag state no ground to
+ * divide. The crop is named on the row above, so `its` has already been said.
+ */
+const ROOM_BY_BASIS: Readonly<Record<CapacityBasis, (count: number) => string>> = {
+  the_ground_at_its_spacing: (count) => `Room for ${String(count)} at its own spacing`,
+  one_for_each_container: (count) => `Room for ${String(count)}, one in each`,
+};
+
+/** The same, where there is no room left at all. */
+const NO_ROOM_BY_BASIS: Readonly<Record<CapacityBasis, string>> = {
+  the_ground_at_its_spacing: 'No room left at its own spacing',
+  one_for_each_container: 'No room left, it is already shared',
+};
+
+/**
+ * How much room this container has for this crop, as the row states it.
+ *
+ * A statement and never a refusal: the row that carries it also carries the
+ * control that adds the crop, because the app may say a bed is tight and must
+ * still let the gardener plant in it. So a full bed says it is full and the
+ * press goes through all the same, which is the rule `grow-anyway.ts` keeps at
+ * the other end of the season said about a container.
+ *
+ * @param count - How many plants the container has room for, which may be nought.
+ * @param basis - Which fact that figure was counted from.
+ * @returns The note, as one line under the crop's own name.
+ */
+export function roomOnTheRowLine(count: number, basis: CapacityBasis): string {
+  return count > NO_ROOM_LEFT ? ROOM_BY_BASIS[basis](count) : NO_ROOM_BY_BASIS[basis];
 }

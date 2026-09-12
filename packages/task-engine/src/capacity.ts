@@ -190,6 +190,38 @@ export const CAPACITY_CONDITIONS = ['material', 'depth', 'room', 'fill'] as cons
 export type CapacityCondition = (typeof CAPACITY_CONDITIONS)[number];
 
 /**
+ * The two facts a room figure can be counted from, and there is no third.
+ *
+ * The captain asked on 11 September 2026 that the gardener "know how many they
+ * can plant based on the container restrictions and the plant guide", which
+ * reads as two figures with the smaller of them binding. There are not two
+ * figures. `roomFor` is one division, and which two things it divides is what
+ * this names.
+ *
+ * `the_ground_at_its_spacing` is a container that states an area, which is a
+ * bed: its measured ground over the square one plant of this crop stands in.
+ * Both halves are in it, because the ground is the container's restriction and
+ * the square is the crop's own guide, so the one figure already carries both and
+ * a second reading of either would be a second opinion rather than a second
+ * bound.
+ *
+ * `one_for_each_container` is a container that states no area, which is a pot or
+ * a grow bag: neither is a box a volume divides out of, so the crop's spacing has
+ * nothing to divide into and the answer is the container's own `quantity`.
+ *
+ * There is deliberately no third basis reading
+ * `suitability.container_volume_min_l` as an occupancy. That figure is the
+ * smallest container a crop grows in rather than the room one plant takes, and
+ * reading it as the latter would put a hundred lettuces in one raised bed;
+ * `plantCountFor`'s own note says so and this is that rule said again where a
+ * second figure would otherwise be reached for.
+ */
+export const CAPACITY_BASES = ['the_ground_at_its_spacing', 'one_for_each_container'] as const;
+
+/** Which fact a room figure was counted from. */
+export type CapacityBasis = (typeof CAPACITY_BASES)[number];
+
+/**
  * What one condition answered.
  *
  * Three answers rather than two, because a curated record that publishes no
@@ -242,6 +274,17 @@ export interface Capacity {
    * has a floor.
    */
   readonly count: number;
+  /**
+   * Which fact that count was counted from.
+   *
+   * A bare number says how many and never why, so a gardener who reads three
+   * cannot tell a bed that has ground for three from three grow bags holding one
+   * each, and the second of those is the answer that moves when they describe
+   * another bag. The surface states the basis beside the figure rather than
+   * deriving it again, so what a screen says decided the number is what really
+   * did; see `CAPACITY_BASES` for why there are two of these and not two figures.
+   */
+  readonly basis: CapacityBasis;
   /**
    * Whether the crop can stand in this container at all.
    *
@@ -313,6 +356,20 @@ function footprintCm2(crop: CropRecord | undefined): number | null {
 }
 
 /**
+ * How much room the container has, and which fact that was read off.
+ *
+ * The pair travels together because it is one reading: which arm of `roomFor`
+ * answered is what the basis names, so working it out again from the container
+ * would be a second derivation free to disagree with the figure beside it.
+ */
+interface Room {
+  /** The count, which may be nought. */
+  readonly count: number;
+  /** The fact it was counted from. */
+  readonly basis: CapacityBasis;
+}
+
+/**
  * How many plants of this crop the container has ground for.
  *
  * The container's own ground is `bedGrowingAreaCm2`, which divides the volume
@@ -329,13 +386,15 @@ function footprintCm2(crop: CropRecord | undefined): number | null {
  * @param container - The container.
  * @param crop - The curated record, or undefined.
  * @param shares - How many crops the container is divided between, at least one.
- * @returns The count, which may be nought.
+ * @returns The count, which may be nought, and the fact it was counted from.
  */
-function roomFor(container: Container, crop: CropRecord | undefined, shares: number): number {
+function roomFor(container: Container, crop: CropRecord | undefined, shares: number): Room {
   const footprint = footprintCm2(crop);
   const areaCm2 = bedGrowingAreaCm2(container);
-  if (footprint === null || areaCm2 === null) return Math.floor(container.quantity / shares);
-  return Math.floor(areaCm2 / shares / footprint);
+  if (footprint === null || areaCm2 === null) {
+    return { count: Math.floor(container.quantity / shares), basis: 'one_for_each_container' };
+  }
+  return { count: Math.floor(areaCm2 / shares / footprint), basis: 'the_ground_at_its_spacing' };
 }
 
 /** The two hard gates, answered for one crop in one container. */
@@ -387,14 +446,15 @@ export function capacityFor(input: CapacityInput): Capacity {
   const facts = containerFactsOf(container);
   const gates = gatesFor(crop, facts);
   const shares = Math.max(1, Math.trunc(sharing));
-  const count = roomFor(container, crop, shares);
+  const room = roomFor(container, crop, shares);
   return {
-    count,
+    count: room.count,
+    basis: room.basis,
     holdsTheCrop: gatesPass(gates),
     conditions: {
       material: gates.material,
       depth: gates.depth,
-      room: roomVerdict(count),
+      room: roomVerdict(room.count),
       fill: fillVerdict(crop, facts),
     },
   };

@@ -1,8 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  capacityFor,
   containerFactsOf,
   containerSuitsCrop,
   plantCountFor,
+  type CapacityBasis,
   type StartingRoute,
 } from '@trellis/task-engine';
 import {
@@ -390,6 +392,16 @@ export interface UnplacedPick {
   readonly reason: UnplacedReason;
 }
 
+/** Every row of the narrowing, whichever of its three lists a crop is on. */
+function everyRowOf(shortlist: Shortlist): readonly ShortlistRow[] {
+  return [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles];
+}
+
+/** How many crops already stand in one container, which is the share each takes. */
+function cropsIn(space: GardenSpace, container: Container): number {
+  return space.plantings.filter((planting) => planting.container_id === container.id).length;
+}
+
 /** One tick the space could take, and the container it lands in. */
 interface PlacedPick {
   readonly row: ShortlistRow;
@@ -437,12 +449,7 @@ function placePicks(
   shortlist: Shortlist,
   chosen: Container | null = null,
 ): PlacedPicks {
-  const rows = new Map(
-    [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles].map((row) => [
-      row.crop.slug,
-      row,
-    ]),
-  );
+  const rows = new Map(everyRowOf(shortlist).map((row) => [row.crop.slug, row]));
   const placed: PlacedPick[] = [];
   const unplaced: UnplacedPick[] = [];
   for (const slug of picks) {
@@ -478,6 +485,101 @@ export function unplacedIn(
   chosen: Container | null = null,
 ): readonly UnplacedPick[] {
   return placePicks(space, picks, shortlist, chosen).unplaced;
+}
+
+/**
+ * How much room one container has for one crop, as the row states it.
+ *
+ * The container travels with the figure because the figure is only true of that
+ * container: a bed and a bag in one space answer differently for one crop, and a
+ * number with no container behind it is a number a gardener cannot check.
+ */
+export interface CropRoom {
+  /**
+   * How many plants of this crop the container has room for.
+   *
+   * The room rather than what will be planted, and the two part in one place:
+   * `plantCountFor` floors a new planting at one, so a gardener who adds a crop
+   * to a bed with no ground left still gets one plant. That floor is a decision
+   * of its own and is left where it is; what this states is the honest room, so
+   * a full bed reads as full rather than as room for the one plant the floor
+   * would hand out. The product suggests and never gates, so the control beside
+   * the figure still adds the crop, and the count is correctable afterwards on
+   * the plant's own screen with the counted field.
+   */
+  readonly count: number;
+  /** Which fact that figure was counted from. */
+  readonly basis: CapacityBasis;
+  /** The container it is the room of. */
+  readonly container: Container;
+}
+
+/** Everything a run of room readings is made from. */
+export interface CropRoomInput {
+  /** The space the plants are going into. */
+  readonly space: GardenSpace;
+  /** The slugs the gardener has ticked, in the order they ticked them. */
+  readonly picks: readonly string[];
+  /** The narrowing, which is every row a figure is wanted for. */
+  readonly shortlist: Shortlist;
+  /** The container the gardener chose, or nothing where the flow chooses. */
+  readonly container?: Container | null;
+}
+
+/**
+ * How many of each crop this space has room for, keyed on the crop's own slug.
+ *
+ * The captain asked for it on 11 September 2026: "when we add a plant to a
+ * container, we need a way for them to add it to a container, and know how many
+ * they can plant based on the container restrictions and the plant guide". So
+ * the figure is stated on the row, before the press, rather than being something
+ * a gardener works out from the garden afterwards.
+ *
+ * **It is one figure and not the smaller of two.** `capacityFor` answers with
+ * the basis beside the count for exactly this: the container's restriction and
+ * the crop's own guide are the two halves of one division rather than two
+ * competing bounds, so what the surface can truthfully say is which fact the
+ * figure was read off. See `CAPACITY_BASES` in `packages/task-engine`, which is
+ * where that is argued and where the third basis nobody may reach for is named.
+ *
+ * **The figure is the one the press will really write**, because the share is
+ * counted the way `plantingFor` counts it: the crops already standing in that
+ * container, plus this act's own ticks landing in it, plus this crop itself. A
+ * crop counts once whichever side of the tick it is on, so the number a row
+ * states before it is ticked is the number it states after, and neither is a
+ * guess about what ticking would do.
+ *
+ * **Every row gets one, not only the ticked ones**, because the question the
+ * captain asked is one a gardener has before they commit. A row this space has
+ * nowhere to put carries none at all, which is `unplacedIn`'s own answer said
+ * once: a figure about a container that was never found would be a claim about
+ * nothing.
+ *
+ * @param input - The space, the ticks, the narrowing and the chosen container.
+ * @returns One reading per crop the space can place, keyed on its slug.
+ */
+export function roomForPicks(input: CropRoomInput): ReadonlyMap<string, CropRoom> {
+  const { space, picks, shortlist } = input;
+  const chosen = input.container ?? null;
+  const arriving = new Map<string, readonly string[]>();
+  for (const pick of placePicks(space, picks, shortlist, chosen).placed) {
+    const held = arriving.get(pick.container.id) ?? [];
+    arriving.set(pick.container.id, [...held, pick.row.crop.slug]);
+  }
+
+  const room = new Map<string, CropRoom>();
+  for (const row of everyRowOf(shortlist)) {
+    const container = chosen ?? containerForCrop(space, row.crop);
+    if (container === null) continue;
+    const others = (arriving.get(container.id) ?? []).filter((slug) => slug !== row.crop.slug);
+    const capacity = capacityFor({
+      container,
+      crop: row.crop,
+      sharing: cropsIn(space, container) + others.length + 1,
+    });
+    room.set(row.crop.slug, { count: capacity.count, basis: capacity.basis, container });
+  }
+  return room;
 }
 
 /** Everything the gardener's ticks are turned into plants from. */
