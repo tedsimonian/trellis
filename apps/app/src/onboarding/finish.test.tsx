@@ -284,8 +284,10 @@ describe('finishing setting up', () => {
     const [garden] = postGarden.mock.calls[0] ?? [];
     // The column is written null, because setting up stopped asking what a bed
     // is for on 5 September 2026. It is a named loss rather than a dropped
-    // column: the row is still there, `set_space_purpose` still writes it, and
-    // the space's own settings screen is where a gardener says so now.
+    // column: the row is still there and `set_space_purpose` still writes it.
+    // Nothing in the product calls that function any more, because the purpose
+    // row went with the block the captain took off the space view on
+    // 12 September 2026, so a space written since carries no purpose at all.
     expect(garden?.space.purpose).toBeNull();
     expect(garden?.plantings.map((planting) => planting.crop_slug)).toStrictEqual([PLANTED]);
     expect(garden?.climate_cell.cell_key).toBe(PLACE.climate.cell_key);

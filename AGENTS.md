@@ -437,8 +437,8 @@ Both weather interrupts carry `the_plant_but_the_week_costs_more`, which is a ju
 **A field a gardener names something in stays on the glass**, through `ui/keyboard-clear.tsx`, which both `PushedScreen` and `OnboardingFrame` draw their page in: React Native 0.86.2 enables edge to edge unconditionally on Android 16 and an edge-to-edge window is never resized for the keyboard however `adjustResize` is set.
 The onboarding column stands inside the page rather than replacing it, because `KeyboardAvoidingView` composes its lift after the style it is given.
 **A rename breaks the only way a garden written before the identities existed is recognised, so the older name travels with it**: `identities.ts` keeps a `names` map, written the moment before the device's own copy changes and dropped only once the send has landed.
-**A pushed screen that finds no answer draws the ruled card and never returns `null`**, which is `apps/app/src/missing-answer.ts`: five absences, each with its hue and its maintainer's line, and no action on the card because the way back is in the bar over it.
-**The fifth absence is the Tasks stack's and it is the one that is not a failure.**
+**A pushed screen that finds no answer draws the ruled card and never returns `null`**, which is `apps/app/src/missing-answer.ts`: four absences, each with its hue and its maintainer's line, and no action on the card because the way back is in the bar over it.
+**The fourth absence is the Tasks stack's and it is the one that is not a failure.**
 The question behind that card is a question about the day, so it reads `jobsOn` and folds on `jobKey`; anything cheaper makes the sentence false while the day is still handing the gardener the job.
 **Adding a plant to a space that already exists asks one question and infers the other two.**
 **A crop no container in the space suits is named rather than dropped in silence**, and the answer is said before the press: `unplacedIn` asks while the gardener is still choosing, the control is shut where the bed can hold none of them, and a partial run lands rather than the whole press failing.
