@@ -46,8 +46,7 @@ const EXPO_CONFIG_SOURCE_ID = 'expoConfig';
  * A value no other source could hold, stood in for a real commit.
  *
  * Shaped like the hash EAS supplies so nothing in the config can reject it for
- * being malformed, and unique so a search across every hashed source can say
- * whether it travelled.
+ * being malformed, and unique so the hashed app config can be searched for it.
  */
 const SENTINEL = '00000000000000000000000000000000decafbad';
 
@@ -152,7 +151,7 @@ describe('the fingerprint the runtime version is taken from', () => {
   );
 
   it.each(NAMES_ONLY_A_BUILD_WORKER_SETS)(
-    'hashes nothing that carries %s, so the two machines cannot disagree',
+    'the hashed app config carries nothing holding %s',
     async (name) => {
       const onTheWorker = await fingerprintWith({ [name]: SENTINEL });
 
