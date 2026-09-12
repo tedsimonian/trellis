@@ -148,7 +148,7 @@ Every client write re-checks ownership by hand and pins its `search_path`, becau
 **Row level security is on for every table on a hosted project by the platform's own event trigger.**
 **Three platform grants are still open and one is reachable from outside**: `anon` holds what `authenticated` held, both roles hold `TRUNCATE`, which row level security does not cover, and both hold `EXECUTE` on every function in `public`, which nothing covers, because a `SECURITY DEFINER` function runs as its owner.
 **A grant with no policy behind it is inert on this platform.**
-**What a follow-up has to re-grant is derived and never transcribed**, by `packages/db/src/granted-to-the-signed-in-role.ts`, which reads the `GRANT EXECUTE` statements and fails the block in `docs/hosted-schema-drift.md` that disagrees with them.
+**What a follow-up has to re-grant is derived and never transcribed**, by `packages/db/src/what-the-migrations-grant.ts`, which reads the migrations' own `CREATE`, `GRANT`, `REVOKE` and `DROP` statements and fails every list and count in `docs/hosted-schema-drift.md` that disagrees with them.
 **A view runs as its owner, so a view over a table with row level security hands out every row unless it is told otherwise.**
 **A sweep is what would find the next one, and `packages/db/src/reachable-through-a-view.ts` is that sweep.**
 **There is deliberately no allowlist.**

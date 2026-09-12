@@ -107,7 +107,7 @@ Every one of the fifty is owned by `postgres`, which is the role a migration run
 **The count of fifty is that project reading and stays as it was taken**, and what the migrations create has moved past it since.
 `0051_every_notification_is_the_gardeners_to_answer.sql` and `0053_how_much_time_a_gardener_will_give.sql` each added a function the signed-in role holds, and `0053` added `time_investment_for_band` beside them, which it revokes from `PUBLIC` and grants to nobody at all, so that one falls outside all three groups below.
 What the migrations grant is a fact about `supabase/migrations` rather than about any project, so it moves the day a migration writes one, exactly as the 35 table grants to `trellis_app` above are 39 today.
-That is why the list below is derived, and why the heading over it is the one place its count is stated: a hand-kept transcript of it went one entry short within a day of `0051` landing.
+That is why every list below is derived rather than transcribed, and why each heading counts the list under it rather than stating a figure of its own: a hand-kept transcript of the longest of them went one entry short within a day of `0051` landing.
 
 Read against the migrations, what a role holds falls into three groups, and only one of them is a problem.
 
@@ -127,8 +127,8 @@ HTTP 400
 ```
 
 This is the list a follow-up re-grants to `authenticated`.
-The list below is derived from the migrations by `packages/db/src/granted-to-the-signed-in-role.ts`, and `granted-to-the-signed-in-role.test.ts` fails where this block or the count in the heading over it disagrees with what that reads, so a grant written tomorrow fails a check rather than going quietly missing here.
-That reading is itself held against the catalogue of the same migrations applied to an in-process PostgreSQL, which is the database `pnpm db:verify` builds, so it is what the repository states rather than what any project happens to hold.
+The list below is derived from the migrations by `packages/db/src/what-the-migrations-grant.ts`, and `what-the-migrations-grant.test.ts` fails where this block, the count in the heading over it, either of the two groups after it or step 4 of the follow-up disagrees with what that reads, so a grant written tomorrow fails a check rather than going quietly missing here.
+That reading is itself held against the catalogue of the same migrations applied to an in-process PostgreSQL, group by group and with the arithmetic of the groups held against every function in `public`, so it is what the repository states rather than what any project happens to hold.
 Each signature is spelled as the `GRANT EXECUTE` statement granting it spells it, so the block is pasteable into the migration it is for.
 
 ```
