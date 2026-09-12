@@ -1,11 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-import { REPO_ROOT } from '@trellis/config';
 import { describe, expect, it } from 'vitest';
 
 import { claimFor } from './proof.js';
 import {
+  APP_ROUTES,
   APP_SURFACES,
   drawnSentencesOf,
   keyedToAJobNobodyStated,
@@ -13,6 +10,7 @@ import {
   seasonIsWithheld,
   type AppSurface,
 } from './surfaces.js';
+import { moduleOnDisk, waitingOnCopyNobodyWrites } from './written-in.js';
 
 /**
  * The text a surface is recognised by has to be text the app actually draws.
@@ -25,84 +23,48 @@ import {
  * postcode is enough." Twenty-five minutes of capture to learn one string was
  * stale.
  *
- * So the check is a string search rather than a renderer, over every file the
- * words on a screen can come from. That is cheap enough to sit in the pure suite
- * and it catches the whole failure, because a line the app really draws is in
- * one of these files by construction.
+ * **The check that asked this used to read a union of thirteen files**, which is
+ * the wrong question: a line that had died on the surface drawing it stayed
+ * alive as long as any file in that union still held the words, in a doc comment
+ * as readily as in a label.
  *
- * Three of those files are not copy at all, and that is the point: a surface can
- * be recognised by what the garden is called rather than by anything the product
- * wrote. `garden` waits on the seeded space's own name and the fixture surfaces
- * wait on theirs, so a check that read only the copy modules would fail four
- * correct surfaces and teach the next person to delete it. `sign-out.ts` is the
- * third: the one sentence a half-finished sign-out leaves behind is written
- * beside the rule that produces it rather than in a copy module, because nothing
- * on any screen composes it.
+ * So every surface names the one module its readiness copy is written in, and
+ * `written-in.ts` asks that module alone, for a whole piece of the copy it
+ * declares. That file holds the rest of the reasoning, the cases that prove the
+ * check bites and the one shape it still cannot see, which is a line another
+ * screen's surface keeps alive in the same module; this is the same check run
+ * over the whole catalogue, so a stale line fails on the pull request that
+ * writes it rather than ten minutes into a capture.
+ *
+ * The modules a surface may name are whatever this catalogue names, rather than
+ * a list kept here: several are not copy at all, and that is the point. A
+ * surface can be recognised by what a garden is called rather than by anything
+ * the product wrote, so `garden` names the seeded artefact and the fixture
+ * surfaces name `harness-garden.ts`, and `sign-out.ts` writes the one sentence a
+ * half-finished sign-out leaves behind because nothing on any screen composes it.
  */
-
-/** Every file a line on a screen can come from: what the product says, and what the garden is called. */
-const DRAWN_SOURCES = [
-  'apps/app/src/onboarding/copy.ts',
-  'apps/app/src/sign-in/copy.ts',
-  'apps/app/src/day/copy.ts',
-  'apps/app/src/garden/copy.ts',
-  'apps/app/src/diary/copy.ts',
-  'apps/app/src/you/copy.ts',
-  'apps/app/src/sign-out.ts',
-  'apps/app/src/season/copy.ts',
-  // What a gardener is told when their plan holds no more garden. Its own file
-  // for the reason the six above have one: `eslint.config.mjs` names it in the
-  // folk-measure and hardcoded-unit gates.
-  'apps/app/src/entitlement/copy.ts',
-  // What the app says about a job the engine decided not to raise. Its own file
-  // for the same reason, and it is where the quiet day's rain half is written
-  // rather than in `day/copy.ts`, which only joins the halves.
-  'apps/app/src/held/spoken.ts',
-  'apps/app/src/generated/seeded-season.ts',
-  'apps/app/src/garden/harness-garden.ts',
-  // The task engine's own templates. The diary's headlines and notes are
-  // written there rather than in an app copy module, because the engine renders
-  // them into the gardener's units on the device, so a surface recognised by an
-  // entry's own words is recognised by a line this file holds.
-  'packages/task-engine/src/templates.ts',
-];
-
-/** Every one of them, read once and joined, which is what a line is looked for in. */
-const ALL_DRAWN = DRAWN_SOURCES.map((path) => readFileSync(join(REPO_ROOT, path), 'utf8')).join(
-  '\n',
-);
-
-/**
- * The set of exemptions is empty, and it is stated rather than removed.
- *
- * There was one until 3 September 2026: the allotment's quiet panel was headed
- * with a count, `countWord` hands back a numeral above nine, so the heading read
- * "11 containers are fine" and only the template behind it was in a file. The
- * captain's playtest of that day took the drawing off the Garden tab and the
- * folded panels went with it, so every surface is now recognised by a line one
- * of the files above holds whole.
- *
- * Adding to this set is how the check gets quietly disabled, so add to it only
- * for a line the product really assembles, and say which words it assembles.
- */
-const COMPOSED_AT_RUN_TIME = new Set<string>();
 
 describe('APP_SURFACES', () => {
-  // Every element and not the first of them, because a surface naming several
-  // names one row per group that waits on a read of its own and each of those is
-  // a separate claim about the app's copy; checking one would leave the rest to
-  // drift and cost the run the ten minutes this check exists to save.
-  it.each(
-    APP_SURFACES.filter((surface) => !COMPOSED_AT_RUN_TIME.has(surface.name)).flatMap((surface) =>
-      drawnSentencesOf(surface.drawnWhen).map((line) => [surface.name, line] as const),
-    ),
-  )('%s is recognised by %s, which is a line the app really draws', (_name, line) => {
-    expect(ALL_DRAWN).toContain(line);
-  });
+  // Both routes, because a run is refused only for the copy it will really wait
+  // on and the two wait on different lines where a surface names one for a
+  // phone. Sweeping them here is what keeps that scoping from being a hole.
+  it.each(APP_ROUTES)(
+    'is recognised on the %s route, on every surface, by a line the module it names still writes',
+    (route) => {
+      expect(waitingOnCopyNobodyWrites(APP_SURFACES, route, moduleOnDisk)).toEqual([]);
+    },
+  );
 
-  it('exempts nothing that is not a surface', () => {
-    const names = new Set(APP_SURFACES.map((surface) => surface.name));
-    for (const exempt of COMPOSED_AT_RUN_TIME) expect(names).toContain(exempt);
+  it('says where that line is written as a module of this repository, never a path out of it', () => {
+    const wandering = APP_SURFACES.filter((surface) =>
+      [surface.writtenIn, surface.drawnWhenOnDevice?.writtenIn].some(
+        (module) =>
+          module !== undefined &&
+          (module.startsWith('/') || module.includes('..') || !module.endsWith('.ts')),
+      ),
+    );
+
+    expect(wandering.map((surface) => surface.name)).toEqual([]);
   });
 });
 

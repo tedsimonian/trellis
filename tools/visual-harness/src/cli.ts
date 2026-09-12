@@ -26,7 +26,15 @@ import { PINNED_FACE_PORT } from './pinned-face.js';
 import { printComparison } from './print.js';
 import { capturePrototype, PROTOTYPE_PORT } from './prototype.js';
 import { writeReport } from './report.js';
-import { APP_SURFACES, PROTOTYPE_SURFACES, selectSurfaces, type AppSurface } from './surfaces.js';
+import {
+  APP_ROUTES,
+  APP_SURFACES,
+  PROTOTYPE_SURFACES,
+  selectSurfaces,
+  type AppRoute,
+  type AppSurface,
+} from './surfaces.js';
+import { refuseCopyNobodyWrites } from './written-in.js';
 
 /**
  * `pnpm shots cards`, `pnpm shots app` and `pnpm shots compare`: two commands
@@ -278,12 +286,6 @@ async function runCards(
   });
 }
 
-/** The two ways a picture of the app can be taken. */
-const APP_ROUTES = ['web', 'device'] as const;
-
-/** One of them. */
-type AppRoute = (typeof APP_ROUTES)[number];
-
 /**
  * Reads `--via`.
  *
@@ -365,6 +367,13 @@ async function runApp(
   refuseFrameOnDevice(route);
 
   const surfaces = appSurfacesFor(route, names);
+  // Before the browser is started, because a surface waiting on copy nothing
+  // writes any more does not fail: the wait runs its whole deadline down, or the
+  // shutter opens late on a half-drawn screen and the picture is filed under the
+  // name of the surface that never arrived. It reads the working tree, which is
+  // what a browser run bundles and not what a phone has installed, so a phone run
+  // passes through it untouched. See `written-in.ts`.
+  refuseCopyNobodyWrites(surfaces, route);
   const themes = requestedThemes();
   const directory = into ?? (await outputDirectory());
 
