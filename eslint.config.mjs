@@ -69,13 +69,18 @@ const NO_WALL_CLOCK = [
  * is the task catalogue, `packages/task-engine/src/verbs.ts` is the verb each
  * kind of job is finished with, and `packages/climate/src/frost-confidence.ts`
  * carries the one warning the product writes about a place rather than about a
- * task. The engine writes prose twice more, and both are gated here as well:
- * `apps/engine/src/copy.ts` is the two diary lines it files in its own voice,
- * and `apps/engine/src/notify/copy.ts` is every sentence a notification carries.
- * Between them and the app's own copy modules below they are every string in
- * TypeScript that a gardener reads. A repository-wide word ban would fire on
- * `prune.pinch`, which is an enum value, and on every identifier that happens to
- * contain `hand` or `can`.
+ * task. `packages/task-engine/src/generate.ts` is the generator itself, which
+ * became a source of gardener copy on 12 September 2026 when `HeldCandidate`
+ * split into a `reason` written for a log and a `said` written for a gardener:
+ * `cancelledLines` in `apps/engine/src/copy.ts` puts that `said` verbatim into
+ * `diary_entries.body`, which is append-only, so a folk measure reaching it
+ * cannot be taken back. The engine writes prose twice more, and both are gated
+ * here as well: `apps/engine/src/copy.ts` is the two diary lines it files in its
+ * own voice, and `apps/engine/src/notify/copy.ts` is every sentence a
+ * notification carries. Between them and the app's own copy modules below they
+ * are every string in TypeScript that a gardener reads. A repository-wide word
+ * ban would fire on `prune.pinch`, which is an enum value, and on every
+ * identifier that happens to contain `hand` or `can`.
  *
  * The other half of A5's surface is the curated crop records, whose prose sits
  * in YAML that ESLint never reads. That gate is the `prompt` field in
@@ -417,8 +422,27 @@ export default tseslint.config(
   {
     // The TypeScript that writes prose a gardener reads. See NO_FOLK_MEASURES
     // above. Add a file here the moment the product speaks from a new one.
+    //
+    // `generate.ts` is gated whole, and not only over the gardener's half of a
+    // hold. The file writes both halves: `said`, which reaches an append-only
+    // diary, and `reason`, which is uncapped prose for a developer reading
+    // `pnpm simulate`. A selector narrowed to the gardener's half would have to
+    // find it by the property it is written under, and today's code already
+    // escapes that three ways: a constant declared at module scope, a `said`
+    // handed through a `HoldWords` pair, and a helper that returns the sentence.
+    // A gate with three holes in it has not closed the class, and closing them
+    // would mean a rule that only holds while somebody remembers to write the
+    // sentence inline. Whole-file holds however the sentence is assembled.
+    //
+    // What that costs is a log line having to be rephrased, and the whole
+    // package has already paid the same price without a suppression: the block
+    // above applies NO_HARDCODED_UNITS to every file under
+    // `packages/task-engine`, log prose included, and there is no
+    // `eslint-disable` anywhere in the package. No literal in this file trips
+    // the folk vocabulary today either.
     files: [
       'packages/task-engine/src/frost-night.ts',
+      'packages/task-engine/src/generate.ts',
       'packages/task-engine/src/templates.ts',
       'packages/task-engine/src/verbs.ts',
       'packages/task-engine/src/weather-clauses.ts',

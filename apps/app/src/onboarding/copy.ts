@@ -1435,29 +1435,9 @@ export function plantListReason(
   return sownWhen === null ? reason : `${reason} ${sownWhen}`;
 }
 
-/** What each purpose says the bed is for, in the middle of a sentence. */
-const BED_IS_FOR = { food: 'something to eat', flowers: 'flowers' } as const;
-
 /**
- * Why a crop that grows here perfectly well is not on a list for this bed.
- *
- * **An extension to the design system, marked as one.** The plant-list card
- * writes two left-off reasons and this is not either of them, because the
- * curated set it was written against had nothing in it that a purpose would
- * exclude. A catalogue with flowers in it does, and telling a gardener who
- * asked for food that the marigold "came after" the radish would be a reason
- * that is not the reason. `both` and `trying_it` never reach this, because
- * neither excludes a category.
- *
- * @param purpose - What the gardener said the bed is for.
- * @returns The row's left-off clause.
- */
-export function notWhatThisBedIsForLine(purpose: keyof typeof BED_IS_FOR): string {
-  return `Left off because you said this bed is for ${BED_IS_FOR[purpose]}.`;
-}
-
-/**
- * The same sentence for a crop nothing crowded out, which simply ran off the end.
+ * Why a crop nothing crowded out is not on the list, which is that it ran off
+ * the end.
  *
  * @param size - How many rows the shortlist has at this time budget.
  * @returns The row's reason.

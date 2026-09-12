@@ -437,6 +437,7 @@ Both weather interrupts carry `the_plant_but_the_week_costs_more`, which is a ju
 **A cap is enforced where a flow starts, never after the questions have been answered.**
 **The count question is the counting panel, and it can express any number a gardener owns.**
 **A garden space's purpose is a column nothing in the app fills or reads, and it is kept rather than dropped**: `SHORTLIST_IS_NOT_NARROWED` is that decision on the record, so a bed answered `flowers` is offered the whole list, and `shortlistFor` keeps its parameter because the narrowing is still the design system's published rule.
+Keeping the parameter is not the same as the rule being whole: the left-off sentence that named a purpose went on 13 September 2026 with the last surface that could draw it, and `eligibleFor` in `apps/app/src/onboarding/shortlist.ts` states what a caller passing `food` or `flowers` again would now be told wrong, beside the open question of what the stored column is for.
 **Archiving is not a naming question**, which the naming card disclaims by name, so nothing here builds it: `garden_spaces.archived_at` exists and the read skips an archived space outright, so archiving today would take the season and the diary with it.
 **A field a gardener names something in stays on the glass**, through `ui/keyboard-clear.tsx`, which both `PushedScreen` and `OnboardingFrame` draw their page in: React Native 0.86.2 enables edge to edge unconditionally on Android 16 and an edge-to-edge window is never resized for the keyboard however `adjustResize` is set.
 The onboarding column stands inside the page rather than replacing it, because `KeyboardAvoidingView` composes its lift after the style it is given.
@@ -662,7 +663,7 @@ Commit every file `pnpm shots baseline` wrote and never a subset.
 **A signed-in surface either holds the seeded season or names what the read of the garden answered**, or it draws the garden-read failure screen where its own screen belongs; `readsTheRealDatabase` is the rule and `surfaces.test.ts` runs it over the catalogue.
 **Neither command belongs in `ci.yml`.**
 **Two versions stand between a commit and a picture and the workflow pins both**, the wrapper and the browser server underneath it, because a server the wrapper resolves per spawn made `screenshot` print a path, exit 0 and write no file.
-**A worktree the pool has handed out before carries a Metro cache from whoever had it last.**
+**A worktree the pool has handed out before carries a Metro cache from whoever had it last**, and clearing `node_modules/.cache/visual-harness-metro` is what stops it failing as a refused session.
 **Pass `--port` when another session in this pool may be capturing**, and a capture that needs a stand-in has to start its own dev server, so `refuseReusedServer` stops a run rather than photographing the app's own garden under a fixture's name.
 **`--via device` photographs the build installed on the handset and never the working tree.**
 
