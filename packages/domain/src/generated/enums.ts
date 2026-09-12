@@ -1074,6 +1074,19 @@ export type TaskWindowState = (typeof TASK_WINDOW_STATE_VALUES)[number];
 export const taskWindowStateSchema = z.enum(TASK_WINDOW_STATE_VALUES);
 
 /**
+ * Where one of a forecast day's two stated temperatures came from. Recorded once for the minimum
+ * and once for the maximum, because the two fall back on their own and the minimum is the figure
+ * the frost warning turns on, so no later reader can mistake a single-model aggregate reading for
+ * the median of the national models. They are different numbers and were measured 6 C apart at
+ * Seoul on 14 August 2026.
+ */
+export const TEMPERATURE_SOURCE_VALUES = ['multi_model_median', 'aggregate', 'reanalysis'] as const;
+
+export type TemperatureSource = (typeof TEMPERATURE_SOURCE_VALUES)[number];
+
+export const temperatureSourceSchema = z.enum(TEMPERATURE_SOURCE_VALUES);
+
+/**
  * Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only.
  * Held apart from unit_system, which governs length, area and volume, because design system
  * amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal
@@ -3926,6 +3939,35 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'inactive',
         rationale: 'The task reached a terminal status, so its window no longer means anything.',
+        reserved: null,
+      },
+    ],
+  },
+  temperature_source: {
+    name: 'temperature_source',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'temperature_source',
+    ordered: false,
+    summary:
+      "Where one of a forecast day's two stated temperatures came from. Recorded once for the minimum and once for the maximum, because the two fall back on their own and the minimum is the figure the frost warning turns on, so no later reader can mistake a single-model aggregate reading for the median of the national models. They are different numbers and were measured 6 C apart at Seoul on 14 August 2026.",
+    values: [
+      {
+        value: 'multi_model_median',
+        rationale:
+          'The median of the national models that answered for that temperature on that day, which is what the live forecast path states whenever it can. The median is what the product chose over the aggregate, so this is the reading rather than a fallback from one.',
+        reserved: null,
+      },
+      {
+        value: 'aggregate',
+        rationale:
+          "Open-Meteo's own `best_match` series, which picks a different national model per location. The last resort for one temperature, taken only where no national model answered for that one, and recorded because a reader that treated it as a median would be reading one model as four. A live forecast day can carry it on either temperature on its own, the minimum included: a night no national model gave a minimum for keeps its place in the series and states the aggregate's own figure, and this label is the only thing on that row saying the figure is one model rather than four.",
+        reserved: null,
+      },
+      {
+        value: 'reanalysis',
+        rationale:
+          'The ERA5-Land and ERA5 archive, which reports what the temperature actually was rather than what it will be. What a recorded past day replayed as a stand-in carries on both of its temperatures, so it can never be read as a forecast.',
         reserved: null,
       },
     ],

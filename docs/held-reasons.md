@@ -44,7 +44,8 @@ It carries a closed set of facts instead, each one a value with named figures an
 Three kinds:
 
 - **`sowing_opens`** carries the day the next sowing opens and the last day one is taken this year.
-- **`rain_covers_watering`** carries the horizon the rain was counted over, which is the days of forecast the engine really read.
+- **`rain_covers_watering`** carries the horizon the rain was counted over, which is a span of calendar days from the pass's own day to the last row inside the stage's cadence.
+  It is a span rather than a count of rows, because a day the source gave an incomplete reading for is missing from the middle of the series: three days spanned where two rows were summed is the truth, and three rows would not be.
 - **`watered_recently`** carries how long since the water last went over the crop, and how often that stage wants it.
 
 A hold with no entry in that set carries nothing at all.
@@ -143,7 +144,8 @@ The horizon is named for the same reason the tense was changed: without it a gar
 Neither kind leaves the vocabulary, because `rain_covers_watering` and `watered_recently` are the forward and backward halves of one question and the pair is correct.
 
 **The horizon is read, never chosen.**
-`waterFacts` slices the forecast by the stage's own `task_cadence_days`, and the note carries the length of that slice rather than the cadence it asked for, so a day near the end of a recording names the days the engine really read instead of days the forecast never covered.
+`wateringHorizon` takes the forecast rows standing inside one `task_cadence_days` of the day being planned, and the note carries the calendar days those rows span rather than the cadence it asked for, so a day near the end of a recording names the days the engine really read instead of days the forecast never covered.
+A span and never a count of rows, because a day the source gave an incomplete reading for is missing from the middle of the forecast: `horizonSpanDays` counts from the day being planned to the furthest row really counted, so two rows spanning three days are said as three.
 The rule's own log sentence names the same figure, so the line a maintainer reads in a terminal and the line a gardener reads on a phone cannot disagree about the window.
 Across the whole curated catalogue that figure is one to seven, so `countWord` always spells it and the sentence never shows a numeral.
 
@@ -154,7 +156,7 @@ It is the only figure true of every plant one sentence speaks for: each of them 
 
 A one-day horizon names the day rather than counting it: "Rain today covers the watering."
 "In the next one days" is not English, and "in the next one day" is not what anybody says, so the clause takes the idiom `daysLeftSentence` already uses at the small end of the same file, which writes today and tomorrow rather than nought and one.
-`forecast.days.slice(0, 1)` is the day being planned, so today is the honest word for it.
+A span of one is the day being planned and nothing after it, so today is the honest word for it.
 Exactly one curated stage asks for it, sweetcorn at harvest.
 
 A seven-day horizon reads as a weaker claim than the others, and that is left standing rather than fixed.

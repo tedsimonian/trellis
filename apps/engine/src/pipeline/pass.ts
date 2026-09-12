@@ -88,6 +88,11 @@ const NO_SUCH_SPACE = null;
  * because the prose is the generator's and this is a claim about what happened
  * to the card.
  *
+ * **What the entry quotes is `said` and never `detail`.** The generator's own
+ * sentence is for the event log: it names models, cells and dates, and the book
+ * a gardener reads is the last place any of that belongs. `revalidate` is where
+ * the two are settled.
+ *
  * The task's own stored headline is quoted rather than retold, and so is the
  * expiry sweep's below. Those two are the only frozen sentences the engine
  * still reads, deliberately: `../copy.ts` says why a record of what was said
@@ -95,10 +100,10 @@ const NO_SUCH_SPACE = null;
  * written again from the task's own figures.
  */
 function linesFor(cancellation: Cancellation): DiaryLines {
-  const { task, reason, statusReason } = cancellation;
+  const { task, said, statusReason } = cancellation;
   return statusReason === 'superseded_by_new_task'
     ? supersededLines(task.headline)
-    : cancelledLines(task.headline, reason);
+    : cancelledLines(task.headline, said);
 }
 
 /** Cancels one open task whose precondition stopped holding, and says so in the diary. */
@@ -107,7 +112,7 @@ async function cancelOne(
   cancellation: Cancellation,
   at: Date,
 ): Promise<void> {
-  const { task, reason, statusReason } = cancellation;
+  const { task, detail, statusReason } = cancellation;
   await setTaskStatus(client, {
     taskId: task.id,
     status: 'cancelled',
@@ -116,7 +121,7 @@ async function cancelOne(
     // engine can state without inventing a classification: it stopped holding,
     // or a later task covers the same work.
     reason: statusReason,
-    detail: reason,
+    detail,
     effectiveAt: at,
     // No template covers a cancellation, so the caller supplies both lines and
     // the function refuses the call without them. Section 5.7: a cancelled task
@@ -203,6 +208,7 @@ export async function runSpacePass(
     context.openTasks,
     candidates,
     held,
+    context.forecast,
     at,
     context.today,
   );
@@ -379,6 +385,13 @@ function questionRanOut(task: Task, at: Date): boolean {
  * The wait is what keeps section 5.10's own metric honest. Expiring every closed
  * window the same morning would count the product's silence rather than the
  * gardener's.
+ *
+ * **It asks `theCardsDayWasAnswered` nowhere and must not.** That question holds
+ * a card the pass has nothing to say about, and this sweep reads no weather at
+ * all: what it acts on is a window that closed and a question that went
+ * unanswered, both facts about days already behind the garden. A forecast the
+ * models went quiet about says nothing either way about whether somebody did the
+ * work, and a card whose window has shut is past being put back.
  *
  * @param client - The database client.
  * @param spaceId - The space to sweep.

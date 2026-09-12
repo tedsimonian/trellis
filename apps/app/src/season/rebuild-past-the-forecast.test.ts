@@ -1,8 +1,12 @@
+import type { Forecast } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
+import { bookRows } from '../diary/book';
 import { lastForecastDateBy, seasonFromWire } from '../day/season';
+import { METRIC } from '../day/season.test-helper';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import { noticeFor } from '../notice';
+import { stamp, type AnswerLog } from '../record/answers';
 import { reforecastSeason, replannedSeason } from './replan';
 import { REPLAN_INVESTMENT, dayAt, secondBed, seededCrops } from './season.test-helper';
 import { forecastStillReaches } from './sown';
@@ -179,5 +183,120 @@ describe.each(DEVICE_ZONES)('the refusal read from %s', (zone) => {
     expect(rebuilt.days).toStrictEqual(SEEDED_SEASON.days);
 
     vi.unstubAllEnvs();
+  });
+});
+
+/**
+ * A rebuild asked for on a day the weather reaches past but does not reach.
+ *
+ * The other shape of the same question, and it arrived on 12 September 2026 with
+ * the rule that drops a day the source gave an incomplete reading for. A morning
+ * the aggregate answered short of, while answering for the rest of the week,
+ * leaves a forecast whose first row is tomorrow, and `forecastCarriesARebuild`
+ * says yes to it, correctly: the weather really does reach past today.
+ *
+ * What that used to cost was today. The plan took its first day off the first row
+ * of the forecast, so it opened on tomorrow, while the half of the rebuild that
+ * keeps the past kept only the days strictly behind today. Today's whole row fell
+ * between the two and left the wire: every card on the gardener's stage that
+ * morning went with it, the week's budget stopped counting them, and the diary is
+ * written from the cards on the days behind today, so an entry for work really
+ * done went with them and could not be got back.
+ *
+ * The plan is anchored on the day being planned instead. Today is replanned
+ * against whatever weather there is for it, which here is none, and a day with no
+ * weather raises no weather job; that is the honest answer and it is the whole
+ * point of dropping the row. Everything that is not about the weather is planned
+ * exactly as it always was, on a day that is still there.
+ */
+
+/** The day the rebuild is asked for, with a day of the plan already behind it. */
+const REBUILT_ON = dayAt(1);
+
+/**
+ * The committed weather with the day of the rebuild taken out of it.
+ *
+ * One row removed and nothing else touched, which is exactly what the edge does
+ * to a day the source gave an incomplete reading for.
+ *
+ * @returns The forecast, reaching past the rebuild without reaching it.
+ */
+function withoutTodaysRow(): Forecast {
+  return {
+    ...SEEDED_SEASON.forecast,
+    days: SEEDED_SEASON.forecast.days.filter((day) => day.date !== REBUILT_ON),
+  };
+}
+
+/**
+ * The plan rebuilt on that day against that weather.
+ *
+ * @returns The season to store.
+ */
+function rebuiltWithTodayMissing(): WireSeededSeason {
+  return reforecastSeason({
+    wire: SEEDED_SEASON,
+    spaces: SEEDED_SEASON.spaces,
+    crops: seededCrops(),
+    forecast: withoutTodaysRow(),
+    today: REBUILT_ON,
+    answered: new Set(),
+  });
+}
+
+/** A job on today that the rebuild goes on offering, which is what a gardener answers. */
+function jobAnsweredToday(): string {
+  const job = SEEDED_SEASON.days
+    .find((day) => day.date === REBUILT_ON)
+    ?.released.find((candidate) => candidate.family === 'water.outdoor');
+  if (job === undefined) throw new Error('The committed plan offers no watering job on that day.');
+  return job.id;
+}
+
+describe('a rebuild against weather that reaches past today without reaching it', () => {
+  it('opens the plan on today rather than on the first day the weather has left', () => {
+    const rebuilt = rebuiltWithTodayMissing();
+
+    expect(rebuilt.days.map((day) => day.date)).toContain(REBUILT_ON);
+    // Stated from the other end too, because the failure was a hole rather than
+    // a short plan: the first day at or after the rebuild has to be the day of
+    // the rebuild and not the day after it.
+    expect(rebuilt.days.find((day) => day.date >= REBUILT_ON)?.date).toBe(REBUILT_ON);
+  });
+
+  it('keeps the entry the diary files against a job answered on that day', () => {
+    // The loss that cannot be undone. An entry is written from the card the
+    // answer names, so a card that has left the plan is an entry the book can
+    // never draw again, for work the gardener really did.
+    const answered = jobAnsweredToday();
+    const log: AnswerLog = [
+      stamp(
+        {
+          answer: 'done',
+          taskId: answered,
+          effectiveOn: REBUILT_ON,
+          answeredOn: REBUILT_ON,
+          source: 'just-now',
+        },
+        new Date(`${REBUILT_ON}T18:00:00.000Z`),
+      ),
+    ];
+    const rebuilt = rebuiltWithTodayMissing();
+
+    const entries = bookRows(seasonFromWire(rebuilt), log, dayAt(2), METRIC).flatMap((row) =>
+      row.kind === 'entry' ? [row.entry] : [],
+    );
+    expect(entries.map((entry) => entry.date)).toContain(REBUILT_ON);
+  });
+
+  it('leaves every day behind today exactly as it stood', () => {
+    // The other half of the seam. A rebuild rewrites from today forward and
+    // keeps what the gardener has already lived through, and moving where the
+    // plan opens must not have moved that line.
+    const rebuilt = rebuiltWithTodayMissing();
+
+    expect(rebuilt.days.filter((day) => day.date < REBUILT_ON)).toStrictEqual(
+      SEEDED_SEASON.days.filter((day) => day.date < REBUILT_ON),
+    );
   });
 });

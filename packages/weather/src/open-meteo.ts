@@ -3,6 +3,7 @@ import {
   forecastSchema,
   type Forecast,
   type ForecastDay,
+  type TemperatureSource,
 } from '@trellis/domain';
 import { readOpenMeteo } from '@trellis/open-meteo';
 import { z } from 'zod';
@@ -243,6 +244,84 @@ export function median(values: readonly number[]): number | null {
 }
 
 /**
+ * How many days the aggregate response gave a complete reading for.
+ *
+ * The count before the member models are consulted at all, which is what the
+ * mapping's own output is checked against: every one of these days is meant to
+ * come back as a row, so the two counts agreeing is the invariant and a short
+ * aggregate is the ordinary answer a host gives at the edge of its own horizon.
+ *
+ * @param aggregate - The multi-model aggregate response.
+ * @returns How many of its days carry a minimum, a maximum and a rainfall.
+ */
+function completeAggregateDays(aggregate: z.infer<typeof forecastResponseSchema>): number {
+  return aggregate.daily.time.filter((_, index) => completeReadingAt(aggregate, index) !== null)
+    .length;
+}
+
+/**
+ * Refuses a forecast this code emptied or shortened, and never one the host did.
+ *
+ * **The two are different failures and only one of them is ours.** A host that
+ * gave no complete day of its own has answered short, which is ordinary at the
+ * edge of its horizon and is handed back as the short forecast it is; nothing
+ * here can improve on it and refusing it would turn a quiet day into an outage.
+ * A host that gave complete days none of which survived the mapping is this code
+ * losing a whole forecast, and every layer below accepts an empty day list in
+ * silence: a first season planned over no weather, with no sentence saying why.
+ * So the count the host supplied is what the result is judged against, and the
+ * judgement is skipped entirely where the host supplied nothing.
+ *
+ * Every complete day produces a row today, whether or not a national model
+ * answered for it, so nothing in the mapping as it stands can fail this. That is
+ * the point: it is the invariant the mapping is written to, stated once so a
+ * later `continue` inside that loop stops a season rather than shortening one.
+ *
+ * @param cellKey - The cell the forecast was fetched for, for the message.
+ * @param mapped - How many rows the mapping produced.
+ * @param complete - How many days the host gave a complete reading for.
+ * @throws {Error} When the host gave complete days and the mapping lost any.
+ */
+export function refuseWhatTheMappingLost(cellKey: string, mapped: number, complete: number): void {
+  if (complete === 0 || mapped === complete) return;
+  throw new Error(
+    `Open-Meteo answered with a forecast for ${cellKey} carrying ${String(complete)} complete days and only ${String(mapped)} of them survived the mapping. Every complete day is meant to survive it, so planning a season against what is left would leave a gardener holding a plan built on days this code dropped without saying so.`,
+  );
+}
+
+/** One stated temperature, and the reading it was taken from. */
+interface StatedTemperature {
+  readonly celsius: number;
+  readonly source: TemperatureSource;
+}
+
+/**
+ * One of a day's two stated temperatures, with where it came from beside it.
+ *
+ * The median across the national models that answered, falling back to the
+ * aggregate series only where none of them did. The aggregate is Open-Meteo's
+ * `best_match`, which picks a different national model per location and was
+ * measured 6 C cold at Seoul, so it is the last resort rather than the reading.
+ *
+ * The figure and its label are decided here together rather than in two
+ * expressions, because a label worked out separately from the value it
+ * describes is free to disagree with it, and a row a later reader cannot trust
+ * the provenance of is no better than a row that carries none.
+ *
+ * @param memberReadings - This day's reading of one variable, per model that answered.
+ * @param aggregateReading - The aggregate series' own reading for the same day.
+ * @returns The temperature to state, and which of the two it is.
+ */
+function statedTemperature(
+  memberReadings: readonly number[],
+  aggregateReading: number,
+): StatedTemperature {
+  const middle = median(memberReadings);
+  if (middle === null) return { celsius: aggregateReading, source: 'aggregate' };
+  return { celsius: middle, source: 'multi_model_median' };
+}
+
+/**
  * Turns two Open-Meteo responses into the day rows the engine reads.
  *
  * Split out of the fetch so it can be tested against a recorded response: the
@@ -253,7 +332,9 @@ export function median(values: readonly number[]): number | null {
  * @param aggregate - The multi-model aggregate response.
  * @param members - The per-model minimum and maximum temperature response.
  * @param provider - The frost probability provider in force.
- * @returns One row per day the aggregate response gave complete data for.
+ * @returns One row per day the aggregate gave a complete reading for. A day no
+ *          national model answered for keeps its place and carries no frost
+ *          probability, band or member count rather than a nought.
  */
 export function toForecastDays(
   aggregate: z.infer<typeof forecastResponseSchema>,
@@ -270,15 +351,16 @@ export function toForecastDays(
 
     const memberMinima = memberReadingsAt(members, MEMBER_VARIABLES[0], index);
     const frost = provider.compute(memberMinima);
+    const statedMinimum = statedTemperature(memberMinima, minimum);
+    const statedMaximum = statedTemperature(
+      memberReadingsAt(members, MEMBER_VARIABLES[1], index),
+      maximum,
+    );
     const rainProbability = optionalReadingAt(daily.precipitation_probability_max, index);
     days.push({
       date,
-      // The median across the models, falling back to the aggregate series on a
-      // day no model answered for. The aggregate is Open-Meteo's `best_match`,
-      // which picks a different national model per location and was measured
-      // 6 C cold at Seoul, so it is the last resort rather than the reading.
-      temperature_min_c: median(memberMinima) ?? minimum,
-      temperature_max_c: median(memberReadingsAt(members, MEMBER_VARIABLES[1], index)) ?? maximum,
+      temperature_min_c: statedMinimum.celsius,
+      temperature_max_c: statedMaximum.celsius,
       precipitation_mm: precipitation,
       precipitation_probability:
         rainProbability === null ? null : rainProbability / PERCENT_TO_FRACTION,
@@ -289,10 +371,28 @@ export function toForecastDays(
       ),
       wind_speed_max_kmh: optionalReadingAt(daily[WIND_VARIABLE], index),
       reference_evapotranspiration_mm: optionalReadingAt(daily[EVAPOTRANSPIRATION_VARIABLE], index),
-      frost_probability: frost.probability,
-      frost_band: frost.band,
-      frost_probability_resolution: frost.resolution,
-      frost_member_count: frost.memberCount,
+      temperature_min_source: statedMinimum.source,
+      temperature_max_source: statedMaximum.source,
+      // A day no national model answered for keeps its place and says that
+      // nobody answered. Writing nought over that silence would tell the engine
+      // every model agreed the night is safe, which raises no warning and takes
+      // a bed of tender plants with it; dropping the day instead would leave a
+      // gap in a series several readers walk by position, and each of those
+      // then states a span no source supplied. The resolution is the provider's
+      // own either way, because it says which path was asked.
+      ...(frost === null
+        ? {
+            frost_probability: null,
+            frost_band: null,
+            frost_probability_resolution: provider.resolution,
+            frost_member_count: 0,
+          }
+        : {
+            frost_probability: frost.probability,
+            frost_band: frost.band,
+            frost_probability_resolution: frost.resolution,
+            frost_member_count: frost.memberCount,
+          }),
     });
   });
 
@@ -322,7 +422,7 @@ export function toForecastDays(
  * @param request - Host, coordinate, timeout and the frost provider to use.
  * @param issuedAt - When the forecast was retrieved, injected rather than read.
  * @returns The forecast, truncated to the trustworthy horizon.
- * @throws {Error} When every attempt blinked, on a status no attempt would clear, or on a response the schema rejects.
+ * @throws {Error} When every attempt blinked, on a status no attempt would clear, on a response the schema rejects, or when a day the aggregate gave a complete reading for did not survive the mapping.
  */
 export async function fetchForecast(request: ForecastRequest, issuedAt: Date): Promise<Forecast> {
   const aggregateUrl = buildUrl(request, '/v1/forecast', {
@@ -344,6 +444,8 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
   const aggregate = forecastResponseSchema.parse(aggregateRaw);
   const members = memberResponseSchema.parse(memberRaw);
   const days = toForecastDays(aggregate, members, request.provider);
+
+  refuseWhatTheMappingLost(request.cellKey, days.length, completeAggregateDays(aggregate));
 
   return forecastSchema.parse({
     cell_key: request.cellKey,

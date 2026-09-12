@@ -39,6 +39,7 @@ import {
   stageObservedBy,
   supplyAcquiredBy,
   type DayOutcome,
+  type ForecastReach,
   type HeldCandidate,
 } from '@trellis/task-engine';
 
@@ -196,6 +197,12 @@ export interface SeasonResult {
 /** Milliseconds in one day, for turning a window length into whole days. */
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
+/** One day's slice of the recording, and how far the recording itself reached. */
+interface ForecastOnADay {
+  readonly forecast: Forecast;
+  readonly reach: ForecastReach;
+}
+
 /**
  * The recording as a forecast issued on one of its own days.
  *
@@ -203,11 +210,33 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
  * hundreds of days of measured weather, and the engine reads `forecast.days` as
  * the days ahead of it. Handed the lot, the first day of the run would plan
  * against every frost between March and October.
+ *
+ * Bounded by a span of calendar days rather than by a count of rows, for the
+ * reason `forecastFrom` in `packages/task-engine/src/replay.ts` states: a
+ * recording missing a day in the middle reaches further into the calendar than
+ * its rows are counted, and the day being replayed would see weather no forecast
+ * issued that morning could have carried.
+ *
+ * It answers the reach beside the slice for that same function's reason: a day
+ * with no row of its own is the recording having answered short about a day it
+ * covered, up until the recording runs out, and after that it is the plan
+ * reaching past the weather. See `ForecastReach`.
  */
-function forecastOn(recording: Forecast, date: string): Forecast {
-  const start = recording.days.findIndex((day) => day.date === date);
-  if (start < 0) return { ...recording, days: [] };
-  return { ...recording, days: recording.days.slice(start, start + FORECAST_HORIZON_DAYS) };
+function forecastOn(recording: Forecast, date: string): ForecastOnADay {
+  const lastRow = recording.days[recording.days.length - 1]?.date;
+  const reach: ForecastReach =
+    lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
+  if (!recording.days.some((day) => day.date === date)) {
+    return { forecast: { ...recording, days: [] }, reach };
+  }
+  const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
+  return {
+    forecast: {
+      ...recording,
+      days: recording.days.filter((day) => day.date >= date && day.date <= last),
+    },
+    reach,
+  };
 }
 
 /** The dates a run covers, bounded by the recording and by whatever was asked for. */
@@ -928,6 +957,9 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
     // the day. The same day ends a tender plant the first autumn frost has
     // reached, which needs nobody either; see `end.ts` in the engine.
     spaces = spaces.map((space) => settledSpace(space, run.crops, run.climate, date));
+    // Once for the day rather than once per space, because the weather is the
+    // garden's and not a bed's.
+    const weather = forecastOn(run.recording, date);
 
     for (const space of spaces) {
       const outcome = runDay({
@@ -937,7 +969,8 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         space,
         crops: run.crops,
         climate: run.climate,
-        forecast: forecastOn(run.recording, date),
+        forecast: weather.forecast,
+        forecastReach: weather.reach,
         minutesAWeek,
         openTasks: openIn(resolutions, space.id, at),
         // Nothing, because `openIn` here already drops a card the moment it is

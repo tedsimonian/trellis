@@ -78,6 +78,7 @@ function weekOf(investment: TimeInvestment): number {
     crops,
     climate: MINNEAPOLIS,
     forecast: forecastFrom(APRIL_DATES),
+    from: APRIL_DATES[0] ?? '',
     timeInvestment: investment,
   });
   return season.days

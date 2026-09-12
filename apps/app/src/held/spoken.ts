@@ -106,11 +106,11 @@ export const HELD_SENTENCE = {
    * tell a rainfall from a forecast, which is the whole ambiguity being removed.
    *
    * **The horizon comes from the fact and is never a figure written here.** It
-   * is the days the engine really counted rain over, which is one to seven
-   * across the whole curated catalogue, so `countWord` always spells it. One day
-   * is named rather than counted, in the idiom `daysLeftSentence` already uses
-   * at the small end of `day/copy.ts`: `forecast.days.slice(0, 1)` is the day
-   * being planned, so the honest word for it is today.
+   * is the span of calendar days the engine counted rain over, which is one to
+   * seven across the whole curated catalogue, so `countWord` always spells it.
+   * One day is named rather than counted, in the idiom `daysLeftSentence`
+   * already uses at the small end of `day/copy.ts`: a span of one is the day
+   * being planned and nothing after it, so the honest word for it is today.
    */
   rain_covers_watering: (reason: RainCoversWateringReason): string =>
     reason.forecast_days === RAIN_HORIZON_IS_TODAY

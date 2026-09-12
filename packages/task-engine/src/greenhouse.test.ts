@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type {
-  ForecastDay,
+  FrostAnsweredDay,
   GardenSpace,
   GreenhouseProfile,
   GreenhouseReading,
@@ -107,7 +107,7 @@ async function greenhouseAt(
 }
 
 /** A week whose first day carries the sun and the outdoor high a case needs. */
-function weekOpeningWith(overrides: Partial<ForecastDay>): GenerationContext['forecast'] {
+function weekOpeningWith(overrides: Partial<FrostAnsweredDay>): GenerationContext['forecast'] {
   return forecastFrom(APRIL_DATES, [overrides]);
 }
 
@@ -168,6 +168,22 @@ describe('opening the greenhouse', () => {
       { ...UNHEATED, ventilation: 'automatic_vent_openers' },
       { forecast: weekOpeningWith({ temperature_max_c: 30, sunshine_fraction: 0.95 }) },
     );
+
+    expect(candidatesOf(context, 'greenhouse.vent')).toHaveLength(0);
+    expect(heldReason(context, 'greenhouse.vent')).toBeUndefined();
+  });
+
+  it('reads the day it is standing on, and never tomorrow because today went missing', async () => {
+    // A forecast that opens on tomorrow, which is what a day the edge dropped
+    // leaves behind: the aggregate gave an incomplete reading for this morning
+    // and answered in full for the rest of the week. Tomorrow is bright and hot enough to open the vents
+    // and today is not, and the task this rule pushes carries today's window,
+    // so taking the first row in the list would ask the gardener to open the
+    // house now for a high that arrives after the window has shut.
+    const tomorrowOnwards = forecastFrom(APRIL_DATES.slice(1), [
+      { temperature_max_c: 30, sunshine_fraction: 0.95 },
+    ]);
+    const context = await greenhouseAt(UNHEATED, { forecast: tomorrowOnwards });
 
     expect(candidatesOf(context, 'greenhouse.vent')).toHaveLength(0);
     expect(heldReason(context, 'greenhouse.vent')).toBeUndefined();

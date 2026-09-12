@@ -41,10 +41,11 @@ describe('which offered sentence an answer names', () => {
 
   it('refuses a sentence the model wrote itself, whatever it says', () => {
     // The finding this gate closes. "The ground has stayed dry for a week"
-    // passes all five form checks on a week the forecast recorded rain: it
-    // names no slot it was not given, types no figure, uses no folk measure and
-    // no unit, and reads well under the cap. It is refused here because it
-    // names no number, which is the only thing this answer may be.
+    // passes every form check on a week the forecast recorded rain: it names no
+    // slot it was not given, types no figure, uses no folk measure, no unit and
+    // no word about our sourcing, and reads well under the cap. It is refused
+    // here because it names no number, which is the only thing this answer may
+    // be.
     const written = 'The ground has stayed dry for a week.';
     expect(clauseRejection(written, REQUEST)).toBeNull();
     expect(clauseChoice(written, REQUEST.offered_clauses)).toEqual({
@@ -109,6 +110,33 @@ describe('what a clause has to satisfy before a gardener reads it', () => {
 
   it('refuses an empty answer', () => {
     expect(clauseRejection('   ', REQUEST)).toBe('the clause is empty');
+  });
+
+  it('refuses a sentence that says where this product gets its information', () => {
+    // The one sentence on a card a model has any say over, and the standing
+    // rule that no sentence a gardener reads describes our sourcing. Held
+    // against a clause rather than against an answer, because the model chooses
+    // from this product's own catalogue: the check is what stops a sentence
+    // naming our models being added to that catalogue and offered.
+    expect(clauseRejection('No model gave a reading for that night.', REQUEST)).toContain(
+      'names where this product gets its information',
+    );
+    expect(clauseRejection('Open-Meteo says the rain holds off.', REQUEST)).toContain('open-meteo');
+    expect(clauseRejection('The ensemble is split about tonight.', REQUEST)).toContain('ensemble');
+  });
+
+  it('names the word it refused, so the next person can see why', () => {
+    expect(clauseRejection('The models disagree about tonight.', REQUEST)).toBe(
+      'the clause says "models", which names where this product gets its information',
+    );
+  });
+
+  it('still accepts the ordinary weather words a clause exists to say', () => {
+    // The bar for the sourcing list is that a word cannot be about a garden at
+    // all, so the vocabulary of the weather itself is untouched by it.
+    expect(clauseRejection('The forecast stays dry and no frost is due.', REQUEST)).toBeNull();
+    expect(clauseRejection('Rain arrives before the weather turns.', REQUEST)).toBeNull();
+    expect(clauseRejection('Water it in before the soil dries out.', REQUEST)).toBeNull();
   });
 });
 

@@ -115,6 +115,8 @@ function day(date: string): ForecastDay {
     reference_evapotranspiration_mm: null,
     frost_probability: 0,
     frost_band: 'none',
+    temperature_min_source: 'multi_model_median',
+    temperature_max_source: 'multi_model_median',
     frost_probability_resolution: 'multi_model',
     frost_member_count: 4,
   };
@@ -199,6 +201,7 @@ function sowingsThePlanOffers(slug: string, created: string): readonly string[] 
     forecast: weekFrom(created),
     climate: MINNEAPOLIS,
     timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
+    today: created,
   })
     .season.days.flatMap((entry) => entry.released)
     .filter((candidate) => candidate.family === 'sow.direct')

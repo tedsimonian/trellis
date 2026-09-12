@@ -4,7 +4,8 @@ import { HARDENING_OFF_DAYS_BOUND } from '@trellis/crop-schema/pure';
 import type {
   ClimateCell,
   Forecast,
-  ForecastDay,
+  FrostAnsweredDay,
+  FrostUnansweredDay,
   GardenSpace,
   Planting,
   SlotValue,
@@ -114,8 +115,14 @@ export const MINNEAPOLIS: ClimateCell = {
   computed_at: '2026-08-07T00:00:00.000Z',
 };
 
-/** Builds a forecast day with sensible neutral values, overridden as a test needs. */
-export function day(date: string, overrides: Partial<ForecastDay> = {}): ForecastDay {
+/**
+ * Builds a forecast day with sensible neutral values, overridden as a test needs.
+ *
+ * A day the national models answered for, which is every ordinary day. A night
+ * nobody answered for is `dayNobodyAnsweredFor` below, and it is a separate
+ * builder rather than an override because the three frost fields move together.
+ */
+export function day(date: string, overrides: Partial<FrostAnsweredDay> = {}): FrostAnsweredDay {
   return {
     date,
     temperature_min_c: 7,
@@ -130,6 +137,11 @@ export function day(date: string, overrides: Partial<ForecastDay> = {}): Forecas
     // can be derived from recordings, and deriving one is a design decision.
     wind_speed_max_kmh: null,
     reference_evapotranspiration_mm: null,
+    // The median of the national models on both temperatures, which is what
+    // every live day and every committed recording the engine reads is built
+    // from.
+    temperature_min_source: 'multi_model_median',
+    temperature_max_source: 'multi_model_median',
     frost_probability: 0,
     frost_band: 'none',
     frost_probability_resolution: 'multi_model',
@@ -138,10 +150,38 @@ export function day(date: string, overrides: Partial<ForecastDay> = {}): Forecas
   };
 }
 
+/**
+ * A day none of the national models gave a minimum temperature for.
+ *
+ * The row is real and every measured figure on it stands, including the two
+ * temperatures, which fall back to Open-Meteo's own aggregate. What it does not
+ * carry is a frost probability, a band, or a member count above nought, because
+ * nobody answered and nought would say they all agreed the night is safe.
+ *
+ * @param date - The calendar date.
+ * @param overrides - Anything the test states for itself.
+ * @returns The day.
+ */
+export function dayNobodyAnsweredFor(
+  date: string,
+  overrides: Partial<FrostUnansweredDay> = {},
+): FrostUnansweredDay {
+  const answered = day(date);
+  return {
+    ...answered,
+    temperature_min_source: 'aggregate',
+    temperature_max_source: 'aggregate',
+    frost_probability: null,
+    frost_band: null,
+    frost_member_count: 0,
+    ...overrides,
+  };
+}
+
 /** Builds a seven day forecast starting on a date. */
 export function forecastFrom(
   dates: readonly string[],
-  overrides: Partial<ForecastDay>[] = [],
+  overrides: Partial<FrostAnsweredDay>[] = [],
 ): Forecast {
   return {
     cell_key: MINNEAPOLIS.cell_key,
@@ -299,6 +339,12 @@ export async function contextAt(
     crops: await realCrops(),
     climate: MINNEAPOLIS,
     forecast: forecastFrom(APRIL_DATES),
+    // Stated rather than read off the forecast above, because that is the rule
+    // this field exists for: the reach is what the caller holding the whole
+    // forecast knew, and no count of rows can answer it. A fixture is a forecast
+    // issued for the day being planned, as the scheduled pass always is, so a
+    // test that wants the far side of a plan says so.
+    forecastReach: 'reaches_today',
     // Nobody asked by default, so every test that is not about the week sees the
     // caps it always saw. A test about it states the figure and the count.
     minutesAWeek: null,

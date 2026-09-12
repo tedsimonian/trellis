@@ -105,6 +105,7 @@ function weekOf(beds: number, band: WeeklyTimeBudget | null): number {
     crops,
     climate: MINNEAPOLIS,
     forecast: forecastFrom(APRIL_DATES),
+    from: APRIL_DATES[0] ?? '',
     // The three parts the band comes to rather than the band, because a season
     // is described by what the gardener said they would give and the crossing
     // to minutes a week is made once on the way into the pass.

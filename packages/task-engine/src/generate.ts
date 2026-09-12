@@ -17,6 +17,7 @@ import {
   facesTheOutdoorNight,
   formatIsoDate,
   formatMeasurement,
+  frostWasAnswered,
   isFinalPosition,
   isResting,
   lastDayHasPassed,
@@ -24,6 +25,7 @@ import {
   parseIsoDate,
   standsInTheOutdoorForecast,
   type ForecastDay,
+  type FrostAnsweredDay,
   type FrostBand,
   type FrostTolerance,
   type GardenSpace,
@@ -200,6 +202,35 @@ const HEAT_URGENCY_APPROACHING: Urgency = 4;
  */
 const OBSERVATION_URGENCY: Urgency = 3;
 
+/**
+ * What a gardener would be told about a night nothing answered for, and the
+ * whole of it.
+ *
+ * Two sentences rather than one because the two jobs are about two nights: the
+ * frost warning walks the forecast and can be about any night in it, and a day
+ * of a hardening-off run is about tonight, which the product already names that
+ * way. Neither says why nothing was known, because why is a fact about this
+ * product's own sourcing and the gardener is owed the consequence instead.
+ *
+ * They are the two this file names rather than writes in place. Every other
+ * gardener sentence here is built where its gate decides, out of that gate's own
+ * figures, and everything a rule says beyond it is `HeldCandidate.reason`, which
+ * is for the log.
+ *
+ * **Neither of these two reaches a gardener today, and that is a fact about the
+ * readers rather than about these words.** The one surface that draws a held
+ * sentence is a cancellation entry, and no withdrawal can select either of
+ * these: `unjustifiedWeatherTasks` keeps a card whose own night went unanswered
+ * rather than taking it back, and a hardening-off window is one day long, so
+ * such a card is never withdrawn at all. The wording is kept because a string
+ * that can reach a gardener has to be safe before it does, and both would
+ * otherwise be written in a hurry on the day some reader starts drawing one.
+ */
+const NOTHING_SAID_ABOUT_THAT_NIGHT = 'nothing said whether that night would be frosty';
+
+/** The same sentence about tonight, which is the only night a run step is about. */
+const NOTHING_SAID_ABOUT_TONIGHT = 'nothing said whether tonight would be frosty';
+
 /** A candidate the generator declined to produce, and the reason a person would give. */
 export interface HeldCandidate {
   readonly family: TaskFamily;
@@ -209,10 +240,31 @@ export interface HeldCandidate {
    * Why, in a sentence written for a log and read by a developer.
    *
    * Uncapped, ungated and free to say anything a rule knows, which is what it
-   * is for: `pnpm simulate` prints it and the sweeps that measure the product's
-   * silence count it. It is never carried to a phone. See `note`.
+   * is for: `pnpm simulate` prints it, the engine files it as the event's own
+   * `detail`, and the sweeps that measure the product's silence count it. It
+   * names models, cells, dates and the product's own machinery freely, because
+   * every reader of it is a person debugging this.
+   *
+   * **No gardener ever reads it.** See `said`, which is the half they do.
    */
   readonly reason: string;
+  /**
+   * The whole of what a gardener may be told about this hold, or null.
+   *
+   * Null is the ordinary answer, and it means the product says nothing beyond
+   * the sentence it already publishes for a job whose weather went away. A rule
+   * with something worth saying writes it here, and what it writes is gardener
+   * copy: no model, no cell, no calendar date and none of this engine's own
+   * vocabulary.
+   *
+   * **The split is the point, and one string serving both audiences is the
+   * failure it exists to stop.** `reason` above was the diary's sentence until
+   * 12 September 2026, so a line written for a terminal was landing verbatim in
+   * an append-only book the product asks a gardener to trust: one of them told
+   * them which national models had answered for their garden. `held.ts` had
+   * already settled the same question for the wire, in the same words.
+   */
+  readonly said: string | null;
   /**
    * The one fact from the closed vocabulary a gardener may be told, or null.
    *
@@ -222,12 +274,29 @@ export interface HeldCandidate {
    * a crop field marked low confidence already lives under.
    */
   readonly note: HeldReason | null;
+  /**
+   * The day of the forecast this hold is about, or null where it is about none.
+   *
+   * Null is the ordinary answer: a rule that looks at the garden as it stands
+   * declines the job itself, and its sentence is true of today whatever day the
+   * job would have fallen on. The frost walk is the exception, because it steps
+   * the forecast night by night and so files several holds about one plant in
+   * one pass, each about a different night.
+   *
+   * It travels with the hold because a hold is read back as the reason a card
+   * was taken off the plan, and a weather card is about one day: `heldReasonFor`
+   * in `apps/engine/src/pipeline/revalidate.ts` writes that reason into the
+   * gardener's own diary, so a hold about one night standing in for a card about
+   * another files a sentence that is not true. It is a calendar date on the
+   * garden's own calendar, which is how a card's day is read there too.
+   */
+  readonly about_day: string | null;
 }
 
 /**
  * A rule's decision not to raise a job: the log's sentence, and what may be said.
  *
- * The two travel together because they are one decision made in one place. A
+ * The three travel together because they are one decision made in one place. A
  * rule that worked out its sentence in one branch and its note in another would
  * have two ladders of gates to keep in step, and the note would drift onto the
  * wrong branch the first time either moved.
@@ -235,6 +304,16 @@ export interface HeldCandidate {
 interface HoldDecision {
   readonly reason: string;
   readonly note: HeldReason | null;
+  /**
+   * The gardener's own sentence, where this gate has one. See `HeldCandidate.said`.
+   *
+   * Null is the ordinary answer and means the product says no more than it
+   * already publishes. It is stated rather than left out, so a gate written
+   * tomorrow has to answer the question rather than inherit a default: the gates
+   * of a family whose card can be taken back are the ones whose answer a
+   * gardener reads in the book for the rest of the season.
+   */
+  readonly said: string | null;
 }
 
 /** What one generation pass produces. */
@@ -431,19 +510,56 @@ function push(
   });
 }
 
+/**
+ * What a hold carries besides the log's own sentence, where the rule has any of
+ * it to give.
+ *
+ * One bag rather than three positional defaults, because the three are
+ * independent: the frost walk names a night and carries no closed-vocabulary
+ * fact, the three rules that carry a note name no day, and a rule may have
+ * something for a gardener without either.
+ */
+interface HoldFacts {
+  /** The one fact from the closed vocabulary a gardener may be told. */
+  readonly note?: HeldReason | null;
+  /** The forecast day the hold is about, where the rule is walking days. */
+  readonly aboutDay?: string | null;
+  /** The gardener's own sentence, where this rule has written one. */
+  readonly said?: string | null;
+}
+
+/**
+ * A rule's own sentence, and the gardener's beside it where the rule has one.
+ *
+ * The pair travels together for the same reason `HoldDecision` keeps a reason
+ * and its note together: a gate that worked out its log sentence in one branch
+ * and its gardener sentence in another would be two ladders to keep in step.
+ */
+interface HoldWords {
+  readonly reason: string;
+  readonly said: string | null;
+}
+
+/** A rule that has nothing for a gardener beyond what the product already says. */
+function forTheLogAlone(reason: string): HoldWords {
+  return { reason, said: null };
+}
+
 function hold(
   builder: Builder,
   family: TaskFamily,
   item: ResolvedPlanting,
   reason: string,
-  note: HeldReason | null = null,
+  facts: HoldFacts = {},
 ): void {
   builder.held.push({
     family,
     crop_slug: item.crop.slug,
     planting_id: item.planting.id,
     reason,
-    note,
+    said: facts.said ?? null,
+    note: facts.note ?? null,
+    about_day: facts.aboutDay ?? null,
   });
 }
 
@@ -487,6 +603,9 @@ function sowDirectHold(
     return {
       reason: `the outdoor sowing window opens on ${formatIsoDate(window.opens)}${anchor}`,
       note: sowingOpensNote(window.opens, lastSowingOn),
+      // No sentence for the book. A sowing window is weather-independent, so no
+      // withdrawal can reach one of these gates at all.
+      said: null,
     };
   }
   if (soil !== null && minimum !== undefined && soil < minimum) {
@@ -496,6 +615,7 @@ function sowDirectHold(
     return {
       reason: `soil temperature ${stated(context, soil, 'C')} is below the ${stated(context, minimum, 'C')} minimum for this crop`,
       note: null,
+      said: null,
     };
   }
   return null;
@@ -743,7 +863,7 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
     lastSowingDayFor(context, crop),
   );
   if (held !== null) {
-    hold(builder, 'sow.direct', item, held.reason, held.note);
+    hold(builder, 'sow.direct', item, held.reason, { note: held.note });
     return;
   }
   pushSowDirect(builder, item, facts);
@@ -1250,12 +1370,14 @@ function sowIndoorHold(
     return {
       reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`,
       note: null,
+      said: null,
     };
   }
   if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
     return {
       reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
       note: sowingOpensNote(window.opens, lastSowingOn),
+      said: null,
     };
   }
   return null;
@@ -1279,7 +1401,7 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
 
   const held = sowIndoorHold(context, window, lastSowingDayFor(context, crop));
   if (held !== null) {
-    hold(builder, 'sow.indoor', item, held.reason, held.note);
+    hold(builder, 'sow.indoor', item, held.reason, { note: held.note });
     return;
   }
 
@@ -1422,18 +1544,57 @@ function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
  * run not having opened is a fact about the season, today already being done is
  * a fact about today, and the weather is a fact about this particular day.
  */
-function hardeningHold(context: GenerationContext, facts: HardeningFacts): string | null {
+function hardeningHold(context: GenerationContext, facts: HardeningFacts): HoldWords | null {
   const { chain, step, opens, plantOut, schedule } = facts;
   if (step === undefined) {
-    return `all ${String(schedule.length)} days of hardening off are done, so the plants are ready to go into the ground`;
+    return forTheLogAlone(
+      `all ${String(schedule.length)} days of hardening off are done, so the plants are ready to go into the ground`,
+    );
   }
   if (chain.daysDone === 0 && passDay(context).getTime() < opens.getTime()) {
-    return `hardening off starts on ${formatIsoDate(opens)}, ${String(schedule.length)} days before planting out on ${formatIsoDate(plantOut)}`;
+    return forTheLogAlone(
+      `hardening off starts on ${formatIsoDate(opens)}, ${String(schedule.length)} days before planting out on ${formatIsoDate(plantOut)}`,
+    );
   }
   if (chain.lastStepOn !== null && differenceInDays(chain.lastStepOn, passDay(context)) < 1) {
-    return `day ${String(chain.daysDone)} of hardening off was confirmed on ${formatIsoDate(chain.lastStepOn)}, and the next one falls the day after`;
+    return forTheLogAlone(
+      `day ${String(chain.daysDone)} of hardening off was confirmed on ${formatIsoDate(chain.lastStepOn)}, and the next one falls the day after`,
+    );
   }
   return hardeningWeatherHold(context, step);
+}
+
+/**
+ * The hold for a day the forecast reached and held no row for.
+ *
+ * The same answer the gate below gives a row that is there and says nothing
+ * about the figure it reads, because the two are one fact about this pass: it
+ * has no reading for today. Going ahead on a missing row is reading silence as a
+ * promise that the day is mild, and it is a state the product reaches without
+ * anything having gone wrong. A pass reading an aggregate that answered short of
+ * today is handed a forecast that still reaches past this day, so today's row is
+ * the one missing: from the middle of the series where the source answered short
+ * of a day inside it, and from the front where it answered short of this
+ * morning, which leaves a forecast opening on tomorrow.
+ *
+ * The two sentences part because the log is read by somebody working out which
+ * figure was missing and the two gates read different ones. The gardener's half
+ * is the one the unanswered night already files, and it is true either way.
+ *
+ * @param context - The generation context, for the day and the gardener's units.
+ * @param step - The day of the run being weighed.
+ * @returns The hold, which is never null.
+ */
+function nothingIsForecastForToday(context: GenerationContext, step: HardeningStep): HoldWords {
+  if (step.phase === 'overnight') {
+    return {
+      reason: `the forecast holds no row for ${context.today}, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+      said: NOTHING_SAID_ABOUT_TONIGHT,
+    };
+  }
+  return forTheLogAlone(
+    `the forecast holds no row for ${context.today}, so nothing says whether the day reaches the ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')} a soft plant goes outside above`,
+  );
 }
 
 /**
@@ -1448,26 +1609,69 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): strin
  * out is a daytime session, so what matters is whether it gets warm enough for a
  * soft plant to be outside at all. A night out is the whole night, so what
  * matters is frost.
+ *
+ * **The row is looked up before either of them, and a forecast that reaches
+ * today without holding a row for it holds the step.** Both gates read a figure
+ * off that row, so a row the forecast covered and did not supply is silence
+ * about both, which is the same reading `theCardsDayWasAnswered` makes from the
+ * other end of the pass.
+ *
+ * **A forecast that stops short of today is distance rather than silence, and
+ * the step goes out on the strength of the run's own schedule.** Which of the
+ * two an absent row is cannot be read back off the rows, so it is carried:
+ * `GenerationContext.forecastReach` is stated where the whole forecast was still
+ * in hand. An empty day list is not the tell either way. The scheduled pass
+ * plans one day against a forecast issued for that day, so no row at all there
+ * is total silence about today and the step holds; a replay past the last row of
+ * its recording has the same empty list and is distance.
+ *
+ * Hardening off is the one weather family whose run reaches past the forecast
+ * horizon, and `replaySeason` walks every day from the day being planned to the
+ * median first autumn frost, so holding on distance would take the family out of
+ * the forward plan rather than keep a plant off a frosty lawn.
  */
-function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): string | null {
+function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): HoldWords | null {
   const today = todaysForecast(context);
-  if (today === undefined) return null;
+  if (today === undefined) {
+    return context.forecastReach === 'stops_short_of_today'
+      ? null
+      : nothingIsForecastForToday(context, step);
+  }
   if (step.phase === 'overnight') {
+    // A night no national model answered for is not a night this rule can call
+    // safe. The step is held rather than offered, which costs the run a day and
+    // is the same answer every other rule here gives a number nobody supplied;
+    // offering it would be reading silence as a promise that the night is mild,
+    // and a night out is the one step of the run that can undo the whole of it.
+    //
+    // The gardener's half of this hold reaches no surface today, because a
+    // hardening-off window is one day long, so `aDayIsLeftAfterToday` never
+    // holds for one of these cards and none is ever withdrawn.
+    if (!frostWasAnswered(today)) {
+      return {
+        reason: `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+        said: NOTHING_SAID_ABOUT_TONIGHT,
+      };
+    }
     return PROTECTIVE_FROST_BANDS.includes(today.frost_band)
-      ? `frost is ${String(Math.round(today.frost_probability * 100))} percent likely tonight, and a night out is the one thing that would undo the whole run`
+      ? forTheLogAlone(
+          `frost is ${String(Math.round(today.frost_probability * 100))} percent likely tonight, and a night out is the one thing that would undo the whole run`,
+        )
       : null;
   }
   if (today.temperature_max_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C) {
-    return `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`;
+    return forTheLogAlone(
+      `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+    );
   }
   return null;
 }
 
 /** Emits one day of the run, or holds it with the reason a person would give. */
 function offerHardeningDay(builder: Builder, item: ResolvedPlanting, facts: HardeningFacts): void {
-  const reason = hardeningHold(builder.context, facts);
-  if (reason !== null) {
-    hold(builder, 'harden_off', item, reason);
+  const words = hardeningHold(builder.context, facts);
+  if (words !== null) {
+    hold(builder, 'harden_off', item, words.reason, { said: words.said });
     return;
   }
   if (facts.step !== undefined) pushHardenOff(builder, item, facts, facts.step);
@@ -1879,10 +2083,58 @@ interface WaterFacts {
   /**
    * The forecast days that rain was really counted over.
    *
-   * Shorter than the cadence where the forecast runs out first, which is why
-   * both halves of the rain hold state its length rather than the cadence.
+   * Shorter than the cadence where the forecast runs out first, and shorter
+   * again where a day inside the cadence is missing from it, which is why
+   * neither half of the rain hold states the cadence.
    */
   readonly horizon: readonly ForecastDay[];
+  /**
+   * How many calendar days those rows span, counted inclusively from the pass's
+   * own day to the furthest row really counted.
+   *
+   * A span and never `horizon.length`, because the two part the moment a day
+   * inside the cadence is missing from the forecast: three days of calendar can
+   * come back as two rows, and "20 mm of rain is forecast over the next 2 days"
+   * then tells a gardener the rain arrives a day sooner than the forecast says.
+   * That is a figure no source supplies reaching a gardener, which is the one
+   * thing this whole path exists to stop.
+   */
+  readonly horizonDays: number;
+}
+
+/**
+ * How many calendar days a set of forecast rows spans.
+ *
+ * Inclusive of both ends, so a horizon that is only the pass's own day is one
+ * day, and nought where the forecast reached none of them at all.
+ *
+ * @param context - The assembled context, for the pass's own day.
+ * @param horizon - The rows rain was counted over.
+ * @returns The span in days.
+ */
+function horizonSpanDays(context: GenerationContext, horizon: readonly ForecastDay[]): number {
+  const last = horizon.at(-1);
+  if (last === undefined) return 0;
+  return differenceInDays(passDay(context), parseIsoDate(last.date)) + 1;
+}
+
+/**
+ * The forecast rows standing inside one cadence of the pass's own day.
+ *
+ * A span of calendar days rather than a count of rows. A day the source gave an
+ * incomplete reading for is missing from the forecast rather than written down
+ * as a day with no weather, so the first `cadence` rows can reach further into
+ * the calendar than `cadence` days: rain falling past the cadence would then be
+ * weighed against a need worked out over the cadence, and the two halves of the
+ * comparison would be about different stretches of weather.
+ *
+ * @param context - The assembled context, for the day and the forecast.
+ * @param cadence - How many days this stage wants between waterings.
+ * @returns The forecast rows from the pass's own day to the end of the cadence.
+ */
+function wateringHorizon(context: GenerationContext, cadence: number): readonly ForecastDay[] {
+  const last = formatIsoDate(addDays(passDay(context), cadence - 1));
+  return context.forecast.days.filter((day) => day.date >= context.today && day.date <= last);
 }
 
 /**
@@ -1898,13 +2150,14 @@ function waterFacts(
 ): WaterFacts | null {
   const cadence = stage.task_cadence_days;
   if (cadence === undefined) return null;
-  const horizon = context.forecast.days.slice(0, cadence);
+  const horizon = wateringHorizon(context, cadence);
   const needMm = stage.water_mm_per_week ?? crop.water.water_mm_per_week.min;
   return {
     cadence,
     needOverCadence: (needMm * cadence) / DAYS_PER_WEEK,
     rainMm: horizon.reduce((total, day) => total + day.precipitation_mm, 0),
     horizon,
+    horizonDays: horizonSpanDays(context, horizon),
   };
 }
 
@@ -1952,17 +2205,19 @@ function waterOutdoorHold(
     return {
       reason: `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
       note: { kind: 'watered_recently', days_ago: since, cadence_days: facts.cadence },
+      said: `these plants were watered ${String(since)} days ago, so they do not need it yet`,
     };
   }
   if (facts.rainMm >= facts.needOverCadence) {
     return {
-      reason: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizon.length)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
-      // The days the rain was really counted over, which is the cadence where the
-      // forecast reaches that far and the rest of the forecast where it does not.
-      // Both halves of this hold say that figure rather than the cadence: the
-      // phone says it out loud, and naming a day the forecast never covered is
-      // the same fault as claiming rain that has not fallen.
-      note: { kind: 'rain_covers_watering', forecast_days: facts.horizon.length },
+      reason: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizonDays)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
+      said: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizonDays)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} these plants need`,
+      // The days the rain was really counted over, as a span of calendar days
+      // and never as a count of rows. Both halves of this hold say that figure
+      // rather than the cadence: the phone says it out loud, and naming a day
+      // the forecast never covered is the same fault as claiming rain that has
+      // not fallen.
+      note: { kind: 'rain_covers_watering', forecast_days: facts.horizonDays },
     };
   }
   return null;
@@ -1985,7 +2240,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
 
   const held = waterOutdoorHold(context, planting, facts);
   if (held !== null) {
-    hold(builder, 'water.outdoor', item, held.reason, held.note);
+    hold(builder, 'water.outdoor', item, held.reason, { note: held.note, said: held.said });
     return;
   }
   pushWaterOutdoor(builder, item, facts);
@@ -2400,11 +2655,21 @@ function heldByHeater(builder: Builder, item: ResolvedPlanting, day: ForecastDay
   const profile = greenhouseProfileOf(builder.context.space);
   if (profile === null) return false;
   if (!heaterCoversNight(profile, day.temperature_min_c)) return false;
+  const setPoint = stated(builder.context, profile.heater_set_point_c ?? 0, 'C');
   hold(
     builder,
     'frost.protect',
     item,
-    `the greenhouse heater is set to hold ${stated(builder.context, profile.heater_set_point_c ?? 0, 'C')} and the outdoor low on ${day.date} stays at or above it`,
+    `the greenhouse heater is set to hold ${setPoint} and the outdoor low on ${day.date} stays at or above it`,
+    // The one hold of this family a withdrawal can really select, so it is the
+    // one that has to carry a sentence for the book. A card raised for a night
+    // the heater then covers is taken back on the night it names, and the
+    // gardener's half says what that means for them without naming the night:
+    // never a calendar date, and never where the figure came from.
+    {
+      aboutDay: day.date,
+      said: `the greenhouse heater is set to hold ${setPoint}, which covers that night`,
+    },
   );
   return true;
 }
@@ -2417,6 +2682,27 @@ function heldByHeater(builder: Builder, item: ResolvedPlanting, day: ForecastDay
  */
 function coverFirstFrostyNight(builder: Builder, item: ResolvedPlanting): void {
   for (const day of builder.context.forecast.days) {
+    // A night nobody answered for is neither a frosty night nor a safe one, and
+    // the card states a probability, so there is no card to raise. It is held
+    // rather than passed over in silence, so the pass's own record says the
+    // night was unanswered, and the walk goes on: a night further out that was
+    // answered still gets its card.
+    //
+    // Proposing nothing for such a night is not the frost having gone, and the
+    // withdrawal judgement is where that difference is kept: a card already out
+    // about this night keeps its warning rather than being taken back on the
+    // strength of this silence. See `theCardsDayWasAnswered` in
+    // `withdrawal.ts`, which is why the gardener's half below reaches no diary.
+    if (!frostWasAnswered(day)) {
+      hold(
+        builder,
+        'frost.protect',
+        item,
+        `no national model gave a minimum temperature for ${day.date}, so nothing says whether that night is frosty`,
+        { aboutDay: day.date, said: NOTHING_SAID_ABOUT_THAT_NIGHT },
+      );
+      continue;
+    }
     if (!PROTECTIVE_FROST_BANDS.includes(day.frost_band)) continue;
     if (heldByHeater(builder, item, day)) return;
     if (pushFrostProtect(builder, item, day)) return;
@@ -2595,7 +2881,11 @@ function frostWindow(start: Date, frostNight: Date): BandedWindow | null {
   return { start, end, clamped: hours < WINDOW_BOUNDS_BY_FAMILY['frost.protect'].minHours };
 }
 
-function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: ForecastDay): boolean {
+function pushFrostProtect(
+  builder: Builder,
+  item: ResolvedPlanting,
+  day: FrostAnsweredDay,
+): boolean {
   const { context } = builder;
   const { crop, planting } = item;
   const band = day.frost_band === 'high' ? 'high' : 'elevated';
@@ -2608,6 +2898,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
       'frost.protect',
       item,
       `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
+      { aboutDay: day.date },
     );
     return false;
   }
@@ -2619,6 +2910,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
       'frost.protect',
       item,
       `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is behind ${context.today}, the day this pass is standing on, so that night is already over`,
+      { aboutDay: day.date },
     );
     return false;
   }
@@ -2726,10 +3018,17 @@ function ruleHeatProtect(builder: Builder, items: readonly ResolvedPlanting[]): 
 function shadeAlreadyUp(
   context: GenerationContext,
   group: readonly ResolvedPlanting[],
-): string | null {
+): HoldWords | null {
   const until = shadeStandingUntil(group.map((item) => item.planting));
   if (until === null) return null;
-  return until < context.today ? null : `the shade over these plants is already up until ${until}`;
+  if (until < context.today) return null;
+  return {
+    reason: `the shade over these plants is already up until ${until}`,
+    // The day itself stays in the log. What a gardener is told is the fact
+    // rather than the date, which is the same rule every other sentence in the
+    // product keeps.
+    said: 'the shade over these plants is already up',
+  };
 }
 
 /** The run the group is facing, unless the shade for it is already standing. */
@@ -2743,7 +3042,7 @@ function heatRunOver(
 
   const standing = shadeAlreadyUp(builder.context, group);
   if (standing !== null) {
-    hold(builder, 'heat.protect', speaker.item, standing);
+    hold(builder, 'heat.protect', speaker.item, standing.reason, { said: standing.said });
     return;
   }
   offerHeatProtect(builder, speaker, run);
@@ -2760,6 +3059,14 @@ function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun):
       'heat.protect',
       speaker.item,
       `a run of ${String(run.days)} days at or above ${stated(context, heat.day_max_temp_c.min, 'C')} starts on ${run.startsOn}, which is ${String(daysAway)} days out and beyond the ${String(HEAT_RUN_LOOKAHEAD_DAYS)} day lookahead`,
+      // The hold a withdrawal of this family really lands on. A card raised for
+      // a spell that has since moved further out is taken back, and without a
+      // sentence of its own the book said only that the weather had changed,
+      // which is true of every cancellation the product can make and therefore
+      // tells the gardener nothing.
+      {
+        said: `a spell at or above ${stated(context, heat.day_max_temp_c.min, 'C')} is still too far off to put shade up for`,
+      },
     );
     return;
   }
@@ -3192,7 +3499,7 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
       'water.greenhouse',
       item,
       `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
-      { kind: 'watered_recently', days_ago: since, cadence_days: facts.cadence },
+      { note: { kind: 'watered_recently', days_ago: since, cadence_days: facts.cadence } },
     );
     return;
   }
@@ -3293,7 +3600,13 @@ function ruleGreenhouseVent(builder: Builder, items: readonly ResolvedPlanting[]
   const { context } = builder;
   const profile = greenhouseProfileOf(context.space);
   if (profile === null || !ventingIsManual(profile)) return;
-  const today = context.forecast.days[0];
+  // The garden's own day rather than the first row the forecast happens to
+  // carry. The two part wherever today's row is absent and a later one is not,
+  // which a forecast host answering for tomorrow but not for this morning is
+  // enough to do: the window this rule pushes is today's, so reading tomorrow's
+  // outdoor high would ask somebody to open the vents for a day that is not the
+  // one they are standing in.
+  const today = todaysForecast(context);
   if (today === undefined) return;
 
   const lowest = firstToSuffer(ventCeilings(items));
@@ -3647,6 +3960,12 @@ function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]):
       // has to grow, whose gardener-facing sentence belongs to the long-gap
       // rest card the design system draws and this repository has not built.
       note: null,
+      // Nothing for a gardener either, for the same reason, and this family is
+      // not weather dependent so no card of it is ever taken back this way.
+      said: null,
+      // The question is about a plant standing where it stands rather than about
+      // a day of the forecast, so there is no day to name.
+      about_day: null,
     });
   }
   const first = pass.due[0];

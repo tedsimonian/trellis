@@ -258,6 +258,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
   support_required: ['none', 'stake', 'cane', 'cage', 'trellis', 'netting', 'wires'],
   task_candidate_status: ['proposed', 'rejected', 'validated', 'approved', 'vetoed'],
   task_status: ['pending', 'released', 'completed', 'cancelled', 'expired'],
+  temperature_source: ['multi_model_median', 'aggregate', 'reanalysis'],
   temperature_unit: ['celsius', 'fahrenheit'],
   time_period: ['day', 'week', 'every_two_weeks', 'month', 'year'],
   time_unit: ['minute', 'hour'],

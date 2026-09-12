@@ -104,18 +104,20 @@ A chosen clause is still a template rather than a finished sentence.
 A figure goes in as its slot name in braces and `synthesise` fills it in the gardener's own units at the moment somebody reads the card, so changing a unit setting re-renders the clause along with everything else on it.
 The statements in the catalogue name no slot at all, so any of them may stand beside any template's fallback; only the fallback carries the one job's own figures.
 
-Five checks still stand in `clauseRejection`, and what they guard has changed: they now hold this product's own catalogue to the rules rather than filtering a model's prose.
+Six checks still stand in `clauseRejection`, and what they guard has changed: they now hold this product's own catalogue to the rules rather than filtering a model's prose.
 
-| Check                                            | Why                                                                                     |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| A slot the request did not offer                 | A slot nobody supplied renders as literal braces on the card.                           |
-| A digit typed rather than taken from a slot      | A number the model typed is a number nothing validated.                                 |
-| A folk measure                                   | Design amendment A5. A coin and a hand span are different sizes in different countries. |
-| A hardcoded unit                                 | Design amendment A6. Length and temperature are two independent account settings.       |
-| The filled sentence over the design system's cap | Measured after the slots are filled, because that is the sentence a person sees.        |
+| Check                                            | Why                                                                                                |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| A slot the request did not offer                 | A slot nobody supplied renders as literal braces on the card.                                      |
+| A digit typed rather than taken from a slot      | A number the model typed is a number nothing validated.                                            |
+| A folk measure                                   | Design amendment A5. A coin and a hand span are different sizes in different countries.            |
+| A hardcoded unit                                 | Design amendment A6. Length and temperature are two independent account settings.                  |
+| A word naming where the information comes from   | The one string a model puts in front of a gardener may not name our models or our weather service. |
+| The filled sentence over the design system's cap | Measured after the slots are filled, because that is the sentence a person sees.                   |
 
-The last two read `folk-measures.json` and `unit-tokens.json` from `@trellis/crop-schema/pure`, which are the same vocabularies the crop records and the template catalogue are held to.
+The folk-measure and hardcoded-unit checks read `folk-measures.json` and `unit-tokens.json` from `@trellis/crop-schema/pure`, which are the same vocabularies the crop records and the template catalogue are held to.
 A sentence a gardener reads cannot say what a curator may not, whichever half of the catalogue it came from.
+The sourcing check is `SOURCING_PATTERN` in `weather-clause.ts`, and it reads as the same kind of invariant: a statement or a fallback that named the models behind a figure would be refused here rather than reach a card.
 
 ### The diary is a prompt-injection surface
 

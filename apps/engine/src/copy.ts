@@ -50,12 +50,20 @@ export interface DiaryLines {
 /**
  * What the diary says when the engine cancelled a job whose reason went away.
  *
+ * **The second argument is `Cancellation.said` and never `Cancellation.detail`.**
+ * Those are two sentences for two audiences, and the whole reason they were
+ * split on 12 September 2026 is that the generator's own words were landing in
+ * an append-only book: they name national models, cells, dates and this engine's
+ * own machinery, and a gardener reading why their frost card went was being told
+ * where this product gets its information. `detail` goes to the event log, which
+ * is where a person debugging a retirement reads it.
+ *
  * @param headline - The job's own headline, quoted so the entry names what went.
- * @param reason - Why, in the generator's own words.
+ * @param said - Why, in the gardener's own sentence and never the generator's.
  * @returns The two lines.
  */
-export function cancelledLines(headline: string, reason: string): DiaryLines {
-  return { headline: `We cancelled "${headline}"`, note: `${reason}.` };
+export function cancelledLines(headline: string, said: string): DiaryLines {
+  return { headline: `We cancelled "${headline}"`, note: `${said}.` };
 }
 
 /**

@@ -50,28 +50,44 @@ describe('the multi-model provider', () => {
 
   it('counts the share below freezing', () => {
     const result = multiModelProvider.compute([-1.2, 0.4, 2.1, 3.0]);
-    expect(result.probability).toBe(0.25);
-    expect(result.band).toBe('elevated');
-    expect(result.resolution).toBe('multi_model');
-    expect(result.memberCount).toBe(4);
+    expect(result?.probability).toBe(0.25);
+    expect(result?.band).toBe('elevated');
+    expect(result?.resolution).toBe('multi_model');
+    expect(result?.memberCount).toBe(4);
   });
 
   it('treats exactly zero as a frost, because zero is the threshold', () => {
-    expect(multiModelProvider.compute([0, 5, 5, 5]).probability).toBe(0.25);
+    expect(multiModelProvider.compute([0, 5, 5, 5])?.probability).toBe(0.25);
   });
 
   it('reports no frost when no model sees one', () => {
     const result = multiModelProvider.compute([4, 5, 6, 7]);
-    expect(result.probability).toBe(0);
-    expect(result.band).toBe('none');
+    expect(result?.probability).toBe(0);
+    expect(result?.band).toBe('none');
   });
 
   it('works on a partial response rather than assuming a missing model saw nothing', () => {
     // Three models replied. The share is out of three, not out of four, which
     // is the difference between a real probability and a silently diluted one.
     const result = multiModelProvider.compute([-1, -1, 5]);
-    expect(result.probability).toBeCloseTo(2 / 3);
-    expect(result.memberCount).toBe(3);
+    expect(result?.probability).toBeCloseTo(2 / 3);
+    expect(result?.memberCount).toBe(3);
+  });
+
+  it('answers nothing at all when no model answered, rather than a share of nought', () => {
+    // The silence of every model is not four models agreeing. A share of nought
+    // with the `none` band reads as agreement to everything downstream, raises
+    // no frost card and wakes nobody, which is the one failure a gardener
+    // cannot recover from once the plants are dead.
+    expect(multiModelProvider.compute([])).toBeNull();
+  });
+
+  it('counts the members that answered and never raises the count to reach one', () => {
+    // The count is what tells a confident forecast from a thin one, so a floor
+    // of one would report a model that does not exist on exactly the day the
+    // reader most needs to know that none did.
+    expect(multiModelProvider.compute([-1])?.memberCount).toBe(1);
+    expect(multiModelProvider.compute([])).toBeNull();
   });
 });
 
@@ -79,9 +95,15 @@ describe('the ensemble provider', () => {
   it('resolves finer than the multi-model path, which is the whole reason it costs money', () => {
     const members = Array.from({ length: 50 }, (_, index) => (index < 16 ? -0.5 : 3));
     const result = ensembleProvider.compute(members);
-    expect(result.probability).toBeCloseTo(0.32);
-    expect(result.band).toBe('elevated');
-    expect(result.resolution).toBe('ensemble');
+    expect(result?.probability).toBeCloseTo(0.32);
+    expect(result?.band).toBe('elevated');
+    expect(result?.resolution).toBe('ensemble');
+  });
+
+  it('answers nothing at all on an empty ensemble, the same as the free path', () => {
+    // The paid path carries the same defect and is fixed in the same change, so
+    // buying a plan can never quietly reintroduce the night nobody forecast.
+    expect(ensembleProvider.compute([])).toBeNull();
   });
 
   it('would warn where the free path stays silent', () => {
@@ -90,8 +112,8 @@ describe('the ensemble provider', () => {
     // zero, produces nothing at all. That gap is the cost of the free tier,
     // stated as a test rather than as a caveat in a document.
     const members = Array.from({ length: 50 }, (_, index) => (index < 6 ? -0.5 : 3));
-    expect(ensembleProvider.compute(members).band).toBe('watch');
-    expect(multiModelProvider.compute([0.4, 1.1, 0.9, 2.0]).band).toBe('none');
+    expect(ensembleProvider.compute(members)?.band).toBe('watch');
+    expect(multiModelProvider.compute([0.4, 1.1, 0.9, 2.0])?.band).toBe('none');
   });
 });
 

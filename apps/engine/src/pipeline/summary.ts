@@ -222,12 +222,35 @@ export function gardenSummary(space: GardenSpace): string {
   return [header, ...lines].join('\n');
 }
 
+/**
+ * What a day's line says about its frost.
+ *
+ * A day no national model answered for states no band, and prose written from a
+ * field can be false where the field is not: printing an empty band would read
+ * to the model as a day with no frost, which is the one reading this product
+ * spends a warning to avoid. So the line says nobody answered.
+ *
+ * **It is this summary's alone, and the sentence is safe because of whose
+ * prompt it is in.** This one is the reviewer's, which may only veto and never
+ * writes a word a gardener sees, so naming our own sourcing here is free. The
+ * clause writer's prompt is the one a model has any say over the output of, and
+ * it states no fact of its own at all: it offers sentences this engine already
+ * wrote and proved, so our sourcing cannot travel into a card through it, and
+ * `SOURCING_PATTERN` in `packages/agent` refuses one that somehow did.
+ *
+ * @param day - The forecast day.
+ * @returns The band, or the sentence that stands in for a night nobody forecast.
+ */
+function frostText(day: Forecast['days'][number]): string {
+  return day.frost_band ?? 'not answered by any model';
+}
+
 /** One day of the forecast, as a line of the forecast summary. */
 function forecastLine(day: Forecast['days'][number], units: UnitPreferences): string {
   const low = formatMeasurement({ value: day.temperature_min_c, unit: 'C' }, units);
   const high = formatMeasurement({ value: day.temperature_max_c, unit: 'C' }, units);
   const rain = formatMeasurement({ value: day.precipitation_mm, unit: 'mm' }, units);
-  return `${day.date}: ${low} to ${high}, ${rain} of rain, frost ${day.frost_band}`;
+  return `${day.date}: ${low} to ${high}, ${rain} of rain, frost ${frostText(day)}`;
 }
 
 /**

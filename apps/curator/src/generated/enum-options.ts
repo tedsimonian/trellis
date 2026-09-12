@@ -2816,6 +2816,33 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       },
     ],
   },
+  temperature_source: {
+    summary:
+      "Where one of a forecast day's two stated temperatures came from. Recorded once for the minimum and once for the maximum, because the two fall back on their own and the minimum is the figure the frost warning turns on, so no later reader can mistake a single-model aggregate reading for the median of the national models. They are different numbers and were measured 6 C apart at Seoul on 14 August 2026.",
+    options: [
+      {
+        value: 'multi_model_median',
+        label: 'multi_model_median',
+        rationale:
+          'The median of the national models that answered for that temperature on that day, which is what the live forecast path states whenever it can. The median is what the product chose over the aggregate, so this is the reading rather than a fallback from one.',
+        reserved: null,
+      },
+      {
+        value: 'aggregate',
+        label: 'aggregate',
+        rationale:
+          "Open-Meteo's own `best_match` series, which picks a different national model per location. The last resort for one temperature, taken only where no national model answered for that one, and recorded because a reader that treated it as a median would be reading one model as four. A live forecast day can carry it on either temperature on its own, the minimum included: a night no national model gave a minimum for keeps its place in the series and states the aggregate's own figure, and this label is the only thing on that row saying the figure is one model rather than four.",
+        reserved: null,
+      },
+      {
+        value: 'reanalysis',
+        label: 'reanalysis',
+        rationale:
+          'The ERA5-Land and ERA5 archive, which reports what the temperature actually was rather than what it will be. What a recorded past day replayed as a stand-in carries on both of its temperatures, so it can never be read as a forecast.',
+        reserved: null,
+      },
+    ],
+  },
   temperature_unit: {
     summary:
       'Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only. Held apart from unit_system, which governs length, area and volume, because design system amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal Canadian reading and one combined setting cannot express it.',

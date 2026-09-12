@@ -1,11 +1,13 @@
 import {
   lastUsableDate,
+  type Forecast,
   type GardenSpace,
   type Task,
   type TaskCandidate,
   type TaskFamily,
 } from '@trellis/domain';
 
+import { theCardsDayWasAnswered } from './answered-day.js';
 import { isTheSameJob, type JobIdentity } from './subject.js';
 import { familyOf, TEMPLATES } from './templates.js';
 
@@ -46,7 +48,9 @@ import { familyOf, TEMPLATES } from './templates.js';
  * A card the generator no longer proposes at all is not here either. That one
  * has lost its weather rather than gone stale about it, and it is
  * `unjustifiedWeatherTasks` in `withdrawal.ts`: a supersession replaces and a
- * withdrawal does not, so the two are filed on different terms.
+ * withdrawal does not, so the two are filed on different terms. What the two do
+ * share is the question they ask before either acts, which is
+ * `theCardsDayWasAnswered` in `answered-day.ts`.
  *
  * It is a judgement rather than a write. The engine turns it into a
  * `Cancellation` through `revalidate`, so the retirement still goes through
@@ -127,6 +131,12 @@ const FROST_TEMPLATE_IDS: ReadonlySet<string> = new Set(
  * What it deliberately does not do is close the card. It stays released, so the
  * expiry sweep still reaches it and the `observe.confirm` question still gets
  * asked about a night nobody said anything about.
+ *
+ * **It does not ask `theCardsDayWasAnswered` and must not.** That question holds
+ * a card whose day the pass has nothing to say about, and this one is about a
+ * night already behind the garden: no later pass can learn anything that puts
+ * such a card back into a night that happened, so asking would keep a spent card
+ * in the open set for ever rather than protect a warning.
  *
  * @param task - An open task, of any family.
  * @param today - The garden's own calendar day, as `YYYY-MM-DD`.
@@ -249,19 +259,34 @@ function proposalFor(
  * therefore has to take it out before asking, which `unsettledIn` in the replay
  * does.
  *
+ * **A card whose own day the pass has no answer about is left standing**, which
+ * is `theCardsDayWasAnswered`, and it is the same rule the withdrawal holds one
+ * door along: silence is never grounds for taking back something the gardener
+ * was already told. It bites here through the frost walk's own shape. A card
+ * about a night the models have since gone quiet about raises no candidate for
+ * that night, but the walk goes on and the night after it, still answered and
+ * still frosty, does raise one; the two pair as the same job, because a frost
+ * card's subject is the container, so this read the warning as stale and
+ * replaced it. The gardener lost their warning about the unanswered night and
+ * were handed one about the night after it, which is the later of the two and
+ * the wrong one to be holding on the night the plants are lost.
+ *
  * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - Every task still released in the space.
  * @param candidates - What the generator proposes today, before validation.
+ * @param forecast - The forecast those candidates were generated against.
  * @returns The tasks to retire, so the fresh candidate is no longer a duplicate.
  */
 export function supersededWeatherTasks(
   space: GardenSpace,
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
+  forecast: Forecast,
 ): readonly Task[] {
   return openTasks.filter((task) => {
     const family = familyOf(task.template_id);
     if (!SUPERSEDING_FAMILIES.has(family)) return false;
+    if (!theCardsDayWasAnswered(task, forecast)) return false;
     const proposed = proposalFor(space, task, candidates);
     return proposed !== undefined && !namesTheSameEvent(task, proposed);
   });

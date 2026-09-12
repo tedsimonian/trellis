@@ -6,7 +6,7 @@ import {
   lastUsableDate,
   type ClimateCell,
   type Forecast,
-  type ForecastDay,
+  type FrostAnsweredDay,
   type Task,
   type TaskCandidate,
   type UnitPreferences,
@@ -76,7 +76,7 @@ function eveningPassAt(offsetHours: number): Date {
 }
 
 /** One forecast day, frostless unless a test says otherwise. */
-function day(date: string, overrides: Partial<ForecastDay> = {}): ForecastDay {
+function day(date: string, overrides: Partial<FrostAnsweredDay> = {}): FrostAnsweredDay {
   return {
     date,
     temperature_min_c: 7,
@@ -89,6 +89,8 @@ function day(date: string, overrides: Partial<ForecastDay> = {}): ForecastDay {
     reference_evapotranspiration_mm: null,
     frost_probability: 0,
     frost_band: 'none',
+    temperature_min_source: 'multi_model_median',
+    temperature_max_source: 'multi_model_median',
     frost_probability_resolution: 'multi_model',
     frost_member_count: 4,
     ...overrides,
@@ -96,7 +98,7 @@ function day(date: string, overrides: Partial<ForecastDay> = {}): ForecastDay {
 }
 
 /** A hard frost, which is the band that earns the one breakthrough. */
-function hardFrost(minimumC: number): Partial<ForecastDay> {
+function hardFrost(minimumC: number): Partial<FrostAnsweredDay> {
   return { frost_probability: 0.75, frost_band: 'high', temperature_min_c: minimumC };
 }
 
@@ -158,6 +160,7 @@ async function frostCandidateAt(zone: string, offsetHours: number): Promise<Task
     crops,
     climate,
     forecast: forecast(zone),
+    forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: [],
     unanswered: [],

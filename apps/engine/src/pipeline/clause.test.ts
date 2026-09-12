@@ -3,6 +3,8 @@ import type {
   Exposure,
   Forecast,
   ForecastDay,
+  FrostAnsweredDay,
+  FrostUnansweredDay,
   TaskCandidate,
   UnitPreferences,
 } from '@trellis/domain';
@@ -113,8 +115,8 @@ function hardeningOff(templateId: string, overrides: Partial<TaskCandidate> = {}
   });
 }
 
-/** One forecast day inside the fixture candidate's window. */
-function day(date: string, overrides: Partial<ForecastDay> = {}): ForecastDay {
+/** One forecast day inside the fixture candidate's window, with its night answered. */
+function day(date: string, overrides: Partial<FrostAnsweredDay> = {}): FrostAnsweredDay {
   return {
     date,
     temperature_min_c: 7,
@@ -125,11 +127,25 @@ function day(date: string, overrides: Partial<ForecastDay> = {}): ForecastDay {
     sunshine_fraction: 0.5,
     wind_speed_max_kmh: null,
     reference_evapotranspiration_mm: null,
+    temperature_min_source: 'multi_model_median',
+    temperature_max_source: 'multi_model_median',
     frost_probability: 0,
     frost_band: 'none',
     frost_probability_resolution: 'ensemble',
     frost_member_count: 30,
     ...overrides,
+  };
+}
+
+/** The same day with nobody behind its night, which is what a silent model leaves. */
+function dayNobodyAnsweredFor(date: string): FrostUnansweredDay {
+  return {
+    ...day(date),
+    temperature_min_source: 'aggregate',
+    temperature_max_source: 'aggregate',
+    frost_probability: null,
+    frost_band: null,
+    frost_member_count: 0,
   };
 }
 
@@ -249,6 +265,28 @@ describe('the sentences a job offers the model', () => {
 
     const mild = await offeredOver([day('2027-04-14', { precipitation_mm: 3 }), day('2027-04-15')]);
     expect(mild).toContain(NO_FROST);
+  });
+
+  it('never offers a frost-free window over a night nobody answered for', async () => {
+    // The other way a sentence a gardener reads can say more than the forecast
+    // does. A night none of the national models gave a minimum temperature for
+    // keeps its row, so the window is covered whole and the offer is built; the
+    // band on that row is absent rather than 'none', and reading the absence as
+    // an answer would put "No frost is in the forecast" on a card about a night
+    // nothing was forecast for. Rain on the first day either way, so the model
+    // is really asked in both halves.
+    const silent = await offeredOver([
+      day('2027-04-14', { precipitation_mm: 3 }),
+      dayNobodyAnsweredFor('2027-04-15'),
+    ]);
+    expect(silent).toContain(RAIN_COMING);
+    expect(silent).not.toContain(NO_FROST);
+
+    const answered = await offeredOver([
+      day('2027-04-14', { precipitation_mm: 3 }),
+      day('2027-04-15'),
+    ]);
+    expect(answered).toContain(NO_FROST);
   });
 
   it("reads only the days the job's own window covers", async () => {

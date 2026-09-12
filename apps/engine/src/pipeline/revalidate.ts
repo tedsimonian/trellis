@@ -1,4 +1,11 @@
-import type { GardenSpace, StatusReason, Task, TaskCandidate } from '@trellis/domain';
+import {
+  lastUsableDate,
+  type Forecast,
+  type GardenSpace,
+  type StatusReason,
+  type Task,
+  type TaskCandidate,
+} from '@trellis/domain';
 import {
   TEMPLATES_BY_ID,
   frostNightHasGone,
@@ -42,7 +49,24 @@ import {
  * nothing.
  */
 
-/** What the diary says when the generator held the rule and gave no reason of its own. */
+/**
+ * What the diary says when no rule wrote a sentence for the gardener.
+ *
+ * Not a fallback of last resort and not the ordinary entry either: it is what a
+ * withdrawal no rule spoke about is filed under. A generator hold is a sentence
+ * for a log, naming models, cells, dates and this engine's own machinery, and
+ * `packages/domain/src/held.ts` settled years of that question for the wire in
+ * the same words, so nothing of that kind may be read aloud here.
+ *
+ * **A rule that really can be the reason behind a withdrawal writes its own**,
+ * through `HeldCandidate.said`, and this entry is what is left for the case that
+ * has no sentence to write. The commonest frost withdrawal is exactly that case:
+ * a night that thaws out of the protective bands is walked past in silence,
+ * because there is no decision to record about a night nothing is wrong with, so
+ * the weather having changed is the whole of what happened. It stopped being the
+ * only thing this book could say on 13 September 2026, when it was the entry
+ * every cancellation the product could make landed on.
+ */
 const UNSTATED_REASON = 'the weather that justified it has changed';
 
 /** What the log records for a frost card a sharper one replaced. */
@@ -51,8 +75,22 @@ const SUPERSEDED_REASON = 'the forecast moved, so a newer warning names the nigh
 /** One open task the pass has decided is no longer justified. */
 export interface Cancellation {
   readonly task: Task;
-  /** The generator's own words for why it declined to propose the job today. */
-  readonly reason: string;
+  /**
+   * The generator's own words, for the event log and for nobody else.
+   *
+   * Filed as `set_task_status`'s `detail`, which is where a person debugging a
+   * retirement finds out which rule declined and what it was looking at. It is
+   * free to name a model, a cell, a date and this engine's own machinery, and
+   * the app never reads it.
+   */
+  readonly detail: string;
+  /**
+   * What the gardener reads in the book, which is a different sentence.
+   *
+   * `UNSTATED_REASON` unless the rule that declined wrote one of its own. See
+   * `heldReasonFor`, and `HeldCandidate.said` behind it.
+   */
+  readonly said: string;
   /**
    * The typed fact behind it, which is what the cancel rate is counted on.
    *
@@ -70,13 +108,88 @@ function familyOf(templateId: string): string | null {
   return TEMPLATES_BY_ID.get(templateId)?.family ?? null;
 }
 
-/** What the generator said when it declined to propose this job, in its own words. */
-function heldReasonFor(task: Task, held: readonly HeldCandidate[]): string {
+/**
+ * The first of a rank, chosen by its own sentence rather than by where it sits.
+ *
+ * The order the generator filed its holds in is an artefact of how it happens to
+ * walk plantings and rules, so a tie settled on it would move the day somebody
+ * reordered a rule inside the file. The sentence is a property of the holds
+ * themselves, so identical holds give the identical entry however they arrived.
+ * Compared by code unit rather than through `localeCompare`, which reads the
+ * machine's own locale data and would let two hosts file two different entries
+ * from one pass.
+ *
+ * @param holds - Every hold of one rank, in the order the generator filed them.
+ * @returns The one whose sentence sorts first, or null where the rank is empty.
+ */
+function firstBySentence(holds: readonly HeldCandidate[]): HeldCandidate | null {
+  return holds.reduce<HeldCandidate | null>(
+    (best, one) => (best === null || one.reason < best.reason ? one : best),
+    null,
+  );
+}
+
+/**
+ * Which rule's decision explains this card being taken back, or null for none.
+ *
+ * **A hold about one day may never stand in for a card about another.** What is
+ * chosen here ends up in the gardener's own append-only diary, so it is a claim
+ * about why this card went. The frost walk files one hold per night it passes
+ * over, so the first hold matching the plant and the family is routinely about a
+ * night this card was never about: an unanswered night today, beside a thaw on
+ * the night the card names, filed an entry about today under a card about
+ * tomorrow. Matching on the plant and the family alone could always do that; the
+ * per-night walk is what made it ordinary.
+ *
+ * The card's own day is `lastUsableDate`, the window's own final day, which is
+ * the frosty night for a frost card and the last hot day of the spell for a heat
+ * one. It is the same reading `frostNightHasGone` and `namesTheSameEvent` take,
+ * so the three cannot disagree about which day a card is about.
+ *
+ * Three ranks, in this order:
+ * 1. a hold about this card's own day, which is the decision itself;
+ * 2. a hold about no day at all, which is a rule declining the job as it stands
+ *    today and is true of it whatever day the card names;
+ * 3. nothing, and the product's own published sentences are filed instead.
+ *
+ * Within a rank the choice is `firstBySentence` and never the walk's own order.
+ *
+ * @param task - The open task being taken back.
+ * @param held - Every rule that declined to propose today, and why.
+ * @returns The hold that explains it, or null where none does.
+ */
+function holdBehind(task: Task, held: readonly HeldCandidate[]): HeldCandidate | null {
   const family = familyOf(task.template_id);
-  const match = held.find(
+  const day = lastUsableDate(task);
+  const mine = held.filter(
     (candidate) => candidate.planting_id === task.planting_id && candidate.family === family,
   );
-  return match?.reason ?? UNSTATED_REASON;
+  return (
+    firstBySentence(mine.filter((candidate) => candidate.about_day === day)) ??
+    firstBySentence(mine.filter((candidate) => candidate.about_day === null))
+  );
+}
+
+/**
+ * The two sentences one withdrawal is filed under, which are for two audiences.
+ *
+ * `detail` is the generator's own and goes to the event log. `said` is the
+ * gardener's and goes to the book, and a rule that wrote none leaves the product
+ * saying what it already publishes rather than reading a log line aloud.
+ *
+ * @param task - The open task being taken back.
+ * @param held - Every rule that declined to propose today, and why.
+ * @returns The log's sentence and the gardener's.
+ */
+function wordsFor(
+  task: Task,
+  held: readonly HeldCandidate[],
+): { readonly detail: string; readonly said: string } {
+  const behind = holdBehind(task, held);
+  return {
+    detail: behind?.reason ?? UNSTATED_REASON,
+    said: behind?.said ?? UNSTATED_REASON,
+  };
 }
 
 /**
@@ -89,10 +202,17 @@ function heldReasonFor(task: Task, held: readonly HeldCandidate[]): string {
  * even where its window has hours of UTC left on it, which is what `today` is
  * read for.
  *
+ * A card about a night this pass has no answer for is left alone too, by both
+ * judgements rather than by one, and the forecast is passed through for that:
+ * see `theCardsDayWasAnswered`. It is the same rule either way, because losing a
+ * warning and having it replaced by one about a different night cost the
+ * gardener the same thing.
+ *
  * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - Every task still released in the space.
  * @param candidates - What the generator proposes today, before validation.
  * @param held - Every rule that declined to propose today, and why.
+ * @param forecast - The forecast the candidates above were generated against.
  * @param at - The instant the pass is running at.
  * @param today - The garden's own calendar day, as `YYYY-MM-DD`.
  * @returns The tasks to cancel, with the reason to file against each.
@@ -102,6 +222,7 @@ export function revalidate(
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
   held: readonly HeldCandidate[],
+  forecast: Forecast,
   at: Date,
   today: string,
 ): readonly Cancellation[] {
@@ -119,23 +240,26 @@ export function revalidate(
   const stillOpen = openTasks.filter(
     (task) => task.window_end.getTime() >= at.getTime() && !frostNightHasGone(task, today),
   );
-  const lost = unjustifiedWeatherTasks(space, stillOpen, candidates, today);
+  const lost = unjustifiedWeatherTasks(space, stillOpen, candidates, forecast, today);
   // Screened through this module's own lookup, which answers null rather than
   // raising. A stored task can name a template the catalogue no longer holds,
   // which is what that lookup exists to say, and this judgement is made before
   // any write in the pass, so one such row would end the whole pass with
   // nothing done.
   const known = stillOpen.filter((task) => familyOf(task.template_id) !== null);
-  const superseded = supersededWeatherTasks(space, known, candidates);
+  const superseded = supersededWeatherTasks(space, known, candidates, forecast);
   return [
     ...lost.map((task) => ({
       task,
-      reason: heldReasonFor(task, held),
+      ...wordsFor(task, held),
       statusReason: 'precondition_false' as const,
     })),
     ...superseded.map((task) => ({
       task,
-      reason: SUPERSEDED_REASON,
+      detail: SUPERSEDED_REASON,
+      // A supersession's own two lines are `supersededLines`, which states the
+      // replacement and that the work still stands, so nothing here reads this.
+      said: SUPERSEDED_REASON,
       statusReason: 'superseded_by_new_task' as const,
     })),
   ];

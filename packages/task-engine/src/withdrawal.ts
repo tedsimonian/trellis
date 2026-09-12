@@ -6,6 +6,7 @@ import {
   type TaskCandidate,
 } from '@trellis/domain';
 
+import { theCardsDayWasAnswered } from './answered-day.js';
 import { isTheSameJob } from './subject.js';
 
 /**
@@ -61,7 +62,8 @@ import { isTheSameJob } from './subject.js';
  * `hardening_off_days_done` for a hardening-off run.
  *
  * And the day being judged has to be a day the pass could really judge, which
- * is `theDayCanBeJudged` below.
+ * is `theDayCanBeJudged` below, beside the question every rule that takes a card
+ * away asks first, which is `theCardsDayWasAnswered` in `answered-day.ts`.
  */
 
 /**
@@ -106,9 +108,17 @@ export function stillProposed(
  * card because the gardener's week was full, which is the opposite of what the
  * cap is for.
  *
+ * **A card whose own day the pass has no answer about is never taken back**,
+ * which is `theCardsDayWasAnswered` in `answered-day.ts`. The generator
+ * proposing nothing is only evidence the job has gone where the pass really had
+ * something to judge it on; where the figure the family turns on went
+ * unanswered, the same silence produces the same absence of a candidate and
+ * means the opposite thing.
+ *
  * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - The open tasks in it the gardener has not settled.
  * @param candidates - What the generator proposes today, before validation.
+ * @param forecast - The forecast today's pass was planned against.
  * @param today - The garden's own calendar day, as `YYYY-MM-DD`.
  * @returns The tasks to take back, in the order they were given.
  */
@@ -116,12 +126,14 @@ export function unjustifiedWeatherTasks(
   space: GardenSpace,
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
+  forecast: Forecast,
   today: string,
 ): readonly Task[] {
   return openTasks.filter(
     (task) =>
       task.weather_dependent &&
       aDayIsLeftAfterToday(task, today) &&
+      theCardsDayWasAnswered(task, forecast) &&
       !stillProposed(space, task, candidates),
   );
 }
@@ -183,8 +195,22 @@ export function aDayIsLeftAfterToday(task: Task, today: string): boolean {
  * is the fine form and needs a guard of its own, because the day really was
  * planned and really was handed the weather it had.
  *
- * The scheduled pass never meets it. It reads a live forecast for today and
- * fails the whole pass if it cannot, so the row is always there.
+ * **Only the device replay asks it.** Both readers are in `replay.ts`, inside
+ * `runDay`, and the scheduled pass does not go through `runDay`: `runSpacePass`
+ * calls `generateCandidates` and then `revalidate` directly, and neither of
+ * those asks this question. The forecast is no longer what is missing, because
+ * `revalidate` and `unjustifiedWeatherTasks` both take one now and
+ * `runSpacePass` passes `context.forecast` through to them; what is missing is
+ * the call. So the guard is the device's and the scheduled pass has none, which
+ * is an asymmetry this module's own header says the judgement was moved here to
+ * remove. It is recorded rather than closed, because closing it is a change to
+ * the engine pipeline rather than to this rule.
+ *
+ * What reaches it is narrow either way. A live forecast carries a row for every
+ * day the aggregate gave a complete reading for, today included, and a night no
+ * national model answered for keeps its place rather than being dropped, so the
+ * fine form is reached through a recording or an incomplete aggregate reading
+ * rather than through the ordinary silence of a model.
  *
  * @param forecast - The forecast the day is being planned against.
  * @param today - The garden's own calendar day, as `YYYY-MM-DD`.

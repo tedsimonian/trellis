@@ -1,4 +1,10 @@
-import { HEAT_RUN_DAYS, type ForecastDay } from '@trellis/domain';
+import {
+  HEAT_RUN_DAYS,
+  addDays,
+  formatIsoDate,
+  parseIsoDate,
+  type ForecastDay,
+} from '@trellis/domain';
 import type { CropHeat } from '@trellis/crop-schema/pure';
 
 /**
@@ -62,20 +68,40 @@ function dayCounts(day: ForecastDay, heat: CropHeat): boolean {
 }
 
 /**
+ * True where the second forecast row is the calendar day straight after the first.
+ *
+ * A run is a stretch of days and not a stretch of rows. A day the source gave an
+ * incomplete reading for is dropped from the forecast rather than written down
+ * as a day with no weather, so two rows can sit side by side in the list with a
+ * day nobody forecast between them.
+ */
+function isTheNextDay(earlier: ForecastDay, later: ForecastDay): boolean {
+  return formatIsoDate(addDays(parseIsoDate(earlier.date), 1)) === later.date;
+}
+
+/**
  * The run beginning at one position in the forecast, or null when there is none.
  *
  * A run has to be complete inside the horizon before it is reported. Two hot
  * days at the end of the forecast, with the third unknown, are two hot days and
  * not a shortened run: the engine never treats an absent day as a cool one.
+ *
+ * A day missing from the middle of the forecast ends the run for the same
+ * reason, read the other way about. Walking the rows and counting them as days
+ * would carry the run straight over the gap and state a spell that holds on a
+ * day nothing forecast, which is the absent day read as a hot one.
  */
 function runFrom(days: readonly ForecastDay[], start: number, heat: CropHeat): HeatRun | null {
   let length = 0;
   let peak = Number.NEGATIVE_INFINITY;
+  let previous: ForecastDay | undefined;
   for (let index = start; index < days.length; index += 1) {
     const day = days[index];
     if (day === undefined || !dayCounts(day, heat)) break;
+    if (previous !== undefined && !isTheNextDay(previous, day)) break;
     length += 1;
     peak = Math.max(peak, day.temperature_max_c);
+    previous = day;
   }
   if (length < HEAT_RUN_DAYS) return null;
 

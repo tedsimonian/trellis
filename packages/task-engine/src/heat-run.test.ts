@@ -29,6 +29,18 @@ function heatGroup(overrides: Partial<CropHeat> = {}): CropHeat {
   };
 }
 
+/**
+ * The days either side of a gap, for the cases where one is missing altogether.
+ *
+ * 17 April is the day the source gave an incomplete reading for, so it is
+ * dropped from the forecast rather than written down as a day with no weather,
+ * and none of the rows below carries it.
+ */
+const FIRST_HOT_DAY = '2027-04-15';
+const SECOND_HOT_DAY = '2027-04-16';
+const HOT_AGAIN_AFTER_THE_GAP = '2027-04-18';
+const THE_DAY_AFTER_THAT = '2027-04-19';
+
 /** A forecast built from a pattern of daily maxima, one per April date. */
 function forecastOf(maxima: readonly number[], minima: readonly number[] = []) {
   return maxima.map((max, index) =>
@@ -81,6 +93,33 @@ describe('finding a run of hot days', () => {
     const days = forecastOf([15, 15, 15, 15, 15, 15, 35]);
 
     expect(firstHeatRun(days, heatGroup())).toBeNull();
+  });
+
+  it('never treats a day the forecast never had as a hot one', () => {
+    // Two hot rows with a day nobody forecast between them are one hot day each.
+    // Counted by position they were a run, which is the absent day read as hot.
+    const days = [
+      day(SECOND_HOT_DAY, { temperature_max_c: 30 }),
+      day(HOT_AGAIN_AFTER_THE_GAP, { temperature_max_c: 31 }),
+    ];
+
+    expect(firstHeatRun(days, heatGroup())).toBeNull();
+  });
+
+  it('counts a run up to the gap and no further', () => {
+    // Four hot rows, and only the first two of them are consecutive days, so the
+    // run is two days long. Counted by position it was four, which is the figure
+    // the card would have told the gardener the forecast still holds.
+    const days = [
+      day(FIRST_HOT_DAY, { temperature_max_c: 30 }),
+      day(SECOND_HOT_DAY, { temperature_max_c: 31 }),
+      day(HOT_AGAIN_AFTER_THE_GAP, { temperature_max_c: 32 }),
+      day(THE_DAY_AFTER_THAT, { temperature_max_c: 33 }),
+    ];
+    const run = firstHeatRun(days, heatGroup());
+
+    expect(run?.startsOn).toBe(FIRST_HOT_DAY);
+    expect(run?.days).toBe(2);
   });
 
   it('carries the spell out to the last hot day the forecast can see', () => {

@@ -1,7 +1,8 @@
 import type { Task, TaskCandidate } from '@trellis/domain';
+import type { HeldCandidate } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
-import { candidate, space, task } from './fixtures.test-helper.js';
+import { answeredForecast, candidate, space, task } from './fixtures.test-helper.js';
 import { cancellationsToFile, revalidate, supersededTasks } from './revalidate.js';
 
 /**
@@ -11,6 +12,17 @@ import { cancellationsToFile, revalidate, supersededTasks } from './revalidate.j
 
 /** Inside both fixtures' windows, so a test decides what closes and what does not. */
 const DURING_THE_WINDOW = new Date('2027-04-16T00:00:00Z');
+
+/**
+ * A forecast answering for every night the fixtures below name.
+ *
+ * Answered throughout and reaching past the furthest of them, because a card
+ * whose own night the pass has no answer about is kept rather than judged, and
+ * every claim in this file is about one of the other judgements.
+ * `a-cancellation-says-why-this-card-went.test.ts` is where the silence itself
+ * is driven through the pass.
+ */
+const WEATHER = answeredForecast('2027-04-14', 21);
 
 /** The garden's own day at that instant, which is what a spent night is read against. */
 const TODAY = '2027-04-16';
@@ -42,36 +54,90 @@ function frostCandidate(overrides: Partial<TaskCandidate> = {}): TaskCandidate {
   });
 }
 
+/** What a rule writes for the log, which is free to name whatever it read. */
+const LOG_SENTENCE = 'the 44.98_-93.26 cell shows rain inside the window on 2027-04-17';
+
+/** What the same rule wrote for the gardener, which names none of that. */
+const GARDENER_SENTENCE = 'rain is forecast inside the window';
+
+/** What the book says where no rule wrote the gardener a sentence. */
+const UNSTATED_REASON = 'the weather that justified it has changed';
+
+/**
+ * One watering hold, carrying both halves.
+ *
+ * The watering rule looks at the garden as it stands rather than walking the
+ * forecast day by day, so its hold is about the job and about no one day. That
+ * is the rank a card takes its sentence from where no hold names the card's own
+ * day.
+ */
+function rainHold(): HeldCandidate {
+  return {
+    family: 'water.outdoor',
+    crop_slug: 'cherry-tomato',
+    planting_id: 'planting-1',
+    reason: LOG_SENTENCE,
+    said: GARDENER_SENTENCE,
+    // Revalidation never reads the closed vocabulary, which is a fact for a
+    // phone rather than for a cancellation.
+    note: null,
+    about_day: null,
+  };
+}
+
 describe('revalidate', () => {
   it('leaves a task today generator still proposes', () => {
-    expect(revalidate(space(), [task()], [candidate()], [], DURING_THE_WINDOW, TODAY)).toEqual([]);
+    expect(
+      revalidate(space(), [task()], [candidate()], [], WEATHER, DURING_THE_WINDOW, TODAY),
+    ).toEqual([]);
   });
 
   it('cancels a weather-dependent task the generator no longer proposes', () => {
-    const cancelled = revalidate(space(), [task()], [], [], DURING_THE_WINDOW, TODAY);
+    const cancelled = revalidate(space(), [task()], [], [], WEATHER, DURING_THE_WINDOW, TODAY);
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.task.id).toBe('task-1');
   });
 
-  it('files the generator own words as the reason', () => {
-    const held = [
-      {
-        family: 'water.outdoor' as const,
-        crop_slug: 'cherry-tomato',
-        planting_id: 'planting-1',
-        reason: 'rain is forecast inside the window',
-        // Revalidation reads the generator's own sentence and never the closed
-        // vocabulary, which is a fact for a phone rather than for a cancellation.
-        note: null,
-      },
-    ];
-    const cancelled = revalidate(space(), [task()], [], held, DURING_THE_WINDOW, TODAY);
-    expect(cancelled[0]?.reason).toBe('rain is forecast inside the window');
+  it('files the generator own words for the event log', () => {
+    const cancelled = revalidate(
+      space(),
+      [task()],
+      [],
+      [rainHold()],
+      WEATHER,
+      DURING_THE_WINDOW,
+      TODAY,
+    );
+    expect(cancelled[0]?.detail).toBe(LOG_SENTENCE);
+  });
+
+  it('tells the gardener the rule own sentence and never the log one', () => {
+    const cancelled = revalidate(
+      space(),
+      [task()],
+      [],
+      [rainHold()],
+      WEATHER,
+      DURING_THE_WINDOW,
+      TODAY,
+    );
+    expect(cancelled[0]?.said).toBe(GARDENER_SENTENCE);
+  });
+
+  it('says what the product already publishes where the rule wrote nothing to say', () => {
+    // The ordinary case: a hold is a sentence for a log, so unless a rule wrote
+    // words of its own for a gardener the book gets the product's own line
+    // rather than a terminal's.
+    const held = [{ ...rainHold(), said: null }];
+    const cancelled = revalidate(space(), [task()], [], held, WEATHER, DURING_THE_WINDOW, TODAY);
+    expect(cancelled[0]?.said).toBe(UNSTATED_REASON);
+    expect(cancelled[0]?.detail).toBe(LOG_SENTENCE);
   });
 
   it('says something true when the generator held without a reason of its own', () => {
-    const cancelled = revalidate(space(), [task()], [], [], DURING_THE_WINDOW, TODAY);
-    expect(cancelled[0]?.reason).toBe('the weather that justified it has changed');
+    const cancelled = revalidate(space(), [task()], [], [], WEATHER, DURING_THE_WINDOW, TODAY);
+    expect(cancelled[0]?.said).toBe(UNSTATED_REASON);
+    expect(cancelled[0]?.detail).toBe(UNSTATED_REASON);
   });
 
   it('never cancels a weather-independent task', () => {
@@ -81,12 +147,12 @@ describe('revalidate', () => {
       template_id: 'sow.direct.open_window',
       weather_dependent: false,
     });
-    expect(revalidate(space(), [sowing], [], [], DURING_THE_WINDOW, TODAY)).toEqual([]);
+    expect(revalidate(space(), [sowing], [], [], WEATHER, DURING_THE_WINDOW, TODAY)).toEqual([]);
   });
 
   it('leaves a task whose window has already closed to the expiry sweep', () => {
     const after = new Date('2027-04-21T00:00:00Z');
-    expect(revalidate(space(), [task()], [], [], after, '2027-04-21')).toEqual([]);
+    expect(revalidate(space(), [task()], [], [], WEATHER, after, '2027-04-21')).toEqual([]);
   });
 
   it('matches on the job subject as well as on the template', () => {
@@ -94,12 +160,20 @@ describe('revalidate', () => {
     // is about the crop in the container, so the radish beside the tomato in the
     // one bed is a different job and this one really has lost its weather.
     const elsewhere = candidate({ planting_id: 'planting-2' });
-    const cancelled = revalidate(space(), [task()], [elsewhere], [], DURING_THE_WINDOW, TODAY);
+    const cancelled = revalidate(
+      space(),
+      [task()],
+      [elsewhere],
+      [],
+      WEATHER,
+      DURING_THE_WINDOW,
+      TODAY,
+    );
     expect(cancelled).toHaveLength(1);
   });
 
   it('files a cancellation as a precondition that stopped holding', () => {
-    const cancelled = revalidate(space(), [task()], [], [], DURING_THE_WINDOW, TODAY);
+    const cancelled = revalidate(space(), [task()], [], [], WEATHER, DURING_THE_WINDOW, TODAY);
     expect(cancelled[0]?.statusReason).toBe('precondition_false');
   });
 
@@ -109,16 +183,32 @@ describe('revalidate', () => {
     // refuses every later candidate and the card names Friday on the night the
     // plants are killed.
     const nearer = frostCandidate({ window_end: new Date('2027-04-18T00:00:00Z') });
-    const cancelled = revalidate(space(), [frostTask()], [nearer], [], DURING_THE_WINDOW, TODAY);
+    const cancelled = revalidate(
+      space(),
+      [frostTask()],
+      [nearer],
+      [],
+      WEATHER,
+      DURING_THE_WINDOW,
+      TODAY,
+    );
 
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.statusReason).toBe('superseded_by_new_task');
-    expect(cancelled[0]?.reason).toBe('the forecast moved, so a newer warning names the night');
+    expect(cancelled[0]?.detail).toBe('the forecast moved, so a newer warning names the night');
   });
 
   it('retires a frost card whose band hardened under it', () => {
     const harder = frostCandidate({ urgency: 5 });
-    const cancelled = revalidate(space(), [frostTask()], [harder], [], DURING_THE_WINDOW, TODAY);
+    const cancelled = revalidate(
+      space(),
+      [frostTask()],
+      [harder],
+      [],
+      WEATHER,
+      DURING_THE_WINDOW,
+      TODAY,
+    );
 
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.statusReason).toBe('superseded_by_new_task');
@@ -128,7 +218,7 @@ describe('revalidate', () => {
     // A pass that changes nothing raises nothing, which is what keeps the
     // gardener from reading one warning restated every morning of a cold snap.
     expect(
-      revalidate(space(), [frostTask()], [frostCandidate()], [], DURING_THE_WINDOW, TODAY),
+      revalidate(space(), [frostTask()], [frostCandidate()], [], WEATHER, DURING_THE_WINDOW, TODAY),
     ).toEqual([]);
   });
 
@@ -143,7 +233,15 @@ describe('revalidate', () => {
       planting_id: 'planting-2',
       window_end: new Date('2027-04-18T00:00:00Z'),
     });
-    const cancelled = revalidate(space(), [frostTask()], [neighbour], [], DURING_THE_WINDOW, TODAY);
+    const cancelled = revalidate(
+      space(),
+      [frostTask()],
+      [neighbour],
+      [],
+      WEATHER,
+      DURING_THE_WINDOW,
+      TODAY,
+    );
 
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.statusReason).toBe('superseded_by_new_task');
@@ -153,7 +251,15 @@ describe('revalidate', () => {
     // The other bed's card says nothing about this one, so this one really has
     // lost its weather and the diary is right to say the work was cancelled.
     const otherBed = frostCandidate({ planting_id: 'planting-3' });
-    const cancelled = revalidate(space(), [frostTask()], [otherBed], [], DURING_THE_WINDOW, TODAY);
+    const cancelled = revalidate(
+      space(),
+      [frostTask()],
+      [otherBed],
+      [],
+      WEATHER,
+      DURING_THE_WINDOW,
+      TODAY,
+    );
 
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.statusReason).toBe('precondition_false');
@@ -163,7 +269,9 @@ describe('revalidate', () => {
     // Whether a job of any other family should be reissued when its own figures
     // move is a separate question, and the duplicate rule still answers it.
     const moved = candidate({ window_end: new Date('2027-04-19T00:00:00Z') });
-    expect(revalidate(space(), [task()], [moved], [], DURING_THE_WINDOW, TODAY)).toEqual([]);
+    expect(revalidate(space(), [task()], [moved], [], WEATHER, DURING_THE_WINDOW, TODAY)).toEqual(
+      [],
+    );
   });
 });
 
@@ -178,6 +286,7 @@ describe('cancellationsToFile', () => {
       [frostTask()],
       [frostCandidate({ window_end: NEARER_NIGHT_ENDS })],
       [],
+      WEATHER,
       DURING_THE_WINDOW,
       TODAY,
     );
@@ -204,7 +313,7 @@ describe('cancellationsToFile', () => {
   });
 
   it('files a lost precondition whatever came out, because nothing replaces it', () => {
-    const lost = revalidate(space(), [task()], [], [], DURING_THE_WINDOW, TODAY);
+    const lost = revalidate(space(), [task()], [], [], WEATHER, DURING_THE_WINDOW, TODAY);
     expect(cancellationsToFile(space(), lost, [])).toEqual(lost);
   });
 });
@@ -262,7 +371,7 @@ describe('a frost card whose night has already gone', () => {
       const nextFrost = frostCandidate({ window_end: new Date('2027-04-24T00:00:00Z') });
 
       expect(
-        revalidate(space(), [spentFrostTask()], [nextFrost], [], at, THE_MORNING_AFTER),
+        revalidate(space(), [spentFrostTask()], [nextFrost], [], WEATHER, at, THE_MORNING_AFTER),
       ).toEqual([]);
     });
 
@@ -271,7 +380,9 @@ describe('a frost card whose night has already gone', () => {
       // coming. Last night's frost is not a precondition today's forecast can
       // falsify: it happened. The expiry sweep is what closes this card, once
       // the confirmation has had its opportunity.
-      expect(revalidate(space(), [spentFrostTask()], [], [], at, THE_MORNING_AFTER)).toEqual([]);
+      expect(
+        revalidate(space(), [spentFrostTask()], [], [], WEATHER, at, THE_MORNING_AFTER),
+      ).toEqual([]);
     });
   }
 
@@ -283,7 +394,7 @@ describe('a frost card whose night has already gone', () => {
     const harder = frostCandidate({ urgency: 5, window_end: new Date('2027-04-22T00:00:00Z') });
     const at = morningPassAt('2027-04-21', 9);
 
-    const cancelled = revalidate(space(), [onTheNight], [harder], [], at, '2027-04-21');
+    const cancelled = revalidate(space(), [onTheNight], [harder], [], WEATHER, at, '2027-04-21');
 
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.statusReason).toBe('superseded_by_new_task');

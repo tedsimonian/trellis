@@ -1,6 +1,7 @@
 import {
   parseIsoDate,
   timeInvestmentForBand,
+  type Forecast,
   type GardenSpace,
   type Task,
   type TaskCandidate,
@@ -43,6 +44,17 @@ const THURSDAY = '2027-04-16';
 
 /** The night itself, which is the card's own last usable day. */
 const FRIDAY = '2027-04-17';
+
+/**
+ * The week the pass read, with every night answered for.
+ *
+ * Answered throughout on purpose: these five claims are about the judgement
+ * itself, and a silent night is a separate question with its own answer in
+ * `a-night-nobody-answered-for.test.ts`.
+ */
+function theWeek(): Forecast {
+  return forecastFrom(APRIL_DATES);
+}
 
 /** One bed with two plants standing in it, which is what a frost card groups over. */
 function oneBed(): GardenSpace {
@@ -109,11 +121,15 @@ describe('unjustifiedWeatherTasks', () => {
   it('withdraws a weather card no candidate today holds', () => {
     // The whole of it. The frost walked back out of the forecast between the
     // pass that wrote the card and this one, so nothing proposes the job.
-    expect(unjustifiedWeatherTasks(oneBed(), [openCard()], [], THURSDAY)).toHaveLength(1);
+    expect(unjustifiedWeatherTasks(oneBed(), [openCard()], [], theWeek(), THURSDAY)).toHaveLength(
+      1,
+    );
   });
 
   it('leaves a card today still proposes', () => {
-    expect(unjustifiedWeatherTasks(oneBed(), [openCard()], [sameJob()], THURSDAY)).toEqual([]);
+    expect(
+      unjustifiedWeatherTasks(oneBed(), [openCard()], [sameJob()], theWeek(), THURSDAY),
+    ).toEqual([]);
   });
 
   it('leaves a weather-independent card alone, whatever today proposes', () => {
@@ -124,7 +140,7 @@ describe('unjustifiedWeatherTasks', () => {
       template_id: 'sow.direct.open_window',
       weather_dependent: false,
     });
-    expect(unjustifiedWeatherTasks(oneBed(), [sowing], [], THURSDAY)).toEqual([]);
+    expect(unjustifiedWeatherTasks(oneBed(), [sowing], [], theWeek(), THURSDAY)).toEqual([]);
   });
 
   it('pairs on the job rather than on the plant', () => {
@@ -133,14 +149,16 @@ describe('unjustifiedWeatherTasks', () => {
     // its neighbour. Keying on the planting read that as a job that had lost
     // its weather and withdrew a live warning about the same bed.
     const neighbour = sameJob({ planting_id: 'planting-2' });
-    expect(unjustifiedWeatherTasks(oneBed(), [openCard()], [neighbour], THURSDAY)).toEqual([]);
+    expect(
+      unjustifiedWeatherTasks(oneBed(), [openCard()], [neighbour], theWeek(), THURSDAY),
+    ).toEqual([]);
   });
 
   it('never withdraws a card on its own last day', () => {
     // The one thing that holds a withdrawal back. There is no later pass to put
     // the card back before the window shuts, so this is the single mistake on
     // this road the gardener cannot recover from.
-    expect(unjustifiedWeatherTasks(oneBed(), [openCard()], [], FRIDAY)).toEqual([]);
+    expect(unjustifiedWeatherTasks(oneBed(), [openCard()], [], theWeek(), FRIDAY)).toEqual([]);
   });
 });
 
@@ -181,6 +199,9 @@ describe('a frost that walked back out of the forecast', () => {
 
   /** The day the card is raised on, one day before the rebuild starts. */
   const RAISED_ON = '2027-04-15';
+
+  /** The first day the rebuild plans, which is the day after the card went out. */
+  const REBUILT_FROM = '2027-04-16';
 
   let crops: Awaited<ReturnType<typeof realCrops>>;
 
@@ -230,6 +251,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES, true),
+      from: RAISED_ON,
     });
     const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
     const card = frostCardsOn(stored, RAISED_ON)[0];
@@ -240,6 +262,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES.slice(1), false),
+      from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
     });
 
@@ -262,6 +285,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES, true),
+      from: RAISED_ON,
     });
     const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
     const card = frostCardsOn(stored, RAISED_ON)[0];
@@ -272,6 +296,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES.slice(1), false),
+      from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
       answered: card === undefined ? [] : [card.id],
     });
@@ -287,6 +312,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES, true),
+      from: RAISED_ON,
     });
     const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
 
@@ -295,6 +321,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: { ...forecastWithFrost(APRIL_DATES, false), days: [] },
+      from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
     });
 
@@ -378,6 +405,7 @@ describe('the week a withdrawn card spent', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastFrom(APRIL_DATES.slice(1)),
+      from: REBUILT_FROM,
       timeInvestment: timeInvestmentForBand(band),
       carried,
     });
@@ -408,6 +436,7 @@ describe('the week a withdrawn card spent', () => {
         crops,
         climate: MINNEAPOLIS,
         forecast: forecastFrom(APRIL_DATES),
+        from: CARRIED_ON,
       }).days.find((day) => day.date === CARRIED_ON)?.released ?? []
     );
   }

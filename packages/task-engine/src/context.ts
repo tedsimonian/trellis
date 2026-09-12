@@ -10,6 +10,29 @@ import type {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 /**
+ * Whether the forecast a pass was built from reaches the day being planned.
+ *
+ * Two different facts that look like one once a single day's rows are in hand,
+ * which is the whole reason this is carried rather than worked out. A day with
+ * no row of its own is silence where the forecast covers that day and distance
+ * where it stops before it, and the slice a rule reads has already thrown away
+ * which of the two it is: an empty day list is silence on the scheduled pass
+ * and distance on the far side of a replayed season, so no count of rows can
+ * answer it.
+ *
+ * `reaches_today` means the forecast covers this day whether or not it holds a
+ * row for it, so an absent row is the source having answered short. A live
+ * forecast is issued for the day the pass is standing on, so it always reaches
+ * today; a recording reaches every day up to its last row.
+ *
+ * `stops_short_of_today` means the forecast ends before this day, so nothing was
+ * ever said about it. That is the ordinary distance of a plan: a plan reaches
+ * the autumn frost and a forecast reaches about a week, so on a replayed season
+ * most days of the plan stand here.
+ */
+export type ForecastReach = 'reaches_today' | 'stops_short_of_today';
+
+/**
  * Everything the generator is allowed to see.
  *
  * Assembled by a pure read before generation starts. The generator itself has
@@ -57,6 +80,16 @@ export interface GenerationContext {
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly climate: ClimateCell;
   readonly forecast: Forecast;
+  /**
+   * Whether that forecast reaches `today` at all. See `ForecastReach`.
+   *
+   * Stated by the caller that still held the whole forecast, which is
+   * `forecastFrom` in `replay.ts` for a replay and the pass assembly for the
+   * scheduled pass, and never worked out from `forecast.days` here. It is a
+   * field rather than a predicate for the reason `today` is one: by the time a
+   * rule reads the forecast, the fact has already been sliced out of it.
+   */
+  readonly forecastReach: ForecastReach;
   /**
    * How much time the gardener said they have, as minutes a week, or null where
    * nobody has been asked.

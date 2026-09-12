@@ -592,6 +592,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['scheduled', 'open', 'approaching', 'overdue', 'inactive'],
   },
+  temperature_source: {
+    description:
+      "Where one of a forecast day's two stated temperatures came from. Recorded once for the minimum and once for the maximum, because the two fall back on their own and the minimum is the figure the frost warning turns on, so no later reader can mistake a single-model aggregate reading for the median of the national models. They are different numbers and were measured 6 C apart at Seoul on 14 August 2026.",
+    type: 'string',
+    enum: ['multi_model_median', 'aggregate', 'reanalysis'],
+  },
   temperature_unit: {
     description:
       'Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only. Held apart from unit_system, which governs length, area and volume, because design system amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal Canadian reading and one combined setting cannot express it.',

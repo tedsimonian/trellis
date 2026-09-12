@@ -3,7 +3,7 @@ import {
   formatIsoDate,
   fromDayOfYear,
   type Forecast,
-  type ForecastDay,
+  type FrostAnsweredDay,
   type FrostBand,
   type GardenSpace,
 } from '@trellis/domain';
@@ -86,14 +86,22 @@ function twoBeds(): readonly GardenSpace[] {
   return [bed(FIRST_BED), bed(SECOND_BED)];
 }
 
-/** A whole replay from the seven April days, with whatever a test wants changed. */
+/**
+ * A whole replay from the seven April days, with whatever a test wants changed.
+ *
+ * The day the plan opens on follows whichever forecast the case handed over,
+ * because nobody in these fixtures is standing anywhere but the first day of
+ * their own weather. A case about the two parting states its own `from`.
+ */
 function replay(overrides: Partial<SeasonInput> = {}) {
+  const forecast = overrides.forecast ?? forecastFrom(APRIL_DATES);
   return replaySeason({
     spaces: twoBeds(),
     crops,
     climate: MINNEAPOLIS,
-    forecast: forecastFrom(APRIL_DATES),
+    from: forecast.days[0]?.date ?? '',
     ...overrides,
+    forecast,
   });
 }
 
@@ -270,7 +278,7 @@ describe('a frost card the fresh forecast overtook', () => {
 
   /** The same days, with one frosty night in them at a stated band. */
   function withFrost(dates: readonly string[], band: FrostBand, probability: number): Forecast {
-    const overrides: Partial<ForecastDay>[] = dates.map((date) =>
+    const overrides: Partial<FrostAnsweredDay>[] = dates.map((date) =>
       date === FROST_NIGHT
         ? { frost_probability: probability, frost_band: band, temperature_min_c: -1 }
         : {},
@@ -278,13 +286,20 @@ describe('a frost card the fresh forecast overtook', () => {
     return forecastFrom(dates, overrides);
   }
 
-  /** A plan over the given days, against a forecast the caller states. */
+  /**
+   * A plan over the given days, against a forecast the caller states.
+   *
+   * A first plan opens on the day it was raised and a rebuild on the day after,
+   * which is what the carried day says: the plan is anchored on the day being
+   * planned rather than on the first row of the weather handed to it.
+   */
   function plan(forecast: Forecast, carried: readonly SeededDay[] = []) {
     return replaySeason({
       spaces: basilBed(),
       crops,
       climate: MINNEAPOLIS,
       forecast,
+      from: carried.length === 0 ? RAISED_ON : REBUILT_FROM,
       carried,
     });
   }
@@ -328,6 +343,7 @@ describe('a frost card the fresh forecast overtook', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: withFrost(APRIL_DATES.slice(1), 'high', 0.75),
+      from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
       answered: card === undefined ? [] : [card.id],
     });

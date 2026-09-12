@@ -221,6 +221,17 @@ export interface PlanRequest {
   readonly climate: ClimateCell;
   /** How much time the gardener said they would give. */
   readonly timeInvestment: TimeInvestment;
+  /**
+   * The day the plan opens on, as `YYYY-MM-DD`, read off the phone's own clock.
+   *
+   * The day being planned rather than the first row of the weather, because the
+   * two can part: the edge drops a day the source gave an incomplete reading
+   * for, so a forecast fetched this morning may open on tomorrow. Planned off the forecast
+   * instead, the first season would start tomorrow and the gardener would finish
+   * setting up on an empty Tasks screen with no sentence saying why, because the
+   * day reads only the days at or before today.
+   */
+  readonly today: string;
 }
 
 /**
@@ -241,6 +252,7 @@ export function plannedSeason(request: PlanRequest): PlannedSeason {
     crops: request.crops,
     climate: cell,
     forecast: request.forecast,
+    from: request.today,
     // What the gardener said, part for part. The crossing to minutes a week is
     // made once on the way into the pass, in `@trellis/task-engine`, so no
     // caller anywhere holds a second reading of the same answer.

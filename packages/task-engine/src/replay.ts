@@ -18,6 +18,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
+import type { ForecastReach } from './context.js';
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
 import {
@@ -158,6 +159,24 @@ export interface SeasonInput {
   readonly climate: ClimateCell;
   readonly forecast: Forecast;
   /**
+   * The first day the plan covers, as `YYYY-MM-DD`.
+   *
+   * Stated by the caller rather than read off the first row of the forecast,
+   * because the two are not the same question and a day the weather says
+   * nothing about is still a day of somebody's garden. A forecast can open on
+   * tomorrow: the edge drops a day the source gave an incomplete reading for, so
+   * a morning the aggregate answered short of leaves a forecast whose first row
+   * is not today. Inferred off that first row, the walk planned the garden from
+   * tomorrow and left today with no row at all, and a rebuild reads the days
+   * behind today from the plan: today's row would fall through the seam and take
+   * every card on the gardener's stage and every diary entry filed against it
+   * with it.
+   *
+   * Both callers already hold it. A rebuild is planning from today, and a first
+   * season is planned from the day the clock was read at.
+   */
+  readonly from: string;
+  /**
    * How much time the gardener said they would give, or null where nobody has
    * been asked.
    *
@@ -292,6 +311,34 @@ function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
   return tasks.filter((task) => task.created_at.getTime() > from).length;
 }
 
+/** One day's slice of a forecast, and how far the forecast it came out of went. */
+interface ForecastOnADay {
+  readonly forecast: Forecast;
+  readonly reach: ForecastReach;
+}
+
+/**
+ * How far the forecast this replay was handed reaches, against one of its days.
+ *
+ * The last row and never the first, because the two ends mean different things
+ * here. A recording stops where the measuring stopped, so a day past its last
+ * row is a day the plan walked out beyond the weather, which is the ordinary
+ * distance of a plan and the state most days of a replayed season are in. A day
+ * missing from anywhere before that end is the source having answered short
+ * about it, whether it fell in the middle of the series or at the front: the
+ * live edge drops a day the aggregate gave an incomplete reading for, so a
+ * forecast issued this morning can open on tomorrow, and `SeasonInput.from`
+ * anchors the walk on the day being planned rather than on that first row.
+ *
+ * @param forecast - The whole forecast the replay was handed.
+ * @param date - The day being planned, as `YYYY-MM-DD`.
+ * @returns Which of the two silences a missing row on that day would be.
+ */
+function reachOn(forecast: Forecast, date: string): ForecastReach {
+  const lastRow = forecast.days[forecast.days.length - 1]?.date;
+  return lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
+}
+
 /**
  * The forecast as it would have been issued on one of its own days.
  *
@@ -313,21 +360,52 @@ function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
  * Inside the horizon the slice still shortens as the recording runs out, which
  * is honest. A forecast holds one issue, so the last day of it knows about one
  * day.
+ *
+ * **The back bound is a span of calendar days and never a count of rows**, which
+ * is the same reading `wateringHorizon` and `runFrom` take. A day the source
+ * gave an incomplete reading for is missing from the middle of a recording
+ * rather than written down as a day with no weather, so seven rows can reach
+ * eight days into the calendar: counted as rows, the day being replayed would be
+ * handed a night no forecast issued that morning could ever have reached, which
+ * is the foresight this bound exists to refuse.
+ *
+ * **A day the recording has no row for is planned against no weather at all**,
+ * rather than against the days after it. A weather rule that read the following
+ * day off the front of the list would state that day's own frost about this one.
+ *
+ * **So it answers the reach as well as the slice**, because this is the last
+ * place that can. Handed one day's rows, nothing downstream can tell a day the
+ * forecast covered and said nothing about from a day the forecast never got to,
+ * and the two mean opposite things; see `ForecastReach`.
  */
-function forecastFrom(forecast: Forecast, date: string): Forecast {
-  const start = forecast.days.findIndex((day) => day.date === date);
-  if (start < 0) return { ...forecast, days: [] };
-  return { ...forecast, days: forecast.days.slice(start, start + FORECAST_HORIZON_DAYS) };
+function forecastFrom(forecast: Forecast, date: string): ForecastOnADay {
+  const reach = reachOn(forecast, date);
+  if (!forecast.days.some((day) => day.date === date)) {
+    return { forecast: { ...forecast, days: [] }, reach };
+  }
+  const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
+  return {
+    forecast: {
+      ...forecast,
+      days: forecast.days.filter((day) => day.date >= date && day.date <= last),
+    },
+    reach,
+  };
 }
 
 /**
  * Every day the plan covers, as `YYYY-MM-DD`, in order.
  *
- * From the first day of the forecast to the end of the growing season, and never
- * shorter than the forecast itself. The floor is what keeps the seven day case
- * exactly as it was: a garden set up after the season has already ended still
- * gets its week, because a week of real weather is the one thing the product can
- * always say something true about.
+ * From the day the caller is planning from to the end of the growing season, and
+ * never shorter than the forecast itself. The floor is what keeps the seven day
+ * case exactly as it was: a garden set up after the season has already ended
+ * still gets its week, because a week of real weather is the one thing the
+ * product can always say something true about.
+ *
+ * **The first day is `SeasonInput.from` and never the first row of the
+ * forecast**, which is that field's whole reason: a forecast may open on
+ * tomorrow, and a plan that opened with it would leave today unplanned while
+ * every caller went on reading the plan as though it started today.
  *
  * The end of the growing season is the median first autumn frost. It is not a
  * choice: `growing_season_days` is counted between the median last spring frost
@@ -336,24 +414,24 @@ function forecastFrom(forecast: Forecast, date: string): Forecast {
  * disagree.
  *
  * **Nothing at all where the forecast holds no days**, which is the honest
- * answer and not a plan for a garden: a season starts from the first row of the
- * weather it was handed, so with no row there is no first day and nothing to
- * count from. A caller replacing a standing plan with what this returns has to
- * ask before it walks, because an empty plan drawn over a real one is a season
- * that reaches nothing. `forecastCarriesARebuild` in
- * `apps/app/src/season/replan.ts` is the phone's own asking, and refusing the
- * rebuild there is what keeps the gardener's plan.
+ * answer and not a plan for a garden: a season is a walk through weather, so
+ * with no row anywhere there is nothing to walk. A caller replacing a standing
+ * plan with what this returns has to ask before it walks, because an empty plan
+ * drawn over a real one is a season that reaches nothing.
+ * `forecastCarriesARebuild` in `apps/app/src/season/replan.ts` is the phone's
+ * own asking, and refusing the rebuild there is what keeps the gardener's plan.
  *
  * @param climate - The cell being planned against, guard already applied.
- * @param forecast - The forecast this plan starts from.
+ * @param forecast - The forecast this plan is walked over.
+ * @param from - The first day planned, as `YYYY-MM-DD`.
  * @returns The dates, in order, or nothing when the forecast holds no days.
  */
-function planningDays(climate: ClimateCell, forecast: Forecast): readonly string[] {
-  const first = forecast.days[0]?.date;
-  if (first === undefined) return [];
-  const start = parseIsoDate(first);
+function planningDays(climate: ClimateCell, forecast: Forecast, from: string): readonly string[] {
+  const lastRow = forecast.days[forecast.days.length - 1]?.date;
+  if (lastRow === undefined) return [];
+  const start = parseIsoDate(from);
   const seasonEnd = endOfTheGrowingSeason(climate, start.getUTCFullYear());
-  const forecastEnd = parseIsoDate(forecast.days[forecast.days.length - 1]?.date ?? first);
+  const forecastEnd = parseIsoDate(lastRow);
   const end = seasonEnd.getTime() > forecastEnd.getTime() ? seasonEnd : forecastEnd;
 
   const dates: string[] = [];
@@ -454,8 +532,11 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
   );
   const takenBack: string[] = [];
 
-  for (const date of planningDays(input.climate, input.forecast)) {
+  for (const date of planningDays(input.climate, input.forecast, input.from)) {
     const at = parseIsoDate(date);
+    // Once for the day rather than once per space, because the weather is the
+    // garden's and not a bed's.
+    const weather = forecastFrom(input.forecast, date);
     const released: TaskCandidate[] = [];
     const held: HeldNote[] = [];
     for (const space of input.spaces) {
@@ -482,7 +563,8 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
         space: settledSpace(space, input.crops, input.climate, date),
         crops: input.crops,
         climate: input.climate,
-        forecast: forecastFrom(input.forecast, date),
+        forecast: weather.forecast,
+        forecastReach: weather.reach,
         minutesAWeek,
         openTasks: openIn(ledger, space.id, at, withdrawn),
         answered,
@@ -550,6 +632,11 @@ export interface DayInput {
   readonly climate: ClimateCell;
   /** Already sliced to this day and capped at the forecast horizon. */
   readonly forecast: Forecast;
+  /**
+   * How far the forecast that slice came out of reached. See `ForecastReach`,
+   * which this is handed straight to.
+   */
+  readonly forecastReach: ForecastReach;
   /**
    * What the gardener's answer comes to, as minutes a week, or null where
    * nobody has been asked. Handed straight to `GenerationContext.minutesAWeek`,
@@ -698,14 +785,14 @@ export function runDay(input: DayInput): DayOutcome {
   // A weather card the fresh candidate replaces comes out of the open set before
   // validation, or `rejectForDuplicate` would refuse the replacement against the
   // very card it replaces.
-  const proposed = supersededWeatherTasks(input.space, unsettled, candidates);
+  const proposed = supersededWeatherTasks(input.space, unsettled, candidates, input.forecast);
   // Withdrawal needs no such move: by definition nothing today proposes this
   // job, so the card cannot be refusing anything today. Leaving it in
   // `openTasks` keeps `maxOpenPerSpace` counting what the gardener is really
   // holding on the morning the judgement is made, and `openIn` takes it out from
   // tomorrow onward.
   const withdrawn = theDayCanBeJudged(input.forecast, input.today)
-    ? unjustifiedWeatherTasks(input.space, unsettled, candidates, input.today)
+    ? unjustifiedWeatherTasks(input.space, unsettled, candidates, input.forecast, input.today)
     : [];
   const retired = new Set(proposed.map((task) => task.id));
   const context = {
