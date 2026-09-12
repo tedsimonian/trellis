@@ -16,6 +16,7 @@ import { mintOneAtATime } from '../garden/minting';
 import { NO_MEASUREMENT } from '../garden/measured-cells';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { deviceDateOf } from '../day/calendar';
+import { logFailure } from '../log';
 import { refusesPick, type FlowRoom } from '../entitlement/caps';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
@@ -69,6 +70,15 @@ import { stepOf } from './steps';
 
 /** How many characters of an ISO instant are its calendar date. */
 const ISO_DATE_LENGTH = 10;
+
+/**
+ * Said in the log when the flow could not build a garden at all.
+ *
+ * The fixed phrase this caller owns, in the shape `notWritten` states its own:
+ * one wording per act, so one search finds every time it happened and the
+ * varying half of the line is the reason whatever refused gave.
+ */
+const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 
 /** What the flow is doing, which is what a screen draws instead of its question. */
 export type Phase =
@@ -573,6 +583,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       forecast,
       climate: answers.place.climate,
       timeInvestment: answers.timeInvestment,
+      today: deviceDateOf(at),
     });
     store.plant(wireOf({ spaces: [space], crops: grown, planned: season }));
   };
@@ -721,6 +732,12 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
         }),
     });
     if (outcome.kind === 'failed') {
+      // The reason goes to the log and never to the screen. What refused is the
+      // weather host or the planner, in words about models and cells that no
+      // gardener is owed and that would tell them where this product gets its
+      // information; a maintainer reading `adb logcat` after somebody reports a
+      // setup that would not finish is the reader it is for.
+      logFailure(GARDEN_NOT_PLANNED, outcome.reason);
       // Its own sentence rather than the map's. Nothing here looks a place up:
       // the forecast is fetched and the season is planned, and both happen
       // after every answer has been given, so what the gardener needs told is

@@ -158,6 +158,24 @@ export interface SeasonInput {
   readonly climate: ClimateCell;
   readonly forecast: Forecast;
   /**
+   * The first day the plan covers, as `YYYY-MM-DD`.
+   *
+   * Stated by the caller rather than read off the first row of the forecast,
+   * because the two are not the same question and a day the weather says
+   * nothing about is still a day of somebody's garden. A forecast can now open
+   * on tomorrow: the edge drops a day no national model answered for, so all
+   * four silent on this morning while answering for the rest of the week leaves
+   * a forecast whose first row is not today. Inferred, that planned the garden
+   * from tomorrow and left today with no row at all, and a rebuild reads the
+   * days behind today from the plan: today's row would fall through the seam
+   * and take every card on the gardener's stage and every diary entry filed
+   * against it with it.
+   *
+   * Both callers already hold it. A rebuild is planning from today, and a first
+   * season is planned from the day the clock was read at.
+   */
+  readonly from: string;
+  /**
    * How much time the gardener said they would give, or null where nobody has
    * been asked.
    *
@@ -323,11 +341,16 @@ function forecastFrom(forecast: Forecast, date: string): Forecast {
 /**
  * Every day the plan covers, as `YYYY-MM-DD`, in order.
  *
- * From the first day of the forecast to the end of the growing season, and never
- * shorter than the forecast itself. The floor is what keeps the seven day case
- * exactly as it was: a garden set up after the season has already ended still
- * gets its week, because a week of real weather is the one thing the product can
- * always say something true about.
+ * From the day the caller is planning from to the end of the growing season, and
+ * never shorter than the forecast itself. The floor is what keeps the seven day
+ * case exactly as it was: a garden set up after the season has already ended
+ * still gets its week, because a week of real weather is the one thing the
+ * product can always say something true about.
+ *
+ * **The first day is `SeasonInput.from` and never the first row of the
+ * forecast**, which is that field's whole reason: a forecast may open on
+ * tomorrow, and a plan that opened with it would leave today unplanned while
+ * every caller went on reading the plan as though it started today.
  *
  * The end of the growing season is the median first autumn frost. It is not a
  * choice: `growing_season_days` is counted between the median last spring frost
@@ -336,24 +359,24 @@ function forecastFrom(forecast: Forecast, date: string): Forecast {
  * disagree.
  *
  * **Nothing at all where the forecast holds no days**, which is the honest
- * answer and not a plan for a garden: a season starts from the first row of the
- * weather it was handed, so with no row there is no first day and nothing to
- * count from. A caller replacing a standing plan with what this returns has to
- * ask before it walks, because an empty plan drawn over a real one is a season
- * that reaches nothing. `forecastCarriesARebuild` in
- * `apps/app/src/season/replan.ts` is the phone's own asking, and refusing the
- * rebuild there is what keeps the gardener's plan.
+ * answer and not a plan for a garden: a season is a walk through weather, so
+ * with no row anywhere there is nothing to walk. A caller replacing a standing
+ * plan with what this returns has to ask before it walks, because an empty plan
+ * drawn over a real one is a season that reaches nothing.
+ * `forecastCarriesARebuild` in `apps/app/src/season/replan.ts` is the phone's
+ * own asking, and refusing the rebuild there is what keeps the gardener's plan.
  *
  * @param climate - The cell being planned against, guard already applied.
- * @param forecast - The forecast this plan starts from.
+ * @param forecast - The forecast this plan is walked over.
+ * @param from - The first day planned, as `YYYY-MM-DD`.
  * @returns The dates, in order, or nothing when the forecast holds no days.
  */
-function planningDays(climate: ClimateCell, forecast: Forecast): readonly string[] {
-  const first = forecast.days[0]?.date;
-  if (first === undefined) return [];
-  const start = parseIsoDate(first);
+function planningDays(climate: ClimateCell, forecast: Forecast, from: string): readonly string[] {
+  const lastRow = forecast.days[forecast.days.length - 1]?.date;
+  if (lastRow === undefined) return [];
+  const start = parseIsoDate(from);
   const seasonEnd = endOfTheGrowingSeason(climate, start.getUTCFullYear());
-  const forecastEnd = parseIsoDate(forecast.days[forecast.days.length - 1]?.date ?? first);
+  const forecastEnd = parseIsoDate(lastRow);
   const end = seasonEnd.getTime() > forecastEnd.getTime() ? seasonEnd : forecastEnd;
 
   const dates: string[] = [];
@@ -454,7 +477,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
   );
   const takenBack: string[] = [];
 
-  for (const date of planningDays(input.climate, input.forecast)) {
+  for (const date of planningDays(input.climate, input.forecast, input.from)) {
     const at = parseIsoDate(date);
     const released: TaskCandidate[] = [];
     const held: HeldNote[] = [];

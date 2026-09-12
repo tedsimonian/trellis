@@ -294,6 +294,7 @@ describe('a frost card whose plant moved inside one bed', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: withFrost(APRIL_DATES, 'elevated', 0.45),
+      from: RAISED_ON,
     });
     const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
     const stale = frostCardsOn(stored, RAISED_ON);
@@ -306,6 +307,7 @@ describe('a frost card whose plant moved inside one bed', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: withFrost(APRIL_DATES.slice(1), 'high', 0.75),
+      from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
     });
 
@@ -480,6 +482,7 @@ describe('a heat spell that broke earlier than the forecast said', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: withHeat(APRIL_DATES, '2027-04-16', '2027-04-21'),
+      from: RAISED_ON,
     });
     const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
     const stale = heatCardsOn(stored, RAISED_ON);
@@ -492,6 +495,7 @@ describe('a heat spell that broke earlier than the forecast said', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: withHeat(APRIL_DATES.slice(1), '2027-04-16', '2027-04-18'),
+      from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
     });
 

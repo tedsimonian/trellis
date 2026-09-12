@@ -182,6 +182,9 @@ describe('a frost that walked back out of the forecast', () => {
   /** The day the card is raised on, one day before the rebuild starts. */
   const RAISED_ON = '2027-04-15';
 
+  /** The first day the rebuild plans, which is the day after the card went out. */
+  const REBUILT_FROM = '2027-04-16';
+
   let crops: Awaited<ReturnType<typeof realCrops>>;
 
   beforeAll(async () => {
@@ -230,6 +233,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES, true),
+      from: RAISED_ON,
     });
     const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
     const card = frostCardsOn(stored, RAISED_ON)[0];
@@ -240,6 +244,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES.slice(1), false),
+      from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
     });
 
@@ -262,6 +267,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES, true),
+      from: RAISED_ON,
     });
     const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
     const card = frostCardsOn(stored, RAISED_ON)[0];
@@ -272,6 +278,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES.slice(1), false),
+      from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
       answered: card === undefined ? [] : [card.id],
     });
@@ -287,6 +294,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastWithFrost(APRIL_DATES, true),
+      from: RAISED_ON,
     });
     const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
 
@@ -295,6 +303,7 @@ describe('a frost that walked back out of the forecast', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: { ...forecastWithFrost(APRIL_DATES, false), days: [] },
+      from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
     });
 
@@ -378,6 +387,7 @@ describe('the week a withdrawn card spent', () => {
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastFrom(APRIL_DATES.slice(1)),
+      from: REBUILT_FROM,
       timeInvestment: timeInvestmentForBand(band),
       carried,
     });
@@ -408,6 +418,7 @@ describe('the week a withdrawn card spent', () => {
         crops,
         climate: MINNEAPOLIS,
         forecast: forecastFrom(APRIL_DATES),
+        from: CARRIED_ON,
       }).days.find((day) => day.date === CARRIED_ON)?.released ?? []
     );
   }

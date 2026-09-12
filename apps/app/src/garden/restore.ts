@@ -13,6 +13,7 @@ import {
 import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trellis/domain';
 import { z } from 'zod';
 
+import { deviceDateOf } from '../day/calendar';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { readWasAnswered } from '../unit-preferences';
 import { plannedSeason, type PlaceRequest } from '../onboarding/season-for';
@@ -596,6 +597,7 @@ async function plannedFrom(
     // the terrain guard over it, in the one place every plan runs it.
     climate: garden.cell,
     timeInvestment: garden.investment,
+    today: deviceDateOf(request.now),
   });
   return {
     kind: 'restored',

@@ -182,12 +182,18 @@ function fromToday(forecast: Forecast, today: string): Forecast {
  *
  * The exact question `fromToday` above answers by slicing, asked before the
  * slice rather than after it, because a slice that comes back empty is not a
- * shorter plan: `planningDays` in `packages/task-engine/src/replay.ts` starts
- * from the first row of the forecast it is handed and returns nothing at all
- * when there is none, so a rebuild carried out on weather entirely behind today
- * replaces the gardener's whole season with a plan that reaches nothing.
- * Measured on the committed season: 58 planned days become 9, none of them at
- * or after the day of the rebuild.
+ * shorter plan: `planningDays` in `packages/task-engine/src/replay.ts` returns
+ * nothing at all for a forecast holding no days, so a rebuild carried out on
+ * weather entirely behind today replaces the gardener's whole season with a plan
+ * that reaches nothing. Measured on the committed season: 58 planned days become
+ * 9, none of them at or after the day of the rebuild.
+ *
+ * It asks whether the forecast reaches today and never whether it opens on
+ * today, and those became two questions the day the edge began dropping a day no
+ * national model answered for. A forecast opening on tomorrow still carries the
+ * rebuild, because the plan takes its first day from `today` rather than from
+ * the forecast: today is planned against no weather rather than not planned at
+ * all, which keeps its row, its cards and the diary filed against it.
  *
  * Two calendar days compared as the labels they are, so this reads no clock and
  * answers the same on a phone standing anywhere. See
@@ -470,6 +476,11 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     // about. Guarding it again would pull the planting window in a second time.
     climate: wire.climate,
     forecast: ahead,
+    // Today, which is the seam this whole function is built around: the days
+    // behind it are kept and the days from it are replanned. Taking it off the
+    // forecast instead would open the plan on tomorrow whenever today's weather
+    // row is missing, and today's row would then belong to neither half.
+    from: today,
     // The same week the first plan was built against, part for part. A rebuild
     // spends the week the gardener answered rather than a fresh one, which is
     // why the plan carries it at all.

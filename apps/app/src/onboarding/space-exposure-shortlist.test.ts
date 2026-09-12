@@ -203,6 +203,7 @@ function familiesReleasedFor(exposure: Exposure, slug: string, at: string): read
     forecast: weekFrom(at),
     climate: MINNEAPOLIS,
     timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
+    today: at,
   })
     .season.days.flatMap((entry) => entry.released)
     .map((candidate) => candidate.family);

@@ -230,6 +230,7 @@ function familiesReleasedFor(slug: string, at: string): readonly string[] {
     forecast: weekFrom(at),
     climate: MINNEAPOLIS,
     timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
+    today: at,
   }).season.days.flatMap((entry) => entry.released);
   return released.map((candidate) => candidate.family);
 }

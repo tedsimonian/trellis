@@ -267,7 +267,17 @@ export async function buildSeededSeason(): Promise<{
 
   const forecast = await loadSeedForecast(space);
   const bySlug = indexCropsBySlug(records);
-  const season = replaySeason({ spaces: [space], crops: bySlug, climate: guarded, forecast });
+  const season = replaySeason({
+    spaces: [space],
+    crops: bySlug,
+    climate: guarded,
+    forecast,
+    // The day the three seed files are pinned to, which is the day the
+    // recording opens on. Named rather than read off the forecast, so the
+    // artefact is planned from the day `SEED` states even if a recording ever
+    // loses its first row.
+    from: SEED.firstDay,
+  });
   return {
     space,
     crops: cropsPlantedIn(space, bySlug),

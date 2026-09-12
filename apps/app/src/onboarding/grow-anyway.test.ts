@@ -130,6 +130,7 @@ async function seasonFor(picks: readonly string[]): Promise<ReadonlyMap<string, 
     forecast: await recording(),
     climate: MINNEAPOLIS,
     timeInvestment: ANSWERED.timeInvestment ?? TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
+    today: FIRST_DAY,
   });
   const families = new Map<string, number>();
   for (const day of planned.season.days) {

@@ -145,6 +145,7 @@ function seasonFromTicking(picks: readonly string[], at: string) {
     forecast: weekFrom(at),
     climate: MINNEAPOLIS,
     timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
+    today: at,
   });
 }
 
