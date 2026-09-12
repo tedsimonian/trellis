@@ -51,7 +51,24 @@ The short form stays exactly as the card draws it wherever there is a figure, be
 
 **What is asked:** confirmation that the sun leaves the line rather than standing on it with no figure behind it.
 
-## 4. The `Sun` row on a catalogue card has a third mark
+## 4. The line still states a band middle wherever there is a figure
+
+The same line states the figure the pressed band holds, and three of the four bands that hold one hold a middle rather than anything the gardener said.
+
+A bed answered `4 to 6 hours` reads `Outdoors · south · 5 h sun`.
+A bed answered `Less than 4 hours` reads `Outdoors · south · 2 h sun`.
+Five and two are the middles of those two bands, and neither is a number anybody pressed or typed.
+
+That is the rule item 2 above already names while fixing the settings row: the middle of `4 to 6 hours` is five, so `5 hours` stated a figure nobody gave even on a bed somebody had watched.
+The settings row answered it by stating the band in the words question three offered it in, and this line still states the middle.
+
+The row's answer will not transfer to it.
+The bar this line sits in shares 98dp with a back control, and `garden-plot.html` is emphatic about what a longer part costs there: it is the card's own reason for cutting this line from four parts to three.
+`4 to 6 hours` is longer than the `5 h sun` it would stand in for, and the longest of the five labels is longer again.
+
+**What is asked:** what short form this line should state instead, or whether the sun should leave the line altogether.
+
+## 5. The `Sun` row on a catalogue card has a third mark
 
 `CONDITION_MARKS` publishes three, a tick, a cross and a dashed box, and the dashed box was reachable from one condition only, which is what is in the container.
 The captain drew that third state themselves: a fact nobody has stated is not a fact that is false.

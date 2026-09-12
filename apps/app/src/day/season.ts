@@ -728,10 +728,12 @@ export function withSpaceSun(
 /**
  * One space with the sun answered, and no figure where none was given.
  *
- * The key is taken off rather than written as undefined, because an absent key
- * and a key holding undefined are not the same stored fact: the season is
- * written to the device as JSON, which drops the second and keeps neither the
- * old figure nor a record that there is none.
+ * The key is taken off rather than written as undefined, because the two are not
+ * the same object: `Object.keys` and `Object.hasOwn` both find a key that holds
+ * undefined, and `gardenSpaceSchema` accepts either and carries the difference
+ * straight through rather than normalising it away. So nothing downstream takes
+ * the key off on this function's behalf, and a space that has to read as holding
+ * no figure has to be built without one.
  *
  * @param space - The space as it stands.
  * @param hours - The hours, or undefined where nobody has watched the bed.
