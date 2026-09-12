@@ -229,7 +229,7 @@ const RUNS: readonly { space: string; recording: string }[] = [
   { space: 'fixtures/flagstaff-direct-sown.yaml', recording: '35.14_-111.67_2027-03-01.json' },
 ];
 
-/** The count the wording gate reads, taken the way `datesFrom` builds `windowDates`. */
+/** The window's own length, taken the way `datesFrom` builds `windowDates`. */
 function windowDaysOf(candidate: TaskCandidate): number {
   const last = lastUsableDate(candidate);
   let count = 0;

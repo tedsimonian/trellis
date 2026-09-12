@@ -72,7 +72,7 @@ const DIGIT_PATTERN = /\d/u;
  * `agent_runs` is the whole cost model.
  *
  * It was one until the engine started gating what it offers on the stretch the
- * forecast reached, the run of days the window really has, the place and the
+ * forecast reached, the run of days that stretch really has, the place and the
  * job. Those four gates are what made the one-item list common rather than
  * rare, so the floor moved with them.
  *

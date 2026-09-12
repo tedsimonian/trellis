@@ -64,10 +64,12 @@ export const REVIEW_SYSTEM_PROMPT = [
  * It is a choosing job rather than a writing job, and that is the whole of what
  * keeps a model from stating something about a garden's weather that is not so.
  * Every sentence on the list was written by this product and proven against the
- * forecast days the job's window covers, so the strongest thing the model can
- * get wrong is picking a true sentence that fits the job less well than the one
- * already there. The gates it used to pass were gates on form, and a false
- * sentence carrying no digit, no folk measure and no unit passed all of them.
+ * forecast days the sentence's own wording names, which run from the day the
+ * pass stands on to the last day the job can be done on, so the strongest thing
+ * the model can get wrong is picking a true sentence that fits the job less well
+ * than the one already there. The gates it used to pass were gates on form, and
+ * a false sentence carrying no digit, no folk measure and no unit passed all of
+ * them.
  *
  * The answer is a number rather than the sentence itself, for the reason the
  * review prompt gives ordinals rather than candidate keys: a sentence copied

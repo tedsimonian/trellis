@@ -32,7 +32,7 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  *
  * **Being true of the garden is not enough, and four more gates say so.** A
  * sentence is offered only where the forecast reached the whole stretch of days
- * the sentence names, only where the window really has the run of days the
+ * the sentence names, only where the stretch really has the run of days the
  * sentence's own wording names, only where the weather it reads is the weather
  * the job's own act is carried out in, and only where it argues for that job
  * rather than against it. Each of the four is a property recorded on the
@@ -133,7 +133,7 @@ export type StatementWeather = 'the_days_own_weather' | 'the_nights_minimum';
  * reading it promises, and they are different questions: a claim one day
  * settles could still be written as a run of days, and on the day somebody
  * writes one the proof would wave it through while the sentence went on naming
- * days the window does not have. Recording the wording separately is what makes
+ * days the stretch does not have. Recording the wording separately is what makes
  * a fifth statement declare the answer rather than inherit one.
  *
  * "No rain at all is forecast between now and the last day to do this." names a
@@ -182,8 +182,8 @@ export interface WeatherStatement {
    * Whether the forecast days this statement is proved over bear it out.
    *
    * The days handed in are the ones `proves_over` names rather than everything
-   * the forecast reached, so an entry never has to know which day of the window
-   * its own wording excludes.
+   * the forecast reached, so an entry never has to know which run it is read
+   * over, nor which day of that run its own wording excludes.
    *
    * Never asked of an empty run of days. A statement over no days at all would
    * be established by absence, which is exactly the synthesis this catalogue
@@ -199,11 +199,11 @@ export interface WeatherStatement {
    * are the one template's and not this catalogue's.
    */
   readonly clause: string;
-  /** Whether a forecast that stops short of the window can still settle it. */
+  /** Whether a forecast that stops short of the stretch can still settle it. */
   readonly reach: StatementReach;
-  /** What the wording promises, which a window of one day may not be able to keep. */
+  /** What the wording promises, which a stretch of one day may not be able to keep. */
   readonly wording: StatementWording;
-  /** Which days of the window the wording claims about, and so which prove it. */
+  /** Which days of the run `reach` names the wording claims about, and so which prove it. */
   readonly proves_over: StatementProofDays;
   /** Which weather it reads, which says whose act it can be true of. */
   readonly reads: StatementWeather;
