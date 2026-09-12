@@ -38,11 +38,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 307,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'the raised bed alone releases',
           },
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: '**The cost of adding the heat family is measured and is a real one.**',
           },
         ],
@@ -53,7 +53,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 37,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: '**The cost of adding the heat family is measured and is a real one.**',
           },
         ],
@@ -64,7 +64,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 28,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: '**The cost of adding the heat family is measured and is a real one.**',
           },
           {
@@ -80,7 +80,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 0,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'nought frost supersessions',
           },
         ],
@@ -169,7 +169,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 314,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'and the greenhouse alone',
           },
         ],
@@ -252,15 +252,15 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 366,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'and the two together release',
           },
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: '**The cost of adding the heat family is measured and is a real one.**',
           },
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'the two shared-week beds under `hour_plus` still read',
           },
         ],
@@ -271,7 +271,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 24,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: '**The cost of adding the heat family is measured and is a real one.**',
           },
         ],
@@ -282,7 +282,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 19,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: '**The cost of adding the heat family is measured and is a real one.**',
           },
           {
@@ -298,7 +298,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 0,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'nought frost supersessions',
           },
         ],
@@ -404,7 +404,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 1,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'staking was asked for twenty-six and forty-nine times over one season',
           },
         ],
@@ -464,7 +464,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 1,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'staking was asked for twenty-six and forty-nine times over one season',
           },
         ],
@@ -519,11 +519,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 2,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'which is the garden a crop with a three-day sowing window is measured in',
           },
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'gets one card in 245 days and a kale in the nine-crop bed gets none',
           },
         ],
@@ -534,7 +534,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 490,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'which is the garden a crop with a three-day sowing window is measured in',
           },
         ],
@@ -545,11 +545,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 245,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'which is the garden a crop with a three-day sowing window is measured in',
           },
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'gets one card in 245 days and a kale in the nine-crop bed gets none',
           },
         ],
@@ -583,12 +583,12 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         anchor: 'over fifteen runs across',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor:
           'walk them with `pnpm simulate:season --behaviour diligent --time-budget hour_plus`',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'gets one card in 245 days and a kale in the nine-crop bed gets none',
       },
     ],
@@ -649,11 +649,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
     why: 'The capped half of the pair that declined the frost and heat withholding flip, and the fixture the pair drifted most on.',
     describedBy: [
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'uncapped and at `thirty_minutes`: every report is byte-identical either side',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'all eight reports are byte-identical either side of the change',
       },
     ],
@@ -664,11 +664,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 18,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'Its capped arm was re-taken on 25 August 2026 and again on 29 August',
           },
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: '`minneapolis-greenhouse` at thirty minutes still reads',
           },
           {
@@ -684,11 +684,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 8,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'Its capped arm was re-taken on 25 August 2026 and again on 29 August',
           },
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: '`minneapolis-greenhouse` at thirty minutes still reads',
           },
         ],
@@ -721,7 +721,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 165,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'taking potting on back out puts the nineteenth frost card back in its place',
           },
         ],
@@ -775,11 +775,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
     why: 'The other capped half of the same pair, and the arm the kale insisted sowing moved twelve waterings on.',
     describedBy: [
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'uncapped and at `thirty_minutes`: every report is byte-identical either side',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'all eight reports are byte-identical either side of the change',
       },
     ],
@@ -791,7 +791,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 16,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'moved on the same arm from 30 waterings to',
           },
           {
@@ -806,7 +806,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 11,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'moved on the same arm from 30 waterings to',
           },
         ],
@@ -818,7 +818,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 120,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'after it the plant grows and its 20 harvest cards displace',
           },
         ],
@@ -878,11 +878,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
     why: 'The third capped half of the same pair, over the four crops that name both starting routes.',
     describedBy: [
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'uncapped and at `thirty_minutes`: every report is byte-identical either side',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'all eight reports are byte-identical either side of the change',
       },
     ],
@@ -893,11 +893,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 15,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'Its capped arm was re-taken on 25 August 2026 and again on 29 August',
           },
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'at thirty minutes `minneapolis-direct-sown` still reads',
           },
         ],
@@ -908,11 +908,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 130,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'Its capped arm was re-taken on 25 August 2026 and again on 29 August',
           },
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'at thirty minutes `minneapolis-direct-sown` still reads',
           },
         ],
@@ -954,11 +954,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
     why: 'The fourth of the four fixtures the byte-identity claim covers at both budgets.',
     describedBy: [
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'uncapped and at `thirty_minutes`: every report is byte-identical either side',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'all eight reports are byte-identical either side of the change',
       },
     ],
@@ -1019,11 +1019,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
     why: 'The uncapped arm the frost grouping was measured over, where the flip moves nothing at all.',
     describedBy: [
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'uncapped and at `thirty_minutes`: every report is byte-identical either side',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'all eight reports are byte-identical either side of the change',
       },
     ],
@@ -1034,7 +1034,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 41,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'all uncapped, and `minneapolis-raised-bed` did not move at all',
           },
         ],
@@ -1086,11 +1086,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
     why: 'The second uncapped arm of the grouping measurement, and the largest fall of the three.',
     describedBy: [
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'uncapped and at `thirty_minutes`: every report is byte-identical either side',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'all eight reports are byte-identical either side of the change',
       },
     ],
@@ -1101,7 +1101,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 40,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'all uncapped, and `minneapolis-raised-bed` did not move at all',
           },
         ],
@@ -1165,11 +1165,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
     why: 'The third uncapped arm of the grouping measurement.',
     describedBy: [
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'uncapped and at `thirty_minutes`: every report is byte-identical either side',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'all eight reports are byte-identical either side of the change',
       },
     ],
@@ -1180,7 +1180,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 41,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'all uncapped, and `minneapolis-raised-bed` did not move at all',
           },
         ],
@@ -1221,11 +1221,11 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
     why: 'The bed the shade fact was measured on, and the fourth arm of the grouping measurement, where the grouping moved nothing.',
     describedBy: [
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'uncapped and at `thirty_minutes`: every report is byte-identical either side',
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents-md-long-form-2026-09-12.md',
         anchor: 'all eight reports are byte-identical either side of the change',
       },
     ],
@@ -1237,7 +1237,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 14,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor:
               'Measured on `minneapolis-raised-bed` on 21 August 2026: a diligent season asked for cover',
           },
@@ -1250,7 +1250,7 @@ export const SIMULATOR_FIGURES: readonly QuotedRun[] = [
         value: 0,
         quotedBy: [
           {
-            file: 'AGENTS.md',
+            file: 'docs/agents-md-long-form-2026-09-12.md',
             anchor: 'all uncapped, and `minneapolis-raised-bed` did not move at all',
           },
         ],

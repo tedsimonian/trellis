@@ -15,15 +15,17 @@ import {
  * The season-simulator runs this repository quotes a figure from.
  *
  * **The set is derived from the prose rather than chosen.** An arm is here
- * because some sentence in `AGENTS.md`, in `packages/domain/src/constants.ts`
- * or in `tools/simulate-season/README.md` states a figure about that run, or
- * states that its whole report did not move. Adding an arm nothing quotes would
- * make the gate fail branches for readings nobody relies on; leaving out an arm
- * something quotes is the drift this file exists to catch.
+ * because some sentence in `docs/agents-md-long-form-2026-09-12.md`, in
+ * `packages/domain/src/constants.ts` or in `tools/simulate-season/README.md`
+ * states a figure about that run, or states that its whole report did not
+ * move. Adding an arm nothing quotes would make the gate fail branches for
+ * readings nobody relies on; leaving out an arm something quotes is the drift
+ * this file exists to catch.
  *
  * `tools/simulate-season/README.md` names the set outright, as "every run
  * AGENTS.md's own figures rest on", and the count it states is the count of
- * `QUOTED_ARMS` below.
+ * `QUOTED_ARMS` below. Those figures moved out of `AGENTS.md` itself on
+ * 12 September 2026 and are the same sentences where they are now.
  *
  * **Every arm is seeded and every input is committed**, so two runs of one arm
  * agree: the space fixture, the crop records, the climate cell and the weather
@@ -31,6 +33,16 @@ import {
  * decision comes off `seed`. A figure that moved therefore moved because the
  * engine did.
  */
+
+/**
+ * The contributor notes as they stood on 12 September 2026, kept whole.
+ *
+ * `AGENTS.md` is attached in full to every agent session that opens a file
+ * here, so the measurement narration these figures are quoted in moved out of
+ * it that day rather than being carried on every session. See "Maintaining this
+ * file" there.
+ */
+const LONG_FORM = 'docs/agents-md-long-form-2026-09-12.md';
 
 /** Where a figure is quoted, so a failing number leads to the sentence. */
 export interface Citation {
@@ -92,9 +104,16 @@ const CHERRY_TOMATO_ALONE = 'fixtures/minneapolis-cherry-tomato-alone.yaml';
 const AUBERGINE_ALONE = 'fixtures/minneapolis-aubergine-alone.yaml';
 const MELON_BED = 'fixtures/minneapolis-melon-bed.yaml';
 
-/** A citation in `AGENTS.md`. */
+/**
+ * A citation in the long-form contributor notes.
+ *
+ * These sentences were in `AGENTS.md` until 12 September 2026, when that file
+ * was cut down to the durable half and its measurement narration moved to
+ * `docs/agents-md-long-form-2026-09-12.md` whole. The prose did not change, so
+ * every anchor still names the sentence it always did; only the file did.
+ */
 function agents(anchor: string): Citation {
-  return { file: 'AGENTS.md', anchor };
+  return { file: LONG_FORM, anchor };
 }
 
 /** A citation in the withholding note, which is the other prose that quotes runs. */
