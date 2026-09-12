@@ -140,12 +140,17 @@ export function cardStatus(task: Task, at: Date): CardStatus {
 /**
  * Which hue the card's status rule carries.
  *
- * Straight from the task card, in its own words: "blue is weather you cannot
- * argue with, rust is late, ochre is a window closing, green is routine, slate
- * is a card under no pressure at all". Frost and heat are both weather nobody
- * argues with, so both take the blue, and `component-status-line.html` says the
- * same of the slate where it names the statuses that carry it: "a card under no
- * pressure at all".
+ * Straight from the task card's own hue ladder: blue is weather you cannot
+ * argue with, rust is late, ochre is a window closing, green is routine. Frost
+ * and heat are both weather nobody argues with, so both take the blue.
+ *
+ * The slate is the one rung whose word is not taken from that card. Its ladder
+ * calls the slate "a deliberate hold", which is one of the two statuses on that
+ * hue rather than both, so the word used here is `component-status-line.html`'s
+ * instead: "a card under no pressure at all". Correcting the task card is a
+ * one-clause edit the design system is still asked for, and
+ * `docs/design-requests/2026-08-22-a-word-for-a-weather-job-past-its-window.md`
+ * is where it is recorded rather than made here.
  *
  * It is the status looked up rather than a second ladder, because the hue and
  * the glyph reading two different rules is exactly how a card ends up saying

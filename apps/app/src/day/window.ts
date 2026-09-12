@@ -160,10 +160,11 @@ export function overdueSentence(task: Task, at: Date): string {
  * nothing at all. The third case used to be unreachable in a list, because the
  * only card that drew no bar there was one whose window had closed, so the
  * sentence could be stated whenever the bar was absent. It is reachable from 31
- * August 2026: the two questions the engine asks draw no bar at any point in
- * their windows, and stating "Still open, closed today" over a question with
+ * August 2026: the two questions `isConfirmation` names draw no bar at any point
+ * in their windows, and stating "Still open, closed today" over a question with
  * four days left would be the card inventing a deadline it has just refused to
- * draw.
+ * draw. Which two those are and why the bar is withheld are `task-card.tsx`'s to
+ * state, and the third question the engine asks is not one of them.
  *
  * @param task - The released task.
  * @param at - The instant the day is being drawn at.
