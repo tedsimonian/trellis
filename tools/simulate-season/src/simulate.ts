@@ -7,9 +7,11 @@ import {
   lastUsableDate,
   minutesAWeekForBand,
   parseIsoDate,
+  readForecast,
   withSupplyMark,
   type ClimateCell,
   type Forecast,
+  type ForecastReading,
   type GardenSpace,
   type JudgedCandidate,
   type StageKey,
@@ -199,7 +201,7 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** One day's slice of the recording, and how far the recording itself reached. */
 interface ForecastOnADay {
-  readonly forecast: Forecast;
+  readonly forecast: ForecastReading;
   readonly reach: ForecastReach;
 }
 
@@ -222,21 +224,15 @@ interface ForecastOnADay {
  * covered, up until the recording runs out, and after that it is the plan
  * reaching past the weather. See `ForecastReach`.
  */
-function forecastOn(recording: Forecast, date: string): ForecastOnADay {
-  const lastRow = recording.days[recording.days.length - 1]?.date;
+function forecastOn(recording: ForecastReading, date: string): ForecastOnADay {
+  const lastRow = recording.days.lastDateHeld();
   const reach: ForecastReach =
     lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
-  if (!recording.days.some((day) => day.date === date)) {
-    return { forecast: { ...recording, days: [] }, reach };
+  if (recording.days.on(date) === undefined) {
+    return { forecast: { ...recording, days: recording.days.narrowedTo(date, date) }, reach };
   }
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
-  return {
-    forecast: {
-      ...recording,
-      days: recording.days.filter((day) => day.date >= date && day.date <= last),
-    },
-    reach,
-  };
+  return { forecast: { ...recording, days: recording.days.narrowedTo(date, last) }, reach };
 }
 
 /** The dates a run covers, bounded by the recording and by whatever was asked for. */
@@ -933,6 +929,10 @@ function recordReleases(into: Resolution[], outcome: DayOutcome, date: string): 
  */
 export function simulateSeason(run: SeasonRun): SeasonResult {
   const dates = datesOf(run);
+  // The one crossing from the recording to the series every rule reads, made
+  // here so nothing past this line holds a list of rows to index; see
+  // `readForecast` in `@trellis/domain`.
+  const recording = readForecast(run.recording);
   // The flag's own band as the figure the cap counts, once for the whole walk:
   // a gardener's answer does not move while a season is being planned.
   const minutesAWeek = minutesAWeekForBand(run.timeBudget);
@@ -959,7 +959,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
     spaces = spaces.map((space) => settledSpace(space, run.crops, run.climate, date));
     // Once for the day rather than once per space, because the weather is the
     // garden's and not a bed's.
-    const weather = forecastOn(run.recording, date);
+    const weather = forecastOn(recording, date);
 
     for (const space of spaces) {
       const outcome = runDay({

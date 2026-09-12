@@ -1,6 +1,6 @@
 import {
   lastUsableDate,
-  type Forecast,
+  type ForecastReading,
   type GardenSpace,
   type StatusReason,
   type Task,
@@ -222,7 +222,7 @@ export function revalidate(
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
   held: readonly HeldCandidate[],
-  forecast: Forecast,
+  forecast: ForecastReading,
   at: Date,
   today: string,
 ): readonly Cancellation[] {

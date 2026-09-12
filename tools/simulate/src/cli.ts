@@ -6,6 +6,7 @@ import {
   fromDayOfYear,
   minutesAWeekForBand,
   parseIsoDate,
+  readForecast,
   taskWindowState,
   type ClimateCell,
   type Forecast,
@@ -227,7 +228,9 @@ for (const space of spaces) {
     space,
     crops,
     climate,
-    forecast,
+    // The one crossing from the recording the weather source answered with to
+    // the series every rule reads; see `readForecast` in `@trellis/domain`.
+    forecast: readForecast(forecast),
     // `requireForecastFor` above stops the run where the resolved weather says
     // nothing about the day being simulated, so by here it reaches that day.
     forecastReach: 'reaches_today',

@@ -145,7 +145,8 @@ Neither kind leaves the vocabulary, because `rain_covers_watering` and `watered_
 
 **The horizon is read, never chosen.**
 `wateringHorizon` takes the forecast rows standing inside one `task_cadence_days` of the day being planned, and the note carries the calendar days those rows span rather than the cadence it asked for, so a day near the end of a recording names the days the engine really read instead of days the forecast never covered.
-A span and never a count of rows, because a day the source gave an incomplete reading for is missing from the middle of the forecast: `horizonSpanDays` counts from the day being planned to the furthest row really counted, so two rows spanning three days are said as three.
+A span and never a count of rows, because a day the source gave an incomplete reading for is missing from the middle of the forecast.
+The figure is `ForecastSpan.daysReached`, stated by `ForecastDays.spanning` in `packages/domain/src/forecast-reading.ts`, and it is a span of calendar days from the day being planned to the furthest forecast row really counted, so two rows spanning three days are said as three.
 The rule's own log sentence names the same figure, so the line a maintainer reads in a terminal and the line a gardener reads on a phone cannot disagree about the window.
 Across the whole curated catalogue that figure is one to seven, so `countWord` always spells it and the sentence never shows a numeral.
 

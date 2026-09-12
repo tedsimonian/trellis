@@ -1,4 +1,4 @@
-import { HEAT_RUN_DAYS } from '@trellis/domain';
+import { HEAT_RUN_DAYS, forecastDays } from '@trellis/domain';
 import type { CropHeat } from '@trellis/crop-schema';
 import { describe, expect, it } from 'vitest';
 
@@ -43,11 +43,13 @@ const THE_DAY_AFTER_THAT = '2027-04-19';
 
 /** A forecast built from a pattern of daily maxima, one per April date. */
 function forecastOf(maxima: readonly number[], minima: readonly number[] = []) {
-  return maxima.map((max, index) =>
-    day(APRIL_DATES[index] ?? `2027-05-0${String(index)}`, {
-      temperature_max_c: max,
-      temperature_min_c: minima[index] ?? 10,
-    }),
+  return forecastDays(
+    maxima.map((max, index) =>
+      day(APRIL_DATES[index] ?? `2027-05-0${String(index)}`, {
+        temperature_max_c: max,
+        temperature_min_c: minima[index] ?? 10,
+      }),
+    ),
   );
 }
 
@@ -98,10 +100,10 @@ describe('finding a run of hot days', () => {
   it('never treats a day the forecast never had as a hot one', () => {
     // Two hot rows with a day nobody forecast between them are one hot day each.
     // Counted by position they were a run, which is the absent day read as hot.
-    const days = [
+    const days = forecastDays([
       day(SECOND_HOT_DAY, { temperature_max_c: 30 }),
       day(HOT_AGAIN_AFTER_THE_GAP, { temperature_max_c: 31 }),
-    ];
+    ]);
 
     expect(firstHeatRun(days, heatGroup())).toBeNull();
   });
@@ -110,12 +112,12 @@ describe('finding a run of hot days', () => {
     // Four hot rows, and only the first two of them are consecutive days, so the
     // run is two days long. Counted by position it was four, which is the figure
     // the card would have told the gardener the forecast still holds.
-    const days = [
+    const days = forecastDays([
       day(FIRST_HOT_DAY, { temperature_max_c: 30 }),
       day(SECOND_HOT_DAY, { temperature_max_c: 31 }),
       day(HOT_AGAIN_AFTER_THE_GAP, { temperature_max_c: 32 }),
       day(THE_DAY_AFTER_THAT, { temperature_max_c: 33 }),
-    ];
+    ]);
     const run = firstHeatRun(days, heatGroup());
 
     expect(run?.startsOn).toBe(FIRST_HOT_DAY);

@@ -1,6 +1,7 @@
 import {
+  forecastDays,
   lastUsableDate,
-  type Forecast,
+  type ForecastReading,
   type FrostAnsweredDay,
   type GardenSpace,
   type Planting,
@@ -19,6 +20,7 @@ import {
   outdoorSpaceNamed,
   planting,
   realCrops,
+  rowsOf,
 } from './fixtures.test-helper.js';
 import { validateCandidates } from './validate.js';
 import { supersededWeatherTasks, supersessionsHonoured } from './weather-supersession.js';
@@ -39,7 +41,7 @@ import { replaySeason } from './replay.js';
  * here standing whatever the fresh candidate said. The trace where that matters
  * is its own describe at the foot of this file.
  */
-const THE_WEEK: Forecast = forecastFrom(APRIL_DATES);
+const THE_WEEK: ForecastReading = forecastFrom(APRIL_DATES);
 
 /** The night both fixtures name until a test moves one of them. */
 const FRIDAY_NIGHT_ENDS = new Date('2027-04-17T00:00:00.000Z');
@@ -176,7 +178,7 @@ async function releasedOver(
   garden: GardenSpace,
   open: readonly Task[],
   candidates: readonly TaskCandidate[],
-  forecast: Forecast,
+  forecast: ForecastReading,
 ): Promise<readonly TaskCandidate[]> {
   const retired = supersededWeatherTasks(garden, open, candidates, forecast);
   const context = await contextAt(THE_PASS_DAY, [], {
@@ -258,10 +260,12 @@ describe('supersededWeatherTasks', () => {
     // about the night nobody answered for and was told nothing at all about the
     // night that was forecast to freeze. Two cards about two different nights is
     // what the invariant permits, because what it forbids is two about one.
-    const silent: Forecast = {
+    const silent: ForecastReading = {
       ...THE_WEEK,
-      days: THE_WEEK.days.map((day) =>
-        day.date === THE_NIGHT_THE_CARD_NAMES ? dayNobodyAnsweredFor(day.date) : day,
+      days: forecastDays(
+        rowsOf(THE_WEEK).map((day) =>
+          day.date === THE_NIGHT_THE_CARD_NAMES ? dayNobodyAnsweredFor(day.date) : day,
+        ),
       ),
     };
     const theNightAfter = freshFrost({ window_end: SATURDAY_NIGHT_ENDS });
@@ -383,7 +387,7 @@ describe('a frost card whose plant moved inside one bed', () => {
     dates: readonly string[],
     band: 'elevated' | 'high',
     probability: number,
-  ): Forecast {
+  ): ForecastReading {
     const overrides: Partial<FrostAnsweredDay>[] = dates.map((date) =>
       date === FROST_NIGHT
         ? { frost_probability: probability, frost_band: band, temperature_min_c: -1 }
@@ -573,7 +577,7 @@ describe('a heat spell that broke earlier than the forecast said', () => {
   const HOT_C = 30;
 
   /** The same days, with a hot spell in them between two stated days. */
-  function withHeat(dates: readonly string[], from: string, to: string): Forecast {
+  function withHeat(dates: readonly string[], from: string, to: string): ForecastReading {
     const overrides: Partial<FrostAnsweredDay>[] = dates.map((date) =>
       date >= from && date <= to ? { temperature_max_c: HOT_C } : {},
     );

@@ -262,6 +262,11 @@ function forecastLine(day: Forecast['days'][number], units: UnitPreferences): st
  */
 export function forecastSummary(forecast: Forecast, units: UnitPreferences): string {
   const header = `Forecast for ${forecast.cell_key}, issued ${forecast.issued_at}.`;
+  // The recording's own first few rows, and deliberately not a stretch of
+  // calendar. This is the one reader of the forecast in the engine that takes
+  // the wire shape rather than `ForecastReading`, because it describes what was
+  // recorded rather than deciding anything from it: each line names its own
+  // date, so no row's place in the list is read as a fact about the calendar.
   const lines = forecast.days.slice(0, SUMMARISED_DAYS).map((day) => forecastLine(day, units));
   return [header, ...lines].join('\n');
 }

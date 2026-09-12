@@ -6,8 +6,8 @@ import {
 import { tokens } from '@trellis/design-tokens';
 import type {
   Exposure,
-  Forecast,
   ForecastDay,
+  ForecastReading,
   TaskCandidate,
   UnitPreferences,
 } from '@trellis/domain';
@@ -61,8 +61,13 @@ export interface ClauseOutcome {
 
 /** What the pass knows that every clause it writes is read against. */
 export interface ClausePass {
-  /** The forecast the candidates were generated against. */
-  readonly forecast: Forecast;
+  /**
+   * The forecast the candidates were generated against, as the rules read it.
+   *
+   * A sentence is proved against the days it names, so the days are reached by
+   * date and never by their place in a list; see `ForecastDays`.
+   */
+  readonly forecast: ForecastReading;
   /**
    * The garden's own calendar day the pass stands on, as `YYYY-MM-DD`.
    *
@@ -98,11 +103,13 @@ function datesFrom(first: string, last: string): readonly string[] {
  * stretch the forecast actually reached. A gap in the middle of a forecast
  * counts against the coverage exactly as a forecast that stops short does.
  */
-function forecastDaysOn(dates: readonly string[], forecast: Forecast): readonly ForecastDay[] {
-  const byDate = new Map(forecast.days.map((day) => [day.date, day]));
+function forecastDaysOn(
+  dates: readonly string[],
+  forecast: ForecastReading,
+): readonly ForecastDay[] {
   const days: ForecastDay[] = [];
   for (const date of dates) {
-    const day = byDate.get(date);
+    const day = forecast.days.on(date);
     if (day !== undefined) days.push(day);
   }
   return days;

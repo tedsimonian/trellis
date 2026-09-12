@@ -1,7 +1,7 @@
 import { isContainerResting, parseIsoDate } from '@trellis/domain';
 import type {
   ClimateCell,
-  Forecast,
+  ForecastReading,
   GardenSpace,
   Planting,
   Task,
@@ -79,7 +79,16 @@ export interface GenerationContext {
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly climate: ClimateCell;
-  readonly forecast: Forecast;
+  /**
+   * The weather, with its days reachable only by the calendar.
+   *
+   * A reading rather than the recording it came out of, which is what stops a
+   * rule reading a row's place in the list as a fact about the calendar: the
+   * first row is not today, and the row after this one is not tomorrow. See
+   * `ForecastDays` in `@trellis/domain`, which says what that closed and why it
+   * had to be closed in the type rather than at each call site.
+   */
+  readonly forecast: ForecastReading;
   /**
    * Whether that forecast reaches `today` at all. See `ForecastReach`.
    *

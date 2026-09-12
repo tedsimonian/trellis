@@ -2,7 +2,8 @@ import {
   addDays,
   formatIsoDate,
   parseIsoDate,
-  type Forecast,
+  readForecast,
+  type ForecastReading,
   type FrostAnsweredDay,
   type GardenSpace,
   type Planting,
@@ -203,9 +204,9 @@ export function answeredDay(date: string): FrostAnsweredDay {
  * @param days - How many consecutive days to write.
  * @returns The forecast.
  */
-export function answeredForecast(from: string, days: number): Forecast {
+export function answeredForecast(from: string, days: number): ForecastReading {
   const first = parseIsoDate(from);
-  return {
+  return readForecast({
     cell_key: CELL_KEY,
     latitude: 44.98,
     longitude: -93.26,
@@ -215,5 +216,5 @@ export function answeredForecast(from: string, days: number): Forecast {
     days: Array.from({ length: days }, (_, index) =>
       answeredDay(formatIsoDate(addDays(first, index))),
     ),
-  };
+  });
 }

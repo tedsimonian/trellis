@@ -1,14 +1,14 @@
 import type { AgentOutcome, AgentRunRecord, WeatherClauseRequest } from '@trellis/agent';
 import type {
   Exposure,
-  Forecast,
   ForecastDay,
+  ForecastReading,
   FrostAnsweredDay,
   FrostUnansweredDay,
   TaskCandidate,
   UnitPreferences,
 } from '@trellis/domain';
-import { err, ok } from '@trellis/domain';
+import { err, ok, readForecast } from '@trellis/domain';
 import { TEMPLATES_BY_ID, synthesise } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
@@ -150,8 +150,8 @@ function dayNobodyAnsweredFor(date: string): FrostUnansweredDay {
 }
 
 /** A forecast holding whatever days a case gives it. */
-function forecast(days: readonly ForecastDay[]): Forecast {
-  return {
+function forecast(days: readonly ForecastDay[]): ForecastReading {
+  return readForecast({
     cell_key: '44.98_-93.27',
     latitude: 44.98,
     longitude: -93.27,
@@ -159,7 +159,7 @@ function forecast(days: readonly ForecastDay[]): Forecast {
     issued_at: '2027-04-14T06:00:00Z',
     provenance: 'a test',
     days: [...days],
-  };
+  });
 }
 
 /** The run row a stub reports, whichever way the call went. */

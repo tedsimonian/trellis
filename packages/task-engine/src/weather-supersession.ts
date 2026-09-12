@@ -1,6 +1,6 @@
 import {
   lastUsableDate,
-  type Forecast,
+  type ForecastReading,
   type GardenSpace,
   type Task,
   type TaskCandidate,
@@ -281,7 +281,7 @@ export function supersededWeatherTasks(
   space: GardenSpace,
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
-  forecast: Forecast,
+  forecast: ForecastReading,
 ): readonly Task[] {
   return openTasks.filter((task) => {
     const family = familyOf(task.template_id);

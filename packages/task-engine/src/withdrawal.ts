@@ -1,6 +1,6 @@
 import {
   lastUsableDate,
-  type Forecast,
+  type ForecastReading,
   type GardenSpace,
   type Task,
   type TaskCandidate,
@@ -126,7 +126,7 @@ export function unjustifiedWeatherTasks(
   space: GardenSpace,
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
-  forecast: Forecast,
+  forecast: ForecastReading,
   today: string,
 ): readonly Task[] {
   return openTasks.filter(
@@ -216,6 +216,6 @@ export function aDayIsLeftAfterToday(task: Task, today: string): boolean {
  * @param today - The garden's own calendar day, as `YYYY-MM-DD`.
  * @returns True where the day being planned has a forecast row of its own.
  */
-export function theDayCanBeJudged(forecast: Forecast, today: string): boolean {
-  return forecast.days.some((day) => day.date === today);
+export function theDayCanBeJudged(forecast: ForecastReading, today: string): boolean {
+  return forecast.days.on(today) !== undefined;
 }

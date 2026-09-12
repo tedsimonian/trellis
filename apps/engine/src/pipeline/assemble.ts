@@ -4,6 +4,7 @@ import type { GenerationContext } from '@trellis/task-engine';
 import { frostProviderFor, fetchForecast } from '@trellis/weather/pure';
 import {
   minutesAWeekOf,
+  readForecast,
   unitPreferencesOf,
   type Forecast,
   type TimeInvestment,
@@ -148,7 +149,9 @@ export async function assemblePass(
       space: state.space,
       crops: state.crops,
       climate: guarded.cell,
-      forecast,
+      // The one crossing from the recording the weather client answered with to
+      // the series every rule reads. See `readForecast` in `@trellis/domain`.
+      forecast: readForecast(forecast),
       // A live forecast is issued for the day the pass is standing on, so it
       // reaches today whether or not it carries a row for it, and this pass
       // plans that one day and no other. So a forecast that came back with no

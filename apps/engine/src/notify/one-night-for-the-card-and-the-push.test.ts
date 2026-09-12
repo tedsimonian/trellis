@@ -4,8 +4,9 @@ import { indexCropsBySlug, loadCropRecords } from '@trellis/crop-schema';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   lastUsableDate,
+  readForecast,
   type ClimateCell,
-  type Forecast,
+  type ForecastReading,
   type FrostAnsweredDay,
   type Task,
   type TaskCandidate,
@@ -110,8 +111,8 @@ function hardFrost(minimumC: number): Partial<FrostAnsweredDay> {
  * different lows. A push that names one and claims the other says so in the
  * figure it states.
  */
-function forecast(zone: string): Forecast {
-  return {
+function forecast(zone: string): ForecastReading {
+  return readForecast({
     cell_key: '44.98_-93.26',
     latitude: 44.98,
     longitude: -93.26,
@@ -127,7 +128,7 @@ function forecast(zone: string): Forecast {
       day('2027-04-20'),
       day('2027-04-21'),
     ],
-  };
+  });
 }
 
 /** The catalogue and the measured cell, read once for the file. */

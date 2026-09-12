@@ -1,4 +1,4 @@
-import { addDays, formatIsoDate } from '@trellis/domain';
+import { addDays, forecastDays, formatIsoDate } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -361,7 +361,10 @@ describe('a day past the end of the forecast', () => {
     // every day of a plan past the forecast horizon looks like. The soil gate
     // has nothing to read, so it stands aside rather than refusing.
     const context = await contextAt('2027-08-20', unsownRadish(), {
-      forecast: { ...augustForecast('2027-08-13'), days: [day('2027-08-13')] },
+      forecast: {
+        ...augustForecast('2027-08-13'),
+        days: forecastDays([day('2027-08-13')]),
+      },
     });
 
     expect(sowingOf(generateCandidates(context))).toBe(true);
