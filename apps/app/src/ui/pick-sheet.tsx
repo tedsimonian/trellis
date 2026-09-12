@@ -1,10 +1,9 @@
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { tokens } from '@trellis/design-tokens';
 import { useRef } from 'react';
-import { FlatList, StyleSheet, Text } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 
-import { textStyle, useThemed } from '../theme';
 import { PickRow } from './pick-row';
-import { SheetSurface } from './sheet';
+import { SheetHead, SheetSurface } from './sheet';
 
 /**
  * A closed set of answers, chosen from a sheet the row that states the standing
@@ -52,6 +51,14 @@ import { SheetSurface } from './sheet';
  * The caller supplies the answers rather than the sheet knowing any: a list this
  * draws is the vocabulary its own module reads, so a value added to that
  * vocabulary reaches the sheet without anything here changing.
+ *
+ * **The head is the shell's and the rows are this file's**, which is where this
+ * sheet and the completion picker really differ. Both open on a title and, where
+ * a list offers less than the whole of something, a sentence saying where it
+ * stops, so both take `SheetHead`. Underneath it they draw different lists and
+ * neither may be folded onto the other: a day is a fact and carries a hairline
+ * and no mark, and an answer is a standing choice and carries `bg.sunken` and a
+ * tick.
  */
 
 /**
@@ -71,38 +78,20 @@ import { SheetSurface } from './sheet';
  */
 const PICK_ROW_HEIGHT = tokens.touch.control;
 
-function createStyles(scheme: ColorScheme) {
-  return StyleSheet.create({
-    // Where a list stops, and why. `bodyMedium` in the secondary ink, with the
-    // 8dp it leaves over the first row, which is the same pair the day picker's
-    // own boundary sentence takes.
-    boundary: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-      paddingBottom: tokens.space.xs,
-    },
-    // `displayHeader`, whose stated use is a sheet's title: serif at 22 inside
-    // the sheet's own head, exactly as the completion picker draws its question.
-    heading: {
-      ...textStyle('displayHeader'),
-      color: color('text.primary', scheme),
-    },
-    // The 8dp over the first row on a sheet that states no bound, which is the
-    // gap the boundary sentence carries on a sheet that does. The gap belongs to
-    // the list rather than to whichever line happens to stand above it, so a
-    // sheet with nothing to say about its own bound is not drawn flush.
-    headingAlone: {
-      paddingBottom: tokens.space.xs,
-    },
-    // The list shrinks rather than running off the bottom of a small screen.
-    list: {
-      flexShrink: 1,
-    },
-  });
-}
-
-/** Both palettes, built once at module load. */
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+/**
+ * One style, in neither palette.
+ *
+ * What is left here once the head is the shell's names no colour at all, so it
+ * is built once rather than per palette: `useThemed` is how a surface picks
+ * between two palettes, and a sheet with nothing to pick between has nothing to
+ * ask it.
+ */
+const styles = StyleSheet.create({
+  // The list shrinks rather than running off the bottom of a small screen.
+  list: {
+    flexShrink: 1,
+  },
+});
 
 /**
  * The list, and what opens it on the answer that stands.
@@ -170,13 +159,11 @@ export function PickSheet<T extends string | number>({
   readonly onPick: (option: T) => void;
   readonly onDismiss: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const standing = options.indexOf(chosen);
   const { list, onContentSizeChange } = useOpeningOnTheStandingRow<T>(standing);
   return (
     <SheetSurface dismissLabel={dismissLabel} onDismiss={onDismiss}>
-      <Text style={[styles.heading, boundary === undefined && styles.headingAlone]}>{heading}</Text>
-      {boundary === undefined ? null : <Text style={styles.boundary}>{boundary}</Text>}
+      <SheetHead boundary={boundary} heading={heading} />
       <FlatList
         data={options}
         getItemLayout={(_, index) => ({

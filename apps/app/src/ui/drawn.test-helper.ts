@@ -78,6 +78,25 @@ export function drawn(node: Drawn | string | null | undefined, what: string): Dr
 }
 
 /**
+ * How many drawn marks stand inside one element.
+ *
+ * A chevron and a tick are both one `Svg`, and which of the two an element
+ * carries is the claim each test names for itself. This counts them, so an
+ * element that carries neither can be told from one that carries either.
+ *
+ * @param root - The element to look under.
+ * @returns How many marks were drawn inside it.
+ */
+export function marksUnder(root: Drawn): number {
+  let found = 0;
+  for (const child of root.children) {
+    if (typeof child === 'string') continue;
+    found += child.type === 'Svg' ? 1 : marksUnder(child);
+  }
+  return found;
+}
+
+/**
  * A touch that has landed but not lifted, which is the pressed state.
  *
  * React Native decides that state inside `Pressability`, off the responder
