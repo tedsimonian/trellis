@@ -76,8 +76,8 @@ describe('plantGroups', () => {
     const group = plantGroups(space, CROPS, SEEDED_CLIMATE, TODAY)[0];
     expect(group?.label).toBe('Basil sown');
     expect(group?.state).toBe('sown');
-    // The count is still the group's own, because the stepper is where the
-    // gardener states what they actually sowed.
+    // The count is still the group's own, because the `Add more` form is where
+    // a count moves to what the gardener actually sowed.
     expect(group?.count).toBe(3);
   });
 

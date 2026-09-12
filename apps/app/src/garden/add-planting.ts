@@ -324,8 +324,10 @@ export interface NewPlantingInput {
  * plants it holds is derived rather than started at one: `plantCountFor` reads
  * the ground the chosen container offers and the crop's own published standing
  * spacing, and the share it takes is this plant beside whatever else stands in
- * that container and whatever else is arriving with it. The count is still
- * corrected afterwards on the plant's own screen, with the counted field.
+ * that container and whatever else is arriving with it. More are still added
+ * afterwards, on the `Add more` form the plant's own screen opens. Nothing takes
+ * a count back down since 11 September 2026, so a group that was started larger
+ * than the gardener meant is removed rather than reduced.
  *
  * How it is started is the gardener's own answer where they were asked one, and
  * the reading `sourceForPick` has always made where nothing asked. Both flows

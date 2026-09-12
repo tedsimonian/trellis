@@ -25,11 +25,11 @@ import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
  * cannot fail anything, and it says nothing, because there is nothing they could
  * do about it. What did not happen goes to the log instead; see `../log.ts`.
  *
- * **The settled answer travels, never the press.** A stepper pressed five times
- * is one answer, and `edits.ts` reads it off the season React actually holds
- * rather than off the render a press was drawn in. Sending steps instead would
- * need every one of them to arrive, in order, and a request that never arrived
- * would take a plant out of the account for good.
+ * **The settled answer travels, never the press.** Five changes to one count are
+ * one answer, and `edits.ts` reads it off the season React actually holds rather
+ * than off the render a press was drawn in. Sending steps instead would need
+ * every one of them to arrive, in order, and a request that never arrived would
+ * take a plant out of the account for good.
  *
  * **Nothing here is idempotent and nothing needs to be.** Unlike the writes that
  * add a row, every one of these states what a row now says, so a request that

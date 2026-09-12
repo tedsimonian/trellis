@@ -41,6 +41,7 @@ import {
   whatYouCall,
   ADD_A_PLANT,
   ADD_A_SPACE,
+  BACK_FROM_ADD_MORE,
   BACK_FROM_CONTAINER_ANSWER,
   BACK_FROM_CONTAINERS,
   BACK_FROM_NAME,
@@ -52,6 +53,7 @@ import {
   BACK_FROM_SUN,
   ADD_A_CONTAINER,
   CONTAINERS,
+  HOW_MANY_MORE,
   RESTING,
   SETTINGS,
   SUN,
@@ -110,6 +112,7 @@ import { nameRowFor, type NameTarget } from './garden/naming';
 import { SPACE_NOUN } from './onboarding/copy';
 import { gardenOf } from './garden/garden';
 import { plantGroups } from './garden/group';
+import { useAddMore } from './garden/use-add-more';
 import { usePlant } from './garden/use-plant';
 import { useSetup } from './garden/use-setup';
 import { signOutWithinTheBudget } from './google-auth';
@@ -120,6 +123,7 @@ import { readBuildIdentity } from './read-build-identity';
 import type { Removal } from './removal/ask';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
+import { AddMoreScreen } from './screens/add-more-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen } from './screens/garden-screen';
@@ -862,6 +866,16 @@ interface GardenStackParamList extends Record<string, object | undefined> {
    * the screen say which of four beds the gardener is looking into.
    */
   Plant: { spaceId: string; plantingId: string };
+  /**
+   * How many more of one plant, which is what that plant's own control opens.
+   *
+   * The same two identifiers the plant carries, because the form is about that
+   * one planting and every write about a planting is addressed through the bed
+   * that holds it. How many more the gardener is asking for is deliberately not
+   * a parameter: it is not a fact about the garden until it is committed, so it
+   * is held by the screen and written by the one press that commits it.
+   */
+  AddMore: { spaceId: string; plantingId: string };
   /** What every plant in one bed needs to grow in. */
   Setup: { spaceId: string };
   /** What one bed is, which is the screen the last row of its block opens. */
@@ -1016,10 +1030,69 @@ function PlantRoute({
   return (
     <PlantScreen
       at={opened.at}
+      onAddMore={() => {
+        navigation.navigate('AddMore', { spaceId, plantingId });
+      }}
       onBack={back}
-      onCount={opened.count}
+      // The container's own screen, which is the one that already exists: the
+      // captain asked for container settings on the plant, and firstmate settled
+      // that this view reaches the routes the product already has rather than
+      // growing a second surface saying the same things.
+      onOpenContainer={(containerId) => {
+        navigation.navigate('Container', { spaceId, containerId });
+      }}
       plant={plant}
       units={units.preferences}
+    />
+  );
+}
+
+/**
+ * How many more of one plant, over the plant it is about.
+ *
+ * A route rather than a sheet for the reason the plant under it is one: the
+ * answer is not recorded until it is committed, so the screen needs a control to
+ * commit on and a bar to leave by, and a scrim would take a half-answered
+ * question away.
+ *
+ * It leaves the moment the count is written, so the gardener lands back on the
+ * plant with the new number already stated on it, which is what makes the form a
+ * form rather than a second place the count lives.
+ */
+function AddMoreRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'AddMore'>): React.JSX.Element {
+  const { spaceId, plantingId } = route.params;
+  // The bed is read beside the form so the two absences are told apart, exactly
+  // as `PlantRoute` reads them: `useAddMore` answers null for a bed that has
+  // gone and for a plant that has, and only one of those two sentences is true
+  // of each.
+  const space = useHeldSpace(spaceId);
+  const asked = useAddMore(spaceId, plantingId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (asked.form === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_ADD_MORE}
+        missing={space === undefined ? 'space' : 'named'}
+        onBack={back}
+        title={HOW_MANY_MORE}
+      />
+    );
+  }
+  return (
+    <AddMoreScreen
+      form={asked.form}
+      onAdd={() => {
+        asked.add();
+        back();
+      }}
+      onAdding={asked.adding}
+      onBack={back}
     />
   );
 }
@@ -2033,6 +2106,7 @@ export function GardenTab(): React.JSX.Element {
     <GardenStack.Navigator screenOptions={{ headerShown: false }}>
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
       <GardenStack.Screen component={PlantRoute} name="Plant" />
+      <GardenStack.Screen component={AddMoreRoute} name="AddMore" />
       <GardenStack.Screen component={SpaceSetupRoute} name="Setup" />
       <GardenStack.Screen component={NamingRoute} name="Name" />
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />

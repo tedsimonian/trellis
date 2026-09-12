@@ -6,13 +6,17 @@ import { dayOf, type Season } from '../day/season';
 import type { AnswerLog } from '../record/answers';
 import { useRecord } from '../record/provider';
 import { useClock } from '../use-clock';
-import { useSeason, useSeasonStore } from '../use-season';
+import { useSeason } from '../use-season';
 import { gardenOf, spaceNamed, type Garden } from './garden';
-import { countAfterStep } from './group';
 import { plantDetail, type PlantDetail } from './plant';
 
 /**
- * One plant's screen, and the one thing it can change.
+ * One plant's screen.
+ *
+ * It changes nothing. The count was moved here by a stepper until 11 September
+ * 2026, when the captain asked for "a button to 'add more' instead of a plus and
+ * minus" and for a form behind it that says whether adding will fit; that write
+ * is `useAddMore` now, so this hook reads the garden and no more.
  *
  * The plant screen is a route rather than a state inside the Garden tab, which
  * is where it parts from the space under it: a space is what the tab is open on
@@ -47,15 +51,6 @@ export interface PlantHandle {
    * on its window.
    */
   readonly at: Date;
-  /**
-   * Moves how many plants stand in this group by one press of the counted field.
-   *
-   * The step and not the new total, because the count it is moving from is the
-   * season's rather than the screen's: a second press landing in the same tick
-   * would otherwise be worked out from the number the first press was drawn
-   * with, and the two presses would count as one.
-   */
-  readonly count: (step: number) => void;
 }
 
 /**
@@ -113,6 +108,7 @@ function detailOf(
   return plantDetail(space, garden, plantingId, tasksIn(jobs, space.id), {
     shown: context.shown,
     held: heldOn(context.season, context.shown),
+    units: context.units,
   });
 }
 
@@ -122,14 +118,13 @@ function detailOf(
  * @param spaceId - The bed it stands in, which the route carries.
  * @param plantingId - The plant, which the route carries too.
  * @param units - The gardener's two unit settings, which every figure is written in.
- * @returns The screen and the one way to change it.
+ * @returns The screen.
  */
 export function usePlant(spaceId: string, plantingId: string, units: UnitPreferences): PlantHandle {
   const season = useSeason();
   const garden = gardenOf(season);
   const clock = useClock();
   const shown = deviceDateOf(clock);
-  const store = useSeasonStore();
   // The answer log, so a job the gardener has already dealt with is not still
   // asked for here. It lives above the tab bar for the reason every other reader
   // of it takes it from there: two copies would disagree the moment a job was
@@ -140,16 +135,5 @@ export function usePlant(spaceId: string, plantingId: string, units: UnitPrefere
   const plant =
     log === null ? null : detailOf(garden, plantingId, { spaceId, season, shown, at, units, log });
 
-  return {
-    reading: log === null,
-    plant,
-    at,
-    // The step is handed on rather than a total, so the fold happens where the
-    // current count is. Two presses inside one tick are two plants; working the
-    // total out here would work both of them out from the number this render was
-    // drawn with and keep only the second.
-    count: (step: number) => {
-      store.setCount(spaceId, plantingId, (held) => countAfterStep(held, step));
-    },
-  };
+  return { reading: log === null, plant, at };
 }

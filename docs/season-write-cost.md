@@ -10,9 +10,15 @@ Measured 2026-08-14.
 **Result: nobody would feel it, and the code is unchanged.**
 At the largest season the product allows anybody to have, one press costs 1.3 ms of JavaScript on a low-end phone CPU, off the path that draws the new number, against a gap between two taps of about 200 ms.
 
+**A count stopped costing one write per press on 11 September 2026, and the margin below is the wider for it.**
+The stepper on a plant handed every press straight to the season store, which is the twelve writes the question above is asked about.
+The `Add more` form that replaced it holds how many more the gardener is asking for in its own state and calls `setCount` once, when they commit it, so a group going from three plants to fifteen is one whole-season write rather than twelve.
+Nothing measured here moves, because what was measured is what one write costs; what moves is how many of them a gardener can ask for at once, and it moves in the direction that makes the answer safer.
+See `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md`.
+
 ## What one press actually does
 
-`count` in `apps/app/src/garden/use-garden.ts` hands the step to `setCount` on the season store.
+The count reaches `setCount` on the season store: from `count` in `apps/app/src/garden/use-garden.ts` when this was taken, from `use-plant.ts` after 3 September 2026, and from `add` in `apps/app/src/garden/use-add-more.ts` since 11 September.
 `withPlantingCount` in `apps/app/src/day/season.ts` returns a new season with one planting's quantity changed and every other part of it shared by reference.
 `SeasonProvider` in `apps/app/src/use-season.tsx` holds that new season, and an effect stores it:
 
@@ -30,6 +36,7 @@ The disk write is not on the JavaScript thread.
 
 The counted field has no hold-to-repeat.
 `apps/app/src/ui/counted-field.tsx` gives each step target an `onPress` and nothing else, so twelve plants are twelve discrete taps rather than a key repeat.
+Since 11 September 2026 none of those taps writes the season at all, per the note above.
 
 ## How big a season is
 
@@ -98,7 +105,7 @@ Onboarding's own write goes through this same path and is the one write in the p
 
 Four changes would move the answer, and each is a reason to redo this rather than to trust it.
 
-A hold-to-repeat on the counted field, because the whole argument rests on twelve taps being twelve discrete events.
+A hold-to-repeat on a counted field that writes the season per press, because the argument taken here rests on twelve taps being twelve discrete events; no field does since 11 September 2026, so this one is dormant rather than live.
 A garden that plants well past ten different crops, because the curated records are the larger half of the season and the number of distinct crops is what bounds them.
 That became reachable on 18 August 2026, when no plan was left in force, so this is the one of the four to watch: a garden naming all 35 curated crops is worth measuring.
 A season that carries written language rather than candidates, because the candidates are deliberately wordless today and synthesised on the device.
