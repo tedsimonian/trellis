@@ -954,15 +954,23 @@ const ADD_A_PLANT = 'Add a plant';
 const WHAT_IS_GROWING_HERE = 'What is growing here';
 
 /**
- * One plant on the fixture garden's own back beds, as the row that opens it.
+ * One plant on the fixture garden's own back beds, as the card that opens it.
  *
  * The fixture's two lettuce in bed one. It was a chip under the picture until
- * 3 September 2026 and it is a row of the space's own list now, and the words
- * did not move: `plantRowLabel` writes the label either way, so the crop and how
- * many of it there are is still the whole of what a person would call this
- * target and `clickByName` matches it inside the row's own name.
+ * 3 September 2026, a row of the space's own list until 11 September, and it is
+ * a card of that same list now; `plantRowLabel` has written the crop's own name
+ * through all three, so the press is named for the crop and `clickByName`
+ * matches it as the start of the card's own name.
+ *
+ * **It read `Lettuce 2` until 11 September 2026 and the figure is what moved.**
+ * The captain asked for the plant names "listed with a badge next to it showing
+ * the number of plants", so the count came off the label and stands in the badge
+ * beside it, where it is its own accessible name rather than part of this one.
+ * A step naming the old label would find no control at all, and nothing in
+ * `pnpm gate` can see that, which is why the constant moves in the same change
+ * the label does.
  */
-const PLANT_ROW = 'Lettuce 2';
+const PLANT_ROW = 'Lettuce';
 
 /**
  * The one plant the waiting garden holds, as the row that opens it.

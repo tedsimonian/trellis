@@ -62,6 +62,12 @@ import { TrailingWord } from './trailing-word';
  * moved without it; what is new here is that a surface swaps with the mark on it
  * rather than both moving one way along the ramp, and the design request asks
  * the system which of the two a chip inside a pressed card should do.
+ *
+ * **There is a second `PlantCard` and it is a different thing**, private to
+ * `screens/onboarding/crops.tsx`, which draws a crop a gardener has not chosen
+ * yet with the control that chooses it. This one draws a plant that is already
+ * in a bed. Every reference to either in this repository names its own file
+ * beside it, which is what keeps the two apart.
  */
 
 /**

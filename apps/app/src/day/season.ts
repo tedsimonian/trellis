@@ -748,9 +748,9 @@ export function withGreenhouseFitting(
  * **One family states a count, so one family can be seen to lag.** `acquire`
  * sums each planting's quantity into the figure it asks the gardener to buy,
  * and a task already released holds the figure it was released with. So a
- * gardener who steps a group from four to forty sees `Radish 40` on the chip
- * and the old number on the acquisition card underneath it until the plan is
- * next rebuilt. That is the honest reading of what happened rather than a
+ * gardener who steps a group from four to forty sees forty in the badge beside
+ * the radish and the old number on the acquisition card underneath it until the
+ * plan is next rebuilt. That is the honest reading of what happened rather than a
  * defect to paper over: the shopping list was written when it was written, and
  * a task that silently restated itself would be the product pretending it had
  * asked for forty all along. Nothing else on the day quotes a plant count.
