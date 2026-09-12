@@ -1674,10 +1674,27 @@ Everything on the tab takes the screen's own column now, because the drawing was
 `garden-plot.html`, `garden-scale.html` and `garden-planned-planting.html` all still draw the scene, and `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` carries every string the change added along with the `Design system catch-up` list of every card that now draws something the app does not.
 
 **A plant opens, and its own screen is where a plant's own detail is drawn.**
-`apps/app/src/garden/plant.ts` decides it and `screens/plant-screen.tsx` draws it: the crop, how far along it is, where it stands, the counted field, every job open on it today under `Asking today`, and the two days its sowing is waiting on.
+`apps/app/src/garden/plant.ts` decides it and `screens/plant-screen.tsx` draws it, in the order the captain's playtest of 11 September 2026 asked for: where it stands, every job open on it today under `Tasks`, the two days its sowing is waiting on, how many plants stand here with the one way to add more, and the container's own settings.
 Every figure is read off a module that already decides it, which is `group.ts` for what the plant is and `sowing-opens.ts` for the days, so the plant's screen and the bed's list can never disagree about the same plant.
-**It is a pushed screen rather than a sheet**, which is where it parts from the counted field it reaches: a sheet is for a detail that should not lose its place, and this answers more than a bed can carry over the top of itself, so it takes a bar, a title and a way back that a scrim cannot give it.
+**It is a pushed screen rather than a sheet**, which is where it parts from the counted field it replaces: a sheet is for a detail that should not lose its place, and this answers more than a bed can carry over the top of itself, so it takes a bar, a title and a way back that a scrim cannot give it.
 It is also the one screen in the garden stack that draws a `TaskCard`, and it draws every job rather than the day's first few, because the Tasks screen is what decides how much a gardener is asked for in a morning and a plant's own screen is where they came to find out what that one plant wants.
+
+**Where the plant stands is one line and it never elides.**
+The captain played it on 11 September 2026 and said so in as many words: "right now it is hard to read what container it is in and what garden space it is apart of".
+`containerStoodIn` in `apps/app/src/garden/naming.ts` is that name, and it parts from `containerNameUnder` beside it in the one place that matters: the older one says nothing at all in a bed of one thing to plant in, because its two readers are lists drawn under a heading that has already named the bed, and this screen is not a list and nothing above it has said what the plant is in.
+The caption under the container's own row is `containerRowFor` in `garden/containers.ts`, which is the row the bed's own list of containers already writes rather than a second wording of it, so the two rows cannot come to disagree about one container.
+**The container's settings are reached rather than rebuilt**: the row carries the chevron into the screen `garden-containers.html` already draws, because a second surface answering the same five questions is two places for them to disagree.
+
+**The stepper is gone and `Add more` stands in its place, over a form that says whether they will fit.**
+The captain asked for "a button to 'add more' instead of a plus and minus" and for "more of a form so we can inform the user if adding more may cause issues with the current container or not".
+`apps/app/src/garden/add-more.ts` decides it and `screens/add-more-screen.tsx` draws it: where the plant stands, how many more, and one band saying what the container makes of that number.
+The judgement is `capacityFor` in `packages/task-engine/src/capacity.ts` and never a second opinion, which is the same reading the shortlist, the move and both flows that add a plant already take.
+**A warning is not a refusal**, which is a property of that judgement rather than a rule this screen keeps: material and depth are the two gates and neither of them is what a fuller container trips, so the room condition says the bed is full or that this many will crowd it and the control under the band still plants them.
+Once committed the count travels the way the stepper's count travelled, through `store.setCount` and `withPlantingCount` on the device and the `count` edit on the account, so nothing about how the planner and the model hear about it moved.
+**What went with the stepper is the only way down.**
+`GROUP_FLOOR` is 1 and the minus was what took a group of twelve back to four; the only other producer of a smaller garden is taking the plant out altogether, in `day/finished.ts` and the removal confirmation behind it.
+So a gardener who adds more than they meant has no route down short of removing the plant, and putting one back is a product question rather than something this change can answer.
+`docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md` stages every departure and every string, and names `garden-plant` and `garden-waiting` as the baselines it makes stale in both palettes.
 
 **Setting a bed up is one control and a screen behind it.**
 The captain's own words: "If you need the user to set up things then just have simple CTA's that will say let's go to setup Instead of showing a huge list of things that they need to do it is messy hard to read and hard to follow".

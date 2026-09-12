@@ -33,7 +33,7 @@ Every string here is written in `apps/app/src/garden/copy.ts` and marked as an e
 | `Setting this bed up is not finished.`                     | Under that control                                 | That setting up is unfinished, and never how much of it is |
 | `What is growing here`                                     | The heading over a space's plant list              | What is under it, counting nothing                         |
 | `See how this plant is doing`                              | What a screen reader says of a plant row           | The verb, then what is behind the row                      |
-| `Asking today`                                             | The heading over the jobs open on one plant        | The system's own label, read one level down                |
+| `Tasks`                                                    | The heading over the jobs open on one plant        | It read `Asking today` until 11 September 2026             |
 | `Nothing is asking for this one today.`                    | A plant's own screen with nothing open on it       | That the plant is fine and there is nothing to go out for  |
 | The line `plantStandsIn` composes, as in `Back beds`       | The line under a plant's own title                 | Where the plant stands, bed first and container second     |
 | `The bed is here before anything is in it.`                | A space with nothing planted in it                 | One word moved, and the shape did not                      |
