@@ -68,8 +68,9 @@ export const GARDENER_TYPED_SLOTS: ReadonlySet<string> = new Set(['container_lab
  * What the deterministic generator produces.
  *
  * A candidate carries no language at all: a template identifier, slot values
- * and a justification. Language is added later, from a written template, with
- * the model allowed to write at most one connective sentence and nothing else.
+ * and a justification. Language is added later, from a written template, and
+ * a model writes none of it: the most it is allowed is to choose which of this
+ * product's own connective sentences leads one job's card.
  */
 export interface TaskCandidate {
   readonly id: string;
