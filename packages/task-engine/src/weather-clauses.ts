@@ -60,7 +60,7 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  * each of those jobs names a stretch of one day; three of the four sentences
  * below are written as a run of days between now and the last day to do the
  * job. So neither family may be offered anything at all, which leaves
- * `no_rain_in_the_window` and `the_window_dries_the_ground` with no job left to
+ * `no_rain_in_the_stretch` and `the_stretch_dries_the_ground` with no job left to
  * argue for: the two waterings are the only templates either of them names.
  *
  * It is the stretch this gate counts and never the window, for the same reason
@@ -180,7 +180,15 @@ export type StatementProofDays = 'the_whole_window' | 'the_days_before_the_last'
 
 /** One statement, and the sentence the product states it as. */
 export interface WeatherStatement {
-  /** What the statement is, for the catalogue's own tests and nothing else. */
+  /**
+   * What the statement is, for the catalogue's own tests and nothing else.
+   *
+   * Nothing outside this repository ever sees it: no row stores it, no prompt
+   * states it, and the sentence is what travels. So a name here is free to be
+   * corrected, and it says which run of days its own sentence reads, because a
+   * name that said "window" over a sentence worded from "now" is the reading
+   * `statedDates` and `windowDates` were split apart to stop anybody making.
+   */
   readonly id: string;
   /**
    * Whether the forecast days this statement is proved over bear it out.
@@ -243,7 +251,7 @@ export interface WeatherStatement {
 /** The whole of what the engine can say about the weather in a job's window. */
 export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
   {
-    id: 'no_frost_in_the_window',
+    id: 'no_frost_in_the_stretch',
     // A night no national model answered for is not a night with no frost, so
     // it does not bear the sentence out. Asked before the band is read, because
     // an unanswered night carries none at all, and the sentence promises the
@@ -283,7 +291,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     argues_for: ['sow.direct.open_window', 'sow.direct.open_window_unread', 'transplant.plant_out'],
   },
   {
-    id: 'no_rain_in_the_window',
+    id: 'no_rain_in_the_stretch',
     holds: (days) => days.every((day) => day.precipitation_mm === 0),
     clause: 'No rain at all is forecast between now and the last day to do this.',
     proves_over: 'the_whole_window',
@@ -295,7 +303,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     argues_for: ['water.outdoor.dry_spell', 'water.outdoor.keep_it_even'],
   },
   {
-    id: 'the_window_dries_the_ground',
+    id: 'the_stretch_dries_the_ground',
     holds: driesTheGround,
     clause:
       'The forecast takes more water back out of the ground than it puts in before the last day to do this.',
@@ -494,9 +502,19 @@ export interface JobWindow {
  * reach whole while the nights before it go unread, and a universal claim read
  * off those window days alone said no frost was coming on a pass whose own
  * night carried one.
+ *
+ * **Which days they are and never how many rows there are.** `days` is a
+ * caller's, and this is public API of this package: `offeredClauses` picks the
+ * rows by date out of the forecast, but a caller that hands over whatever it
+ * holds sends rows dated outside the stretch along with the ones inside it, and
+ * those satisfied a count while `daysProving` went on proving the sentence over
+ * the intersection alone. So the stretch's own dates are counted, distinctly,
+ * which is the same arithmetic the field's own comment already claimed for it.
  */
 function coversTheWholeStretch(window: JobWindow): boolean {
-  return window.days.length >= window.statedDates.length;
+  const stated = new Set(window.statedDates);
+  const reached = new Set(window.days.filter((day) => stated.has(day.date)).map((day) => day.date));
+  return reached.size >= stated.size;
 }
 
 /**

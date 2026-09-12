@@ -165,7 +165,7 @@ describe('what the forecast bears out over a job window', () => {
   });
 
   it('says no frost is coming only where no day in the window sees any', () => {
-    const clause = clauseOf('no_frost_in_the_window');
+    const clause = clauseOf('no_frost_in_the_stretch');
     expect(establishedWeatherClauses(windowOf('transplant.plant_out', [day(), day()]))).toContain(
       clause,
     );
@@ -182,7 +182,7 @@ describe('what the forecast bears out over a job window', () => {
     // sentence is read over it rather than over a shorter run, and reading the
     // band alone would have taken the absence of an answer for an answer of
     // none. The job keeps the template's own curated sentence instead.
-    const clause = clauseOf('no_frost_in_the_window');
+    const clause = clauseOf('no_frost_in_the_stretch');
     expect(
       establishedWeatherClauses(windowOf('transplant.plant_out', [day(), dayNobodyAnsweredFor()])),
     ).not.toContain(clause);
@@ -190,7 +190,7 @@ describe('what the forecast bears out over a job window', () => {
 
   it('reads rain off the depth the source published rather than off a threshold', () => {
     const coming = clauseOf('rain_before_the_window_closes');
-    const none = clauseOf('no_rain_in_the_window');
+    const none = clauseOf('no_rain_in_the_stretch');
     const wet = [day({ precipitation_mm: 0.4 }), day()];
     expect(establishedWeatherClauses(windowOf('transplant.plant_out', wet))).toContain(coming);
     expect(establishedWeatherClauses(windowOf('water.outdoor.dry_spell', wet))).not.toContain(none);
@@ -199,8 +199,8 @@ describe('what the forecast bears out over a job window', () => {
     ).toContain(none);
   });
 
-  it('says the window dries the ground where the forecast takes more back than it gives', () => {
-    const clause = clauseOf('the_window_dries_the_ground');
+  it('says the stretch dries the ground where the forecast takes more back than it gives', () => {
+    const clause = clauseOf('the_stretch_dries_the_ground');
     const drying = [
       day({ precipitation_mm: 1, reference_evapotranspiration_mm: 3 }),
       day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
@@ -224,7 +224,7 @@ describe('what the forecast bears out over a job window', () => {
     // catalogue exists to stop.
     // Three days, because the drying sum reads the window minus its last day,
     // so a silent last day is a day the statement never asked about anyway.
-    const clause = clauseOf('the_window_dries_the_ground');
+    const clause = clauseOf('the_stretch_dries_the_ground');
     const partial = [
       day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
       day({ precipitation_mm: 0, reference_evapotranspiration_mm: null }),
@@ -247,9 +247,9 @@ describe('a window the forecast stopped short of', () => {
     const dry = [day(), day()];
     expect(
       establishedWeatherClauses(windowOf('water.outdoor.dry_spell', dry, PREFIX)),
-    ).not.toContain(clauseOf('no_rain_in_the_window'));
+    ).not.toContain(clauseOf('no_rain_in_the_stretch'));
     expect(establishedWeatherClauses(windowOf('transplant.plant_out', dry, PREFIX))).not.toContain(
-      clauseOf('no_frost_in_the_window'),
+      clauseOf('no_frost_in_the_stretch'),
     );
 
     const drying = [
@@ -258,7 +258,7 @@ describe('a window the forecast stopped short of', () => {
     ];
     expect(
       establishedWeatherClauses(windowOf('water.outdoor.dry_spell', drying, PREFIX)),
-    ).not.toContain(clauseOf('the_window_dries_the_ground'));
+    ).not.toContain(clauseOf('the_stretch_dries_the_ground'));
   });
 
   it('keeps the one sentence a single day settles on its own', () => {
@@ -276,7 +276,7 @@ describe('a window the forecast stopped short of', () => {
       establishedWeatherClauses(
         windowOf('water.outdoor.dry_spell', dry, { windowDates: datesFor(2) }),
       ),
-    ).toContain(clauseOf('no_rain_in_the_window'));
+    ).toContain(clauseOf('no_rain_in_the_stretch'));
   });
 });
 
@@ -296,7 +296,7 @@ describe('a window that opens after the day the pass stands on', () => {
       establishedWeatherClauses(
         windowOpeningLater('sow.direct.open_window', OPENS_IN_THREE, frostTomorrow),
       ),
-    ).not.toContain(clauseOf('no_frost_in_the_window'));
+    ).not.toContain(clauseOf('no_frost_in_the_stretch'));
   });
 
   it('still says it where every night between now and the last day is clear', () => {
@@ -305,7 +305,7 @@ describe('a window that opens after the day the pass stands on', () => {
       establishedWeatherClauses(
         windowOpeningLater('sow.direct.open_window', OPENS_IN_THREE, clear),
       ),
-    ).toContain(clauseOf('no_frost_in_the_window'));
+    ).toContain(clauseOf('no_frost_in_the_stretch'));
   });
 
   it('leaves the sentence one day settles on the window it argues for', () => {
@@ -330,7 +330,7 @@ describe('a window that opens after the day the pass stands on', () => {
   });
 
   it('reads a sum from now, because a sum is not an existence', () => {
-    // `the_window_dries_the_ground` says "before the last day to do this" and
+    // `the_stretch_dries_the_ground` says "before the last day to do this" and
     // every day of that stretch bears on it, so it is read from the day the
     // pass stands on. Twelve millimetres in front of the window and three days
     // of evaporation inside it sum to a ground that is not drying, and reading
@@ -343,7 +343,7 @@ describe('a window that opens after the day the pass stands on', () => {
     ];
     expect(
       establishedWeatherClauses(windowOpeningLater('water.outdoor.dry_spell', 1, wetThenThirsty)),
-    ).not.toContain(clauseOf('the_window_dries_the_ground'));
+    ).not.toContain(clauseOf('the_stretch_dries_the_ground'));
   });
 
   it('withholds it where the forecast reaches the window but not the days before it', () => {
@@ -361,7 +361,7 @@ describe('a window that opens after the day the pass stands on', () => {
         statedDates: datesFor(6),
         windowDates: datesFor(6).slice(OPENS_IN_THREE),
       }),
-    ).not.toContain(clauseOf('no_frost_in_the_window'));
+    ).not.toContain(clauseOf('no_frost_in_the_stretch'));
   });
 });
 
@@ -418,7 +418,7 @@ describe('a sentence that names the days before the last one', () => {
     );
     expect(
       establishedWeatherClauses(windowDated('water.outdoor.dry_spell', dates, thirstyLast)),
-    ).not.toContain(clauseOf('the_window_dries_the_ground'));
+    ).not.toContain(clauseOf('the_stretch_dries_the_ground'));
   });
 
   it('still states the drying sum where the days before the last one carry it', () => {
@@ -428,7 +428,7 @@ describe('a sentence that names the days before the last one', () => {
     );
     expect(
       establishedWeatherClauses(windowDated('water.outdoor.dry_spell', dates, drying)),
-    ).toContain(clauseOf('the_window_dries_the_ground'));
+    ).toContain(clauseOf('the_stretch_dries_the_ground'));
   });
 });
 
@@ -450,7 +450,7 @@ describe('a job carried out under a cover of its own', () => {
     const drying = [day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 })];
     expect(
       establishedWeatherClauses(windowOf('water.outdoor.dry_spell', drying, UNDER_GLASS)),
-    ).not.toContain(clauseOf('the_window_dries_the_ground'));
+    ).not.toContain(clauseOf('the_stretch_dries_the_ground'));
   });
 
   it('is still offered the sentence about the night', () => {
@@ -460,7 +460,7 @@ describe('a job carried out under a cover of its own', () => {
     // sentence written as a stretch is refused a window of one.
     expect(
       establishedWeatherClauses(windowOf('transplant.plant_out', [day(), day()], UNDER_GLASS)),
-    ).toContain(clauseOf('no_frost_in_the_window'));
+    ).toContain(clauseOf('no_frost_in_the_stretch'));
   });
 
   it('is offered nothing at all where the night does not reach it either', () => {
@@ -505,10 +505,10 @@ describe('a sentence that argues against the job', () => {
   it('withholds a dry window from a sowing and offers it to a watering', () => {
     const dry = [day(), day()];
     expect(establishedWeatherClauses(windowOf('sow.direct.open_window', dry))).not.toContain(
-      clauseOf('no_rain_in_the_window'),
+      clauseOf('no_rain_in_the_stretch'),
     );
     expect(establishedWeatherClauses(windowOf('water.outdoor.dry_spell', dry))).toContain(
-      clauseOf('no_rain_in_the_window'),
+      clauseOf('no_rain_in_the_stretch'),
     );
   });
 });
@@ -644,7 +644,7 @@ describe('the hardening-off run, which is one day at a time', () => {
     const frostFree = [day(), day()];
     expect(
       establishedWeatherClauses(windowOf('harden_off.overnight', frostFree, TWO_DAYS)),
-    ).toContain(clauseOf('no_frost_in_the_window'));
+    ).toContain(clauseOf('no_frost_in_the_stretch'));
     for (const templateId of EVERY_STEP.slice(0, -1)) {
       expect(establishedWeatherClauses(windowOf(templateId, frostFree, TWO_DAYS))).toEqual([]);
     }
@@ -659,16 +659,16 @@ describe('a window that is a single day', () => {
     // window that has one, and on a day the forecast holds rain for tomorrow
     // the gardener reads it as denying that rain.
     expect(establishedWeatherClauses(windowOf('water.outdoor.dry_spell', [day()]))).not.toContain(
-      clauseOf('no_rain_in_the_window'),
+      clauseOf('no_rain_in_the_stretch'),
     );
 
     const drying = [day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 })];
     expect(establishedWeatherClauses(windowOf('water.outdoor.dry_spell', drying))).not.toContain(
-      clauseOf('the_window_dries_the_ground'),
+      clauseOf('the_stretch_dries_the_ground'),
     );
 
     expect(establishedWeatherClauses(windowOf('transplant.plant_out', [day()]))).not.toContain(
-      clauseOf('no_frost_in_the_window'),
+      clauseOf('no_frost_in_the_stretch'),
     );
   });
 
@@ -694,7 +694,7 @@ describe('a window that is a single day', () => {
   it('offers the stretch-worded sentence again as soon as the window has two days', () => {
     expect(
       establishedWeatherClauses(windowOf('water.outdoor.dry_spell', [day(), day()])),
-    ).toContain(clauseOf('no_rain_in_the_window'));
+    ).toContain(clauseOf('no_rain_in_the_stretch'));
   });
 
   it('offers a stretch-worded sentence where the window is one day and the stretch is not', () => {
@@ -716,7 +716,59 @@ describe('a window that is a single day', () => {
     ]);
     expect(aheadOfTheBand.windowDates).toHaveLength(1);
     expect(aheadOfTheBand.statedDates).toHaveLength(4);
-    expect(establishedWeatherClauses(aheadOfTheBand)).toContain(clauseOf('no_frost_in_the_window'));
+    expect(establishedWeatherClauses(aheadOfTheBand)).toContain(
+      clauseOf('no_frost_in_the_stretch'),
+    );
+  });
+
+  it('withholds a stretch-worded sentence where the rows handed over fall outside the stretch', () => {
+    // `establishedWeatherClauses` is public API of this package, so the rows it
+    // is handed are a caller's rather than the engine's. `offeredClauses` picks
+    // them by date out of the forecast, but nothing in the signature says a
+    // caller must, and a caller that hands over whatever forecast it holds sends
+    // rows dated outside the stretch along with the ones inside it.
+    //
+    // Counted as rows, four rows cover a stretch of four days and the gate is
+    // satisfied. Two of those rows are dated a week out, so the universal claim
+    // is then proved over the two that fall inside the stretch alone, and the
+    // two unread days of it are asserted about rather than looked at. That is
+    // the establishing by absence this catalogue exists to refuse, arrived at
+    // through a count instead of an empty array.
+    const insideTheStretch = [
+      { ...day(), date: dateAfter(0) },
+      { ...day(), date: dateAfter(1) },
+    ];
+    const outsideTheStretch = [
+      { ...day(), date: dateAfter(7) },
+      { ...day(), date: dateAfter(8) },
+    ];
+    const statedDates = datesFor(4);
+    const aCallersOwnRows: JobWindow = {
+      templateId: 'sow.direct.open_window_unread',
+      weather: { standsInTheForecast: true, facesTheNight: true },
+      days: [...insideTheStretch, ...outsideTheStretch],
+      statedDates,
+      windowDates: statedDates.slice(3),
+    };
+    // The count the old gate read, and the days it really had of the stretch.
+    expect(aCallersOwnRows.days).toHaveLength(aCallersOwnRows.statedDates.length);
+    expect(aCallersOwnRows.days.filter((row) => statedDates.includes(row.date))).toHaveLength(2);
+    expect(establishedWeatherClauses(aCallersOwnRows)).not.toContain(
+      clauseOf('no_frost_in_the_stretch'),
+    );
+    // And the same job with the two missing days really forecast keeps it, so
+    // this withholds for the reach of the forecast rather than for the shape of
+    // the window.
+    expect(
+      establishedWeatherClauses({
+        ...aCallersOwnRows,
+        days: [
+          ...insideTheStretch,
+          { ...day(), date: dateAfter(2) },
+          { ...day(), date: dateAfter(3) },
+        ],
+      }),
+    ).toContain(clauseOf('no_frost_in_the_stretch'));
   });
 
   it('leaves the two watering sentences with no job left to argue for', () => {
