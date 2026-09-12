@@ -79,6 +79,7 @@ import { askIfFinished, type FinishedTriggers } from './finished.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
+import { SEED_ROUTES, seedRouteOf, type SeedRoute } from './starting.js';
 import { acquireRuleId } from './supply.js';
 import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
@@ -595,34 +596,112 @@ function hardensOffHere(context: GenerationContext): boolean {
 }
 
 /**
- * Whether a direct sowing could ever be offered for this planting.
+ * Whether each way of starting a seed could ever be built for this planting
+ * here, with the calendar left out of it.
  *
- * Four facts about the planting and the space rather than about the season:
- * nothing is in the ground yet, it began as a seed, the place it would go into
- * is a final position, and the record says the crop can be sown where it grows.
- * None of them moves as the year does, so they are settled before any date is
- * read.
+ * A total record over the two, so a third way of starting a seed fails to
+ * compile here rather than being silently unplannable. Each entry is that rule's
+ * own standing gates and nothing else: what the curated record says the crop
+ * takes, and what the place can do about it.
  *
- * **A bed under glass is a final position.** Until 20 August 2026 the third
- * fact read `exposure === 'outdoor'`, which was `data/enums/propagation_method
+ * **Nothing in either entry moves as the year does**, and that is the property
+ * `sowingRouteFor` rests on. A gate that read a window would make which of the
+ * two sowings a planting is on a fact about the morning it was asked on, which
+ * is the non-determinism this whole judgement exists to take out.
+ *
+ * **A bed under glass is a final position.** Until 20 August 2026 the direct
+ * entry read `exposure === 'outdoor'`, which was `data/enums/propagation_method
  * .yaml`'s own wording repeated back, and it left a greenhouse gardener with
  * nothing to sow: every window under cover in the Minneapolis climate has shut
  * by 19 April, and fourteen of the thirty-five curated records state no other
  * way of starting. Gardeners really do sow radish straight into a greenhouse
  * bed. The vocabulary was what was wrong, and it has been widened to say so.
  *
+ * **A sowing under cover is a promise to plant out**, so `reachesTheGround` is
+ * that route's own standing gate: where a curated figure the move itself rests
+ * on is marked low, the move can never be offered and the promise must not be
+ * made. See `planting-out.ts`.
+ */
+const ROUTE_STANDS_HERE: Readonly<
+  Record<SeedRoute, (context: GenerationContext, item: ResolvedPlanting) => boolean>
+> = {
+  where_it_grows: (context, item) =>
+    item.crop.sowing.propagation_methods.includes('direct_sow') &&
+    standsInAFinalPosition(context, item.planting),
+  under_cover: (context, item) =>
+    item.crop.sowing.propagation_methods.includes('sow_indoor_transplant') &&
+    reachesTheGround(item.crop, context.space.exposure),
+};
+
+/**
+ * Which of the two sowings this planting takes, or null where it takes neither.
+ *
+ * **One planting reaches one sowing rule, and that is the whole of this
+ * function.** Until 12 September 2026 there was no such judgement: each rule
+ * asked the status, the source, the crop's published methods and the place, and
+ * neither asked `plantings.raised_under_cover`. Sixteen of the thirty-five
+ * curated records publish both ways of starting, so one planting of any of them
+ * reached both rules, and `RULES` runs the direct sowing first. A basil chosen
+ * in a Minneapolis bed on 15 January was held by both on the same morning and
+ * the day carried two notes about it saying different things; a sunflower in the
+ * same bed on 19 April had both rules build a card. Which of the two a gardener
+ * read first was rule order, and rule order is not a source of truth.
+ *
+ * **The gardener's own answer decides it.** `plantings.raised_under_cover` is
+ * where they put it, through the route question both flows that create a
+ * planting ask, and `seedRouteOf` is the one reading of that pair. An answer
+ * naming a route this record or this place cannot take is answered with silence
+ * rather than with the other route: a gardener who said they would raise it
+ * under cover is not asking to be told to sow it in the bed.
+ *
+ * **Where the planting says nothing, the product may act only where it would
+ * never have asked.** A planting carries no answer where the gardener was never
+ * put the question, and the product only ever puts it where more than one route
+ * can be planned: `plannableRouteCount` in `starting.ts` is that test, and
+ * `route.ts` reads it so that "a radish is sown where it will grow" is never
+ * asked about. So exactly one standing route is not a tie to be broken, it is a
+ * question that was already answered before anybody could have been asked, and
+ * refusing to plan it would leave a chosen crop with no sowing at all. Two
+ * standing routes with no answer beside them is the real silence: it is the one
+ * thing only the gardener knows, and neither the record, the place nor the order
+ * of this file may stand in for them.
+ *
+ * **Nothing the product writes reaches that silence**, and it is settled where
+ * the pick is made rather than guessed at here: `routesAfterPicks` records the
+ * recommendation where there is one and `insistedRouteFor` where there is none,
+ * so both flows that create a planting put an answer on it. The silence is a
+ * planting written before either did, or one written by hand into a fixture.
+ *
+ * @param context - The generation context, for the space.
+ * @param item - The planting and the curated record behind it.
+ * @returns The route, or null where no sowing may be offered at all.
+ */
+function sowingRouteFor(context: GenerationContext, item: ResolvedPlanting): SeedRoute | null {
+  const { planting } = item;
+  if (planting.status !== 'planned' || planting.source !== 'seed') return null;
+  const standing = SEED_ROUTES.filter((route) => ROUTE_STANDS_HERE[route](context, item));
+  const chosen = seedRouteOf(planting);
+  if (chosen !== null) return standing.includes(chosen) ? chosen : null;
+  return standing.length === ONE_ROUTE ? (standing[0] ?? null) : null;
+}
+
+/** How many routes have to stand for an unanswered planting to be planned at all. */
+const ONE_ROUTE = 1;
+
+/**
+ * Whether a direct sowing could ever be offered for this planting.
+ *
+ * The route and nothing else, because `sowingRouteFor` has already asked every
+ * question this used to ask for itself: the planting is chosen and not in the
+ * ground, it began as a seed, the place it would go into is a final position,
+ * and the record says the crop can be sown where it grows.
+ *
  * @param context - The generation context, for the space.
  * @param item - The planting and the curated record behind it.
  * @returns Whether to go on and read the calendar.
  */
 function wantsDirectSowing(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const { crop, planting } = item;
-  return (
-    planting.status === 'planned' &&
-    planting.source === 'seed' &&
-    standsInAFinalPosition(context, planting) &&
-    crop.sowing.propagation_methods.includes('direct_sow')
-  );
+  return sowingRouteFor(context, item) === 'where_it_grows';
 }
 
 /**
@@ -1186,19 +1265,13 @@ function sowIndoorHold(
 function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  if (planting.status !== 'planned') return;
-  // A planting that begins at a bought plant begins part way along the same
-  // path, so it has no sowing at either end of it. Without this gate the
-  // gardener who walked out of a garden centre with a tray of tomatoes would be
-  // told to sow tomato seed under cover.
-  if (planting.source !== 'seed') return;
-  if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
-  // A sowing under cover is a promise to plant out, and the card says so:
-  // "These go outside in about 9 weeks". Where a curated figure the move itself
-  // rests on is marked low, the move can never be offered, so the promise must
-  // not be made either. Silent rather than held, because that is what marking a
-  // figure low asks for everywhere else. See `planting-out.ts`.
-  if (!reachesTheGround(crop, context.space.exposure)) return;
+  // Every standing gate this rule ever had, in the one place both sowing rules
+  // read: the planting is chosen and not in the ground, it began as a seed
+  // rather than at a tray somebody else raised, the record states this way of
+  // starting, and a plant raised here could really reach the ground afterwards.
+  // Silent rather than held, because that is what marking a figure low asks for
+  // everywhere else.
+  if (sowingRouteFor(context, item) !== 'under_cover') return;
 
   const stated = indoorSowWindow(crop, context.climate, passDay(context).getUTCFullYear());
   if (stated === null) return;

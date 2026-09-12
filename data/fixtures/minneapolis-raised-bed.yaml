@@ -84,7 +84,10 @@ plantings:
     stage_entered_on: '2027-04-15'
     planting_year_index: 1
 
-  # Chosen, and far too early for Minneapolis.
+  # Chosen, and far too early for Minneapolis. Basil's record states both ways
+  # of starting it, so the gardener was asked which one they were taking and
+  # this is their answer: straight into the bag, which is what the product
+  # recommends on 15 April with the window under cover already shut.
   - id: planting-basil
     container_id: grow-bags
     crop_slug: basil
@@ -94,10 +97,15 @@ plantings:
     status: planned
     current_stage_key: sown
     stage_entered_on: '2027-04-15'
+    raised_under_cover: false
     planting_year_index: 1
 
   # Chosen, and the first cucurbit in a fixture. Direct sown around the last
-  # frost, so on 15 April it is still waiting.
+  # frost, so on 15 April it is still waiting. Its record states both ways of
+  # starting it and the product would recommend the tray on this day, because
+  # the tray starts sooner; the gardener said the bag, which is the answer this
+  # fixture is kept for. A cucurbit that stands in the bed all summer is what
+  # every heat and supersession figure quoted from this run is counted over.
   - id: planting-courgette
     container_id: grow-bags
     crop_slug: courgette
@@ -107,6 +115,7 @@ plantings:
     status: planned
     current_stage_key: sown
     stage_entered_on: '2027-04-15'
+    raised_under_cover: false
     planting_year_index: 1
 
   # Chosen, and the indoor sowing window has already gone past.

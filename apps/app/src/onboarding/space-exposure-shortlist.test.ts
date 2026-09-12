@@ -10,13 +10,15 @@ import {
   type Forecast,
   type ForecastDay,
 } from '@trellis/domain';
+import { isSeedRoute } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { sourceForPick } from './space';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { NO_ANSWERS, type OnboardingAnswers } from './answers';
+import { NO_ANSWERS, type OnboardingAnswers, type StartingAnswer } from './answers';
 import { depthBands, lengthBands } from './bands';
+import { routesAfterPicks } from './route';
 import { plannedSeason } from './season-for';
 import { shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
 import { isComplete, spaceFrom } from './space';
@@ -183,9 +185,48 @@ function struggleIn(exposure: Exposure, today: string, slug: string) {
   return listIn(exposure, today).struggles.find((row) => row.crop.slug === slug);
 }
 
+/**
+ * The sowing route setting up would settle for one pick, or nothing at all where
+ * it would settle on buying the plants.
+ *
+ * **A planting carries the gardener's own answer about where the seed is
+ * started**, put there by the route question setting up asks, and from
+ * 12 September 2026 the two sowing rules read it: a crop whose record states
+ * both ways of starting raises neither sowing without it. So a pick walked
+ * through this gate is given the route `routesAfterPicks` would give it, which
+ * is the same call the flow itself makes.
+ *
+ * **A recommendation to buy the plants is dropped rather than carried**, because
+ * every claim in this file is about a sowing and `sourceForPick` already decides
+ * on its own which picks stop being seeds.
+ *
+ * @param slug - The crop being planted alone.
+ * @param exposure - What the space is exposed to.
+ * @param at - The day the garden is being set up on.
+ * @returns The answer, or none.
+ */
+function sowingRouteFor(slug: string, exposure: Exposure, at: string): readonly StartingAnswer[] {
+  return routesAfterPicks({
+    held: [],
+    picks: [slug],
+    catalogue: Object.values(CATALOGUE),
+    judgement: {
+      climate: MINNEAPOLIS,
+      exposure,
+      at: new Date(`${at}T00:00:00.000Z`),
+      // What setting up has, which is no forecast until the garden is planted.
+      soilTemperatureC: null,
+    },
+  }).filter((answer) => isSeedRoute(answer.route));
+}
+
 /** Every task family the engine releases for one crop planted alone in one space. */
 function familiesReleasedFor(exposure: Exposure, slug: string, at: string): readonly string[] {
-  const answers = { ...answersFor(exposure), picks: [slug] };
+  const answers = {
+    ...answersFor(exposure),
+    picks: [slug],
+    routes: sowingRouteFor(slug, exposure, at),
+  };
   if (!isComplete(answers)) throw new Error('These answers do not make a space.');
   const space = spaceFrom({
     id: 'space-exposure',
@@ -432,5 +473,59 @@ describe('an outdoor bed', () => {
 
     expect(row?.struggle?.kind).toBe('no_sowing_left');
     expect(row?.reason).toContain('Past its sowing window');
+  });
+});
+
+describe('a crop chosen after every sowing of it had shut', () => {
+  it('is sown one way in a space that could have taken either', () => {
+    // The third door onto the sweet pepper failure, closed. Cantaloupe states
+    // both ways of starting; under glass the bed is a final position and the
+    // tray really does reach it, so both routes stand and both windows are
+    // behind 20 June. The product recommends nothing on that day, so until
+    // 13 September 2026 the pick carried no route at all, the planting was
+    // written with `raised_under_cover` absent, and neither sowing rule would
+    // choose between two standing routes: the press was honoured with a plan
+    // holding a packet of seed and no sowing to use it on.
+    //
+    // One family and not two is the whole claim. Before 12 September 2026 both
+    // rules fired here and the gardener was handed two cards about one plant
+    // saying different things about where it was going.
+    const sowings = new Set(sowingsReleasedFor('greenhouse', 'cantaloupe', '2027-06-20'));
+
+    expect([...sowings]).toStrictEqual(['sow.direct']);
+  });
+
+  it('says the same of the other two crops under glass this can happen to', () => {
+    // Cauliflower and watermelon are the rest of it. Sixteen curated records
+    // publish both ways of starting, and swept over every day of 2027 against
+    // this cell these three are the only ones of them the product can recommend
+    // no route for at all under glass: the other thirteen either keep a window
+    // or can be bought as a plant, and buying is a recommendation, so the pick
+    // records that instead.
+    for (const slug of ['cauliflower', 'watermelon']) {
+      const sowings = new Set(sowingsReleasedFor('greenhouse', slug, '2027-06-20'));
+
+      expect([...sowings], slug).toStrictEqual(['sow.direct']);
+    }
+  });
+
+  it('is sown the same way in the open bed it was already sown in', () => {
+    // The half that was never broken, held so it stays that way. Outdoors the
+    // tray can never reach the ground for these three, so one route stands and
+    // the engine has always planned it without an answer. The route the pick now
+    // records is the same one.
+    for (const slug of ['cantaloupe', 'cauliflower', 'watermelon']) {
+      const sowings = new Set(sowingsReleasedFor('outdoor', slug, '2027-06-20'));
+
+      expect([...sowings], slug).toStrictEqual(['sow.direct']);
+    }
+  });
+
+  it('still gets the seed that sowing needs', () => {
+    // `orderForRelease` states it: a job that pays for another is released ahead
+    // of it. A plan carrying the acquisition and no sowing is exactly the shape
+    // the sweet pepper failure took, and it is the shape this branch briefly
+    // gave a greenhouse.
+    expect(familiesReleasedFor('greenhouse', 'cantaloupe', '2027-06-20')).toContain('acquire');
   });
 });

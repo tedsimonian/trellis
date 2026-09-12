@@ -96,6 +96,7 @@ It leaves the open set, so it stops refusing its own replacement as a duplicate;
 **A committed recording can barely reach a withdrawal, and that is a property of a recording rather than an absence of evidence.**
 A withdrawal needs the weather to change its mind while the card is still replaceable, and a recording is observed weather replayed as a forecast: each day's slice is a suffix of the same fixed truth, so a job proposed yesterday is proposed again today unless the rule's own lookahead has slid past the thing that justified it.
 Measured on 29 August 2026 over fifteen runs across eight space fixtures, which is every run AGENTS.md's own figures rest on: one withdrawal, in `minneapolis-raised-bed` and `minneapolis-greenhouse` walked together under `realistic` and `hour_plus`, and nought in the other fourteen.
+Re-measured on 12 September 2026, when the two sowing rules stopped both claiming one planting and the basil in that bed took the gardener's own route: two withdrawals in that arm, two in the bed walked alone, and nought in the other thirteen.
 A live forecast is what breaks the assumption, which is exactly the case the judgement was written for.
 
 **The frost family measures nought supersessions on every committed recording**, on all thirteen space fixtures, all five profiles and all four weekly budgets, measured on 25 August 2026 and unchanged on 29 August.
@@ -112,6 +113,7 @@ The ledger's rule is proved in `src/a-card-a-fresher-one-replaced.test.ts` rathe
 **The heat family does reach it on a fixed recording, and the reason is worth knowing.**
 A heat card's window runs to the last hot day the forecast can see, and that is capped by the forecast horizon rather than by the weather, so on the second morning of a long spell the horizon has slid one day and the card really is wrong about when the cloth can come off.
 Measured on 29 August 2026: 28 supersessions over the 2027 Minneapolis season on `minneapolis-raised-bed` under `realistic` and `hour_plus`, and 19 on that bed and the greenhouse walked together.
+Re-measured on 12 September 2026 for the same reason as the withdrawal above: 23 and 28.
 Every one of them is a correction the gardener needed, and each also spends a slot of the week, which the figures in `AGENTS.md` state.
 
 ## What it does not measure

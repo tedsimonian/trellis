@@ -94,7 +94,11 @@ describe('sow.direct', () => {
   });
 
   it('holds a very tender crop until the late frost date, not the average', async () => {
-    const context = await contextAt('2027-04-15', [planting({ id: 'p1', crop_slug: 'basil' })]);
+    // Basil names both ways of starting, so the gardener's own answer is what
+    // says this one is waiting on the outdoor window rather than on a tray.
+    const context = await contextAt('2027-04-15', [
+      planting({ id: 'p1', crop_slug: 'basil', raised_under_cover: false }),
+    ]);
     const { held } = generateCandidates(context);
     const reason = held.find((item) => item.family === 'sow.direct')?.reason ?? '';
 

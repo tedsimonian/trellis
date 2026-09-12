@@ -1,4 +1,4 @@
-import { lastDayHasPassed, type ClimateCell, type Exposure } from '@trellis/domain';
+import { lastDayHasPassed, type ClimateCell, type Exposure, type Planting } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { canBeBoughtAsPlants } from './acquire.js';
@@ -83,6 +83,104 @@ export const STARTING_ROUTES: readonly StartingRoute[] = [
   'where_it_grows',
   'bought_plants',
 ];
+
+/** The two of the three that begin at a seed, which is where a sowing rule has a say. */
+export type SeedRoute = Extract<StartingRoute, 'under_cover' | 'where_it_grows'>;
+
+/**
+ * Both of them, in `STARTING_ROUTES` order.
+ *
+ * The one list, read by the judgement above and by the two sowing rules alike,
+ * so a third way of starting a seed could not reach one of them and not the
+ * other.
+ */
+export const SEED_ROUTES: readonly SeedRoute[] = ['under_cover', 'where_it_grows'];
+
+/**
+ * Whether one of the three is a way of starting a seed.
+ *
+ * A narrowing rather than a membership test, so a caller holding one of the
+ * three ends up holding one of the two rather than casting.
+ *
+ * @param route - One of the three.
+ * @returns True where the route begins at a seed.
+ */
+export function isSeedRoute(route: StartingRoute): route is SeedRoute {
+  return SEED_ROUTES.some((seed) => seed === route);
+}
+
+/** Where a planting of a crop begins, which is the two columns a route decides. */
+export interface PlantingBeginning {
+  readonly source: Planting['source'];
+  /** What `plantings.raised_under_cover` holds. */
+  readonly raisedUnderCover: boolean;
+}
+
+/**
+ * What each route means as a planting.
+ *
+ * A total record over the three, so a fourth route fails to compile here rather
+ * than falling through and being written as a seed. It needs no column of its
+ * own and no migration: `plantings.source` and `plantings.raised_under_cover`
+ * already carry every combination that describes a real beginning, both already
+ * reach the account, and there is no fourth pair to express.
+ *
+ * A bought plant is under cover because somebody else raised it there, which is
+ * `raisedUnderCoverFor`'s own answer for a seedling and is restated here rather
+ * than reached for, because this table is what a reader checks against.
+ *
+ * **It moved here from the app on 12 September 2026, to stand beside its own
+ * inverse.** The app writes a planting through `beginningFor` and the two sowing
+ * rules read one back through `seedRouteOf`, so the two directions have to agree
+ * about what a stored pair means. Two files spelling that out separately is how
+ * a planting comes to be written on one route and planned on the other.
+ */
+const BEGINNING_BY_ROUTE: Readonly<Record<StartingRoute, PlantingBeginning>> = {
+  under_cover: { source: 'seed', raisedUnderCover: true },
+  where_it_grows: { source: 'seed', raisedUnderCover: false },
+  bought_plants: { source: 'seedling', raisedUnderCover: true },
+};
+
+/**
+ * The two columns a chosen route writes.
+ *
+ * @param route - What the gardener settled on.
+ * @returns Where that planting begins.
+ */
+export function beginningFor(route: StartingRoute): PlantingBeginning {
+  return BEGINNING_BY_ROUTE[route];
+}
+
+/**
+ * Which way of starting a seed this planting records, or null where it records
+ * none.
+ *
+ * **The inverse of `beginningFor`, read off the same table**, so the route a
+ * screen wrote and the route a rule reads back cannot be two different routes.
+ * A planting somebody else raised matches neither of the two seed routes and
+ * answers null, which is the same answer a seed whose `raised_under_cover` is
+ * absent gets: null here means "this planting does not say", never "it says no".
+ *
+ * **Nothing is inferred.** `plantings.raised_under_cover` is the gardener's own
+ * answer, put there by the route question both flows that create a planting ask,
+ * and an absent one is a question nobody has answered rather than a false. What
+ * a rule may do with that silence is the rule's own judgement and is not made
+ * here; see `sowingRouteFor` in `generate.ts`.
+ *
+ * @param planting - The planting as it stands.
+ * @returns The route it records, or null.
+ */
+export function seedRouteOf(planting: Planting): SeedRoute | null {
+  return (
+    SEED_ROUTES.find((route) => {
+      const beginning = BEGINNING_BY_ROUTE[route];
+      return (
+        beginning.source === planting.source &&
+        beginning.raisedUnderCover === planting.raised_under_cover
+      );
+    }) ?? null
+  );
+}
 
 /**
  * Why the product could not plan one of the three.
@@ -225,9 +323,6 @@ export interface StartingInput {
   readonly soilTemperatureC: number | null;
 }
 
-/** The two ways that begin at a seed, which is where the record has a say. */
-const SEED_ROUTES: readonly StartingRoute[] = ['under_cover', 'where_it_grows'];
-
 /** One route's windows, gathered from the ways the record states for it. */
 interface RouteWindows {
   /** Whether the record states this route at all. */
@@ -361,6 +456,22 @@ function startsOn(offer: RouteOffer, at: Date): Date {
   return offer.opens ?? at;
 }
 
+/**
+ * Which of the two seed routes the product takes where the calendar separates
+ * them not at all.
+ *
+ * Sowing where it will grow is one act; the tray is a sowing, a fortnight of
+ * hardening off and a planting out. So the shorter road wins wherever the two
+ * start on the same day.
+ *
+ * **One constant rather than two spellings of one rule.** Two readers ask it,
+ * and they have to give one answer: `betweenTheSeedRoutes` asks it of two routes
+ * whose windows open on the same day, and `insistedRouteFor` asks it of two the
+ * gardener chose after both had shut, whose insisted runs open on the same day
+ * by construction.
+ */
+const THE_SHORTER_ROAD: SeedRoute = 'where_it_grows';
+
 /** Which of the two seed routes wins, and why, when both can be planned. */
 function betweenTheSeedRoutes(
   at: Date,
@@ -370,7 +481,7 @@ function betweenTheSeedRoutes(
   const coverStarts = startsOn(underCover, at);
   const bedStarts = startsOn(inTheBed, at);
   if (coverStarts.getTime() === bedStarts.getTime()) {
-    return { route: 'where_it_grows', because: { kind: 'fewer_steps' } };
+    return { route: THE_SHORTER_ROAD, because: { kind: 'fewer_steps' } };
   }
   const sooner = coverStarts.getTime() < bedStarts.getTime();
   return {
@@ -399,7 +510,7 @@ function adviseOn(
   offers: readonly RouteOffer[],
 ): Pick<StartingRoutes, 'recommended' | 'because'> {
   const open = offers.filter((offer) => offer.blocked === null);
-  const seeds = open.filter((offer) => SEED_ROUTES.includes(offer.route));
+  const seeds = open.filter((offer) => isSeedRoute(offer.route));
 
   if (seeds.length === 0) {
     // Buying is the way in when the sowing is out of reach, which is the reading
@@ -461,6 +572,56 @@ export function startingRoutesFor(input: StartingInput): StartingRoutes {
  */
 export function plannableRouteCount(routes: StartingRoutes): number {
   return routes.offers.filter((offer) => offer.blocked === null).length;
+}
+
+/**
+ * The route a crop chosen after every sowing of it had shut is started on, or
+ * null where choosing it anyway buys no sowing at all.
+ *
+ * **A press that is honoured has to produce a plan.** `insisted.ts` is the other
+ * half of that rule: a crop chosen after the last window for it shut is offered
+ * its sowing from the day it was chosen, and `grow-anyway.ts` refuses the press
+ * outright in the two cases where no plan could exist. A pick that is neither
+ * refused nor planned is the sweet pepper failure of before 21 August 2026, two
+ * cards telling a gardener to buy seed and then two hundred days of silence, and
+ * `CAN_BE_OVERRULED` records it as the reason those two refusals are refusals.
+ *
+ * **The judgement recommends nothing here, and that is the gap this closes.**
+ * `adviseOn` speaks for the ordinary calendar and knows nothing of the escape
+ * hatch, so a pick every window has shut for comes back with no recommendation,
+ * `routesAfterPicks` records no answer, and `plantings.raised_under_cover` is
+ * left absent. `sowingRouteFor` in `generate.ts` will not choose between two
+ * standing routes on a planting that says nothing, and it is right not to: which
+ * of them a gardener is on is the one thing only they know. So the answer has to
+ * be settled where the pick is made, on the day it is made, with the place and
+ * the record both in hand.
+ *
+ * **Nothing here is invented, and the set is what makes that true.** A route is
+ * taken only where its own offer is blocked by `window_has_shut`, which is
+ * `windowsOf`'s answer for a route this record states, this place can take and no
+ * curated figure silenced, whose every window is behind the gardener. That is
+ * exactly the set `insistedSowWindow` and `insistedIndoorSowWindow` will build a
+ * run from. A route the record does not state, a place that holds no final
+ * position and a figure marked low each answer something else, and each answers
+ * it here as silence.
+ *
+ * **Where both are shut the calendar separates them not at all.** Both insisted
+ * runs open on `plantings.stage_entered_on`, the day the gardener chose the crop,
+ * so there is no sooner and no later to read: `THE_SHORTER_ROAD` is the same
+ * answer `betweenTheSeedRoutes` gives two routes that open on one day, and it is
+ * read from the one constant rather than decided again.
+ *
+ * @param routes - What the product can do about starting this crop here today.
+ * @returns The route, or null.
+ */
+export function insistedRouteFor(routes: StartingRoutes): SeedRoute | null {
+  const onlyTheCalendarShutIt = SEED_ROUTES.filter(
+    (route) => offerFor(routes, route).blocked === 'window_has_shut',
+  );
+  if (onlyTheCalendarShutIt.length === 0) return null;
+  return onlyTheCalendarShutIt.includes(THE_SHORTER_ROAD)
+    ? THE_SHORTER_ROAD
+    : (onlyTheCalendarShutIt[0] ?? null);
 }
 
 /**

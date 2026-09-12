@@ -118,11 +118,11 @@ describe('waitingToSow', () => {
   });
 
   it('says nothing where the day held two windows for one plant', () => {
-    // A crop publishing both ways of starting reaches both sowing rules, each
-    // holds for its own window, and each writes a note naming neither. So the
-    // day carries two days for one plant and nothing on the wire says which is
-    // which. Speaking the first of them is a date on the screen chosen by the
-    // order the rules happen to run in.
+    // A day no pass can build since 12 September 2026: `sowingRouteFor` reads
+    // the planting's own `raised_under_cover`, so one planting reaches one
+    // sowing rule and one window. This is what the reader does with a wire that
+    // contradicts itself all the same, because speaking the first of two is a
+    // date on the screen chosen by the order they happen to arrive in.
     const bothWindows = [
       waitingOn('planting-radish', '2027-05-03', '2027-08-15'),
       waitingOn('planting-radish', '2027-03-22', '2027-08-15'),

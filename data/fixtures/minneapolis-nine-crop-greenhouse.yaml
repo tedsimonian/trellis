@@ -66,6 +66,10 @@ plantings:
     status: planned
     current_stage_key: sown
     stage_entered_on: '2027-03-01'
+    # Both ways of starting are on this crop's record, so the gardener was asked
+    # which one they were taking. This is their answer, and it is what the
+    # product recommended on the day they chose the crop.
+    raised_under_cover: true
     planting_year_index: 1
 
   - id: planting-broccoli
@@ -77,6 +81,10 @@ plantings:
     status: planned
     current_stage_key: sown
     stage_entered_on: '2027-03-01'
+    # Both ways of starting are on this crop's record, so the gardener was asked
+    # which one they were taking. This is their answer, and it is what the
+    # product recommended on the day they chose the crop.
+    raised_under_cover: false
     planting_year_index: 1
 
   - id: planting-cabbage
@@ -88,6 +96,10 @@ plantings:
     status: planned
     current_stage_key: sown
     stage_entered_on: '2027-03-01'
+    # Both ways of starting are on this crop's record, so the gardener was asked
+    # which one they were taking. This is their answer, and it is what the
+    # product recommended on the day they chose the crop.
+    raised_under_cover: true
     planting_year_index: 1
 
   - id: planting-cauliflower
@@ -99,6 +111,10 @@ plantings:
     status: planned
     current_stage_key: sown
     stage_entered_on: '2027-03-01'
+    # Both ways of starting are on this crop's record, so the gardener was asked
+    # which one they were taking. This is their answer, and it is what the
+    # product recommended on the day they chose the crop.
+    raised_under_cover: false
     planting_year_index: 1
 
   - id: planting-celosia

@@ -318,9 +318,11 @@ describe('a crop the record cannot honestly date', () => {
     // candidate citing a field the record marked low is refused outright. A
     // wider window is not evidence, so widening one must not turn a curated
     // silence into advice.
+    // Sunflower names both ways of starting, so the gardener's own answer is
+    // what puts this one on the outdoor sowing at all.
     const context = await contextAt(
       '2027-05-22',
-      [planting({ id: 'p1', crop_slug: 'sunflower' })],
+      [planting({ id: 'p1', crop_slug: 'sunflower', raised_under_cover: false })],
       { forecast: forecastFrom(['2027-05-22'], [{ soil_temperature_c: 22 }]) },
     );
     const { candidates } = generateCandidates(context);

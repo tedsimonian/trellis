@@ -280,9 +280,14 @@ describe('the template a direct sowing takes', () => {
     date: string,
     soil: number | null,
   ): Promise<TaskCandidate | undefined> {
-    const context = await contextAt(date, [planting({ id: 'p1', crop_slug: slug })], {
-      forecast: forecastFrom([date], [{ soil_temperature_c: soil }]),
-    });
+    // The gardener said this seed goes straight into the bed, which is what
+    // `sow.direct` is the sowing for. Mustard names both ways of starting, so
+    // without the answer the pass offers neither; see `sowingRouteFor`.
+    const context = await contextAt(
+      date,
+      [planting({ id: 'p1', crop_slug: slug, raised_under_cover: false })],
+      { forecast: forecastFrom([date], [{ soil_temperature_c: soil }]) },
+    );
     const { candidates } = generateCandidates(context);
     const { validated } = validateCandidates(context, candidates);
     return validated.find((candidate) => candidate.family === 'sow.direct');
