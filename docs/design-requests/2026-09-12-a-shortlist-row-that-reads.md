@@ -83,6 +83,8 @@ The row draws the same condition marks the catalogue draws, from the same report
 The row used to say "I will not sow it until 14 August, and I will take no sowing after 4 September" as part of that sentence, and no row a crop can be chosen from says it now.
 The sowing-time condition on the same row still states whether the timing is met, so the fact survives and the two days do not.
 Putting the days back is a row on the condition list rather than a sentence returning, and that is the system's to settle.
+The sentence still reaches a gardener on one surface, word for word: the plant's own screen says it for a plant whose sowing is still ahead, off the engine's own held reason.
+So the two days are readable after a crop has been added and not while one is being chosen, and it is that second half the system is being asked about.
 
 ## The foot takes its name from the count
 
