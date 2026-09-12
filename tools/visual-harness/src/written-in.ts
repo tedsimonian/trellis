@@ -48,8 +48,11 @@ export const moduleOnDisk: ReadModule = (path) => {
   }
 };
 
+/** The three characters a piece of copy opens and closes with. */
+type Quote = "'" | '"' | '`';
+
 /** What a walk of a module is in the middle of reading. */
-type Reading = 'code' | 'line comment' | 'block comment' | "'" | '"' | '`';
+type Reading = 'code' | 'line comment' | 'block comment' | Quote;
 
 /** The escapes worth resolving, which are the ones copy is written with. */
 const ESCAPED: Readonly<Record<string, string>> = { n: '\n', t: '\t', r: '\r' };
@@ -109,103 +112,275 @@ const KEYWORD_BEFORE_A_PATTERN = new Set([
  * @returns Each literal, with the escapes a piece of copy carries resolved.
  */
 export function linesWrittenIn(source: string): readonly string[] {
-  const written: string[] = [];
-  let reading: Reading = 'code';
-  let piece = '';
-  // How many `${` a template is inside, so the walk knows which `}` ends one.
-  const templates: number[] = [];
-  let lastMeaningful = '';
-  let lastWord = '';
-
-  for (let at = 0; at < source.length; at += 1) {
-    const here = source[at] ?? '';
-    const next = source[at + 1] ?? '';
-
-    if (reading === 'line comment') {
-      if (here === '\n') reading = 'code';
-      continue;
-    }
-    if (reading === 'block comment') {
-      if (here === '*' && next === '/') {
-        reading = 'code';
-        at += 1;
-      }
-      continue;
-    }
-    if (reading !== 'code') {
-      if (here === '\\') {
-        const escaped = source[at + 1] ?? '';
-        piece += ESCAPED[escaped] ?? escaped;
-        at += 1;
-        continue;
-      }
-      if (here === reading) {
-        written.push(piece);
-        piece = '';
-        reading = 'code';
-        lastMeaningful = here;
-        lastWord = '';
-        continue;
-      }
-      if (reading === '`' && here === '$' && next === '{') {
-        // A substitution ends the piece in front of it and the walk goes back to
-        // reading code until its own brace closes.
-        written.push(piece);
-        piece = '';
-        reading = 'code';
-        templates.push(0);
-        at += 1;
-        continue;
-      }
-      piece += here;
-      continue;
-    }
-
-    if (here === '/' && next === '/') {
-      reading = 'line comment';
-      at += 1;
-      continue;
-    }
-    if (here === '/' && next === '*') {
-      reading = 'block comment';
-      at += 1;
-      continue;
-    }
-    const opensAPattern =
-      lastMeaningful === '' ||
-      BEFORE_A_PATTERN.has(lastMeaningful) ||
-      KEYWORD_BEFORE_A_PATTERN.has(lastWord);
-    if (here === '/' && next !== '=' && opensAPattern) {
-      // A regular expression, walked to its end so that a quote inside it is not
-      // read as opening a string.
-      at = endOfPattern(source, at);
-      lastMeaningful = '/';
-      lastWord = '';
-      continue;
-    }
-    if (here === "'" || here === '"' || here === '`') {
-      reading = here;
-      continue;
-    }
-    const depth = templates.at(-1);
-    if (depth !== undefined) {
-      if (here === '{') templates[templates.length - 1] = depth + 1;
-      else if (here === '}') {
-        if (depth === 0) {
-          templates.pop();
-          reading = '`';
-          continue;
-        }
-        templates[templates.length - 1] = depth - 1;
-      }
-    }
-    if (/[\w$]/u.test(here)) lastWord += here;
-    else if (!/\s/u.test(here)) lastWord = '';
-    if (!/\s/u.test(here)) lastMeaningful = here;
+  const walk = atTheStart();
+  while (walk.at < source.length) {
+    if (walk.reading === 'line comment') readToTheEndOfTheLine(source, walk);
+    else if (walk.reading === 'block comment') readToTheEndOfTheBlock(source, walk);
+    else if (walk.reading === 'code') readCode(source, walk);
+    else readCopy(source, walk);
   }
+  // An unterminated literal, which is a module that would not compile. Its piece
+  // is kept rather than dropped, because a check that went quiet on a broken
+  // module would be a check that went quiet.
+  if (walk.piece !== '') walk.written.push(walk.piece);
+  return walk.written;
+}
 
-  if (piece !== '') written.push(piece);
-  return written;
+/** Where a walk of a module has got to, and what it has read so far. */
+interface Walk {
+  /** The character it is about to read. */
+  at: number;
+  /** What it is in the middle of. */
+  reading: Reading;
+  /** The piece of copy it is in the middle of, which is empty in code. */
+  piece: string;
+  /** The last character of code that was not whitespace. */
+  lastMeaningful: string;
+  /** The identifier ending at that character, where it is one. */
+  lastWord: string;
+  /**
+   * How many braces deep each template it is inside a substitution of is, so a
+   * `}` closes the substitution rather than a block written in it.
+   */
+  readonly templates: number[];
+  /** The copy it has read. */
+  readonly written: string[];
+}
+
+/**
+ * A walk that has read nothing.
+ *
+ * @returns The walk, at the first character.
+ */
+function atTheStart(): Walk {
+  return {
+    at: 0,
+    reading: 'code',
+    piece: '',
+    lastMeaningful: '',
+    lastWord: '',
+    templates: [],
+    written: [],
+  };
+}
+
+/**
+ * Reads a line comment, which ends at the newline.
+ *
+ * @param source - The module's own text.
+ * @param walk - Where it has got to, moved on by this.
+ */
+function readToTheEndOfTheLine(source: string, walk: Walk): void {
+  if (source[walk.at] === '\n') walk.reading = 'code';
+  walk.at += 1;
+}
+
+/**
+ * Reads a block comment, which ends at the first close.
+ *
+ * @param source - The module's own text.
+ * @param walk - Where it has got to, moved on by this.
+ */
+function readToTheEndOfTheBlock(source: string, walk: Walk): void {
+  if (source[walk.at] === '*' && source[walk.at + 1] === '/') {
+    walk.reading = 'code';
+    walk.at += 2;
+    return;
+  }
+  walk.at += 1;
+}
+
+/**
+ * Reads one character of a piece of copy.
+ *
+ * A closing quote and a template's own `${` both end the piece, which is what
+ * keeps a line from straddling a substitution.
+ *
+ * @param source - The module's own text.
+ * @param walk - Where it has got to, moved on by this.
+ */
+function readCopy(source: string, walk: Walk): void {
+  const here = source[walk.at] ?? '';
+  if (here === '\\') {
+    const escaped = source[walk.at + 1] ?? '';
+    walk.piece += ESCAPED[escaped] ?? escaped;
+    walk.at += 2;
+    return;
+  }
+  if (here === walk.reading) {
+    endThePiece(walk, 'code');
+    walk.lastMeaningful = here;
+    walk.lastWord = '';
+    walk.at += 1;
+    return;
+  }
+  if (walk.reading === '`' && here === '$' && source[walk.at + 1] === '{') {
+    endThePiece(walk, 'code');
+    walk.templates.push(0);
+    walk.at += 2;
+    return;
+  }
+  walk.piece += here;
+  walk.at += 1;
+}
+
+/**
+ * Ends the piece of copy the walk is in the middle of.
+ *
+ * @param walk - The walk.
+ * @param next - What it reads from here.
+ */
+function endThePiece(walk: Walk, next: Reading): void {
+  walk.written.push(walk.piece);
+  walk.piece = '';
+  walk.reading = next;
+}
+
+/**
+ * Reads one character of code, which is where every piece of copy begins.
+ *
+ * @param source - The module's own text.
+ * @param walk - Where it has got to, moved on by this.
+ */
+function readCode(source: string, walk: Walk): void {
+  const here = source[walk.at] ?? '';
+  const next = source[walk.at + 1] ?? '';
+  const quote = quoteAt(here);
+  if (opensAComment(here, next)) {
+    startTheComment(walk, next);
+  } else if (opensAPattern(walk, here, next)) {
+    skipThePattern(source, walk);
+  } else if (quote !== undefined) {
+    openAPiece(walk, quote);
+  } else if (closesASubstitution(walk, here)) {
+    leaveTheSubstitution(walk);
+  } else {
+    countTheBrace(walk, here);
+    rememberTheToken(walk, here);
+    walk.at += 1;
+  }
+}
+
+/** The three characters a piece of copy opens with, in no particular order. */
+const QUOTES: readonly Quote[] = ["'", '"', '`'];
+
+/**
+ * The quote a piece of copy would open with here, where this is one.
+ *
+ * @param here - The character.
+ * @returns The quote, or nothing where the character is not one.
+ */
+function quoteAt(here: string): Quote | undefined {
+  return QUOTES.find((quote) => quote === here);
+}
+
+/**
+ * Whether a comment opens here.
+ *
+ * @param here - The character.
+ * @param next - The one after it.
+ * @returns Whether it does.
+ */
+function opensAComment(here: string, next: string): boolean {
+  return here === '/' && (next === '/' || next === '*');
+}
+
+/**
+ * Takes the walk into the comment that opens here.
+ *
+ * @param walk - The walk.
+ * @param next - The character after the `/`, which says which kind it is.
+ */
+function startTheComment(walk: Walk, next: string): void {
+  walk.reading = next === '/' ? 'line comment' : 'block comment';
+  walk.at += 2;
+}
+
+/**
+ * Whether a `/` here opens a regular expression rather than dividing.
+ *
+ * @param walk - The walk, which carries what came before it.
+ * @param here - The character.
+ * @param next - The one after it, since `/=` is an assignment.
+ * @returns Whether it opens one.
+ */
+function opensAPattern(walk: Walk, here: string, next: string): boolean {
+  if (here !== '/' || next === '=') return false;
+  if (walk.lastMeaningful === '' || BEFORE_A_PATTERN.has(walk.lastMeaningful)) return true;
+  return KEYWORD_BEFORE_A_PATTERN.has(walk.lastWord);
+}
+
+/**
+ * Walks a regular expression to its end.
+ *
+ * Whole, so that a quote inside a pattern is not read as opening a piece of copy
+ * and carrying the walk through the rest of the module.
+ *
+ * @param source - The module's own text.
+ * @param walk - The walk.
+ */
+function skipThePattern(source: string, walk: Walk): void {
+  walk.at = endOfPattern(source, walk.at) + 1;
+  walk.lastMeaningful = '/';
+  walk.lastWord = '';
+}
+
+/**
+ * Takes the walk into the piece of copy that opens here.
+ *
+ * @param walk - The walk.
+ * @param quote - What it opened with, which is what will close it.
+ */
+function openAPiece(walk: Walk, quote: Quote): void {
+  walk.reading = quote;
+  walk.at += 1;
+}
+
+/**
+ * Takes the walk back into the template whose substitution closes here.
+ *
+ * @param walk - The walk.
+ */
+function leaveTheSubstitution(walk: Walk): void {
+  walk.templates.pop();
+  walk.reading = '`';
+  walk.at += 1;
+}
+
+/**
+ * Whether this `}` ends a template's substitution rather than a block inside it.
+ *
+ * @param walk - The walk.
+ * @param here - The character.
+ * @returns Whether the walk goes back to reading the template.
+ */
+function closesASubstitution(walk: Walk, here: string): boolean {
+  return here === '}' && walk.templates.at(-1) === 0;
+}
+
+/**
+ * Counts a brace opened or closed inside a template's substitution.
+ *
+ * @param walk - The walk.
+ * @param here - The character.
+ */
+function countTheBrace(walk: Walk, here: string): void {
+  const depth = walk.templates.at(-1);
+  if (depth === undefined) return;
+  if (here === '{') walk.templates[walk.templates.length - 1] = depth + 1;
+  else if (here === '}') walk.templates[walk.templates.length - 1] = depth - 1;
+}
+
+/**
+ * Remembers what came before, which is what tells a pattern from a division.
+ *
+ * @param walk - The walk.
+ * @param here - The character.
+ */
+function rememberTheToken(walk: Walk, here: string): void {
+  if (/[\w$]/u.test(here)) walk.lastWord += here;
+  else if (!/\s/u.test(here)) walk.lastWord = '';
+  if (!/\s/u.test(here)) walk.lastMeaningful = here;
 }
 
 /**
