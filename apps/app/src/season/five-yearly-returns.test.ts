@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { forecastSchema, type Forecast, type GardenSpace, type Planting } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  forecastSchema,
+  type Forecast,
+  type GardenSpace,
+  type Planting,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { seasonFromWire } from '../day/season';
@@ -172,7 +178,7 @@ const NOTHING_YET: WireSeededSeason = {
   ...SEEDED_SEASON,
   spaces: [bedHolding([])],
   forecast: { ...RECORDING, days: [] },
-  timeBudget: 'hour_plus',
+  timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus,
   replan: null,
   days: [],
 };

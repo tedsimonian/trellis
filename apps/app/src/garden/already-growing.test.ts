@@ -1,8 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   canHoldAFinalPosition,
   defaultUnitPreferences,
   isFinalPosition,
+  minutesAWeekOf,
   type Container,
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
@@ -119,7 +121,7 @@ describe('the list of what is already growing', () => {
       // What setting up passes, which excludes no category at all, so the two
       // lists differ by the silenced crops and by nothing else.
       purpose: 'trying_it',
-      timeBudget: 'hour_plus',
+      minutesAWeek: minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus),
       depthOf: (centimetres) => lengthIn(centimetres, UNITS),
       containerName: 'raised bed',
     });

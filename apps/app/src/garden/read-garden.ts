@@ -74,6 +74,16 @@ const GARDEN_COLUMNS = [
 const GREENHOUSE_COLUMNS =
   'garden_space_id,structure,heating,heater_set_point_c,ventilation,shading,thermometer,glazing_layers,floor_area_m2';
 
+/**
+ * The profile columns a garden is planned against.
+ *
+ * How much time the gardener will give, and nothing else. Three columns rather
+ * than one because that is what the answer is, and `weekly_time_budget` is not
+ * among them: a band is a coarser statement of the same answer, so reading it
+ * would be reading the same answer twice.
+ */
+const PROFILE_COLUMNS = 'time_investment_amount,time_investment_unit,time_investment_period';
+
 /** The cell columns, which are exactly the ones a garden write puts there. */
 const CELL_COLUMNS =
   'cell_key,latitude,longitude,hardiness_zone,zone_source,derived_hardiness_zone,mean_annual_extreme_min_c,last_frost_doy_p10,last_frost_doy_p50,last_frost_doy_p90,first_frost_doy_p10,first_frost_doy_p50,first_frost_doy_p90,growing_season_days,soil_temp_10c_doy,source_note,computed_at';
@@ -125,7 +135,7 @@ async function readGreenhouses(): Promise<ReadAnswer> {
 async function readProfile(): Promise<ReadAnswer> {
   const { data, error, status } = await supabase
     .from('profiles')
-    .select('weekly_time_budget')
+    .select(PROFILE_COLUMNS)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
   return { data, error, status };
 }

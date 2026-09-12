@@ -1,4 +1,4 @@
-import type { WeeklyTimeBudget } from '@trellis/domain';
+import type { TimeUnit, WeeklyTimeBudget } from '@trellis/domain';
 
 import { countWord, countWordCapitalised } from '../day/copy';
 import type { WireReplanAdded } from '../generated/seeded-season';
@@ -578,6 +578,83 @@ export const FLOWERS_TO_LOOK_AT = 'Flowers to look at';
 export const BOTH = 'Both';
 export const JUST_WANT_TO_TRY_IT = 'I just want to try it';
 
+/**
+ * A count of hours with the noun that agrees with it.
+ *
+ * Hours are not a unit setting, because the word is the same in both systems, so
+ * nothing here goes through `formatMeasurement`. The sun row on a bed's own
+ * settings reads the same figure through this, so no two surfaces in this app
+ * come to count hours two different ways.
+ *
+ * `TIME_BUDGET_ANSWER` composes it too, for the same reason rather than for a
+ * shared subject: the sun bands count the hours a bed gets and the time bands
+ * count the hours a gardener has, and neither may be the second place in this
+ * app where a figure and its noun are joined by hand.
+ *
+ * @param hours - The figure.
+ * @returns The phrase, such as "5 hours".
+ */
+export function hoursPhrase(hours: number): string {
+  return timePhrase(hours, 'hour');
+}
+
+/**
+ * The noun a count of time meets, one entry per unit.
+ *
+ * A table rather than a condition at each call site, because `TimeUnit` is a
+ * closed vocabulary and a `Record` over it fails to compile the day the
+ * catalogue declares a third unit, rather than falling through to whichever arm
+ * somebody wrote last.
+ *
+ * Neither noun goes through `formatMeasurement`, because neither is a unit
+ * setting: an hour is an hour and a minute is a minute in both systems, which is
+ * why `hours` is deliberately absent from `unit-tokens.json`.
+ *
+ * **It stands above the bands rather than beside the sun ones it reads like**,
+ * because `TIME_BUDGET_VALUE` below composes `hoursPhrase` while its own table
+ * is being built. A function declaration is hoisted and a `const` is not, so a
+ * table declared after that call is still in its own dead zone when the module
+ * is evaluated, and every surface reading this file throws on the import.
+ */
+const TIME_NOUN: Readonly<Record<TimeUnit, { readonly one: string; readonly many: string }>> = {
+  minute: { one: 'minute', many: 'minutes' },
+  hour: { one: 'hour', many: 'hours' },
+};
+
+/**
+ * The noun on its own, agreeing with the figure that stands in front of it.
+ *
+ * The bare noun rather than the whole phrase, because the counting panel draws
+ * the figure itself and states the noun beside it; a phrase there would draw the
+ * number twice.
+ *
+ * @param amount - The figure the noun agrees with.
+ * @param unit - Which of the two nouns it takes.
+ * @returns The noun alone, such as "minutes".
+ */
+export function timeNoun(amount: number, unit: TimeUnit): string {
+  const noun = TIME_NOUN[unit];
+  return amount === 1 ? noun.one : noun.many;
+}
+
+/**
+ * A count of time with the noun that agrees with it.
+ *
+ * This is the one place in the app a count of time meets its noun, which is what
+ * `hoursPhrase` above already said about hours; it is the same rule said about
+ * the unit the gardener chose rather than about the one unit the bands could
+ * state. So the Time investment view, the sun bands and the weekly bands all
+ * count through one function and no two of them can come to word a count of
+ * minutes or of hours differently.
+ *
+ * @param amount - The figure.
+ * @param unit - Which of the two nouns it takes.
+ * @returns The phrase, such as "30 minutes".
+ */
+export function timePhrase(amount: number, unit: TimeUnit): string {
+  return `${String(amount)} ${timeNoun(amount, unit)}`;
+}
+
 /* ---------------------------------------------------------------------------
  * Step 4: how much time
  * ------------------------------------------------------------------------ */
@@ -600,39 +677,29 @@ export const TIME_BODY =
 /**
  * Every band in the fewest words that still say what it counts.
  *
- * A settings row states its name and its answer on one line, so the answer has
- * to be short enough to stand beside the name at the narrowest width a
- * container is drawn at. `About 30 minutes a week` is 187.46dp against a
- * 196.00dp track with nothing beside it, so the sentence the question is
- * answered in cannot also be the answer a row states.
+ * **The four bounded answers below are what this is built for**, so there is one
+ * figure per band and the two forms of it cannot drift: each is this phrase
+ * inside the question's own frame. `a week` is what that frame carries rather
+ * than the figure, because a figure that says nothing about what it counts is
+ * worse than no figure.
  *
- * **The four bounded answers below are what the long ones are built from**, so
- * there is one figure per band and the two forms of it cannot drift: each is
- * this phrase inside the question's own frame.
+ * The hour bands compose `hoursPhrase` for the reason the long ones do, which is
+ * that it is the one place in this app a count of hours meets its noun.
  *
- * `a week` is what the frame carries and the row's own name carries instead:
- * a figure that says nothing about what it counts is worse than no figure, and
- * on a row the name is where that is said.
+ * **It was exported for the You tab's own row until 11 September 2026.** That
+ * row stated a band's short form beside the name `Weekly time`, so it needed an
+ * answer shorter than the question's own sentence: `About 30 minutes a week` is
+ * 187.46dp against a 196.00dp track with nothing beside it. That row is
+ * `Time investment` now and states a figure of its own through
+ * `investmentPhrase`, so it reads no band at all and this table has no reader
+ * outside this file.
  *
- * The hour bands compose `hoursPhrase` for the reason the long ones do, which
- * is that it is the one place in this app a count of hours meets its noun.
- *
- * **The open band is the one whose two forms differ, and it is a measurement
- * rather than a taste.** `Weekly time` is 90.54dp at the row's own name step
- * and `More than 2 hours` is 122.80dp at its answer step, which is 213.34
- * against a 196.00 track, so the name would wrap and the list a gardener reads
- * down would grow a two-line row. `Over 2 hours` is 85.40 and the pair is
- * 175.94. It is the same argument the long answer's own wording was settled by
- * on 5 September 2026, said about the shorter form: the words that fit are the
- * words. `More than 2 hours a week` is untouched in the list the row opens,
- * because that sentence is onboarding step 4's as well and it fits the sheet it
- * is drawn in; `every-settings-row-fits-one-line.test.ts` is what holds this half and
- * `every-pick-sheet-label-fits-one-row.test.ts` the other.
- *
- * A `Record` over the vocabulary, so a sixth band cannot reach a row with no
+ * `hour_plus` is what that pair leaves behind: `Over 2 hours` is the short form
+ * the row stated and nothing composes it, and it stays because the record is
+ * total over the vocabulary, so a sixth band cannot reach the list below with no
  * words for it.
  */
-export const TIME_BUDGET_VALUE: Readonly<Record<WeeklyTimeBudget, string>> = {
+const TIME_BUDGET_VALUE: Readonly<Record<WeeklyTimeBudget, string>> = {
   ten_minutes: '10 minutes',
   thirty_minutes: '30 minutes',
   one_hour: hoursPhrase(1),
@@ -700,8 +767,10 @@ const MORE_THAN_TWO_HOURS = `More than ${hoursPhrase(2)} a week`;
  * 5 September 2026 is `ui/time-budget-picker.tsx`: both surfaces that ask the
  * question moved off a row of choice controls that day, so each states a single
  * band's words on its own row and the sheet behind that row is what offers them
- * all. The You tab's own row one step in front of them reads the same table for
- * the same reason. `component-surfaces.html` says the settings screen is step 6
+ * all. **That sheet has one reader from 11 September 2026**, which is setting
+ * up's own step in `screens/onboarding/plan.tsx`: the You tab asks for a figure
+ * rather than a band now, so nothing on that tab reads this table either.
+ * `component-surfaces.html` says the settings screen is step 6
  * "with the step counter taken off and the answer that stands today marked...
  * Nothing is written twice, and there is no second wording to keep in step."
  */
@@ -1727,26 +1796,6 @@ export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   over_8h: `${String(SUN_BOUNDARY.all)} hours or more`,
   not_sure: 'I have not watched it',
 };
-
-/**
- * A count of hours with the noun that agrees with it.
- *
- * Hours are not a unit setting, because the word is the same in both systems, so
- * nothing here goes through `formatMeasurement`. The sun row on a bed's own
- * settings reads the same figure through this, so no two surfaces in this app
- * come to count hours two different ways.
- *
- * `TIME_BUDGET_ANSWER` composes it too, for the same reason rather than for a
- * shared subject: the sun bands count the hours a bed gets and the time bands
- * count the hours a gardener has, and neither may be the second place in this
- * app where a figure and its noun are joined by hand.
- *
- * @param hours - The figure.
- * @returns The phrase, such as "5 hours".
- */
-export function hoursPhrase(hours: number): string {
-  return `${String(hours)} ${hours === 1 ? 'hour' : 'hours'}`;
-}
 
 /* ---------------------------------------------------------------------------
  * The answers to questions four and five

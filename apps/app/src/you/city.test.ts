@@ -1,3 +1,4 @@
+import { TIME_INVESTMENT_BY_WEEKLY_BAND } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -68,7 +69,10 @@ describe('what changing the city leaves alone', () => {
   });
 
   it('reaches the next bed and only the next bed', () => {
-    const season = { ...loadSeason(), timeBudget: 'thirty_minutes' } as const;
+    const season = {
+      ...loadSeason(),
+      timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
+    } as const;
 
     // The one thing a change does reach: the place a bed described after it is
     // built from. Every bed already in the season keeps its own.

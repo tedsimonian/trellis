@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import type { GenerationContext } from './context.js';
-import { contextAt, planting } from './fixtures.test-helper.js';
+import { THE_TIGHTEST_WEEK, contextAt, planting } from './fixtures.test-helper.js';
 import { generateCandidates } from './generate.js';
 import { oneTimeJobIsDone, plantingAfterOneTimeJob } from './once.js';
 import { validateCandidates } from './validate.js';
@@ -156,7 +156,7 @@ describe('a stake the gardener has already put in', () => {
     // The refusal runs before the volume cap on purpose: a settled job is not a
     // withheld one, and it must not push a real job off the day.
     const staked = plantingAfterOneTimeJob(stakeableTomato(), 'support.stake', THE_DAY_IT_WENT_IN);
-    const context = await contextAt(MIDSUMMER, [staked], { timeBudget: 'ten_minutes' });
+    const context = await contextAt(MIDSUMMER, [staked], { minutesAWeek: THE_TIGHTEST_WEEK });
     const { candidates } = generateCandidates(context);
     const { judged } = validateCandidates(context, candidates);
     const support = judged.find((one) => one.candidate.family === 'support');

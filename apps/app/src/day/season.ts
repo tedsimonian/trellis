@@ -1,5 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  timeInvestmentForBand,
+  weeklyTimeBudgetSchema,
   withContainer,
   // Aliased, because the fold below states the same answer on the season and the
   // two would otherwise be one name for a container and one for the season that
@@ -24,7 +26,7 @@ import {
   type SpacePurpose,
   type SupplyKind,
   type TaskCandidate,
-  type WeeklyTimeBudget,
+  type TimeInvestment,
 } from '@trellis/domain';
 
 import type { ContainerSize } from '../garden/edits';
@@ -141,14 +143,18 @@ export interface Season {
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
   /**
-   * The band the gardener said their week holds, or null where nobody asked.
+   * How much time the gardener said they would give, or null where nobody asked.
    *
    * Null for the seeded garden, which is a fixture with nobody behind it, and
-   * for nothing else: step 4 of setting up has no skip. It is read when a plan
-   * is rebuilt, because a rebuild has to spend the same week the first plan
-   * was built against rather than a fresh one.
+   * for nothing else: setting up's own time question has no skip. It is read
+   * when a plan is rebuilt, because a rebuild has to spend the same week the
+   * first plan was built against rather than a fresh one.
+   *
+   * The three parts the gardener gave rather than the minutes a week the
+   * planner reasons in, because what they said is what a surface has to be able
+   * to say back to them and the crossing is one call away.
    */
-  readonly timeBudget: WeeklyTimeBudget | null;
+  readonly timeInvestment: TimeInvestment | null;
   /**
    * What the last rebuild of this plan moved, or null where it never happened.
    *
@@ -217,7 +223,7 @@ function reviveSeason(wire: WireSeededSeason): Season {
     climate: wire.climate,
     climateWarning: wire.climateWarning,
     forecast: wire.forecast,
-    timeBudget: wire.timeBudget,
+    timeInvestment: wire.timeInvestment,
     replan: wire.replan,
     days: wire.days.map(reviveDay),
   };
@@ -906,12 +912,12 @@ export function withPlantingMoved(
  * A season read off the device, lifted into the shape this version speaks.
  *
  * Storage is versioned by its key, so anything found under it was written by a
- * build that spoke a shape close enough to lift. Two fields arrived with the
- * garden growing past one bed, and neither can be recovered from a value
- * written before it existed, so both take the value that claims nothing: the
- * week nobody recorded is null, which is what the engine already calls "nobody
- * was asked", and a plan that was never rebuilt has nothing to say about what
- * moved.
+ * build that spoke a shape close enough to lift. A plan that was never rebuilt
+ * has nothing to say about what moved, so that field takes the value that
+ * claims nothing. The week is the field that can be recovered: a build before
+ * this one recorded a band, and a band names an amount, a unit and a period, so
+ * it is crossed rather than thrown away and the gardener keeps the week they
+ * answered with nothing on any screen to say it moved.
  *
  * It ends on `seasonFromWire`, which is what proves the lifted value is
  * readable rather than merely shaped like a season.
@@ -929,8 +935,8 @@ export function storedSeasonFrom(raw: unknown): WireSeededSeason {
 /** The stored fields, with the ones that may be absent filled in. */
 function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeason {
   const wire = {
-    ...stored,
-    timeBudget: stored['timeBudget'] ?? null,
+    ...withoutTheBand(stored),
+    timeInvestment: liftedInvestment(stored),
     replan: liftedReplan(stored['replan']),
   } as WireSeededSeason;
   const lifted = {
@@ -940,6 +946,57 @@ function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeas
   };
   seasonFromWire(lifted);
   return lifted;
+}
+
+/**
+ * How much time a stored season was planned against, however it was recorded.
+ *
+ * A build before this one wrote a band and this one writes the three parts, so
+ * a season already on a phone carries whichever its own build spoke and both
+ * have to lift to the same answer. The band is read only where there is no
+ * figure beside it, because a season written by this build carries the figure
+ * the gardener really gave and a band is the coarser statement of it.
+ *
+ * @param stored - The season as it was stored.
+ * @returns What the gardener gave, or null where nobody was asked.
+ */
+function liftedInvestment(stored: Readonly<Record<string, unknown>>): TimeInvestment | null {
+  const said = stored['timeInvestment'] as TimeInvestment | null | undefined;
+  return said ?? investmentForStoredBand(stored['timeBudget']);
+}
+
+/**
+ * The band an older build stored, crossed to what the gardener gave.
+ *
+ * Parsed rather than cast, which is the one departure this seam makes from the
+ * rule above it: the table is keyed on the five bands and a value that is not
+ * one of them would index it to nothing, so a season nobody can account for
+ * would come back carrying an answer that is neither a figure nor null.
+ *
+ * @param band - Whatever was stored under the retired field.
+ * @returns What that band is worth a week, or null where it is not a band.
+ */
+function investmentForStoredBand(band: unknown): TimeInvestment | null {
+  const said = weeklyTimeBudgetSchema.safeParse(band);
+  return said.success ? timeInvestmentForBand(said.data) : null;
+}
+
+/**
+ * The stored fields with the band taken out, once it has been read.
+ *
+ * `liftedInvestment` has already crossed it to the figure the season now
+ * carries, so what would be left is a second and coarser statement of one
+ * answer. It would be written back on every store for the life of the install,
+ * and a reader meeting both would have no way to tell which of them the plan in
+ * front of them was really built against.
+ *
+ * @param stored - The season as it was stored.
+ * @returns The same fields, without the retired one.
+ */
+function withoutTheBand(stored: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const rest = { ...stored };
+  delete rest['timeBudget'];
+  return rest;
 }
 
 /**
@@ -962,8 +1019,8 @@ function liftedDay(day: WireSeededDay): WireSeededDay {
  * One stored space, with the planting field that may be absent filled in.
  *
  * `jobs_done` arrived on 21 August 2026 and every garden written before that day
- * carries no field at all, so it is lifted here for the reason `timeBudget` and
- * `replan` are: a stored season is cast rather than parsed, so the schema's own
+ * carries no field at all, so it is lifted here for the reason `timeInvestment`
+ * and `replan` are: a stored season is cast rather than parsed, so the schema's own
  * default never runs over it and nothing downstream may be left guarding against
  * an absence this seam can settle once.
  *

@@ -1,4 +1,10 @@
-import { parseIsoDate, type GardenSpace, type Task, type TaskCandidate } from '@trellis/domain';
+import {
+  parseIsoDate,
+  timeInvestmentForBand,
+  type GardenSpace,
+  type Task,
+  type TaskCandidate,
+} from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -365,14 +371,14 @@ describe('the week a withdrawn card spent', () => {
   /** A plan of the same shape, handed whatever the caller says it is carrying. */
   function planCarrying(
     carried: readonly SeededDay[],
-    timeBudget: 'ten_minutes' | null = null,
+    band: 'ten_minutes' | null = null,
   ): ReturnType<typeof replaySeason> {
     return replaySeason({
       spaces: BED,
       crops,
       climate: MINNEAPOLIS,
       forecast: forecastFrom(APRIL_DATES.slice(1)),
-      timeBudget,
+      timeInvestment: timeInvestmentForBand(band),
       carried,
     });
   }

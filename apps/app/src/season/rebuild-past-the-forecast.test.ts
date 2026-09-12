@@ -4,7 +4,7 @@ import { lastForecastDateBy, seasonFromWire } from '../day/season';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import { noticeFor } from '../notice';
 import { reforecastSeason, replannedSeason } from './replan';
-import { REPLAN_BUDGET, dayAt, secondBed, seededCrops } from './season.test-helper';
+import { REPLAN_INVESTMENT, dayAt, secondBed, seededCrops } from './season.test-helper';
 import { forecastStillReaches } from './sown';
 
 /**
@@ -84,7 +84,7 @@ describe('a rebuild asked for past the end of the stored weather', () => {
     // day is work the plan did not hold a moment before, so a plan that came
     // back unchanged is a rebuild that never ran.
     const rebuilt = replannedSeason({
-      wire: { ...SEEDED_SEASON, timeBudget: REPLAN_BUDGET },
+      wire: { ...SEEDED_SEASON, timeInvestment: REPLAN_INVESTMENT },
       spaces: [...SEEDED_SEASON.spaces, secondBed()],
       crops: seededCrops(),
       forecast: SEEDED_SEASON.forecast,
@@ -103,7 +103,7 @@ describe('a rebuild asked for past the end of the stored weather', () => {
     // `withStocked` and `withRemoved` already say about their own two steps.
     const bed = secondBed();
     const withBed = replannedSeason({
-      wire: { ...SEEDED_SEASON, timeBudget: REPLAN_BUDGET },
+      wire: { ...SEEDED_SEASON, timeInvestment: REPLAN_INVESTMENT },
       spaces: [...SEEDED_SEASON.spaces, bed],
       crops: seededCrops(),
       forecast: SEEDED_SEASON.forecast,

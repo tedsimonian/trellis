@@ -1,0 +1,23 @@
+name: time_unit
+scope: shared
+value_type: string
+postgres_type: time_unit
+ordered: true
+summary: >-
+  The unit an amount of gardening time is stated in. It is one third of what a
+  gardener says about their time investment, the other two being the amount
+  itself and the period it comes round on, and it decides what the number dial
+  counts rather than how long the whole span is. Ordered, shortest first,
+  because the two are one quantity at two scales and every surface that offers
+  both draws them in that order.
+values:
+  - value: minute
+    rationale: >-
+      Minutes, which is how a gardener says a short answer. Ten minutes a week
+      is the smallest investment this product has ever planned against, and it
+      is the unit every band below an hour was stated in.
+  - value: hour
+    rationale: >-
+      Hours, which is how a gardener says a long one. Sixty minutes is an hour,
+      so the minute dial stops below sixty and this is the only way to say an
+      hour or more without stating a figure that reads as another unit.

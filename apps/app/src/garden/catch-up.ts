@@ -1,6 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { MintedGarden } from '@trellis/db/garden';
-import type { ClimateCell, GardenSpace, WeeklyTimeBudget } from '@trellis/domain';
+import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { logFailure } from '../log';
 import {
@@ -129,7 +129,7 @@ export interface GardenToCatchUp {
   /** The curated record behind every crop the garden plants, keyed by slug. */
   readonly crops: ReadonlyMap<string, CropRecord>;
   /** The week the gardener said they have, or null where nobody asked. */
-  readonly timeBudget: WeeklyTimeBudget | null;
+  readonly timeInvestment: TimeInvestment | null;
 }
 
 /** The same garden, once it is known to have a measurement behind it. */
@@ -290,11 +290,11 @@ export function catchUpPlan(
  * may have answered on another handset. The season carries null for the seeded
  * garden and for nothing else.
  *
- * @param timeBudget - The week the season holds.
+ * @param timeInvestment - The week the season holds.
  * @returns The field, or nothing.
  */
-function weekOf(timeBudget: WeeklyTimeBudget | null): Pick<GardenToWrite, 'timeBudget'> {
-  return timeBudget === null ? {} : { timeBudget };
+function weekOf(timeInvestment: TimeInvestment | null): Pick<GardenToWrite, 'timeInvestment'> {
+  return timeInvestment === null ? {} : { timeInvestment };
 }
 
 /** What one space's turn came to, and where the garden stands afterwards. */
@@ -340,7 +340,7 @@ async function handOne(
     space,
     cell: garden.cell,
     crops: garden.crops,
-    ...weekOf(garden.timeBudget),
+    ...weekOf(garden.timeInvestment),
   });
 }
 

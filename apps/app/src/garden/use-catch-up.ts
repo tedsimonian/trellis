@@ -55,7 +55,7 @@ export function useGardenCatchUp(): void {
           // are not interchangeable.
           cell,
           crops: season.crops,
-          timeBudget: season.timeBudget,
+          timeInvestment: season.timeInvestment,
         },
       ),
     );

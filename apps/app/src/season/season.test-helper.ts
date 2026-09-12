@@ -1,5 +1,14 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Planting, SupplyKind, TaskFamily } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  minutesAWeekOf,
+  weeklyReleaseCap,
+  type GardenSpace,
+  type Planting,
+  type SupplyKind,
+  type TaskFamily,
+  type TimeInvestment,
+} from '@trellis/domain';
 import { EMPTY_HANDED_PICKINGS_BEFORE_ASKING, acquireRuleId } from '@trellis/task-engine';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
@@ -74,16 +83,29 @@ export function dayAt(index: number): string {
 }
 
 /**
- * The band every rebuilt plan in these tests is built under.
+ * The week every rebuilt plan in these tests is built under.
  *
- * The widest one, and it has to be. Under the two tighter bands the seeded bed
- * already wants more than the week holds, so the cap is spent in the first day
- * or two and a second bed finds nothing left to take: the plan cannot move
- * because it never had slack in it. `hour_plus` is the band where a week holds
- * more than one bed's opening days, which is where a second bed costs the first
- * one its own work. See `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET`.
+ * The widest band's own week, and it has to be. Under the two tighter bands the
+ * seeded bed already wants more than the week holds, so the cap is spent in the
+ * first day or two and a second bed finds nothing left to take: the plan cannot
+ * move because it never had slack in it. `hour_plus` is the band where a week
+ * holds more than one bed's opening days, which is where a second bed costs the
+ * first one its own work. See `weeklyReleaseCap` for what a week buys.
+ *
+ * The band's own investment rather than three parts written out here, so a
+ * fixture spends exactly the week setting up would have written for it.
  */
-export const REPLAN_BUDGET = 'hour_plus';
+export const REPLAN_INVESTMENT: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus;
+
+/**
+ * What that week buys, which is the count the cap really passes.
+ *
+ * Read off the curve rather than stated, so a test that expects a whole week's
+ * work expects exactly the week and not a number that used to be it. The wire
+ * carries what the gardener said and the planner reads minutes a week, so the
+ * crossing is made here once rather than in each file that wants the count.
+ */
+export const REPLAN_JOBS_A_WEEK: number = weeklyReleaseCap(minutesAWeekOf(REPLAN_INVESTMENT));
 
 /**
  * The plan a gardener is holding the moment they finish setting up.
@@ -104,7 +126,7 @@ export function chosenGarden(): WireSeededSeason {
   const crops = seededCrops();
   const chosen: WireSeededSeason = {
     ...SEEDED_SEASON,
-    timeBudget: REPLAN_BUDGET,
+    timeInvestment: REPLAN_INVESTMENT,
     spaces: SEEDED_SEASON.spaces.map((space) => ({
       ...space,
       plantings: space.plantings.map((planting) => ({
@@ -173,7 +195,7 @@ function raised(planting: Planting, daysDone: number, on: string): Planting {
 export function raisedGarden(daysDone: number): WireSeededSeason {
   const garden: WireSeededSeason = {
     ...SEEDED_SEASON,
-    timeBudget: REPLAN_BUDGET,
+    timeInvestment: REPLAN_INVESTMENT,
     spaces: SEEDED_SEASON.spaces.map((space) => ({
       ...space,
       plantings: space.plantings
@@ -211,7 +233,7 @@ export function raisedGarden(daysDone: number): WireSeededSeason {
 export function gardenStandingAtHarvest(cropSlug: string): WireSeededSeason {
   const garden: WireSeededSeason = {
     ...SEEDED_SEASON,
-    timeBudget: REPLAN_BUDGET,
+    timeInvestment: REPLAN_INVESTMENT,
     spaces: SEEDED_SEASON.spaces.map((space) => ({
       ...space,
       plantings: space.plantings

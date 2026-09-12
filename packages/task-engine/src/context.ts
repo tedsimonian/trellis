@@ -6,7 +6,6 @@ import type {
   Planting,
   Task,
   UnitPreferences,
-  WeeklyTimeBudget,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
@@ -59,17 +58,23 @@ export interface GenerationContext {
   readonly climate: ClimateCell;
   readonly forecast: Forecast;
   /**
-   * How much time the gardener said they have in a week, or null where nobody
-   * has been asked.
+   * How much time the gardener said they have, as minutes a week, or null where
+   * nobody has been asked.
    *
    * Injected for the same reason the clock and the unit settings are: it is an
-   * account's answer and never the engine's. `profiles.weekly_time_budget` is
-   * `NOT NULL`, so every real gardener has one; null is for the two callers
-   * that run the engine with no profile behind them at all, the season
-   * simulator and the seeded season, and it leaves the per-day and per-space
-   * caps to do the work on their own.
+   * account's answer and never the engine's. It arrives as a figure rather than
+   * as the gardener's own words because the one gate that reads it counts a
+   * trailing `WEEKLY_RELEASE_WINDOW_DAYS` window per profile, so a week is the
+   * grain the planner really reasons at, and ten minutes a week, an hour a
+   * fortnight and two hours a month are three ways of saying one thing to it.
+   * `minutesAWeekOf` is the one crossing from an amount, a unit and a period.
+   *
+   * The three columns behind it are `NOT NULL`, so every real gardener has a
+   * figure; null is for the two callers that run the engine with no profile
+   * behind them at all, the season simulator and the seeded season, and it
+   * leaves the per-day and per-space caps to do the work on their own.
    */
-  readonly timeBudget: WeeklyTimeBudget | null;
+  readonly minutesAWeek: number | null;
   /** Tasks already open for this space, for duplicate suppression and the volume cap. */
   readonly openTasks: readonly Task[];
   /**

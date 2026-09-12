@@ -1,5 +1,5 @@
 import type { StartingRoute } from '@trellis/task-engine';
-import { defaultUnitPreferences } from '@trellis/domain';
+import { TIME_INVESTMENT_BY_WEEKLY_BAND, defaultUnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -37,7 +37,7 @@ const OUTDOOR: CompletedAnswers = {
   widthBandId: lengthBands('metric')[0]?.id ?? '',
   depthBandId: depthBands('metric')[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  timeBudget: 'thirty_minutes',
+  timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
   picks: ['radish'],
 };
 
@@ -285,7 +285,7 @@ describe('whether the flow has been told enough', () => {
   });
 
   it('refuses a space nobody said how long their week is', () => {
-    expect(isComplete({ ...OUTDOOR, timeBudget: null })).toBe(false);
+    expect(isComplete({ ...OUTDOOR, timeInvestment: null })).toBe(false);
   });
 
   it('accepts a bed nobody asked what is overhead, because nothing asks any more', () => {

@@ -97,19 +97,23 @@ Every one of the fifty is owned by `postgres`, which is the role a migration run
 | Role            | Functions it can execute | What the migrations grant it             |
 | --------------- | ------------------------ | ---------------------------------------- |
 | `anon`          | 50 of 50                 | Nothing at all                           |
-| `authenticated` | 50 of 50                 | 41                                       |
+| `authenticated` | 50 of 50                 | 42                                       |
 | `service_role`  | 50 of 50                 | Nothing at all                           |
 | `trellis_app`   | 3 of 50                  | 3                                        |
 | `PUBLIC`        | 7 of 50                  | Nothing, and it revokes from it 53 times |
 
 `service_role` holding everything is not drift, for the reason it is not drift on the tables: it is the engine's own key.
 
-Read against the migrations, the fifty fall into three groups, and only one of them is a problem.
+**The forty-second is `set_time_investment`, which `0053_how_much_time_a_gardener_will_give.sql` added on 11 September 2026**, after the reading above was taken and before any project had run it.
+The count of fifty is that project reading and stays as it was taken; the grant count beside it is a fact about `supabase/migrations`, so it moves the day a migration writes one, exactly as the 35 table grants to `trellis_app` above are 39 today.
+It is `SECURITY DEFINER`, it pins its `search_path` and it reads `current_profile_id()` before anything else, so it falls in the group below rather than beside the two that read no caller.
 
-#### The 41 the migrations grant to `authenticated`, which `anon` cannot use
+Read against the migrations, those fifty fall into three groups, and only one of them is a problem.
 
-Every one of the forty-one is `SECURITY DEFINER` and every one reads the caller's identity before it does anything, through `current_profile_id()` or `auth.uid()`.
-Measured rather than assumed: of the forty-one, forty-one are `SECURITY DEFINER` and nought read no caller.
+#### The 42 the migrations grant to `authenticated`, which `anon` cannot use
+
+Every one of the forty-two is `SECURITY DEFINER` and every one reads the caller's identity before it does anything, through `current_profile_id()` or `auth.uid()`.
+Measured rather than assumed: of the forty-two, forty-two are `SECURITY DEFINER` and nought read no caller.
 So `anon` reaching one of them is refused by the function's own first guard, and the privilege was never what was protecting it:
 
 ```
@@ -146,9 +150,10 @@ set_container_resting(uuid, date)                     set_space_sun(uuid, real, 
 set_still_tending(uuid, date)                         set_supply_mark(uuid, supply_kind, readiness_mark)
 set_task_status(uuid, task_status, status_actor, status_reason, text, timestamptz, text, text)
 set_time_budget(weekly_time_budget)                   set_unit_preferences(unit_system, temperature_unit)
+set_time_investment(smallint, time_unit, time_period)
 ```
 
-`set_task_status` is granted to `trellis_app` as well, and is the only one of the forty-one that is.
+`set_task_status` is granted to `trellis_app` as well, and is the only one of the forty-two that is.
 
 #### The 2 the migrations grant to `trellis_app` alone, which are the exposure
 
@@ -211,12 +216,12 @@ Four statements, and the third is the one that stops it undoing itself.
 1. `REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated;`
 2. `REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;` for the six above, since a revoke from a named role does not reach a grant made to `PUBLIC`.
 3. `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, PUBLIC;`, because Postgres grants `EXECUTE` to `PUBLIC` on every new function by its own default and the platform grants the two roles on top of that, so without this the next `CREATE FUNCTION` opens it again exactly as the next `CREATE TABLE` would have opened `0045`.
-4. `GRANT EXECUTE` back to `authenticated` on the forty-one above, and to `trellis_app` on `promote_candidate`, `record_notification` and `set_task_status`.
+4. `GRANT EXECUTE` back to `authenticated` on the forty-two above, and to `trellis_app` on `promote_candidate`, `record_notification` and `set_task_status`.
 
 `rls_auto_enable()` is left out of the re-grant, because it is not this repository's function and no migration here grants it.
 
 The risk is the same shape `0045` carried and it is larger, because a function this gets wrong is a screen that stops working rather than a write that degrades.
-So the same proof is owed: the whole suite, and every one of the forty-one driven live as `authenticated` against development before it reaches any project.
+So the same proof is owed: the whole suite, and every one of the forty-two driven live as `authenticated` against development before it reaches any project.
 `0045`'s own hand-check already exists and is the instrument for it.
 
 It is recorded here and left to the captain, as the table grants were.

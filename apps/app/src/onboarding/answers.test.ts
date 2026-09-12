@@ -1,3 +1,8 @@
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  TIME_INVESTMENT_UNTIL_ASKED,
+  WEEKLY_TIME_BUDGET_VALUES,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -8,6 +13,7 @@ import {
   ASSUMED_SUN_HOURS,
   BESIDE_ANSWERS,
   NO_ANSWERS,
+  TIME_BUDGET_OPENS_AT,
   answersAfter,
   bearingFromDegrees,
   shadeLevelFrom,
@@ -38,6 +44,24 @@ describe('nothing said yet', () => {
     }
     expect(NO_ANSWERS.picks).toEqual([]);
     expect(NO_ANSWERS.routes).toEqual([]);
+  });
+});
+
+describe('the band the weekly question opens on', () => {
+  it('is the lowest the catalogue declares, because an unanswered question falls to it', () => {
+    // `data/enums/weekly_time_budget.yaml` is "ordered, low to high, because an
+    // unanswered question falls to the lowest band", and this is the one reading
+    // of that order in the app.
+    expect(TIME_BUDGET_OPENS_AT).toBe(WEEKLY_TIME_BUDGET_VALUES[0]);
+  });
+
+  it('comes to the week a profile nobody has asked already stands at', () => {
+    // It read the account's own default under another name until 11 September
+    // 2026, when a profile stopped holding a band at all and started holding an
+    // amount, a unit and a period. This is what that name was worth: a gardener
+    // who presses on without ever opening the list records exactly the week an
+    // unasked account holds, so nothing about the fall-through moved with it.
+    expect(TIME_INVESTMENT_BY_WEEKLY_BAND[TIME_BUDGET_OPENS_AT]).toBe(TIME_INVESTMENT_UNTIL_ASKED);
   });
 });
 
