@@ -1,12 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import {
-  containerCount,
-  containersNamed,
-  defaultUnitPreferences,
-  uniformContainerKind,
-  withResting,
-  type GardenSpace,
-} from '@trellis/domain';
+import { defaultUnitPreferences, withResting, type GardenSpace } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -115,14 +108,19 @@ function screenOf(
 }
 
 describe('gardenScreen', () => {
-  it('takes a garden of one straight to its space, with the add row under it', () => {
+  it('takes a garden of one straight to its space, and still lets it step up', () => {
     const screen = screenOf([planted('one')], CROPS);
     expect(screen.rung).toBe('single');
-    // The row under the space, which on this rung is the control that adds one
-    // and nothing else. A way in that begins at two spaces is no way in at all.
-    expect(screen.addSpaceRow).toBe(true);
     expect(screen.index).toBeNull();
     expect(screen.space?.name).toBe('one');
+
+    // The overview is the one way in to adding a space since the captain's
+    // playtest of 11 September 2026, so a garden of one that could not reach it
+    // would be a garden that can never grow. It is landed on rather than opened
+    // on, which is what keeps nobody looking at a list of one.
+    const up = screenOf([planted('one')], CROPS, { atIndex: true });
+    expect(up.space).toBeNull();
+    expect(up.index?.quiet).toHaveLength(1);
   });
 
   it('opens on the overview from two spaces, rather than on one of them', () => {
@@ -133,7 +131,6 @@ describe('gardenScreen', () => {
     const screen = screenOf([planted('one'), planted('two')], CROPS);
     expect(screen.rung).toBe('index');
     expect(screen.space).toBeNull();
-    expect(screen.addSpaceRow).toBe(false);
     expect(screen.index?.quiet).toHaveLength(2);
   });
 
@@ -146,23 +143,12 @@ describe('gardenScreen', () => {
     expect(screen.space?.meta).toBe('Outdoors · 6 h sun');
   });
 
-  it('names a space by the kind it holds, where the body has room for it', () => {
-    const space = planted('one');
-    const screen = screenOf([space], CROPS);
-    expect(screen.space?.containers).toBe(
-      containersNamed(uniformContainerKind(space.containers), containerCount(space)),
-    );
-    expect(screen.space?.meta).not.toContain(screen.space?.containers);
-  });
-
-  it('counts what is in the space, and names the bed itself once', () => {
-    // A container is one thing the gardener named and any number of pots, so a
-    // lot of three grow bags is one thing named and three of this count. It is
-    // the same string the index row already writes, so the two agree about how
-    // much is in the bed. The block at the foot carries one naming row and it is
-    // the bed's: it carried one per container until 3 September 2026, and
-    // fifteen of them on one screen is most of what the captain's playtest of
-    // that day meant by too much shown at once.
+  it('says nothing about what the bed holds, whatever is standing in it', () => {
+    // What is in the bed left this surface on 11 September 2026 with the block
+    // of answers at its foot: "Remove the 'This space', and put all of those
+    // options into a settings view". It is the `Containers` row one press behind
+    // the gear now, and each plant card names the container it stands in, so the
+    // space says what is growing and the settings say what it is growing in.
     const space = gardenSpaceOf({
       id: 'one',
       containers: [
@@ -171,7 +157,24 @@ describe('gardenScreen', () => {
       ],
     });
     const screen = screenOf([space], CROPS);
-    expect(screen.space?.containers).toBe(containersNamed(null, 4));
+    expect(screen.space?.meta).not.toContain('grow bag');
+    expect(screen.space?.meta).not.toContain('4');
+  });
+
+  it('names the bed itself once, and never one thing standing in it', () => {
+    // The pencil beside the title is the one door onto a name here. The space
+    // carried a block of naming rows at its foot, one per container as well as
+    // the bed's own, until 3 September 2026; the bed's row outlived them and
+    // went on 11 September 2026, when the captain asked for the title itself to
+    // carry the control.
+    const space = gardenSpaceOf({
+      id: 'one',
+      containers: [
+        { id: 'bed', kind: 'raised_bed' },
+        { id: 'bags', kind: 'grow_bag', quantity: 3 },
+      ],
+    });
+    const screen = screenOf([space], CROPS);
     expect(screen.space?.nameRow.target).toStrictEqual({ thing: 'space', spaceId: 'one' });
   });
 
@@ -184,18 +187,20 @@ describe('gardenScreen', () => {
   });
 
   it.each([0, 1, 2, 3, 4, 5, 11, 12, 13, 40])(
-    'always opens on a shape that carries the way in to adding a space, at %i spaces',
+    'always reaches the shape that carries the way in to adding a space, at %i spaces',
     (count) => {
       // The defect this guards is what a garden of four spaces did until 22
       // August 2026: the switcher row was replaced by the index at four, the add
       // card lived in that row and nowhere else, and the garden froze at
-      // whatever size it had reached. The two shapes each carry their own way
-      // in, so what has to hold here is that the tab always draws one of them.
-      // Which control each shape carries is proved where it is drawn, in
-      // `ui/garden/add-space-row.test.tsx` and `ui/garden/space-index.test.tsx`.
+      // whatever size it had reached. The overview is the one way in since the
+      // captain's playtest of 11 September 2026, so what has to hold at every
+      // count is that it can be reached: the tab either opens on it, or opens on
+      // a space whose bar steps up to it. The card itself is proved where it is
+      // drawn, in `ui/garden/space-index.test.tsx`.
       const spaces = Array.from({ length: count }, (_, at) => planted(`space-${String(at)}`));
-      const screen = screenOf(spaces, CROPS);
-      expect(screen.addSpaceRow || screen.index !== null).toBe(true);
+      const opened = screenOf(spaces, CROPS);
+      const steppedUp = screenOf(spaces, CROPS, { atIndex: true });
+      expect(opened.index !== null || steppedUp.index !== null).toBe(true);
     },
   );
 
@@ -203,7 +208,7 @@ describe('gardenScreen', () => {
     const spaces = ['a', 'b', 'c', 'd'].map(planted);
     const opened = screenOf(spaces, CROPS, { openSpaceId: 'c' });
     expect(opened.space?.name).toBe('c');
-    expect(opened.addSpaceRow).toBe(false);
+    expect(opened.index).toBeNull();
 
     const back = screenOf(spaces, CROPS, { openSpaceId: 'c', atIndex: true });
     expect(back.space).toBeNull();

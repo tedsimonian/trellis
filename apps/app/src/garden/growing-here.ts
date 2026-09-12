@@ -13,7 +13,7 @@ import type { PlantRow } from './screen';
  * is hard to read and even recognize it is what is currently growing. Also make
  * the items clickable and have them bring you to the correct plant view."
  *
- * So it is the same row the Garden tab already draws for the same question, and
+ * So it is the same card the Garden tab already draws for the same question, and
  * this is the one place the two are joined. Nothing is derived here that is
  * decided elsewhere: `plantGroups` has already said what each plant is and what
  * it is called, and `containerNameUnder` is the one place where a plant stands
@@ -21,11 +21,11 @@ import type { PlantRow } from './screen';
  * the same plant.
  *
  * **Neither trailing slot is filled**, and that is a fact about this screen
- * rather than a figure that was unavailable. A row on the Garden tab says what
+ * rather than a figure that was unavailable. A card on the Garden tab says what
  * the plant is asking for today or when it will next want something, because a
  * gardener reading that list is deciding where to walk; a gardener on this
  * screen is choosing what else to plant, so what the bed is asking for is
- * another screen's question. `GardenRow` already draws nothing on the right for
+ * another screen's question. `TrailingWord` already draws nothing at all for
  * that pair, so nothing had to be added for it.
  *
  * @param space - The bed, which is what names the container a plant stands in.
@@ -39,6 +39,7 @@ export function growingHere(
   return groups.map((group) => ({
     plantingId: group.plantingId,
     label: group.label,
+    count: group.shownCount,
     where: containerNameUnder(space, group.containerId),
     need: null,
     next: null,

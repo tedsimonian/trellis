@@ -4,7 +4,6 @@ import type {
   PlantingStatus,
   ReadinessMark,
   ShadeLevel,
-  SpacePurpose,
   StageKey,
   SupplyKind,
 } from '@trellis/domain';
@@ -34,7 +33,6 @@ import type {
   SetGreenhouseThermometerCall,
   SetGreenhouseVentilationCall,
   SetSpaceNameCall,
-  SetSpacePurposeCall,
   RecordRestWhileAwayCall,
   SetSpaceRestingCall,
   SetSpaceSunCall,
@@ -124,26 +122,6 @@ export const postContainerFilled: SetContainerFilledCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_container_already_filled', { p_container: containerId, p_filled: filled })
-    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-  return { error };
-};
-
-/**
- * Tells the account what one bed is for.
- *
- * The parameter names are the function's own, so the call is checked by Postgres
- * rather than by argument order.
- *
- * @param spaceId - The `garden_spaces` row, by the identity the database minted.
- * @param purpose - The answer that stands.
- * @returns Whatever Supabase said about it.
- */
-export const postSpacePurpose: SetSpacePurposeCall = async (
-  spaceId: string,
-  purpose: SpacePurpose,
-) => {
-  const { error } = await supabase
-    .rpc('set_space_purpose', { p_space: spaceId, p_purpose: purpose })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

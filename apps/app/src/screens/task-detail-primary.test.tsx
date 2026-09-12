@@ -160,7 +160,6 @@ function handleFor(season: Season): SeasonHandle {
     season,
     reading: false,
     plant: refuse,
-    setPurpose: refuse,
     setSpaceName: refuse,
     setContainerLabel: refuse,
     rest: refuse,

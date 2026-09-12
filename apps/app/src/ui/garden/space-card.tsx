@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Need } from '../../garden/attention';
 import { ADD_A_SPACE } from '../../garden/copy';
 import { textStyle, useScheme, useThemed } from '../../theme';
+import { cardSurface, pressedCardSurface } from '../card-surface';
 import { PlusIcon } from '../icons';
 import { Pressable } from '../pressable';
 import { QUIET_NAME_WEIGHT, TrailingWord } from './trailing-word';
@@ -46,23 +47,11 @@ const META_LINES = 1;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // `.card` is `background: var(--bg-raised); border: 1px solid
-    // var(--border-hairline); border-radius: var(--radius-md); padding: 12px
-    // 16px 16px`, which is three figures and not one: `space.sm` on top of the
-    // heading, `space.md` down both sides, and `space.md` under the last line.
-    card: {
-      backgroundColor: color('bg.raised', scheme),
-      borderColor: color('border.hairline', scheme),
-      borderRadius: tokens.radius.md,
-      borderWidth: tokens.border.hairline,
-      gap: tokens.space['2xs'],
-      paddingBottom: tokens.space.md,
-      paddingHorizontal: tokens.space.md,
-      paddingTop: tokens.space.sm,
-    },
-    cardPressed: {
-      backgroundColor: color('bg.sunken', scheme),
-    },
+    // `.card` and the step it takes under a press, both out of
+    // `ui/card-surface.ts`, which is the one place this app spells that shape
+    // out: the plant card inside a space draws the same one.
+    card: cardSurface(scheme),
+    cardPressed: pressedCardSurface(scheme),
     // The card that adds a space, which is the last one in the list. A dashed
     // boundary on the canvas rather than a raised surface, which is the mark
     // this product already spends on a box that is an offer rather than a

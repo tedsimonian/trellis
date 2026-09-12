@@ -9,7 +9,6 @@ import type {
   Planting,
   ReadinessMark,
   ShadeLevel,
-  SpacePurpose,
   SupplyKind,
 } from '@trellis/domain';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
@@ -30,7 +29,6 @@ import {
   withRestedWhileAway,
   withRestOffered,
   withSpaceName,
-  withSpacePurpose,
   withSpaceResting,
   withSpaceSun,
   withStillTending,
@@ -105,14 +103,6 @@ export interface SeasonHandle {
   readonly reading: boolean;
   /** Writes the season onboarding just built, and opens the app on it. */
   readonly plant: (season: WireSeededSeason) => void;
-  /**
-   * Records what the gardener said one of their spaces is for.
-   *
-   * Purpose is read by the crop shortlist and by nothing else, so this moves no
-   * task, no planting and no diary entry: a bed that was for food and is now
-   * for flowers keeps all three. See `withSpacePurpose`.
-   */
-  readonly setPurpose: (spaceId: string, purpose: SpacePurpose) => void;
   /**
    * Records what the gardener calls one of their spaces.
    *
@@ -724,15 +714,8 @@ export function SeasonProvider({
   };
 
   // Folded into whatever React holds rather than into the season this render was
-  // drawn from, so two answers landing in one tick keep both.
-  const setPurpose = (spaceId: string, purpose: SpacePurpose): void => {
-    setWire((current) =>
-      current === null ? current : withSpacePurpose(current, spaceId, purpose),
-    );
-  };
-
-  // Folded the same way, so a gardener who names a bed and then names what is in
-  // it inside one tick keeps both answers.
+  // drawn from, so a gardener who names a bed and then names what is in it
+  // inside one tick keeps both answers.
   const setSpaceName = (spaceId: string, name: string): void => {
     setWire((current) => (current === null ? current : withSpaceName(current, spaceId, name)));
   };
@@ -1078,7 +1061,6 @@ export function SeasonProvider({
         season,
         reading,
         plant,
-        setPurpose,
         setSpaceName,
         setContainerLabel,
         rest,

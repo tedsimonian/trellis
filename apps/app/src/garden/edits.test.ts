@@ -6,7 +6,6 @@ import {
   withStillTending,
   withWatering,
   type GardenSpace,
-  type SpacePurpose,
   type StageKey,
 } from '@trellis/domain';
 import { plantingAfterHardeningDay } from '@trellis/task-engine';
@@ -48,15 +47,16 @@ const SOWN_ON = '2027-04-20';
 /**
  * One bed holding two groups of one plant each, neither of them in the ground.
  *
- * Chosen and not yet sown, which is what every planting is written as. Null is a
- * bed described before the question existed, which the schema states as an
- * absent field rather than as a value claiming nothing.
+ * Chosen and not yet sown, which is what every planting is written as. It states
+ * what it is for because the column is still on the row that `create_garden`
+ * writes, and nothing here reads it: the question left the product on the
+ * captain's playtest of 11 September 2026 and no answer is owed about it.
  */
-function bedOf(id: string, purpose: SpacePurpose | null): GardenSpace {
+function bedOf(id: string): GardenSpace {
   return gardenSpaceOf({
     id,
     name: `The ${id}`,
-    ...(purpose === null ? {} : { purpose }),
+    purpose: 'food',
     containers: [{ id: `${id}-bed`, label: 'one raised bed' }],
     plantings: [
       { id: `${id}-radish`, container: `${id}-bed`, crop: 'radish', status: 'planned' },
@@ -190,7 +190,7 @@ function told(spaces: readonly GardenSpace[]): PublishedAnswers {
   return knownAfter(spaces, NOTHING_PUBLISHED, editsOwed(spaces, NOTHING_PUBLISHED));
 }
 
-const BED = bedOf('space-1', 'food');
+const BED = bedOf('space-1');
 
 /**
  * The same bed with its radish in the ground, which both answers below need.
@@ -214,7 +214,6 @@ describe('answersIn', () => {
       // Nobody was asked whether the bed is already filled, so it says nothing
       // about it rather than claiming an answer; see `filledOwed`.
       filled: {},
-      purposes: { 'space-1': 'food' },
       counts: { 'space-1-radish': 1, 'space-1-radish-2': 1 },
       // Where each plant is standing, which every flow that writes a planting
       // names, so it is stated from the garden like the count beside it.
@@ -239,12 +238,6 @@ describe('answersIn', () => {
       'space-1-radish': true,
     });
   });
-
-  it('says nothing about a bed that names no purpose', () => {
-    // A space described before the question existed was never asked, so there
-    // is no answer to state and none to send.
-    expect(answersIn([bedOf('space-1', null)]).purposes).toStrictEqual({});
-  });
 });
 
 describe('editsOwed', () => {
@@ -259,14 +252,6 @@ describe('editsOwed', () => {
     expect(editsOwed([BED], told([BED]))).toStrictEqual([]);
   });
 
-  it('names what a bed is now for', () => {
-    const changed = moved(BED, { purpose: 'flowers' });
-
-    expect(editsOwed([changed], told([BED]))).toStrictEqual([
-      { kind: 'purpose', spaceId: 'space-1', purpose: 'flowers' },
-    ]);
-  });
-
   it('names how many plants a group now holds, and the bed it stands in', () => {
     const changed = counted(BED, 'space-1-radish-2', 5);
 
@@ -276,10 +261,10 @@ describe('editsOwed', () => {
   });
 
   it('names both when both moved, in the order the garden is read in', () => {
-    const changed = counted(moved(BED, { purpose: 'flowers' }), 'space-1-radish', 3);
+    const changed = counted(moved(BED, { shade_level: 'heavy' }), 'space-1-radish', 3);
 
     expect(editsOwed([changed], told([BED]))).toStrictEqual([
-      { kind: 'purpose', spaceId: 'space-1', purpose: 'flowers' },
+      { kind: 'sun', spaceId: 'space-1', hours: BED.sun_hours_estimate, shade: 'heavy' },
       { kind: 'count', spaceId: 'space-1', plantingId: 'space-1-radish', count: 3 },
     ]);
   });
@@ -298,14 +283,14 @@ describe('what the gardener calls a bed', () => {
     // The account has to be told what a bed is called before anything else on it
     // can be recognised again; see `space-identity.ts`.
     const changed = counted(
-      moved(BED, { name: 'Back beds', purpose: 'flowers' }),
+      moved(BED, { name: 'Back beds', shade_level: 'heavy' }),
       'space-1-radish',
       3,
     );
 
     expect(editsOwed([changed], told([BED])).map((edit) => edit.kind)).toStrictEqual([
       'name',
-      'purpose',
+      'sun',
       'count',
     ]);
   });
@@ -869,23 +854,23 @@ describe('knownAfter', () => {
   });
 
   it('leaves an answer that could not be sent still owed', () => {
-    const changed = moved(BED, { purpose: 'flowers' });
+    const changed = moved(BED, { shade_level: 'heavy' });
     const known = knownAfter([changed], told([BED]), []);
 
     // Nothing landed, so the account is still known to hold the old answer and
     // the next change to any answer carries this one too.
     expect(editsOwed([changed], known)).toStrictEqual([
-      { kind: 'purpose', spaceId: 'space-1', purpose: 'flowers' },
+      { kind: 'sun', spaceId: 'space-1', hours: BED.sun_hours_estimate, shade: 'heavy' },
     ]);
   });
 
   it('marks an answer that landed and leaves the one beside it owed', () => {
-    const changed = counted(moved(BED, { purpose: 'flowers' }), 'space-1-radish', 3);
+    const changed = counted(moved(BED, { shade_level: 'heavy' }), 'space-1-radish', 3);
     const owed = editsOwed([changed], told([BED]));
-    const [purpose] = owed;
-    if (purpose === undefined) throw new Error('Nothing was owed.');
+    const [aboutTheBed] = owed;
+    if (aboutTheBed === undefined) throw new Error('Nothing was owed.');
 
-    const known = knownAfter([changed], told([BED]), [purpose]);
+    const known = knownAfter([changed], told([BED]), [aboutTheBed]);
 
     expect(editsOwed([changed], known)).toStrictEqual([
       { kind: 'count', spaceId: 'space-1', plantingId: 'space-1-radish', count: 3 },
@@ -893,7 +878,7 @@ describe('knownAfter', () => {
   });
 
   it('takes a bed that has just been described without sending anything about it', () => {
-    const second = bedOf('space-2', 'food');
+    const second = bedOf('space-2');
     const known = knownAfter([BED, second], told([BED]), []);
 
     expect(editsOwed([BED, second], known)).toStrictEqual([]);

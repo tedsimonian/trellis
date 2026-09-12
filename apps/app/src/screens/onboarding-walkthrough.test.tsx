@@ -204,7 +204,6 @@ function emptyStore(): SeasonHandle {
     plant: (season) => {
       planted = season;
     },
-    setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
     rest: () => undefined,

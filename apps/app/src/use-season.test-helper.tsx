@@ -21,7 +21,6 @@ export function SeededSeasonProvider({
         season: loadSeason(),
         reading: false,
         plant: () => undefined,
-        setPurpose: () => undefined,
         setSpaceName: () => undefined,
         setContainerLabel: () => undefined,
         rest: () => undefined,

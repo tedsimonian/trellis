@@ -2,8 +2,6 @@ import { DAY_MOVED_ON_HEADING, DAY_MOVED_ON_SENTENCE } from './day/copy';
 import {
   NO_NAME_HEADING,
   NO_NAME_SENTENCE,
-  NO_PURPOSE_HEADING,
-  NO_PURPOSE_SENTENCE,
   NO_SPACE_HEADING,
   NO_SPACE_SENTENCE,
   NO_WEEK_HEADING,
@@ -43,11 +41,15 @@ import { logFailure } from './log';
 /**
  * Every answer a pushed screen could not be drawn without.
  *
- * The list is the declaration and the union is read off it, so a sixth absence
+ * The list is the declaration and the union is read off it, so a fifth absence
  * is one entry here and a compile failure in every table below that has not been
  * told about it.
+ *
+ * There were five until 11 September 2026, and `purpose` went with the screen
+ * that could not be drawn without one; `garden/add-planting.ts` carries the
+ * captain's ruling on what a bed is for.
  */
-export const MISSING_ANSWERS = ['week', 'space', 'purpose', 'named', 'job'] as const;
+export const MISSING_ANSWERS = ['week', 'space', 'named', 'job'] as const;
 
 /**
  * Which of them a screen is missing.
@@ -70,13 +72,12 @@ export interface MissingAnswerStatement {
 /**
  * Which pair of sentences each absence is stated in.
  *
- * A table rather than a chain, so a sixth absence is a row here and a compile
+ * A table rather than a chain, so a fifth absence is a row here and a compile
  * failure everywhere that has not been told about it.
  */
 const STATEMENT_BY_ANSWER: Readonly<Record<MissingAnswerCase, MissingAnswerStatement>> = {
   week: { heading: NO_WEEK_HEADING, sentence: NO_WEEK_SENTENCE },
   space: { heading: NO_SPACE_HEADING, sentence: NO_SPACE_SENTENCE },
-  purpose: { heading: NO_PURPOSE_HEADING, sentence: NO_PURPOSE_SENTENCE },
   named: { heading: NO_NAME_HEADING, sentence: NO_NAME_SENTENCE },
   job: { heading: DAY_MOVED_ON_HEADING, sentence: DAY_MOVED_ON_SENTENCE },
 };
@@ -97,7 +98,7 @@ export type FailureHue = 'late' | 'rest';
 /**
  * Which hue each absence takes.
  *
- * The four garden absences are the app admitting it cannot show the gardener
+ * The three garden absences are the app admitting it cannot show the gardener
  * something they asked for, so they take the rust of a failure. A day moving on
  * is not a failure: nothing went wrong, time passed, and the record is intact.
  * `timeline-task-detail.html` settles that it takes the unconfirmed status's
@@ -108,7 +109,6 @@ export type FailureHue = 'late' | 'rest';
 const HUE_BY_ANSWER: Readonly<Record<MissingAnswerCase, FailureHue>> = {
   week: 'late',
   space: 'late',
-  purpose: 'late',
   named: 'late',
   job: 'rest',
 };
@@ -152,7 +152,6 @@ export const SCREEN_HAD_NOTHING_TO_DRAW = 'a pushed screen had nothing to draw';
 const REASON_BY_ANSWER: Readonly<Record<MissingAnswerCase, string>> = {
   week: 'the season names no weekly band, so nothing on the screen could be sized',
   space: 'the identifier the screen was opened with names no space in this garden',
-  purpose: 'the space names no purpose, so there was no answer on the screen to change',
   named: 'the identifier the screen was opened with names nothing in that space',
   job: 'the day the app is holding has moved on from the job the screen was opened on',
 };

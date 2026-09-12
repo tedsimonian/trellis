@@ -2,20 +2,12 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { RESTING_BAND } from '../../band';
-import {
-  ADD_A_CONTAINER,
-  ADD_A_PLANT,
-  CHANGE_WHAT_THIS_BED_IS_FOR,
-  THIS_SPACE,
-} from '../../garden/copy';
-import type { NameRow, NameTarget } from '../../garden/naming';
+import { ADD_A_CONTAINER, ADD_A_PLANT } from '../../garden/copy';
 import type { SpaceView } from '../../garden/screen';
 import type { SetupCall } from '../../garden/setup';
 import { textStyle, useThemed } from '../../theme';
 import { Band } from '../band';
 import { OutlineButton } from '../controls';
-import { PickRow } from '../pick-row';
-import { PICK_ROW_HEADING_INSET } from '../pick-row-inset';
 import { PROSE_MEASURE } from '../prose';
 import { NothingPlanted } from './nothing-planted';
 import { PlantsList } from './plants-list';
@@ -32,13 +24,22 @@ import { PlantsList } from './plants-list';
  * and do not match our current design system", and "we just have too much
  * information shown at once".
  *
- * So the space is a list of its plants, and each row of it opens the plant. That
- * is the whole of what a gardener chooses between here, and it is the same row
- * the index draws one level up: `GardenRow` carries the name, the one line under
- * it, and the one word saying whether it wants anything. What each plant is and
+ * So the space is a list of its plants, and each of them opens the plant. That
+ * is the whole of what a gardener chooses between here. What each plant is and
  * how it is doing is a tap away rather than on this screen, which is the second
  * half of what the captain asked for, and what a plant needs to grow in is
  * behind one control rather than in a list of cards, which is the third.
+ *
+ * **Every answer the gardener wrote left this screen on 11 September 2026**, on
+ * the captain's playtest of the opened space: "Remove the 'This space', and put
+ * all of those options into a settings view, and show a gear icon in the top
+ * right corner that opens the settings for that garden space." So the block at
+ * the foot is gone, along with the heading that counted the containers over it,
+ * and what is left on the screen is what the bed is doing and the acts that
+ * change it. The name is the one of those answers that keeps a door of its own,
+ * and that door is the title itself: "have the title editable by having an edit
+ * icon next to the header as well". Both controls are in the bar rather than on
+ * this body, so nothing here draws a row at all.
  *
  * **Nothing here is drawn.** A plant glyph, a bed, a pot and the ground the
  * whole scene stood on are gone from this tab, and `react-native-svg` is still
@@ -59,37 +60,6 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingVertical: tokens.layout.screenGutter,
     },
-    // `labelSmall`, which is what `garden-scale.html` draws a group heading on
-    // the garden at and is the type floor.
-    groupHeadingLabel: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
-    },
-    // The heading over the block at the foot, which states what is in the space
-    // at the right of it rather than taking a rule: `garden-plot.html` draws it
-    // that way, and a count and a rule cannot both have the rest of the line.
-    //
-    // Inset as the heading over a list of rows is, because the rows under it are
-    // those rows: `PickRow` draws all three of them. It reads
-    // `PICK_ROW_HEADING_INSET` rather than restating a figure, so the step
-    // between a heading and the names it labels is held in one place and the two
-    // move together.
-    blockHeading: {
-      alignItems: 'baseline',
-      flexDirection: 'row',
-      gap: tokens.space.xs,
-      justifyContent: 'space-between',
-      paddingBottom: tokens.space['2xs'],
-      paddingHorizontal: PICK_ROW_HEADING_INSET,
-    },
-    // The figure beside that heading. `counted` and not `label`, because the
-    // label step is upper case by definition and this is a number rather than a
-    // kicker: `garden-scale.html` draws it in mixed case, on no case transform
-    // at all. It is the one step the token document names for a count.
-    blockHeadingCount: {
-      ...textStyle('counted'),
-      color: color('text.muted', scheme),
-    },
     // The one setup control and the line under it. The line is what the control
     // is for rather than what it is, so it sits under the control at the step
     // this system puts between a thing and the note about it.
@@ -108,13 +78,12 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * Every plant in the space, as a plain list, or what a bare space says instead.
+ * Every plant in the space, as a list of cards, or what a bare space says
+ * instead.
  *
- * One row per plant and never a chip, a glyph or a count of them. The chips this
- * replaced said the same thing in a shape that wrapped over five rows on a full
- * bed and could not carry a date, and the drawing above them said it a third
- * time. A row says it once, in the order the gardener planted them, and opens
- * the plant.
+ * One card per plant and never a chip or a glyph. The chips this replaced said
+ * the same thing in a shape that wrapped over five rows on a full bed and could
+ * not carry a date, and the drawing above them said it a third time.
  *
  * `PlantsList` is that list, and it is a component of its own from 11 September
  * 2026 because the add-a-plant view asks the same question and was answering it
@@ -123,7 +92,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * instead: an empty list draws nothing at all, and an empty bed has a sentence.
  *
  * @param props.space - The space being drawn.
- * @param props.onOpenPlant - What tapping a row does, or null where nothing has
+ * @param props.onOpenPlant - What tapping a card does, or null where nothing has
  *        wired the plant screen behind it.
  */
 function PlantsView({
@@ -162,8 +131,7 @@ function RestingControl({
  * The outlined control, which `component-controls.html` gives one meaning: this
  * is worth doing on its own. Not the primary, because one ink fill here would
  * outrank the job the space is actually asking for; not the quiet control, which
- * means a way out; and not a chevron row, because the block below it holds what
- * the gardener wrote about this bed and an act is not an answer.
+ * means a way out.
  *
  * Drawn at every plant count, including none. It is the same reasoning that
  * draws the add card from one space up: an empty space is a place whose only
@@ -253,142 +221,48 @@ function SetupControl({
 }
 
 /**
- * One naming row, drawn exactly as the purpose row under it.
- *
- * The same rule as every other row in this block: the chevron and the hint
- * follow the handler, so a row that leads nowhere is drawn as the statement it
- * is.
- *
- * @param props.row - What it is called, what that answers, and where it leads.
- * @param props.onOpenName - What tapping it does, or null.
- */
-function NameRowView({
-  row,
-  onOpenName,
-}: {
-  readonly row: NameRow;
-  readonly onOpenName: ((target: NameTarget) => void) | null;
-}): React.JSX.Element {
-  const open = onOpenName;
-  const destination =
-    open === null
-      ? {}
-      : {
-          hint: row.hint,
-          onOpen: () => {
-            open(row.target);
-          },
-        };
-  return <PickRow caption={row.caption} label={row.label} {...destination} />;
-}
-
-/**
- * Every line on a space the gardener wrote rather than the agent worked out.
- *
- * Last on the screen and under a heading of its own, which is
- * `garden-plot.html`'s own argument for where it goes: "everything above it is
- * what the space is doing and this is the only line on the screen the gardener
- * wrote".
- *
- * **One naming row and not one per container**, from 3 September 2026. The
- * naming card puts a row here for the bed and a row for every container in it,
- * and a bed of fifteen containers therefore put fifteen rows of one question on
- * one screen, which is most of what the captain's playtest meant by too much
- * shown at once. Each container is still named, from its own settings screen,
- * which `garden-containers.html` already draws a door to; see the `Design system
- * catch-up` note.
- *
- * **The heading also states what is in the space**, which is where the fourth
- * fact of the app bar went on 20 August 2026: four facts beside a 98dp back
- * control wrapped the bar and pushed every row of this screen down with them.
- *
- * @param props.space - The space, as a value.
- * @param props.onOpenPurpose - What tapping the purpose row does, or null.
- * @param props.onOpenName - What tapping the naming row does, or null.
- * @param props.onOpenSettings - What tapping the last row does, or null. Same
- *        rule again.
- */
-function SpaceBlockView({
-  space,
-  onOpenPurpose,
-  onOpenName,
-  onOpenSettings,
-}: {
-  readonly space: SpaceView;
-  readonly onOpenPurpose: (() => void) | null;
-  readonly onOpenName: ((target: NameTarget) => void) | null;
-  readonly onOpenSettings: (() => void) | null;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  // The chevron and the hint both follow the destination rather than the shape,
-  // so a row nothing has wired yet is drawn as the statement it is. `PickRow`
-  // holds that rule; this is only how a row with no destination says so.
-  const changePurpose =
-    onOpenPurpose === null ? {} : { hint: CHANGE_WHAT_THIS_BED_IS_FOR, onOpen: onOpenPurpose };
-  const openSettings =
-    onOpenSettings === null ? {} : { hint: space.settings.hint, onOpen: onOpenSettings };
-  return (
-    <View>
-      <View style={styles.blockHeading}>
-        <Text style={styles.groupHeadingLabel}>{THIS_SPACE}</Text>
-        <Text style={styles.blockHeadingCount}>{space.containers}</Text>
-      </View>
-      <NameRowView onOpenName={onOpenName} row={space.nameRow} />
-      {space.purpose === null ? null : (
-        <PickRow caption={space.purpose.caption} label={space.purpose.label} {...changePurpose} />
-      )}
-      {/* Last of the block, which is where `garden-space-settings.html` puts
-          it and why: the rows above are the answers the gardener wrote, and this
-          one is what the product worked out. Which city this bed is in, how it
-          goes, and what every container in it is called are all on the screen
-          this row opens, so each of them has one place to be read and one
-          door. */}
-      <PickRow caption={space.settings.caption} label={space.meta} {...openSettings} />
-    </View>
-  );
-}
-
-/**
  * Draws one opened space.
  *
  * The order is an argument rather than a layout. The band comes first because it
  * is about the whole bed, and the control that ends the rest stands under it
  * where the work would otherwise be. What is growing here follows, because it is
  * what the gardener came to this screen to read and what they choose between.
- * The two acts come under the list they act on, and what the gardener wrote
- * about the bed is last, because everything above it is what the bed is doing.
+ *
+ * **Adding a plant is at the bottom**, on the captain's playtest of 11 September
+ * 2026: "Move the 'add a plant' button to the bottom". It stood directly under
+ * the list until that day, where the block of answers at the foot was what the
+ * screen ended on; that block is behind the gear now, so the bottom of the
+ * screen is where the acts are and the first of them is the one a gardener comes
+ * back to a bed to make. Setting the bed up stays above it, because it is drawn
+ * only while something is outstanding and a control that comes and goes cannot
+ * be one of the two the screen ends on.
+ *
+ * **Describing something to plant in is under it**, from the same day's
+ * container work: the plant is what a gardener opened the bed to do, and a
+ * container is the step they reach for only when the bed has nowhere left to put
+ * one. `AddContainerControl` above carries the whole of that reasoning.
  *
  * @param props.space - The space, as a value.
  * @param props.onOpenPlant - What tapping a plant does, or null where nothing
  *        has wired the plant screen behind it.
  * @param props.onOpenSetup - What the setup control does, or null. Same rule.
- * @param props.onOpenPurpose - What tapping the purpose row does, or null.
- * @param props.onOpenName - What tapping the naming row does, or null.
- * @param props.onAddPlanting - What the control under the list does, or null.
+ * @param props.onAddPlanting - What the first control at the foot does, or null.
  * @param props.onAddContainer - What the control under that one does, or null.
- * @param props.onOpenSettings - What tapping the last row of the block does, or
- *        null.
  * @param props.onStartAgain - What the control on a resting bed does, or null.
  */
 export function SpaceViewBody({
   space,
   onOpenPlant = null,
   onOpenSetup = null,
-  onOpenPurpose = null,
-  onOpenName = null,
   onAddPlanting = null,
   onAddContainer = null,
-  onOpenSettings = null,
   onStartAgain = null,
 }: {
   readonly space: SpaceView;
   readonly onOpenPlant?: ((plantingId: string) => void) | null;
   readonly onOpenSetup?: (() => void) | null;
-  readonly onOpenPurpose?: (() => void) | null;
-  readonly onOpenName?: ((target: NameTarget) => void) | null;
   readonly onAddPlanting?: (() => void) | null;
   readonly onAddContainer?: (() => void) | null;
-  readonly onOpenSettings?: (() => void) | null;
   readonly onStartAgain?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -416,9 +290,11 @@ export function SpaceViewBody({
       */}
       <RestingControl onStartAgain={onStartAgain} space={space} />
       <PlantsView onOpenPlant={onOpenPlant} space={space} />
+      <SetupControl onOpenSetup={onOpenSetup} setup={space.setup} />
       {/*
-        The way in to adding a plant, under the list of what is growing here
-        because that list is what it adds to.
+        The way in to adding a plant, at the foot of the screen because the
+        captain asked for it there and because everything above it is what the
+        bed already holds.
       */}
       <AddPlantingControl onAddPlanting={onAddPlanting} />
       {/*
@@ -428,13 +304,6 @@ export function SpaceViewBody({
         places it is now drawn.
       */}
       <AddContainerControl onAddContainer={onAddContainer} />
-      <SetupControl onOpenSetup={onOpenSetup} setup={space.setup} />
-      <SpaceBlockView
-        onOpenName={onOpenName}
-        onOpenPurpose={onOpenPurpose}
-        onOpenSettings={onOpenSettings}
-        space={space}
-      />
     </View>
   );
 }
