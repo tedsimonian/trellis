@@ -286,42 +286,6 @@ export function LeafIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
- * A seed with its first two leaves, which a chip carries for a crop still under
- * the ground.
- *
- * The stem takes the heavier stroke and the two seed leaves the standard one,
- * which is the system's own weighting: the vertical is the part that has to
- * survive glare, because without it the two leaves read as a butterfly.
- */
-export function SeedIcon({ size, color }: IconProps): React.JSX.Element {
-  return (
-    <Svg height={size} viewBox={VIEW_BOX} width={size}>
-      <Path
-        d="M12 21.4V10.2"
-        fill="none"
-        stroke={color}
-        strokeLinecap="round"
-        strokeWidth={tokens.icon.strokeHeavy}
-      />
-      <Path
-        d="M12 12.4c-4.2 0-6.2-2.6-6.2-6.2 4.2 0 6.2 2.2 6.2 6.2z"
-        fill="none"
-        stroke={color}
-        strokeLinejoin="round"
-        strokeWidth={tokens.icon.stroke}
-      />
-      <Path
-        d="M12 13.4c4.2 0 6.2-2.6 6.2-6.8-4.2 0-6.2 2.6-6.2 6.8z"
-        fill="none"
-        stroke={color}
-        strokeLinejoin="round"
-        strokeWidth={tokens.icon.stroke}
-      />
-    </Svg>
-  );
-}
-
-/**
  * A pot, which a chip carries for a crop standing in one.
  *
  * The rim is a separate rectangle rather than part of the body, because a pot is

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Need } from '../../garden/attention';
 import { plantCountLabel } from '../../garden/copy';
 import { textStyle, useScheme, useThemed } from '../../theme';
+import { cardSurface, pressedCardSurface } from '../card-surface';
 import { ChevronIcon } from '../icons';
 import { Pressable } from '../pressable';
 import { TrailingWord } from './trailing-word';
@@ -24,8 +25,9 @@ import { TrailingWord } from './trailing-word';
  * place of a ruled row, the chevron that says the surface is a way through, and
  * the badge beside the name.
  *
- * **Nothing here is invented.** `.card` is the design system's own, and the
- * figures are the same three the space card on the overview already spends:
+ * **Nothing here is invented.** `.card` is the design system's own and is read
+ * from `ui/card-surface.ts` rather than restated, so this card and the space
+ * card on the overview are one shape rather than two that agree today:
  * `space.sm` over the heading, `space.md` down both sides, `space.md` under the
  * last line, on `bg.raised` inside a hairline at `radius.md`. The badge is
  * `.chip` exactly as `ds-shared.css` publishes it, which is `bg.sunken` under
@@ -91,22 +93,11 @@ const WHERE_LINES = 1;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // `.card` is `background: var(--bg-raised); border: 1px solid
-    // var(--border-hairline); border-radius: var(--radius-md); padding: 12px
-    // 16px 16px`, which is three figures and not one.
-    card: {
-      backgroundColor: color('bg.raised', scheme),
-      borderColor: color('border.hairline', scheme),
-      borderRadius: tokens.radius.md,
-      borderWidth: tokens.border.hairline,
-      gap: tokens.space['2xs'],
-      paddingBottom: tokens.space.md,
-      paddingHorizontal: tokens.space.md,
-      paddingTop: tokens.space.sm,
-    },
-    cardPressed: {
-      backgroundColor: color('bg.sunken', scheme),
-    },
+    // `.card` and the step it takes under a press, both out of
+    // `ui/card-surface.ts`, which is the one place this app spells that shape
+    // out: the space card on the overview draws the same one.
+    card: cardSurface(scheme),
+    cardPressed: pressedCardSurface(scheme),
     // `.chip` is `min-height: 32px; padding: 0 12px; border-radius:
     // var(--radius-pill); background: var(--bg-sunken); color:
     // var(--text-secondary)`, whole: the vertical figure really is nought and
