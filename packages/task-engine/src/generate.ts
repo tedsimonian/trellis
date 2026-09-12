@@ -223,6 +223,23 @@ export interface HeldCandidate {
    * a crop field marked low confidence already lives under.
    */
   readonly note: HeldReason | null;
+  /**
+   * The day of the forecast this hold is about, or null where it is about none.
+   *
+   * Null is the ordinary answer: a rule that looks at the garden as it stands
+   * declines the job itself, and its sentence is true of today whatever day the
+   * job would have fallen on. The frost walk is the exception, because it steps
+   * the forecast night by night and so files several holds about one plant in
+   * one pass, each about a different night.
+   *
+   * It travels with the hold because a hold is read back as the reason a card
+   * was taken off the plan, and a weather card is about one day: `heldReasonFor`
+   * in `apps/engine/src/pipeline/revalidate.ts` writes that reason into the
+   * gardener's own diary, so a hold about one night standing in for a card about
+   * another files a sentence that is not true. It is a calendar date on the
+   * garden's own calendar, which is how a card's day is read there too.
+   */
+  readonly about_day: string | null;
 }
 
 /**
@@ -432,19 +449,34 @@ function push(
   });
 }
 
+/**
+ * What a hold carries besides the sentence, where the rule has either to give.
+ *
+ * One bag rather than two positional defaults, because the two are independent:
+ * the frost walk names a night and says nothing a gardener may be told, and the
+ * three rules that carry a note name no day at all.
+ */
+interface HoldFacts {
+  /** The one fact from the closed vocabulary a gardener may be told. */
+  readonly note?: HeldReason | null;
+  /** The forecast day the hold is about, where the rule is walking days. */
+  readonly aboutDay?: string | null;
+}
+
 function hold(
   builder: Builder,
   family: TaskFamily,
   item: ResolvedPlanting,
   reason: string,
-  note: HeldReason | null = null,
+  facts: HoldFacts = {},
 ): void {
   builder.held.push({
     family,
     crop_slug: item.crop.slug,
     planting_id: item.planting.id,
     reason,
-    note,
+    note: facts.note ?? null,
+    about_day: facts.aboutDay ?? null,
   });
 }
 
@@ -666,7 +698,7 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
     lastSowingDayFor(context, crop),
   );
   if (held !== null) {
-    hold(builder, 'sow.direct', item, held.reason, held.note);
+    hold(builder, 'sow.direct', item, held.reason, { note: held.note });
     return;
   }
   pushSowDirect(builder, item, facts);
@@ -1208,7 +1240,7 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
 
   const held = sowIndoorHold(context, window, lastSowingDayFor(context, crop));
   if (held !== null) {
-    hold(builder, 'sow.indoor', item, held.reason, held.note);
+    hold(builder, 'sow.indoor', item, held.reason, { note: held.note });
     return;
   }
 
@@ -1971,7 +2003,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
 
   const held = waterOutdoorHold(context, planting, facts);
   if (held !== null) {
-    hold(builder, 'water.outdoor', item, held.reason, held.note);
+    hold(builder, 'water.outdoor', item, held.reason, { note: held.note });
     return;
   }
   pushWaterOutdoor(builder, item, facts);
@@ -2391,6 +2423,7 @@ function heldByHeater(builder: Builder, item: ResolvedPlanting, day: ForecastDay
     'frost.protect',
     item,
     `the greenhouse heater is set to hold ${stated(builder.context, profile.heater_set_point_c ?? 0, 'C')} and the outdoor low on ${day.date} stays at or above it`,
+    { aboutDay: day.date },
   );
   return true;
 }
@@ -2414,6 +2447,7 @@ function coverFirstFrostyNight(builder: Builder, item: ResolvedPlanting): void {
         'frost.protect',
         item,
         `no national model gave a minimum temperature for ${day.date}, so nothing says whether that night is frosty`,
+        { aboutDay: day.date },
       );
       continue;
     }
@@ -2612,6 +2646,7 @@ function pushFrostProtect(
       'frost.protect',
       item,
       `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
+      { aboutDay: day.date },
     );
     return false;
   }
@@ -2623,6 +2658,7 @@ function pushFrostProtect(
       'frost.protect',
       item,
       `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is behind ${context.today}, the day this pass is standing on, so that night is already over`,
+      { aboutDay: day.date },
     );
     return false;
   }
@@ -3196,7 +3232,7 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
       'water.greenhouse',
       item,
       `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
-      { kind: 'watered_recently', days_ago: since, cadence_days: facts.cadence },
+      { note: { kind: 'watered_recently', days_ago: since, cadence_days: facts.cadence } },
     );
     return;
   }
@@ -3657,6 +3693,9 @@ function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]):
       // has to grow, whose gardener-facing sentence belongs to the long-gap
       // rest card the design system draws and this repository has not built.
       note: null,
+      // The question is about a plant standing where it stands rather than about
+      // a day of the forecast, so there is no day to name.
+      about_day: null,
     });
   }
   const first = pass.due[0];

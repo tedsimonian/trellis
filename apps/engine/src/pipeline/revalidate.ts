@@ -1,4 +1,10 @@
-import type { GardenSpace, StatusReason, Task, TaskCandidate } from '@trellis/domain';
+import {
+  lastUsableDate,
+  type GardenSpace,
+  type StatusReason,
+  type Task,
+  type TaskCandidate,
+} from '@trellis/domain';
 import {
   TEMPLATES_BY_ID,
   frostNightHasGone,
@@ -70,13 +76,67 @@ function familyOf(templateId: string): string | null {
   return TEMPLATES_BY_ID.get(templateId)?.family ?? null;
 }
 
-/** What the generator said when it declined to propose this job, in its own words. */
+/**
+ * The first of a rank, chosen by its own sentence rather than by where it sits.
+ *
+ * The order the generator filed its holds in is an artefact of how it happens to
+ * walk plantings and rules, so a tie settled on it would move the day somebody
+ * reordered a rule inside the file. The sentence is a property of the holds
+ * themselves, so identical holds give the identical entry however they arrived.
+ * Compared by code unit rather than through `localeCompare`, which reads the
+ * machine's own locale data and would let two hosts file two different entries
+ * from one pass.
+ *
+ * @param holds - Every hold of one rank, in the order the generator filed them.
+ * @returns The one whose sentence sorts first, or null where the rank is empty.
+ */
+function firstBySentence(holds: readonly HeldCandidate[]): HeldCandidate | null {
+  return holds.reduce<HeldCandidate | null>(
+    (best, one) => (best === null || one.reason < best.reason ? one : best),
+    null,
+  );
+}
+
+/**
+ * What the generator said when it declined to propose this job, in its own words.
+ *
+ * **A hold about one day may never stand in for a card about another.** The
+ * cancellation's reason is what `cancelledLines` writes into the gardener's own
+ * append-only diary, so it is a claim about why this card went. The frost walk
+ * files one hold per night it passes over, so the first hold matching the plant
+ * and the family is routinely about a night this card was never about: an
+ * unanswered night today, beside a thaw on the night the card names, filed a
+ * diary entry about today under a card about tomorrow. Matching on the plant and
+ * the family alone could always do that; the per-night walk is what made it
+ * ordinary.
+ *
+ * The card's own day is `lastUsableDate`, the window's own final day, which is
+ * the frosty night for a frost card and the last hot day of the spell for a heat
+ * one. It is the same reading `frostNightHasGone` and `namesTheSameEvent` take,
+ * so the three cannot disagree about which day a card is about.
+ *
+ * Three ranks, in this order:
+ * 1. a hold about this card's own day, which is the reason itself;
+ * 2. a hold about no day at all, which is a rule declining the job as it stands
+ *    today and is true of it whatever day the card names;
+ * 3. nothing, and the unstated reason is filed rather than a false one.
+ *
+ * Within a rank the choice is `firstBySentence` and never the walk's own order.
+ *
+ * @param task - The open task being taken back.
+ * @param held - Every rule that declined to propose today, and why.
+ * @returns The sentence to file against it.
+ */
 function heldReasonFor(task: Task, held: readonly HeldCandidate[]): string {
   const family = familyOf(task.template_id);
-  const match = held.find(
+  const day = lastUsableDate(task);
+  const mine = held.filter(
     (candidate) => candidate.planting_id === task.planting_id && candidate.family === family,
   );
-  return match?.reason ?? UNSTATED_REASON;
+  const chosen =
+    firstBySentence(mine.filter((candidate) => candidate.about_day === day)) ??
+    firstBySentence(mine.filter((candidate) => candidate.about_day === null));
+  return chosen?.reason ?? UNSTATED_REASON;
 }
 
 /**

@@ -225,8 +225,8 @@ export interface PlanRequest {
    * The day the plan opens on, as `YYYY-MM-DD`, read off the phone's own clock.
    *
    * The day being planned rather than the first row of the weather, because the
-   * two can part: the edge drops a day no national model answered for, so a
-   * forecast fetched this morning may open on tomorrow. Planned off the forecast
+   * two can part: the edge drops a day the source gave an incomplete reading
+   * for, so a forecast fetched this morning may open on tomorrow. Planned off the forecast
    * instead, the first season would start tomorrow and the gardener would finish
    * setting up on an empty Tasks screen with no sentence saying why, because the
    * day reads only the days at or before today.

@@ -32,9 +32,9 @@ function heatGroup(overrides: Partial<CropHeat> = {}): CropHeat {
 /**
  * The days either side of a gap, for the cases where one is missing altogether.
  *
- * 17 April is the day no national model answered for, so it is dropped from the
- * forecast rather than written down as a day with no weather, and none of the
- * rows below carries it.
+ * 17 April is the day the source gave an incomplete reading for, so it is
+ * dropped from the forecast rather than written down as a day with no weather,
+ * and none of the rows below carries it.
  */
 const FIRST_HOT_DAY = '2027-04-15';
 const SECOND_HOT_DAY = '2027-04-16';

@@ -3961,7 +3961,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'aggregate',
         rationale:
-          "Open-Meteo's own `best_match` series, which picks a different national model per location. The last resort for one temperature, taken only where no national model answered for that one, and recorded because a reader that treated it as a median would be reading one model as four. A live forecast day can carry it on the maximum alone: a day no national model gave a minimum for is dropped rather than stored, so the minimum never reaches this label on that path.",
+          "Open-Meteo's own `best_match` series, which picks a different national model per location. The last resort for one temperature, taken only where no national model answered for that one, and recorded because a reader that treated it as a median would be reading one model as four. A live forecast day can carry it on either temperature on its own, the minimum included: a night no national model gave a minimum for keeps its place in the series and states the aggregate's own figure, and this label is the only thing on that row saying the figure is one model rather than four.",
         reserved: null,
       },
       {

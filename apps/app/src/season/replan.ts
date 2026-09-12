@@ -189,8 +189,8 @@ function fromToday(forecast: Forecast, today: string): Forecast {
  * 9, none of them at or after the day of the rebuild.
  *
  * It asks whether the forecast reaches today and never whether it opens on
- * today, and those became two questions the day the edge began dropping a day no
- * national model answered for. A forecast opening on tomorrow still carries the
+ * today, and those are two questions because the edge drops a day the source
+ * gave an incomplete reading for. A forecast opening on tomorrow still carries the
  * rebuild, because the plan takes its first day from `today` rather than from
  * the forecast: today is planned against no weather rather than not planned at
  * all, which keeps its row, its cards and the diary filed against it.

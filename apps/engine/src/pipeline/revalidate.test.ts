@@ -63,6 +63,11 @@ describe('revalidate', () => {
         // Revalidation reads the generator's own sentence and never the closed
         // vocabulary, which is a fact for a phone rather than for a cancellation.
         note: null,
+        // The watering rule looks at the garden as it stands rather than walking
+        // the forecast day by day, so its hold is about the job and about no one
+        // day. That is the rank the card takes its sentence from where no hold
+        // names the card's own day.
+        about_day: null,
       },
     ];
     const cancelled = revalidate(space(), [task()], [], held, DURING_THE_WINDOW, TODAY);

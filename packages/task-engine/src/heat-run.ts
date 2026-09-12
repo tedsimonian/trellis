@@ -70,10 +70,10 @@ function dayCounts(day: ForecastDay, heat: CropHeat): boolean {
 /**
  * True where the second forecast row is the calendar day straight after the first.
  *
- * A run is a stretch of days and not a stretch of rows. A day no national model
- * answered for is dropped from the forecast rather than written down as a day
- * with no weather, so two rows can sit side by side in the list with a day
- * nobody forecast between them.
+ * A run is a stretch of days and not a stretch of rows. A day the source gave an
+ * incomplete reading for is dropped from the forecast rather than written down
+ * as a day with no weather, so two rows can sit side by side in the list with a
+ * day nobody forecast between them.
  */
 function isTheNextDay(earlier: ForecastDay, later: ForecastDay): boolean {
   return formatIsoDate(addDays(parseIsoDate(earlier.date), 1)) === later.date;

@@ -203,11 +203,20 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
  * hundreds of days of measured weather, and the engine reads `forecast.days` as
  * the days ahead of it. Handed the lot, the first day of the run would plan
  * against every frost between March and October.
+ *
+ * Bounded by a span of calendar days rather than by a count of rows, for the
+ * reason `forecastFrom` in `packages/task-engine/src/replay.ts` states: a
+ * recording missing a day in the middle reaches further into the calendar than
+ * its rows are counted, and the day being replayed would see weather no forecast
+ * issued that morning could have carried.
  */
 function forecastOn(recording: Forecast, date: string): Forecast {
-  const start = recording.days.findIndex((day) => day.date === date);
-  if (start < 0) return { ...recording, days: [] };
-  return { ...recording, days: recording.days.slice(start, start + FORECAST_HORIZON_DAYS) };
+  if (!recording.days.some((day) => day.date === date)) return { ...recording, days: [] };
+  const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
+  return {
+    ...recording,
+    days: recording.days.filter((day) => day.date >= date && day.date <= last),
+  };
 }
 
 /** The dates a run covers, bounded by the recording and by whatever was asked for. */

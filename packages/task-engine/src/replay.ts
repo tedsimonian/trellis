@@ -162,10 +162,10 @@ export interface SeasonInput {
    *
    * Stated by the caller rather than read off the first row of the forecast,
    * because the two are not the same question and a day the weather says
-   * nothing about is still a day of somebody's garden. A forecast can now open
-   * on tomorrow: the edge drops a day no national model answered for, so all
-   * four silent on this morning while answering for the rest of the week leaves
-   * a forecast whose first row is not today. Inferred, that planned the garden
+   * nothing about is still a day of somebody's garden. A forecast can open on
+   * tomorrow: the edge drops a day the source gave an incomplete reading for, so
+   * a morning the aggregate answered short of leaves a forecast whose first row
+   * is not today. Inferred, that planned the garden
    * from tomorrow and left today with no row at all, and a rebuild reads the
    * days behind today from the plan: today's row would fall through the seam
    * and take every card on the gardener's stage and every diary entry filed
@@ -331,11 +331,26 @@ function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
  * Inside the horizon the slice still shortens as the recording runs out, which
  * is honest. A forecast holds one issue, so the last day of it knows about one
  * day.
+ *
+ * **The back bound is a span of calendar days and never a count of rows**, which
+ * is the same reading `wateringHorizon` and `runFrom` take. A day the source
+ * gave an incomplete reading for is missing from the middle of a recording
+ * rather than written down as a day with no weather, so seven rows can reach
+ * eight days into the calendar: counted as rows, the day being replayed would be
+ * handed a night no forecast issued that morning could ever have reached, which
+ * is the foresight this bound exists to refuse.
+ *
+ * **A day the recording has no row for is planned against no weather at all**,
+ * rather than against the days after it. A weather rule that read the following
+ * day off the front of the list would state that day's own frost about this one.
  */
 function forecastFrom(forecast: Forecast, date: string): Forecast {
-  const start = forecast.days.findIndex((day) => day.date === date);
-  if (start < 0) return { ...forecast, days: [] };
-  return { ...forecast, days: forecast.days.slice(start, start + FORECAST_HORIZON_DAYS) };
+  if (!forecast.days.some((day) => day.date === date)) return { ...forecast, days: [] };
+  const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
+  return {
+    ...forecast,
+    days: forecast.days.filter((day) => day.date >= date && day.date <= last),
+  };
 }
 
 /**

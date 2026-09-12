@@ -190,10 +190,10 @@ describe.each(DEVICE_ZONES)('the refusal read from %s', (zone) => {
  * A rebuild asked for on a day the weather reaches past but does not reach.
  *
  * The other shape of the same question, and it arrived on 12 September 2026 with
- * the rule that drops a day no national model answered for. All four silent on
- * one morning while answering for the rest of the week leaves a forecast whose
- * first row is tomorrow, and `forecastCarriesARebuild` says yes to it, correctly:
- * the weather really does reach past today.
+ * the rule that drops a day the source gave an incomplete reading for. A morning
+ * the aggregate answered short of, while answering for the rest of the week,
+ * leaves a forecast whose first row is tomorrow, and `forecastCarriesARebuild`
+ * says yes to it, correctly: the weather really does reach past today.
  *
  * What that used to cost was today. The plan took its first day off the first row
  * of the forecast, so it opened on tomorrow, while the half of the rebuild that
@@ -217,7 +217,7 @@ const REBUILT_ON = dayAt(1);
  * The committed weather with the day of the rebuild taken out of it.
  *
  * One row removed and nothing else touched, which is exactly what the edge does
- * to a day no national model gave a minimum for.
+ * to a day the source gave an incomplete reading for.
  *
  * @returns The forecast, reaching past the rebuild without reaching it.
  */
