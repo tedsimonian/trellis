@@ -11,6 +11,7 @@ A dateline over the lot would say the whole of it had been checked on one day, w
 **A reading of a hosted project carries the day it was taken, where it is taken.**
 Nothing here can re-take one: it needs a credential, and the project a reading names may not be there any more.
 **Every count that is a fact about this repository's own migrations was read off `supabase/migrations` on 2 September 2026**, by applying them to an in-process PostgreSQL and asking its catalogue, which is the same database `pnpm db:verify` builds.
+**The function grants are the exception and carry no date at all**, because `packages/db/src/what-the-migrations-grant.ts` reads them off the migrations every time the suite runs and holds this document to what it reads; "The function grants are the one that is reachable from outside" below is where they are.
 
 **The measurement this document began as is filed separately**, in `docs/development-database-behind-2026-08-22.md`.
 That is the development project reading `level` while its schema was short of eight Postgres types, which is what `pnpm db:drift`'s schema question was built from and what `supabase/migrations/00325_types_added_to_0001_after_it_was_applied.sql` repaired.
@@ -97,23 +98,24 @@ Every one of the fifty is owned by `postgres`, which is the role a migration run
 | Role            | Functions it can execute | What the migrations grant it             |
 | --------------- | ------------------------ | ---------------------------------------- |
 | `anon`          | 50 of 50                 | Nothing at all                           |
-| `authenticated` | 50 of 50                 | 42                                       |
+| `authenticated` | 50 of 50                 | Every one on the list below              |
 | `service_role`  | 50 of 50                 | Nothing at all                           |
 | `trellis_app`   | 3 of 50                  | 3                                        |
 | `PUBLIC`        | 7 of 50                  | Nothing, and it revokes from it 58 times |
 
 `service_role` holding everything is not drift, for the reason it is not drift on the tables: it is the engine's own key.
 
-**The forty-second is `set_time_investment`, which `0053_how_much_time_a_gardener_will_give.sql` added on 11 September 2026**, after the reading above was taken and before any project had run it.
-The count of fifty is that project reading and stays as it was taken; the grant count beside it is a fact about `supabase/migrations`, so it moves the day a migration writes one, exactly as the 35 table grants to `trellis_app` above are 39 today.
-It is `SECURITY DEFINER`, it pins its `search_path` and it reads `current_profile_id()` before anything else, so it falls in the group below rather than beside the two that read no caller.
+**The count of fifty is that project reading and stays as it was taken**, and what the migrations create has moved past it since.
+`0051_every_notification_is_the_gardeners_to_answer.sql` and `0053_how_much_time_a_gardener_will_give.sql` each added a function the signed-in role holds, and `0053` added `time_investment_for_band` beside them, which it revokes from `PUBLIC` and grants to nobody at all, so that one falls outside all three groups below.
+What the migrations grant is a fact about `supabase/migrations` rather than about any project, so it moves the day a migration writes one, exactly as the 35 table grants to `trellis_app` above are 39 today.
+That is why every list below is derived rather than transcribed, and why each heading counts the list under it rather than stating a figure of its own: a hand-kept transcript of the longest of them went one entry short within a day of `0051` landing.
 
-Read against the migrations, those fifty fall into three groups, and only one of them is a problem.
+Read against the migrations, what a role holds falls into three groups, and only one of them is a problem.
 
-#### The 42 the migrations grant to `authenticated`, which `anon` cannot use
+#### The 43 the migrations grant to `authenticated`, which `anon` cannot use
 
-Every one of the forty-two is `SECURITY DEFINER` and every one reads the caller's identity before it does anything, through `current_profile_id()` or `auth.uid()`.
-Measured rather than assumed: of the forty-two, forty-two are `SECURITY DEFINER` and nought read no caller.
+Every one of them is `SECURITY DEFINER` and every one reads the caller's identity before it does anything, through `current_profile_id()` or `auth.uid()`.
+That was measured rather than assumed, on the reading above and on each function added since.
 So `anon` reaching one of them is refused by the function's own first guard, and the privilege was never what was protecting it:
 
 ```
@@ -125,35 +127,58 @@ HTTP 400
 {"code":"P0001","message":"set_time_budget needs a signed-in caller"}
 ```
 
-This is the list a follow-up re-grants to `authenticated`, and it is written out so that it is transcribed rather than derived again.
-It was read off the migrations applied to an in-process PostgreSQL, which is the same database `pnpm db:verify` builds, so it is what the repository states rather than what any project happens to hold.
+This is the list a follow-up re-grants to `authenticated`.
+The list below is derived from the migrations by `packages/db/src/what-the-migrations-grant.ts`, and `what-the-migrations-grant.test.ts` fails where this block, the count in the heading over it, either of the two groups after it or step 4 of the follow-up disagrees with what that reads, so a grant written tomorrow fails a check rather than going quietly missing here.
+That reading is itself held against the catalogue of the same migrations applied to an in-process PostgreSQL, group by group and with the arithmetic of the groups held against every function in `public`, so it is what the repository states rather than what any project happens to hold.
+Each signature is spelled as the `GRANT EXECUTE` statement granting it spells it, so the block is pasteable into the migration it is for.
 
 ```
-add_container(uuid, jsonb)                            set_container_size(uuid, real, real, real, real)
-add_planting(jsonb)                                   set_digest_preference(boolean, smallint)
-add_space(jsonb)                                      set_greenhouse_thermometer(uuid, greenhouse_thermometer)
-advance_planting_stage(uuid, stage_key, timestamptz)  set_greenhouse_ventilation(uuid, greenhouse_ventilation)
-archive_container(uuid, timestamptz)                  set_hardening_progress(uuid, smallint, date)
-archive_garden_space(uuid)                            set_job_done(uuid, text, date)
-create_garden(jsonb)                                  set_planting_container(uuid, uuid)
-end_planting(uuid, planting_status, timestamptz)      set_planting_empty_handed_pickings(uuid, integer)
-ensure_profile(text, text, auth_provider)             set_planting_quantity(uuid, smallint)
-purge_profile(uuid)                                   set_planting_raised_under_cover(uuid, boolean)
-record_rest_offer(uuid, date)                         set_planting_shade_up(uuid, date)
-record_rest_while_away(uuid, date)                    set_planting_sown(uuid, timestamptz)
-register_push_device(text)                            set_planting_still_picking(uuid, date)
-remove_planting(uuid, timestamptz)                    set_planting_watered(uuid, date)
-set_container_already_filled(uuid, boolean)           set_space_name(uuid, text)
-set_container_label(uuid, text)                       set_space_purpose(uuid, space_purpose)
-set_container_quantity(uuid, smallint)                set_space_resting(uuid, date)
-set_container_resting(uuid, date)                     set_space_sun(uuid, real, shade_level)
-set_still_tending(uuid, date)                         set_supply_mark(uuid, supply_kind, readiness_mark)
+add_container(uuid, jsonb)
+add_planting(jsonb)
+add_space(jsonb)
+advance_planting_stage(uuid, stage_key, timestamptz)
+archive_container(uuid, timestamptz)
+archive_garden_space(uuid)
+create_garden(jsonb)
+end_planting(uuid, planting_status, timestamptz)
+ensure_profile(text, text, auth_provider)
+purge_profile(uuid)
+record_rest_offer(uuid, date)
+record_rest_while_away(uuid, date)
+register_push_device(text)
+remove_planting(uuid, timestamptz)
+set_container_already_filled(uuid, boolean)
+set_container_label(uuid, text)
+set_container_quantity(uuid, smallint)
+set_container_resting(uuid, date)
+set_container_size(uuid, real, real, real, real)
+set_digest_preference(boolean, smallint)
+set_greenhouse_thermometer(uuid, greenhouse_thermometer)
+set_greenhouse_ventilation(uuid, greenhouse_ventilation)
+set_hardening_progress(uuid, smallint, date)
+set_job_done(uuid, text, date)
+set_notification_preferences(jsonb, smallint)
+set_planting_container(uuid, uuid)
+set_planting_empty_handed_pickings(uuid, integer)
+set_planting_quantity(uuid, smallint)
+set_planting_raised_under_cover(uuid, boolean)
+set_planting_shade_up(uuid, date)
+set_planting_sown(uuid, timestamptz)
+set_planting_still_picking(uuid, date)
+set_planting_watered(uuid, date)
+set_space_name(uuid, text)
+set_space_purpose(uuid, space_purpose)
+set_space_resting(uuid, date)
+set_space_sun(uuid, real, shade_level)
+set_still_tending(uuid, date)
+set_supply_mark(uuid, supply_kind, readiness_mark)
 set_task_status(uuid, task_status, status_actor, status_reason, text, timestamptz, text, text)
-set_time_budget(weekly_time_budget)                   set_unit_preferences(unit_system, temperature_unit)
+set_time_budget(weekly_time_budget)
 set_time_investment(smallint, time_unit, time_period)
+set_unit_preferences(unit_system, temperature_unit)
 ```
 
-`set_task_status` is granted to `trellis_app` as well, and is the only one of the forty-two that is.
+`set_task_status` is granted to `trellis_app` as well, and is the only one of them that is.
 
 #### The 2 the migrations grant to `trellis_app` alone, which are the exposure
 
@@ -216,12 +241,12 @@ Four statements, and the third is the one that stops it undoing itself.
 1. `REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated;`
 2. `REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;` for the six above, since a revoke from a named role does not reach a grant made to `PUBLIC`.
 3. `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, PUBLIC;`, because Postgres grants `EXECUTE` to `PUBLIC` on every new function by its own default and the platform grants the two roles on top of that, so without this the next `CREATE FUNCTION` opens it again exactly as the next `CREATE TABLE` would have opened `0045`.
-4. `GRANT EXECUTE` back to `authenticated` on the forty-two above, and to `trellis_app` on `promote_candidate`, `record_notification` and `set_task_status`.
+4. `GRANT EXECUTE` back to `authenticated` on the list above, and to `trellis_app` on `promote_candidate`, `record_notification` and `set_task_status`.
 
 `rls_auto_enable()` is left out of the re-grant, because it is not this repository's function and no migration here grants it.
 
 The risk is the same shape `0045` carried and it is larger, because a function this gets wrong is a screen that stops working rather than a write that degrades.
-So the same proof is owed: the whole suite, and every one of the forty-two driven live as `authenticated` against development before it reaches any project.
+So the same proof is owed: the whole suite, and every one of them driven live as `authenticated` against development before it reaches any project.
 `0045`'s own hand-check already exists and is the instrument for it.
 
 It is recorded here and left to the captain, as the table grants were.
