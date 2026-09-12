@@ -338,6 +338,49 @@ describe('a window that is a single day', () => {
   });
 });
 
+describe('the day a sentence about coming rain leaves out', () => {
+  /** A sowing whose window closes at midnight on 17 April, so the 16th is its last day. */
+  function threeDays() {
+    return sowing({ window_end: new Date('2027-04-17T00:00:00Z') });
+  }
+
+  it('never reads rain on the last usable day as rain before it', async () => {
+    // `before` reads exclusively, which this repository settled on 22 August
+    // 2026 in `2026-08-22-a-weather-deadline-that-reads-inclusively.md` and the
+    // app acted on. The 16th is the day the job has to be done by, so rain on
+    // it is the deadline day's own weather rather than weather before it.
+    //
+    // The window is frost free, so a real offer is still made and the sentence
+    // that would have been false is simply absent from it.
+    const offered = await offeredFor(threeDays(), [
+      day('2027-04-14'),
+      day('2027-04-15'),
+      day('2027-04-16', { precipitation_mm: 5 }),
+    ]);
+    expect(offered).toContain(NO_FROST);
+    expect(offered).not.toContain(RAIN_COMING);
+  });
+
+  it('reads rain on any earlier day of the same window', async () => {
+    const offered = await offeredFor(threeDays(), [
+      day('2027-04-14'),
+      day('2027-04-15', { precipitation_mm: 5 }),
+      day('2027-04-16'),
+    ]);
+    expect(offered).toContain(RAIN_COMING);
+  });
+
+  it('asks nothing about a one-day sowing window, which holds no day before its last', async () => {
+    // `windowWithinBand` trims a sowing window at the tail of its calendar
+    // band, and the measurement records ten of those across the ten fixture
+    // gardens. On such a window the last day to do the job is today and there
+    // is no day before it, so neither sentence that argues for a sowing can be
+    // said and the curated one stands alone.
+    const oneDay = sowing({ window_end: new Date('2027-04-15T00:00:00Z') });
+    expect(await askedAbout(oneDay, [day('2027-04-14', { precipitation_mm: 5 })])).toBeNull();
+  });
+});
+
 describe('where the job is carried out', () => {
   const SOWING_DAYS = [day('2027-04-14', { precipitation_mm: 4 }), day('2027-04-15')];
 

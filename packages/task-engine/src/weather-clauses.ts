@@ -51,6 +51,14 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  * `docs/design-requests/2026-09-12-the-four-sentences-a-model-chooses-between.md`
  * is where a wording that a one-day window could keep is asked for.
  *
+ * **What a sentence is proved over is the days its own wording names, and that
+ * is not always the whole window.** Two of the four say "before the last day to
+ * do this", and this repository settled on 22 August 2026 that `before` reads
+ * exclusively and that what cannot stand is `before` over a day that is itself
+ * usable. So those two are read over the window minus its last day, and on a
+ * one-day window that is no days at all, which is a second reason neither of
+ * them can be offered there.
+ *
  * The catalogue is deliberately short. What makes a clause worth offering is
  * that it is true and that it argues for the job, and the ten templates
  * carrying a writable clause are two direct sowings, four hardening-off days,
@@ -110,12 +118,39 @@ export type StatementWeather = 'the_days_own_weather' | 'the_nights_minimum';
  */
 export type StatementWording = 'spans_a_run_of_days' | 'stands_on_one_day';
 
+/**
+ * Which days of the window the sentence's own wording is a claim about.
+ *
+ * Two of the four sentences below say "before the last day to do this", and
+ * this repository has already settled what `before` means: the design request
+ * `docs/design-requests/2026-08-22-a-weather-deadline-that-reads-inclusively.md`
+ * was raised and answered on 22 August 2026 with "`before` reads exclusively"
+ * and "what cannot stand is `before` over a day that is itself usable", and the
+ * app acted on it, which is why `deadlineKicker` writes "up to" rather than
+ * "before" over a deadline day a gardener can still work on.
+ *
+ * So a sentence carrying that construction is proved over the window minus its
+ * last day, and never over the last day it excludes in words. Read the whole
+ * window instead and "Rain is forecast before the last day to do this." is
+ * established on a seven-day sowing window whose only rain falls on the seventh
+ * day, which is the one day the sentence says the rain does not fall on.
+ *
+ * Declared rather than derived from the clause text, because a sentence is
+ * prose and a proof set is arithmetic, and a fifth statement has to say which
+ * of the two it takes rather than have it guessed from its wording.
+ */
+export type StatementProofDays = 'the_whole_window' | 'the_days_before_the_last';
+
 /** One statement, and the sentence the product states it as. */
 export interface WeatherStatement {
   /** What the statement is, for the catalogue's own tests and nothing else. */
   readonly id: string;
   /**
-   * Whether the forecast days the job's window covers bear it out.
+   * Whether the forecast days this statement is proved over bear it out.
+   *
+   * The days handed in are the ones `proves_over` names rather than everything
+   * the forecast reached, so an entry never has to know which day of the window
+   * its own wording excludes.
    *
    * Never asked of an empty run of days. A statement over no days at all would
    * be established by absence, which is exactly the synthesis this catalogue
@@ -135,6 +170,8 @@ export interface WeatherStatement {
   readonly reach: StatementReach;
   /** What the wording promises, which a window of one day may not be able to keep. */
   readonly wording: StatementWording;
+  /** Which days of the window the wording claims about, and so which prove it. */
+  readonly proves_over: StatementProofDays;
   /** Which weather it reads, which says whose act it can be true of. */
   readonly reads: StatementWeather;
   /**
@@ -171,6 +208,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     id: 'no_frost_in_the_window',
     holds: (days) => days.every((day) => day.frost_band === 'none'),
     clause: 'No frost is in the forecast between now and the last day to do this.',
+    proves_over: 'the_whole_window',
     reach: 'every_day_bears_on_it',
     wording: 'spans_a_run_of_days',
     reads: 'the_nights_minimum',
@@ -192,6 +230,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     id: 'rain_before_the_window_closes',
     holds: (days) => days.some((day) => day.precipitation_mm > 0),
     clause: 'Rain is forecast before the last day to do this.',
+    proves_over: 'the_days_before_the_last',
     reach: 'one_day_settles_it',
     wording: 'stands_on_one_day',
     reads: 'the_days_own_weather',
@@ -204,6 +243,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     id: 'no_rain_in_the_window',
     holds: (days) => days.every((day) => day.precipitation_mm === 0),
     clause: 'No rain at all is forecast between now and the last day to do this.',
+    proves_over: 'the_whole_window',
     reach: 'every_day_bears_on_it',
     wording: 'spans_a_run_of_days',
     reads: 'the_days_own_weather',
@@ -216,6 +256,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     holds: driesTheGround,
     clause:
       'The forecast takes more water back out of the ground than it puts in before the last day to do this.',
+    proves_over: 'the_days_before_the_last',
     reach: 'every_day_bears_on_it',
     wording: 'spans_a_run_of_days',
     reads: 'the_days_own_weather',
@@ -356,23 +397,28 @@ export interface JobWindow {
   /** The forecast days the window covers, which the caller filters. */
   readonly days: readonly ForecastDay[];
   /**
-   * How many days the window has in it, whatever the forecast reached.
+   * Every date the window covers, in order, whatever the forecast reached.
    *
-   * Told rather than counted from `days`, which is the whole point: a prefix is
+   * Told rather than derived from `days`, which is the whole point: a prefix is
    * indistinguishable from a whole window once it has been handed over, and a
    * window-wide sentence read off a prefix asserts something about days the
    * source of truth never published.
    *
-   * Two gates read it and they ask different things of it. One asks whether the
-   * forecast reached the whole window, and the other asks whether the window is
-   * long enough for a sentence written as a stretch of days to be about at all.
+   * The dates rather than a count of them, because three questions are asked of
+   * this field and only two of them are answerable from a number. How many days
+   * the window has says whether the forecast reached the whole of it and
+   * whether it is long enough for a sentence written as a stretch to be about.
+   * Which date is last says which day a sentence reading "before the last day"
+   * excludes, and a count cannot answer that at all: a forecast with a hole in
+   * the middle of it reaches fewer days than the window has while still
+   * reaching the last one.
    */
-  readonly windowDays: number;
+  readonly windowDates: readonly string[];
 }
 
 /** Whether the forecast reached every day of the window. */
 function coversTheWholeWindow(window: JobWindow): boolean {
-  return window.days.length >= window.windowDays;
+  return window.days.length >= window.windowDates.length;
 }
 
 /**
@@ -397,7 +443,31 @@ const SHORTEST_WINDOW_DAYS = 1;
  * can flatly contradict.
  */
 function hasTheDaysItsWordingNames(statement: WeatherStatement, window: JobWindow): boolean {
-  return statement.wording === 'stands_on_one_day' || window.windowDays > SHORTEST_WINDOW_DAYS;
+  return (
+    statement.wording === 'stands_on_one_day' || window.windowDates.length > SHORTEST_WINDOW_DAYS
+  );
+}
+
+/**
+ * The forecast days one statement is proved over, which is not always the whole
+ * of what the forecast reached.
+ *
+ * A sentence saying "before the last day to do this" is read exclusively, so
+ * the day it names as the deadline is a day it says nothing about, and reading
+ * it back off that day would establish the sentence on the one day it excludes.
+ * The days are filtered by date against the window's own last date rather than
+ * by dropping the last row handed over, because a forecast with a hole in it
+ * reaches the last day of the window without reaching all of them.
+ *
+ * On a window of one day this is empty, and that is the answer rather than a
+ * side effect: the last day to do the job is today, the window holds no day
+ * before it, and a sentence naming one would name a day the window does not
+ * contain.
+ */
+function daysProving(statement: WeatherStatement, window: JobWindow): readonly ForecastDay[] {
+  if (statement.proves_over === 'the_whole_window') return window.days;
+  const last = window.windowDates.at(-1);
+  return last === undefined ? [] : window.days.filter((day) => day.date < last);
 }
 
 /** Whether this job's act happens in the weather the statement reads. */
@@ -415,17 +485,23 @@ function mayBeOffered(statement: WeatherStatement, window: JobWindow): boolean {
   return statement.reach === 'one_day_settles_it' || coversTheWholeWindow(window);
 }
 
+/** Whether this statement may be offered for this job and the forecast bears it out. */
+function isEstablished(statement: WeatherStatement, window: JobWindow): boolean {
+  if (!mayBeOffered(statement, window)) return false;
+  const days = daysProving(statement, window);
+  return days.length > 0 && statement.holds(days);
+}
+
 /**
  * The clauses the forecast bears out over one job's window.
  *
  * @param window - The job, the days the forecast reached inside its window, and
- *        how many days that window really has in it.
- * @returns The sentence for every statement that may be offered and holds, in
- *          catalogue order.
+ *        every date that window really has in it.
+ * @returns The sentence for every statement that may be offered and holds over
+ *          the days its own wording names, in catalogue order.
  */
 export function establishedWeatherClauses(window: JobWindow): readonly string[] {
-  if (window.days.length === 0) return [];
-  return WEATHER_STATEMENTS.filter(
-    (statement) => mayBeOffered(statement, window) && statement.holds(window.days),
-  ).map((statement) => statement.clause);
+  return WEATHER_STATEMENTS.filter((statement) => isEstablished(statement, window)).map(
+    (statement) => statement.clause,
+  );
 }

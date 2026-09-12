@@ -50,12 +50,34 @@ Direct sowing, both templates.
 Planting out into the open ground, and not into a bed under glass.
 
 **What it is proved over.**
-At least one forecast day inside the window published any depth of rain at all.
+At least one forecast day inside the window, and before the window's last day, published any depth of rain at all.
 Rain is rain at whatever depth the source stated, so no threshold was chosen for this sentence either.
 It is the one sentence of the four a forecast that stops short of the window can still settle, because rain in the first three days of a three-week window really is rain before that window closes.
 It is never offered to a watering job, which is raised precisely because the forecast rain falls short of what the crop needs.
 
 **10 words.**
+
+**The question this sentence raises, and it is one this project has answered once already.**
+
+`2026-08-22-a-weather-deadline-that-reads-inclusively.md` was raised and answered on 22 August 2026, over the status line rather than over this sentence.
+It states that `before` reads exclusively, so a line written that way says the gardener has until the day before the one the product means.
+It states that what cannot stand is `before` over a day that is itself usable.
+The app acted on it: `deadlineKicker` writes `{Weather}, up to {weekday}` and no longer writes `{Weather} before {weekday}`.
+
+This sentence uses the construction that ruling went against, and so does sentence 4.
+
+What this branch changed is the proof and not the words, because the words are not the engine's to write.
+Both sentences are now read over the window minus its last day, so "before the last day to do this" is only offered where rain really does fall before the deadline day, and evaporation is only summed over days the sentence claims about.
+That makes the arithmetic agree with the exclusive reading rather than argue with it.
+
+Two things follow, and both are the design system's to settle.
+
+Whether a wording that reads inclusively is wanted here, as it was wanted on the status line.
+The app already has an inclusive shape it measured and photographed, and the card one row down already reads `Any day up to {weekday}`, so a gardener is reading that sense elsewhere on the same surface.
+Nothing is proposed here: the constraints a wording has to satisfy are listed under the one-day-window question below and they apply unchanged.
+
+Whether a wording a one-day window could keep is preferred to silence, which is the same question the one-day-window section asks and it now reaches these two sentences by a second route.
+Under the exclusive reading a one-day window holds no day before its last, so neither sentence can be proved on one at all, whatever its wording says about a stretch.
 
 ### 3. No rain at all is forecast between now and the last day to do this.
 
@@ -74,7 +96,8 @@ It is withheld unless the forecast reached every day of the window, for the reas
 Watering an outdoor bed, both templates, and nothing else.
 
 **What it is proved over.**
-The reference evapotranspiration the source publishes, summed across the window, is strictly greater than the rainfall the same source publishes across the same window.
+The reference evapotranspiration the source publishes, summed across the window up to but not including its last day, is strictly greater than the rainfall the same source publishes across the same days.
+The last day is left out because the sentence says "before the last day to do this", which is the construction sentence 2 raises above.
 Both are carried in millimetres for exactly this comparison, which is the schema's own stated reason for the unit.
 A day that publishes no evapotranspiration at all withdraws the sentence rather than counting as nought, because nobody having said is not the same as no loss.
 
@@ -125,6 +148,9 @@ The branch took silence, on the reasoning that a gardener who reads nothing has 
 
 Whether these four sentences are product voice at all.
 They were written in code, they are the only sentences in the product a model picks between, and the 21-word one is outside the voice card's own instruction cap.
+
+Whether sentences 2 and 4 should go on saying `before` over a day that is itself usable, which is the question raised beside sentence 2 above.
+The proof has been narrowed to match the exclusive reading this project already settled on; the words have not been touched, because they are not the engine's to write.
 
 ## What is not being asked
 

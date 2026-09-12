@@ -2,15 +2,16 @@
 
 The one sentence a model has any say over is chosen from a numbered list and never written.
 Four gates decide what goes on that list: the forecast has to have reached every day of the window the sentence names, the window has to really have the run of days the sentence's own wording names, the weather the sentence reads has to be the weather the job's own act is carried out in, and the sentence has to argue for that job rather than against it.
-Each gate narrows the list on purpose, and a narrowing is only free until it leaves nothing to choose between.
+A fifth narrowing is not a gate but a proof set: a sentence saying "before the last day to do this" is read over the window minus its last day, because this project settled on 22 August 2026 that `before` reads exclusively.
+Each narrowing is deliberate, and a narrowing is only free until it leaves nothing to choose between.
 
 This is the measurement that says what is left.
-Measured 2026-09-12, twice over the same ten fixture gardens: once with three gates in place, and again once the fourth one landed.
+Measured 2026-09-12, twice over the same ten fixture gardens: once before any of it landed, and once after all of it.
 
-**Result: the offer was a real choice three times in four, and it is now a real choice 44 times in 1,243.**
+**Result: the offer was a real choice three times in four, and it is now a real choice 40 times in 1,243.**
 Across ten committed fixture gardens and 2,450 planned days, 1,243 released candidates carried the writable slot.
-937 of them, which is 75.4 per cent, were offered two sentences or more before the wording gate.
-44 of them, which is 3.5 per cent, are offered two sentences or more after it.
+937 of them, which is 75.4 per cent, were offered two sentences or more before this branch narrowed anything.
+40 of them, which is 3.2 per cent, are offered two sentences or more after it.
 **`water.outdoor.dry_spell` goes from 884 calls to none.**
 Every other raising is an offer of one sentence or none, and a model is not asked about any of them.
 
@@ -28,11 +29,11 @@ Read `2:18` as eighteen offers of two sentences.
 
 ## The two tables
 
-One script, run twice: once at `30f8a6590298a561bf0fce042109ecb6ed3db6cd`, which is the commit before the wording gate, and once after it.
+One script, run twice: once at `30f8a6590298a561bf0fce042109ecb6ed3db6cd`, which is the commit before either narrowing, and once on this commit.
 Nothing else moved between the two runs.
 The raised column is identical template for template in both, because what a day releases does not depend on which sentences it is then offered.
 
-Before the wording gate:
+Before either narrowing:
 
 ```
 gardens 10, planned days 2450
@@ -52,7 +53,7 @@ water.outdoor.keep_it_even      |      0 |      0 (-)     | -
 total raised 1243, calls 937 (75.4%)
 ```
 
-After it:
+After both:
 
 ```
 gardens 10, planned days 2450
@@ -62,19 +63,22 @@ harden_off.first_day            |      0 |      0 (-)     | -
 harden_off.open_sun             |      0 |      0 (-)     | -
 harden_off.overnight            |      0 |      0 (-)     | -
 harden_off.sheltered            |    190 |      0 (0.0%)  | -
-sow.direct.open_window          |     39 |     20 (51.3%) | 2:16 3:4
+sow.direct.open_window          |     39 |     16 (41.0%) | 2:13 3:3
 sow.direct.open_window_unread   |     10 |      0 (0.0%)  | -
 transplant.plant_out            |      0 |      0 (-)     | -
 transplant.plant_out_greenhouse |     26 |     24 (92.3%) | 2:24
 water.outdoor.dry_spell         |    978 |      0 (0.0%)  | -
 water.outdoor.keep_it_even      |      0 |      0 (-)     | -
 
-total raised 1243, calls 44 (3.5%)
+total raised 1243, calls 40 (3.2%)
 ```
+
+The wording gate accounts for the first 893 of the 897 calls that go, and it is the state at `e10e664c0197aa984cc7d4d7d1c02c3a0a3eaa89`, where the total reads 44.
+Narrowing the two "before the last day" proofs takes the remaining four.
 
 ## How long the windows really are
 
-The wording gate reads one number, which is how many days the job's own window has in it, so the length of every window in the measurement is what the two tables differ by.
+The window's own dates are what both narrowings read, so the length of every window in the measurement is most of what the two tables differ by.
 Taken from the same replay, over the same raised candidates, by counting the dates between `window_start` and `lastUsableDate`.
 
 ```
@@ -98,10 +102,16 @@ The curated sentence is "Only {rain_depth} of rain is forecast over the next few
 The sentence a call could replace it with is "No rain at all is forecast between now and the last day to do this.", which on a day the forecast holds 6 mm for tomorrow is read as denying that rain.
 A gardener could lose the real figure and gain an untruth in one move, 884 times over ten gardens.
 
-**Direct sowing loses nine calls, and the cause is a sowing window that is not a sowing window's usual length.**
-`sow.direct.open_window` falls from 26 calls to 20 and `sow.direct.open_window_unread` from 3 to none.
+**Direct sowing loses thirteen calls, and almost all of it is a sowing window that is not a sowing window's usual length.**
+`sow.direct.open_window` falls from 26 calls to 16 and `sow.direct.open_window_unread` from 3 to none.
 A sowing window is 7 to 21 days by the family bounds, but `windowWithinBand` trims one that would outlive the calendar band it was read from, so 10 of the 39 and 7 of the 10 come out one day long at the tail of the band.
-The two tables reconcile exactly against those lengths: of the 10 one-day `sow.direct.open_window` windows, 4 were offers of three sentences and are now offers of two, and 6 were offers of two and are now offers of one, which is 26 less 6 and a spread of `2:18 3:8` becoming `2:16 3:4`.
+A one-day window now offers nothing at all: the frost sentence is written as a stretch the window does not have, and the rain sentence names a day before the last one when the window holds no such day.
+So all 10 and all 7 fall out, which is 26 less 10 and a spread of `2:18 3:8` becoming `2:13 3:3` by way of `2:16 3:4`.
+
+**Every one of the thirteen is a one-day window, and the defect the proof narrowing was made for shows in the spread rather than in the total.**
+The fixtures hold exactly one multi-day window whose only rain falls on the last day the job can be done on, which is that defect in as many words: "Rain is forecast before the last day to do this." read off the one day the sentence excludes.
+It keeps its call, because the frost sentence is still true of the same window, so it shows as an offer of three sentences becoming an offer of two.
+One instance over 2,450 planned days is worth stating as one instance rather than as a rate, and it is not evidence that the case is rare: rain on the last day of a window is ordinary weather, and what these ten gardens over one season did is a count rather than a frequency.
 
 **Nothing else moves, and that is the gate staying inside what it was asked to do.**
 `transplant.plant_out_greenhouse` makes the same 24 calls on the same 26 raisings, because every one of its windows is seven days.
@@ -113,6 +123,7 @@ That is a gap in fixture coverage rather than a reading of the gates, and it is 
 
 **Two of the four statements now have no job left to argue for.**
 `no_rain_in_the_window` and `the_window_dries_the_ground` name the two watering templates and nothing else, every watering window is one day, and both sentences are written as a stretch.
+`the_window_dries_the_ground` is out twice over, because it also says "before the last day to do this" and a one-day window holds no day before its last.
 So neither can reach a gardener at all as it is worded.
 They are kept rather than deleted, because a wording a one-day window can keep would give them a job back and new copy is the design system's to write; `docs/design-requests/2026-09-12-the-four-sentences-a-model-chooses-between.md` is where that is asked for.
 

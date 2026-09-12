@@ -114,14 +114,15 @@ function forecastDaysOn(dates: readonly string[], forecast: Forecast): readonly 
  * absence.
  *
  * The job is described to the catalogue rather than reduced to a run of days.
- * How many days the window really has answers two questions there, and the
- * count is passed rather than derived so that it can answer either: it is what
- * stops a window-wide sentence being read off whatever prefix of it a seven-day
- * forecast reached, and it is what stops a sentence written as a stretch of
- * days being said about a window that is one day long. The family and the
- * space's exposure say which weather the job's own act is carried out in; and
- * the template says which sentences argue for it rather than against it, at the
- * grain the job is written at.
+ * The window's own dates go over whole rather than as a count of them, because
+ * three questions are asked of them there: they are what stops a window-wide
+ * sentence being read off whatever prefix of it a seven-day forecast reached,
+ * what stops a sentence written as a stretch of days being said about a window
+ * that is one day long, and what says which day a sentence reading "before the
+ * last day" excludes from its own proof. The family and the space's exposure
+ * say which weather the job's own act is carried out in; and the template says
+ * which sentences argue for it rather than against it, at the grain the job is
+ * written at.
  */
 function offeredClauses(
   candidate: TaskCandidate,
@@ -134,7 +135,7 @@ function offeredClauses(
     templateId: candidate.template_id,
     weather: jobWeather(candidate.family, exposure),
     days: forecastDaysOn(dates, forecast),
-    windowDays: dates.length,
+    windowDates: dates,
   });
   return [fallback, ...established];
 }

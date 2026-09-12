@@ -1,5 +1,6 @@
 import { findFolkMeasure, findHardcodedUnit } from '@trellis/crop-schema/pure';
 import { tokens } from '@trellis/design-tokens';
+import { addDays, formatIsoDate, parseIsoDate } from '@trellis/domain';
 import type { ForecastDay } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
@@ -31,24 +32,63 @@ function day(overrides: Partial<ForecastDay> = {}): ForecastDay {
   };
 }
 
+/** The day every window here opens on, which every date below is counted from. */
+const WINDOW_OPENS = '2027-05-18';
+
+/** The date that many days after the window opens. */
+function dateAfter(days: number): string {
+  return formatIsoDate(addDays(parseIsoDate(WINDOW_OPENS), days));
+}
+
+/** A run of consecutive dates, which is what a window is. */
+function datesFor(count: number): readonly string[] {
+  return Array.from({ length: count }, (_, index) => dateAfter(index));
+}
+
 /**
  * A job whose window the forecast covers whole, in the open air.
  *
  * Each case names the template it is really about, because which sentences a
  * job is offered is now part of what this catalogue decides and the template is
  * the grain it decides at.
+ *
+ * The days are re-dated into a consecutive run and the window is given the same
+ * dates, because which date is the window's last one decides what a sentence
+ * saying "before the last day to do this" may be read off. A run of rows all
+ * carrying one date would let that sentence be proved on the day it excludes.
  */
 function windowOf(
   templateId: string,
   days: readonly ForecastDay[],
   overrides: Partial<JobWindow> = {},
 ): JobWindow {
+  const dated = days.map((day, index) => ({ ...day, date: dateAfter(index) }));
+  return {
+    templateId,
+    weather: { standsInTheForecast: true, facesTheNight: true },
+    days: dated,
+    windowDates: datesFor(dated.length),
+    ...overrides,
+  };
+}
+
+/**
+ * A window stated by its own dates, for the cases that turn on which date is which.
+ *
+ * `windowOf` dates a run of days for a case that only cares how many there are.
+ * A case about the window's last day, or about a forecast with a hole in it,
+ * has to say which date each row carries and which dates the window really has.
+ */
+function windowDated(
+  templateId: string,
+  windowDates: readonly string[],
+  days: readonly ForecastDay[],
+): JobWindow {
   return {
     templateId,
     weather: { standsInTheForecast: true, facesTheNight: true },
     days,
-    windowDays: days.length,
-    ...overrides,
+    windowDates,
   };
 }
 
@@ -82,7 +122,7 @@ describe('what the forecast bears out over a job window', () => {
   it('reads rain off the depth the source published rather than off a threshold', () => {
     const coming = clauseOf('rain_before_the_window_closes');
     const none = clauseOf('no_rain_in_the_window');
-    const wet = [day(), day({ precipitation_mm: 0.4 })];
+    const wet = [day({ precipitation_mm: 0.4 }), day()];
     expect(establishedWeatherClauses(windowOf('transplant.plant_out', wet))).toContain(coming);
     expect(establishedWeatherClauses(windowOf('water.outdoor.dry_spell', wet))).not.toContain(none);
     expect(
@@ -113,10 +153,13 @@ describe('what the forecast bears out over a job window', () => {
     // Null is nobody having said. A sum treating it as no loss would state a
     // drier window than the forecast did, which is the invention this whole
     // catalogue exists to stop.
+    // Three days, because the drying sum reads the window minus its last day,
+    // so a silent last day is a day the statement never asked about anyway.
     const clause = clauseOf('the_window_dries_the_ground');
     const partial = [
       day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
       day({ precipitation_mm: 0, reference_evapotranspiration_mm: null }),
+      day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
     ];
     expect(establishedWeatherClauses(windowOf('water.outdoor.dry_spell', partial))).not.toContain(
       clause,
@@ -126,7 +169,7 @@ describe('what the forecast bears out over a job window', () => {
 
 describe('a window the forecast stopped short of', () => {
   /** Two days of forecast in front of a window three weeks long. */
-  const PREFIX = { windowDays: 21 } as const;
+  const PREFIX: Partial<JobWindow> = { windowDates: datesFor(21) };
 
   it('withholds every sentence that names the whole window', () => {
     // A live forecast reaches seven days and a direct-sowing window reaches
@@ -161,8 +204,77 @@ describe('a window the forecast stopped short of', () => {
   it('offers the whole-window sentence again once the forecast reaches the last day', () => {
     const dry = [day(), day()];
     expect(
-      establishedWeatherClauses(windowOf('water.outdoor.dry_spell', dry, { windowDays: 2 })),
+      establishedWeatherClauses(
+        windowOf('water.outdoor.dry_spell', dry, { windowDates: datesFor(2) }),
+      ),
     ).toContain(clauseOf('no_rain_in_the_window'));
+  });
+});
+
+describe('a sentence that names the days before the last one', () => {
+  /** A week-long window, which is the shortest a direct sowing is given. */
+  const A_WEEK = datesFor(7);
+
+  /** The last day of that week, which is the day the job has to be done by. */
+  const LAST = A_WEEK.length - 1;
+
+  it('is not read off the one day its own wording excludes', () => {
+    // `before` reads exclusively, which this repository settled on 22 August
+    // 2026 and the app acted on, so the deadline day is a day the sentence says
+    // nothing about. Rain that falls only on it is not rain before it.
+    const rainOnTheLastDay = A_WEEK.map((date, index) =>
+      day({ date, precipitation_mm: index === LAST ? 4 : 0 }),
+    );
+    expect(
+      establishedWeatherClauses(windowDated('sow.direct.open_window', A_WEEK, rainOnTheLastDay)),
+    ).not.toContain(clauseOf('rain_before_the_window_closes'));
+  });
+
+  it('is read off any earlier day of the same window', () => {
+    const rainTheDayBefore = A_WEEK.map((date, index) =>
+      day({ date, precipitation_mm: index === LAST - 1 ? 4 : 0 }),
+    );
+    expect(
+      establishedWeatherClauses(windowDated('sow.direct.open_window', A_WEEK, rainTheDayBefore)),
+    ).toContain(clauseOf('rain_before_the_window_closes'));
+  });
+
+  it("reads the window's own last date rather than the last row handed over", () => {
+    // A forecast with a hole in it reaches the last day of the window without
+    // reaching all of them, so the row that happens to come last really is the
+    // deadline day. Dropping the last row instead of reading the date would
+    // take the wrong day out and prove the sentence on the one it excludes.
+    const gapped = A_WEEK.map((date, index) =>
+      day({ date, precipitation_mm: index === LAST ? 4 : 0 }),
+    ).filter((_, index) => index === 0 || index === LAST);
+    expect(
+      establishedWeatherClauses(windowDated('sow.direct.open_window', A_WEEK, gapped)),
+    ).not.toContain(clauseOf('rain_before_the_window_closes'));
+  });
+
+  it('narrows the drying sum the same way, because it is the same construction', () => {
+    // Wet at the start and thirsty on the last day. Summed over the whole
+    // window the ground dries; summed over the days the sentence names it does
+    // not, and the sentence says "before the last day to do this".
+    const dates = datesFor(3);
+    const thirstyLast = dates.map((date, index) =>
+      index === dates.length - 1
+        ? day({ date, precipitation_mm: 0, reference_evapotranspiration_mm: 9 })
+        : day({ date, precipitation_mm: index === 0 ? 4 : 0, reference_evapotranspiration_mm: 1 }),
+    );
+    expect(
+      establishedWeatherClauses(windowDated('water.outdoor.dry_spell', dates, thirstyLast)),
+    ).not.toContain(clauseOf('the_window_dries_the_ground'));
+  });
+
+  it('still states the drying sum where the days before the last one carry it', () => {
+    const dates = datesFor(3);
+    const drying = dates.map((date) =>
+      day({ date, precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
+    );
+    expect(
+      establishedWeatherClauses(windowDated('water.outdoor.dry_spell', dates, drying)),
+    ).toContain(clauseOf('the_window_dries_the_ground'));
   });
 });
 
@@ -213,7 +325,7 @@ describe('a sentence that argues against the job', () => {
     // the crop needs, so "rain is forecast" is an argument for skipping it.
     // Until this filter existed the only thing standing between that sentence
     // and the top of the card was a line in the system prompt.
-    const wet = [day({ precipitation_mm: 4 })];
+    const wet = [day({ precipitation_mm: 4 }), day()];
     expect(establishedWeatherClauses(windowOf('water.outdoor.dry_spell', wet))).not.toContain(
       clauseOf('rain_before_the_window_closes'),
     );
@@ -361,7 +473,7 @@ describe('the hardening-off run, which is one day at a time', () => {
     // are still offered nothing, because a one-hour shaded session in the
     // afternoon is not a night the plants spend outside. Family grain could not
     // tell the four apart at all.
-    const TWO_DAYS = { windowDays: 2 } as const;
+    const TWO_DAYS: Partial<JobWindow> = { windowDates: datesFor(2) };
     const frostFree = [day(), day()];
     expect(
       establishedWeatherClauses(windowOf('harden_off.overnight', frostFree, TWO_DAYS)),
@@ -393,11 +505,20 @@ describe('a window that is a single day', () => {
     );
   });
 
-  it('keeps the one sentence that promises nothing about a stretch', () => {
-    // "Rain is forecast before the last day to do this." names a deadline
-    // rather than a run of days, so a window of one day is a window it can be
-    // true of and it is offered exactly as it was.
+  it('withholds the sentence about coming rain too, for a different reason', () => {
+    // "Rain is forecast before the last day to do this." clears the wording
+    // gate, because it names a deadline rather than a run of days. It is
+    // withheld here by its own proof set instead: the last day to do the job is
+    // today and the window holds no day before it, so there is no day the
+    // sentence could be read off.
     const wet = [day({ precipitation_mm: 2 })];
+    expect(establishedWeatherClauses(windowOf('sow.direct.open_window', wet))).not.toContain(
+      clauseOf('rain_before_the_window_closes'),
+    );
+  });
+
+  it('offers that sentence as soon as the window has a day before its last', () => {
+    const wet = [day({ precipitation_mm: 2 }), day()];
     expect(establishedWeatherClauses(windowOf('sow.direct.open_window', wet))).toContain(
       clauseOf('rain_before_the_window_closes'),
     );
