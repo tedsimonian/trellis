@@ -15,7 +15,7 @@ import { DeviceEventEmitter, StyleSheet } from 'react-native';
  */
 
 /** A phone's own glass, as a frame for a column to be laid out in. */
-export const PHONE_WIDTH = 360;
+const PHONE_WIDTH = 360;
 export const PHONE_HEIGHT = 800;
 
 /** Where the top of the keyboard lands, which is what it covers from. */
