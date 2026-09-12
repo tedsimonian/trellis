@@ -17,7 +17,6 @@ import {
   crowdedOutLine,
   maturityClause,
   notSownUntilLine,
-  notWhatThisBedIsForLine,
   plantListReason,
   shortlistFullLine,
   shortlistReason,
@@ -52,6 +51,11 @@ import {
  * it or should, because every generator rule is gated on a crop record's own
  * curated fields and on the space's physical facts, none of which a stated
  * purpose can honestly change.
+ *
+ * **The sentence that told a gardener a crop was left off for not being what
+ * the bed is for went on 13 September 2026**, because the last surface that
+ * could draw it went on 12 September 2026 and the last caller that could
+ * narrow on a purpose went the same day. `eligibleFor` is what is left of it.
  *
  * Nothing here writes a sentence about a plant. Every reason comes out of
  * `copy.ts`, and every figure inside one is read off a curated record or off
@@ -142,6 +146,14 @@ const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
  * nothing, the first because it is a real answer rather than the absence of
  * one, and the second because it "should favour what succeeds quickly over what
  * the space could carry", which is an ordering and not a narrowing.
+ *
+ * **This is the whole of the narrowing now, and a bed it narrows is told
+ * nothing about why.** The left-off sentence that said so went on 13 September
+ * 2026 with the surface that drew it; see `leftOffReason` below. The rule
+ * itself stays because the design system still publishes it, and because what
+ * `garden_spaces.purpose` is for is the captain's open question rather than
+ * this module's to answer by deleting the answer to it. A surface that starts
+ * passing `food` or `flowers` again owes the gardener that sentence back.
  *
  * @param purpose - What the gardener said the bed is for.
  * @param crop - The curated record.
@@ -707,8 +719,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const fits = fitting
     .map(({ crop, report }) => ({
       crop,
-      reason:
-        onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, purpose, facts),
+      reason: onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, facts),
       report,
       struggle: null,
     }))
@@ -794,14 +805,18 @@ function emptyBecause(
  * list and merged the crops the gardener carried in into the one list.
  * `sowingWindowFor` above says where that leaves the pair of days.
  *
- * Nothing asks what a bed is for any more and both `shortlistFor` callers pass
- * `trying_it`, so the third clause is unreachable from every surface in the
- * product rather than from setting up alone.
+ * **There were three clauses and there are two**, because the third read the
+ * bed's stored purpose to say a crop was left off for not being what the bed is
+ * for, and nothing asks what a bed is for any more: both `shortlistFor` callers
+ * pass `trying_it`, which excludes no category, so no gardener could reach that
+ * sentence by any path. It went on 13 September 2026 along with
+ * `notWhatThisBedIsForLine` in `copy.ts`, which was the only thing that wrote
+ * it. `eligibleFor` below is what is left of the narrowing and it stays, for
+ * the reason stated there.
  *
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.
  * @param size - How long the band allowed the list to be.
- * @param purpose - What the gardener said the bed is for.
  * @param facts - The space, its cell and the day being asked about.
  * @returns The row's reason, which no surface has drawn since 11 September 2026.
  */
@@ -809,15 +824,14 @@ function leftOffReason(
   crop: CropRecord,
   offered: readonly CropRecord[],
   size: number,
-  purpose: SpacePurpose,
   facts: SpaceFacts,
 ): string {
-  const leftOff = leftOffClause(crop, offered, size, purpose);
+  const leftOff = leftOffClause(crop, offered, size);
   return plantListReason(maturityOf(crop), leftOff, sowingWindowFor(crop, facts));
 }
 
 /**
- * Which of the three left-off clauses this crop takes.
+ * Which of the two left-off clauses this crop takes.
  *
  * Split out from the row above so that choosing the clause and writing the row
  * are one job each, which is what keeps either of them inside the branch ceiling
@@ -826,18 +840,9 @@ function leftOffReason(
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.
  * @param size - How long the band allowed the list to be.
- * @param purpose - What the gardener said the bed is for.
  * @returns The clause, without the maturity sentence in front of it.
  */
-function leftOffClause(
-  crop: CropRecord,
-  offered: readonly CropRecord[],
-  size: number,
-  purpose: SpacePurpose,
-): string {
-  if (purpose === 'food' || purpose === 'flowers') {
-    if (!eligibleFor(purpose, crop)) return notWhatThisBedIsForLine(purpose);
-  }
+function leftOffClause(crop: CropRecord, offered: readonly CropRecord[], size: number): string {
   const sameKind = offered.find((row) => row.crop_category === crop.crop_category);
   return sameKind === undefined
     ? shortlistFullLine(size)
