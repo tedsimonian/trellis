@@ -8,13 +8,17 @@ Firstmate owns every write to the design project.
 
 ## Why the rule is worth a file of its own
 
-These files are written in the present tense, because on the day each was written that tense was true.
-They are never corrected afterwards, because the body is the ask as it was made and correcting it destroys the record.
+A request is written in the present tense, because on the day it is written that tense is true.
+A body is not corrected as the product moves, because the ask is what it was, and an answer that has landed is recorded beside it instead.
 
 So a sentence here is a claim about its own date and about nothing else.
 On 12 September 2026 an automated fix read one of them as a claim about that morning, believed it, and wrote a wording the design system had already corrected back into `apps/app/src/day/card.ts`, on the branch whose whole purpose was to take that wording out.
 
 The header block and the dated answer are what make a body safe to read without being rewritten.
+
+This convention starts on 12 September 2026, and it is the rule from here rather than a description of what has always happened.
+Requests raised before it were sometimes corrected in place as the product moved, which is why the header block promises nothing about whether a body was edited after its own day.
+Read the git history of a file where that matters.
 
 ## The header block
 
@@ -22,7 +26,7 @@ Every request in this directory opens with one, immediately under its title, in 
 
 ```
 **A record of what was asked on 22 August 2026, and not a statement of how the product behaves now.**
-The ask below is never corrected as the product moves, so read a present-tense sentence in it as the present tense of that day, and an answer that has landed since is added beside the ask rather than folded into it.
+Read it for what was asked rather than for what is true now, because it is a record rather than a description of where the product stands.
 Where this file and the design system or the code disagree, they are right, because they are what is maintained.
 `docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
 ```
