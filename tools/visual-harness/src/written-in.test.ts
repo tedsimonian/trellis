@@ -64,6 +64,26 @@ function withTheLineTakenOut(surface: AppSurface, line: string): ReadModule {
   return holding(surface.writtenIn, source.split(line).join('a word nothing draws'));
 }
 
+/**
+ * The same module, with one declaration taken out and everything else kept.
+ *
+ * Which is what a deleted label really looks like: the constant goes and every
+ * other sentence in the module, including any that happens to hold the same
+ * words, stays exactly where it was.
+ *
+ * @param surface - The surface whose module is losing a declaration.
+ * @param declaration - The line of source to take out.
+ * @returns A reader answering with the module, one declaration lighter.
+ */
+function withTheDeclarationTakenOut(surface: AppSurface, declaration: string): ReadModule {
+  const source = moduleOnDisk(surface.writtenIn);
+  if (source === null) throw new Error(`${surface.writtenIn} is not there to empty.`);
+  if (!source.includes(declaration)) {
+    throw new Error(`${surface.writtenIn} no longer declares ${declaration}.`);
+  }
+  return holding(surface.writtenIn, source.split(declaration).join(''));
+}
+
 describe('linesWrittenIn', () => {
   it('reads the copy a module declares', () => {
     expect(linesWrittenIn("export const ADD_MORE = 'Add more';")).toContain('Add more');
@@ -81,7 +101,7 @@ describe('linesWrittenIn', () => {
 
   it('reads a template as the pieces around its slots, so no line straddles one', () => {
     const source = 'const line = `I will not sow it until ${opensOn}, and no later.`;';
-    expect(writesTheLine(source, 'I will not sow it until')).toBe(true);
+    expect(linesWrittenIn(source)).toContain('I will not sow it until ');
     expect(writesTheLine(source, 'until opensOn, and no later')).toBe(false);
   });
 
@@ -89,6 +109,11 @@ describe('linesWrittenIn', () => {
     const source = 'const line = `A frost is coming. ${`Not ${when} the morning.`}`;';
     expect(writesTheLine(source, 'A frost is coming.')).toBe(true);
     expect(writesTheLine(source, 'the morning.')).toBe(true);
+  });
+
+  it('resolves the escapes a piece of copy carries, rather than spelling them out', () => {
+    expect(linesWrittenIn("const ROW = 'Caf\\u00e9';")).toEqual(['Café']);
+    expect(linesWrittenIn("const ROW = 'Two\\nlines';")).toEqual(['Two\nlines']);
   });
 
   it('is not led out of the code by a quote inside a pattern', () => {
@@ -120,16 +145,29 @@ describe('linesWrittenIn', () => {
   });
 });
 
+describe('writesTheLine', () => {
+  it('wants the whole of a piece, so a longer sentence holding the words vouches for nothing', () => {
+    const source = "export const QUESTION_LABEL = ['what and how many'] as const;";
+    expect(linesWrittenIn(source)).toContain('what and how many');
+    expect(writesTheLine(source, 'How many')).toBe(false);
+  });
+
+  it('takes a piece beside a slot whole, because the space before the value is not a word', () => {
+    const source = 'const line = `I will not sow it until ${opensOn}.`;';
+    expect(writesTheLine(source, 'I will not sow it until')).toBe(true);
+  });
+});
+
 describe('waitingOnCopyNobodyWrites', () => {
   it('says nothing where every surface names a module that still writes its line', () => {
-    expect(waitingOnCopyNobodyWrites(APP_SURFACES, moduleOnDisk)).toEqual([]);
+    expect(waitingOnCopyNobodyWrites(APP_SURFACES, 'web', moduleOnDisk)).toEqual([]);
   });
 
   it('names the surface, the line and the module when the line is taken out of it', () => {
     const surface = surfaceNamed('garden-plant');
     const [line] = drawnSentencesOf(surface.drawnWhen);
 
-    const broken = waitingOnCopyNobodyWrites([surface], withTheLineTakenOut(surface, line));
+    const broken = waitingOnCopyNobodyWrites([surface], 'web', withTheLineTakenOut(surface, line));
 
     expect(broken).toHaveLength(1);
     expect(broken[0]).toContain('garden-plant');
@@ -137,12 +175,35 @@ describe('waitingOnCopyNobodyWrites', () => {
     expect(broken[0]).toContain(surface.writtenIn);
   });
 
+  // The whole of the substring fault, on the surface that had it. `HOW_MANY` is
+  // the counting screen's own label and `QUESTION_LABEL` in the same module says
+  // `what and how many`, so a check looking for the line anywhere inside a piece
+  // of copy was vouched for by a sentence about a different question entirely.
+  it('is not vouched for by a longer sentence in the same module', () => {
+    const surface = surfaceNamed('onboarding-how-many');
+    const [line] = drawnSentencesOf(surface.drawnWhen);
+    const withoutTheLabel = withTheDeclarationTakenOut(
+      surface,
+      `export const HOW_MANY = '${line}';`,
+    );
+
+    const source = withoutTheLabel(surface.writtenIn);
+    expect(source).not.toBeNull();
+    expect(linesWrittenIn(source ?? '')).toContain('what and how many');
+
+    const broken = waitingOnCopyNobodyWrites([surface], 'web', withoutTheLabel);
+
+    expect(broken).toHaveLength(1);
+    expect(broken[0]).toContain('onboarding-how-many');
+    expect(broken[0]).toContain(JSON.stringify(line));
+  });
+
   it('names every line of a surface recognised by more than one', () => {
     const surface = surfaceNamed('you');
     const lines = drawnSentencesOf(surface.drawnWhen);
     expect(lines.length).toBeGreaterThan(1);
 
-    const broken = waitingOnCopyNobodyWrites([surface], holding(surface.writtenIn, ''));
+    const broken = waitingOnCopyNobodyWrites([surface], 'web', holding(surface.writtenIn, ''));
 
     expect(broken).toHaveLength(lines.length);
     for (const line of lines) {
@@ -153,7 +214,7 @@ describe('waitingOnCopyNobodyWrites', () => {
   it('says the module is not there, rather than that the line moved', () => {
     const surface = surfaceNamed('garden-plant');
 
-    const [only] = waitingOnCopyNobodyWrites([surface], () => null);
+    const [only] = waitingOnCopyNobodyWrites([surface], 'web', () => null);
 
     expect(only).toContain('there is no such module');
     expect(only).toContain(surface.writtenIn);
@@ -164,20 +225,59 @@ describe('waitingOnCopyNobodyWrites', () => {
     const onDevice = surface.drawnWhenOnDevice;
     if (onDevice === undefined) throw new Error('garden no longer names a line for a phone.');
 
-    const broken = waitingOnCopyNobodyWrites([surface], (asked) =>
+    const broken = waitingOnCopyNobodyWrites([surface], 'device', (asked) =>
       asked === onDevice.writtenIn ? '' : moduleOnDisk(asked),
     );
 
     expect(broken).toHaveLength(1);
-    expect(broken[0]).toContain('the device route');
+    expect(broken[0]).toContain('The device route');
     expect(broken[0]).toContain(JSON.stringify(onDevice.line));
+  });
+
+  // A false refusal stops work that was fine and teaches the next person to
+  // route around the check, so each route is answerable only for what it waits
+  // on. `garden` is the one surface with a line per route, and its browser line
+  // is the seeded space's own name rather than product copy.
+  it('refuses a route for its own line and never for the line the other one waits on', () => {
+    const surface = surfaceNamed('garden');
+    const onDevice = surface.drawnWhenOnDevice;
+    if (onDevice === undefined) throw new Error('garden no longer names a line for a phone.');
+    const withoutTheSeededName = (asked: string): string | null =>
+      asked === surface.writtenIn ? '' : moduleOnDisk(asked);
+
+    expect(waitingOnCopyNobodyWrites([surface], 'device', withoutTheSeededName)).toEqual([]);
+    expect(waitingOnCopyNobodyWrites([surface], 'web', withoutTheSeededName)).toHaveLength(1);
+  });
+
+  // The exception is asked for rather than assumed, so a surface that has not
+  // asked is held to the whole piece even where the words are plainly there.
+  it('holds a surface that declares no fragment to the whole of a piece', () => {
+    const surface = surfaceNamed('onboarding-question-1');
+    expect(surface.recognisedByPartOfALine).toBeUndefined();
+    const onlyTheLongerSentence = holding(
+      surface.writtenIn,
+      "export const KINDS = { pot: 'Pots or containers' };",
+    );
+
+    expect(waitingOnCopyNobodyWrites([surface], 'web', onlyTheLongerSentence)).toHaveLength(1);
+  });
+
+  it('lets a surface that declares one be recognised by part of a piece', () => {
+    const surface = surfaceNamed('day-resting');
+    expect(surface.recognisedByPartOfALine).toBe(true);
+    const theClauseItIsAssembledFrom = holding(
+      surface.writtenIn,
+      "const RAIN_COVERS_WATERING_TODAY = 'rain today covers the watering';",
+    );
+
+    expect(waitingOnCopyNobodyWrites([surface], 'web', theClauseItIsAssembledFrom)).toEqual([]);
   });
 });
 
 describe('refuseCopyNobodyWrites', () => {
   it('lets a run whose copy is all still written go on', () => {
     expect(() => {
-      refuseCopyNobodyWrites(APP_SURFACES, moduleOnDisk);
+      refuseCopyNobodyWrites(APP_SURFACES, 'web', moduleOnDisk);
     }).not.toThrow();
   });
 
@@ -186,7 +286,7 @@ describe('refuseCopyNobodyWrites', () => {
     const [line] = drawnSentencesOf(surface.drawnWhen);
 
     expect(() => {
-      refuseCopyNobodyWrites([surface], withTheLineTakenOut(surface, line));
+      refuseCopyNobodyWrites([surface], 'web', withTheLineTakenOut(surface, line));
     }).toThrow(/garden-plant/u);
   });
 });

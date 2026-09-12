@@ -894,12 +894,29 @@ There is no grace period and no soft mode: a run that went on would produce a pi
 
 **The check this replaces asked the wrong question.**
 It looked for the line anywhere in a union of thirteen files, so a line that had died on the surface drawing it stayed alive as long as any of them still held the words, in a doc comment as readily as in a label.
-`How many` was the label of a counted field on the plant, written in `onboarding/copy.ts` because setting up asks the same question, and when the field went the words stayed and nothing failed.
-Naming one module turns that into a question with an answer, and reading only the copy a module declares is what stops its own prose vouching for a label it no longer carries.
+Naming one module narrows that three ways: one file rather than thirteen, the copy that file declares rather than its whole text, so its own prose cannot vouch for a label it no longer carries, and a whole piece of that copy rather than anything inside one, so a longer sentence holding the words cannot stand in for a shorter line.
 
 The field names the module the words are written in rather than the screen component that draws them, because a screen names a constant and holds no copy of its own.
+Only the route the run is taking is asked, because the two routes wait on different lines where a surface names one for a phone, and a run refused for a line it never waits on stops work that was fine.
 `src/written-in.test.ts` is what proves the check bites, by taking a line out of the module its surface names and asking for the failure by name.
-`src/surfaces.test.ts` runs the same check over the whole catalogue, so a stale line fails on the pull request that writes it rather than ten minutes into a capture.
+`src/surfaces.test.ts` runs the same check over the whole catalogue and over both routes, so a stale line fails on the pull request that writes it rather than ten minutes into a capture.
+
+### What it catches, and what it does not
+
+It catches a line that moved to another module and a line that died along with its own words.
+It does not catch a line another screen still needs, because the module is still writing it, and that limit is worth stating plainly: a safeguard whose edges are written beside it is worth having, and one trusted past them is worse than none.
+
+The fault of 12 September 2026 is exactly the shape this does not catch.
+`How many` was the label of a counted field on the plant screen, and it was a shared constant in `apps/app/src/onboarding/copy.ts` because setting up asks the same question.
+So `garden-plant` would have named that module, the field went, `HOW_MANY` stayed behind for the `onboarding-how-many` specimen, and this check would have passed it.
+That one was found by hand and fixed where it was found.
+
+There is a live instance in the catalogue today.
+`READ_IT_ONCE` at `src/surfaces.ts:1088` is the readiness line for two surfaces, `city` at `:1858` and `onboarding-live` at `:2026`, and both name `apps/app/src/onboarding/copy.ts`.
+Either screen could stop drawing it and the run would still start, spend its whole deadline and photograph the list underneath.
+
+Closing that needs the claim bound to the screen that draws the line rather than to the module that writes it.
+That is not built here, and this section rather than a marker in the code is where it is recorded.
 
 ## The two deadlines, and why they differ by a factor of twenty
 

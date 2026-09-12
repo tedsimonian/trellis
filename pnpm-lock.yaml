@@ -735,6 +735,9 @@ importers:
       fast-png:
         specifier: ^8.0.0
         version: 8.0.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
     devDependencies:
       yaml:
         specifier: ^2.8.1

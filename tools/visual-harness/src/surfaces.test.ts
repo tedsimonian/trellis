@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { claimFor } from './proof.js';
 import {
+  APP_ROUTES,
   APP_SURFACES,
   drawnSentencesOf,
   keyedToAJobNobodyStated,
@@ -25,13 +26,13 @@ import { moduleOnDisk, waitingOnCopyNobodyWrites } from './written-in.js';
  * **The check that asked this used to read a union of thirteen files**, which is
  * the wrong question: a line that had died on the surface drawing it stayed
  * alive as long as any file in that union still held the words, in a doc comment
- * as readily as in a label. `How many` was the label of a counted field on the
- * plant, written in `onboarding/copy.ts` because setting up asks the same
- * question, and when the field went the words stayed and nothing failed.
+ * as readily as in a label.
  *
  * So every surface names the one module its readiness copy is written in, and
- * `written-in.ts` asks that module alone. That file holds the rest of the
- * reasoning and the cases that prove the check bites; this is the same check run
+ * `written-in.ts` asks that module alone, for a whole piece of the copy it
+ * declares. That file holds the rest of the reasoning, the cases that prove the
+ * check bites and the one shape it still cannot see, which is a line another
+ * screen's surface keeps alive in the same module; this is the same check run
  * over the whole catalogue, so a stale line fails on the pull request that
  * writes it rather than ten minutes into a capture.
  *
@@ -44,9 +45,15 @@ import { moduleOnDisk, waitingOnCopyNobodyWrites } from './written-in.js';
  */
 
 describe('APP_SURFACES', () => {
-  it('is recognised, on every surface, by a line the module it names still writes', () => {
-    expect(waitingOnCopyNobodyWrites(APP_SURFACES, moduleOnDisk)).toEqual([]);
-  });
+  // Both routes, because a run is refused only for the copy it will really wait
+  // on and the two wait on different lines where a surface names one for a
+  // phone. Sweeping them here is what keeps that scoping from being a hole.
+  it.each(APP_ROUTES)(
+    'is recognised on the %s route, on every surface, by a line the module it names still writes',
+    (route) => {
+      expect(waitingOnCopyNobodyWrites(APP_SURFACES, route, moduleOnDisk)).toEqual([]);
+    },
+  );
 
   it('says where that line is written as a module of this repository, never a path out of it', () => {
     const wandering = APP_SURFACES.filter((surface) =>

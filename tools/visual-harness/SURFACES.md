@@ -137,7 +137,12 @@ A surface that withholds the season and names no answer draws the out-of-reach s
 
 Every surface also says which module the line it is recognised by is written in, through `writtenIn`, and a surface recognised on a phone by a different line says where that one is written too.
 A run refuses to start where the module no longer writes the line, because a wait on copy nothing draws any more does not fail: it spends its whole deadline, or it opens the shutter late on a half-drawn screen and files the picture under the name of the surface that never arrived.
-`README.md` says what the check that preceded it missed and why one module is the right question.
+The line has to be the whole of a piece of copy that module declares, so a longer sentence holding the same words cannot stand in for it, and a surface recognised by one sentence of a longer constant says so in its own entry and names the words the rest of it carries.
+
+**What that catches is a line that moved and a line that died with its own words, and it does not catch a line another screen still needs.**
+The fault of 12 September 2026 is the shape it does not catch: the plant screen's dead label was a shared constant in `apps/app/src/onboarding/copy.ts`, which still exports it for the `onboarding-how-many` specimen, so the module still writes the line and the check would have passed.
+There is a live instance too, which is `READ_IT_ONCE` at `src/surfaces.ts:1088`, the readiness line for both `city` at `:1858` and `onboarding-live` at `:2026`, both naming that same module.
+`README.md` says what the check that preceded this one missed, why one module is the right question, and what closing that last shape would take.
 
 The fixture garden stands the whole app on its own season rather than only the Garden tab.
 The season sheet says which space each row's job is in, and it says it only where a garden holds more than one, so the seeded season can never photograph that line.

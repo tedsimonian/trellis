@@ -183,6 +183,25 @@ export interface DrawnOnDevice {
   readonly writtenIn: string;
 }
 
+/** The two ways a picture of the app can be taken, since each waits on its own line. */
+export const APP_ROUTES = ['web', 'device'] as const;
+
+/** One of them. */
+export type AppRoute = (typeof APP_ROUTES)[number];
+
+/** One line a route waits on, and where this repository says it is written. */
+export interface RecognisedBy {
+  /** What the route waits for. */
+  readonly line: string;
+  /** The module it is written in, relative to the repository root. */
+  readonly writtenIn: string;
+  /**
+   * Whether the line is deliberately part of a longer piece of copy rather than
+   * the whole of one, which is what `recognisedByPartOfALine` declares.
+   */
+  readonly partOfALine: boolean;
+}
+
 /** One surface of the app, as it exists on `main` today. */
 export interface AppSurface {
   /** What the harness calls it. The prototype surface of the same name is its counterpart. */
@@ -230,14 +249,18 @@ export interface AppSurface {
    * `written-in.ts`, and what it asks is why this field exists: the check it
    * replaced looked for the line anywhere in a union of thirteen files, so a
    * line that had died on the surface drawing it stayed alive as long as any of
-   * them still held the words, a doc comment included. Naming the one module
-   * turns that into a question with an answer: a line that moved fails, a line
-   * that died fails, and a line some other screen's module still exports proves
-   * nothing about this one.
+   * them still held the words, a doc comment included. Naming one module narrows
+   * that to a question about one file, and the line has to be the whole of a
+   * piece of copy that file declares rather than anything inside one.
    *
    * It is the module the words are written in rather than the screen component
    * that draws them, because a screen names a constant and holds no copy of its
    * own, so a check reading a screen would find nothing on any surface.
+   *
+   * **So it catches a line that moved and a line that died with its words, and
+   * it does not catch a line still exported for another screen.** `written-in.ts`
+   * names the 12 September 2026 fault this does not close and the pair of
+   * surfaces in this catalogue that share one line today.
    *
    * **There is deliberately no way to say a surface has no such module.** Every
    * line in this catalogue is written whole in one of them today, fixtures and
@@ -246,6 +269,29 @@ export interface AppSurface {
    * absence allowed here is how the check gets quietly emptied.
    */
   readonly writtenIn: string;
+
+  /**
+   * Whether every line above is deliberately part of a longer piece of copy
+   * rather than the whole of one.
+   *
+   * **The exception, and it is asked for rather than assumed.** A line is held
+   * to a whole piece of the module's declared copy by default, because accepting
+   * a line anywhere inside a piece lets a longer literal that merely holds the
+   * words vouch for a label that has gone: `QUESTION_LABEL` in
+   * `onboarding/copy.ts` says `what and how many`, which would stand in for the
+   * counting screen's own `How many` after that constant had been deleted.
+   *
+   * The surfaces that really are recognised by part of a sentence each say which
+   * words in their own entry, and they are of two kinds: `day-resting`, whose
+   * line ends both halves of a rain clause the engine composes at run time, and
+   * every other one, which takes one sentence of a constant the app writes as
+   * two. A line beside a template's slot needs no exception, because the piece
+   * in front of the slot is declared whole; `garden-waiting` is that case. Setting this anywhere else is how the whole-piece rule
+   * gets quietly emptied, so set it only where the module genuinely declares no
+   * piece equal to the line, and say in a comment which words the rest of that
+   * piece carries.
+   */
+  readonly recognisedByPartOfALine?: true;
 
   /**
    * What the device route waits for instead, where `drawnWhen` is seeded data.
@@ -462,6 +508,42 @@ export interface AppSurface {
    * not one of them had a picture on either side of the comparison.
    */
   readonly noticeAt?: string;
+}
+
+/**
+ * Every line a route waits on to know a surface is on the screen, and where
+ * each of them is written.
+ *
+ * One definition rather than two, because the route that waits and the check
+ * that asks whether the wait is still possible have to agree about what is
+ * being waited for: a phone waits on `drawnWhenOnDevice` where a surface names
+ * one and on `drawnWhen` otherwise, a browser always waits on `drawnWhen`, and
+ * a run refused for a line it never waits on is worse than a line never asked
+ * about, because it stops work that was fine. `flow.ts` drives the phone from
+ * this and `written-in.ts` refuses a run from it.
+ *
+ * @param surface - The surface.
+ * @param route - Which route the run is taking.
+ * @returns What that route waits on, in the order the lines are drawn down the
+ *   screen.
+ */
+export function recognisedOn(
+  surface: AppSurface,
+  route: AppRoute,
+): readonly [RecognisedBy, ...RecognisedBy[]] {
+  const onDevice = surface.drawnWhenOnDevice;
+  // A device line is product copy stated whole, by the rule `drawnWhenOnDevice`
+  // sets out, so there is nothing for the part-of-a-line exception to say here.
+  if (route === 'device' && onDevice !== undefined) {
+    return [{ line: onDevice.line, writtenIn: onDevice.writtenIn, partOfALine: false }];
+  }
+  const ownLine = (line: string): RecognisedBy => ({
+    line,
+    writtenIn: surface.writtenIn,
+    partOfALine: surface.recognisedByPartOfALine === true,
+  });
+  const [first, ...rest] = drawnSentencesOf(surface.drawnWhen);
+  return [ownLine(first), ...rest.map(ownLine)];
 }
 
 /**
@@ -998,6 +1080,10 @@ const SIGNED_IN_WITH = 'Signed in with';
  * Two surfaces draw it, because the question setting up asks at step one is the
  * question the city row opens: `screens-your-city.html` settles that "nothing
  * about finding a city is drawn twice".
+ *
+ * It is the first sentence of the app's own constant, whose second promises the
+ * product never tracks where a gardener goes, so both surfaces that take it say
+ * they are recognised by part of a line.
  */
 const READ_IT_ONCE = 'I read it once, when you press the button.';
 
@@ -1282,6 +1368,9 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Google still remembers this account on this phone.',
     writtenIn: 'apps/app/src/sign-out.ts',
+    // The second sentence of the one line a half-finished sign-out leaves,
+    // whose first says the session ended.
+    recognisedByPartOfALine: true,
     steps: [],
     authAt: 'signin-landed',
   },
@@ -1375,6 +1464,9 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // holds as a literal.
     drawnWhen: 'covers the watering',
     writtenIn: 'apps/app/src/held/spoken.ts',
+    // The words end both halves of that clause, `rain today covers the watering`
+    // and the counted one, so the module declares no piece equal to them.
+    recognisedByPartOfALine: true,
     steps: [],
     fixtureGarden: 'resting',
   },
@@ -1385,6 +1477,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: PLAN_MOVED_LINE,
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    // The half of `planMovedLine` that carries no slot; see the constant.
+    recognisedByPartOfALine: true,
     steps: [],
     noticeAt: 'notice-replanned',
   },
@@ -1574,7 +1668,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // is the crop shortlist's own line, said about a crop already chosen, and
     // `held/spoken.ts` is the one place either surface takes it from. The dates
     // are the fixture's own, so the claim stops at the part
-    // `onboarding/copy.ts` holds as a literal.
+    // `onboarding/copy.ts` holds as a literal, which is the whole of the half in
+    // front of the first slot and is why no exception is declared below.
     drawnWhen: 'I will not sow it until',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
     steps: ['Garden', WAITING_PLANT_ROW],
@@ -1769,6 +1864,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'City',
     drawnWhen: READ_IT_ONCE,
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    // The first sentence of that promise; see the constant.
+    recognisedByPartOfALine: true,
     // One press rather than two since 6 September 2026. The row opened a screen
     // that stated the city and offered one control that opened this question,
     // so a gardener pressed once to read what the row had already told them.
@@ -1932,6 +2029,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: READ_IT_ONCE,
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    // The first sentence of that promise; see the constant.
+    recognisedByPartOfALine: true,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Live',
@@ -1943,6 +2042,9 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'A town or a postcode is enough.',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    // The first sentence of a two-sentence promise, whose second says what
+    // the place is read for.
+    recognisedByPartOfALine: true,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Town',
@@ -1954,6 +2056,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Wrong city?',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    // The question `WRONG_CITY` opens with, whose second half is the answer.
+    recognisedByPartOfALine: true,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Found',
@@ -2028,6 +2132,9 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'It does not decide what you can grow.',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    // The second sentence of the time question's own line, whose first says
+    // what the answer does change.
+    recognisedByPartOfALine: true,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Time',
@@ -2043,6 +2150,9 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // a step of its own.
     drawnWhen: 'Near enough on a bright day.',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    // The first sentence of the sun question's own line, whose second offers
+    // the answer a gardener who has not watched the bed gives.
+    recognisedByPartOfALine: true,
     steps: [],
     gardenReadAt: 'no-garden',
     // The only question in the flow whose answers are figures rather than

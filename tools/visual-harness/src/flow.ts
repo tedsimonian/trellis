@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 
 import { type Theme } from './device.js';
-import { ACCOUNT_ROW, drawnSentencesOf, type AppSurface, type ScrolledTo } from './surfaces.js';
+import { ACCOUNT_ROW, recognisedOn, type AppSurface, type ScrolledTo } from './surfaces.js';
 
 /**
  * The script that walks a real phone to one surface, written out of the same
@@ -482,12 +482,16 @@ function backHome(): string {
  * is a claim about a garden this route cannot see rather than about how the
  * screen arrives.
  *
+ * `recognisedOn` in `surfaces.ts` is where that rule is written, so that the
+ * wait this route really makes and the check that refuses a run for a line
+ * nothing writes any more cannot disagree about what is being waited for.
+ *
  * @param surface - The surface being reached.
  * @returns The lines to wait for, in the order they are drawn.
  */
 function recognisedBy(surface: AppSurface): readonly [string, ...string[]] {
-  const onDevice = surface.drawnWhenOnDevice;
-  return onDevice === undefined ? drawnSentencesOf(surface.drawnWhen) : [onDevice.line];
+  const [first, ...rest] = recognisedOn(surface, 'device');
+  return [first.line, ...rest.map((one) => one.line)];
 }
 
 /**

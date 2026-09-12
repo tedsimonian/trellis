@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { REPO_ROOT } from '@trellis/config';
+import ts from 'typescript';
 
-import { missingFrom } from './ready.js';
-import { drawnSentencesOf, type AppSurface } from './surfaces.js';
+import { recognisedOn, type AppRoute, type AppSurface, type RecognisedBy } from './surfaces.js';
 
 /**
  * Whether the module a surface says writes its readiness copy still writes it.
@@ -20,14 +20,25 @@ import { drawnSentencesOf, type AppSurface } from './surfaces.js';
  * **The check this replaces asked the wrong question.** It looked for the line
  * anywhere in a union of thirteen files, so a line that had died on the surface
  * that drew it stayed alive as long as any of those files still held the words,
- * in a comment as readily as in a label. `How many` was the label of a counted
- * field on the plant, written in `onboarding/copy.ts` because setting up asks
- * the same question; the field went and the words did not, so nothing failed.
+ * in a comment as readily as in a label.
  *
  * So the catalogue names the one module each surface's readiness copy is written
- * in, and this asks that module alone. A line that moved fails, a line that died
- * fails, and a line still exported by some module that draws a different screen
- * proves nothing about this one.
+ * in, and this asks that module alone. It asks it three ways narrower than the
+ * union did: one file rather than thirteen, the copy that file declares rather
+ * than its whole text, and a whole piece of that copy rather than anything
+ * inside one.
+ *
+ * **What that catches is a line that moved and a line that died with its own
+ * words. What it does not catch is a line another screen still needs**, and the
+ * fault of 12 September 2026 is exactly that shape: `How many` was the label of
+ * a counted field on the plant, written in `onboarding/copy.ts` because setting
+ * up asks the same question, so `garden-plant` would have named that module, the
+ * field went, `HOW_MANY` stayed behind for `onboarding-how-many`, and this check
+ * would have passed it. The live instance in the catalogue is `READ_IT_ONCE`,
+ * which recognises `city` and `onboarding-live` and is written in that same
+ * module, so either screen could stop drawing it and the run would still start.
+ * Closing that needs the claim bound to the screen that draws the line rather
+ * than to the module that writes it, and this is not that.
  */
 
 /**
@@ -48,60 +59,25 @@ export const moduleOnDisk: ReadModule = (path) => {
   }
 };
 
-/** The three characters a piece of copy opens and closes with. */
-type Quote = "'" | '"' | '`';
-
-/** What a walk of a module is in the middle of reading. */
-type Reading = 'code' | 'line comment' | 'block comment' | Quote;
-
-/** The escapes worth resolving, which are the ones copy is written with. */
-const ESCAPED: Readonly<Record<string, string>> = { n: '\n', t: '\t', r: '\r' };
-
 /**
- * What a character before a `/` says about whether the `/` opens a regular
- * expression rather than dividing.
+ * The name the parser files a module under, which nothing here reads.
  *
- * A regular expression may hold a quote, so a walk that took one for division
- * would read the rest of the module as a string and vouch for whatever followed.
- * There is no way to tell the two apart without parsing the whole grammar, and
- * this is the same last-token heuristic every lightweight reader uses: after a
- * value a `/` divides, and after an operator or a bracket it opens a pattern.
+ * The source is handed over rather than opened by the parser, so this only has
+ * to end in `.ts` for the module to be read as TypeScript.
  */
-const BEFORE_A_PATTERN = new Set('(,=:[!&|?{};+-*%^~<>'.split(''));
-
-/**
- * The words a `/` after one opens a regular expression rather than dividing.
- *
- * The character before `return /x/` is a letter, so the rule above would read it
- * as division and then take a quote inside the pattern for the start of a
- * string, which would carry the walk through the rest of the module. A keyword
- * is never a value, so a `/` after one cannot be dividing anything.
- */
-const KEYWORD_BEFORE_A_PATTERN = new Set([
-  'return',
-  'typeof',
-  'instanceof',
-  'case',
-  'in',
-  'of',
-  'do',
-  'else',
-  'yield',
-  'await',
-  'new',
-  'delete',
-  'void',
-]);
+const PARSED_AS = 'a-module.ts';
 
 /**
  * Every piece of copy a module writes, which is what it can be said to say.
  *
- * The string literals and nothing else. Comments are dropped because prose about
- * a label is not the label: `garden/copy.ts` says "How many characters stand in
- * the field" in a doc comment, and a check reading the file whole would let that
- * sentence vouch for a field the screen no longer draws. Identifiers are dropped
- * for the same reason a fold of case is safe here and not in the file at large: a
- * constant called `TEMPERATURE` is not the word `Temperature` on a row.
+ * The string literals and nothing else, taken off the real TypeScript parser
+ * rather than off a reader of this harness's own. Comments are dropped because
+ * prose about a label is not the label: `garden/copy.ts` says "How many
+ * characters stand in the field" in a doc comment, and a check reading the file
+ * whole would let that sentence vouch for a field the screen no longer draws.
+ * Identifiers are dropped for the same reason a fold of case is safe here and
+ * not in the file at large: a constant called `TEMPERATURE` is not the word
+ * `Temperature` on a row.
  *
  * A template is read as the pieces between its substitutions rather than whole,
  * so a line that only looks continuous because a slot was skipped over cannot
@@ -109,361 +85,188 @@ const KEYWORD_BEFORE_A_PATTERN = new Set([
  * draws be recognised by the half in front of its first slot.
  *
  * @param source - The module's own text.
- * @returns Each literal, with the escapes a piece of copy carries resolved.
+ * @returns Each literal, with the escapes a piece of copy carries resolved,
+ *   which is what the parser hands back.
  */
 export function linesWrittenIn(source: string): readonly string[] {
-  const walk = atTheStart();
-  while (walk.at < source.length) {
-    if (walk.reading === 'line comment') readToTheEndOfTheLine(source, walk);
-    else if (walk.reading === 'block comment') readToTheEndOfTheBlock(source, walk);
-    else if (walk.reading === 'code') readCode(source, walk);
-    else readCopy(source, walk);
-  }
-  // An unterminated literal, which is a module that would not compile. Its piece
-  // is kept rather than dropped, because a check that went quiet on a broken
-  // module would be a check that went quiet.
-  if (walk.piece !== '') walk.written.push(walk.piece);
-  return walk.written;
-}
-
-/** Where a walk of a module has got to, and what it has read so far. */
-interface Walk {
-  /** The character it is about to read. */
-  at: number;
-  /** What it is in the middle of. */
-  reading: Reading;
-  /** The piece of copy it is in the middle of, which is empty in code. */
-  piece: string;
-  /** The last character of code that was not whitespace. */
-  lastMeaningful: string;
-  /** The identifier ending at that character, where it is one. */
-  lastWord: string;
-  /**
-   * How many braces deep each template it is inside a substitution of is, so a
-   * `}` closes the substitution rather than a block written in it.
-   */
-  readonly templates: number[];
-  /** The copy it has read. */
-  readonly written: string[];
+  const written: string[] = [];
+  readTheCopy(
+    ts.createSourceFile(PARSED_AS, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS),
+    written,
+  );
+  return written;
 }
 
 /**
- * A walk that has read nothing.
+ * The piece of copy a node is, where it is one.
  *
- * @returns The walk, at the first character.
+ * A template literal token is the text of one piece of a template: its head, one
+ * of its middles, its tail, or the whole of a template with no substitution in
+ * it at all.
+ *
+ * @param node - The node.
+ * @returns Its text, or nothing where the node is not a literal.
  */
-function atTheStart(): Walk {
-  return {
-    at: 0,
-    reading: 'code',
-    piece: '',
-    lastMeaningful: '',
-    lastWord: '',
-    templates: [],
-    written: [],
-  };
+function copyIn(node: ts.Node): string | undefined {
+  if (ts.isStringLiteral(node) || ts.isTemplateLiteralToken(node)) return node.text;
+  return undefined;
 }
 
 /**
- * Reads a line comment, which ends at the newline.
+ * Walks a parsed module, collecting the copy it declares.
  *
- * @param source - The module's own text.
- * @param walk - Where it has got to, moved on by this.
+ * @param node - The node to read, which starts as the module itself.
+ * @param written - What has been collected, added to by this.
  */
-function readToTheEndOfTheLine(source: string, walk: Walk): void {
-  if (source[walk.at] === '\n') walk.reading = 'code';
-  walk.at += 1;
+function readTheCopy(node: ts.Node, written: string[]): void {
+  const piece = copyIn(node);
+  if (piece !== undefined) written.push(piece);
+  ts.forEachChild(node, (child) => {
+    readTheCopy(child, written);
+  });
 }
 
 /**
- * Reads a block comment, which ends at the first close.
+ * A piece of copy and a line, folded so the two can be compared.
  *
- * @param source - The module's own text.
- * @param walk - Where it has got to, moved on by this.
+ * Case, because a design system name comes back off the page as its own copy
+ * while the label is drawn in capitals, and folding it is what lets a catalogue
+ * state the copy. The ends, because a piece beside a template's slot carries the
+ * space that separates it from the value.
+ *
+ * @param text - Either of them.
+ * @returns It, folded.
  */
-function readToTheEndOfTheBlock(source: string, walk: Walk): void {
-  if (source[walk.at] === '*' && source[walk.at + 1] === '/') {
-    walk.reading = 'code';
-    walk.at += 2;
-    return;
-  }
-  walk.at += 1;
+function folded(text: string): string {
+  return text.trim().toLowerCase();
 }
 
 /**
- * Reads one character of a piece of copy.
+ * Whether one piece of a module's copy is the whole of a line.
  *
- * A closing quote and a template's own `${` both end the piece, which is what
- * keeps a line from straddling a substitution.
+ * The rule, and the reason it is the rule: a line looked for anywhere inside a
+ * piece is vouched for by any longer literal that happens to hold the words, so
+ * `what and how many` would stand in for the counting screen's `How many` after
+ * that label had been deleted.
  *
- * @param source - The module's own text.
- * @param walk - Where it has got to, moved on by this.
+ * @param pieces - The copy the module declares.
+ * @param line - What the surface is recognised by.
+ * @returns Whether one of them is it.
  */
-function readCopy(source: string, walk: Walk): void {
-  const here = source[walk.at] ?? '';
-  if (here === '\\') {
-    const escaped = source[walk.at + 1] ?? '';
-    walk.piece += ESCAPED[escaped] ?? escaped;
-    walk.at += 2;
-    return;
-  }
-  if (here === walk.reading) {
-    endThePiece(walk, 'code');
-    walk.lastMeaningful = here;
-    walk.lastWord = '';
-    walk.at += 1;
-    return;
-  }
-  if (walk.reading === '`' && here === '$' && source[walk.at + 1] === '{') {
-    endThePiece(walk, 'code');
-    walk.templates.push(0);
-    walk.at += 2;
-    return;
-  }
-  walk.piece += here;
-  walk.at += 1;
+function writtenWhole(pieces: readonly string[], line: string): boolean {
+  const looked = folded(line);
+  return pieces.some((piece) => folded(piece) === looked);
 }
 
 /**
- * Ends the piece of copy the walk is in the middle of.
+ * Whether one piece of a module's copy holds a line inside it.
  *
- * @param walk - The walk.
- * @param next - What it reads from here.
+ * The exception, for a surface that says it is recognised by part of a longer
+ * sentence; `recognisedByPartOfALine` in `surfaces.ts` is where that is asked
+ * for and argued for.
+ *
+ * @param pieces - The copy the module declares.
+ * @param line - What the surface is recognised by.
+ * @returns Whether one of them holds it.
  */
-function endThePiece(walk: Walk, next: Reading): void {
-  walk.written.push(walk.piece);
-  walk.piece = '';
-  walk.reading = next;
+function holdsTheLine(pieces: readonly string[], line: string): boolean {
+  const looked = folded(line);
+  return pieces.some((piece) => folded(piece).includes(looked));
 }
 
 /**
- * Reads one character of code, which is where every piece of copy begins.
- *
- * @param source - The module's own text.
- * @param walk - Where it has got to, moved on by this.
- */
-function readCode(source: string, walk: Walk): void {
-  const here = source[walk.at] ?? '';
-  const next = source[walk.at + 1] ?? '';
-  const quote = quoteAt(here);
-  if (opensAComment(here, next)) {
-    startTheComment(walk, next);
-  } else if (opensAPattern(walk, here, next)) {
-    skipThePattern(source, walk);
-  } else if (quote !== undefined) {
-    openAPiece(walk, quote);
-  } else if (closesASubstitution(walk, here)) {
-    leaveTheSubstitution(walk);
-  } else {
-    countTheBrace(walk, here);
-    rememberTheToken(walk, here);
-    walk.at += 1;
-  }
-}
-
-/** The three characters a piece of copy opens with, in no particular order. */
-const QUOTES: readonly Quote[] = ["'", '"', '`'];
-
-/**
- * The quote a piece of copy would open with here, where this is one.
- *
- * @param here - The character.
- * @returns The quote, or nothing where the character is not one.
- */
-function quoteAt(here: string): Quote | undefined {
-  return QUOTES.find((quote) => quote === here);
-}
-
-/**
- * Whether a comment opens here.
- *
- * @param here - The character.
- * @param next - The one after it.
- * @returns Whether it does.
- */
-function opensAComment(here: string, next: string): boolean {
-  return here === '/' && (next === '/' || next === '*');
-}
-
-/**
- * Takes the walk into the comment that opens here.
- *
- * @param walk - The walk.
- * @param next - The character after the `/`, which says which kind it is.
- */
-function startTheComment(walk: Walk, next: string): void {
-  walk.reading = next === '/' ? 'line comment' : 'block comment';
-  walk.at += 2;
-}
-
-/**
- * Whether a `/` here opens a regular expression rather than dividing.
- *
- * @param walk - The walk, which carries what came before it.
- * @param here - The character.
- * @param next - The one after it, since `/=` is an assignment.
- * @returns Whether it opens one.
- */
-function opensAPattern(walk: Walk, here: string, next: string): boolean {
-  if (here !== '/' || next === '=') return false;
-  if (walk.lastMeaningful === '' || BEFORE_A_PATTERN.has(walk.lastMeaningful)) return true;
-  return KEYWORD_BEFORE_A_PATTERN.has(walk.lastWord);
-}
-
-/**
- * Walks a regular expression to its end.
- *
- * Whole, so that a quote inside a pattern is not read as opening a piece of copy
- * and carrying the walk through the rest of the module.
- *
- * @param source - The module's own text.
- * @param walk - The walk.
- */
-function skipThePattern(source: string, walk: Walk): void {
-  walk.at = endOfPattern(source, walk.at) + 1;
-  walk.lastMeaningful = '/';
-  walk.lastWord = '';
-}
-
-/**
- * Takes the walk into the piece of copy that opens here.
- *
- * @param walk - The walk.
- * @param quote - What it opened with, which is what will close it.
- */
-function openAPiece(walk: Walk, quote: Quote): void {
-  walk.reading = quote;
-  walk.at += 1;
-}
-
-/**
- * Takes the walk back into the template whose substitution closes here.
- *
- * @param walk - The walk.
- */
-function leaveTheSubstitution(walk: Walk): void {
-  walk.templates.pop();
-  walk.reading = '`';
-  walk.at += 1;
-}
-
-/**
- * Whether this `}` ends a template's substitution rather than a block inside it.
- *
- * @param walk - The walk.
- * @param here - The character.
- * @returns Whether the walk goes back to reading the template.
- */
-function closesASubstitution(walk: Walk, here: string): boolean {
-  return here === '}' && walk.templates.at(-1) === 0;
-}
-
-/**
- * Counts a brace opened or closed inside a template's substitution.
- *
- * @param walk - The walk.
- * @param here - The character.
- */
-function countTheBrace(walk: Walk, here: string): void {
-  const depth = walk.templates.at(-1);
-  if (depth === undefined) return;
-  if (here === '{') walk.templates[walk.templates.length - 1] = depth + 1;
-  else if (here === '}') walk.templates[walk.templates.length - 1] = depth - 1;
-}
-
-/**
- * Remembers what came before, which is what tells a pattern from a division.
- *
- * @param walk - The walk.
- * @param here - The character.
- */
-function rememberTheToken(walk: Walk, here: string): void {
-  if (/[\w$]/u.test(here)) walk.lastWord += here;
-  else if (!/\s/u.test(here)) walk.lastWord = '';
-  if (!/\s/u.test(here)) walk.lastMeaningful = here;
-}
-
-/**
- * Where a regular expression that opens at this `/` ends.
- *
- * @param source - The module's own text.
- * @param opened - Where the `/` is.
- * @returns The index of the closing `/`, or the last character where the pattern
- *   never closes.
- */
-function endOfPattern(source: string, opened: number): number {
-  let inClass = false;
-  for (let at = opened + 1; at < source.length; at += 1) {
-    const here = source[at];
-    if (here === '\\') {
-      at += 1;
-      continue;
-    }
-    if (here === '\n') return at;
-    if (here === '[') inClass = true;
-    else if (here === ']') inClass = false;
-    else if (here === '/' && !inClass) return at;
-  }
-  return source.length - 1;
-}
-
-/**
- * Whether a module writes a line a surface is recognised by.
- *
- * A line is looked for inside one piece of copy rather than across the module,
- * because copy joined end to end would say things no screen ever draws.
- *
- * `missingFrom` is what asks, so that the words a module is said to write and
- * the words a page is said to be drawing are one question folded one way. A
- * design system name comes back off the page as its own copy while the label is
- * drawn in capitals, and folding case is what lets a catalogue state the copy.
+ * Whether a module writes a line a surface is recognised by, whole.
  *
  * @param source - The module's own text.
  * @param line - What the surface is recognised by.
- * @returns Whether one piece of its copy says it.
+ * @returns Whether one piece of its copy is it.
  */
 export function writesTheLine(source: string, line: string): boolean {
-  return linesWrittenIn(source).some((piece) => missingFrom([line], piece).length === 0);
-}
-
-/** One surface's readiness line, and the module it says writes it. */
-interface Claim {
-  /** Which route waits on it, in the words a failure names it by. */
-  readonly route: 'the browser route' | 'the device route';
-  /** The line itself. */
-  readonly line: string;
-  /** The module, relative to the repository root. */
-  readonly module: string;
+  return writtenWhole(linesWrittenIn(source), line);
 }
 
 /**
- * Every claim a surface makes about where its readiness copy is written.
+ * Whether a module still writes the line a route waits on.
  *
- * Both routes, because both wait: the browser route waits on `drawnWhen` and the
- * device route on `drawnWhenOnDevice` where a surface names one, and a line that
- * died costs each of them the same whole run.
+ * @param pieces - The copy the module declares.
+ * @param recognised - The line, and whether it is part of a piece or all of one.
+ * @returns Whether it does.
+ */
+function saysTheLine(pieces: readonly string[], recognised: RecognisedBy): boolean {
+  return recognised.partOfALine
+    ? holdsTheLine(pieces, recognised.line)
+    : writtenWhole(pieces, recognised.line);
+}
+
+/** The copy a module declares, or null where there is no such module. */
+type CopyOf = (module: string) => readonly string[] | null;
+
+/**
+ * Reads and parses each module once, however many surfaces name it.
+ *
+ * Eleven modules carry every claim in the catalogue and three of them are named
+ * by more than ten surfaces each, so a reader asked once per claim would open
+ * and parse the largest of them sixteen times for one answer.
+ *
+ * @param read - How a module is read.
+ * @returns A reader answering from what it has already parsed.
+ */
+function readEachModuleOnce(read: ReadModule): CopyOf {
+  const parsed = new Map<string, readonly string[] | null>();
+  return (module) => {
+    const already = parsed.get(module);
+    if (already !== undefined) return already;
+    const source = read(module);
+    const pieces = source === null ? null : linesWrittenIn(source);
+    parsed.set(module, pieces);
+    return pieces;
+  };
+}
+
+/** How a failure names each route, which is the words a run is refused in. */
+const ROUTE_NAMED: Readonly<Record<AppRoute, string>> = {
+  web: 'The browser route',
+  device: 'The device route',
+};
+
+/**
+ * What is wrong with one claim a surface makes, where anything is.
  *
  * @param surface - The surface.
- * @returns Its claims, which is one per line it is recognised by.
+ * @param route - Which route the run is taking, since it is the one that waits.
+ * @param recognised - The line it waits on, and where it says that is written.
+ * @param copyOf - The copy a module declares.
+ * @returns The complaint, or nothing where the module still writes the line.
  */
-function claimsOf(surface: AppSurface): readonly Claim[] {
-  const browser = drawnSentencesOf(surface.drawnWhen).map((line): Claim => ({
-    route: 'the browser route',
-    line,
-    module: surface.writtenIn,
-  }));
-  const onDevice = surface.drawnWhenOnDevice;
-  if (onDevice === undefined) return browser;
+function complaintsAbout(
+  surface: AppSurface,
+  route: AppRoute,
+  recognised: RecognisedBy,
+  copyOf: CopyOf,
+): readonly string[] {
+  const pieces = copyOf(recognised.writtenIn);
+  const line = JSON.stringify(recognised.line);
+  if (pieces === null) {
+    return [
+      `${surface.name} says ${recognised.writtenIn} writes ${line}, and there is no such module.`,
+    ];
+  }
+  if (saysTheLine(pieces, recognised)) return [];
   return [
-    ...browser,
-    { route: 'the device route', line: onDevice.line, module: onDevice.writtenIn },
+    `${ROUTE_NAMED[route]} waits on ${line} to know ${surface.name} is on the screen, and ${recognised.writtenIn} does not write it. Either the line moved, and the surface has to name the module that writes it now, or the surface stopped drawing it, and it has to be recognised by a line the surface really draws.`,
   ];
 }
 
 /**
  * Every surface waiting on copy the module it names no longer writes.
  *
+ * The route is asked for rather than swept, because the two routes wait on
+ * different lines where a surface names one for a phone, and a run refused for a
+ * line it never waits on stops work that was fine and teaches the next person to
+ * route around the check. `surfaces.test.ts` is what sweeps both.
+ *
  * @param surfaces - The surfaces a run will drive.
+ * @param route - Which route it will drive them through.
  * @param read - How a module is read.
  * @returns One complaint per broken claim, naming the surface, the line and the
  *   module it expected. Empty where every surface's copy is still written where
@@ -471,21 +274,14 @@ function claimsOf(surface: AppSurface): readonly Claim[] {
  */
 export function waitingOnCopyNobodyWrites(
   surfaces: readonly AppSurface[],
-  read: ReadModule,
+  route: AppRoute,
+  read: ReadModule = moduleOnDisk,
 ): readonly string[] {
+  const copyOf = readEachModuleOnce(read);
   return surfaces.flatMap((surface) =>
-    claimsOf(surface).flatMap((claim) => {
-      const source = read(claim.module);
-      if (source === null) {
-        return [
-          `${surface.name} says ${claim.module} writes ${JSON.stringify(claim.line)}, and there is no such module.`,
-        ];
-      }
-      if (writesTheLine(source, claim.line)) return [];
-      return [
-        `The ${claim.route} waits on ${JSON.stringify(claim.line)} to know ${surface.name} is on the screen, and ${claim.module} does not write it. Either the line moved, and the surface has to name the module that writes it now, or the surface stopped drawing it, and it has to be recognised by a line the surface really draws.`,
-      ];
-    }),
+    recognisedOn(surface, route).flatMap((recognised) =>
+      complaintsAbout(surface, route, recognised, copyOf),
+    ),
   );
 }
 
@@ -497,20 +293,23 @@ export function waitingOnCopyNobodyWrites(
  * spent, and because a picture taken of a screen that never arrived is filed
  * under a name that says it did.
  *
- * It is the surfaces this run will drive rather than the whole catalogue: a run
- * of one surface is refused for that surface's own copy and not for somebody
- * else's. The whole catalogue is held by `surfaces.test.ts`, which runs in
+ * It is the surfaces this run will drive rather than the whole catalogue, and
+ * the route it will drive them through rather than both: a run of one surface is
+ * refused for that surface's own copy and not for somebody else's. The whole
+ * catalogue is held by `surfaces.test.ts`, on both routes, which runs in
  * `pnpm test` and therefore on every pull request.
  *
  * @param surfaces - The surfaces the run will drive.
+ * @param route - Which route it will drive them through.
  * @param read - How a module is read, which a case hands over.
  * @throws {Error} When any of them waits on copy its module no longer writes.
  */
 export function refuseCopyNobodyWrites(
   surfaces: readonly AppSurface[],
+  route: AppRoute,
   read: ReadModule = moduleOnDisk,
 ): void {
-  const broken = waitingOnCopyNobodyWrites(surfaces, read);
+  const broken = waitingOnCopyNobodyWrites(surfaces, route, read);
   if (broken.length === 0) return;
   throw new Error(
     `${broken.length === 1 ? 'A surface waits' : `${broken.length} surfaces wait`} on copy nothing writes any more, so the wait would run its whole deadline down and the picture would be of a screen that never arrived.\n${broken.map((one) => `  ${one}`).join('\n')}`,

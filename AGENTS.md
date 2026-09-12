@@ -615,7 +615,7 @@ Commit every file `pnpm shots baseline` wrote and never a subset.
 **`--capture` never refreshes a picture that is already on disk.** unless it is `all`, so `--capture missing` after a code change judges the picture from before it.
 **`--via device` drives the captain's own phone rather than photographing whatever is open**, and it is the only route that sees more than one width; the shutter opens only after the tab bar proves which surface is on screen and `dumpsys window` proves the app is the focused window.
 **A surface may never be keyed to a sentence the seeded season can move**, because that season is real data replayed against the wall clock; a surface that needs the job's own words stands on a fixture garden that states it, and `keyedToAJobNobodyStated` is the catalogue check.
-**A surface says which module the line it waits on is written in, and a run refuses to start where that module no longer writes it**, through `writtenIn` and `refuseCopyNobodyWrites`, because a wait on copy nothing draws spends its whole deadline and then photographs a half-drawn screen under the name of the surface that never arrived.
+**A surface says which module the line it waits on is written in, and a run refuses to start where that module no longer writes it whole**, through `writtenIn` and `refuseCopyNobodyWrites`, which catches a line that moved and a line that died with its words and not one another screen keeps alive in the same module; the harness README names that limit.
 **The divergence register is empty, and the bar for the first entry back is higher than it was.**
 **The browser antialiases the two sides differently, so the harness turns subpixel text off.**
 **Width is an axis of the capture and `--frame` is how another one is asked for.**
