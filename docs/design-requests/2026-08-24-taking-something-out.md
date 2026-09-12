@@ -253,7 +253,7 @@ Named rather than corrected, because every write to the design project is firstm
 The typed name half was already staged on 3 September 2026 and is superseded again rather than merely contradicted: the field has now left this screen entirely, and the card draws nothing at all for the step that carries it.
 What the card is being asked to settle is the step as a surface, the shape inside it, whether the screen behind it keeps its own foot, where the block saying what the act costs stands on the step, how the phrase is marked and lined up in the label, and what the phone's own back gesture does to a step carrying a half-typed name.
 
-**`component-naming.html`**, and `apps/app/src/screens/naming-screen.tsx` with it.
+**`component-naming.html`**, which `apps/app/src/screens/naming-screen.tsx` carried with it until 12 September 2026.
 The card carries this premise and the screen carried it too: "on Android the window itself resizes, so the field scrolls into view and the pinned control sits directly over the keyboard".
 It is false on the version this app ships.
 
