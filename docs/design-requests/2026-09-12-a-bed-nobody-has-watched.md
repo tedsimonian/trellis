@@ -98,7 +98,7 @@ That is the honest answer rather than a wider one, because the product has nothi
 A sentence recording a measurement or a decision taken on a date stays as it was written; a sentence claiming what the app does today is corrected.
 These are the second kind, and they are named here rather than edited in place.
 
-**`docs/design-requests/2026-08-25-how-much-sun-does-it-get.md:21` gives the line under question three as ending `say so and I will plan for the middle`.**
+**`docs/design-requests/2026-08-25-how-much-sun-does-it-get.md:26` gives the line under question three as ending `say so and I will plan for the middle`.**
 It ends `say so and I will not guess`, for the reason item 1 above gives.
 
 **The same file at line 50 says the vague answer plans at six hours.**
