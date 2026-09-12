@@ -19,6 +19,7 @@ const BEFORE_THE_FIELDS_EXISTED = {
   soil_temperature_c: 11.3,
   frost_probability: 0,
   frost_band: 'none',
+  temperature_source: 'multi_model_median',
   frost_probability_resolution: 'multi_model',
   frost_member_count: 4,
 };

@@ -232,6 +232,7 @@ const UNREAD_READINGS = {
   precipitation_probability: null,
   wind_speed_max_kmh: null,
   reference_evapotranspiration_mm: null,
+  temperature_source: 'multi_model_median',
   frost_probability_resolution: RESOLUTION,
   frost_member_count: FIXTURE_DAY_MODELS,
 } as const;

@@ -31,7 +31,12 @@ export const MULTI_MODEL_MEMBERS: readonly string[] = [
 /** How many ensemble members the paid path reads. */
 export const ENSEMBLE_MEMBER_COUNT = 51;
 
-/** One day's frost probability, however it was computed. */
+/**
+ * One day's frost probability, however it was computed.
+ *
+ * Only ever built from at least one member that really answered, so
+ * `memberCount` is a count and never a floor.
+ */
 export interface FrostProbability {
   readonly probability: number;
   readonly band: FrostBand;
@@ -75,15 +80,43 @@ export interface FrostProbabilityProvider {
   /**
    * @param memberMinimaC - One minimum temperature per member, with members
    *                        the source did not supply already removed.
-   * @returns The probability, its band, and how many members produced it.
+   * @returns The probability, its band, and how many members produced it, or
+   *          null when no member supplied a minimum at all.
    */
-  compute(memberMinimaC: readonly number[]): FrostProbability;
+  compute(memberMinimaC: readonly number[]): FrostProbability | null;
 }
 
-function shareBelowFreezing(memberMinimaC: readonly number[]): number {
-  if (memberMinimaC.length === 0) return 0;
+/**
+ * The probability an empty member list produces, which is none at all.
+ *
+ * Nobody spoke, so there is no share to state and no band to fall in. Answering
+ * nought here would be reading the silence of every model as agreement that the
+ * night is safe, and the frost warning is the one interrupt this product sends:
+ * it is exempt from quiet hours and it is the only thing that wakes a gardener
+ * at night, so the cost of that reading is a bed of tender plants lost on a
+ * night the product recorded as fine. The caller drops the day instead, the way
+ * it already drops a day the source gave an incomplete reading for.
+ *
+ * @param memberMinimaC - One minimum temperature per member that answered.
+ * @param resolution - Which path produced the readings, which selects the bands.
+ * @returns The probability with its band and member count, or null on silence.
+ */
+function frostFrom(
+  memberMinimaC: readonly number[],
+  resolution: FrostProbabilityResolution,
+): FrostProbability | null {
+  if (memberMinimaC.length === 0) return null;
   const below = memberMinimaC.filter((value) => value <= FROST_THRESHOLD_C).length;
-  return below / memberMinimaC.length;
+  const probability = below / memberMinimaC.length;
+  return {
+    probability,
+    band: frostBandFor(probability, resolution),
+    resolution,
+    // The members that really answered, and never a floor raised to reach one.
+    // This count is what tells a confident forecast from a thin one, so a count
+    // the source did not supply would silence the one field able to say so.
+    memberCount: memberMinimaC.length,
+  };
 }
 
 /**
@@ -95,13 +128,7 @@ function shareBelowFreezing(memberMinimaC: readonly number[]): number {
 export const multiModelProvider: FrostProbabilityProvider = {
   resolution: 'multi_model',
   compute(memberMinimaC) {
-    const probability = shareBelowFreezing(memberMinimaC);
-    return {
-      probability,
-      band: frostBandFor(probability, 'multi_model'),
-      resolution: 'multi_model',
-      memberCount: Math.max(1, memberMinimaC.length),
-    };
+    return frostFrom(memberMinimaC, 'multi_model');
   },
 };
 
@@ -117,13 +144,7 @@ export const multiModelProvider: FrostProbabilityProvider = {
 export const ensembleProvider: FrostProbabilityProvider = {
   resolution: 'ensemble',
   compute(memberMinimaC) {
-    const probability = shareBelowFreezing(memberMinimaC);
-    return {
-      probability,
-      band: frostBandFor(probability, 'ensemble'),
-      resolution: 'ensemble',
-      memberCount: Math.max(1, memberMinimaC.length),
-    };
+    return frostFrom(memberMinimaC, 'ensemble');
   },
 };
 

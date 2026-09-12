@@ -92,7 +92,15 @@ describe('the forecast mapper', () => {
     expect(withGap[0]?.temperature_min_c).toBeCloseTo(7);
   });
 
-  it('keeps the day on the aggregate reading when no model answered for it', () => {
+  it('drops a day no national model answered for, rather than storing it as a day with no frost', () => {
+    // The aggregate answered for 15 April and every member model was silent.
+    // Before this, the empty member list reached the provider, which read the
+    // silence of all four as agreement: the row was stored with a probability
+    // of nought, the `none` band and a member count of one that no model
+    // supplied. Nothing downstream then proposes a `frost.protect` job, so the
+    // gardener is never told to cover anything on a night the product recorded
+    // as safe. The day is dropped instead, on the same rule an incomplete
+    // aggregate reading is dropped on.
     const days = toForecastDays(
       aggregate(),
       members({
@@ -108,9 +116,60 @@ describe('the forecast mapper', () => {
       multiModelProvider,
     );
 
-    expect(days).toHaveLength(3);
-    expect(days[0]?.temperature_min_c).toBe(7.1);
+    expect(days.map((day) => day.date)).toStrictEqual(['2027-04-16', '2027-04-17']);
+    // Stated rather than implied: no stored row anywhere in the result says the
+    // silent day was a day with no frost, and none carries the aggregate's own
+    // minimum of 7.1 either.
+    expect(days.some((day) => day.date === '2027-04-15')).toBe(false);
+    for (const day of days) expect(day.frost_member_count).toBeGreaterThan(0);
+  });
+
+  it('stores a real count and a real share where only some of the models answered', () => {
+    // One model answered for 17 April and it is below freezing. The stored row
+    // has to say a share of one out of one rather than one out of four: a
+    // sample of one is a thin forecast and `frost_member_count` is the only
+    // field that can say so.
+    const days = toForecastDays(
+      aggregate(),
+      members({
+        temperature_2m_min_gfs_seamless: [7.4, 1.5, null],
+        temperature_2m_min_ecmwf_ifs025: [6.8, 0.9, -1.1],
+        temperature_2m_min_icon_seamless: [7.2, 1.1, null],
+        temperature_2m_min_gem_seamless: [7, 1.4, null],
+      }),
+      multiModelProvider,
+    );
+
+    const stored = days.find((day) => day.date === '2027-04-17');
+    expect(stored?.frost_member_count).toBe(1);
+    expect(stored?.frost_probability).toBe(1);
+    expect(stored?.frost_band).toBe('high');
+    // The one model that answered, and never the aggregate's own -0.6.
+    expect(stored?.temperature_min_c).toBe(-1.1);
+    expect(stored?.temperature_source).toBe('multi_model_median');
+  });
+
+  it('records that a stated temperature is the aggregate rather than a median of the models', () => {
+    // Every model answered with a minimum and none with a maximum, so the day
+    // keeps its frost figure and its maximum falls back to `best_match`. The
+    // stored row says so, because `best_match` picks one national model per
+    // location and a reader treating it as the median of four would be reading
+    // one model as four.
+    const days = toForecastDays(
+      aggregate(),
+      members({
+        temperature_2m_max_gfs_seamless: [null, 4.9, 8.1],
+        temperature_2m_max_ecmwf_ifs025: [null, 4.1, 7.3],
+        temperature_2m_max_icon_seamless: [null, 4.7, 7.5],
+        temperature_2m_max_gem_seamless: [null, 4.3, 7.9],
+      }),
+      multiModelProvider,
+    );
+
     expect(days[0]?.temperature_max_c).toBe(18);
+    expect(days[0]?.temperature_source).toBe('aggregate');
+    // The day the models did answer for states the median and says so.
+    expect(days[1]?.temperature_source).toBe('multi_model_median');
   });
 
   it('turns a percentage of rain into a fraction, because that is what the engine reads', () => {
@@ -303,6 +362,33 @@ describe('the forecast read', () => {
     expect(fake).toHaveBeenCalledTimes(3);
     expect(forecast.days).toHaveLength(3);
     expect(forecast.days[0]?.date).toBe('2027-04-15');
+  });
+
+  it('never lands a day no model answered for in the forecast it hands back', async () => {
+    // The whole way through rather than through the mapper alone: what matters
+    // is what a caller stores and the engine later reads, and `fetchForecast`
+    // is what parses the rows against the schema they are stored under.
+    const silentOnTheFirstDay = members({
+      temperature_2m_min_gfs_seamless: [null, 1.5, -0.2],
+      temperature_2m_min_ecmwf_ifs025: [null, 0.9, -1.1],
+      temperature_2m_min_icon_seamless: [null, 1.1, 0.4],
+      temperature_2m_min_gem_seamless: [null, 1.4, -0.9],
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<(url: URL) => Response>((url) => {
+        const body = url.searchParams.has(MEMBER_PARAMETER) ? silentOnTheFirstDay : aggregate();
+        return new Response(JSON.stringify(body), { status: 200 });
+      }),
+    );
+
+    const forecast = await fetchForecast(FORECAST_REQUEST, ISSUED_AT);
+
+    expect(forecast.days.map((day) => day.date)).toStrictEqual(['2027-04-16', '2027-04-17']);
+    for (const day of forecast.days) {
+      expect(day.frost_member_count).toBeGreaterThan(0);
+      expect(day.temperature_source).toBe('multi_model_median');
+    }
   });
 
   it('gives up after three attempts, so a host that stays dark is a failure and not a hang', async () => {

@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-import { frostBandSchema, frostProbabilityResolutionSchema } from './generated/enums.js';
+import {
+  frostBandSchema,
+  frostProbabilityResolutionSchema,
+  temperatureSourceSchema,
+} from './generated/enums.js';
 
 /**
  * One day of forecast or archive, as the engine sees it.
@@ -81,13 +85,42 @@ export const forecastDaySchema = z.strictObject({
    * does not publish it. ERA5-Land is again one of those.
    */
   reference_evapotranspiration_mm: z.number().min(0).nullable().default(null),
-  /** Share of ensemble members or models below the frost threshold, 0 to 1. */
+  /**
+   * Where the two stated temperatures came from.
+   *
+   * The live path states the median of the national models that answered, and
+   * falls back to Open-Meteo's own `best_match` aggregate only where none of
+   * them answered for one of the two. Those are different numbers: `best_match`
+   * picks a different national model per location and was measured 6 C under
+   * the other four at Seoul on 14 August 2026, which is why the median is the
+   * reading and the aggregate is the last resort. A row that does not say which
+   * one it holds is a row a later reader has to guess about, so it says.
+   *
+   * Null on a recording made before this field existed, which is an absence and
+   * not a claim that the figures are medians.
+   */
+  temperature_source: temperatureSourceSchema.nullable().default(null),
+  /**
+   * Share of ensemble members or models below the frost threshold, 0 to 1.
+   *
+   * Always counted over at least one member that really answered. A day no
+   * member answered for carries no share at all and is dropped at the edge
+   * rather than stored, because a probability of nought here would say every
+   * model agreed there is no frost when in fact none of them spoke.
+   */
   frost_probability: z.number().min(0).max(1),
   /** The band that probability falls in, derived in exactly one place. */
   frost_band: frostBandSchema,
   /** How the probability was computed, which is what selects the band thresholds. */
   frost_probability_resolution: frostProbabilityResolutionSchema,
-  /** How many members or models produced the probability. */
+  /**
+   * How many members or models produced the probability.
+   *
+   * Positive because it is a count of members that answered, and a row whose
+   * count is nought cannot exist: the edge drops that day instead of writing
+   * one. Nothing may raise a count to reach this floor; the floor is what
+   * says the day was really forecast by somebody.
+   */
   frost_member_count: z.number().int().positive(),
 });
 export type ForecastDay = z.infer<typeof forecastDaySchema>;

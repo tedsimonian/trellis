@@ -253,7 +253,8 @@ export function median(values: readonly number[]): number | null {
  * @param aggregate - The multi-model aggregate response.
  * @param members - The per-model minimum and maximum temperature response.
  * @param provider - The frost probability provider in force.
- * @returns One row per day the aggregate response gave complete data for.
+ * @returns One row per day the aggregate gave a complete reading for and at
+ *          least one national model gave a minimum for.
  */
 export function toForecastDays(
   aggregate: z.infer<typeof forecastResponseSchema>,
@@ -270,15 +271,28 @@ export function toForecastDays(
 
     const memberMinima = memberReadingsAt(members, MEMBER_VARIABLES[0], index);
     const frost = provider.compute(memberMinima);
+    // A day no national model answered for is dropped, on exactly the rule the
+    // incomplete aggregate reading above is dropped on. The aggregate series
+    // alone cannot say how many models saw a frost, and a stored day is
+    // obliged to: writing nought over that silence would tell the engine every
+    // model agreed the night is safe, which raises no warning and takes a bed
+    // of tender plants with it.
+    if (frost === null) return;
+
+    // The median across the models. Both fall back to the aggregate series only
+    // where no model answered for that temperature, which the minimum can no
+    // longer reach because the day is already gone by here. The aggregate is
+    // Open-Meteo's `best_match`, which picks a different national model per
+    // location and was measured 6 C cold at Seoul, so it is the last resort
+    // rather than the reading, and the row below records which of the two it
+    // holds rather than leaving a later reader to assume.
+    const medianMinimum = median(memberMinima);
+    const medianMaximum = median(memberReadingsAt(members, MEMBER_VARIABLES[1], index));
     const rainProbability = optionalReadingAt(daily.precipitation_probability_max, index);
     days.push({
       date,
-      // The median across the models, falling back to the aggregate series on a
-      // day no model answered for. The aggregate is Open-Meteo's `best_match`,
-      // which picks a different national model per location and was measured
-      // 6 C cold at Seoul, so it is the last resort rather than the reading.
-      temperature_min_c: median(memberMinima) ?? minimum,
-      temperature_max_c: median(memberReadingsAt(members, MEMBER_VARIABLES[1], index)) ?? maximum,
+      temperature_min_c: medianMinimum ?? minimum,
+      temperature_max_c: medianMaximum ?? maximum,
       precipitation_mm: precipitation,
       precipitation_probability:
         rainProbability === null ? null : rainProbability / PERCENT_TO_FRACTION,
@@ -289,6 +303,8 @@ export function toForecastDays(
       ),
       wind_speed_max_kmh: optionalReadingAt(daily[WIND_VARIABLE], index),
       reference_evapotranspiration_mm: optionalReadingAt(daily[EVAPOTRANSPIRATION_VARIABLE], index),
+      temperature_source:
+        medianMinimum === null || medianMaximum === null ? 'aggregate' : 'multi_model_median',
       frost_probability: frost.probability,
       frost_band: frost.band,
       frost_probability_resolution: frost.resolution,

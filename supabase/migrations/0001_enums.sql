@@ -713,6 +713,15 @@ CREATE TYPE task_status AS ENUM (
   'expired'
 );
 
+-- Where a forecast day's stated minimum and maximum came from. Recorded on every day so no later
+-- reader can mistake a single-model aggregate reading for the median of the national models, which
+-- are different numbers and were measured 6 C apart at Seoul on 14 August 2026.
+CREATE TYPE temperature_source AS ENUM (
+  'multi_model_median',
+  'aggregate',
+  'reanalysis'
+);
+
 -- Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only.
 -- Held apart from unit_system, which governs length, area and volume, because design system
 -- amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal

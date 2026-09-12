@@ -162,6 +162,9 @@ export function toObservedDays(
       sunshine_fraction: sunshineFraction(sunshine, daylight),
       wind_speed_max_kmh: firstAvailable(daily, WIND_VARIABLE, index),
       reference_evapotranspiration_mm: firstAvailable(daily, EVAPOTRANSPIRATION_VARIABLE, index),
+      // Measured rather than forecast, so neither the median of the national
+      // models nor the aggregate they are read against comes into it.
+      temperature_source: 'reanalysis',
       frost_probability: probability,
       frost_band: frostBandFor(probability, 'observed'),
       frost_probability_resolution: 'observed',

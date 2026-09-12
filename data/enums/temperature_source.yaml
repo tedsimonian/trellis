@@ -1,0 +1,28 @@
+name: temperature_source
+scope: shared
+value_type: string
+postgres_type: temperature_source
+ordered: false
+summary: >-
+  Where a forecast day's stated minimum and maximum came from. Recorded on every
+  day so no later reader can mistake a single-model aggregate reading for the
+  median of the national models, which are different numbers and were measured
+  6 C apart at Seoul on 14 August 2026.
+values:
+  - value: multi_model_median
+    rationale: >-
+      The median of the national models that answered for that day, which is
+      what the live forecast path states whenever it can. The median is what the
+      product chose over the aggregate, so this is the reading rather than a
+      fallback from one.
+  - value: aggregate
+    rationale: >-
+      Open-Meteo's own `best_match` series, which picks a different national
+      model per location. The last resort, taken only where no national model
+      answered for one of the two temperatures, and recorded because a reader
+      that treated it as a median would be reading one model as four.
+  - value: reanalysis
+    rationale: >-
+      The ERA5-Land and ERA5 archive, which reports what the temperature
+      actually was rather than what it will be. What a recorded past day
+      replayed as a stand-in carries, so it can never be read as a forecast.
