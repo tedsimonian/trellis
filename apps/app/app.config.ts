@@ -226,6 +226,13 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
       // it. EAS sets the variable on its own build workers and nowhere else, so
       // a bundle from the development server publishes nothing here and the row
       // states that rather than a figure it made up. See `src/build-identity.ts`.
+      //
+      // It is also the one field `fingerprint.config.js` takes back out of the
+      // EAS fingerprint, and the only one: a value only the worker knows puts a
+      // different runtime version on each of the two machines that take one,
+      // and EAS errors a build whose two answers disagree. Everything else in
+      // this block is hashed, so a field added here is inside the runtime
+      // version unless somebody says otherwise there.
       [BUILD_COMMIT_EXTRA_KEY]: resolveBuildCommit(),
     },
   };

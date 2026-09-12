@@ -41,6 +41,21 @@ export const BUILD_COMMIT_EXTRA_KEY = 'buildCommit';
  */
 export const EAS_COMMIT_ENV_KEY = 'EAS_BUILD_GIT_COMMIT_HASH';
 
+/**
+ * Every environment variable this app's build configuration reads that only an
+ * EAS build worker ever sets.
+ *
+ * A closed set, because a name on it may not reach the EAS fingerprint: the
+ * runtime version is a hash of the evaluated app config, the machine that
+ * starts a build takes that hash with these names absent, the worker takes it
+ * with them present, and EAS errors the build where the two differ. A second
+ * name of this kind is declared here and inherits that guarantee rather than
+ * needing anybody to notice it wants one; `apps/app/fingerprint.config.js` is
+ * what keeps the promise and
+ * `apps/app/fingerprint-off-the-build-worker.test.ts` is what proves it.
+ */
+export const NAMES_ONLY_A_BUILD_WORKER_SETS: readonly string[] = [EAS_COMMIT_ENV_KEY];
+
 /** Which build of the app is drawing the screen. */
 export interface BuildIdentity {
   /**
