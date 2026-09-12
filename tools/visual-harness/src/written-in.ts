@@ -483,7 +483,7 @@ export function waitingOnCopyNobodyWrites(
       }
       if (writesTheLine(source, claim.line)) return [];
       return [
-        `${surface.name} is what ${claim.route} waits on ${JSON.stringify(claim.line)} for, and ${claim.module} does not write it. Either the line moved, and the surface has to name the module that writes it now, or the surface stopped drawing it, and it has to be recognised by a line the surface really draws.`,
+        `The ${claim.route} waits on ${JSON.stringify(claim.line)} to know ${surface.name} is on the screen, and ${claim.module} does not write it. Either the line moved, and the surface has to name the module that writes it now, or the surface stopped drawing it, and it has to be recognised by a line the surface really draws.`,
       ];
     }),
   );
