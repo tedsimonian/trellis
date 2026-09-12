@@ -59,16 +59,25 @@ export interface PrototypeSurface {
   readonly name: string;
   /** One line on what the surface is, for `--list`. */
   readonly summary: string;
-  /** The state patch that reaches it. */
-  readonly state: PrototypeState;
+  /**
+   * The state patch that reaches it, where the prototype drew it at all.
+   *
+   * Absent on a surface the design system draws and the prototype never did.
+   * The prototype is a frozen artefact no machine here can refresh, so a screen
+   * the system published after it was frozen has no state that reaches it, and
+   * the absence is written as an absence: inventing a patch would name a state
+   * the artefact does not have. `prototypeStateFor` refuses such a surface
+   * rather than driving the prototype to whatever the base state draws.
+   */
+  readonly state?: PrototypeState;
   /**
    * The design system's own drawing of this surface, where it draws one.
    *
-   * Absent on the eight surfaces the cards have no specimen of, and
-   * `coverage.ts` names every one of them with the reason. Absent is never a
-   * gap to fill in with the nearest picture: a surface the design system draws
-   * as a panel rather than as a phone has no reference, and saying so is the
-   * honest answer.
+   * Every catalogued surface names one today, and `coverage.ts` names the
+   * reason wherever a drawn surface is still in no pair. It stays optional
+   * because absent is never a gap to fill in with the nearest picture: a
+   * surface the design system draws as a panel rather than as a phone has no
+   * reference, and saying so is the honest answer.
    */
   readonly card?: Card;
 }
@@ -646,11 +655,27 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
     name: 'task-detail',
     summary: 'One task in full, with both disclosures closed.',
     state: { detail: true },
+    // The first of the card's two phone specimens, under `The same screen,
+    // drawn on a phone`. The card has no script, so the design system draws a
+    // closed disclosure and an open one as two specimens rather than as one
+    // with a press in front of it; `component-container-spec.html` is the
+    // precedent and `task-detail-expanded` below is the other half.
+    card: {
+      file: 'timeline-task-detail.html',
+      specimen: '.page > .row:nth-of-type(3) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'task-detail-expanded',
     summary: 'The same task with "How do I thin?" and "Why now?" both open.',
     state: { detail: true, thin: true, why: true },
+    // The second specimen on the same row, which is the same screen with both
+    // disclosed regions drawn open. No `clicks`, because nothing on it is a
+    // control that opens anything: the open state is drawn rather than reached.
+    card: {
+      file: 'timeline-task-detail.html',
+      specimen: '.page > .row:nth-of-type(3) > .phone:nth-of-type(2) .screen',
+    },
   },
   {
     name: 'garden-index',
@@ -766,21 +791,66 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
     name: 'onboarding-3',
     summary: 'Onboarding, step three, question one of four: what will you plant in.',
     state: { flow: 'onboarding', step: 3 },
+    // `What will you plant in?`, the first of the five phones the card draws in
+    // its own question order.
+    //
+    // **These four names read as the card's older four-question numbering and
+    // are deliberately not renamed.** The card asks five questions and how much
+    // sun the bed gets is the third of them, so `-q3` and `-q4` below are the
+    // card's fourth and fifth. That renumbering is the one `coverage.ts`
+    // already records beside the counterpart map, and a rename here would move
+    // every picture filed under these names for no gain.
+    card: {
+      file: 'scenario-four-questions.html',
+      specimen: '.page > .row:nth-of-type(23) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'onboarding-3-q2',
     summary: 'Onboarding, step three, question two: how long is each bed.',
     state: { flow: 'onboarding', step: 3.2 },
+    // `How long is each bed?`, the second phone.
+    card: {
+      file: 'scenario-four-questions.html',
+      specimen: '.page > .row:nth-of-type(23) > .phone:nth-of-type(2) .screen',
+    },
   },
   {
     name: 'onboarding-3-q3',
     summary: 'Onboarding, step three, question three: what is beside it.',
     state: { flow: 'onboarding', step: 3.4 },
+    // `Is anything tall right next to it?`, which is the card's fourth phone.
+    card: {
+      file: 'scenario-four-questions.html',
+      specimen: '.page > .row:nth-of-type(23) > .phone:nth-of-type(4) .screen',
+    },
   },
   {
     name: 'onboarding-3-q4',
     summary: 'Onboarding, step three, question four: what is over the top of it.',
     state: { flow: 'onboarding', step: 3.6 },
+    // `Is anything over the top of it?`, which is the card's fifth phone.
+    card: {
+      file: 'scenario-four-questions.html',
+      specimen: '.page > .row:nth-of-type(23) > .phone:nth-of-type(5) .screen',
+    },
+  },
+  {
+    name: 'onboarding-3-sun',
+    summary: 'Onboarding, the sun question: how much sun the bed gets.',
+    // `How much sun does it get?`, the card's third phone, which the app draws
+    // as a step of its own.
+    //
+    // No state, because the prototype never drew this screen: the design system
+    // published the question on 25 August 2026, after the prototype was frozen.
+    // It stands at the end of the stepped run rather than between
+    // `onboarding-3-q2` and `onboarding-3-q3`, where the card draws it, because
+    // those four names are ordered by the prototype step each one reaches and
+    // this one reaches none.
+    card: {
+      file: 'scenario-four-questions.html',
+      specimen: '.page > .row:nth-of-type(23) > .phone:nth-of-type(3) .screen',
+    },
   },
   {
     name: 'onboarding-3-read-back',
@@ -838,6 +908,11 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
     name: 'plants',
     summary: 'Everything else that grows here, the escape route behind the shortlist.',
     state: { flow: 'onboarding', plants: true },
+    // The card's one phone specimen, beside the panel it already drew.
+    card: {
+      file: 'scenario-plant-list.html',
+      specimen: '.page > .row:nth-of-type(3) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'lock',
@@ -2311,8 +2386,17 @@ export function keyedToAJobNobodyStated(surface: AppSurface): boolean {
  *
  * @param surface - The surface being reached.
  * @returns The whole state to hand the prototype.
+ * @throws {Error} When the prototype never drew the surface, so no patch
+ *   reaches it. Driving it to the base state instead would file a picture of
+ *   some other screen under this name, which is the one thing a comparison may
+ *   never do.
  */
 export function prototypeStateFor(surface: PrototypeSurface): PrototypeState {
+  if (surface.state === undefined) {
+    throw new Error(
+      `The prototype never drew ${surface.name}, so no state reaches it. The design system draws it and the cards side is where it is judged.`,
+    );
+  }
   return { ...PROTOTYPE_BASE, ...surface.state };
 }
 

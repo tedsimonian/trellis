@@ -83,12 +83,17 @@ const NAMED_COUNTERPARTS: Readonly<Record<string, string | null>> = {
   'onboarding-live': 'onboarding-1',
   'onboarding-found': 'onboarding-1-allow',
   'onboarding-grow': 'onboarding-2',
-  // Two of the card's four questions, and the app asks no more than those two
-  // of them: the captain's playtest of 5 September 2026 cut what is beside the
-  // bed and what is over the top of it, so `onboarding-3-q3` and
-  // `onboarding-3-q4` have no screen of the app to name any more.
+  // Two of the card's five questions, and the app asks no more than those two
+  // of them and the sun below: the captain's playtest of 5 September 2026 cut
+  // what is beside the bed and what is over the top of it, so `onboarding-3-q3`
+  // and `onboarding-3-q4` have no screen of the app to name any more.
   'onboarding-question-1': 'onboarding-3',
   'onboarding-question-2': 'onboarding-3-q2',
+  // How much sun the bed gets, which the card draws as the third of its five
+  // phones. The name is the card's rather than the app's because every
+  // catalogued onboarding surface is named for the prototype step it stood in,
+  // and this one stands in none.
+  'onboarding-sun': 'onboarding-3-sun',
   // The weekly question, which setting up still asks. Its neighbour on the same
   // card is `onboarding-5`, and nothing is paired with that one any more: the
   // bed's own settings was the last surface in the product to ask what a bed is
@@ -108,17 +113,6 @@ export interface Unreferenced {
   /** One sentence on why the other side has nothing to judge it against. */
   readonly why: string;
 }
-
-/**
- * The queued request that would close the panel-only gap.
- *
- * Seven of the catalogue's thirty surfaces are drawn as a panel on their card
- * rather than as a phone specimen, so there is no picture of a screen to lay
- * the app's over. That is a request to the design system rather than anything
- * this repository can fix, and naming it here keeps the seven reasons from
- * reading as seven separate problems.
- */
-const QUEUED_SPECIMEN_REQUEST = 'trellis-three-cards-gain-a-phone-specimen';
 
 /**
  * Every surface with nothing on the other side to judge it against.
@@ -145,16 +139,6 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'cards',
-    surface: 'task-detail',
-    why: `\`timeline-task-detail.html\` draws the task in full as a panel rather than as a phone specimen, so there is no picture of a screen for the app's to be laid over. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
-  },
-  {
-    side: 'cards',
-    surface: 'task-detail-expanded',
-    why: 'The other half of the same gap: the same card, with both disclosures open, and still a panel.',
-  },
-  {
-    side: 'cards',
     surface: 'garden-allotment-quiets',
     why: "Rung three of `garden-scale.html` with its own disclosure open. The rung itself is in a pair, because the app draws that space as a plain list and `garden-allotment` photographs it; the disclosure is not, because the captain's playtest of 3 September 2026 took the drawing off the Garden tab and the panel that folded the quiet containers away went with it, so this half of the rung has no screen of the app to lay over it. `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` is the running record of what each card still draws that the app does not.",
   },
@@ -170,23 +154,13 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'cards',
-    surface: 'onboarding-3',
-    why: `\`scenario-four-questions.html\` draws each of the four questions as a \`.card\` inside a \`.grid two\` rather than as a phone specimen, so there is no picture of a screen for the app's to be laid over. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
-  },
-  {
-    side: 'cards',
-    surface: 'onboarding-3-q2',
-    why: 'The same card and the same gap, for the second of its four questions.',
-  },
-  {
-    side: 'cards',
     surface: 'onboarding-3-q3',
-    why: "The card's third question, which is what is beside the bed. The same card and the same gap, and since the captain's playtest of 5 September 2026 the app does not ask it at all: the shade around a bed is defaulted rather than asked and is changed from the bed's own settings, so there is no screen of the app under this name either.",
+    why: "What is beside the bed, which the card now draws as the fourth of its five phone specimens. The picture is there and the screen is not: the captain's playtest of 5 September 2026 took the question out of the flow, so the shade around a bed is defaulted rather than asked and is changed from the bed's own settings.",
   },
   {
     side: 'cards',
     surface: 'onboarding-3-q4',
-    why: 'The same card, the same gap and the same cut, for the fourth, which is what is over the top of the bed.',
+    why: 'What is over the top of the bed, which is the fifth phone on the same card and went in the same cut, so the same picture with no screen under it.',
   },
   {
     side: 'cards',
@@ -205,43 +179,8 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'cards',
-    surface: 'plants',
-    why: `\`scenario-plant-list.html\` draws the escape route behind the shortlist as a panel rather than as a phone specimen, so there is no picture of a screen for the app's to be laid over. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
-  },
-  {
-    side: 'cards',
     surface: 'lock',
     why: '`scenario-notifications.html` draws the lock screen and the app has no surface under it: notifications are sent by the engine and drawn by the phone, so there is nothing of the app to photograph.',
-  },
-  {
-    side: 'app',
-    surface: 'task-detail',
-    why: `The task detail view. Its card, \`timeline-task-detail.html\`, draws it as a panel rather than as a phone specimen, so this picture has no reference. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
-  },
-  {
-    side: 'app',
-    surface: 'task-detail-expanded',
-    why: 'The same screen with both disclosures open, and the same card, so the same gap.',
-  },
-  {
-    side: 'app',
-    surface: 'onboarding-question-1',
-    why: `Step three, question one. Its card, \`scenario-four-questions.html\`, draws all four questions as panels inside a \`.grid two\` rather than as phone specimens, so this picture has no reference. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
-  },
-  {
-    side: 'app',
-    surface: 'onboarding-question-2',
-    why: 'Question two of the same four, on the same card, so the same gap.',
-  },
-  {
-    side: 'app',
-    surface: 'onboarding-plants',
-    why: `Everything else that grows here. Its card, \`scenario-plant-list.html\`, draws the list as a panel rather than as a phone specimen, so this picture has no reference. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
-  },
-  {
-    side: 'app',
-    surface: 'onboarding-sun',
-    why: 'How much sun a bed gets, which the design system published on 25 August 2026 and no card has drawn as a screen since. It is a step of its own from 5 September 2026 rather than one of the container questions. `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md` is what is waiting on an answer.',
   },
   {
     side: 'app',

@@ -6,6 +6,8 @@ import {
   APP_SURFACES,
   drawnSentencesOf,
   keyedToAJobNobodyStated,
+  prototypeStateFor,
+  PROTOTYPE_SURFACES,
   readsTheRealDatabase,
   seasonIsWithheld,
   type AppSurface,
@@ -222,6 +224,43 @@ describe('the geometry a notice proves about its own box', () => {
     expect(readOffOneOfSeveral).toEqual([]);
   });
 });
+
+/**
+ * The prototype is a frozen artefact, so a surface it never drew has no state.
+ *
+ * `onboarding-3-sun` is the first of them: the design system published how much
+ * sun a bed gets on 25 August 2026, after the prototype was frozen, and the
+ * card draws it now. Driving the prototype to the base state instead would file
+ * a picture of step nought under that name, which is the one thing a comparison
+ * may never do, so the absence is refused out loud rather than filled in.
+ */
+describe('the state that reaches a catalogued surface', () => {
+  it('is applied over the base state where the prototype drew the surface', () => {
+    const tasks = prototypeSurfaceCalled('tasks');
+
+    expect(prototypeStateFor(tasks)).toMatchObject({ flow: 'app', job: 0 });
+  });
+
+  it('is refused, by name, on a surface the prototype never drew', () => {
+    const sun = prototypeSurfaceCalled('onboarding-3-sun');
+
+    expect(sun.state).toBeUndefined();
+    expect(() => prototypeStateFor(sun)).toThrow('onboarding-3-sun');
+  });
+});
+
+/**
+ * One catalogued surface, by name.
+ *
+ * @param name - What it is called.
+ * @returns The surface.
+ * @throws {Error} When the catalogue no longer holds one under that name.
+ */
+function prototypeSurfaceCalled(name: string): (typeof PROTOTYPE_SURFACES)[number] {
+  const surface = PROTOTYPE_SURFACES.find((known) => known.name === name);
+  if (surface === undefined) throw new Error(`No catalogued surface is called ${name}.`);
+  return surface;
+}
 
 /**
  * One surface out of the catalogue, by name.
