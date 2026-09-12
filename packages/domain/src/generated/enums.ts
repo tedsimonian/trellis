@@ -753,10 +753,14 @@ export type SpacePlacement = (typeof SPACE_PLACEMENT_VALUES)[number];
 export const spacePlacementSchema = z.enum(SPACE_PLACEMENT_VALUES);
 
 /**
- * What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the
- * product can derive it: a south-facing bed suits food and flowers equally well, and the place says
- * nothing about which one this person wants. It is the axis the crop shortlist balances, alongside
- * `crop_category`.
+ * What the gardener says a space is for. Nothing in the product asks it now and nothing reads the
+ * stored answer: setting up dropped the question on 5 September 2026 and the Garden tab dropped the
+ * last reader on 11 September 2026, so a space written since is left with no purpose at all and
+ * `set_space_purpose` is a write path with no caller. The vocabulary is kept because the design
+ * system still publishes the rule that a purpose narrows and orders the crop shortlist alongside
+ * `crop_category`, and `shortlistFor` still takes one, with both callers passing `trying_it`, which
+ * excludes no category. Nothing else could derive it either: a south-facing bed suits food and
+ * flowers equally well, and the place says nothing about which one this person wants.
  */
 export const SPACE_PURPOSE_VALUES = ['food', 'flowers', 'both', 'trying_it'] as const;
 
@@ -1104,10 +1108,13 @@ export type WeatherObservationSource = (typeof WEATHER_OBSERVATION_SOURCE_VALUES
 export const weatherObservationSourceSchema = z.enum(WEATHER_OBSERVATION_SOURCE_VALUES);
 
 /**
- * How much time the gardener has in a week, as the bands onboarding step 6 offers. It is the only
- * input that governs how many jobs the generator may hand one person in a week, and it never
- * decides what they can grow. Ordered, low to high, because an unanswered question falls to the
- * lowest band.
+ * How much time the gardener has in a week, as a band. It is the vocabulary the weekly question
+ * offers while a first garden is being set up, which is the only flow that asks it, and a band is a
+ * way in rather than a second answer: a pick records the amount, the unit and the period behind it,
+ * which is what a profile has held since 11 September 2026, and nothing downstream reads the band.
+ * The minutes a week it comes to are the only input that governs how many jobs the generator may
+ * hand one person in a week, and it never decides what they can grow. Ordered, low to high, because
+ * an unanswered question falls to the lowest band.
  */
 export const WEEKLY_TIME_BUDGET_VALUES = [
   'ten_minutes',
@@ -3003,7 +3010,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'space_purpose',
     ordered: false,
     summary:
-      'What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the product can derive it: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants. It is the axis the crop shortlist balances, alongside `crop_category`.',
+      'What the gardener says a space is for. Nothing in the product asks it now and nothing reads the stored answer: setting up dropped the question on 5 September 2026 and the Garden tab dropped the last reader on 11 September 2026, so a space written since is left with no purpose at all and `set_space_purpose` is a write path with no caller. The vocabulary is kept because the design system still publishes the rule that a purpose narrows and orders the crop shortlist alongside `crop_category`, and `shortlistFor` still takes one, with both callers passing `trying_it`, which excludes no category. Nothing else could derive it either: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants.',
     values: [
       {
         value: 'food',
@@ -3936,7 +3943,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'weekly_time_budget',
     ordered: true,
     summary:
-      'How much time the gardener has in a week, as the bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
+      'How much time the gardener has in a week, as a band. It is the vocabulary the weekly question offers while a first garden is being set up, which is the only flow that asks it, and a band is a way in rather than a second answer: a pick records the amount, the unit and the period behind it, which is what a profile has held since 11 September 2026, and nothing downstream reads the band. The minutes a week it comes to are the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
     values: [
       {
         value: 'ten_minutes',
