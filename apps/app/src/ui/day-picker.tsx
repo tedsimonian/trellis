@@ -4,7 +4,7 @@ import { FlatList, StyleSheet, Text } from 'react-native';
 import type { CompletionPicker, PickerRow } from '../day/completion';
 import { CLOSE_WITHOUT_ANSWERING } from '../day/copy';
 import { textStyle, useThemed } from '../theme';
-import { SheetSurface } from './sheet';
+import { SheetHead, SheetSurface } from './sheet';
 import { Pressable } from './pressable';
 
 /**
@@ -24,24 +24,18 @@ import { Pressable } from './pressable';
  * because a list of days is all there is left on the screen to say which job is
  * being filed. It arrives written, on the picker, so this sheet holds no copy of
  * its own; `COMPLETION_VERB_BY_FAMILY` in `../day/copy` is where the verbs are.
+ *
+ * That question and the sentence that says where the list stops are drawn by
+ * `SheetHead`, which is the head every sheet asking one question off a list
+ * takes: `scenario-late-completion.html` is the card it is drawn from, and the
+ * settings sheet takes the same head from the same card. What stays here is the
+ * row, which is this sheet's own and is drawn by neither of the others: a day
+ * and its date, a hairline under every one of them, and no mark on any, because
+ * nothing in this list is a standing answer.
  */
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    boundary: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-      paddingBottom: tokens.space.xs,
-    },
-    // `displayHeader`, whose stated use is a sheet's title, and which
-    // `scenario-late-completion.html` draws this very question in: serif at 22
-    // inside the sheet's own head. The step arrived with version 2.2.0 of the
-    // token document; the heading was `titleLarge` while the scale had nothing
-    // between 20 and 25 to put it on.
-    heading: {
-      ...textStyle('displayHeader'),
-      color: color('text.primary', scheme),
-    },
     // The list is capped at `renderRule.completionBackstopDays` rows, so it is
     // short by construction, and it still shrinks rather than running off the
     // bottom of a small screen.
@@ -119,8 +113,7 @@ export function DayPickerSheet({
   const styles = useThemed(THEMES);
   return (
     <SheetSurface dismissLabel={CLOSE_WITHOUT_ANSWERING} onDismiss={onDismiss}>
-      <Text style={styles.heading}>{picker.question}</Text>
-      <Text style={styles.boundary}>{picker.boundary}</Text>
+      <SheetHead boundary={picker.boundary} heading={picker.question} />
       <FlatList
         data={picker.rows}
         keyExtractor={(row) => row.date}

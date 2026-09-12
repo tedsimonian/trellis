@@ -3,7 +3,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
-import { drawn, holdDown, styleOf, type Drawn } from './drawn.test-helper';
+import { drawn, holdDown, marksUnder, styleOf } from './drawn.test-helper';
 import { PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
 
 /**
@@ -72,25 +72,6 @@ const MANAGE = 'Add, rename or archive a space';
 /** The row whose answer stands on the right. */
 const THEME = 'Theme';
 const SYSTEM = 'System';
-
-/**
- * How many drawn marks stand at the end of a row.
- *
- * A chevron and a tick are both one `Svg`, and which of the two a row carries is
- * the claim each case names for itself. This counts them, so a row that carries
- * neither can be told from one that carries either.
- *
- * @param root - The row.
- * @returns How many marks it drew.
- */
-function marksUnder(root: Drawn): number {
-  let found = 0;
-  for (const child of root.children) {
-    if (typeof child === 'string') continue;
-    found += child.type === 'Svg' ? 1 : marksUnder(child);
-  }
-  return found;
-}
 
 /** Two rows of a list of answers, which is what the hours of the daily message are. */
 const SEVEN = '7:00';
