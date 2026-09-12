@@ -1,5 +1,10 @@
 # Taking something out of a garden
 
+**A record of what was asked on 24 August 2026, and not a statement of how the product behaves now.**
+Nothing below is corrected as the product moves, so read a present-tense sentence as the present tense of that day.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and a closing line at the foot, where there is one, says what has landed since.
+
 Recorded 24 August 2026, while building the one confirmation screen the captain's ruling of the same day asks for.
 
 Section 5 of `data/trellis-captain-decisions/2026-08-24-mvp-scope-and-garden-spaces.md` says that every destructive option in the application gets a confirmation screen.

@@ -1,5 +1,10 @@
 # A garden read that is our fault
 
+**A record of what was asked on 2 September 2026, and not a statement of how the product behaves now.**
+Nothing below is corrected as the product moves, so read a present-tense sentence as the present tense of that day.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and a closing line at the foot, where there is one, says what has landed since.
+
 Recorded 2 September 2026, while building the second half of the sign-in defect of 1 September.
 
 On 1 September the captain signed in on a fresh install and was told the garden could not be reached and to try again when they were closer to the location.

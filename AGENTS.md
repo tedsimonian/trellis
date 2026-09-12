@@ -536,6 +536,7 @@ The boundary is the garden's rather than the calendar's, held back `PLAN_CARRY_D
 
 **The design system is the source of truth for anything a user sees.**
 A silent one-off is the exact failure the system exists to prevent, and `docs/design-requests/` is where an extension is staged for hand-back.
+**A design request is a dated record of what was asked on a day and never a statement of how the product behaves now**, so it is read against the design system and the code rather than believed over them; `docs/design-requests/README.md` is the convention, including the header block every request carries and the closing line one gets when its ask lands.
 
 **A design card's literal is not the token.**
 **The outdoor floor is two figures and neither of them is 15**: 17 for instructions a gardener follows while holding a trowel and 12 for everything else, which only capitals may reach, with `legend` at 13 the one sentence-case step below 15.

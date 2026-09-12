@@ -1,0 +1,56 @@
+# Design requests
+
+**A design request is a dated record of what was asked on one day.
+It is never a statement of how the app or the design system behaves now.**
+
+The design system is the source of truth for anything a gardener sees, and this directory is where an extension or a departure from it is staged for hand-back.
+Firstmate owns every write to the design project, so nothing here has been written into it.
+
+## Why the rule is worth a file of its own
+
+These files are written in the present tense, because on the day each was written that tense was true.
+They are never corrected afterwards, because the body is the ask as it was made and correcting it destroys the record.
+
+So a sentence here is a claim about its own date and about nothing else.
+On 12 September 2026 an automated fix read one of them as a claim about that morning, believed it, and wrote a wording the design system had already corrected back into `apps/app/src/day/card.ts`, on the branch whose whole purpose was to take that wording out.
+
+The header block and the closing line are what make a body safe to read without being rewritten.
+
+## The header block
+
+Every file in this directory opens with one, immediately under its title, in these four lines:
+
+```
+**A record of what was asked on 22 August 2026, and not a statement of how the product behaves now.**
+Nothing below is corrected as the product moves, so read a present-tense sentence as the present tense of that day.
+Where this file and the design system or the code disagree, they are right, because they are what is maintained.
+`docs/design-requests/README.md` is the convention, and a closing line at the foot, where there is one, says what has landed since.
+```
+
+The date is the one in the filename, written the way this repository writes a date in prose.
+`tools/design-sync/src/design-requests.test.ts` sweeps the directory and fails where a file is missing the block or carries a date its filename does not, so the rule is derived rather than remembered.
+
+## The closing line
+
+When an ask lands, the file gets a closing line at the foot, under a rule, saying what was done, when, and where the answer lives now.
+
+```
+---
+
+**Landed 16 August 2026.**
+`scenario-plant-list.html` drew the refusal and settled the words, and `noSowingLeftLine` in `apps/app/src/onboarding/copy.ts` writes them.
+```
+
+Where only part of an ask landed, the line says which part and names what is still without an answer; `2026-08-22-a-word-for-a-weather-job-past-its-window.md` is the worked example of that shape.
+
+**A file with no closing line has no answer recorded here**, which is not the same as its ask being unanswered: most of these are asks on the design project, whose cards live outside this repository, so the absence of a line means this repository has not been told rather than that nothing happened.
+That is why a request is closed only on evidence and never on a guess.
+A wrongly closed record is worse than an open one, because a reader stops looking.
+
+## Adding one
+
+Name the file `YYYY-MM-DD-what-it-is-about.md`, open it with the title and the header block, and write the ask in whatever shape it needs.
+One sentence per line, as everywhere else in this repository's Markdown.
+
+Do not restate this convention inside a request beyond the header block itself.
+The header points here and here is where the rule is kept.
