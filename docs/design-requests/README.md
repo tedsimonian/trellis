@@ -9,16 +9,12 @@ Firstmate owns every write to the design project.
 ## Why the rule is worth a file of its own
 
 A request is written in the present tense, because on the day it is written that tense is true.
-A body is not corrected as the product moves, because the ask is what it was, and an answer that has landed is recorded beside it instead.
+Some of these bodies have been corrected since their own day and some have not, so a present-tense sentence here speaks for some past day and the page does not say which one.
 
-So a sentence here is a claim about its own date and about nothing else.
 On 12 September 2026 an automated fix read one of them as a claim about that morning, believed it, and wrote a wording the design system had already corrected back into `apps/app/src/day/card.ts`, on the branch whose whole purpose was to take that wording out.
 
-The header block and the dated answer are what make a body safe to read without being rewritten.
-
-This convention starts on 12 September 2026, and it is the rule from here rather than a description of what has always happened.
-Requests raised before it were sometimes corrected in place as the product moved, which is why the header block promises nothing about whether a body was edited after its own day.
-Read the git history of a file where that matters.
+The header block says so where the reader lands, and it starts on 12 September 2026: a request raised before that day carries one because it was added rather than because it was written with one.
+It promises nothing about whether the body under it was edited after its own day, so read the file's git history where that matters.
 
 ## The header block
 
@@ -32,7 +28,9 @@ Where this file and the design system or the code disagree, they are right, beca
 ```
 
 The date is the one in the filename, written the way this repository writes a date in prose.
-`tools/design-sync/src/design-requests.test.ts` sweeps the directory and fails where a file is missing the block or carries a date its filename does not, so the rule is derived rather than remembered.
+`tools/design-sync/src/design-requests.test.ts` sweeps the directory and fails where a file is missing the block or carries a date its filename does not.
+What is derived there is the list of files, read off the directory rather than written down, so the next request anybody adds is swept too.
+The four lines themselves are kept twice, here and in `headerBlock` in that test, and only the test's copy is the one the sweep holds a request to, so changing the block means changing both and every request with them.
 
 ## The closing line
 

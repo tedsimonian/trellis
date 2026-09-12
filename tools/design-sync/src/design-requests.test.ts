@@ -8,12 +8,11 @@ import { describe, expect, it } from 'vitest';
  * The convention `docs/design-requests/README.md` states, held up as a sweep.
  *
  * A design request is written in the present tense, because on the day it is
- * written that tense is true. A body is not corrected as the product moves,
- * because the ask is what it was, and an answer that has landed is recorded
- * beside it instead. So every one of them needs a block at the top saying what
- * it is, or a reader lands on a sentence about August and takes it for a
- * sentence about today. On 12 September 2026 an automated fix did exactly that
- * and wrote a wording the design system had already corrected back into
+ * written that tense is true, and the page does not say which day a sentence in
+ * it speaks for. So every one of them needs a block at the top saying what it
+ * is, or a reader lands on a sentence about August and takes it for a sentence
+ * about today. On 12 September 2026 an automated fix did exactly that and wrote
+ * a wording the design system had already corrected back into
  * `apps/app/src/day/card.ts`.
  *
  * The list of files is derived from the directory rather than written down here,
@@ -62,6 +61,10 @@ function spokenDate(filename: string): string {
 
 /**
  * The four lines a request opens with, under its title.
+ *
+ * `docs/design-requests/README.md` quotes the same four lines. These are the
+ * copy the sweep holds a request to, and nothing holds the two copies together,
+ * so changing the block is a change made in both places.
  *
  * @param date - The day the request was raised.
  * @returns The header block, as its own lines.
