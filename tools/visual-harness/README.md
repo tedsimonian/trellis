@@ -872,7 +872,7 @@ It does not close it across time, because a pooled worktree is handed back and g
 Measured on 13 September 2026 in a treehouse worktree: the first capture failed at `you-time.light` after 22 seconds with "The app kept refusing the seeded session and drawing sign-in. Its bundle is built against a different Supabase address than the manifest reports."
 That sentence is true of the bundle it read and says nothing about the branch, which is what makes it expensive to read as a defect.
 `rm -rf node_modules/.cache/visual-harness-metro` before the first run in a worktree this session did not create is the whole of the cure, and it costs one cold bundle.
-The flag that message names is for a dev server somebody started by hand: the harness starts its own and passes no such flag, so removing the directory is what reaches it.
+The message names that directory itself, so the one line that clears it is the line an operator reads first rather than something found afterwards.
 
 ## What proves the app is ready
 

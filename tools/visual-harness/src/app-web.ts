@@ -1018,7 +1018,7 @@ async function reachSurface(
     }
   }
   throw new Error(
-    'The app kept refusing the seeded session and drawing sign-in. Its bundle is built against a different Supabase address than the manifest reports, so the session is in a key it never reads. Restart the dev server with `--clear`.',
+    'The app kept refusing the seeded session and drawing sign-in. Its bundle is built against a different Supabase address than the manifest reports, so the session is in a key it never reads. Delete `node_modules/.cache/visual-harness-metro`, which is the bundler store this harness hands its own dev server, and run again.',
   );
 }
 
