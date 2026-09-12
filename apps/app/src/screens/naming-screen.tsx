@@ -42,8 +42,8 @@ import { TextField } from '../ui/text-field';
  * there is one.
  *
  * **The keyboard is answered by the frame rather than by this screen.** This
- * file recorded from the day it was built that no `KeyboardAvoidingView` was
- * needed "because on Android the window itself resizes", and that premise was
+ * file recorded from 22 August 2026 that no `KeyboardAvoidingView` was needed
+ * "because on Android the window itself resizes", and that premise was
  * measured false on 5 September 2026 while the removal screen's own typing step
  * was being built: React Native 0.86.2 turns edge to edge on unconditionally on
  * this app's target, and an edge-to-edge window is never resized for the
