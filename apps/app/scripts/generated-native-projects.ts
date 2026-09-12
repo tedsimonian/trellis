@@ -32,13 +32,12 @@
  * `extra.buildCommit` reached the fingerprint, so a value only an EAS build
  * worker sets sat inside the identity the build was checked against, and
  * `docs/eas-fingerprint-and-the-build-commit-2026-09-13.md` is the reading. The
- * app config at this build's own commit does publish the commit into `extra`,
- * so that cause was live here too. The second is still a hypothesis:
- * `app.config.ts` builds the resolved Expo config from the repository `.env`,
- * which is gitignored and so reaches no worker, on EAS the same values come
- * from the `preview` environment instead, and `pnpm app:env:push` is what keeps
- * the two halves the same. Nothing has measured this build's own fingerprint,
- * so neither candidate is settled for it.
+ * second is still a hypothesis: `app.config.ts` builds the resolved Expo config
+ * from the repository `.env`, which is gitignored and so reaches no worker, on
+ * EAS the same values come from the `preview` environment instead, and
+ * `pnpm app:env:push` is what keeps the two halves the same. Nothing has
+ * measured this build's own fingerprint, so neither candidate is settled for
+ * it.
  *
  * Nothing here deletes anything. Running a prebuild to read the config it
  * produces is a reasonable thing to do, and a publish command that quietly
