@@ -130,7 +130,7 @@ describe('containerFrom', () => {
       length: built?.length_band,
       width: built?.width_band,
     }).toEqual({ depth: '20cm-30cm', length: '1m-2m', width: 'under-1m' });
-    expect(built === null || built === undefined ? null : redrawn(built)).toEqual(built);
+    expect(built === null ? null : redrawn(built)).toEqual(built);
   });
 
   it('gives a pot the one band it was asked for, and no band for a side nobody asked about', () => {
