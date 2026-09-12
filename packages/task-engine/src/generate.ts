@@ -14,6 +14,7 @@ import {
   dayAndShortMonth,
   differenceInDays,
   endOfLastDay,
+  facesTheOutdoorNight,
   formatIsoDate,
   formatMeasurement,
   isFinalPosition,
@@ -21,6 +22,7 @@ import {
   lastDayHasPassed,
   lastUsableDate,
   parseIsoDate,
+  standsInTheOutdoorForecast,
   type ForecastDay,
   type FrostBand,
   type FrostTolerance,
@@ -2184,7 +2186,7 @@ function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting)
   const { crop, planting } = item;
   return (
     planting.status === 'active' &&
-    context.space.exposure === 'outdoor' &&
+    standsInTheOutdoorForecast(context.space.exposure) &&
     !isUnderCover(crop, planting)
   );
 }
@@ -2208,9 +2210,11 @@ function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting)
  * plant in a greenhouse space is already where it is.
  */
 function facesTheNight(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const { exposure } = context.space;
   if (item.planting.status !== 'active') return false;
-  if (context.space.exposure === 'greenhouse') return true;
-  return context.space.exposure === 'outdoor' && !isUnderCover(item.crop, item.planting);
+  if (!facesTheOutdoorNight(exposure)) return false;
+  if (exposure === 'greenhouse') return true;
+  return !isUnderCover(item.crop, item.planting);
 }
 
 /**

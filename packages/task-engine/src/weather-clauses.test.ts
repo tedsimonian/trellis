@@ -1,9 +1,14 @@
 import { findFolkMeasure, findHardcodedUnit } from '@trellis/crop-schema/pure';
 import { tokens } from '@trellis/design-tokens';
-import type { ForecastDay } from '@trellis/domain';
+import type { ForecastDay, TaskFamily } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { WEATHER_STATEMENTS, establishedWeatherClauses } from './weather-clauses.js';
+import {
+  WEATHER_STATEMENTS,
+  establishedWeatherClauses,
+  jobWeather,
+  type JobWindow,
+} from './weather-clauses.js';
 
 /** A day with nothing remarkable in it, which each case below moves one field of. */
 function day(overrides: Partial<ForecastDay> = {}): ForecastDay {
@@ -25,6 +30,26 @@ function day(overrides: Partial<ForecastDay> = {}): ForecastDay {
   };
 }
 
+/**
+ * A job whose window the forecast covers whole, in the open air.
+ *
+ * Each case names the family it is really about, because which sentences a job
+ * is offered is now part of what this catalogue decides.
+ */
+function windowOf(
+  family: TaskFamily,
+  days: readonly ForecastDay[],
+  overrides: Partial<JobWindow> = {},
+): JobWindow {
+  return {
+    family,
+    weather: { standsInTheForecast: true, facesTheNight: true },
+    days,
+    windowDays: days.length,
+    ...overrides,
+  };
+}
+
 /** The sentence one statement states, by the statement's own name. */
 function clauseOf(id: string): string {
   const statement = WEATHER_STATEMENTS.find((entry) => entry.id === id);
@@ -37,21 +62,24 @@ describe('what the forecast bears out over a job window', () => {
     // A statement over an empty run of days would be established by absence,
     // and "every day is frost free" is exactly the sentence an empty array
     // hands out for free. A window the forecast does not reach says nothing.
-    expect(establishedWeatherClauses([])).toEqual([]);
+    expect(establishedWeatherClauses(windowOf('transplant', []))).toEqual([]);
   });
 
   it('says no frost is coming only where no day in the window sees any', () => {
     const clause = clauseOf('no_frost_in_the_window');
-    expect(establishedWeatherClauses([day(), day()])).toContain(clause);
-    expect(establishedWeatherClauses([day(), day({ frost_band: 'watch' })])).not.toContain(clause);
+    expect(establishedWeatherClauses(windowOf('transplant', [day(), day()]))).toContain(clause);
+    expect(
+      establishedWeatherClauses(windowOf('transplant', [day(), day({ frost_band: 'watch' })])),
+    ).not.toContain(clause);
   });
 
   it('reads rain off the depth the source published rather than off a threshold', () => {
     const coming = clauseOf('rain_before_the_window_closes');
     const none = clauseOf('no_rain_in_the_window');
-    expect(establishedWeatherClauses([day(), day({ precipitation_mm: 0.4 })])).toContain(coming);
-    expect(establishedWeatherClauses([day(), day({ precipitation_mm: 0.4 })])).not.toContain(none);
-    expect(establishedWeatherClauses([day(), day()])).toContain(none);
+    const wet = [day(), day({ precipitation_mm: 0.4 })];
+    expect(establishedWeatherClauses(windowOf('transplant', wet))).toContain(coming);
+    expect(establishedWeatherClauses(windowOf('water.outdoor', wet))).not.toContain(none);
+    expect(establishedWeatherClauses(windowOf('water.outdoor', [day(), day()]))).toContain(none);
   });
 
   it('says the window dries the ground where the forecast takes more back than it gives', () => {
@@ -60,13 +88,13 @@ describe('what the forecast bears out over a job window', () => {
       day({ precipitation_mm: 1, reference_evapotranspiration_mm: 3 }),
       day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
     ];
-    expect(establishedWeatherClauses(drying)).toContain(clause);
+    expect(establishedWeatherClauses(windowOf('water.outdoor', drying))).toContain(clause);
 
     const wetting = [
       day({ precipitation_mm: 9, reference_evapotranspiration_mm: 3 }),
       day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
     ];
-    expect(establishedWeatherClauses(wetting)).not.toContain(clause);
+    expect(establishedWeatherClauses(windowOf('water.outdoor', wetting))).not.toContain(clause);
   });
 
   it('withdraws the drying statement where one day published no evaporation', () => {
@@ -78,7 +106,147 @@ describe('what the forecast bears out over a job window', () => {
       day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
       day({ precipitation_mm: 0, reference_evapotranspiration_mm: null }),
     ];
-    expect(establishedWeatherClauses(partial)).not.toContain(clause);
+    expect(establishedWeatherClauses(windowOf('water.outdoor', partial))).not.toContain(clause);
+  });
+});
+
+describe('a window the forecast stopped short of', () => {
+  /** Two days of forecast in front of a window three weeks long. */
+  const PREFIX = { windowDays: 21 } as const;
+
+  it('withholds every sentence that names the whole window', () => {
+    // A live forecast reaches seven days and a direct-sowing window reaches
+    // three weeks, so a universal sentence read off the prefix asserts
+    // something about fourteen days the source of truth never published.
+    const dry = [day(), day()];
+    expect(establishedWeatherClauses(windowOf('water.outdoor', dry, PREFIX))).not.toContain(
+      clauseOf('no_rain_in_the_window'),
+    );
+    expect(establishedWeatherClauses(windowOf('transplant', dry, PREFIX))).not.toContain(
+      clauseOf('no_frost_in_the_window'),
+    );
+
+    const drying = [
+      day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
+      day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
+    ];
+    expect(establishedWeatherClauses(windowOf('water.outdoor', drying, PREFIX))).not.toContain(
+      clauseOf('the_window_dries_the_ground'),
+    );
+  });
+
+  it('keeps the one sentence a single day settles on its own', () => {
+    // Rain in the first two days of a three-week window really is rain before
+    // that window closes, so a forecast that stops short does not weaken it.
+    const wet = [day({ precipitation_mm: 2 }), day()];
+    expect(establishedWeatherClauses(windowOf('sow.direct', wet, PREFIX))).toContain(
+      clauseOf('rain_before_the_window_closes'),
+    );
+  });
+
+  it('offers the whole-window sentence again once the forecast reaches the last day', () => {
+    const dry = [day(), day()];
+    expect(establishedWeatherClauses(windowOf('water.outdoor', dry, { windowDays: 2 }))).toContain(
+      clauseOf('no_rain_in_the_window'),
+    );
+  });
+});
+
+describe('a job carried out under a cover of its own', () => {
+  /** A job whose act is under a roof, in a garden the outdoor night still reaches. */
+  const UNDER_GLASS: Partial<JobWindow> = {
+    weather: { standsInTheForecast: false, facesTheNight: true },
+  };
+
+  it('is offered no sentence about rain or evaporation', () => {
+    // No rain lands inside a greenhouse, so a sentence about the garden's own
+    // rain is not true of a planting out into the bed beside the bench however
+    // true it is of the garden around it.
+    const wet = [day({ precipitation_mm: 3 })];
+    expect(establishedWeatherClauses(windowOf('transplant', wet, UNDER_GLASS))).not.toContain(
+      clauseOf('rain_before_the_window_closes'),
+    );
+
+    const drying = [day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 })];
+    expect(establishedWeatherClauses(windowOf('water.outdoor', drying, UNDER_GLASS))).not.toContain(
+      clauseOf('the_window_dries_the_ground'),
+    );
+  });
+
+  it('is still offered the sentence about the night', () => {
+    // By dawn an unheated house has lost its heat to a clear sky, so it sits
+    // close to outside and a greenhouse never suppresses a frost statement.
+    expect(establishedWeatherClauses(windowOf('transplant', [day()], UNDER_GLASS))).toContain(
+      clauseOf('no_frost_in_the_window'),
+    );
+  });
+
+  it('is offered nothing at all where the night does not reach it either', () => {
+    const indoors: Partial<JobWindow> = {
+      weather: { standsInTheForecast: false, facesTheNight: false },
+    };
+    expect(establishedWeatherClauses(windowOf('sow.indoor', [day()], indoors))).toEqual([]);
+  });
+});
+
+describe('a sentence that argues against the job', () => {
+  it('is never offered to the job it argues against', () => {
+    // A watering job is raised because the forecast rain falls short of what
+    // the crop needs, so "rain is forecast" is an argument for skipping it.
+    // Until this filter existed the only thing standing between that sentence
+    // and the top of the card was a line in the system prompt.
+    const wet = [day({ precipitation_mm: 4 })];
+    expect(establishedWeatherClauses(windowOf('water.outdoor', wet))).not.toContain(
+      clauseOf('rain_before_the_window_closes'),
+    );
+    expect(establishedWeatherClauses(windowOf('sow.direct', wet))).toContain(
+      clauseOf('rain_before_the_window_closes'),
+    );
+  });
+
+  it('withholds a dry window from a sowing and offers it to a watering', () => {
+    const dry = [day(), day()];
+    expect(establishedWeatherClauses(windowOf('sow.direct', dry))).not.toContain(
+      clauseOf('no_rain_in_the_window'),
+    );
+    expect(establishedWeatherClauses(windowOf('water.outdoor', dry))).toContain(
+      clauseOf('no_rain_in_the_window'),
+    );
+  });
+});
+
+describe('which weather a job is carried out in', () => {
+  it('puts a sowing under cover out of both weathers, wherever the space is', () => {
+    expect(jobWeather('sow.indoor', 'outdoor')).toEqual({
+      standsInTheForecast: false,
+      facesTheNight: false,
+    });
+  });
+
+  it('puts a job in an outdoor space in both', () => {
+    // A hardening-off day and a planting out are carried out in the open even
+    // though the plant they act on is still standing in a tray, which is why
+    // the planting-shaped reading in `generate.ts` cannot answer this.
+    for (const family of ['harden_off', 'transplant', 'sow.direct'] as const) {
+      expect(jobWeather(family, 'outdoor')).toEqual({
+        standsInTheForecast: true,
+        facesTheNight: true,
+      });
+    }
+  });
+
+  it('takes the day away from a greenhouse and leaves it the night', () => {
+    expect(jobWeather('transplant', 'greenhouse')).toEqual({
+      standsInTheForecast: false,
+      facesTheNight: true,
+    });
+  });
+
+  it('leaves a dwelling neither', () => {
+    expect(jobWeather('sow.direct', 'indoor')).toEqual({
+      standsInTheForecast: false,
+      facesTheNight: false,
+    });
   });
 });
 
@@ -109,5 +277,11 @@ describe('the sentences themselves', () => {
   it('names each statement once', () => {
     const ids = WEATHER_STATEMENTS.map((statement) => statement.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('argues for at least one family, or it could never be offered at all', () => {
+    for (const statement of WEATHER_STATEMENTS) {
+      expect(statement.argues_for.length).toBeGreaterThan(0);
+    }
   });
 });

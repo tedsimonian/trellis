@@ -71,6 +71,12 @@ The model replies with a number and `clauseChoice` reads it back against the sam
 That is what closes the truth gap, and nothing else could: every check on a written sentence is a check on form, so "the ground has stayed dry for a week" passed all of them on a week the forecast recorded rain, because it carries no digit, no folk measure and no unit.
 A false sentence is not refused now, it is inexpressible.
 
+**Being true of the garden is not enough to be offered, and three gates say so.**
+A sentence naming the whole window is withheld unless the forecast reached every day of that window, because a live forecast reaches seven days and a direct-sowing window reaches three weeks, so a universal claim read off the prefix asserts something about days nobody published.
+A sentence about rain or evaporation is withheld from a job carried out under a roof, because no rain lands on a tray on a windowsill or on the bed beside the bench; the sentence about the night survives there, because by dawn an unheated house sits close to outside.
+And a sentence is withheld from any job it argues against, so a watering job raised because the forecast rain falls short of the crop's need is never handed "Rain is forecast before the last day to do this." to explain itself with.
+The system prompt still says never to choose a sentence that argues against the job, and that line is now belt and braces rather than the mechanism.
+
 The answer is a number rather than the sentence for the reason the review prompt gives ordinals rather than candidate keys: a sentence copied back can be copied back slightly differently, and a single digit has nothing to mistranscribe.
 An answer naming exactly one number is read as that number whatever punctuates it; one naming none or two is refused, and the caller keeps the template's own sentence, so a refusal costs flatter copy rather than a missing task.
 

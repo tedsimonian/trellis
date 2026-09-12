@@ -144,6 +144,45 @@ export function canHoldAFinalPosition(exposure: Exposure): boolean {
 }
 
 /**
+ * Whether the outdoor forecast is the weather a space of this exposure stands in.
+ *
+ * One reading of the sentence `data/enums/exposure.yaml` already writes about
+ * `outdoor`: it "joins the frost, rain and forecast-driven watering rules", and
+ * neither of the other two does. A greenhouse is joined to the weather tables
+ * but reads them differently, because by day a closed house runs hotter than
+ * the air outside by an amount nothing here knows and no rain lands inside it
+ * at all; a dwelling never joins them.
+ *
+ * It lives here rather than in either reader because both of them ask it. The
+ * generator asks it of a planting, through `standsInTheForecast`, to decide
+ * whether a heat or a watering job may be raised at all; the clause catalogue
+ * asks it of a job's own act, to decide whether a sentence about rain is true
+ * of that act. Two questions, one fact about the roof.
+ *
+ * @param exposure - What the space is exposed to.
+ * @returns True where the day's rain and evaporation are this space's own.
+ */
+export function standsInTheOutdoorForecast(exposure: Exposure): boolean {
+  return exposure === 'outdoor';
+}
+
+/**
+ * Whether the outdoor night minimum is the night a space of this exposure spends.
+ *
+ * Deliberately wider than the reading above, and the two are separate for the
+ * reason plan section 6.6 states outright: by dawn an unheated house has lost
+ * its heat to a clear sky and sits close to outside, so a greenhouse never
+ * suppresses a frost warning however little the outdoor maximum says about its
+ * interior at noon. A dwelling is the one exposure the night does not reach.
+ *
+ * @param exposure - What the space is exposed to.
+ * @returns True where the forecast's own night minimum is this space's night.
+ */
+export function facesTheOutdoorNight(exposure: Exposure): boolean {
+  return exposure !== 'indoor';
+}
+
+/**
  * What each fill is called in a sentence a gardener reads.
  *
  * The enumeration's values are identifiers, and two of the three do not read as

@@ -1,10 +1,17 @@
 import type { AgentRunRecord, WeatherClauseWriter } from '@trellis/agent';
 import { tokens } from '@trellis/design-tokens';
-import type { Forecast, ForecastDay, TaskCandidate, UnitPreferences } from '@trellis/domain';
-import { formatIsoDate } from '@trellis/domain';
+import type {
+  Exposure,
+  Forecast,
+  ForecastDay,
+  TaskCandidate,
+  UnitPreferences,
+} from '@trellis/domain';
+import { addDays, formatIsoDate, lastUsableDate, parseIsoDate } from '@trellis/domain';
 import {
   TEMPLATES_BY_ID,
   establishedWeatherClauses,
+  jobWeather,
   renderedSlots,
   synthesise,
   type TaskTemplate,
@@ -47,11 +54,48 @@ export interface ClauseOutcome {
   readonly runs: readonly AgentRunRecord[];
 }
 
-/** The forecast days the job's own window covers, and no day outside it. */
-function daysInWindow(candidate: TaskCandidate, forecast: Forecast): readonly ForecastDay[] {
-  const from = formatIsoDate(candidate.window_start);
-  const to = formatIsoDate(candidate.window_end);
-  return forecast.days.filter((day) => day.date >= from && day.date <= to);
+/**
+ * Every calendar date the job's own window covers, from the day it opens to the
+ * last day the job can still be done on.
+ *
+ * `lastUsableDate` is what ends it, and never `formatIsoDate(window_end)`. A
+ * window ends at an exclusive instant sitting on the midnight that starts the
+ * day *after* the last usable one, so reading the end instant as a date added a
+ * day the job cannot be done on to the run of days its own sentence is proved
+ * over. Six of the eleven writable-clause templates carry a one-day window, so
+ * the proof set was two days for a one-day job. That helper is this
+ * repository's one definition of the day a gardener is told, which is why the
+ * arithmetic is read from it rather than written again here.
+ */
+function datesInWindow(candidate: TaskCandidate): readonly string[] {
+  const last = lastUsableDate(candidate);
+  const dates: string[] = [];
+  for (
+    let day = parseIsoDate(formatIsoDate(candidate.window_start));
+    formatIsoDate(day) <= last;
+    day = addDays(day, 1)
+  ) {
+    dates.push(formatIsoDate(day));
+  }
+  return dates;
+}
+
+/**
+ * The forecast rows for these dates, and no day outside them.
+ *
+ * Read date by date rather than filtered by a range, so the count of what comes
+ * back is the one fact the catalogue needs from this seam: how much of the
+ * window the forecast actually reached. A gap in the middle of a forecast
+ * counts against the coverage exactly as a forecast that stops short does.
+ */
+function forecastDaysOn(dates: readonly string[], forecast: Forecast): readonly ForecastDay[] {
+  const byDate = new Map(forecast.days.map((day) => [day.date, day]));
+  const days: ForecastDay[] = [];
+  for (const date of dates) {
+    const day = byDate.get(date);
+    if (day !== undefined) days.push(day);
+  }
+  return days;
 }
 
 /**
@@ -64,13 +108,27 @@ function daysInWindow(candidate: TaskCandidate, forecast: Forecast): readonly Fo
  * the offer is the fallback alone and the choice is a formality; that is
  * deliberate, because a statement drawn from no days would be established by
  * absence.
+ *
+ * The job is described to the catalogue rather than reduced to a run of days.
+ * How many days the window really has is what stops a window-wide sentence
+ * being read off whatever prefix of it a seven-day forecast reached, and the
+ * family and the space's exposure are what say which weather the job's own act
+ * is carried out in and which sentences argue for it rather than against it.
  */
 function offeredClauses(
   candidate: TaskCandidate,
   forecast: Forecast,
+  exposure: Exposure,
   fallback: string,
 ): readonly string[] {
-  return [fallback, ...establishedWeatherClauses(daysInWindow(candidate, forecast))];
+  const dates = datesInWindow(candidate);
+  const established = establishedWeatherClauses({
+    family: candidate.family,
+    weather: jobWeather(candidate.family, exposure),
+    days: forecastDaysOn(dates, forecast),
+    windowDays: dates.length,
+  });
+  return [fallback, ...established];
 }
 
 /** A template that exposes a writable clause, with the slot and the fallback for it. */
@@ -107,6 +165,7 @@ function writableClauseOf(templateId: string): WritableClause | null {
  * @param writer - The port, which names a purpose and never a model.
  * @param candidate - The approved candidate.
  * @param forecast - The forecast the candidate was generated against.
+ * @param exposure - What the space is exposed to.
  * @param units - The gardener's two unit settings.
  * @returns The candidate, and the run record where a call was made.
  */
@@ -114,6 +173,7 @@ async function clauseFor(
   writer: WeatherClauseWriter,
   candidate: TaskCandidate,
   forecast: Forecast,
+  exposure: Exposure,
   units: UnitPreferences,
 ): Promise<{ candidate: TaskCandidate; run: AgentRunRecord | null }> {
   const writable = writableClauseOf(candidate.template_id);
@@ -123,7 +183,7 @@ async function clauseFor(
     template_id: writable.template.id,
     headline: synthesise(candidate, candidate.window_start, units).headline,
     available_slots: renderedSlots(writable.template.id, candidate.slot_values, units),
-    offered_clauses: offeredClauses(candidate, forecast, writable.fallback),
+    offered_clauses: offeredClauses(candidate, forecast, exposure, writable.fallback),
     max_chars: CLAUSE_MAX_CHARS,
   });
   if (!outcome.result.ok) return { candidate, run: outcome.run };
@@ -142,6 +202,8 @@ async function clauseFor(
  * @param writer - The port.
  * @param approved - The approved candidates.
  * @param forecast - The forecast they were generated against.
+ * @param exposure - What the space is exposed to, which says which weather the
+ *        jobs in it are carried out in.
  * @param units - The gardener's two unit settings.
  * @returns The candidates and every run record.
  */
@@ -149,10 +211,11 @@ export async function writeClauses(
   writer: WeatherClauseWriter,
   approved: readonly TaskCandidate[],
   forecast: Forecast,
+  exposure: Exposure,
   units: UnitPreferences,
 ): Promise<ClauseOutcome> {
   const results = await Promise.all(
-    approved.map(async (candidate) => clauseFor(writer, candidate, forecast, units)),
+    approved.map(async (candidate) => clauseFor(writer, candidate, forecast, exposure, units)),
   );
   return {
     candidates: results.map((entry) => entry.candidate),

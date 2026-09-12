@@ -239,6 +239,7 @@ export async function runSpacePass(
     agent.clauseWriter,
     approvedCandidates,
     forecast,
+    context.space.exposure,
     context.units,
   );
   await recordRuns(client, clauses.runs, state.profile.id, spaceId);

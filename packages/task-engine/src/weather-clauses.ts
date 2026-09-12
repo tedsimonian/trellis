@@ -1,4 +1,5 @@
-import type { ForecastDay } from '@trellis/domain';
+import { facesTheOutdoorNight, standsInTheOutdoorForecast } from '@trellis/domain';
+import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
 
 /**
  * The weather statements this engine can prove, and the sentences they are
@@ -29,12 +30,47 @@ import type { ForecastDay } from '@trellis/domain';
  * synthesised fact wearing a proof, which is the defect this catalogue exists
  * to close rather than a shape it may take.
  *
+ * **Being true of the garden is not enough, and three more gates say so.** A
+ * sentence is offered only where the forecast reached the whole of the window
+ * it names, only where the weather it reads is the weather the job's own act is
+ * carried out in, and only where it argues for that job rather than against it.
+ * Each of the three is a property recorded on the statement and read by
+ * `establishedWeatherClauses`, so the guarantee is arithmetic here rather than
+ * a line in a prompt asking a model to be careful.
+ *
  * The catalogue is deliberately short. What makes a clause worth offering is
  * that it is true and that it argues for the job, and the eleven templates
- * carrying a writable clause are sowings, hardening-off days, a planting out, a
- * graft and two waterings; no safety-critical template declares a writable slot
- * at all, which is why nothing here states that frost is coming.
+ * carrying a writable clause are two direct sowings, one sowing under cover,
+ * four hardening-off days, two plantings out and two waterings; no
+ * safety-critical template declares a writable slot at all, which is why
+ * nothing here states that frost is coming.
  */
+
+/**
+ * Whether a prefix of the window can settle a statement, or every day bears on it.
+ *
+ * The live forecast reaches `FORECAST_HORIZON_DAYS` and a `sow.direct` window
+ * reaches three weeks, so the days a job hands over are routinely a prefix of
+ * the window its sentence names. A universal claim and a sum are both false of
+ * the whole window when read off a prefix of it, which is the same establishing
+ * by absence the empty-day gate refuses, applied to a partial window instead of
+ * an empty one. An existential claim is not: rain in the first three days of a
+ * three-week window really is rain before that window closes, so it survives a
+ * forecast that stops short.
+ */
+export type StatementReach = 'one_day_settles_it' | 'every_day_bears_on_it';
+
+/**
+ * Which of the forecast's two weathers a statement reads.
+ *
+ * The same split the generator draws between `standsInTheForecast` and
+ * `facesTheNight`, and for the same physics: by day a closed house runs hotter
+ * than the air outside by an amount nothing here knows and no rain lands inside
+ * it, so a statement about rain or evaporation is not true of a job carried out
+ * under a roof. By dawn that house has lost its heat to a clear sky, so a
+ * statement about frost is true of it.
+ */
+export type StatementWeather = 'the_days_own_weather' | 'the_nights_minimum';
 
 /** One statement, and the sentence the product states it as. */
 export interface WeatherStatement {
@@ -57,6 +93,23 @@ export interface WeatherStatement {
    * are the one template's and not this catalogue's.
    */
   readonly clause: string;
+  /** Whether a forecast that stops short of the window can still settle it. */
+  readonly reach: StatementReach;
+  /** Which weather it reads, which says whose act it can be true of. */
+  readonly reads: StatementWeather;
+  /**
+   * The families this statement argues for, and no others.
+   *
+   * A list rather than a table over the whole family vocabulary, because
+   * absence here withholds: a family nobody has thought about is offered
+   * nothing and reads its template's own curated sentence, which is the safe
+   * direction and the sentence that ships today. The gate it replaces was the
+   * prompt line "never choose a sentence that argues against the job", and an
+   * instruction is not a guarantee: a watering job raised because the forecast
+   * rain falls short of the crop's need was still handed "Rain is forecast
+   * before the last day to do this." to explain itself with.
+   */
+  readonly argues_for: readonly TaskFamily[];
 }
 
 /** The whole of what the engine can say about the weather in a job's window. */
@@ -65,22 +118,41 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     id: 'no_frost_in_the_window',
     holds: (days) => days.every((day) => day.frost_band === 'none'),
     clause: 'No frost is in the forecast between now and the last day to do this.',
+    reach: 'every_day_bears_on_it',
+    reads: 'the_nights_minimum',
+    // The three jobs that commit a tender plant or seed to the season. It is
+    // not why anybody waters, and a tray on a windowsill spends the night
+    // indoors whatever the garden does.
+    argues_for: ['sow.direct', 'harden_off', 'transplant'],
   },
   {
     id: 'rain_before_the_window_closes',
     holds: (days) => days.some((day) => day.precipitation_mm > 0),
     clause: 'Rain is forecast before the last day to do this.',
+    reach: 'one_day_settles_it',
+    reads: 'the_days_own_weather',
+    // Rain waters a seed in and settles a plant into its hole. It argues
+    // against a watering, which is the whole reason this field exists.
+    argues_for: ['sow.direct', 'transplant'],
   },
   {
     id: 'no_rain_in_the_window',
     holds: (days) => days.every((day) => day.precipitation_mm === 0),
     clause: 'No rain at all is forecast between now and the last day to do this.',
+    reach: 'every_day_bears_on_it',
+    reads: 'the_days_own_weather',
+    // Nothing is going to do this job for the gardener, which is a reason to
+    // water and a reason to put a sowing off rather than to bring it forward.
+    argues_for: ['water.outdoor'],
   },
   {
     id: 'the_window_dries_the_ground',
     holds: driesTheGround,
     clause:
       'The forecast takes more water back out of the ground than it puts in before the last day to do this.',
+    reach: 'every_day_bears_on_it',
+    reads: 'the_days_own_weather',
+    argues_for: ['water.outdoor'],
   },
 ];
 
@@ -110,14 +182,135 @@ function driesTheGround(days: readonly ForecastDay[]): boolean {
 }
 
 /**
+ * Which weather a job's own act is carried out in.
+ *
+ * Two answers rather than one, because the garden answers them differently: a
+ * plant under glass is not in the day's rain and is very nearly in the night's
+ * minimum.
+ */
+export interface JobWeather {
+  /** Whether the day's rain and evaporation are what the act happens in. */
+  readonly standsInTheForecast: boolean;
+  /** Whether the outdoor night minimum is the night the act is carried out in. */
+  readonly facesTheNight: boolean;
+}
+
+/**
+ * Whether a family's act is carried out under a cover of its own, whatever the
+ * space around it is.
+ *
+ * Total over the family vocabulary the way `COMPLETION_VERB_BY_FAMILY` is, and
+ * for the same reason: absence here would read as "in the open", which is the
+ * unsafe direction, so a family added tomorrow has to say where its own act
+ * happens before it can be offered a sentence about the weather.
+ *
+ * **This is not `standsInTheForecast` in `generate.ts` and could not be it.**
+ * That function asks where a *planting* stands today, which is the right
+ * question for raising a heat or a watering job and the wrong one here: it is
+ * false for a planting still in its tray, which is every hardening-off day and
+ * every planting out, and those are jobs whose whole act is carried out in the
+ * open. The sentence at the top of a card explains the act, so the act is what
+ * it has to be true of. What the two share is the fact about the roof, and that
+ * is `standsInTheOutdoorForecast` in `@trellis/domain`, which both of them read.
+ */
+const ACT_IS_UNDER_A_COVER_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
+  // A tray on a bench or a windowsill, wherever the space is.
+  'sow.indoor': true,
+  'water.indoor': true,
+  'water.greenhouse': true,
+  'greenhouse.condition': true,
+  'greenhouse.vent': true,
+  'greenhouse.read': true,
+  'light.adjust': true,
+  // Potting on is done at the bench and the plant goes back under cover.
+  pot_on: true,
+  // Everything else is done where the plant is standing, so the space's own
+  // roof is what decides it.
+  'sow.direct': false,
+  'sow.succession': false,
+  harden_off: false,
+  transplant: false,
+  graft: false,
+  'water.outdoor': false,
+  'frost.protect': false,
+  'heat.protect': false,
+  thin: false,
+  support: false,
+  'prune.pinch': false,
+  pollinate: false,
+  harvest: false,
+  acquire: false,
+  'observe.confirm': false,
+  end_of_life: false,
+};
+
+/**
+ * The weather one job's act is carried out in.
+ *
+ * @param family - The job's family, which says whether the act has a cover of
+ *        its own.
+ * @param exposure - What the space is exposed to.
+ * @returns Which of the forecast's two weathers may be stated about the act.
+ */
+export function jobWeather(family: TaskFamily, exposure: Exposure): JobWeather {
+  if (ACT_IS_UNDER_A_COVER_BY_FAMILY[family]) {
+    return { standsInTheForecast: false, facesTheNight: false };
+  }
+  return {
+    standsInTheForecast: standsInTheOutdoorForecast(exposure),
+    facesTheNight: facesTheOutdoorNight(exposure),
+  };
+}
+
+/** One job's window, as much of it as the forecast reached, and where it happens. */
+export interface JobWindow {
+  /** The family, which decides which statements argue for the job at all. */
+  readonly family: TaskFamily;
+  /** Which weather the job's own act is carried out in. */
+  readonly weather: JobWeather;
+  /** The forecast days the window covers, which the caller filters. */
+  readonly days: readonly ForecastDay[];
+  /**
+   * How many days the window has in it, whatever the forecast reached.
+   *
+   * Told rather than counted from `days`, which is the whole point: a prefix is
+   * indistinguishable from a whole window once it has been handed over, and a
+   * window-wide sentence read off a prefix asserts something about days the
+   * source of truth never published.
+   */
+  readonly windowDays: number;
+}
+
+/** Whether the forecast reached every day of the window. */
+function coversTheWholeWindow(window: JobWindow): boolean {
+  return window.days.length >= window.windowDays;
+}
+
+/** Whether this job's act happens in the weather the statement reads. */
+function readsThisJobsWeather(statement: WeatherStatement, weather: JobWeather): boolean {
+  return statement.reads === 'the_nights_minimum'
+    ? weather.facesTheNight
+    : weather.standsInTheForecast;
+}
+
+/** Whether this statement may be offered for this job, before it is proved at all. */
+function mayBeOffered(statement: WeatherStatement, window: JobWindow): boolean {
+  if (!statement.argues_for.includes(window.family)) return false;
+  if (!readsThisJobsWeather(statement, window.weather)) return false;
+  return statement.reach === 'one_day_settles_it' || coversTheWholeWindow(window);
+}
+
+/**
  * The clauses the forecast bears out over one job's window.
  *
- * @param days - The forecast days the window covers, which the caller filters.
- * @returns The sentence for every statement that holds, in catalogue order.
+ * @param window - The job, the days the forecast reached inside its window, and
+ *        how many days that window really has in it.
+ * @returns The sentence for every statement that may be offered and holds, in
+ *          catalogue order.
  */
-export function establishedWeatherClauses(days: readonly ForecastDay[]): readonly string[] {
-  if (days.length === 0) return [];
-  return WEATHER_STATEMENTS.filter((statement) => statement.holds(days)).map(
-    (statement) => statement.clause,
-  );
+export function establishedWeatherClauses(window: JobWindow): readonly string[] {
+  if (window.days.length === 0) return [];
+  return WEATHER_STATEMENTS.filter(
+    (statement) => mayBeOffered(statement, window) && statement.holds(window.days),
+  ).map((statement) => statement.clause);
 }
