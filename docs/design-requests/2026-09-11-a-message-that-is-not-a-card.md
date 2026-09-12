@@ -3,7 +3,7 @@
 **A record of what was asked on 11 September 2026, and not a statement of how the product behaves now.**
 The ask below is never corrected as the product moves, so read a present-tense sentence in it as the present tense of that day, and an answer that has landed since is added beside the ask rather than folded into it.
 Where this file and the design system or the code disagree, they are right, because they are what is maintained.
-`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded dated, at the ask it answers or at the foot.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
 
 Staged for hand-back to the design project.
 Nothing here was written into the design system: firstmate owns every write to it.

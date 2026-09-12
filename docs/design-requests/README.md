@@ -24,7 +24,7 @@ Every file in this directory opens with one, immediately under its title, in the
 **A record of what was asked on 22 August 2026, and not a statement of how the product behaves now.**
 The ask below is never corrected as the product moves, so read a present-tense sentence in it as the present tense of that day, and an answer that has landed since is added beside the ask rather than folded into it.
 Where this file and the design system or the code disagree, they are right, because they are what is maintained.
-`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded dated, at the ask it answers or at the foot.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
 ```
 
 The date is the one in the filename, written the way this repository writes a date in prose.
@@ -41,11 +41,12 @@ When an ask lands, the file gets a closing line at the foot, under a rule, sayin
 `scenario-plant-list.html` drew the refusal and settled the words, and `noSowingLeftLine` in `apps/app/src/onboarding/copy.ts` writes them.
 ```
 
-Where only part of an ask landed, the line says which part and names what is still without an answer; `2026-08-22-a-word-for-a-weather-job-past-its-window.md` is the worked example of that shape.
+Where only part of an ask landed, the line says which part and names what is still without an answer.
+`2026-08-22-a-word-for-a-weather-job-past-its-window.md` is the worked example of a longer one: both of its asks landed, each beside the evidence it is read off, and the app work that file anticipated is recorded as not built.
 
 **An answer that has landed is recorded here dated, where the ask it answers is.**
 That is a block above the items where it answers the whole request, a block beside or under the item where it answers one, or a closing line at the foot where it answers the request as a whole, so read the whole file before concluding nothing has landed.
-**A file carrying no dated answer anywhere in it has no answer recorded here**, which is not the same as its ask being unanswered: most of these are asks on the design project, so the absence means this repository has not been told rather than that nothing happened.
+Most of these are asks on the design project, so this repository not having been told is not the same as the ask being unanswered.
 Part of that project is held here, though, and it is evidence: `tools/visual-harness/cards/` carries the cards the visual harness compares the app against, refreshed by `pnpm cards:pull`.
 So read the card an ask names before leaving that ask open, because the answer may already be sitting in this repository; the rest of the design project is not here, and for an ask against one of those cards the absence still means only that we have not been told.
 That is why a request is closed only on evidence and never on a guess.

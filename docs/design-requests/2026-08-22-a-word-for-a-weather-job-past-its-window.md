@@ -3,7 +3,7 @@
 **A record of what was asked on 22 August 2026, and not a statement of how the product behaves now.**
 The ask below is never corrected as the product moves, so read a present-tense sentence in it as the present tense of that day, and an answer that has landed since is added beside the ask rather than folded into it.
 Where this file and the design system or the code disagree, they are right, because they are what is maintained.
-`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded dated, at the ask it answers or at the foot.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded above the asks, at the ask it answers, or at the foot.
 
 Staged for hand-back to the design project.
 Nothing here was written into the design system: firstmate owns every write to it.
@@ -180,7 +180,7 @@ Whether the ordering table itself grows a fifth rank is a question about that ca
 `statusRole` in `apps/app/src/day/card.ts` quotes that wording with the day it was read off each card, which is 12 September 2026, and it is where the answer lives now.
 So the one-clause edit this file says was not staged is done, and the paragraph saying it was not is the ask rather than the state of the card.
 
-**`screens-season-today.html` grew the fifth rank on 30 August 2026**, twelve days after this was raised.
+**`screens-season-today.html` grew the fifth rank on 30 August 2026.**
 Its ordering table ranks `Under no pressure` fifth, against the example `Last night's frost, past the time for it`, under a rule headed "The fifth rank is the slate, and the garden already ranks it" that dates itself and says it is catching the table up with the seventh status the status line published on 22 August, which is the question this file asked.
 The vendored copy under `tools/visual-harness/cards/` is where that answer is read.
 
