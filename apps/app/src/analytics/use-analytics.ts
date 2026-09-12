@@ -150,8 +150,10 @@ export function useAppOpened(): void {
  * this product declares is `analytics.paused`, and the store reads that itself
  * rather than any surface reading it. An exported hook with no caller is an
  * answer to a question nobody has asked yet, and it would go stale in the way
- * `add-entry.ts` records a comment going stale, by standing in for a decision
- * that has not been taken.
+ * `garden/add-entry.ts` recorded a comment going stale, by standing in for a
+ * decision that has not been taken. That module went on 11 September 2026, with
+ * the row it held back, so the lesson is written down here rather than pointed
+ * at.
  *
  * The road to it is short and is already whole: `appAnalytics.isOn` is the
  * reading and `appAnalytics.subscribe` is the change, so the day a surface is

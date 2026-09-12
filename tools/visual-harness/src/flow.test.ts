@@ -384,7 +384,7 @@ describe('a generated flow', () => {
   });
 
   it.each([
-    ['garden-purpose', 'Garden'],
+    ['garden-resting', 'Garden'],
     ['city', 'You'],
   ])('proves %s came off %s, because a rail stays beside a pushed screen', (name, destination) => {
     // The chrome check used to assert that no destination was current, which
@@ -459,11 +459,13 @@ describe('a generated flow', () => {
   });
 
   it('scrolls to a control it cannot see before pressing it, the way the web route does', () => {
-    // `garden-purpose` presses the purpose row, which sits below the fold on
-    // both panels of the captain's handset. The browser presses through the
-    // developer tools, which bring an element into view first; a phone scrolls
-    // only when a command says to. Measured 17 August 2026.
-    const section = sectionPressing(flow('garden-purpose', 'light'), 'What this bed is for');
+    // `garden-resting` presses the resting row, which is in the last group of
+    // the bed's own settings and so sits at the foot of that screen. The browser
+    // presses through the developer tools, which bring an element into view
+    // first; a phone scrolls only when a command says to. It was the purpose row
+    // under a space until the captain's playtest of 11 September 2026, measured
+    // below the fold on both panels of the captain's handset on 17 August 2026.
+    const section = sectionPressing(flow('garden-resting', 'light'), 'Resting');
     const scroll = section.indexOf('- scrollUntilVisible:');
     expect(scroll).toBeGreaterThan(-1);
     expect(scroll).toBeLessThan(section.indexOf('- assertVisible:'));
@@ -504,12 +506,14 @@ describe('a name with a regular expression in it', () => {
     expect(literal('a.b')).toBe('a\\.b');
   });
 
-  it('reaches the flow escaped, so a screen asking What is this bed for? is recognised', () => {
-    // `garden-purpose` rather than a surface pressing a control with a question
+  it('reaches the flow escaped, so a screen asking Am I planning for this bed? is recognised', () => {
+    // `garden-resting` rather than a surface pressing a control with a question
     // mark in it, because the three that did are drawn on the sowing fixture now
-    // and a fixture surface cannot be driven on a phone at all. The escaping is
-    // one function over both halves of a flow, and this is the assert half.
-    expect(flow('garden-purpose', 'light')).toContain('What is this bed for\\\\?');
+    // and a fixture surface cannot be driven on a phone at all. It was
+    // `garden-purpose` until the captain's playtest of 11 September 2026 took
+    // the question out of the product. The escaping is one function over both
+    // halves of a flow, and this is the assert half.
+    expect(flow('garden-resting', 'light')).toContain('Am I planning for this bed\\\\?');
   });
 });
 
@@ -551,7 +555,7 @@ function maestroInstalled(): boolean {
  * no steps, one with steps under a destination, one pushed over a destination,
  * one scrolled, and a pushed screen on each of the two arrangements of the
  * destinations, because the chrome check they carry is a different command. A
- * name carrying a regular expression in it rides on `garden-purpose`, which is
+ * name carrying a regular expression in it rides on `garden-resting`, which is
  * recognised by a question.
  */
 const SHAPES: readonly (readonly [string, number])[] = [
@@ -559,8 +563,8 @@ const SHAPES: readonly (readonly [string, number])[] = [
   ['garden', BAR_WIDTH_DP],
   ['city', BAR_WIDTH_DP],
   ['garden-foot', BAR_WIDTH_DP],
-  ['garden-purpose', BAR_WIDTH_DP],
-  ['garden-purpose', RAIL_WIDTH_DP],
+  ['garden-resting', BAR_WIDTH_DP],
+  ['garden-resting', RAIL_WIDTH_DP],
 ];
 
 describe('Maestro itself', () => {

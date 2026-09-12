@@ -1,19 +1,17 @@
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { UP_TO_GARDEN } from '../garden/copy';
+import { SETTINGS_FOR_THIS_SPACE, UP_TO_GARDEN } from '../garden/copy';
 import type { NameTarget } from '../garden/naming';
-import type { SpaceRung } from '../garden/scale';
 import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { useThemed } from '../theme';
-import { AppBar, UpPill } from '../ui/app-bar';
+import { AppBar, GlyphControl, UpPill } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { AddSpaceRow } from '../ui/garden/add-space-row';
 import { SpaceIndex } from '../ui/garden/space-index';
 import { SpaceViewBody } from '../ui/garden/space-view';
-import { BackIcon } from '../ui/icons';
+import { BackIcon, EditIcon, GearIcon } from '../ui/icons';
 import { useTabBottomInset } from '../ui/screen-edges';
 
 /**
@@ -27,11 +25,15 @@ import { useTabBottomInset } from '../ui/screen-edges';
  * rather than drawn as a list of one, so nobody pays a click to reach the only
  * bed they have.
  *
- * Both shapes carry the way in to adding a space, and that is the one thing
- * neither may drop: the space holds the row under it and the overview holds the
- * card last among its own. Which shape is drawn is not the rung alone, because a
- * garden whose open space cannot be found falls to the overview on any rung, so
- * neither surface may lean on the other for it.
+ * **The overview is the one way in to adding a space**, from the same playtest:
+ * "remove '+ add a space' button since we are now showing that add a space
+ * button on the garden overview section". So the row under a space is gone, the
+ * overview holds the card that adds one among the cards that open one, and the
+ * up control in a space's bar is drawn at every count rather than only where the
+ * tab opened on the overview. A garden of one is the count that turns on: it
+ * opens on its bed, and without a way up from that bed it would be a garden that
+ * could never grow. `opensOnIndex` in `garden/screen.ts` is the other half of
+ * it.
  */
 
 /**
@@ -43,7 +45,7 @@ import { useTabBottomInset } from '../ui/screen-edges';
  */
 export interface GardenWaysOut {
   /**
-   * What a row of the list of what is growing here opens.
+   * What a card of the list of what is growing here opens.
    *
    * The plant, on a screen of its own. It is a route rather than a sheet over
    * the bed, because what it answers is what this plant is and how it is doing
@@ -52,12 +54,22 @@ export interface GardenWaysOut {
   readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
   /** What the one control that leads to setting a space up opens. */
   readonly onOpenSetup: (spaceId: string) => void;
-  /** What the purpose row in the block at the foot of a space opens. */
-  readonly onOpenPurpose: (spaceId: string) => void;
-  /** What a naming row in the same block opens. */
+  /**
+   * What the pencil beside a space's own title opens.
+   *
+   * The captain asked for it there on 11 September 2026: "have the title
+   * editable by having an edit icon next to the header as well". It is the one
+   * answer about a bed that keeps a door outside the settings screen, because
+   * the title is the answer and a control beside it is what says so.
+   */
   readonly onOpenName: (target: NameTarget) => void;
   /**
-   * What the last row of the same block opens, which is what this bed is.
+   * What the gear at the end of a space's bar opens, which is everything the
+   * gardener wrote about this bed.
+   *
+   * The captain asked for the gear on 11 September 2026: "Remove the 'This
+   * space', and put all of those options into a settings view, and show a gear
+   * icon in the top right corner that opens the settings for that garden space."
    *
    * The confirmation that takes a bed out is reached from there rather than from
    * here as of 24 August 2026: `garden-space-settings.html` draws the block with
@@ -65,28 +77,20 @@ export interface GardenWaysOut {
    * own `Resting and removing` group, so the act has one door.
    */
   readonly onOpenSettings: (spaceId: string) => void;
-  /**
-   * What the row under a space opens, and what the last card on the overview
-   * opens.
-   */
+  /** What the card that adds a space, on the overview, opens. */
   readonly onAddSpace: () => void;
-  /** What the control under the roll call opens. */
+  /** What the control at the foot of a space opens. */
   readonly onAddPlanting: (spaceId: string) => void;
 }
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The one block the tab is drawn in: the bar, the list of plants, the two
-    // controls and the add row all take the same left edge and the same width.
-    // Nothing on the tab reaches past the gutter any more; the drawn scene was
-    // the one thing that did, and it went on 3 September 2026.
+    // The one block the tab is drawn in: the bar, the list of plants and the
+    // controls under it all take the same left edge and the same width. Nothing
+    // on the tab reaches past the gutter any more; the drawn scene was the one
+    // thing that did, and it went on 3 September 2026.
     block: {
       flex: 1,
-    },
-    addSpaceRow: {
-      borderTopColor: color('border.hairline', scheme),
-      borderTopWidth: tokens.border.hairline,
-      paddingVertical: tokens.space.sm,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -99,20 +103,9 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * Whether a space was arrived at from the overview and can therefore be left
- * for it.
+ * One space, with the way back up to the overview and the two controls that act
+ * on the bed itself.
  *
- * The bottom rung has no overview to step back up to, because the tab opens on
- * the space itself and the garden is that one bed.
- */
-function steppable(rung: SpaceRung): boolean {
-  return rung === 'index' || rung === 'largeIndex';
-}
-
-/**
- * One space, with whatever way out of it the ladder gives.
- *
- * @param props.screen - The whole screen, for the rung and the add row.
  * @param props.space - The space being looked at.
  * @param props.garden - The ways the gardener can change any of it.
  * @param props.waysOut - Every screen this tab can push, carried as one value
@@ -120,58 +113,57 @@ function steppable(rung: SpaceRung): boolean {
  *        hand on exactly the same set and two lists of them would drift apart.
  */
 function OpenSpace({
-  screen,
   space,
   garden,
   waysOut,
 }: {
-  readonly screen: GardenScreenValue;
   readonly space: SpaceView;
   readonly garden: GardenHandle;
   readonly waysOut: GardenWaysOut;
 }): React.JSX.Element {
-  const {
-    onOpenPlant,
-    onOpenSetup,
-    onOpenPurpose,
-    onOpenName,
-    onOpenSettings,
-    onAddSpace,
-    onAddPlanting,
-  } = waysOut;
+  const { onOpenPlant, onOpenSetup, onOpenName, onOpenSettings, onAddPlanting } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
         <AppBar
-          leading={
-            steppable(screen.rung) ? (
-              <UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={garden.openIndex} />
-            ) : null
-          }
+          // Drawn at every count, including the garden of one that the tab opens
+          // straight onto: the overview is where a space is added from, so a
+          // bed with no way up from it is a garden that can never grow.
+          leading={<UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={garden.openIndex} />}
           meta={space.meta}
           title={space.name}
-          trailing={null}
+          titleControl={
+            <GlyphControl
+              glyph={EditIcon}
+              label={space.nameRow.hint}
+              onPress={() => {
+                onOpenName(space.nameRow.target);
+              }}
+            />
+          }
+          trailing={
+            <GlyphControl
+              glyph={GearIcon}
+              label={SETTINGS_FOR_THIS_SPACE}
+              onPress={() => {
+                onOpenSettings(space.spaceId);
+              }}
+            />
+          }
         />
         <ScrollView>
           <SpaceViewBody
             onAddPlanting={() => {
               onAddPlanting(space.spaceId);
             }}
-            onOpenName={onOpenName}
-            // The row names the plant and this names the bed it stands in,
+            // The card names the plant and this names the bed it stands in,
             // because a plant is reached through the space that holds it: the
             // route carries both, exactly as every other write about a planting
             // does.
             onOpenPlant={(plantingId) => {
               onOpenPlant(space.spaceId, plantingId);
-            }}
-            onOpenPurpose={() => {
-              onOpenPurpose(space.spaceId);
-            }}
-            onOpenSettings={() => {
-              onOpenSettings(space.spaceId);
             }}
             onOpenSetup={() => {
               onOpenSetup(space.spaceId);
@@ -182,11 +174,6 @@ function OpenSpace({
             space={space}
           />
         </ScrollView>
-        {screen.addSpaceRow ? (
-          <View style={styles.addSpaceRow}>
-            <AddSpaceRow onAdd={onAddSpace} />
-          </View>
-        ) : null}
       </ContentBlock>
     </View>
   );
@@ -209,7 +196,7 @@ export function GardenScreen({
 } & GardenWaysOut): React.JSX.Element {
   const styles = useThemed(THEMES);
   const garden = useGarden(units);
-  const screen = garden.screen;
+  const screen: GardenScreenValue | null = garden.screen;
 
   // No skeleton, ever. The garden is a bundled module, so the only read is what
   // the gardener has marked, and it takes a frame.
@@ -228,5 +215,5 @@ export function GardenScreen({
     );
   }
   if (screen.space === null) return <View style={styles.page} />;
-  return <OpenSpace garden={garden} screen={screen} space={screen.space} waysOut={waysOut} />;
+  return <OpenSpace garden={garden} space={screen.space} waysOut={waysOut} />;
 }

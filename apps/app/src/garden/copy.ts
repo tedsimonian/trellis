@@ -188,54 +188,48 @@ export const ADD_A_SPACE = 'Add a space';
 export const ADD_A_PLANT = 'Add a plant';
 
 /**
- * The heading over the rows at the foot of a space the gardener wrote.
+ * What a bed's own settings screen is called.
  *
- * `garden-plot.html` puts the purpose row "under a label of its own, because
- * everything above it is what the space is doing and this is the only line on
- * the screen the gardener wrote rather than the agent worked out".
+ * The captain played the space view on 11 September 2026 and asked for the block
+ * at the foot of it to go: "Remove the 'This space', and put all of those
+ * options into a settings view, and show a gear icon in the top right corner
+ * that opens the settings for that garden space." So the block that carried the
+ * purpose row, the naming rows and the row into the settings screen is gone, and
+ * the gear in the bar is the one way in.
  *
- * It states what is in the space at its right from 20 August 2026: the app bar
- * dropped that fact to stop wrapping and this block is where it went. It is here
- * rather than adrift on the screen because the rows under it are what the
- * gardener calls each thing in the space, so the fact and the things it is about
- * are read together. See `spaceMeta` for the decision and `SpaceView.containers`
- * for the words.
+ * It is the name of that surface rather than the title of every drawing of it:
+ * the bar over the live screen carries the bed's own name, because a screen about
+ * one bed is named for the bed, and this is what that bar reads where the bed
+ * cannot be found. `CONTAINERS` is the same word one level down.
+ *
+ * It is one word because that is what the same playtest asked of every heading a
+ * settings surface draws: "Keep setting headers simple and concise for example
+ * 'Environment'. Do this for all settings headers going forward, even outside of
+ * the garden space." The screen was titled `What I plan this bed against` until
+ * that day, which was the heading of its own first group standing in for a name.
+ *
+ * `apps/app/src/you/copy.test.ts` is where that rule is kept rather than
+ * remembered: it holds every row name, every group heading and every screen title
+ * this product writes for itself to the same three rules, and this word is in it.
+ * A title a gardener typed cannot be in a list of strings, which is why the bar
+ * that reads a bed's own name is not.
  */
-export const THIS_SPACE = 'This space';
-
-/** What that row is, under the answer standing on it. */
-export const WHAT_THIS_BED_IS_FOR = 'What this bed is for';
-
-/** What a screen reader says of the row, which states no destination of its own. */
-export const CHANGE_WHAT_THIS_BED_IS_FOR = 'Change what this bed is for';
+export const SETTINGS = 'Settings';
 
 /**
- * What changing that answer really changes, said under the answers on the
- * screen the row opens.
+ * What a screen reader says in place of the gear.
  *
- * `shortlistForSpace` in `apps/app/src/garden/add-planting.ts` reads the bed's
- * own stored answer every time the gardener adds a plant to that bed, and it is
- * the one reader left, so that list is the whole of what this sentence claims.
- *
- * It is here rather than in `onboarding/copy.ts` beside `WHAT_IS_THIS_BED_FOR`
- * because that question is setting up's own words reused on this screen, while
- * this is a claim about the Garden tab's own add-a-plant list that was never
- * setting up's, so the argument that put the question there does not reach it.
- *
- * It is an extension the design system has not published, staged in
- * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md`.
+ * A glyph with no word beside it carries a label instead, which is the rule
+ * `BackControl` already keeps one bar over.
  */
-export const PURPOSE_CHANGES_WHAT_IS_SUGGESTED =
-  'It changes which plants I suggest when you add one to this bed.';
+export const SETTINGS_FOR_THIS_SPACE = 'Settings for this space';
 
 /**
  * What one row of the naming block is, under the name standing on it.
  *
- * The row's caption is the question its heading answers, which is the shape
- * `WHAT_THIS_BED_IS_FOR` already has on the third row of the same block. The
- * design system's naming card writes both of these and builds them out of the
- * inputs card's own question, "so the two screens ask one question in one
- * voice".
+ * The row's caption is the question its heading answers. The design system's
+ * naming card writes both of these and builds them out of the inputs card's own
+ * question, "so the two screens ask one question in one voice".
  *
  * @param noun - What the thing is: a space, or a container's own kind.
  * @returns The caption.
@@ -247,8 +241,10 @@ export function whatYouCall(noun: string): string {
 /**
  * What a screen reader says of a naming row, which states no destination itself.
  *
- * The same shape the purpose row's hint above has, which is the verb and then
- * the answer being changed.
+ * The verb and then the answer being changed, which is the shape every hint on
+ * this tab takes. It is also what the edit control beside a space's own title
+ * says, because that control and the row are one door into one question: see
+ * `spaceNameRow` in `naming.ts`.
  *
  * @param noun - What the thing is: a space, or a container's own kind.
  * @returns The hint.
@@ -344,13 +340,6 @@ export const NO_SPACE_HEADING = 'That space is not here any more';
 export const NO_SPACE_SENTENCE =
   'It went while this screen was opening, so there is nothing here to change. The rest of your garden is untouched.';
 
-/** The heading where the bed is here and nobody has said what it is for. */
-export const NO_PURPOSE_HEADING = 'I do not know what this bed is for';
-
-/** The line under it, in the same shape as the two above. */
-export const NO_PURPOSE_SENTENCE =
-  'Nobody has told me yet, so there is no answer on this screen to change. Everything in the bed itself is as you left it.';
-
 /**
  * What each target of the counted field does, for a screen reader.
  *
@@ -363,10 +352,7 @@ export const NO_PURPOSE_SENTENCE =
 export const ONE_FEWER = 'One fewer';
 export const ONE_MORE = 'One more';
 
-/** The way back off the screen that row opens. The glyph carries no word of its own. */
-export const BACK_FROM_PURPOSE = 'Back';
-
-/** The same, off the screen a naming row opens. */
+/** The way back off the screen a naming row opens. The glyph carries no word of its own. */
 export const BACK_FROM_NAME = 'Back';
 
 /** The same, off the screen the row at the foot of the space opens. */
@@ -558,17 +544,46 @@ export function spaceMeta(exposure: string, aspect: string | null, sunHours: num
 export const WHAT_IS_GROWING_HERE = 'What is growing here';
 
 /**
- * What a screen reader says of a plant row, which states no destination itself.
+ * What a screen reader says of a plant card, which names no destination itself.
  *
- * **An extension to the design system, marked as one.** The row carries no
- * chevron, because `garden-scale.html` draws none on the index row this is the
- * same component as, so the press is the only mark there is and a screen reader
- * has nothing else to read. It is the shape every other hint on this tab takes,
- * which is the verb and then what is behind the row.
+ * **An extension to the design system, marked as one.** The card carries a
+ * chevron and the chevron says only that there is somewhere to go, so the hint
+ * is what says where. It is the shape every other hint on this tab takes, which
+ * is the verb and then what is behind the press.
  *
- * Staged in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+ * It was written for a ruled row that carried no mark at all, and the card that
+ * replaced that row on 11 September 2026 carries one; the words did not move,
+ * because a mark saying a press leads somewhere and a sentence saying where it
+ * leads are two different things and the second was always this one's job.
+ *
+ * Staged in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`,
+ * and again in
+ * `docs/design-requests/2026-09-11-a-space-that-opens-its-own-settings.md`.
  */
 export const SEE_HOW_THIS_PLANT_IS_DOING = 'See how this plant is doing';
+
+/**
+ * What a screen reader hears of the badge beside a plant's name.
+ *
+ * The badge itself draws the figure alone, because the heading over the list
+ * has already said what is being counted and repeating the noun on every card
+ * would put the word `plants` down the whole column. A screen reader has no
+ * column to crowd and reads one card at a time, so it is given the noun the
+ * sighted gardener reads off the heading.
+ *
+ * **Digits rather than `countWord`**, which is the one place on this tab that
+ * parts from the spelling rule: the badge draws digits, and a badge reading 40
+ * that a screen reader calls forty plants is one fact stated two ways.
+ *
+ * An extension, staged in
+ * `docs/design-requests/2026-09-11-a-space-that-opens-its-own-settings.md`.
+ *
+ * @param count - How many plants of the crop are standing.
+ * @returns The figure and the noun that agrees with it.
+ */
+export function plantCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'plant' : 'plants'}`;
+}
 
 /**
  * Where one plant stands, as the line under its own screen's title.
@@ -906,10 +921,11 @@ const SPENT_CLAUSE = SPENT.toLowerCase();
 /**
  * What the row says in place of a count, by the state the plant is in.
  *
- * `growing` is the one state that says the number itself, so it is the one null
- * here. Exhaustive over `GroupState`, so a state added to `group.ts` has to be
- * given words rather than falling through to a count of plants that are not
- * there.
+ * `growing` is the one state that has a number to say at all, so it is the one
+ * null here; the number is drawn beside the name rather than written into it,
+ * which is `PlantGroup.shownCount` and the captain's ask of 11 September 2026.
+ * Exhaustive over `GroupState`, so a state added to `group.ts` has to be given
+ * words rather than falling through to a count of plants that are not there.
  */
 const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
   planned: null,
@@ -929,11 +945,18 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
  * way in all three.
  *
  * Seven forms, and which one is drawn is a fact about the bed rather than a
- * choice. A crop and a count once it is up. A crop and the word sown while it is
- * seed in the ground, because a count of seed is a claim about germination
+ * choice. The crop's own name once it is up. A crop and the word sown while it
+ * is seed in the ground, because a count of seed is a claim about germination
  * nobody can make. A crop and the fact that it is still to plant while nothing
  * of it is in the ground at all, because a count of plants there would be a
  * claim about a bed nobody has touched.
+ *
+ * **The count left the label on 11 September 2026** and no claim went with it.
+ * The captain asked for the plant names "listed with a badge next to it showing
+ * the number of plants", so the one state that had a number to state now states
+ * it in the badge `PlantGroup.shownCount` decides, and the other six are
+ * untouched: a badge is drawn only where the label already carried a figure, so
+ * nothing counts a bed that nobody has touched.
  *
  * The last four are the ending, and they are here because a count is a claim
  * about a bed too. A picked radish and a bush bean the season finished before
@@ -952,15 +975,14 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
  * word for that state.
  *
  * @param cropName - The crop's own name.
- * @param count - How many plants of it there are.
  * @param state - Which of the seven things the row is saying.
  * @returns The row's label.
  */
-export function plantRowLabel(cropName: string, count: number, state: GroupState): string {
+export function plantRowLabel(cropName: string, state: GroupState): string {
   const ending = INSTEAD_OF_A_COUNT[state];
   if (ending !== null) return `${cropName}, ${ending}`;
   if (state === 'planned') return tallyPlanned(cropName);
-  return state === 'sown' ? `${cropName} sown` : `${cropName} ${String(count)}`;
+  return state === 'sown' ? `${cropName} sown` : cropName;
 }
 
 /**
@@ -1092,17 +1114,6 @@ export function sentenceCase(text: string): string {
  * ------------------------------------------------------------------------ */
 
 /**
- * The heading over the first group, and the second line on the row that opens
- * the screen.
- *
- * `garden-space-settings.html` writes it twice for one reason: the four facts
- * under it are exactly what the generator reads about a space, so it is the
- * group's own test in the shape the You tab's four groups use, and it is what
- * the row at the foot of the space is promising.
- */
-export const WHAT_I_PLAN_THIS_BED_AGAINST = 'What I plan this bed against';
-
-/**
  * The three headings a bed's own settings sort its rows under, beside the
  * fourth, which is `RESTING_AND_REMOVING`.
  *
@@ -1116,20 +1127,28 @@ export const WHAT_I_PLAN_THIS_BED_AGAINST = 'What I plan this bed against';
  * September 2026 and asked for fewer words and fewer presses, so the reasons are
  * gone and the names are what is left.
  *
- * `Conditions` is what the generator reads about the bed, `Contents` is what
+ * **The first of them is one word from 11 September 2026**, and that word is the
+ * captain's own: "The 'What I plan this bed against' is hard to read. Keep
+ * setting headers simple and concise for example 'Environment'. Do this for all
+ * settings headers going forward, even outside of the garden space." The heading
+ * was also the screen's own title, so `SETTINGS` is what titles it now and this
+ * names the group alone.
+ *
+ * `Environment` is what the generator reads about the bed, `Contents` is what
  * there is in it to plant in, and `Greenhouse` is what has been fitted under the
  * glass. The fourth keeps the card's own words because it names two acts rather
- * than one subject.
+ * than one subject, and `apps/app/src/you/copy.test.ts` states it as the one
+ * exception it is.
  *
  * They are written in sentence case and drawn in capitals, because `labelSmall`
  * carries the transform.
  */
-export const CONDITIONS = 'Conditions';
+export const ENVIRONMENT = 'Environment';
 export const CONTENTS = 'Contents';
 export const GREENHOUSE = 'Greenhouse';
 
 /**
- * The four rows under `Conditions`, each a noun and never a question.
+ * The four rows under `Environment`, each a noun and never a question.
  *
  * Three of the four are fixed for the life of the bed and no longer say so in
  * words. The chevron is what says it: a mark promising a destination is drawn
@@ -1250,9 +1269,6 @@ export const RESTING_AND_REMOVING = 'Resting and removing';
  */
 export const THINGS_GROW_AND_FENCES_GO_UP =
   'Things grow and fences go up. Tell me when they do and I will plan around it.';
-
-/** What a screen reader hears about where the settings row leads. */
-export const CHANGE_WHAT_I_PLAN_AGAINST = 'Opens what I plan this bed against';
 
 /* ---------------------------------------------------------------------------
  * A bed at rest
@@ -1562,10 +1578,16 @@ export const WHATEVER_YOU_SAY_NOTHING_MOVES =
  * What is in a bed to plant in
  * ------------------------------------------------------------------------ */
 
-/** The heading over the list of what a bed holds. */
-export const WHAT_IS_IN_THIS_BED = 'What is in this bed';
-
-/** The outlined control at the foot of it, which names the act. */
+/**
+ * The outlined control at the foot of the list of what a bed holds, which names
+ * the act.
+ *
+ * That list is headed and titled `CONTAINERS`, which is the row on the bed's own
+ * settings that opens it: the captain's rule of 11 September 2026 that a
+ * settings heading is simple and concise, and the city screen's own rule that a
+ * screen is titled with the same word as the row that opens it. It read `What is
+ * in this bed` until that day, in both places.
+ */
 export const ADD_A_CONTAINER = 'Add a container';
 
 /**

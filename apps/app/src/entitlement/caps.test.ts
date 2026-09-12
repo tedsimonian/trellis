@@ -7,10 +7,8 @@ import {
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { drawsAddSpaceRow } from '../garden/add-entry';
 import { cropOf, cropsOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantTally } from '../garden/planting';
-import { spaceRung } from '../garden/scale';
 import {
   gardenCaps,
   heldFromAddingAContainer,
@@ -112,39 +110,6 @@ describe('the container ceiling', () => {
   // now a claim about the plan alone.
 });
 
-describe('the way in to adding a space, now that no plan stops one', () => {
-  /**
-   * The ladder `FREE_GARDEN_SPACES` was derived from, kept under test.
-   *
-   * The domain package cannot import the app, so the figure carries its reason
-   * in prose there and is proved here, which is the one place both halves are
-   * on the same side of the fence. It was chosen as the last count at which the
-   * add card is drawn, so that the refusal a gardener met at the cap was
-   * reachable by pressing the real control.
-   *
-   * **That derivation is retired, and this is what is left of it.** The garden
-   * index gained a way in of its own on 22 August 2026 and the captain's
-   * playtest of 11 September 2026 made the overview the shape every garden of
-   * two or more opens on, with the card that adds a space among the cards that
-   * open one. So the count the way in used to end at no longer exists, and the
-   * figure rests on the cost model alone. `garden/screen.test.ts` is where the
-   * invariant that replaced it lives, at ten counts from nought to forty.
-   */
-  it('draws the row under the space on the one rung that opens on a space', () => {
-    expect(drawsAddSpaceRow(spaceRung(1))).toBe(true);
-  });
-
-  it('hands the way in to the overview one count above that, rather than losing it', () => {
-    // Two spaces up the tab opens on the overview, so the row is gone and the
-    // card among the cards is what adds a space. The wall this used to name at
-    // `FREE_GARDEN_SPACES + 1` is therefore no longer anywhere on the ladder.
-    for (let spaces = 2; spaces <= FREE_GARDEN_SPACES + 1; spaces += 1) {
-      expect(drawsAddSpaceRow(spaceRung(spaces))).toBe(false);
-      expect(spaceRung(spaces)).not.toBe('single');
-    }
-  });
-});
-
 describe('a garden past every figure the free plan holds', () => {
   /**
    * How many spaces, and how much is in each one.
@@ -228,6 +193,22 @@ describe('the room a flow is given', () => {
   });
 });
 
+/**
+ * What the space ceiling refuses, and what it no longer rests on.
+ *
+ * `FREE_GARDEN_SPACES` was chosen as the last count at which the app drew a way
+ * in to adding a space, so that the refusal a gardener met at the cap was
+ * reachable by pressing the real control. **That derivation is retired.** The
+ * garden index gained a way in of its own on 22 August 2026, and the captain's
+ * playtest of 11 September 2026 made the overview the shape every garden of two
+ * or more opens on, with the card that adds a space among the cards that open
+ * one. So there is no count the way in ends at any more and the figure rests on
+ * the cost model alone; `garden/screen.test.ts` holds the invariant that
+ * replaced it, at ten counts from nought to forty, and
+ * `screens/add-space-walkthrough.test.tsx` presses the real control on five of
+ * them. What is left here is the refusal itself, which is what this file is
+ * for.
+ */
 describe('what stops a gardener adding a space', () => {
   it('is the space ceiling itself, once a free garden holds every space it may', () => {
     const full = Array.from({ length: FREE_GARDEN_SPACES }, (_, index) =>

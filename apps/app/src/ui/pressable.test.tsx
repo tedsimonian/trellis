@@ -9,7 +9,6 @@ import { METRIC, taskOf } from '../day/season.test-helper';
 import { ADD_A_SPACE, HIDE_WHAT_IT_NEEDS, SHOW_WHAT_IT_NEEDS } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { spaceNameRow } from '../garden/naming';
-import { settingsRowLine } from '../garden/space-settings';
 import type { GardenIndex } from '../garden/rows';
 import type { SpaceView } from '../garden/screen';
 import type { ContainerSpec } from '../garden/spec';
@@ -19,7 +18,6 @@ import { DayPickerSheet } from './day-picker';
 import { styleOf, type Drawn } from './drawn.test-helper';
 import { ContainerSpecList } from './garden/container-spec-card';
 import { SeasonButton } from './icons';
-import { AddSpaceRow } from './garden/add-space-row';
 import { SpaceIndex } from './garden/space-index';
 import { SpaceViewBody } from './garden/space-view';
 import { TaskCard } from './task-card';
@@ -342,18 +340,23 @@ const INDEX: GardenIndex = {
   spaces: 1,
 };
 
-/** The one plant in the opened space, which is the row the ring is read off. */
-const PLANT_LABEL = 'Radish, 6 plants';
+/**
+ * The one plant in the opened space, which is the card the ring is read off.
+ *
+ * The crop's bare name, because the figure it carried moved onto the card's own
+ * badge on 11 September 2026 and the label says what the plant is.
+ */
+const PLANT_LABEL = 'Radish';
 
 const VIEW: SpaceView = {
   spaceId: 'back-beds',
   name: SPACE_NAME,
   meta: 'Outdoors · south · 6 h sun',
-  containers: '2 containers',
   plants: [
     {
       plantingId: 'planting-one',
       label: PLANT_LABEL,
+      count: 6,
       where: 'The first bed',
       need: null,
       next: null,
@@ -361,9 +364,7 @@ const VIEW: SpaceView = {
   ],
   empty: false,
   setup: null,
-  purpose: null,
   nameRow: spaceNameRow(SPACE),
-  settings: settingsRowLine(),
   resting: null,
 };
 
@@ -500,8 +501,20 @@ const CONTROLS: readonly ControlCase[] = [
     find: scrimControl,
   },
   {
-    what: 'the control that adds a space, under a garden of one',
-    surface: <AddSpaceRow onAdd={() => undefined} />,
+    // The one way in to adding a space since the captain's playtest of 11
+    // September 2026, which is the card among the cards rather than the row
+    // under a garden of one.
+    what: 'the card that adds a space, on the garden overview',
+    surface: (
+      <SpaceIndex
+        index={INDEX}
+        onAdd={() => undefined}
+        onFind={() => undefined}
+        onOpen={() => undefined}
+        plantings={4}
+        search={null}
+      />
+    ),
     find: () => screen.getByRole('button', { name: new RegExp(ADD_A_SPACE, 'u') }),
   },
   {
@@ -519,7 +532,7 @@ const CONTROLS: readonly ControlCase[] = [
     find: () => screen.getByRole('button', { name: new RegExp(SPACE_NAME, 'u') }),
   },
   {
-    what: 'a plant row on an opened space',
+    what: 'a plant card on an opened space',
     surface: <SpaceViewBody onOpenPlant={() => undefined} space={VIEW} />,
     find: () => screen.getByRole('button', { name: new RegExp(PLANT_LABEL, 'u') }),
   },

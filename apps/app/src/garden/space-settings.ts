@@ -10,12 +10,11 @@ import { BEARING_WORD, hoursPhrase } from '../onboarding/copy';
 import { settingValueLabel } from '../settings';
 
 import {
-  CHANGE_WHAT_I_PLAN_AGAINST,
-  CONDITIONS,
   CONTAINERS,
   CONTENTS,
   COVER,
   coverRowLabel,
+  ENVIRONMENT,
   FACING,
   FITTED,
   GREENHOUSE,
@@ -27,7 +26,6 @@ import {
   SUN,
   THERMOMETER,
   VENTS,
-  WHAT_I_PLAN_THIS_BED_AGAINST,
 } from './copy';
 import { restingRowValue } from './resting';
 import { removalRow } from './removal-row';
@@ -146,9 +144,9 @@ export interface SettingsGroup {
  * @param space - The space being looked at.
  * @returns The group.
  */
-function conditions(space: GardenSpace): SettingsGroup {
+function environment(space: GardenSpace): SettingsGroup {
   return {
-    heading: CONDITIONS,
+    heading: ENVIRONMENT,
     rows: [
       // `hoursPhrase` rather than a wording of its own, which is the one place
       // in this app a count of hours meets its noun: the read-back at setting up
@@ -323,33 +321,6 @@ export function fittingAfterPress(
 }
 
 /**
- * The row at the foot of the space that opens this screen.
- *
- * It carries no label of its own, because the label is `SpaceView.meta`: the
- * card is emphatic that the bar and this row state the same three facts in the
- * same words, and two builders would be two wordings free to drift.
- */
-export interface SettingsRowLine {
-  /** What the row promises, under the three facts. */
-  readonly caption: string;
-  /** What a screen reader hears about where it leads. */
-  readonly hint: string;
-}
-
-/**
- * That row.
- *
- * A function rather than a constant so that the screen assembles it the way it
- * assembles every other row of the same block, and so that a row that later has
- * to read the space has somewhere to read it.
- *
- * @returns The row.
- */
-export function settingsRowLine(): SettingsRowLine {
-  return { caption: WHAT_I_PLAN_THIS_BED_AGAINST, hint: CHANGE_WHAT_I_PLAN_AGAINST };
-}
-
-/**
  * Every group of the settings screen, in the order the card draws them.
  *
  * @param space - The space being looked at.
@@ -359,7 +330,7 @@ export function settingsRowLine(): SettingsRowLine {
 export function spaceSettings(space: GardenSpace, spaces: number): readonly SettingsGroup[] {
   const fitted = greenhouse(space);
   return [
-    conditions(space),
+    environment(space),
     contents(space),
     ...(fitted === null ? [] : [fitted]),
     restingAndRemoving(space, spaces),

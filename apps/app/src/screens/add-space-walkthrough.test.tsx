@@ -265,7 +265,6 @@ function storeOf(count: number): SeasonHandle {
     season: seasonOf(count),
     reading: false,
     plant: () => undefined,
-    setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
     rest: () => undefined,

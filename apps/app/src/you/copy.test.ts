@@ -1,4 +1,9 @@
-import { NOTIFICATION_POLICY, TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
+import {
+  defaultUnitPreferences,
+  NOTIFICATION_POLICY,
+  TEMPERATURE_UNIT_VALUES,
+  UNIT_SYSTEM_VALUES,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -32,7 +37,22 @@ import {
   hourLabel,
   zoneLine,
 } from './copy';
-import { CITY } from '../garden/copy';
+import { containerList, containerScreen } from '../garden/containers';
+import {
+  CITY,
+  CONTAINER,
+  CONTAINERS,
+  CONTENTS,
+  ENVIRONMENT,
+  GREENHOUSE,
+  RESTING,
+  RESTING_AND_REMOVING,
+  SETTINGS,
+  SIZE,
+  SUN,
+} from '../garden/copy';
+import { gardenSpaceOf } from '../garden/garden.test-helper';
+import { spaceSettings } from '../garden/space-settings';
 import { settingValueLabel } from '../settings';
 import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } from './reach';
 
@@ -158,7 +178,8 @@ describe('the names the tab draws', () => {
 });
 
 /**
- * Every screen title the You tab and the screens it opens are drawn under.
+ * Every screen title this product writes down, across every settings surface it
+ * draws rather than on the You tab alone.
  *
  * A title is held to the same three rules the names above are, because a title
  * is a name for a screen exactly as a row name is a name for a row, and the
@@ -169,12 +190,32 @@ describe('the names the tab draws', () => {
  * that a name speaks in nobody's voice, and nothing could see it, because the
  * list above holds rows and headings and had never held a title.
  *
- * `CITY` appears in both lists on purpose and is not a second constant. It is
- * `garden/copy.ts`'s one home for the word, read here as the row name above and
- * as the title of the screen that row opens, which is what makes the header
- * matching the row a property rather than two strings that happen to agree.
+ * The same playtest is why the list reaches outside the You tab: "Keep setting
+ * headers simple and concise for example 'Environment'. Do this for all settings
+ * headers going forward, even outside of the garden space." So the four the
+ * garden's own settings surfaces name themselves with are here beside the tab's
+ * three, and the rule is kept rather than remembered.
+ *
+ * A title a gardener typed is not in it and cannot be: the bar over a bed's own
+ * settings carries the bed's own name, and the bar over one container carries
+ * the container's label, so what this list holds is every title the product
+ * chose for itself. `SETTINGS` and `CONTAINERS` are what those same two bars
+ * read where the bed cannot be found at all, which is a title a gardener really
+ * meets.
+ *
+ * `CITY` appears twice on purpose and is not a second constant: it is one home
+ * for one word, read as the name of the row on the You tab and as the title of
+ * the screen that row opens, which is what makes a header matching its row a
+ * property rather than two strings that happen to agree.
+ *
+ * `SUN` and `RESTING` are that same shape one level down, with the departure
+ * `SETTINGS` and `CONTAINERS` already make: what each titles is the bar over what
+ * the row opens where the bed cannot be found, because every live bar under the
+ * gear carries a name the gardener typed. So every garden title in this list is a
+ * word the product chose for itself, and there is no title in it that a gardener
+ * wrote.
  */
-const EVERY_SCREEN_TITLE = [YOU_TITLE, CITY, ACCOUNT_TITLE];
+const EVERY_SCREEN_TITLE = [YOU_TITLE, CITY, ACCOUNT_TITLE, SETTINGS, CONTAINERS, SUN, RESTING];
 
 describe('the titles the screens are drawn under', () => {
   it('states rather than asks, so no title is a question', () => {
@@ -208,6 +249,151 @@ describe('the titles the screens are drawn under', () => {
     expect(EVERY_SCREEN_TITLE).toContain(CITY);
     expect(EVERY_SCREEN_TITLE).toContain(ACCOUNT_TITLE);
     expect(ACCOUNT_TITLE).toBe(ACCOUNT);
+  });
+
+  it('keeps that property on the garden’s own settings rows too', () => {
+    // Read off the screen rather than off a second list of strings. What each of
+    // these two titles is the bar over what the row opens where the bed cannot be
+    // found, which is the one title on that road the product writes itself, so
+    // renaming the row renames that bar with it.
+    const rows = spaceSettings(BACK_BEDS, TWO_SPACES).flatMap((group) => group.rows);
+    const named = rows.map((row) => row.label);
+
+    expect(named).toContain(SUN);
+    expect(named).toContain(RESTING);
+    expect(EVERY_SCREEN_TITLE).toContain(SUN);
+    expect(EVERY_SCREEN_TITLE).toContain(RESTING);
+  });
+});
+
+/**
+ * A bed under the open sky, and the same garden's greenhouse.
+ *
+ * Two rather than one because the fitted group is drawn under glass alone, so a
+ * sweep over a single bed would never see `Greenhouse` at all.
+ */
+const BACK_BEDS = gardenSpaceOf({
+  id: 'space-1',
+  name: 'Back beds',
+  containers: [
+    { id: 'bed', label: 'Two raised beds', quantity: 2 },
+    { id: 'pots', kind: 'pot', label: 'Three pots', quantity: 3 },
+  ],
+});
+
+/** The same garden's greenhouse, which is the one space the fitted group is drawn on. */
+const GLASSHOUSE = gardenSpaceOf({
+  id: 'space-2',
+  name: 'The greenhouse',
+  exposure: 'greenhouse',
+  containers: [{ id: 'bench', kind: 'pot', label: 'A bench' }],
+});
+
+/** A garden of two spaces, so the removal row is a control rather than a statement. */
+const TWO_SPACES = 2;
+
+/** The gardener's two unit settings, which the size rows are drawn in. */
+const METRIC = defaultUnitPreferences('DE');
+
+/**
+ * Every heading a settings surface in this product draws a group under.
+ *
+ * The captain's rule of 11 September 2026, said about the one heading they met
+ * and meant for all of them: "The 'What I plan this bed against' is hard to
+ * read. Keep setting headers simple and concise for example 'Environment'. Do
+ * this for all settings headers going forward, even outside of the garden
+ * space."
+ *
+ * So the rule is one sweep rather than one correction. The four the You tab
+ * draws are first, in the order it draws them and with the refusing heading
+ * standing in `Notifications`' own place, then the four a bed's own settings
+ * draw, then the two a container's own screen adds to them.
+ *
+ * The list is what the rules below are stated against and `the headings a real
+ * settings screen draws` is what stops it going stale: that case builds the
+ * screens and refuses any heading this list does not hold, so a group added
+ * tomorrow is covered on the day it lands rather than on the day somebody
+ * remembers to add it here.
+ */
+const EVERY_SETTINGS_HEADING = [
+  GARDEN,
+  NOTIFICATIONS,
+  NOTIFICATIONS_NONE_DELIVERED,
+  DISPLAY,
+  ACCOUNT,
+  ENVIRONMENT,
+  CONTENTS,
+  GREENHOUSE,
+  RESTING_AND_REMOVING,
+  CONTAINERS,
+  CONTAINER,
+  SIZE,
+];
+
+/**
+ * The two headings that are more than one word, each for a reason of its own.
+ *
+ * `NOTIFICATIONS_NONE_DELIVERED` is what `Notifications` reads on a phone that
+ * will let nothing through, which is a consequence rather than a subject, and
+ * the case above states what that costs. `RESTING_AND_REMOVING` names two acts
+ * rather than one subject, and the two really are one group: they are what stops
+ * a bed being planned for, in the order of how much each takes.
+ *
+ * Both are exempt by name rather than by the rule being loosened, because the
+ * exemption is the point rather than a convenience.
+ */
+const MORE_THAN_ONE_WORD = [NOTIFICATIONS_NONE_DELIVERED, RESTING_AND_REMOVING];
+
+describe('the headings every settings surface draws', () => {
+  it('states rather than asks, so no heading is a question', () => {
+    for (const heading of EVERY_SETTINGS_HEADING) {
+      expect(heading).not.toContain('?');
+    }
+  });
+
+  it('speaks in nobody’s voice, so no heading is about who is talking', () => {
+    // `What I plan this bed against` is what this case was written against: the
+    // first group of a bed's own settings was the product's own first person
+    // until 11 September 2026, and it was the screen's own title as well.
+    for (const heading of EVERY_SETTINGS_HEADING) {
+      expect(heading.toLowerCase().split(/[^a-z]+/u)).not.toContain('i');
+      expect(heading.toLowerCase().split(/[^a-z]+/u)).not.toContain('my');
+      expect(heading.toLowerCase().split(/[^a-z]+/u)).not.toContain('your');
+    }
+  });
+
+  it('says it in one word, apart from the two that are named here', () => {
+    for (const heading of EVERY_SETTINGS_HEADING) {
+      if (MORE_THAN_ONE_WORD.includes(heading)) continue;
+      expect(heading.split(' ')).toHaveLength(1);
+    }
+  });
+
+  it('draws no heading this list does not hold', () => {
+    // The half that keeps the list honest. Both shapes of the garden's own
+    // settings are built and every heading they draw is read back, so a group
+    // added under a heading nobody held to the rule fails here.
+    const drawn = [
+      ...spaceSettings(BACK_BEDS, TWO_SPACES),
+      ...spaceSettings(GLASSHOUSE, TWO_SPACES),
+      ...BACK_BEDS.containers.flatMap((container) => containerScreen(BACK_BEDS, container, METRIC)),
+    ].map((group) => group.heading);
+
+    for (const heading of [...drawn, containerList(BACK_BEDS, METRIC).heading]) {
+      expect(EVERY_SETTINGS_HEADING).toContain(heading);
+    }
+  });
+
+  it('really draws the fitted group, so the greenhouse heading is measured', () => {
+    // The case above only refuses a heading it sees, so it says nothing about a
+    // heading no fixture reaches. This is what proves the glasshouse above is
+    // carrying its weight.
+    const under = spaceSettings(GLASSHOUSE, TWO_SPACES).map((group) => group.heading);
+
+    expect(under).toContain(GREENHOUSE);
+    expect(spaceSettings(BACK_BEDS, TWO_SPACES).map((group) => group.heading)).not.toContain(
+      GREENHOUSE,
+    );
   });
 });
 

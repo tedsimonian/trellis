@@ -13,13 +13,13 @@ import { describe, expect, it } from 'vitest';
 import { WEATHER_DATA, WEATHER_SOURCE } from '../attribution-copy';
 import { NO_VERSION, VERSION } from '../build-copy';
 import {
-  CONDITIONS,
   CITY,
   CONTAINER,
   CONTAINERS,
   CONTENTS,
   COVER,
   DEPTH,
+  ENVIRONMENT,
   FACING,
   FITTED,
   GREENHOUSE,
@@ -44,7 +44,6 @@ import {
   TAKE_THESE_OUT,
   THERMOMETER,
   VENTS,
-  WHAT_IS_IN_THIS_BED,
   WIDTH,
   YES,
   coverRowLabel,
@@ -444,7 +443,7 @@ const HEADINGS: readonly Heading[] = [
   // The account, one press behind it.
   ['list', APP],
   // A bed's own settings.
-  ['pushed', CONDITIONS],
+  ['pushed', ENVIRONMENT],
   ['pushed', CONTENTS],
   ['pushed', GREENHOUSE],
   ['pushed', RESTING_AND_REMOVING],
@@ -491,7 +490,7 @@ const LIST_TITLE_TRACK_DP = trackWithin('pushed', LIST_TITLE_INSET);
  * and teaching `HEADINGS` two rules would be keeping the heterogeneous array
  * that produced that.
  */
-const LIST_TITLES: readonly string[] = [WHAT_IS_IN_THIS_BED];
+const LIST_TITLES: readonly string[] = [CONTAINERS];
 
 /**
  * How wide a row's two lines of words are together, in dp.

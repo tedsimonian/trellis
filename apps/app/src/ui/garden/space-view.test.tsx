@@ -1,6 +1,5 @@
-import { render, screen, userEvent, within } from '@testing-library/react-native';
+import { render, screen, userEvent } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { containerCount, containersNamed, uniformContainerKind } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Need } from '../../garden/attention';
@@ -8,22 +7,21 @@ import {
   ADD_A_PLANT,
   LETS_GO_TO_SETUP,
   NOTHING_PLANTED,
+  SEE_HOW_THIS_PLANT_IS_DOING,
   START_PLANNING_AGAIN,
   STILL_TO_SET_UP,
-  THIS_SPACE,
   WHAT_IS_GROWING_HERE,
-  WHAT_THIS_BED_IS_FOR,
+  plantCountLabel,
   restingSinceLine,
   spaceAspect,
   spaceMeta,
 } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
-import { spaceNameRow, type NameTarget } from '../../garden/naming';
+import { spaceNameRow } from '../../garden/naming';
 import type { PlantRow, SpaceView } from '../../garden/screen';
 import { setupCall } from '../../garden/setup';
-import { settingsRowLine } from '../../garden/space-settings';
 import { ThemeProvider } from '../../theme';
-import { drawn, styleOf } from '../drawn.test-helper';
+import { drawn, holdDown, styleOf, type Drawn } from '../drawn.test-helper';
 import { SpaceViewBody } from './space-view';
 
 /**
@@ -37,10 +35,18 @@ import { SpaceViewBody } from './space-view';
  * current design system", and "we just have too much information shown at once".
  *
  * What is left is words, so what this file reads is reach rather than borders.
- * Every claim here is one only the tree can answer: which rows a press really
- * opens, that a row nothing is wired behind is not a control at all, that the
- * one setup control stays one control however much is outstanding, and the order
- * the block at the foot draws its rows in.
+ * Every claim here is one only the tree can answer: which cards a press really
+ * opens, that a card nothing is wired behind is not a control at all, and that
+ * the one setup control stays one control however much is outstanding.
+ *
+ * **The block at the foot went on 11 September 2026**, on the captain's playtest
+ * of the opened space, and the claims this file made about its rows went with
+ * it: every answer the gardener wrote is behind the gear in the bar now and the
+ * name is behind the pencil beside the title, so both doors are
+ * `screens/garden-screen.tsx`'s to prove. What arrived in their place is the
+ * card, which is what each row under `what is growing here` became on the same
+ * day, so the badge beside a name, the line saying where the plant stands and
+ * the mark that says a card is a way through are all read here.
  */
 
 /** The palette the screen is drawn in, swapped per test. */
@@ -78,31 +84,58 @@ const OUTDOORS = 'Outdoors';
 /** What the one row that is asking says on the right of itself. */
 const LATE: Need = { role: 'late', word: 'Late' };
 
+/** Which thing in the bed a plant stands in, which the card says under its name. */
+const FIRST_BED = 'The first bed';
+const THE_POT = 'The pot by the door';
+
+/** How many of each crop is standing, which is the figure the badge states. */
+const LETTUCES = 4;
+const TOMATOES = 2;
+
+/**
+ * A crop the gardener has chosen and not yet put in.
+ *
+ * It states no figure, which is the split `PlantGroup.shownCount` makes and the
+ * reason it makes it: a count of a bed nobody has touched yet is a claim about a
+ * garden, so the state travels on the name and the card carries no badge.
+ */
+const CHOSEN: PlantRow = {
+  plantingId: 'planned',
+  label: 'Beetroot to plant',
+  count: null,
+  where: FIRST_BED,
+  need: null,
+  next: null,
+};
+
+/** A crop that is asking for something, which is the pill half of the one slot. */
+const LETTUCE: PlantRow = {
+  plantingId: 'lettuce',
+  label: 'Lettuce',
+  count: LETTUCES,
+  where: FIRST_BED,
+  need: LATE,
+  next: null,
+};
+
+/** A crop with a date ahead of it, which is the other half of that same slot. */
+const TOMATO: PlantRow = {
+  plantingId: 'pot',
+  label: 'Tomato',
+  count: TOMATOES,
+  where: THE_POT,
+  need: null,
+  next: 'Next 20 Apr',
+};
+
 /**
  * Every plant in the space, as the list states them.
  *
- * A crop the gardener has chosen and not yet put in, a crop that is asking for
- * something, and a crop with a date ahead of it: the three shapes a row can
- * take, which between them cover both halves of the row's one trailing slot and
- * the row that carries neither.
+ * The three shapes a card can take, which between them cover both halves of the
+ * card's one trailing slot, the card that carries neither, and both answers to
+ * whether a name has a figure beside it.
  */
-const PLANTS: readonly PlantRow[] = [
-  {
-    plantingId: 'planned',
-    label: 'Beetroot to plant',
-    where: 'The first bed',
-    need: null,
-    next: null,
-  },
-  { plantingId: 'lettuce', label: '4 lettuce', where: 'The first bed', need: LATE, next: null },
-  {
-    plantingId: 'pot',
-    label: '2 tomatoes',
-    where: 'The pot by the door',
-    need: null,
-    next: 'Next 20 Apr',
-  },
-];
+const PLANTS: readonly PlantRow[] = [CHOSEN, LETTUCE, TOMATO];
 
 const SPACE = gardenSpaceOf({
   id: 'back-beds',
@@ -111,20 +144,10 @@ const SPACE = gardenSpaceOf({
   containers: [{ id: 'bed-one' }, { id: 'bed-two' }],
 });
 
-/**
- * What is in the space, named by the function that names it on every surface.
- *
- * Read off the module rather than typed, because this is the fact the app bar
- * dropped on 20 August 2026 and the body took on: a test that typed the words
- * would still pass on a screen drawing a different count from the one the
- * decision half worked out.
- */
-const CONTAINERS = containersNamed(uniformContainerKind(SPACE.containers), containerCount(SPACE));
-
 /** The line the app bar over this body draws, written the way the screen writes it. */
 const META = spaceMeta(OUTDOORS, spaceAspect(SPACE.aspect_degrees), SPACE.sun_hours_estimate);
 
-/** The one naming row the block draws, built by the module that decides it. */
+/** The question the pencil beside the title opens, built by the module that decides it. */
 const NAME_ROW = spaceNameRow(SPACE);
 
 /** One opened space, being tended, with nothing outstanding on it. */
@@ -132,13 +155,10 @@ const VIEW: SpaceView = {
   spaceId: 'back-beds',
   name: 'Back beds',
   meta: META,
-  containers: CONTAINERS,
   plants: PLANTS,
   empty: false,
   setup: null,
-  purpose: null,
   nameRow: NAME_ROW,
-  settings: settingsRowLine(),
   resting: null,
 };
 
@@ -149,9 +169,7 @@ const BARE: SpaceView = { ...VIEW, plants: [], empty: true };
 interface Wiring {
   readonly onOpenPlant?: (plantingId: string) => void;
   readonly onOpenSetup?: () => void;
-  readonly onOpenName?: (target: NameTarget) => void;
   readonly onAddPlanting?: () => void;
-  readonly onOpenSettings?: () => void;
   readonly onStartAgain?: () => void;
 }
 
@@ -207,21 +225,38 @@ function drawnOrderOf(lines: readonly string[]): readonly string[] {
 }
 
 /**
- * What a screen reader calls one row of the block, which is how it is pressed.
+ * How many drawn marks stand inside something.
  *
- * `PickRow` joins its label and its caption, so naming one by its label alone
- * would find nothing.
+ * Lifted from `ui/pick-row.test.tsx`, which counts the same mark for the same
+ * reason: the chevron is one `Svg`, and counting it is the only way to tell a
+ * card that says it is a way through from one that merely is one. Nothing else
+ * this body draws on a bed being tended is an `Svg`, so a count over the whole
+ * tree is a count of the chevrons on it.
  *
- * @param label - What the row is called.
- * @param caption - What it says under that.
- * @returns The name to press by.
+ * @param root - The element to look inside.
+ * @returns How many marks it drew.
  */
-function rowNamed(label: string, caption: string): string {
-  return `${label}, ${caption}`;
+function marksUnder(root: Drawn): number {
+  let found = 0;
+  for (const child of root.children) {
+    if (typeof child === 'string') continue;
+    found += child.type === 'Svg' ? 1 : marksUnder(child);
+  }
+  return found;
 }
 
+/**
+ * Anything at all that carries a name of its own.
+ *
+ * The badge is the one thing a plant card names: the crop and the line under it
+ * are read as the words they are, and a card with nothing wired behind it is not
+ * a control, so it has no name either. So a card that names nothing is a card
+ * with no badge on it.
+ */
+const ANYTHING_NAMED = /./u;
+
 describe('the list of what is growing here', () => {
-  it('draws one row per plant, in the order the gardener planted them', async () => {
+  it('draws one card per plant, in the order the gardener planted them', async () => {
     // Every plant and never a shortlist, because a plant is what a tap acts on
     // and a cap leaves one unreachable while its neighbour is reached. The chips
     // this replaced said the same thing in a shape that wrapped over five rows
@@ -234,7 +269,20 @@ describe('the list of what is growing here', () => {
     );
   });
 
-  it('opens the plant a row names, and never the bed it stands in', async () => {
+  it('says on each card which thing in the bed the plant stands in', async () => {
+    // The basic information the captain asked a card to carry on 11 September
+    // 2026, and the fact a gardener reading a bed of four containers needs.
+    // `containerNameUnder` is the one place it is decided, so what is read here
+    // is that the card draws what that module wrote, once per plant.
+    await drawTheSpace('light');
+
+    expect(screen.getByText(THE_POT)).toBeTruthy();
+    expect(screen.getAllByText(FIRST_BED)).toHaveLength(
+      PLANTS.filter((plant) => plant.where === FIRST_BED).length,
+    );
+  });
+
+  it('opens the plant a card names, and never the bed it stands in', async () => {
     const opened: string[] = [];
     await drawTheSpace('light', VIEW, {
       onOpenPlant: (plantingId) => {
@@ -242,18 +290,37 @@ describe('the list of what is growing here', () => {
       },
     });
 
-    await userEvent.press(screen.getByText('2 tomatoes'));
+    await userEvent.press(screen.getByText(TOMATO.label));
 
-    expect(opened).toStrictEqual(['pot']);
+    expect(opened).toStrictEqual([TOMATO.plantingId]);
   });
 
-  it('draws a row that leads nowhere as the statement it is', async () => {
-    // The rule every row on this tab keeps: the press is the row's only mark, so
-    // a row with nothing wired behind it is not a control at all.
+  it('marks a card as a way through, and says where it goes', async () => {
+    // The captain's own reading of the rows this replaced: "show that the card
+    // is clickable, because currently it is hard to tell that if it is a CTA or
+    // just text on the screen with the current UI and UX". So the card carries
+    // the one mark this product draws for a press that leads somewhere, which is
+    // `PickRow`'s chevron, and it says in words where that is, because a mark is
+    // not a word.
+    await drawTheSpace('light', VIEW, { onOpenPlant: () => undefined });
+
+    const card = screen.getByRole('button', {
+      name: new RegExp(escapeForRegex(TOMATO.label), 'u'),
+    });
+
+    expect(marksUnder(drawn(screen.root, 'drawn tree'))).toBe(PLANTS.length);
+    expect(card.props['accessibilityHint']).toBe(SEE_HOW_THIS_PLANT_IS_DOING);
+  });
+
+  it('draws a card that leads nowhere as the statement it is, mark and all', async () => {
+    // The rule every card and every row on this tab keeps: the mark follows the
+    // handler, so a card with nothing wired behind it is not a control and
+    // carries nothing promising it is one.
     await drawTheSpace('light');
 
-    expect(screen.getByText('2 tomatoes')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /2 tomatoes/u })).toBeNull();
+    expect(screen.getByText(TOMATO.label)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(marksUnder(drawn(screen.root, 'drawn tree'))).toBe(0);
   });
 
   it('says the position instead where the gardener has chosen nothing', async () => {
@@ -360,135 +427,77 @@ describe('the way in to adding a plant', () => {
   });
 });
 
-describe('the naming row in the block under a space', () => {
-  it('opens the bed the row stands for', async () => {
-    // What makes the screen reachable by a person rather than only callable.
-    const opened: NameTarget[] = [];
-    await drawTheSpace('light', VIEW, {
-      onOpenName: (target) => {
-        opened.push(target);
-      },
-    });
+describe.each(SCHEMES)('the badge beside a plant name, in %s', (scheme) => {
+  /**
+   * The badge on the one card this reads, found by what it says out loud.
+   *
+   * The figure is a digit and several cards can state the same one, so the
+   * accessible name is what tells one badge from another and is the thing worth
+   * reading anyway: it is the noun the label carried until the count moved off
+   * the words.
+   *
+   * @returns The figure inside the badge.
+   */
+  function badgeFigure(): Drawn {
+    return screen.getByLabelText(plantCountLabel(TOMATOES));
+  }
 
-    await userEvent.press(
-      screen.getByRole('button', { name: rowNamed(NAME_ROW.label, NAME_ROW.caption) }),
-    );
-
-    expect(opened).toStrictEqual([NAME_ROW.target]);
-  });
-
-  it('draws one such row and never one per container', async () => {
-    // The block carried a row for the bed and a row for every container in it
-    // until 3 September 2026, so a bed of fifteen containers put fifteen rows of
-    // one question on one screen. Each container is still named, from its own
-    // settings screen, which `garden-containers.html` already draws a door to.
-    await drawTheSpace('light', VIEW, { onOpenName: () => undefined });
-
-    expect(screen.getAllByText(NAME_ROW.caption)).toHaveLength(1);
-  });
-
-  it('draws a row that leads nowhere as the statement it is', async () => {
-    // The rule every row on this tab keeps: the chevron follows the handler, so
-    // a naming row with nothing behind it is not a control at all.
-    await drawTheSpace('light');
-
-    expect(screen.getByText(NAME_ROW.label)).toBeTruthy();
-    expect(
-      screen.queryByRole('button', { name: rowNamed(NAME_ROW.label, NAME_ROW.caption) }),
-    ).toBeNull();
-  });
-});
-
-describe('the order of the block under a space', () => {
-  it('runs what the gardener wrote, then what the product worked out', async () => {
-    // `garden-space-settings.html` puts "the gardener's own words above the
-    // agent's", which is the name and the purpose above the row that states
-    // the three facts this bed is planned against. Which city the bed is in
-    // and how it goes were both rows here until 24 August 2026 and are on the
-    // screen the last row opens now, so this block ends where the card ends
-    // it. Nothing else in this file reads position within the block, so a merge
-    // that reordered these rows would otherwise pass every test on it.
-    const WITH_PURPOSE: SpaceView = {
-      ...VIEW,
-      purpose: { label: 'Something to eat', caption: WHAT_THIS_BED_IS_FOR },
-    };
-    const expected = [NAME_ROW.label, 'Something to eat', WITH_PURPOSE.meta];
-
-    await drawTheSpace('light', WITH_PURPOSE, { onOpenSettings: () => undefined });
-
-    expect(drawnOrderOf(expected)).toEqual(expected);
-  });
-});
-
-describe.each(SCHEMES)('what is in the space, in %s', (scheme) => {
-  it('is stated in the heading over the rows that name what is in the space', async () => {
-    // The fourth fact of the app bar, and where it went on 20 August 2026: four
-    // facts beside a 98dp back control wrapped that bar and pushed every row of
-    // this screen down a line, so the bar's own three stayed up there and this
-    // one came down here. It has to sit in the heading rather than near it,
-    // because a figure adrift from the block it is about is a figure a gardener
-    // has to guess the subject of.
+  it('states how many plants are standing, and says so in words to a screen reader', async () => {
+    // The captain's own ask of 11 September 2026: "'What is growing here' Have
+    // the plant names listed with a badge next to it showing the number of
+    // plants." The words are `plantCountLabel`'s, so a badge saying `2` is heard
+    // as two plants rather than as a number nobody has given a noun.
     await drawTheSpace(scheme);
 
-    const heading = drawn(screen.getByText(THIS_SPACE).parent, `${THIS_SPACE} heading`);
-
-    expect(within(heading).getByText(VIEW.containers)).toBeTruthy();
+    expect(badgeFigure().props['children']).toBe(TOMATOES);
   });
 
-  it('is said once on the screen, and never twice', async () => {
-    await drawTheSpace(scheme);
+  it('is not drawn at all on a card that states no figure', async () => {
+    // The card takes the figure the name already carried rather than counting
+    // the bed, so a crop the gardener has only chosen reads `to plant` and has
+    // nothing beside it; `PlantGroup.shownCount` is where that null is decided
+    // and why. Drawn on a bed holding that one plant, because the absence of a
+    // badge is only readable where no other card has one.
+    await drawTheSpace(scheme, { ...VIEW, plants: [CHOSEN] });
 
-    expect(screen.getAllByText(VIEW.containers)).toHaveLength(1);
+    expect(screen.getByText(CHOSEN.label)).toBeTruthy();
+    expect(screen.queryByLabelText(ANYTHING_NAMED)).toBeNull();
   });
 
-  it('is drawn as a statement, at the muted step the heading beside it takes', async () => {
-    // `garden-scale.html` draws a heading and its count in one row: the word at
-    // `labelSmall` and the figure at `counted`, both muted, both hard against
-    // their own edge.
+  it('is the chip the design system publishes, filled and inked as that card draws it', async () => {
+    // `.chip` whole: `bg.sunken` under `text.secondary` at `radius.pill`, with
+    // the figure on the `counted` step that stylesheet's own comment names for
+    // it. Nothing was invented for the badge, which is half of what makes the
+    // departure the design request stages a small one.
     await drawTheSpace(scheme);
 
-    expect(styleOf(screen.getByText(VIEW.containers))).toMatchObject({
-      color: color('text.muted', scheme),
+    const figure = badgeFigure();
+
+    expect(styleOf(figure)).toMatchObject({
+      color: color('text.secondary', scheme),
       fontSize: tokens.type.scale.counted.size,
     });
-  });
-});
-
-describe.each(SCHEMES)('the settings row at the bottom of the block, in %s', (scheme) => {
-  /** What a screen reader calls the row, which `PickRow` builds out of both lines. */
-  const OPENING_THE_SETTINGS = rowNamed(META, VIEW.settings.caption);
-
-  it('is the last row of the block, under everything the space has just stated', async () => {
-    // `garden-space-settings.html` puts it there and says why: the rows above it
-    // are the answers the gardener wrote, and this one is what the product
-    // worked out of them.
-    await drawTheSpace(scheme, VIEW, { onOpenSettings: () => undefined });
-
-    expect(screen.getByText(VIEW.settings.caption)).toBeTruthy();
-  });
-
-  it('is a control that hands the press back, where something is wired behind it', async () => {
-    const pressed: number[] = [];
-    await drawTheSpace(scheme, VIEW, {
-      onOpenSettings: () => {
-        pressed.push(1);
-      },
+    expect(styleOf(drawn(figure.parent, 'badge'))).toMatchObject({
+      backgroundColor: color('bg.sunken', scheme),
+      borderRadius: tokens.radius.pill,
     });
-
-    await userEvent.press(screen.getByRole('button', { name: OPENING_THE_SETTINGS }));
-
-    expect(pressed).toHaveLength(1);
   });
 
-  it('is a statement where nothing has wired the screen behind it', async () => {
-    // The same rule the purpose row and the naming row keep: the chevron and the
-    // press follow the destination, so a row that leads nowhere is a statement
-    // in the same box rather than a control that does nothing. It keeps its
-    // place instead of vanishing, because a row that vanishes teaches nothing.
-    await drawTheSpace(scheme);
+  it('swaps surfaces with the card under a press rather than dissolving into it', async () => {
+    // A card being pressed steps down to `bg.sunken`, which is the badge's own
+    // fill, so the pill would disappear at the one moment the gardener is acting
+    // on it. The two roles swap instead, which separates by the same amount
+    // either way because it is the same pair either way.
+    await drawTheSpace(scheme, VIEW, { onOpenPlant: () => undefined });
+    const card = (): Drawn =>
+      screen.getByRole('button', { name: new RegExp(escapeForRegex(TOMATO.label), 'u') });
 
-    expect(screen.getByText(VIEW.settings.caption)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: OPENING_THE_SETTINGS })).toBeNull();
+    await holdDown(card());
+
+    expect(styleOf(card())['backgroundColor']).toBe(color('bg.sunken', scheme));
+    expect(styleOf(drawn(badgeFigure().parent, 'badge'))['backgroundColor']).toBe(
+      color('bg.raised', scheme),
+    );
   });
 });
 
@@ -523,7 +532,7 @@ describe.each(SCHEMES)('a bed the gardener has rested, in %s', (scheme) => {
 
     expect(screen.getByText(START_PLANNING_AGAIN)).toBeTruthy();
     expect(screen.getByText(WHAT_IS_GROWING_HERE)).toBeTruthy();
-    expect(screen.getByText(VIEW.containers)).toBeTruthy();
+    expect(drawnOrderOf(PLANTS.map((plant) => plant.label))).toHaveLength(PLANTS.length);
   });
 
   it('hands the press back to whatever is wired behind it', async () => {

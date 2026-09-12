@@ -554,29 +554,6 @@ export function containerPhrase(count: number, kind: string): string {
 }
 
 /* ---------------------------------------------------------------------------
- * What a bed is for, which setting up no longer asks
- * ------------------------------------------------------------------------ */
-
-/**
- * The question, and the four answers to it.
- *
- * It was step 5 of setting up until the captain's playtest of 5 September 2026,
- * and nothing asks it on the way to a garden any more: the column is left where
- * it is and a bed carries null until the gardener says otherwise. What still
- * asks it is the bed's own settings, which is where the answer was always
- * changed from, so the words live on here rather than moving: they are still the
- * onboarding question's, and `screens/space-purpose-screen.tsx` still draws it
- * as the step it was. `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md`
- * stages the drop.
- */
-export const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
-
-export const SOMETHING_TO_EAT = 'Something to eat';
-export const FLOWERS_TO_LOOK_AT = 'Flowers to look at';
-export const BOTH = 'Both';
-export const JUST_WANT_TO_TRY_IT = 'I just want to try it';
-
-/* ---------------------------------------------------------------------------
  * Step 4: how much time
  * ------------------------------------------------------------------------ */
 

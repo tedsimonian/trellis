@@ -45,19 +45,17 @@ import {
   BACK_FROM_CONTAINERS,
   BACK_FROM_NAME,
   BACK_FROM_PLANT,
-  BACK_FROM_PURPOSE,
   BACK_FROM_CONTAINER_RESTING,
   BACK_FROM_RESTING,
   BACK_FROM_SETTINGS,
   BACK_FROM_SETUP,
   BACK_FROM_SUN,
   ADD_A_CONTAINER,
+  CONTAINERS,
   RESTING,
+  SETTINGS,
   SUN,
   WHAT_EACH_NEEDS,
-  WHAT_IS_IN_THIS_BED,
-  WHAT_I_PLAN_THIS_BED_AGAINST,
-  WHAT_THIS_BED_IS_FOR,
 } from './garden/copy';
 import {
   addContainerQuestions,
@@ -139,7 +137,6 @@ import { ContainerListScreen, ContainerScreen } from './screens/containers-scree
 import { RestingScreen } from './screens/resting-screen';
 import { SpaceSettingsScreen } from './screens/space-settings-screen';
 import { SpaceSetupScreen } from './screens/space-setup-screen';
-import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
@@ -794,8 +791,8 @@ function TasksTab(): React.JSX.Element {
 }
 
 /**
- * What sits inside the Garden tab: the gardener's spaces, and the one answer on
- * a space that is theirs to change.
+ * What sits inside the Garden tab: the gardener's spaces, and everything they
+ * wrote about one of them.
  *
  * The first screen carries the tab's own name for the same reason the Tasks and
  * You stacks' first screens do: the browser title on the web is the innermost
@@ -803,9 +800,12 @@ function TasksTab(): React.JSX.Element {
  *
  * Which space is open stays state inside `GardenScreen` rather than becoming a
  * route, which is `useGarden`'s own rule: stepping into a space is not a new
- * place in the product. The purpose screen is a route because it is: it is
- * pushed over the tab, it takes the tab bar off the screen while it is up, and
- * Android's own back control leaves it.
+ * place in the product. The bed's own settings screen is a route because it is:
+ * it is pushed over the tab, it takes the tab bar off the screen while it is
+ * up, and Android's own back control leaves it. Every answer a gardener wrote
+ * about a bed is behind it since the captain's playtest of 11 September 2026,
+ * and the one that is not is the name, which the pencil beside the bed's own
+ * title opens.
  *
  * It takes the space's identifier and not the space, for the reason the task
  * detail route takes a task's: a navigation parameter has to survive being
@@ -819,13 +819,12 @@ function TasksTab(): React.JSX.Element {
  *
  * **Adding a space is the third, and it takes no parameter at all.** Everything
  * it inherits is read off the season it is being added to. It is a route rather
- * than a state inside the tab for the same reason the purpose screen is: it is
+ * than a state inside the tab for the same reason the settings screen is: it is
  * pushed over the tab, the tab bar goes off the screen while it is up, and
  * Android's own back control leaves it.
  */
 interface GardenStackParamList extends Record<string, object | undefined> {
   Garden: undefined;
-  Purpose: { spaceId: string };
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
   AddPlanting: { spaceId: string };
@@ -915,9 +914,6 @@ function GardenScreenRoute({
       }}
       onOpenPlant={(spaceId, plantingId) => {
         navigation.navigate('Plant', { spaceId, plantingId });
-      }}
-      onOpenPurpose={(spaceId) => {
-        navigation.navigate('Purpose', { spaceId });
       }}
       onOpenSettings={(spaceId) => {
         navigation.navigate('Settings', { spaceId });
@@ -1225,82 +1221,15 @@ function useHeldContainer(spaceId: string, containerId: string): HeldContainer {
 }
 
 /**
- * What one space is for, over the space it belongs to.
- *
- * Choosing records the answer and leaves, which is the whole act: the row this
- * was opened from already stated what stood, so there is nothing further to do
- * here once a different answer has been pressed.
- *
- * **A space the identifier no longer names says so, and the way back is the
- * bar.** It is reachable only if the space went while the screen was opening,
- * which is a race rather than a fault. This route drew nothing at all and this
- * comment claimed it stepped out; it did neither, so what a gardener got was a
- * page with no bar, no words and no drawn way off it. Stepping out is not the
- * fix either, because a screen that closes itself is as silent as a blank one:
- * the gardener pressed a row and would be handed back the garden with nothing
- * said about why. So it states the fact and leaves the leaving to them.
- *
- * A space that is here and states no purpose is the other half of the same
- * guard and gets its own card, because it is a different fact: nothing has gone
- * anywhere and there is simply no answer yet to change. Nothing reaches it
- * today, because the row that opens this screen is not drawn on a space with no
- * purpose, and it is kept whole for the day something else opens it. See
- * `missing-answer.ts`.
- */
-function SpacePurposeRoute({
-  navigation,
-  route,
-}: NativeStackScreenProps<GardenStackParamList, 'Purpose'>): React.JSX.Element {
-  const store = useSeasonStore();
-  // Found by identifier and never by falling back to the first space. `spaceOf`
-  // does fall back, deliberately, because the tab always has a space open; a
-  // screen that changes one named space must not write to a different one.
-  const space = useHeldSpace(route.params.spaceId);
-  const back = (): void => {
-    navigation.popTo('Garden');
-  };
-
-  if (space === undefined) {
-    return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_PURPOSE}
-        missing="space"
-        onBack={back}
-        title={WHAT_THIS_BED_IS_FOR}
-      />
-    );
-  }
-  if (space.purpose === undefined) {
-    return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_PURPOSE}
-        missing="purpose"
-        onBack={back}
-        title={space.name}
-      />
-    );
-  }
-  return (
-    <SpacePurposeScreen
-      chosen={space.purpose}
-      onBack={back}
-      onChoose={(purpose) => {
-        store.setPurpose(space.id, purpose);
-        back();
-      }}
-      spaceName={space.name}
-    />
-  );
-}
-
-/**
  * What the gardener calls one thing, over the space it belongs to.
  *
- * Pressing the control records the name and leaves, which is the whole act, the
- * same way choosing ends the purpose screen beside it in the same block.
+ * Pressing the control records the name and leaves, which is the whole act: the
+ * title this was opened from already stated what stands, so there is nothing
+ * further to do here once a different name has been written.
  *
  * **Two absences and two different cards.** A space the identifier no longer
- * names is the same race the purpose route guards, and gets the same card. A
+ * names is a race rather than a fault, and gets the card `missing-answer.ts`
+ * writes for it: the bed went while the screen was opening. A
  * space that is here and no longer holds the container the row was drawn on is
  * the other, and is a different fact, so it says a different thing. Both state
  * the fact and leave the leaving to the gardener, because a screen that closes
@@ -1322,9 +1251,9 @@ function NamingRoute({
 }: NativeStackScreenProps<GardenStackParamList, 'Name'>): React.JSX.Element {
   const store = useSeasonStore();
   const { spaceId, containerId } = route.params;
-  // Found by identifier and never by falling back to the first space, for the
-  // reason the purpose route gives: a screen that names one thing must not write
-  // to another.
+  // Found by identifier and never by falling back to the first space: `spaceOf`
+  // does fall back, deliberately, because the tab always has a space open, and a
+  // screen that names one thing must not write to another.
   const space = useHeldSpace(spaceId);
   // One step back and never a jump to the garden's root, because this is the one
   // screen in the stack that is reached from two depths: a bed's own row opens it
@@ -1390,8 +1319,8 @@ function NamingRoute({
  * nothing else on it, so it is registered above the tabs instead. See
  * `useOpenRemoval`.
  *
- * A space the identifier no longer names is the same race the purpose route
- * guards and gets the same card, for the same reason: a screen that closes
+ * A space the identifier no longer names is a race rather than a fault, and
+ * gets the card `missing-answer.ts` writes for it, because a screen that closes
  * itself is as silent as a blank one.
  */
 function SpaceSettingsRoute({
@@ -1404,7 +1333,7 @@ function SpaceSettingsRoute({
   const today = deviceDateOf(useClock());
   const garden = gardenOf(season);
   // Found by identifier and never by falling back to the first space, for the
-  // reason the purpose route gives.
+  // reason the naming route gives.
   const { spaceId } = route.params;
   const space = garden.spaces.find((held) => held.id === spaceId);
   const back = (): void => {
@@ -1417,7 +1346,7 @@ function SpaceSettingsRoute({
         backLabel={BACK_FROM_SETTINGS}
         missing="space"
         onBack={back}
-        title={WHAT_I_PLAN_THIS_BED_AGAINST}
+        title={SETTINGS}
       />
     );
   }
@@ -1599,7 +1528,7 @@ function ContainerListRoute({
         backLabel={BACK_FROM_CONTAINERS}
         missing="space"
         onBack={back}
-        title={WHAT_IS_IN_THIS_BED}
+        title={CONTAINERS}
       />
     );
   }
@@ -1644,7 +1573,7 @@ function ContainerRoute({
         backLabel={BACK_FROM_CONTAINERS}
         missing={space === undefined ? 'space' : 'named'}
         onBack={back}
-        title={WHAT_IS_IN_THIS_BED}
+        title={CONTAINERS}
       />
     );
   }
@@ -1759,7 +1688,7 @@ function ContainerAnswerRoute({
         // found, about a bed that was no longer there either.
         missing={space === undefined ? 'space' : 'named'}
         onBack={back}
-        title={WHAT_IS_IN_THIS_BED}
+        title={CONTAINERS}
       />
     );
   }
@@ -2029,7 +1958,6 @@ export const GARDEN_ROUTES_FOR_TESTS = {
   AddPlantingRoute,
   PlantRoute,
   SpaceSetupRoute,
-  SpacePurposeRoute,
   NamingRoute,
   SpaceSettingsRoute,
   ContainerRestingRoute,
@@ -2055,7 +1983,6 @@ export function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
       <GardenStack.Screen component={PlantRoute} name="Plant" />
       <GardenStack.Screen component={SpaceSetupRoute} name="Setup" />
-      <GardenStack.Screen component={SpacePurposeRoute} name="Purpose" />
       <GardenStack.Screen component={NamingRoute} name="Name" />
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />
       <GardenStack.Screen component={AddPlantingRoute} name="AddPlanting" />

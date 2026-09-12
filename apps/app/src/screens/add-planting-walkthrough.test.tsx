@@ -176,7 +176,6 @@ function storeOf(plantings: number): SeasonHandle {
     season: seasonOf(plantings),
     reading: false,
     plant: () => undefined,
-    setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
     rest: () => undefined,
@@ -261,7 +260,6 @@ describe('the way in, on the Garden tab', () => {
           onAddSpace={() => undefined}
           onOpenName={() => undefined}
           onOpenPlant={() => undefined}
-          onOpenPurpose={() => undefined}
           onOpenSettings={() => undefined}
           onOpenSetup={() => undefined}
           units={UNITS}

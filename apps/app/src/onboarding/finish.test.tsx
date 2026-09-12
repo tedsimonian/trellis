@@ -213,7 +213,6 @@ async function drawProbe(
           season: null,
           reading: false,
           plant: (season) => planted.push(season),
-          setPurpose: () => undefined,
           setSpaceName: () => undefined,
           setContainerLabel: () => undefined,
           rest: () => undefined,

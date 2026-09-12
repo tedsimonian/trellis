@@ -927,8 +927,20 @@ const SIGNED_IN_WITH = 'Signed in with';
  */
 const READ_IT_ONCE = 'I read it once, when you press the button.';
 
-/** The heading over that row, which nothing else on a space draws. */
-const THIS_SPACE = 'This space';
+/**
+ * The one control at the foot of a space, which is what that surface is of.
+ *
+ * `ADD_A_PLANT` in `apps/app/src/garden/copy.ts`. It stood directly under the
+ * list of what is growing here until the captain's playtest of 11 September
+ * 2026 asked for it at the bottom, and the block of answers it used to stand
+ * above went behind the gear on the same day, so it really is the last thing on
+ * the screen now.
+ *
+ * It is the whole reason this surface is still separate from `garden`, exactly
+ * as the purpose row was before it: the words are what the picture is of, and
+ * the picture is taken scrolled.
+ */
+const ADD_A_PLANT = 'Add a plant';
 
 /**
  * The heading over a space's plain list of plants, which every planted space draws.
@@ -989,32 +1001,20 @@ const LETS_GO_TO_SETUP = "Let's go to setup";
 const WHAT_EACH_NEEDS = 'What each one needs to grow in';
 
 /**
- * The purpose row at the foot of a space, which is what opens the screen behind it.
+ * The gear in the bar over a space, which is what opens the bed's own settings.
  *
- * The row's own heading is the standing answer, so this names the line under it
- * and `clickByName` matches the rest. Naming the answer would tie the harness to
- * whatever the garden the app ships with happens to be for.
- */
-const PURPOSE_ROW = 'What this bed is for';
-
-/**
- * The question that screen asks, which nothing in setting up asks any more.
+ * `SETTINGS_FOR_THIS_SPACE` in `apps/app/src/garden/copy.ts`, which is what a
+ * screen reader says in place of the glyph and therefore what the control is
+ * named in the accessibility tree. It was a row at the foot of the space until
+ * the captain's playtest of 11 September 2026: "Remove the 'This space', and put
+ * all of those options into a settings view, and show a gear icon in the top
+ * right corner that opens the settings for that garden space."
  *
- * It was step 5 of setting up until the captain's playtest of 5 September 2026
- * cut the flow to five questions and a choice, so the bed's own settings is the
- * one place in the product the question is put.
+ * The bar is at the head of the screen, so nothing is scrolled to reach it,
+ * where the row it replaces sat below the fold on both panels of the captain's
+ * handset.
  */
-const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
-
-/**
- * The settings row at the foot of a space, which is what opens the bed's own
- * settings.
- *
- * The line under it rather than the heading, for the reason `PURPOSE_ROW` gives:
- * the heading is the three facts this bed is planned against, so naming it would
- * tie the harness to whichever garden the app ships with.
- */
-const SETTINGS_ROW = 'What I plan this bed against';
+const SETTINGS_CONTROL = 'Settings for this space';
 
 /**
  * The last group of that screen, which nothing else in the product draws.
@@ -1040,12 +1040,18 @@ const RESTING_ROW = 'Resting';
 const AM_I_PLANNING_FOR_THIS_BED = 'Am I planning for this bed?';
 
 /**
- * The naming row for the space itself, at the head of the same block.
+ * The pencil beside the title of a space, which is what opens the naming screen.
  *
- * The caption rather than the heading, for the reason `PURPOSE_ROW` gives: the
- * heading is whatever the garden the app ships with happens to be called.
+ * `changeWhatYouCall` in `apps/app/src/garden/copy.ts` writes it and
+ * `spaceNameRow` hands it over as the row's hint, so it is the label the glyph
+ * carries in place of a word. It was a row under a heading of its own until the
+ * captain's playtest of 11 September 2026: "have the title editable by having an
+ * edit icon next to the header as well."
+ *
+ * It names the act rather than the answer for the reason the row did: the answer
+ * is whatever the garden the app ships with happens to be called.
  */
-const SPACE_NAME_ROW = 'What you call this space';
+const NAME_CONTROL = 'Change what you call this space';
 
 /**
  * The one control on the naming screen, and the line this surface is known by.
@@ -1562,42 +1568,37 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'garden-foot',
-    summary: 'The foot of a space: the one line on it the gardener wrote rather than the agent.',
+    summary: 'The foot of a space: the one act a gardener comes back to a bed to make.',
     signedIn: true,
     titledWhen: 'Garden',
-    // The heading over the purpose row, which nothing above it on the space
-    // draws. It is also the whole reason this surface exists separately from
-    // `garden`: on the app's own garden the row is below the fold.
-    drawnWhen: THIS_SPACE,
+    // The one control at the bottom of the screen, which is where the captain
+    // asked for it on 11 September 2026 and which is the whole reason this
+    // surface is still separate from `garden`. It was the heading over the
+    // purpose row until that day, and that block is behind the gear now.
+    //
+    // Whether the control really falls below the fold on the app's own garden is
+    // a question the next capture answers rather than this file: the block that
+    // used to end the screen was taller than the cards that replaced it are, so
+    // the foot has come up. A picture that comes back byte-identical to `garden`
+    // is one picture under two names, which is `garden-allotment-quiets`' own
+    // lesson, and the surface is to be retired rather than kept if it does.
+    drawnWhen: ADD_A_PLANT,
     steps: ['Garden'],
     scrolledTo: 'foot',
   },
   {
-    name: 'garden-purpose',
-    summary: 'What one bed is for, on the screen the row at the foot of that space opens.',
+    name: 'garden-settings',
+    summary: "A bed's own settings: every answer the gardener wrote about it, behind the gear.",
     signedIn: true,
     // Pushed over the Garden tab rather than being a shape of it, so the
     // innermost focused route is what tells this picture from a picture of the
     // space it came off. `Garden` is the space's own title.
-    titledWhen: 'Purpose',
-    // The question, which the space beneath this screen never asks. Setting up
-    // asked it too until 5 September 2026, so this is the one surface left that
-    // puts it and there is nothing to photograph beside it any more.
-    drawnWhen: WHAT_IS_THIS_BED_FOR,
-    steps: ['Garden', PURPOSE_ROW],
-  },
-  {
-    name: 'garden-settings',
-    summary: "A bed's own settings: what it is planned against, and what of that can be changed.",
-    signedIn: true,
-    // Pushed over the Garden tab for the reason the purpose screen is, and told
-    // apart from the space beneath it by the innermost focused route.
     titledWhen: 'Settings',
     // The last group, which nothing beneath this screen draws. The three facts
-    // at the head of it are the space's own row above, so naming those would
+    // at the head of it are the space's own meta line, so naming those would
     // pass on the screen this one was opened from.
     drawnWhen: RESTING_AND_REMOVING,
-    steps: ['Garden', SETTINGS_ROW],
+    steps: ['Garden', SETTINGS_CONTROL],
   },
   {
     name: 'garden-resting',
@@ -1606,17 +1607,17 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Resting',
     drawnWhen: AM_I_PLANNING_FOR_THIS_BED,
-    steps: ['Garden', SETTINGS_ROW, RESTING_ROW],
+    steps: ['Garden', SETTINGS_CONTROL, RESTING_ROW],
   },
   {
     name: 'garden-name',
-    summary: 'What the gardener calls a bed, on the screen the row above the purpose one opens.',
+    summary: 'What the gardener calls a bed, on the screen the pencil beside the title opens.',
     signedIn: true,
-    // Pushed over the Garden tab for the same reason the purpose screen is, and
+    // Pushed over the Garden tab for the same reason the settings screen is, and
     // told apart from it by the innermost focused route.
     titledWhen: 'Name',
     drawnWhen: CALL_IT_THAT,
-    steps: ['Garden', SPACE_NAME_ROW],
+    steps: ['Garden', NAME_CONTROL],
   },
   {
     name: 'city',

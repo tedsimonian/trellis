@@ -80,7 +80,6 @@ const NAMED_COUNTERPARTS: Readonly<Record<string, string | null>> = {
   // on its bottom rung, which is one space drawn.
   garden: 'garden-space',
   'diary-filed': 'diary',
-  'garden-purpose': 'onboarding-5',
   'onboarding-live': 'onboarding-1',
   'onboarding-found': 'onboarding-1-allow',
   'onboarding-grow': 'onboarding-2',
@@ -90,9 +89,11 @@ const NAMED_COUNTERPARTS: Readonly<Record<string, string | null>> = {
   // `onboarding-3-q4` have no screen of the app to name any more.
   'onboarding-question-1': 'onboarding-3',
   'onboarding-question-2': 'onboarding-3-q2',
-  // The bed's own settings is the one surface left that asks what a bed is for,
-  // so `garden-purpose` above is the whole of what `onboarding-5` is paired
-  // with. Setting up's own step 5 named it too until 5 September 2026.
+  // The weekly question, which setting up still asks. Its neighbour on the same
+  // card is `onboarding-5`, and nothing is paired with that one any more: the
+  // bed's own settings was the last surface in the product to ask what a bed is
+  // for, and the captain's playtest of 11 September 2026 took the question out
+  // of the product altogether.
   'onboarding-time': 'onboarding-6',
   'onboarding-shortlist': 'onboarding-7',
   'onboarding-plants': 'plants',
@@ -196,6 +197,11 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
     side: 'cards',
     surface: 'onboarding-4',
     why: 'Which way the bed faces. The card draws the compass as a phone specimen and the app drew it until 5 September 2026, when the question went with the rest of what the flow stopped asking, so there is no screen of the app to lay over it.',
+  },
+  {
+    side: 'cards',
+    surface: 'onboarding-5',
+    why: 'What the bed is for. Setting up stopped asking it on 5 September 2026 and the bed\'s own settings carried it until 11 September 2026, when the captain asked for that answer to go: "it is just an initial question asked to help set up the space in the beginning, but does not need to affect the garden after creation as the user can pick any plant they want to grow potentially". So no screen of the app asks it at all, and `docs/design-requests/2026-09-11-a-space-that-opens-its-own-settings.md` is what the system is being asked to settle.',
   },
   {
     side: 'cards',
@@ -335,7 +341,7 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   {
     side: 'app',
     surface: 'garden-foot',
-    why: '`garden-plot.html` draws the purpose row and puts it below the fold on purpose; a card specimen is one frame and is not scrolled.',
+    why: 'The foot of a space, where the way in to adding a plant stands from 11 September 2026. `garden-plot.html` draws that control under the list rather than at the bottom of the screen, and a card specimen is one frame and is not scrolled.',
   },
   {
     side: 'app',
@@ -360,7 +366,7 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   {
     side: 'app',
     surface: 'garden-settings',
-    why: "A bed's own settings. `garden-space-settings.html` draws the rows and the catalogue was written before that card existed, so no catalogued surface names it.",
+    why: "A bed's own settings, which every answer the gardener wrote about the bed moved behind on 11 September 2026. `garden-space-settings.html` draws the rows and the catalogue was written before that card existed, so no catalogued surface names it.",
   },
   {
     side: 'app',
