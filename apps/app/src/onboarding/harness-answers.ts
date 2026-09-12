@@ -60,9 +60,9 @@ const SEEDED_UNITS = defaultUnitPreferences(SEEDED_PLACE.location.country);
  * **The bed those three indices draw is an imperial one**, because the table
  * they index is chosen by the seeded garden's own country and that garden is
  * in Minneapolis. The second length band is 3 ft to 6 ft, taken at its middle;
- * the first width band is open at the bottom and taken at its boundary; the
- * third depth band is 8 in to 12 in, taken at its middle. So the fixture is a
- * bed of 4.5 ft by 3 ft with 10 in of soil.
+ * the first width band is nought to 3 ft, taken at its middle like any other;
+ * the third depth band is 8 in to 12 in, taken at its middle. So the fixture is
+ * a bed of 4.5 ft by 1.5 ft with 10 in of soil.
  *
  * The read-back that stated those figures back went on 5 September 2026, so
  * nothing photographs them any more; they still decide what the shortlist can

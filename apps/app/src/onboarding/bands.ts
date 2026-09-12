@@ -25,6 +25,12 @@ import {
  * own rule, and a band that is open at the top is taken at its boundary because
  * it has no middle to take.
  *
+ * **Only the top of a table is ever open.** A band that reads `Under 10 cm` is
+ * nought to ten and is closed at both ends, because nothing a gardener owns is
+ * shorter than nothing, so it has a middle like every other closed band and is
+ * taken at it. It is `Band.from` being a `Measurement` rather than a nullable
+ * one that keeps that true of every table here.
+ *
  * Nothing here writes a unit into a string. Each boundary is a `Measurement`
  * and `formatMeasurement` is the one place a number and a unit are joined, which
  * is amendment A6 and is why the same table reads correctly in either system.
@@ -45,12 +51,38 @@ const INCHES_PER_FOOT = 12;
 /** How a band's two ends are joined into the middle the product plans with. */
 const BAND_MIDPOINT_DIVISOR = 2;
 
+/**
+ * The middle of a band, which is the figure a band with two ends plans with.
+ *
+ * Exported because the sun question asks a band of hours rather than a band of
+ * lengths, so it cannot go through `figureOf` at all, and a second `/ 2` written
+ * beside its own table would be a second rule to keep in step with this one.
+ *
+ * @param low - The band's low end.
+ * @param high - Its high end, in the same unit.
+ * @returns The figure between them.
+ */
+export function middleOf(low: number, high: number): number {
+  return (low + high) / BAND_MIDPOINT_DIVISOR;
+}
+
+/**
+ * The bottom of a bottom band, because no container is smaller than nothing.
+ *
+ * The same reading `SUN_HOURS` takes of `Less than 4 hours` in `answers.ts`, and
+ * it is here for the same reason: a band left open is planned at its one
+ * boundary, and a bottom band's one boundary is the most it can be. So a table
+ * that leaves its first band open reports every gardener who picks it as owning
+ * the largest container that answer allows.
+ */
+const NOTHING_AT_ALL = 0;
+
 /** One banded answer: what the gardener reads, and what it means in centimetres. */
 export interface Band {
   /** The stable identity of the band, which an answer is stored as. */
   readonly id: string;
-  /** The low end, or null where the band is open at the bottom. */
-  readonly from: Measurement | null;
+  /** The low end, which is `NOTHING_AT_ALL` on the first band of a table. */
+  readonly from: Measurement;
   /** The high end, or null where the band is open at the top. */
   readonly to: Measurement | null;
 }
@@ -71,28 +103,34 @@ function centimetresOf(measurement: Measurement): number {
 /**
  * The figure the product plans with, in centimetres.
  *
- * The middle of the band where it has two ends, and the boundary itself where
- * it has one. An open band taken at its boundary understates rather than
- * overstates, which is the safe direction: a bed reported shorter than it is
- * costs a crop off the shortlist, and one reported longer costs a crop that
- * does not fit.
+ * The middle of the band, and its floor where it is open at the top and has no
+ * middle to take. Both readings are at most what the gardener said: a band taken
+ * at its middle cannot exceed the band, and the one open band in a table is
+ * taken at the least it can be. That is the safe direction, because a bed
+ * reported shorter than it is costs a crop off the shortlist and one reported
+ * longer costs a crop that does not fit, and it is only true of a table whose
+ * bottom band states its own nought.
  *
  * @param band - The band the gardener picked.
  * @returns Its figure, in centimetres.
  */
 export function figureOf(band: Band): number {
-  const low = band.from === null ? null : centimetresOf(band.from);
-  const high = band.to === null ? null : centimetresOf(band.to);
-  if (low !== null && high !== null) return (low + high) / BAND_MIDPOINT_DIVISOR;
-  return low ?? high ?? 0;
+  const low = centimetresOf(band.from);
+  if (band.to === null) return low;
+  return middleOf(low, centimetresOf(band.to));
 }
 
 /**
  * What the band says, in the gardener's own units.
  *
+ * A band that starts at nothing reads `Under 10 cm` rather than naming both of
+ * its ends, because `0 cm to 10 cm` states a nought no gardener needs to read.
+ * So the label is the one place the bottom band is still spoken of as open, and
+ * the figure it plans with is not.
+ *
  * @param band - The band.
  * @param units - The gardener's two settings.
- * @param openLow - What an open bottom end is called, such as "Under".
+ * @param openLow - What a band starting at nothing is called, such as "Under".
  * @param openHigh - What an open top end is called, such as "Longer than".
  * @param joiner - What sits between two ends, which is the word "to".
  * @returns The label on the control.
@@ -104,11 +142,11 @@ export function bandLabel(
   openHigh: string,
   joiner: string,
 ): string {
-  const low = band.from === null ? null : formatMeasurement(band.from, units);
-  const high = band.to === null ? null : formatMeasurement(band.to, units);
-  if (low !== null && high !== null) return `${low} ${joiner} ${high}`;
-  if (high !== null) return `${openLow} ${high}`;
-  return `${openHigh} ${low ?? ''}`;
+  const low = formatMeasurement(band.from, units);
+  if (band.to === null) return `${openHigh} ${low}`;
+  const high = formatMeasurement(band.to, units);
+  if (band.from.value === NOTHING_AT_ALL) return `${openLow} ${high}`;
+  return `${low} ${joiner} ${high}`;
 }
 
 /** A length in metres, for the metric tables. */
@@ -147,13 +185,13 @@ function inches(value: number): Measurement {
  */
 const LENGTH_BANDS: Readonly<Record<UnitSystem, readonly Band[]>> = {
   metric: [
-    { id: 'under-1m', from: null, to: metres(1) },
+    { id: 'under-1m', from: metres(NOTHING_AT_ALL), to: metres(1) },
     { id: '1m-2m', from: metres(1), to: metres(2) },
     { id: '2m-4m', from: metres(2), to: metres(4) },
     { id: 'over-4m', from: metres(4), to: null },
   ],
   imperial: [
-    { id: 'under-3ft', from: null, to: feet(3) },
+    { id: 'under-3ft', from: feet(NOTHING_AT_ALL), to: feet(3) },
     { id: '3ft-6ft', from: feet(3), to: feet(6) },
     { id: '6ft-12ft', from: feet(6), to: feet(12) },
     { id: 'over-12ft', from: feet(12), to: null },
@@ -170,8 +208,8 @@ const LENGTH_BANDS: Readonly<Record<UnitSystem, readonly Band[]>> = {
  * depth band boundary is not a number chosen for this screen, it is the number
  * that decides whether a crop can be grown, and the imperial table is the
  * source's own figures untouched. The two boundaries a band table cannot carry,
- * six and ten inches, are the middles of the two closed bands, which is the
- * figure `figureOf` plans a bed of that band with.
+ * six and ten inches, are the middles of the four-to-eight and eight-to-twelve
+ * bands, which is the figure `figureOf` plans a bed of either band with.
  *
  * **Twenty-four inches is the catalogue's deepest decision point and the table
  * now carries it.** It used to stop at twelve and stand open above it, so the
@@ -188,14 +226,14 @@ const LENGTH_BANDS: Readonly<Record<UnitSystem, readonly Band[]>> = {
  */
 const DEPTH_BANDS: Readonly<Record<UnitSystem, readonly Band[]>> = {
   metric: [
-    { id: 'under-10cm', from: null, to: centimetres(10) },
+    { id: 'under-10cm', from: centimetres(NOTHING_AT_ALL), to: centimetres(10) },
     { id: '10cm-20cm', from: centimetres(10), to: centimetres(20) },
     { id: '20cm-30cm', from: centimetres(20), to: centimetres(30) },
     { id: '30cm-60cm', from: centimetres(30), to: centimetres(60) },
     { id: 'over-60cm', from: centimetres(60), to: null },
   ],
   imperial: [
-    { id: 'under-4in', from: null, to: inches(4) },
+    { id: 'under-4in', from: inches(NOTHING_AT_ALL), to: inches(4) },
     { id: '4in-8in', from: inches(4), to: inches(8) },
     { id: '8in-12in', from: inches(8), to: inches(12) },
     { id: '12in-24in', from: inches(12), to: inches(24) },
@@ -264,13 +302,10 @@ const SIZE_DECIMALS = 1;
  * @param band - The band the figure falls in, which names the unit.
  * @param cm - The stored figure, in centimetres.
  * @returns The figure in that band's own unit.
- * @throws {Error} When the band has neither end, which no band here has.
  */
 export function figureInBandUnit(band: Band, cm: number): Measurement {
-  const end = band.from ?? band.to;
-  if (end === null) throw new Error('A band with neither end.');
-  const perUnit = centimetresOf({ value: 1, unit: end.unit });
-  return { value: Number((cm / perUnit).toFixed(SIZE_DECIMALS)), unit: end.unit };
+  const perUnit = centimetresOf({ value: 1, unit: band.from.unit });
+  return { value: Number((cm / perUnit).toFixed(SIZE_DECIMALS)), unit: band.from.unit };
 }
 
 /**
@@ -279,8 +314,9 @@ export function figureInBandUnit(band: Band, cm: number): Measurement {
  * The inverse of `figureOf`, and the reason a container's own screen can state
  * a size back and let a gardener correct it: the row has to mark the answer that
  * stands, and what stands is a band rather than a figure. A figure is inside a
- * band where it is at or above the low end and below the high end, and an open
- * end is unbounded on that side, so exactly one band holds any figure.
+ * band where it is at or above the low end and below the high end, and the top
+ * band's open end is unbounded above it, so exactly one band holds any figure
+ * from nothing upwards.
  *
  * It answers the first band where the figure is out of range of every one of
  * them, which nothing can produce from an answer this product wrote: the figure
@@ -296,9 +332,9 @@ export function figureInBandUnit(band: Band, cm: number): Measurement {
  */
 export function bandHolding(bands: readonly Band[], cm: number): Band {
   const held = bands.find((band) => {
-    const low = band.from === null ? null : centimetresOf(band.from);
+    const low = centimetresOf(band.from);
     const high = band.to === null ? null : centimetresOf(band.to);
-    return (low === null || cm >= low) && (high === null || cm < high);
+    return cm >= low && (high === null || cm < high);
   });
   const band = held ?? bands[0];
   if (band === undefined) throw new Error('A band table with no bands in it.');

@@ -34,6 +34,8 @@ const OUTDOOR: CompletedAnswers = {
   containerKind: 'raised_bed',
   count: 2,
   lengthBandId: lengthBands('metric')[1]?.id ?? '',
+  // The bottom band, `under-1m`, which is planned at half a metre: the middle of
+  // nought to one rather than the metre it used to claim.
   widthBandId: lengthBands('metric')[0]?.id ?? '',
   depthBandId: depthBands('metric')[2]?.id ?? '',
   sunHours: '6h_to_8h',
@@ -164,17 +166,19 @@ describe('what the gardener said, in the shape the schema holds', () => {
       depthBandId: depthBands('imperial')[2]?.id ?? '',
     };
     // The same three answers, one place along each table. Metric reads 1.5 m by
-    // 1 m by 25 cm, and imperial reads 4 ft 6 in by 3 ft by 10 in, because the
-    // two tables are chosen per unit system rather than converted.
-    expect(build(OUTDOOR).containers[0]?.volume_l).toBe(375);
-    expect(build(imperial, IMPERIAL).containers[0]?.volume_l).toBeCloseTo(318.56, 1);
+    // 0.5 m by 25 cm, and imperial reads 4 ft 6 in by 1 ft 6 in by 10 in, because
+    // the two tables are chosen per unit system rather than converted.
+    expect(build(OUTDOOR).containers[0]?.volume_l).toBe(187.5);
+    expect(build(imperial, IMPERIAL).containers[0]?.volume_l).toBeCloseTo(159.28, 1);
   });
 });
 
 describe('how many plants a first planting holds', () => {
   /**
-   * The bed those answers describe: 1.5 m by 1 m by 25 cm, twice over, which is
-   * 375 litres each and 3 square metres of ground between them. Every figure
+   * The bed those answers describe: 1.5 m by 0.5 m by 25 cm, twice over, which
+   * is 187.5 litres each and 1.5 square metres of ground between them. The width
+   * answer is the bottom band on purpose, so every count here is one the bottom
+   * band produced. Every figure
    * below is that area over the crop's own published standing spacing, and the
    * spacing is read back out of the catalogue in the same test that uses it, so
    * a re-curation fails here rather than quietly changing how much seed a
@@ -182,15 +186,15 @@ describe('how many plants a first planting holds', () => {
    */
   it('derives it from the bed and the crop, rather than starting at one', () => {
     expect(CROP_CATALOGUE['radish']?.sowing.spacing_in_row_cm?.max).toBe(10.2);
-    // 30,000 square centimetres over a 10.2 by 10.2 square is 288.4 plants.
-    expect(build(OUTDOOR).plantings[0]?.quantity).toBe(288);
+    // 15,000 square centimetres over a 10.2 by 10.2 square is 144.2 plants.
+    expect(build(OUTDOOR).plantings[0]?.quantity).toBe(144);
   });
 
   it('gives a crop that stands further apart far fewer of the same bed', () => {
     expect(CROP_CATALOGUE['cherry-tomato']?.sowing.spacing_in_row_cm?.max).toBe(61);
-    // The same 30,000 over 61 squared is 8.0.
+    // The same 15,000 over 61 squared is 4.0.
     const space = build({ ...OUTDOOR, picks: ['cherry-tomato'] });
-    expect(space.plantings[0]?.quantity).toBe(8);
+    expect(space.plantings[0]?.quantity).toBe(4);
   });
 
   it('shares one bed between the crops the gardener ticked for it', () => {
@@ -200,7 +204,7 @@ describe('how many plants a first planting holds', () => {
     const counts = Object.fromEntries(
       space.plantings.map((planting) => [planting.crop_slug, planting.quantity]),
     );
-    expect(counts).toEqual({ radish: 96, lettuce: 10, 'cherry-tomato': 2 });
+    expect(counts).toEqual({ radish: 48, lettuce: 5, 'cherry-tomato': 1 });
   });
 
   it('gives one plant per container where the container is not a box', () => {
