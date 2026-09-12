@@ -124,9 +124,8 @@ pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
 That is the milestone for slices 1 to 4.
 `--space` resolves against `data/`, `--date` is the day being simulated, and `--now` overrides the wall clock for a reproducible run.
 **`--space` repeats**, on both simulators, because a gardener has one week and not one week per space: give it twice and the two beds share the one weekly cap.
-Over the whole 2027 season under `hour_plus`, with the realistic gardener the bare command runs, the raised bed alone releases 288 jobs and the greenhouse alone 314, and the two together release 343 rather than 602.
-That reading is 12 September 2026, and `pnpm figures:check` is what keeps it true from now on; see "The figures the simulator is quoted for".
-It supersedes 307, 314 and 366 of 29 August 2026: the two sowing rules stopped both claiming one planting that day, so the basil and the courgette in that bed each carry the gardener's own route and each is sown once rather than twice.
+Over the whole 2027 season under `hour_plus`, with the realistic gardener the bare command runs, the raised bed alone releases 307 jobs and the greenhouse alone 314, and the two together release 366 rather than 621.
+That reading is 29 August 2026, and `pnpm figures:check` is what keeps it true from now on; see "The figures the simulator is quoted for".
 It supersedes 347, 350 and 350, which was a correct reading of the same command with the same flags on 13 August 2026, taken under this same realistic profile, and is what `4c2c6a8` measured.
 The engine moved under it: `0fccd69`, `6947a52`, `91d3f6f`, `5d00b69`, `1c70c52`, `6d578cd`, `8083c00`, `6a41582` and `5ba4e30` each moved one or more of the three arms, and `5d00b69` is why the two together can now exceed the 350 the weekly cap alone would allow.
 `5ba4e30` is the last of them and it is why the line said 308 for a day: it took the raised bed to 307 and wrote that figure into "The cost of adding the heat family is measured and is a real one" below, while this line went on saying 308, and nothing anywhere failed while the two disagreed, which is the whole reason `pnpm figures:check` now exists.
@@ -3307,10 +3306,8 @@ The frost family loses almost nothing to it, because a thaw reaching the forecas
 That is the same argument the ledger makes one layer up, and it is why `withoutTheCardsTakenBack` in `apps/app/src/season/replan.ts` moves a card between the two lists rather than dropping it: `withoutWorkForWhatIsGone` beside it really does drop, because a bed that has gone is a card about nothing, and a card the weather changed under is a record of work the product asked for.
 
 **The cost of adding the heat family is measured and is a real one.**
-Over the 2027 Minneapolis season under `realistic` and `hour_plus`, measured on 29 August 2026: `minneapolis-raised-bed` released 307 jobs where it released 308, of which 37 were `heat.protect` where 7 were and 28 were supersessions, and the corrections displaced 6 harvest, 18 outdoor watering, 2 observation and 3 pinching cards.
-`minneapolis-raised-bed` and `minneapolis-greenhouse` walked together released 366 either way, of which 24 were `heat.protect` where 12 were and 19 were supersessions, and the corrections displaced 2 harvest and 7 observation cards while returning 5 waterings.
-Both arms moved on 12 September 2026, when the two sowing rules stopped both claiming one planting: the bed now releases 288 of which 32 are `heat.protect` and 23 are supersessions, and the two together release 343 of which 36 are `heat.protect` and 28 are supersessions.
-The deltas above are the heat family's own and were not re-measured, because the run they are a comparison against is a build with no heat family in it.
+Over the 2027 Minneapolis season under `realistic` and `hour_plus`, measured on 29 August 2026: `minneapolis-raised-bed` releases 307 jobs where it released 308, of which 37 are `heat.protect` where 7 were and 28 are supersessions, and the corrections displace 6 harvest, 18 outdoor watering, 2 observation and 3 pinching cards.
+`minneapolis-raised-bed` and `minneapolis-greenhouse` walked together release 366 either way, of which 24 are `heat.protect` where 12 were and 19 are supersessions, and the corrections displace 2 harvest and 7 observation cards while returning 5 waterings.
 Every one of the extra releases is a card the gardener already held being corrected rather than new work, and each one still spends a slot of the week, which is `unwithholdableIn` exempting a replacement from the cap and the ledger counting it once it is out.
 Nothing moved on any of the ten other runs measured either side of the change, because a diligent gardener answers a card the morning it arrives and an answered card is out of what may be replaced.
 
@@ -3354,7 +3351,6 @@ So the message claims only the cards about the night it names, where it claimed 
 **Whether the gardener can still act on that night is the same two calendar dates**, through `frostNightHasGone`, and it replaces a reading taken off `taskWindowState`: a frost window ends at the UTC end of the frosty day and a `trellis/forecast.changed` pass fires whenever the forecast moves, so west of UTC the garden's own frosty evening was already past that instant, every open frost card read as closed, and the one breakthrough this product has went unspent on the night the plants died.
 `apps/engine/src/notify/one-night-for-the-card-and-the-push.test.ts` puts one forecast to an evening pass at six offsets from UTC-8 to UTC+14 and reads no machine zone; fourteen of its eighteen cases fail on the old reading.
 Nothing the generator releases moved, because the generator was already on this reading: re-measured on 29 August 2026 over the committed 2027 Minneapolis recording, `minneapolis-greenhouse` at thirty minutes still reads 18 frost cards and 8 waterings, `minneapolis-direct-sown` still reads 15 frost cards and 130 pickings, and the two shared-week beds under `hour_plus` still read 366.
-That last arm reads 343 since 12 September 2026, when the two sowing rules stopped both claiming one planting.
 
 `docs/design-requests/2026-08-22-a-word-for-a-weather-job-past-its-window.md` holds the measurements, the seventh status the design system now publishes for a weather job past its window, and the six files the app changes once firstmate pushes the cards.
 
