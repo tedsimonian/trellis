@@ -23,7 +23,6 @@ import {
   type Planting,
   type ReadinessMark,
   type ShadeLevel,
-  type SpacePurpose,
   type SupplyKind,
   type TaskCandidate,
   type TimeInvestment,
@@ -325,46 +324,13 @@ function withSpaceAnswer(
 }
 
 /**
- * The stored season with one space's purpose changed.
+ * The stored season with one space called something else.
  *
  * The wire and not the drawn season, because the wire is what is written back
  * to the device and rebuilding one from the other would be a second shape of
- * the same thing. Nothing else moves: a bed that was for food and is now for
- * flowers keeps its radishes, its tasks and its diary, and every one of them is
- * carried over untouched.
- *
- * **The reason is that nothing reads the column to decide what to grow or
- * when.** No generator rule has ever read it, and the crop shortlist stopped
- * reading it on the captain's playtest of 5 September 2026, so there is no plan
- * anywhere for this answer to move. `garden-plot.html` still publishes the older
- * reason, that the answer "changes what is offered next and nothing else", and
- * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` records that
- * the card is now saying more than the product does.
- *
- * A space the identifier does not name leaves the season exactly as it was, and
- * returning the same object is what stops the write effect firing on a change
- * that did not happen.
- *
- * @param wire - The season as it is stored.
- * @param spaceId - Which space the gardener was looking at.
- * @param purpose - What they just said it is for.
- * @returns The season, with that answer on that space.
- */
-export function withSpacePurpose(
-  wire: WireSeededSeason,
-  spaceId: string,
-  purpose: SpacePurpose,
-): WireSeededSeason {
-  return withSpaceAnswer(wire, spaceId, { purpose });
-}
-
-/**
- * The stored season with one space called something else.
- *
- * The same shape `withSpacePurpose` above is in, and for the same reasons: the
- * wire and not the drawn season, and the same object back where the identifier
- * names nothing, so the write effect does not fire on a change that did not
- * happen.
+ * the same thing; and the same object back where the identifier names nothing,
+ * so the write effect does not fire on a change that did not happen. Every
+ * other answer about a bed on this road is in that same shape.
  *
  * Nothing else moves, and that is the whole of it. A name is the gardener's own
  * word for a place and is read by no rule in the engine: every task, every
@@ -763,7 +729,7 @@ export function withGreenhouseFitting(
 /**
  * The stored season with one group's count changed.
  *
- * The same shape `withSpacePurpose` above is in, and for the same reasons: the
+ * The same shape `withSpaceName` above is in, and for the same reasons: the
  * wire and not the drawn season, and the same object back where the identifiers
  * name nothing, so the write effect does not fire on a change that did not
  * happen.
@@ -788,9 +754,9 @@ export function withGreenhouseFitting(
  * **One family states a count, so one family can be seen to lag.** `acquire`
  * sums each planting's quantity into the figure it asks the gardener to buy,
  * and a task already released holds the figure it was released with. So a
- * gardener who steps a group from four to forty sees `Radish 40` on the chip
- * and the old number on the acquisition card underneath it until the plan is
- * next rebuilt. That is the honest reading of what happened rather than a
+ * gardener who steps a group from four to forty sees forty in the badge beside
+ * the radish and the old number on the acquisition card underneath it until the
+ * plan is next rebuilt. That is the honest reading of what happened rather than a
  * defect to paper over: the shopping list was written when it was written, and
  * a task that silently restated itself would be the product pretending it had
  * asked for forty all along. Nothing else on the day quotes a plant count.
@@ -1105,7 +1071,7 @@ const ONE_SPACE: WireReplanAdded = { noun: 'space', count: 1 };
  * first time the day draws the line and is never rewritten, so the line stands
  * for the rest of that day and is gone by the morning after.
  *
- * The wire and not the drawn season, for the same reason `withSpacePurpose`
+ * The wire and not the drawn season, for the same reason `withSpaceName`
  * above is, and the same object back where there is nothing to record, so the
  * write effect does not fire on a change that did not happen. A rebuild that
  * already carries a date is one of those: it has reported itself, and a second

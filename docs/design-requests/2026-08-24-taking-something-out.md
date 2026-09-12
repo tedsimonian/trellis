@@ -253,7 +253,7 @@ Named rather than corrected, because every write to the design project is firstm
 The typed name half was already staged on 3 September 2026 and is superseded again rather than merely contradicted: the field has now left this screen entirely, and the card draws nothing at all for the step that carries it.
 What the card is being asked to settle is the step as a surface, the shape inside it, whether the screen behind it keeps its own foot, where the block saying what the act costs stands on the step, how the phrase is marked and lined up in the label, and what the phone's own back gesture does to a step carrying a half-typed name.
 
-**`component-naming.html`**, and `apps/app/src/screens/naming-screen.tsx` with it.
+**`component-naming.html`**, which `apps/app/src/screens/naming-screen.tsx` carried with it until 12 September 2026.
 The card carries this premise and the screen carried it too: "on Android the window itself resizes, so the field scrolls into view and the pinned control sits directly over the keyboard".
 It is false on the version this app ships.
 
@@ -263,5 +263,10 @@ A modal is in the same position rather than a way out of it: `ReactModalHostView
 
 So the keyboard really does cover a pinned control, which is exactly what the captain met, and it is the platform rather than this screen.
 
-**The naming screen still has the defect and is deliberately not corrected here**, because it is a different surface and outside what was asked for.
-It is a finding to act on rather than a note, so its own docblock no longer records the false premise as the reason it draws no keyboard handling and records the standing defect instead; what is left to move with the fix is the component and the card's own sentence.
+**The naming screen had the defect and was deliberately not corrected here**, because it is a different surface and outside what was asked for.
+It is a finding to act on rather than a note, so its own docblock stopped recording the false premise as the reason it draws no keyboard handling and recorded the standing defect instead.
+
+**That fix landed on 12 September 2026 and the card's own sentence is what is left.**
+The lift this step already spent was lifted out of `screens/removal-screen.tsx` into `apps/app/src/ui/keyboard-clear.tsx` rather than written a second time, and both shared frames are drawn in it: `PushedScreen`, which is the naming screen and the catalogue search on the screen that adds a plant, and `OnboardingFrame`, which is both onboarding screens that take a typed answer and setting up's own catalogue search.
+Nothing was invented for it, no token moved, and no sentence a gardener reads changed.
+So what is being asked of the system is unchanged and is the card's premise alone, which is still `component-naming.html`'s to correct.

@@ -1,14 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useEffect } from 'react';
-import {
-  BackHandler,
-  KeyboardAvoidingView,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { BackHandler, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ALREADY_GONE, BACK_TO_YOUR_GARDEN, NOTHING_TO_TAKE_OUT } from '../removal/copy';
 import { typedNameLines } from '../removal/typed-label';
@@ -18,6 +10,7 @@ import { textStyle, useScheme, useThemed } from '../theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
+import { KeyboardClear } from '../ui/keyboard-clear';
 import { useFootPadding, useHeadPadding } from '../ui/screen-edges';
 import { FailureCard, RuledCard, RuledSentence } from '../ui/statements';
 import { TextField } from '../ui/text-field';
@@ -178,16 +171,6 @@ export const TYPING_STEP_ID = 'removal-typing-step';
 export const TYPING_STEP_COLUMN_ID = 'removal-typing-step-column';
 
 /**
- * How the step lifts its own foot clear of the keyboard.
- *
- * `padding` rather than `height` or `position`: the step is a column with a
- * pinned foot, and the honest description of what the keyboard costs it is room
- * under that foot. `height` would shrink the whole column including the question
- * at the top of it, and `position` moves the column off its own frame.
- */
-const KEYBOARD_BEHAVIOUR = 'padding' as const;
-
-/**
  * What the keyboard's own go key does, which is put the keyboard away.
  *
  * The field takes it because `TextField` asks every caller what its go key runs,
@@ -267,19 +250,13 @@ function useHardwareBack(keep: () => void): void {
  * keyboard takes the bottom half of the glass, so a field centred in the screen
  * is a field behind a keyboard.
  *
- * **The keyboard is answered on both platforms rather than on one.**
- * `component-naming.html` and the screen drawing it both recorded that no
- * `KeyboardAvoidingView` is needed "because on Android the window itself
- * resizes", and that premise does not hold: `updateEdgeToEdgeFeatureFlag`
- * in React Native 0.86.2 turns edge-to-edge on unconditionally where the device
- * is Android 16 or later, this app targets Android 16, and a window that is
- * edge-to-edge is not resized for the keyboard however `adjustResize` is set.
- * `ReactModalHostView` sets `SOFT_INPUT_ADJUST_RESIZE` on this step's own dialog
- * window and then enables edge-to-edge on it as well, so the step is in the same
- * position as the activity. So the component is here, and where a window really
- * does resize it costs nothing: `_relativeKeyboardHeight` is
- * `Math.max(frame.y + frame.height - keyboardY, 0)`, and a frame that has
- * already been shortened by the resize answers nought.
+ * **The keyboard is answered on both platforms rather than on one**, and the
+ * answer is `ui/keyboard-clear.tsx`, which every column in the product holding a
+ * field is drawn in. It was written here first and lifted out on 12 September
+ * 2026, because the naming screen has the same pinned control over the same
+ * keyboard and the platform fact under both is one fact. That file carries it,
+ * including why an edge-to-edge window is never resized and why lifting costs
+ * nothing where one is.
  *
  * @param props.removal - The screen's own state, from `useRemoval`.
  * @param props.typedName - What this caller asks to be typed.
@@ -310,8 +287,7 @@ function TypingStep({
       testID={TYPING_STEP_ID}
       visible
     >
-      <KeyboardAvoidingView
-        behavior={KEYBOARD_BEHAVIOUR}
+      <KeyboardClear
         style={[styles.page, { paddingTop: headPadding }]}
         testID={TYPING_STEP_COLUMN_ID}
       >
@@ -381,7 +357,7 @@ function TypingStep({
             <ChoiceButton disabled={removal.working} label={ask.wayBack} onPress={removal.keep} />
           </View>
         </ContentBlock>
-      </KeyboardAvoidingView>
+      </KeyboardClear>
     </Modal>
   );
 }

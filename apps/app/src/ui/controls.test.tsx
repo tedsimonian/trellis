@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
 import {
+  CHOICE_GLYPH_SIZE,
   ChoiceButton,
   CountedLine,
   DisclosedRegion,
@@ -12,7 +13,8 @@ import {
   PrimaryButton,
   QuietButton,
 } from './controls';
-import { drawn, holdDown, styleOf } from './drawn.test-helper';
+import { drawn, holdDown, styleOf, type Drawn } from './drawn.test-helper';
+import { BedIcon } from './icons';
 import { WORKING_PIP_OPACITIES } from './working-mark';
 
 /**
@@ -438,5 +440,235 @@ describe.each(WORKING_CONTROLS)('$control while it works', ({ label, working }) 
     await draw(working(), 'light');
 
     expect(screen.getByText(label).props['numberOfLines']).toBeUndefined();
+  });
+});
+
+/**
+ * A marked choice keeps its glyph, and its tick goes to the far end.
+ *
+ * `garden-plot.html` states it and gives the reason: "on a row that already
+ * opens with a glyph, a second glyph before the words would read as two icons
+ * arguing". It calls that "the one departure from step 6's marking", where a
+ * choice carrying no glyph takes its tick leading instead, in the slot a glyph
+ * would occupy, which is what `component-inputs.html` draws on step 6.
+ *
+ * `ui/purpose-choices.test.tsx` held these cases until 11 September 2026, when
+ * the purpose question left the product and took with it the one component that
+ * drew a glyphed choice. The rule it stood guard over did not go with it: step 2
+ * of setting up draws three of them, so the cases are made here against the
+ * control itself, where they speak for every caller rather than for one screen.
+ *
+ * They are read off the rendered tree because that is the only place they can
+ * fail. How many marks a control carries and which end each one is at is a fact
+ * about what was drawn, and the picture cannot answer for it either: a mark that
+ * moves inside a row it fits in moves almost no pixels, which is the worked
+ * example `AGENTS.md` records under "Every difference is accounted for before a
+ * refreeze".
+ */
+
+/** The label a choice that carries a glyph is drawn with here. */
+const OUTDOORS = 'Outdoors';
+
+/** The label of a second choice, which is the one that never stands. */
+const IN_A_GREENHOUSE = 'In a greenhouse';
+
+/** The host element each mark comes out as, which is what the walk counts. */
+const GLYPH_ELEMENT = 'Svg';
+
+/** The host element the words come out as. */
+const LABEL_ELEMENT = 'RCTText';
+
+/** What a marked choice that keeps its glyph draws, in order. */
+const MARKED_AND_GLYPHED: readonly string[] = ['glyph', 'label', 'glyph'];
+
+/** What an unmarked choice that carries a glyph draws, in order. */
+const GLYPHED_ALONE: readonly string[] = ['glyph', 'label'];
+
+/** What a marked choice carrying no glyph draws, in order. */
+const MARKED_AND_BARE: readonly string[] = ['glyph', 'label'];
+
+/** What the subtree of the row holding the words alone reads as. */
+const WORDS_ALONE = 'label';
+
+/**
+ * Draws one choice, with a glyph or without, marked or not.
+ *
+ * @param props.label - The answer, in the gardener's own words.
+ * @param props.glyphed - Whether it opens with a glyph.
+ * @param props.selected - Whether it is the answer that stands.
+ * @param props.scheme - The palette to draw it in.
+ * @returns The control, ready to render.
+ */
+function choiceOf({
+  label,
+  glyphed,
+  selected,
+  scheme,
+}: {
+  readonly label: string;
+  readonly glyphed: boolean;
+  readonly selected: boolean;
+  readonly scheme: ColorScheme;
+}): React.JSX.Element {
+  return (
+    <ChoiceButton
+      icon={
+        glyphed ? <BedIcon color={color('text.primary', scheme)} size={CHOICE_GLYPH_SIZE} /> : null
+      }
+      label={label}
+      onPress={() => undefined}
+      selected={selected}
+    />
+  );
+}
+
+/**
+ * What one control drew, in the order it drew it.
+ *
+ * Every glyph is one `Svg` host element and the words are one text element, so
+ * the sequence says both how many marks a gardener sees and which side of the
+ * words each one fell on. The walk stops at a glyph rather than descending into
+ * the paths that make it up, because a mark is one mark however many strokes it
+ * takes to draw.
+ *
+ * @param control - The control to read.
+ * @returns The marks and the label, in drawing order.
+ */
+function marksIn(control: Drawn): readonly string[] {
+  const marks: string[] = [];
+  const walk = (node: Drawn): void => {
+    if (node.type === GLYPH_ELEMENT) {
+      marks.push('glyph');
+      return;
+    }
+    if (node.type === LABEL_ELEMENT) marks.push('label');
+    for (const child of node.children) {
+      if (typeof child !== 'string') walk(child);
+    }
+  };
+  walk(control);
+  return marks;
+}
+
+/** Whether this element carries a style of its own. */
+function isStyled(node: Drawn): boolean {
+  return Object.keys(styleOf(node)).length > 0;
+}
+
+/**
+ * Every element under this one, outermost first, with the strings left out.
+ *
+ * @param node - The element to walk.
+ * @returns Its descendants, in drawing order.
+ */
+function elementsUnder(node: Drawn): readonly Drawn[] {
+  return node.children
+    .filter((child): child is Drawn => typeof child !== 'string')
+    .flatMap((child) => [child, ...elementsUnder(child)]);
+}
+
+/**
+ * The row of one control that the words sit in.
+ *
+ * It is the outermost styled element drawing the words and neither mark: every
+ * ancestor of it holds a glyph as well, and the elements between it and the
+ * control pass their props on without drawing anything of their own.
+ *
+ * @param control - The control to read.
+ * @returns The style that row came out with.
+ * @throws {Error} When the control drew no such row.
+ */
+function wordsRowOf(control: Drawn): Record<string, unknown> {
+  const row = elementsUnder(control).find(
+    (node) => isStyled(node) && marksIn(node).join() === WORDS_ALONE,
+  );
+  return styleOf(drawn(row, 'row the words sit in'));
+}
+
+describe.each(SCHEMES)('a choice that opens with a glyph, in %s', (scheme) => {
+  it('carries the glyph alone while it does not stand', async () => {
+    await draw(choiceOf({ label: OUTDOORS, glyphed: true, selected: false, scheme }), scheme);
+
+    expect(marksIn(screen.getByRole('button', { name: OUTDOORS }))).toEqual(GLYPHED_ALONE);
+  });
+
+  it('keeps that glyph when it stands, and puts its tick after the words', async () => {
+    await draw(choiceOf({ label: OUTDOORS, glyphed: true, selected: true, scheme }), scheme);
+
+    // Glyph, then the words, then the tick. Two marks, and the second one comes
+    // after the words rather than before them. The tick replaced the glyph
+    // until 2026-08-12, decided that way while the design system was silent on
+    // the question, and a component quietly reverting to that would take the
+    // glyph off every answer on the screen with nothing else changing.
+    expect(marksIn(screen.getByRole('button', { name: OUTDOORS }))).toEqual(MARKED_AND_GLYPHED);
+  });
+
+  it('gives the words the room, which is what puts that tick at the far end', async () => {
+    await draw(choiceOf({ label: OUTDOORS, glyphed: true, selected: true, scheme }), scheme);
+
+    // Ordering alone does not put a mark at the far end, and the case above
+    // cannot see the difference: something between the words and the tick has
+    // to absorb the room the body has left over, and only a direct child of
+    // that body can. It sat one level further down from 24 to 29 August 2026,
+    // when the words gained the wrapper that held the working pips, and the
+    // tick stood against the words instead, 137 pixels in from where
+    // `garden-plot.html` draws it.
+    expect(wordsRowOf(screen.getByRole('button', { name: OUTDOORS }))['flexGrow']).toBe(1);
+  });
+
+  it('leaves the room alone on a choice that does not stand', async () => {
+    await draw(
+      choiceOf({ label: IN_A_GREENHOUSE, glyphed: true, selected: false, scheme }),
+      scheme,
+    );
+
+    // No tick to push anywhere, so nothing yields. Otherwise a control could
+    // pass the case above by growing its words on every drawing, which would
+    // move the label of every unmarked answer off the base the card draws it on.
+    expect(
+      wordsRowOf(screen.getByRole('button', { name: IN_A_GREENHOUSE }))['flexGrow'],
+    ).toBeUndefined();
+  });
+
+  it('takes the heavy outline in the primary fill when it stands', async () => {
+    await draw(choiceOf({ label: OUTDOORS, glyphed: true, selected: true, scheme }), scheme);
+
+    // Both signals, because the card forbids colour alone: the weight is what
+    // survives in sunlight and the hue is what says which weight it is.
+    const marked = styleOf(screen.getByRole('button', { name: OUTDOORS }));
+    expect(marked['borderWidth']).toBe(tokens.border.heavy);
+    expect(marked['borderColor']).toBe(color('action.primaryFill', scheme));
+  });
+
+  it('stays on the outline every unmarked choice takes otherwise', async () => {
+    await draw(choiceOf({ label: OUTDOORS, glyphed: true, selected: false, scheme }), scheme);
+
+    const plain = styleOf(screen.getByRole('button', { name: OUTDOORS }));
+    expect(plain['borderWidth']).toBe(tokens.border.meaningful);
+    expect(plain['borderColor']).toBe(color('action.outline', scheme));
+  });
+
+  it('tells a screen reader whether it stands', async () => {
+    await draw(choiceOf({ label: OUTDOORS, glyphed: true, selected: true, scheme }), scheme);
+
+    expect(
+      screen.getByRole('button', { name: OUTDOORS }).props['accessibilityState'],
+    ).toMatchObject({ selected: true });
+  });
+});
+
+describe.each(SCHEMES)('a choice carrying no glyph, in %s', (scheme) => {
+  it('draws no mark at all while it does not stand', async () => {
+    await draw(choiceOf({ label: OUTDOORS, glyphed: false, selected: false, scheme }), scheme);
+
+    expect(marksIn(screen.getByRole('button', { name: OUTDOORS }))).toEqual([WORDS_ALONE]);
+  });
+
+  it('takes its tick leading, in the slot a glyph would occupy', async () => {
+    await draw(choiceOf({ label: OUTDOORS, glyphed: false, selected: true, scheme }), scheme);
+
+    // One mark, and it comes before the words, which is step 6 of
+    // `component-inputs.html` rather than the departure above it.
+    expect(marksIn(screen.getByRole('button', { name: OUTDOORS }))).toEqual(MARKED_AND_BARE);
   });
 });

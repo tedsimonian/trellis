@@ -108,11 +108,12 @@ function createStyles(scheme: ColorScheme) {
     // the card is stating that the record has a gap in it rather than that
     // something is due, and every other card in the product is solid.
     //
-    // The engine's other question does not take it. Asking what a plant looks
-    // like is work with a real window, so `voice-what-does-it-look-like.html`
-    // draws it as an ordinary card and puts its answers in the day's foot; the
-    // box follows the answers, because a dashed box with nothing in it would be
-    // the card promising a question it no longer holds.
+    // The other of the two in the `observe.confirm` family does not take it.
+    // Asking what a plant looks like is work with a real window, so
+    // `voice-what-does-it-look-like.html` draws it as an ordinary card and puts
+    // its answers in the day's foot; the box follows the answers, because a
+    // dashed box with nothing in it would be the card promising a question it no
+    // longer holds.
     questionRule: {
       borderColor: color('border.strong', scheme),
       borderLeftWidth: tokens.border.meaningful,
@@ -189,12 +190,26 @@ function CardAnswers({
  * What sits under the prose: the window bar, a closed window's sentence, or none.
  *
  * Three states rather than two, and the third became reachable on 31 August
- * 2026. Neither of the engine's questions draws a bar at any point in its
- * window: a confirmation is about a job that has already been and gone, so a bar
- * counting down the question would be measuring the wrong thing, and an
- * observation carries urgency 3, which the urgency table draws no bar at. Before
- * that the only bar-less card in a list was one whose window had closed, so the
- * sentence could be stated wherever the bar was absent; stating it over a
+ * 2026. The bar is withheld for the two questions `isConfirmation` names and the
+ * gate is the family rather than the urgency: it is true of the
+ * `observe.confirm` family and of nothing else, so the question about whether a
+ * crop is finished, which is the `end_of_life` family, keeps its bar:
+ * `voice-is-it-finished.html` says so outright, that "it takes a real window, a
+ * real status line, a real window bar and a real place in the day's stack". A
+ * confirmation is about a job that has already been and gone, so a bar counting
+ * down the question would be measuring the wrong thing, and the observation's
+ * bar is withheld on a measurement `voice-what-does-it-look-like.html` states in
+ * its own words: "With the bar, the longest question on a frost day overflows
+ * the floor stage by 59dp and by 93 with a three-line headline. Without it,
+ * both fall to 13 and 47, and at 412 this arrangement overflows by nothing at
+ * all in all eight of its cases there, where six of the eight overflow with the
+ * bar." The same card refuses the urgency reading by name: "The task card was
+ * read as giving an urgency 3 card no bar, and it gives no such thing: its
+ * urgency table names what each rung adds to the card below it, and both of
+ * that card's own drawn urgency 3 specimens carry a full window bar with ends,
+ * a spent hatch and a legend."
+ * Before that the only bar-less card in a list was one whose window had closed,
+ * so the sentence could be stated wherever the bar was absent; stating it over a
  * question with four days left would be the card inventing a deadline it has
  * just refused to draw, which is what `overdueLine` answers null for.
  *

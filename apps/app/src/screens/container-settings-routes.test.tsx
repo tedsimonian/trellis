@@ -279,7 +279,6 @@ function storeOf(season: Season): SeasonHandle {
     season,
     reading: false,
     plant: () => undefined,
-    setPurpose: () => undefined,
     setSpaceName: (_spaceId: string, name: string) => {
       namedSpaces.push(name);
     },

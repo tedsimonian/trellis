@@ -15,8 +15,8 @@ import { SheetSurface } from './sheet';
  * and onto a sheet, lifted out whole on 5 September 2026 when the same playtest
  * asked for the weekly time budget to become a drop-down as well. Two copies of
  * one closed question is how two surfaces come to disagree about the same shape,
- * which is the argument `ui/purpose-choices.tsx` already makes about the four
- * answers a bed's purpose has.
+ * which is the argument `ui/asked-screen.tsx` already makes about the question
+ * resting a bed and moving a plant both ask.
  *
  * **It is a list rather than one control per answer**, which
  * `screens-daily-message.html` settles in its own words: "a choice control is

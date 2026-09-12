@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { loadSeason, weatherOf, type Season, type Spaces } from '../day/season';
 import { shortlistForSpace } from '../garden/add-planting';
-import { ADD_A_PLANT, WHAT_IS_GROWING_HERE } from '../garden/copy';
+import { ADD_A_PLANT, plantCountLabel, WHAT_IS_GROWING_HERE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantGroups } from '../garden/group';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -30,6 +30,7 @@ import {
   WHICHEVER_YOU_PICK,
 } from '../onboarding/copy';
 import { routesFor } from '../onboarding/route';
+import type { ShortlistRow } from '../onboarding/shortlist';
 import { BACK } from '../day/copy';
 import type * as SeasonFor from '../onboarding/season-for';
 import { RecordProvider } from '../record/provider';
@@ -131,6 +132,15 @@ vi.mock('../onboarding/season-for', async (importOriginal) => ({
 }));
 
 /**
+ * How many plants stand in each sowing.
+ *
+ * Named because the badge beside a plant's name states it back, so the walk that
+ * presses that card reads the figure off the bed it built rather than repeating
+ * a number typed in two places.
+ */
+const PLANTS_PER_SOWING = 4;
+
+/**
  * One space with one bed, holding as many sowings as a test needs.
  *
  * Every planting is a radish because what is already growing is evidence on the
@@ -149,7 +159,7 @@ function planted(plantings: number): GardenSpace {
       id: `row-${String(index)}`,
       container: 'bed',
       crop: 'radish',
-      quantity: 4,
+      quantity: PLANTS_PER_SOWING,
     })),
   });
 }
@@ -186,7 +196,6 @@ function storeOf(plantings: number): SeasonHandle {
     season: seasonOf(plantings),
     reading: false,
     plant: () => undefined,
-    setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
     rest: () => undefined,
@@ -223,8 +232,16 @@ function storeOf(plantings: number): SeasonHandle {
   };
 }
 
-/** What the narrowing offers that bed today, computed by the product's own rule. */
-function offeredToday(plantings: number): readonly CropRecord[] {
+/**
+ * What the narrowing offers that bed today, computed by the product's own rule.
+ *
+ * The whole row rather than the crop on it, because the reason is half of what
+ * the row a gardener ticks is called; see `tick` below.
+ *
+ * @param plantings - How many sowings the space holds.
+ * @returns Every row the narrowing offered, in its own order.
+ */
+function offeredToday(plantings: number): readonly ShortlistRow[] {
   const season = seasonOf(plantings);
   return shortlistForSpace({
     space: season.spaces[0],
@@ -233,7 +250,25 @@ function offeredToday(plantings: number): readonly CropRecord[] {
     timeInvestment: WEEK,
     units: UNITS,
     today: new Date(`${TODAY_DATE}T00:00:00.000Z`),
-  }).offered.map((row) => row.crop);
+  }).offered;
+}
+
+/**
+ * Tick one crop on the shortlist.
+ *
+ * By the role and never by the words, because a plant already growing in this
+ * bed is drawn as a card carrying that crop's own name from 11 September 2026,
+ * so a crop the bed already holds is written twice on this screen. The row a
+ * gardener ticks is the one drawn as a checkbox, and `CropPick` names it with
+ * the crop and then the reason the narrowing gave it, which is what this asks
+ * for.
+ *
+ * @param row - The narrowing's own row for that crop.
+ */
+async function tick(row: ShortlistRow): Promise<void> {
+  await userEvent.press(
+    screen.getByRole('checkbox', { name: `${row.crop.common_name}. ${row.reason}` }),
+  );
 }
 
 /**
@@ -272,7 +307,6 @@ describe('the way in, on the Garden tab', () => {
           onAddSpace={() => undefined}
           onOpenName={() => undefined}
           onOpenPlant={() => undefined}
-          onOpenPurpose={() => undefined}
           onOpenSettings={() => undefined}
           onOpenSetup={() => undefined}
           units={UNITS}
@@ -314,7 +348,13 @@ describe('the one question that control opens', () => {
     // plant. A heading is what the first half of that is, and a press the
     // second; the chip row this replaced had neither.
     expect(screen.getByText(WHAT_IS_GROWING_HERE)).toBeTruthy();
-    await userEvent.press(screen.getByRole('button', { name: 'Radish 4' }));
+    // The card is named by the plant and the badge beside it, which is the same
+    // figure the name carried until that day moved onto the shape the system
+    // publishes for a stated fact: the badge draws digits and `plantCountLabel`
+    // is the noun a screen reader hears in their place.
+    await userEvent.press(
+      screen.getByRole('button', { name: `Radish ${plantCountLabel(PLANTS_PER_SOWING)}` }),
+    );
     expect(plantsOpened).toStrictEqual(['row-0']);
   });
 
@@ -324,7 +364,7 @@ describe('the one question that control opens', () => {
     if (first === undefined) throw new Error('The narrowing offered nothing to tick.');
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(first.common_name));
+    await tick(first);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
 
     await waitFor(() => {
@@ -333,11 +373,11 @@ describe('the one question that control opens', () => {
     const [call] = added.calls;
     expect(call?.spaceId).toBe('space-0');
     expect(call?.plantings.map((planting: Planting) => planting.crop_slug)).toStrictEqual([
-      first.slug,
+      first.crop.slug,
     ]);
     // Worked out rather than asked, which is what keeps the flow at one question.
     expect(call?.plantings[0]?.container_id).toBe('bed');
-    expect(call?.crops.get(first.slug)).toBeTruthy();
+    expect(call?.crops.get(first.crop.slug)).toBeTruthy();
   });
 
   it('says the empty shortlist once, and still offers the way to everything else', async () => {
@@ -458,7 +498,7 @@ describe('how a crop that can be started more than one way is started', () => {
    * has shut behind the gardener, the bed is still open and the plants can be
    * dated, so the question really is theirs.
    */
-  function twoRoutesToday(): CropRecord {
+  function twoRoutesToday(): ShortlistRow {
     const season = seasonOf(1);
     const judgement = {
       climate: season.climate,
@@ -467,7 +507,7 @@ describe('how a crop that can be started more than one way is started', () => {
       soilTemperatureC: null,
     };
     const found = offeredToday(1).find(
-      (crop) => plannableRouteCount(routesFor(crop, judgement)) > 1,
+      (row) => plannableRouteCount(routesFor(row.crop, judgement)) > 1,
     );
     if (found === undefined) {
       throw new Error('Nothing the narrowing offers this bed today has more than one route.');
@@ -476,13 +516,13 @@ describe('how a crop that can be started more than one way is started', () => {
   }
 
   it('asks it in place of the shortlist, with the recommendation said first', async () => {
-    const crop = twoRoutesToday();
+    const row = twoRoutesToday();
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(crop.common_name));
+    await tick(row);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
 
-    expect(screen.getByText(howShouldIStartIt(crop.common_name.toLowerCase()))).toBeTruthy();
+    expect(screen.getByText(howShouldIStartIt(row.crop.common_name.toLowerCase()))).toBeTruthy();
     // The recommendation and its reason stand over the answers rather than being
     // worked out and never mentioned, which is the whole of the captain's
     // decision of 25 August 2026.
@@ -492,10 +532,10 @@ describe('how a crop that can be started more than one way is started', () => {
 
   it('plants what the gardener pressed, and not what the product would have taken', async () => {
     added.calls.length = 0;
-    const crop = twoRoutesToday();
+    const row = twoRoutesToday();
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(crop.common_name));
+    await tick(row);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
     // Against the recommendation, which is the half that proves the answer is
     // the gardener's rather than the product's.
@@ -505,16 +545,16 @@ describe('how a crop that can be started more than one way is started', () => {
       expect(added.calls).toHaveLength(1);
     });
     const [call] = added.calls;
-    expect(call?.plantings[0]?.crop_slug).toBe(crop.slug);
+    expect(call?.plantings[0]?.crop_slug).toBe(row.crop.slug);
     expect(call?.plantings[0]?.source).toBe('seedling');
     expect(call?.plantings[0]?.raised_under_cover).toBe(true);
   });
 
   it('steps back off the question to the shortlist that made the pick', async () => {
-    const crop = twoRoutesToday();
+    const row = twoRoutesToday();
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(crop.common_name));
+    await tick(row);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
     await userEvent.press(screen.getByRole('button', { name: BACK }));
 
@@ -532,12 +572,12 @@ describe('how a crop that can be started more than one way is started', () => {
       soilTemperatureC: null,
     };
     const single = offeredToday(1).find(
-      (crop) => plannableRouteCount(routesFor(crop, judgement)) === 1,
+      (row) => plannableRouteCount(routesFor(row.crop, judgement)) === 1,
     );
     if (single === undefined) throw new Error('Everything offered today has a choice behind it.');
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await userEvent.press(screen.getByText(single.common_name));
+    await tick(single);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
 
     // Straight to the plants, because putting a question in front of an answer

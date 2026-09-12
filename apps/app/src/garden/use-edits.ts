@@ -37,7 +37,6 @@ import {
   postPlantingSown,
   postPlantingStage,
   postSpaceName,
-  postSpacePurpose,
   postStillPicking,
 } from './post-edit';
 import { readOwnSpaces } from './post-planting';
@@ -91,7 +90,6 @@ const STEPS = {
   setName: postSpaceName,
   setLabel: postContainerLabel,
   setFilled: postContainerFilled,
-  setPurpose: postSpacePurpose,
   setCount: postPlantingCount,
   setContainer: postPlantingContainer,
   setSown: postPlantingSown,

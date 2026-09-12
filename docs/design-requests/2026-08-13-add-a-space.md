@@ -33,9 +33,15 @@ Four ways it can go.
    It contradicts the sentence about where the count is set.
 4. Leave it, and accept that the flow is unreachable at one space.
 
-The app holds the answer behind one constant, `ADD_CARD_AT_ONE_SPACE` in `apps/app/src/garden/add-entry.ts`.
-**Settled: the captain took option 1 on 13 August 2026**, both cards now say so in the same words, and the constant is on.
-It stays a named constant because it is the one figure either card could move, and wiring a different answer in is one change to that file.
+The app held the answer behind one constant, `ADD_CARD_AT_ONE_SPACE` in `apps/app/src/garden/add-entry.ts`.
+**Settled: the captain took option 1 on 13 August 2026**, both cards said so in the same words, and the constant was on.
+It stayed a named constant because it was the one figure either card could move, and wiring a different answer in was one change to that file.
+
+**The question that constant answered is gone as of 11 September 2026, and the constant and its module went with it.**
+The captain's playtest of that day made the garden overview the shape every garden of two or more opens on, and asked for the card that adds a space to stand among the cards that open one.
+So the row under a space is drawn at one space alone, the add control is the whole of it, and the switcher the ladder's second rung drew is gone.
+There is no count at which either shape of the tab lacks a way in, which is the property the constant was holding, and `apps/app/src/garden/screen.test.ts` asserts it at every count rather than a constant declaring it.
+`docs/design-requests/2026-09-11-a-garden-overview-of-cards.md` is what stages that change for the system.
 
 ## 2. Three strings the system does not write
 

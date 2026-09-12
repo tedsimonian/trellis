@@ -8,7 +8,7 @@ import { Card } from './onboarding';
 /**
  * What the agent says over a count the plan has bounded.
  *
- * One drawing rather than two, for the reason `ui/purpose-choices.tsx` is one:
+ * One drawing rather than two, for the reason `ui/asked-screen.tsx` is one:
  * setting up asks how many containers a bed holds and so does the flow that adds
  * one afterwards, and two copies of one note is how two surfaces come to say
  * different things about the same ceiling. It was drawn inside

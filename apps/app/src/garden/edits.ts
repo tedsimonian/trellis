@@ -7,7 +7,6 @@ import type {
   PlantingStatus,
   ReadinessMark,
   ShadeLevel,
-  SpacePurpose,
   StageKey,
   SupplyKind,
 } from '@trellis/domain';
@@ -17,13 +16,14 @@ import type {
  * heard yet, and how the app knows which of it that is.
  *
  * Every other write in this folder adds something: a garden, a bed, a plant.
- * These change a row that is already there. Four of them are answers the
+ * These change a row that is already there. Three of them are answers the
  * gardener corrects: what they call a bed and what they call each thing in it
- * are given at setting up and corrected on the rows at the foot of the space,
- * what a bed is for is asked at setting up and corrected on the row under them,
- * and how many plants stand in one group is added to on the `Add more` form a
- * plant's own screen opens; see `naming.ts`, `purpose.ts` and `group.ts`. Each
- * is stored on the device the moment it is pressed, and until
+ * are given at setting up and corrected from the bed's own settings, and how
+ * many plants stand in one group is added to on the `Add more` form a plant's
+ * own screen opens; see `naming.ts` and `group.ts`. There was a fourth until 11
+ * September 2026, which was what a bed is for, and it went with the row that
+ * answered it; `add-planting.ts` carries the captain's ruling. Each is stored on
+ * the device the moment it is pressed, and until
  * `0022_changing_a_bed_and_its_plants.sql` and
  * `0025_what_a_gardener_calls_a_bed.sql` none of them reached the account, so a
  * reinstall lost the lot.
@@ -168,12 +168,6 @@ export type GardenEdit =
       readonly containerId: string;
       /** Whether it already holds its fill. */
       readonly filled: boolean;
-    }
-  | {
-      readonly kind: 'purpose';
-      /** The space it is about, by the identifier the device knows it by. */
-      readonly spaceId: string;
-      readonly purpose: SpacePurpose;
     }
   | {
       readonly kind: 'count';
@@ -512,8 +506,6 @@ export interface GardenAnswers {
    * than an answer.
    */
   readonly filled: Readonly<Record<string, boolean>>;
-  /** What each space was last known to be for. */
-  readonly purposes: Readonly<Record<string, SpacePurpose>>;
   /** How many plants each group was last known to hold. */
   readonly counts: Readonly<Record<string, number>>;
   /**
@@ -815,7 +807,6 @@ function jobDoneKey(plantingId: string, templateId: string): string {
 export const NOTHING_PUBLISHED: PublishedAnswers = {
   names: {},
   filled: {},
-  purposes: {},
   counts: {},
   containers: {},
   covers: {},
@@ -843,10 +834,6 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
 /**
  * Every answer the garden states about itself.
  *
- * A space that names no purpose is absent rather than carrying a value that
- * claims nothing, which is the same refusal `purposeRow` makes: a space
- * described before the question existed was never asked.
- *
  * @param spaces - The garden, as the device's own copy holds it.
  * @returns The answers.
  */
@@ -865,11 +852,6 @@ export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
             ? []
             : [[container.id, container.already_filled] as const],
         ),
-      ),
-    ),
-    purposes: Object.fromEntries(
-      spaces.flatMap((space) =>
-        space.purpose === undefined ? [] : [[space.id, space.purpose] as const],
       ),
     ),
     counts: Object.fromEntries(
@@ -940,9 +922,9 @@ function isKnownPlanting(known: PublishedAnswers, plantingId: string): boolean {
 /**
  * The name this space owes the account, or nothing.
  *
- * The same refusal `purposeOwed` makes below: a bed the record has never held
- * was written whole by the flow that added it, so restating its name here would
- * be a second write of something the account already carries.
+ * A bed the record has never held was written whole by the flow that added it,
+ * so restating its name here would be a second write of something the account
+ * already carries.
  *
  * @param space - The space.
  * @param known - What the account is known to hold.
@@ -976,10 +958,10 @@ function labelOwed(
  * Whether one container is filled, where the account has not heard the answer
  * that stands.
  *
- * The same two refusals `purposeOwed` below makes, and for the same reasons. A
- * container the record has never held was written whole by the flow that added
- * it, so restating its answer here would be a second write of something the
- * account already carries. And a container the gardener has never been asked
+ * Two refusals, and each has a reason of its own. A container the record has
+ * never held was written whole by the flow that added it, so restating its
+ * answer here would be a second write of something the account
+ * already carries. And a container the gardener has never been asked
  * about owes nothing at all: silence is not an answer, and sending one would be
  * the app deciding on their behalf.
  *
@@ -1002,21 +984,6 @@ function filledOwed(
   // every container the account has been told about.
   if (known.names[container.id] === undefined) return null;
   return { kind: 'filled', spaceId: space.id, containerId: container.id, filled: answer };
-}
-
-/**
- * The purpose this space owes the account, or nothing.
- *
- * @param space - The space.
- * @param known - What the account is known to hold.
- * @returns The edit, or null.
- */
-function purposeOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
-  const held = known.purposes[space.id];
-  // Unseen and unanswered are both silence rather than a change. See the note
-  // above on why a bed that has just appeared owes nothing.
-  if (held === undefined || space.purpose === undefined || held === space.purpose) return null;
-  return { kind: 'purpose', spaceId: space.id, purpose: space.purpose };
 }
 
 /**
@@ -1667,11 +1634,11 @@ function offerDatesOwed(
  * Whichever of them a space owes, in the order a garden is read in.
  *
  * What the gardener calls the bed first, then what they call each thing in it,
- * then what the bed is for, then the plants. The two names lead because they are
- * the gardener's own words about the thing itself rather than an answer about
- * what happens in it, and because naming the bed is what the account has to be
- * told before anything else on it can be recognised again; see `nameOwed` and
- * `space-identity.ts`.
+ * then what stands around the bed, then the plants. The two names lead because
+ * they are the gardener's own words about the thing itself rather than an answer
+ * about what happens in it, and because naming the bed is what the account has
+ * to be told before anything else on it can be recognised again; see `nameOwed`
+ * and `space-identity.ts`.
  */
 function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEdit | null)[] {
   return [
@@ -1685,7 +1652,6 @@ function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEd
       // the same order the bed's own answers are read in one level up.
       containerRestingOwed(space, one, known),
     ]),
-    purposeOwed(space, known),
     sunOwed(space, known),
     ...fittingsOwed(space, known),
     ...space.plantings.flatMap((one) => plantOwes(space, one, known)),
@@ -1737,10 +1703,6 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   filled: (known, edit) => ({
     ...known,
     filled: { ...known.filled, [edit.containerId]: edit.filled },
-  }),
-  purpose: (known, edit) => ({
-    ...known,
-    purposes: { ...known.purposes, [edit.spaceId]: edit.purpose },
   }),
   count: (known, edit) => ({
     ...known,
@@ -1906,7 +1868,6 @@ export function knownAfter(
   return sent.reduce(withPublishedEdit, {
     names: { ...now.names, ...known.names },
     filled: { ...now.filled, ...known.filled },
-    purposes: { ...now.purposes, ...known.purposes },
     counts: { ...now.counts, ...known.counts },
     // Written whole by the flow that added the plant, for the reason above:
     // every one of them names the container the plant goes into.

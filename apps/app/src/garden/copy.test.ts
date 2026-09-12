@@ -102,20 +102,24 @@ describe('the label for a plant every way of sowing has run out for', () => {
   });
 
   it('carries it as the clause after the comma, like every other ending', () => {
-    expect(plantRowLabel('Cantaloupe', 2, 'shut')).toBe('Cantaloupe, past its sowing window');
+    expect(plantRowLabel('Cantaloupe', 'shut')).toBe('Cantaloupe, past its sowing window');
   });
 
   it('gives every state its own words, with none falling through to a count', () => {
     // The one table that decides this is keyed on `GroupState`, so an eighth
     // state cannot compile without an answer here. This is the other half of the
-    // guard: a table widened past its own annotation would answer a count of
-    // plants that are not there, and two states would come out identical.
-    const said = GROUP_STATES.map((state) => plantRowLabel('Radish', 40, state));
+    // guard: a table widened past its own annotation would leave two states
+    // coming out identical.
+    //
+    // The growing plant is the bare crop name, because the figure it carried
+    // moved onto the card's own badge on 11 September 2026 and the label says
+    // what the plant is rather than how many of it there are.
+    const said = GROUP_STATES.map((state) => plantRowLabel('Radish', state));
     expect(new Set(said).size).toBe(GROUP_STATES.length);
     expect(said).toStrictEqual([
       'Radish to plant',
       'Radish sown',
-      'Radish 40',
+      'Radish',
       'Radish, finished',
       'Radish, no harvest',
       'Radish, past its sowing window',
@@ -138,15 +142,15 @@ describe('the label for a plant the season has drained', () => {
   });
 
   it('carries it as the clause after the comma, like every other ending', () => {
-    expect(plantRowLabel('Radish', 40, 'spent')).toBe('Radish, spent');
+    expect(plantRowLabel('Radish', 'spent')).toBe('Radish, spent');
   });
 
   it('never claims a harvest was taken, because the word withholds which', () => {
     // The whole reason this is not `finished`. Drained means finished or lost,
     // and the two are drawn identically on purpose; where the status names which,
     // the row names it and this state is never reached.
-    expect(plantRowLabel('Radish', 40, 'spent')).not.toContain('finished');
-    expect(plantRowLabel('Radish', 40, 'spent')).not.toContain('no harvest');
+    expect(plantRowLabel('Radish', 'spent')).not.toContain('finished');
+    expect(plantRowLabel('Radish', 'spent')).not.toContain('no harvest');
   });
 });
 

@@ -15,7 +15,6 @@ import {
   type Forecast,
   type GardenSpace,
   type Planting,
-  type SpacePurpose,
   type StageKey,
   type TimeInvestment,
 } from '@trellis/domain';
@@ -82,7 +81,6 @@ import {
   type SetSupplyMarkCall,
   type SetPlantingSownCall,
   type SetSpaceNameCall,
-  type SetSpacePurposeCall,
   type RecordRestWhileAwayCall,
   type SetSpaceRestingCall,
   type SetSpaceSunCall,
@@ -157,7 +155,13 @@ const NOW = new Date(`${TODAY}T09:00:00Z`);
 /** The bed every garden below is one raised bed of. */
 const CONTAINER_LABEL = 'one raised bed';
 
-/** What every bed below is described as being for, before anybody changes it. */
+/**
+ * What every bed below is described as being for.
+ *
+ * Nothing changes it any more: the question left the product on the captain's
+ * playtest of 11 September 2026 and the column stayed, so this is what
+ * `create_garden` is given and what a read has to come back with.
+ */
 const FIRST_PURPOSE = 'food';
 
 /** The crop this project has published, which is the only one any garden here plants. */
@@ -306,14 +310,6 @@ function addPlantingOver(db: ProbeDatabase): AddPlantingCall {
       [JSON.stringify(planting)],
     );
     return { data: rows.rows[0]?.minted ?? null, error: null };
-  };
-}
-
-/** `set_space_purpose`, called the way the phone calls it. */
-function setPurposeOver(db: ProbeDatabase): SetSpacePurposeCall {
-  return async (spaceId, purpose) => {
-    await db.query(`SELECT set_space_purpose($1::uuid, $2::space_purpose);`, [spaceId, purpose]);
-    return { error: null };
   };
 }
 
@@ -1032,7 +1028,6 @@ function unreachable(device: Device): EditWriteSteps {
     setLabel: refused,
     setFilled: refused,
     setContainerResting: refused,
-    setPurpose: refused,
     setCount: refused,
     setContainer: refused,
     setSown: refused,
@@ -1082,12 +1077,12 @@ async function plantingHeldFor(
 /** The same garden with both answers moved, which is what the gardener changed. */
 function answeredAgain(
   space: GardenSpace,
-  purpose: SpacePurpose,
+  name: string,
   counts: Readonly<Record<string, number>>,
 ): GardenSpace {
   return {
     ...space,
-    purpose,
+    name,
     plantings: space.plantings.map((planting) => ({
       ...planting,
       quantity: counts[planting.id] ?? planting.quantity,
@@ -1107,7 +1102,6 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setLabel: setContainerLabelOver(db),
     setFilled: setContainerFilledOver(db),
     setContainerResting: setContainerRestingOver(db),
-    setPurpose: setPurposeOver(db),
     setCount: setCountOver(db),
     setContainer: setContainerOver(db),
     setSown: setSownOver(db),
@@ -1158,16 +1152,16 @@ async function nameHeldFor(db: ProbeDatabase, spaceId: string): Promise<string> 
 async function answersHeldFor(
   db: ProbeDatabase,
   spaceName: string,
-): Promise<{ readonly purpose: string; readonly quantity: number }> {
-  const rows = await db.query<{ purpose: string; quantity: number }>(
-    `SELECT s.purpose::text AS purpose, p.quantity
+): Promise<{ readonly name: string; readonly quantity: number }> {
+  const rows = await db.query<{ name: string; quantity: number }>(
+    `SELECT s.name AS name, p.quantity
        FROM garden_spaces s JOIN plantings p ON p.garden_space_id = s.id
       WHERE s.name = $1;`,
     [spaceName],
   );
   const held = rows.rows[0];
   if (held === undefined) throw new Error(`The account holds no bed called ${spaceName}.`);
-  return { purpose: held.purpose, quantity: held.quantity };
+  return { name: held.name, quantity: held.quantity };
 }
 
 /** What one read came back with, in the shape it is only in when it found a garden. */
@@ -1867,13 +1861,16 @@ describe('an answer the gardener changed', () => {
     // were written whole by the flows above.
     const known = knownAfter([garden], NOTHING_PUBLISHED, []);
 
-    // The two answers the Garden tab lets a gardener change: the row at the
-    // foot of the space, and the count the `Add more` form behind a plant's
-    // own screen moves.
-    const changed = answeredAgain(garden, 'flowers', { [sown.id]: 4, [later.id]: 3 });
+    // The two answers the Garden tab lets a gardener change from the bed
+    // itself: the pencil beside its title, and the count the `Add more` form
+    // behind a plant's own screen moves. It was the row at the foot of the space
+    // and the counted field over each group until the captain's playtest of 11
+    // September 2026, and the title is what carries the bed's half of the claim
+    // now.
+    const changed = answeredAgain(garden, 'The far beds', { [sown.id]: 4, [later.id]: 3 });
     const owed = editsOwed([changed], known);
     expect(owed).toStrictEqual([
-      { kind: 'purpose', spaceId: changed.id, purpose: 'flowers' },
+      { kind: 'name', spaceId: changed.id, name: 'The far beds' },
       { kind: 'count', spaceId: changed.id, plantingId: sown.id, count: 4 },
       { kind: 'count', spaceId: changed.id, plantingId: later.id, count: 3 },
     ]);
@@ -1894,11 +1891,11 @@ describe('an answer the gardener changed', () => {
 
     const [restored] = outcome.wire.spaces;
     if (restored === undefined) throw new Error('The read came back with no space.');
-    expect(restored.purpose).toBe('flowers');
+    expect(restored.name).toBe('The far beds');
     expect(restored.plantings.map((held) => held.quantity).sort()).toStrictEqual([3, 4]);
     // And the answers the gardener never changed are still the ones they gave,
     // so a change reached the two columns it named and nothing else.
-    expect(restored.name).toBe(space.name);
+    expect(restored.purpose).toBe(space.purpose);
     expect(restored.plantings.map((held) => held.crop_slug)).toStrictEqual([
       RADISH.slug,
       RADISH.slug,
@@ -1909,7 +1906,8 @@ describe('an answer the gardener changed', () => {
     // A garden whose ledger was written before the plantings travelled, which
     // is every garden set up against a project without
     // `0022_changing_a_bed_and_its_plants.sql`. The bed is named and the plants
-    // are not, so what a bed is for reaches the account and a count does not.
+    // are not, so what the gardener calls the bed reaches the account and a
+    // count does not.
     await signIn(db, gardenerA);
     const space = spaceOf('space-named-without-its-plants', 'The bed named before its plants were');
     const [sown] = space.plantings;
@@ -1921,7 +1919,7 @@ describe('an answer the gardener changed', () => {
     if (named === undefined) throw new Error('Setting up named no space.');
     await phone.write.remember(space.id, { ...named, plantings: undefined });
 
-    const changed = answeredAgain(space, 'both', { [sown.id]: 7 });
+    const changed = answeredAgain(space, 'The bed under its second name', { [sown.id]: 7 });
     const owed = editsOwed([changed], knownAfter([space], NOTHING_PUBLISHED, []));
     const sent = await publishEdits(editStepsOver(db, phone), {
       spaces: [changed],
@@ -1931,8 +1929,13 @@ describe('an answer the gardener changed', () => {
 
     // The bed's own answer landed and the count did not, so the count is still
     // owed and the next change to any answer carries it again.
-    expect(sent).toStrictEqual([{ kind: 'purpose', spaceId: space.id, purpose: 'both' }]);
-    expect(await answersHeldFor(db, space.name)).toStrictEqual({ purpose: 'both', quantity: 1 });
+    expect(sent).toStrictEqual([
+      { kind: 'name', spaceId: space.id, name: 'The bed under its second name' },
+    ]);
+    expect(await answersHeldFor(db, 'The bed under its second name')).toStrictEqual({
+      name: 'The bed under its second name',
+      quantity: 1,
+    });
   });
 });
 

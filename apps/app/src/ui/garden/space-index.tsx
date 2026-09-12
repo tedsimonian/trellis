@@ -53,12 +53,15 @@ import { AddSpaceCard, SpaceCardView } from './space-card';
  * Nothing on this screen is alphabetical, and there are no folders, tags or
  * nesting. A garden is not a filing system.
  *
- * The way into adding a space is on this screen, as the last card in the list.
- * The overview and the space are the two shapes of one tab and are never drawn
- * together, so neither may lean on the other: until 22 August 2026 the only add
- * card in the app was the one on the switcher row under a space, and a garden
- * that reached four spaces could never reach five. See `garden/add-entry.ts`
- * for the whole rule and what it cost.
+ * **The way in to adding a space is on this screen and nowhere else**, as the
+ * last card in the list, which is the captain's playtest of 11 September 2026:
+ * "remove '+ add a space' button since we are now showing that add a space
+ * button on the garden overview section". So the overview is the one shape that
+ * carries it, and the up control in a space's own bar is what every count below
+ * two reaches it by. Until 22 August 2026 the only add card in the app was the
+ * one under a space, and a garden that reached four spaces could never reach
+ * five; `garden/screen.test.ts` holds the invariant that replaced that rule, at
+ * ten counts from nought to forty.
  */
 
 /**
@@ -265,6 +268,10 @@ export function SpaceIndex({
           leading={null}
           meta={gardenMeta(spaces, plantings)}
           title={GARDEN_HEADING}
+          // Nothing acts on this title: the overview is the garden itself
+          // rather than a thing the gardener named, so there is no answer here
+          // for a pencil to open.
+          titleControl={null}
           trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
         />
         <ScrollView contentContainerStyle={styles.pageContent}>

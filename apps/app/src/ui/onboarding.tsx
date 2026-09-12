@@ -11,6 +11,7 @@ import { BACK_TARGET_INSET } from './app-bar';
 import { ContentBlock } from './block';
 import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';
+import { KeyboardClear } from './keyboard-clear';
 import { Pressable } from './pressable';
 import { StandingFailure } from './statements';
 import { PROSE_MEASURE } from './prose';
@@ -32,6 +33,16 @@ import { PROSE_MEASURE } from './prose';
  * are all gone from here.
  * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` stages that,
  * because `scenario-onboarding.html` still draws the drawing.
+ *
+ * **Those three bands stand inside `ui/keyboard-clear.tsx`**, because three of
+ * the flow's own screens hold a field with the Next pinned under it, and an
+ * edge-to-edge window is never resized for the keyboard. It wraps the block
+ * rather than replacing the page, which is the one thing about the placement
+ * worth knowing: the page owes the phone its own strip where no control is
+ * pinned, and `KeyboardAvoidingView` composes its lift after the style it is
+ * given, so a column carrying that strip would have it wiped to nought while
+ * the keyboard was down. Inside it the lift is still exactly the overlap,
+ * because the column's own bottom edge is where the content really stops.
  *
  * Nothing here writes a sentence. Every string arrives as a prop, from
  * `onboarding/copy.ts`.
@@ -213,6 +224,14 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
+    // The column a keyboard is answered on, which fills whatever the page's own
+    // strip leaves. It is inside that strip rather than around it, because
+    // `KeyboardAvoidingView` composes its lift after the style it is given and
+    // so would spend a bottom padding the page owes the phone; see
+    // `./keyboard-clear`.
+    column: {
+      flex: 1,
+    },
     // One shortlist row: the name and its mark, the season bar, the reason.
     pick: {
       alignSelf: 'stretch',
@@ -370,6 +389,16 @@ function StepBar({
 export const ONBOARDING_PAGE_ID = 'onboarding-page';
 
 /**
+ * What the column inside that page is called on the rendered tree.
+ *
+ * Named apart from the page because the two answer different questions: the page
+ * is what keeps the phone's own strip, and this is what gives the keyboard its
+ * room, and the whole reason they are two views is that one must not spend the
+ * other's padding.
+ */
+export const ONBOARDING_COLUMN_ID = 'onboarding-column';
+
+/**
  * The frame: the way back, the progress, the stage and the foot.
  *
  * @param props.progress - How far along, from nought to one, or null on a
@@ -411,37 +440,41 @@ export function OnboardingFrame({
       style={[styles.page, foot === null && { paddingBottom: bottomInset }]}
       testID={ONBOARDING_PAGE_ID}
     >
-      <ContentBlock style={styles.block}>
-        <View style={styles.bar}>
-          {onBack === null ? null : (
-            <Pressable
-              accessibilityLabel={BACK}
-              accessibilityRole="button"
-              onPress={onBack}
-              style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
-            >
-              <BackChevron colour={color('text.primary', scheme)} />
-            </Pressable>
+      <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
+        <ContentBlock style={styles.block}>
+          <View style={styles.bar}>
+            {onBack === null ? null : (
+              <Pressable
+                accessibilityLabel={BACK}
+                accessibilityRole="button"
+                onPress={onBack}
+                style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
+              >
+                <BackChevron colour={color('text.primary', scheme)} />
+              </Pressable>
+            )}
+          </View>
+          {/*
+            A screen that asks nothing draws no track. Setting up promises seven
+            steps and shows the count "because a progress bar with no number is a
+            promise nobody made", so counting a screen that answers no question
+            would break that promise in the other direction. See
+            `scenario-what-is-fixed.html`.
+          */}
+          {count === null || progress === null ? null : (
+            <StepBar count={count} progress={progress} />
           )}
-        </View>
-        {/*
-          A screen that asks nothing draws no track. Setting up promises seven
-          steps and shows the count "because a progress bar with no number is a
-          promise nobody made", so counting a screen that answers no question
-          would break that promise in the other direction. See
-          `scenario-what-is-fixed.html`.
-        */}
-        {count === null || progress === null ? null : <StepBar count={count} progress={progress} />}
-        <ScrollView
-          contentContainerStyle={listed ? styles.stageList : styles.stage}
-          style={styles.scroll}
-        >
-          {children}
-        </ScrollView>
-        {foot === null ? null : (
-          <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
-        )}
-      </ContentBlock>
+          <ScrollView
+            contentContainerStyle={listed ? styles.stageList : styles.stage}
+            style={styles.scroll}
+          >
+            {children}
+          </ScrollView>
+          {foot === null ? null : (
+            <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
+          )}
+        </ContentBlock>
+      </KeyboardClear>
     </View>
   );
 }
