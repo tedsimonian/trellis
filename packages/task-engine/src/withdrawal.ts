@@ -183,8 +183,10 @@ export function aDayIsLeftAfterToday(task: Task, today: string): boolean {
  * is the fine form and needs a guard of its own, because the day really was
  * planned and really was handed the weather it had.
  *
- * The scheduled pass never meets it. It reads a live forecast for today and
- * fails the whole pass if it cannot, so the row is always there.
+ * The scheduled pass meets it too, and the guard is what stands between it and
+ * the same loss. A live forecast fails the whole pass only where every day of it
+ * was dropped, so a pass that lost today's row on its own runs right through
+ * with no weather for the day it is planning.
  *
  * @param forecast - The forecast the day is being planned against.
  * @param today - The garden's own calendar day, as `YYYY-MM-DD`.

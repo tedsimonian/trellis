@@ -1806,10 +1806,30 @@ interface WaterFacts {
   /**
    * The forecast days that rain was really counted over.
    *
-   * Shorter than the cadence where the forecast runs out first, which is why
-   * both halves of the rain hold state its length rather than the cadence.
+   * Shorter than the cadence where the forecast runs out first, and shorter
+   * again where a day inside the cadence is missing from it, which is why both
+   * halves of the rain hold state its length rather than the cadence.
    */
   readonly horizon: readonly ForecastDay[];
+}
+
+/**
+ * The forecast rows standing inside one cadence of the pass's own day.
+ *
+ * A span of calendar days rather than a count of rows. A day no national model
+ * answered for is dropped from the forecast rather than written down as a day
+ * with no weather, so the first `cadence` rows can reach further into the
+ * calendar than `cadence` days: rain falling past the cadence would then be
+ * weighed against a need worked out over the cadence, and the two halves of the
+ * comparison would be about different stretches of weather.
+ *
+ * @param context - The assembled context, for the day and the forecast.
+ * @param cadence - How many days this stage wants between waterings.
+ * @returns The forecast rows from the pass's own day to the end of the cadence.
+ */
+function wateringHorizon(context: GenerationContext, cadence: number): readonly ForecastDay[] {
+  const last = formatIsoDate(addDays(passDay(context), cadence - 1));
+  return context.forecast.days.filter((day) => day.date >= context.today && day.date <= last);
 }
 
 /**
@@ -1825,7 +1845,7 @@ function waterFacts(
 ): WaterFacts | null {
   const cadence = stage.task_cadence_days;
   if (cadence === undefined) return null;
-  const horizon = context.forecast.days.slice(0, cadence);
+  const horizon = wateringHorizon(context, cadence);
   const needMm = stage.water_mm_per_week ?? crop.water.water_mm_per_week.min;
   return {
     cadence,
