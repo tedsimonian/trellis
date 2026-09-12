@@ -15,9 +15,10 @@ The remaining 306 are offers of one sentence or none, and a model is no longer a
 
 A candidate is **raised** when the day releases it and its template declares `connective_weather_clause` in `model_writable_slots`, so it reaches `writeClauses` in `apps/engine/src/pipeline/clause.ts`.
 Ten templates declare that slot; `sow.indoor.open_window` gave it up this round and reads its own curated sentence out of `fallback_clauses`, so it is not in the table.
+The count is taken as the candidates go in rather than off the requests the writer received, because `clauseFor` refuses an offer under the floor before the writer is asked at all: counting what the writer saw would report a raising only where a call was already made, so every share in the table would read 100 per cent and a template that never clears the floor would read as never raised.
 
 **A call is made** when the offer held at least `FEWEST_OFFERED_CLAUSES` sentences, which is two.
-Below that floor `packages/agent/src/weather-clause.ts` states a failure with its own reason and spends no model call, because a list of one has its answer in it already.
+Below that floor `clauseFor` keeps the candidate as it is, no model is routed and no `agent_runs` row is written, because a list of one has its answer in it already.
 
 The **offer size** is how many sentences were on the list.
 Read `2:18` as eighteen offers of two sentences.
@@ -64,6 +65,24 @@ Before that, every one of those 190 raisings would have billed a model call to c
 **A nought in the raised column is a silent fixture, not a measurement.**
 `harden_off.first_day`, `harden_off.open_sun`, `harden_off.overnight`, `transplant.plant_out` and `water.outdoor.keep_it_even` were never released by any of the ten gardens, so this measurement says nothing at all about them.
 That is a gap in fixture coverage rather than a reading of the gates, and it is reported here rather than closed, because closing it is writing new fixtures and this round is about how statements are offered.
+
+## The overnight hardening step, where a call can only lose information
+
+`harden_off.overnight` is the one hardening step `no_frost_in_the_window` argues for, and its offer is degenerate in a way no share in the table shows.
+`WINDOW_BOUNDS_BY_FAMILY.harden_off` is exactly 24 hours at both ends, so the window is one day, the forecast reaches it whenever it reaches anything, and the statement covers precisely tonight.
+The template's own curated fallback already says that, with more in it: "Day {hardening_day}, and no frost is forecast tonight."
+
+So the offer is always exactly two sentences, it always clears the floor, and a call is always made.
+The model's only two possible answers are to keep the curated sentence or to replace it with a strictly vaguer one that drops the hardening day count.
+The best available outcome of a billed call on this template is no change at all.
+
+**None of that has ever been paid for, and none of it has ever been measured.**
+The table records zero raisings of `harden_off.overnight` across all ten fixture gardens and 2,450 planned days, so the cost above is entirely unobserved.
+An unmeasured cost is not a small one, and this nought must not be read as evidence that the case is harmless.
+
+This is recorded as evidence rather than closed as a defect.
+Nothing was taken out for it: the statement, the `argues_for` entry and the template's writable slot all stand exactly as they were.
+It belongs with the per-template table as part of the case for deleting the writable-sentence mechanism outright and keeping only the curated fallback clauses, which is a product decision that is not being taken here.
 
 ## The method
 
@@ -175,11 +194,10 @@ for (const run of RUNS) {
       const mine = wanted.filter((c) => c.garden_space_id === space.id);
       if (mine.length === 0) continue;
       asked.length = 0;
+      for (const job of mine) tally(job.template_id).raised += 1;
       await writeClauses(writer as never, mine, slice, space.exposure, UNITS);
       for (const request of asked) {
-        const t = tally(request.template_id);
-        t.raised += 1;
-        t.sizes.push(request.offered_clauses.length);
+        tally(request.template_id).sizes.push(request.offered_clauses.length);
       }
     }
   }
