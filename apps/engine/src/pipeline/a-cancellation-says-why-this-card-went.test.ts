@@ -4,10 +4,14 @@ import { indexCropsBySlug, loadCropRecords } from '@trellis/crop-schema';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   HEAT_RUN_LOOKAHEAD_DAYS,
+  TASK_VOLUME_CAPS,
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   addDays,
   formatMeasurement,
   lastUsableDate,
+  minutesAWeekOf,
   parseIsoDate,
+  weeklyReleaseCap,
   type ClimateCell,
   type Forecast,
   type ForecastDay,
@@ -181,6 +185,7 @@ interface Filed {
  * @param on - The garden's own calendar day.
  * @param at - The instant the pass runs at.
  * @param openTasks - What the gardener is holding, for the gate that reads it.
+ * @param carried - What the week behind this pass already spent.
  * @returns The context.
  */
 async function contextFor(
@@ -189,6 +194,7 @@ async function contextFor(
   on: string,
   at: Date,
   openTasks: readonly Task[] = [],
+  carried: AlreadyCarried = {},
 ): Promise<GenerationContext> {
   const { crops, climate } = await realWorld();
   return {
@@ -199,12 +205,31 @@ async function contextFor(
     crops,
     climate,
     forecast,
-    minutesAWeek: null,
+    minutesAWeek: carried.minutesAWeek ?? null,
     openTasks,
     unanswered: [],
     releasedToday: 0,
-    releasedThisWeek: 0,
+    releasedThisWeek: carried.releasedThisWeek ?? 0,
   };
+}
+
+/**
+ * What the gardener was already carrying when this pass began.
+ *
+ * Every field here is a figure one of the volume gates counts, and the default
+ * is the figure that makes that gate inert: no answer about the week, nothing
+ * released in it, and nothing open but the card the trace is about. A trace that
+ * leaves them all alone is a trace about a pass no cap could bind on, which is
+ * worth saying out loud because two claims about the cap were once written that
+ * way and neither could have failed.
+ */
+interface AlreadyCarried {
+  /** How long the gardener said their week is, which `weeklyReleaseCap` reads. */
+  readonly minutesAWeek?: number;
+  /** How many jobs the trailing week has already handed them. */
+  readonly releasedThisWeek?: number;
+  /** Cards open on the space besides the one the trace is about. */
+  readonly alsoOpen?: readonly Task[];
 }
 
 /** One pass over one garden, run the way `runSpacePass` runs it. */
@@ -600,6 +625,7 @@ interface Holding {
  * @param card - The one card the gardener is already holding.
  * @param on - The garden's own calendar day.
  * @param at - The instant the pass runs at.
+ * @param carried - What the week behind this pass already spent.
  * @returns What the gardener is left with.
  */
 async function holdingAfter(
@@ -608,11 +634,13 @@ async function holdingAfter(
   card: Task,
   on: string,
   at: Date,
+  carried: AlreadyCarried = {},
 ): Promise<Holding> {
+  const open = [card, ...(carried.alsoOpen ?? [])];
   const { candidates, held } = await passOver(garden, forecast, on, at);
-  const proposed = revalidate(garden, [card], candidates, held, forecast, at, on);
-  const kept = [card].filter((one) => !proposed.some((entry) => entry.task.id === one.id));
-  const context = await contextFor(garden, forecast, on, at, kept);
+  const proposed = revalidate(garden, open, candidates, held, forecast, at, on);
+  const kept = open.filter((one) => !proposed.some((entry) => entry.task.id === one.id));
+  const context = await contextFor(garden, forecast, on, at, kept, carried);
   const { validated } = validateCandidates(context, candidates, supersededTasks(proposed));
   return { kept, released: validated };
 }
@@ -696,6 +724,111 @@ describe('a frost card a fresher warning would replace', () => {
         .filter((one) => one.family === 'frost.protect')
         .map((one) => lastUsableDate(one)),
     ).toStrictEqual([THE_NIGHT_AFTER]);
+  });
+});
+
+/** The shortest week the product offers, as the figure the release cap is read at. */
+const A_SHORT_WEEK_MINUTES = minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND.ten_minutes);
+
+/** How many jobs that week buys, which is what the gardener has already had. */
+const A_SHORT_WEEKS_JOBS = weeklyReleaseCap(A_SHORT_WEEK_MINUTES);
+
+/** Open cards that fill the space to one short of its own limit. */
+const A_FULL_SPACE = TASK_VOLUME_CAPS.maxOpenPerSpace - 1;
+
+/**
+ * A card about no weather at all, which a pass can neither retire nor replace.
+ *
+ * Filler for the count the per-space gate reads, and it has to be work the
+ * revalidation leaves alone or the pass would empty the space it is meant to
+ * fill: only weather-dependent tasks are re-tested, so a sowing stands through
+ * the pass whatever the forecast says.
+ */
+function anOpenSowing(index: number): Task {
+  return task({
+    id: `task-sowing-${String(index)}`,
+    planting_id: 'planting-1',
+    template_id: 'sow.direct.open_window',
+    headline: 'Sow the next row',
+    weather_dependent: false,
+    window_start: new Date(`${PASS_DAY}T00:00:00Z`),
+    window_end: new Date('2027-04-30T00:00:00Z'),
+  });
+}
+
+/** The space filled to one short of its limit, so the kept card is the eighth. */
+function aSpaceAlreadyFull(): readonly Task[] {
+  return Array.from({ length: A_FULL_SPACE }, (_ignored, index) => anOpenSowing(index));
+}
+
+/** What a pass released about the night that really is forecast to freeze. */
+function frostNightsIn(holding: Holding): readonly string[] {
+  return holding.released
+    .filter((one) => one.family === 'frost.protect')
+    .map((one) => lastUsableDate(one));
+}
+
+describe('the volume cap, against a warning the kept card made room for', () => {
+  // The same trace both ways up. The gardener holds a card about a night nobody
+  // answered for, the pass cannot judge it and keeps it, and the correction
+  // about the night that really was forecast only reached the validator because
+  // the kept card's silence waived the duplicate rule. That waiver says the two
+  // are not one job, so the correction is the card they already hold with the
+  // night put right rather than a second job competing for their week, and the
+  // cap may not withhold it any more than it may withhold the replacement a
+  // supersession would have produced from the same pass.
+  //
+  // Each test below sets a gate that really binds and proves it binds by
+  // reading what the same pass released with the gate inert. Two earlier
+  // attempts at this claim left every one of those figures at its default, so
+  // no cap could bind and neither could have failed however the rule was
+  // written.
+
+  it('does not withhold it from a gardener whose short week is already spent', async () => {
+    const garden = oneBedOf('planting-1');
+    const card = frostCard(THE_SILENT_NIGHT);
+    const forecast = quietThenFrosty(true);
+    const spent = {
+      minutesAWeek: A_SHORT_WEEK_MINUTES,
+      releasedThisWeek: A_SHORT_WEEKS_JOBS,
+    };
+    const holding = await holdingAfter(
+      garden,
+      forecast,
+      card,
+      THE_REPLACING_MORNING,
+      REPLACING_AT,
+      spent,
+    );
+    const unspent = await holdingAfter(garden, forecast, card, THE_REPLACING_MORNING, REPLACING_AT);
+
+    expect(holding.kept).toStrictEqual([card]);
+    expect(frostNightsIn(holding)).toStrictEqual([THE_NIGHT_AFTER]);
+    // The gate is live rather than merely configured: the same pass hands this
+    // gardener less than it hands one whose week is untouched.
+    expect(holding.released.length).toBeLessThan(unspent.released.length);
+  });
+
+  it('does not withhold it from a gardener whose space is already full', async () => {
+    const garden = oneBedOf('planting-1');
+    const card = frostCard(THE_SILENT_NIGHT);
+    const forecast = quietThenFrosty(true);
+    const full = { alsoOpen: aSpaceAlreadyFull() };
+    const holding = await holdingAfter(
+      garden,
+      forecast,
+      card,
+      THE_REPLACING_MORNING,
+      REPLACING_AT,
+      full,
+    );
+    const roomy = await holdingAfter(garden, forecast, card, THE_REPLACING_MORNING, REPLACING_AT);
+
+    // The kept card is the eighth open task, so the per-space limit is met
+    // before this pass proposes anything at all.
+    expect(holding.kept).toHaveLength(TASK_VOLUME_CAPS.maxOpenPerSpace);
+    expect(frostNightsIn(holding)).toStrictEqual([THE_NIGHT_AFTER]);
+    expect(holding.released.length).toBeLessThan(roomy.released.length);
   });
 });
 

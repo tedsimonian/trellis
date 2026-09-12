@@ -230,14 +230,18 @@ export function gardenSummary(space: GardenSpace): string {
  * to the model as a day with no frost, which is the one reading this product
  * spends a warning to avoid. So the line says nobody answered.
  *
- * Exported because the clause writer states the same fact to the same model,
- * through the facts it sends rather than through this summary, and two spellings
- * of one fact is one edit away from the model reading two vocabularies for it.
+ * **It is this summary's alone, and the sentence is safe because of whose
+ * prompt it is in.** This one is the reviewer's, which may only veto and never
+ * writes a word a gardener sees, so naming our own sourcing here is free. The
+ * clause writer's prompt is the one a model has any say over the output of, and
+ * it states no fact of its own at all: it offers sentences this engine already
+ * wrote and proved, so our sourcing cannot travel into a card through it, and
+ * `SOURCING_PATTERN` in `packages/agent` refuses one that somehow did.
  *
  * @param day - The forecast day.
  * @returns The band, or the sentence that stands in for a night nobody forecast.
  */
-export function frostText(day: Forecast['days'][number]): string {
+function frostText(day: Forecast['days'][number]): string {
   return day.frost_band ?? 'not answered by any model';
 }
 

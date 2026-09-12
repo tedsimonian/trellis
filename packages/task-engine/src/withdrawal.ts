@@ -197,12 +197,14 @@ export function aDayIsLeftAfterToday(task: Task, today: string): boolean {
  *
  * **Only the device replay asks it.** Both readers are in `replay.ts`, inside
  * `runDay`, and the scheduled pass does not go through `runDay`: `runSpacePass`
- * calls `generateCandidates` and then `revalidate` directly, and `revalidate`
- * reaches `unjustifiedWeatherTasks` with no forecast to ask about. So the guard
- * is the device's and the scheduled pass has none, which is an asymmetry this
- * module's own header says the judgement was moved here to remove. It is
- * recorded rather than closed, because closing it is a change to the engine
- * pipeline rather than to this rule.
+ * calls `generateCandidates` and then `revalidate` directly, and neither of
+ * those asks this question. The forecast is no longer what is missing, because
+ * `revalidate` and `unjustifiedWeatherTasks` both take one now and
+ * `runSpacePass` passes `context.forecast` through to them; what is missing is
+ * the call. So the guard is the device's and the scheduled pass has none, which
+ * is an asymmetry this module's own header says the judgement was moved here to
+ * remove. It is recorded rather than closed, because closing it is a change to
+ * the engine pipeline rather than to this rule.
  *
  * What reaches it is narrow either way. A live forecast carries a row for every
  * day the aggregate gave a complete reading for, today included, and a night no

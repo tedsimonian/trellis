@@ -23,7 +23,7 @@ import {
 } from './weather-supersession.js';
 import { oneTimeJobIsDone } from './once.js';
 import { fundsJob } from './supply.js';
-import { isTheSameJob, type JobIdentity } from './subject.js';
+import { isTheSameJob } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
 /** Milliseconds in one hour, for checking a window against its family's bounds in hours. */
@@ -403,28 +403,83 @@ function rejectForDuplicate(
   candidate: TaskCandidate,
   accepted: readonly TaskCandidate[],
 ): string | null {
-  const overlaps = (start: Date, end: Date): boolean =>
-    candidate.window_start.getTime() < end.getTime() &&
-    start.getTime() < candidate.window_end.getTime();
-  const sameJob = (other: JobIdentity): boolean => isTheSameJob(context.space, other, candidate);
-
-  const openMatch = context.openTasks.find(
-    (task) =>
-      !frostNightHasGone(task, context.today) &&
-      !frostNightIsAfter(task, candidate) &&
-      speaksForTheCandidatesDay(task, candidate, context.forecast) &&
-      sameJob(task) &&
-      overlaps(task.window_start, task.window_end),
+  const openMatch = openCardsThisWouldRepeat(context, candidate).find((task) =>
+    speaksForTheCandidatesDay(task, candidate, context.forecast),
   );
   if (openMatch !== undefined) {
     return `a ${candidate.family} task for this planting is already open in an overlapping window`;
   }
   const acceptedMatch = accepted.find(
-    (other) => sameJob(other) && overlaps(other.window_start, other.window_end),
+    (other) => isTheSameJob(context.space, other, candidate) && windowsOverlap(other, candidate),
   );
   return acceptedMatch === undefined
     ? null
     : `this pass already produced a ${candidate.family} task for this planting`;
+}
+
+/** Whether two windows share any time at all, which is what makes a repeat a repeat. */
+function windowsOverlap(
+  open: { readonly window_start: Date; readonly window_end: Date },
+  candidate: TaskCandidate,
+): boolean {
+  return (
+    candidate.window_start.getTime() < open.window_end.getTime() &&
+    open.window_start.getTime() < candidate.window_end.getTime()
+  );
+}
+
+/**
+ * The open cards this candidate is a repeat of, before the silence carve-out.
+ *
+ * One pairing read from two ends, which is the whole reason it is a function.
+ * `rejectForDuplicate` wants the cards that may refuse the candidate, and
+ * `correctsACardThePassCannotJudge` wants the ones that would have refused it
+ * but for `speaksForTheCandidatesDay`. Asked twice with two spellings of the
+ * pairing, the cap could withhold a candidate the duplicate rule had just
+ * decided was a correction rather than a repeat, which is the disagreement
+ * `subject.ts` warns about at the top of the file.
+ *
+ * The two frost carve-outs are inside it rather than outside, because a card
+ * either of them skips is not a repeat at all: its night is behind the garden,
+ * or it is about a later night and a nearer frost is new information.
+ *
+ * @param context - The assembled context, for the space, the day and the open set.
+ * @param candidate - The candidate being judged.
+ * @returns The open cards that pair with it over an overlapping window.
+ */
+function openCardsThisWouldRepeat(
+  context: GenerationContext,
+  candidate: TaskCandidate,
+): readonly Task[] {
+  return context.openTasks.filter(
+    (task) =>
+      !frostNightHasGone(task, context.today) &&
+      !frostNightIsAfter(task, candidate) &&
+      isTheSameJob(context.space, task, candidate) &&
+      windowsOverlap(task, candidate),
+  );
+}
+
+/**
+ * Whether this candidate is the correction to a card the pass cannot judge.
+ *
+ * The other end of the carve-out `speaksForTheCandidatesDay` makes. A candidate
+ * that pairs with an open card over an overlapping window is a repeat of it
+ * unless that card's own day went unanswered; where it did, the candidate is the
+ * warning about the day this pass really does have an answer about, standing
+ * beside a card about a day it has none about.
+ *
+ * @param context - The assembled context.
+ * @param candidate - The candidate being judged.
+ * @returns True where an open card only failed to refuse it because of silence.
+ */
+function correctsACardThePassCannotJudge(
+  context: GenerationContext,
+  candidate: TaskCandidate,
+): boolean {
+  return openCardsThisWouldRepeat(context, candidate).some(
+    (task) => !speaksForTheCandidatesDay(task, candidate, context.forecast),
+  );
 }
 
 /**
@@ -485,6 +540,18 @@ function weeklyBudgetReason(
  * right. Counting it once it is out is unchanged, because the gardener really
  * does have that job.
  *
+ * The fourth reading is the same correction arriving the other way, which is
+ * `correctsACardThePassCannotJudge`. A card whose own day this pass has no
+ * answer about is kept rather than retired, so it never reaches `replacements`,
+ * and the warning about the day that really was forecast only got past the
+ * duplicate rule because the silence carve-out waived it. That waiver is a
+ * statement that the candidate is not a repeat of the card the gardener holds,
+ * and withholding it for volume leaves them holding one card about a day nobody
+ * answered for and nothing at all about the day that was. Whichever of the two
+ * cards the retirement fell on, the correction is the same thing and is exempt
+ * for the same reason, so it is read for every weather family rather than for
+ * the one family the trace was found on.
+ *
  * @param context - The same context the generator ran against.
  * @param candidates - Candidates in generation order.
  * @param replacements - Candidates standing in for a card already retired.
@@ -497,6 +564,7 @@ function unwithholdableIn(
 ): ReadonlySet<TaskCandidate> {
   const unwithholdable = new Set([
     ...candidates.filter((one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'the_plant'),
+    ...candidates.filter((one) => correctsACardThePassCannotJudge(context, one)),
     ...replacements,
   ]);
   const funded = [...unwithholdable];

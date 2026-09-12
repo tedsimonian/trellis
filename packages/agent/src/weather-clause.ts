@@ -90,28 +90,57 @@ const DIGIT_PATTERN = /\d/u;
 export const FEWEST_OFFERED_CLAUSES = 2;
 
 /**
+ * The vocabulary of where this product gets its information.
+ *
+ * No sentence a gardener reads may describe that, and the connective clause is
+ * the one sentence on a card a model has any say over, so the rule is
+ * arithmetic rather than something a careful author remembers.
+ *
+ * It reads as an invariant on this product's own catalogue, the way the folk
+ * measure and hardcoded unit checks beside it do, because the model chooses a
+ * sentence rather than writing one: a statement added to `WEATHER_STATEMENTS`
+ * or a template fallback that named the models behind a figure would be refused
+ * here rather than reach a card.
+ *
+ * **The bar for an entry is that the word cannot be about a garden at all.**
+ * `forecast`, `weather`, `rain` and `frost` are what a weather clause is for and
+ * are deliberately absent, and so is `aggregate`, which names a growing medium
+ * as readily as it names a reading. What is left is the plumbing: the models
+ * behind a figure, the service they come from, and a row of our own series.
+ *
+ * Matched on whole words, so `api` inside `rapidly` and `model` inside a longer
+ * word are not refusals, and matched against the clause as the catalogue writes
+ * it rather than against the filled sentence, because every slot value is a
+ * figure the engine already validated.
+ */
+const SOURCING_PATTERN =
+  /\b(models?|open[- ]meteo|ensemble|forecast row|data source|weather service)\b/u;
+
+/**
  * Everything wrong with a clause, or nothing.
  *
- * Five checks, and each one is the same rule the rest of the product is already
+ * Six checks, and each one is the same rule the rest of the product is already
  * held to, applied to the one sentence a model has any say over.
  *
  * **What they are not is a check on whether the sentence is true**, and that is
  * why they are no longer the only thing standing between a model and a
  * gardener. Every one of them is a check on form: a clause reading "the ground
- * has stayed dry for a week" passes all five on a week the forecast recorded
- * rain, because it carries no slot it was not given, no digit, no folk measure
- * and no unit, and it reads well under the cap. Truth is closed by the answer
- * space instead: `clauseChoice` admits nothing but a number naming one of the
- * sentences the engine wrote and proved, so these five now guard this
- * product's own catalogue rather than a model's prose.
+ * has stayed dry for a week" passes all six on a week the forecast recorded
+ * rain, because it carries no slot it was not given, no digit, no folk measure,
+ * no unit and no word naming our sourcing, and it reads well under the cap.
+ * Truth is closed by the answer space instead: `clauseChoice` admits nothing
+ * but a number naming one of the sentences the engine wrote and proved, so
+ * these six now guard this product's own catalogue rather than a model's prose.
  *
  * The claim check is the first two together: a slot the request did not offer
  * is a value nothing validated, and a digit typed straight into the sentence is
- * a figure nothing validated. Amendments A5 and A6 are the next two, run
- * through the same vocabulary files the crop records and the template catalogue
- * are gated by. The length check runs last and against the filled sentence,
- * because the cap is on what the gardener reads and a slot is shorter than the
- * figure it becomes.
+ * a figure nothing validated. The length check runs with them and against the
+ * filled sentence, because the cap is on what the gardener reads and a slot is
+ * shorter than the figure it becomes.
+ *
+ * The prose half is amendments A5 and A6 and the sourcing rule, the first two
+ * run through the same vocabulary files the crop records and the template
+ * catalogue are gated by, so a model cannot say what a curator may not.
  *
  * @param clause - The chosen sentence, as a template with slots in it.
  * @param request - What the job offered.
@@ -125,13 +154,27 @@ export function clauseRejection(clause: string, request: WeatherClauseRequest): 
     const value = request.available_slots[name];
     return value ?? match;
   });
-  const structural = structuralRejection(trimmed, filled, request);
-  if (structural !== null) return structural;
+  return structuralRejection(trimmed, filled, request) ?? proseRejection(trimmed);
+}
 
-  const folk = findFolkMeasure(trimmed);
+/**
+ * The half of the check that is about the words rather than about the claim.
+ *
+ * Split from the structural half so that neither function carries more branches
+ * than the complexity gate allows, and because the two halves fail for
+ * genuinely different reasons: the other one says the clause claims something
+ * nothing checked, and this one says it phrases something the product does not
+ * say out loud.
+ */
+function proseRejection(clause: string): string | null {
+  const folk = findFolkMeasure(clause);
   if (folk !== null) return `the clause says "${folk}", which is a folk measure`;
-  const unit = findHardcodedUnit(trimmed);
+  const unit = findHardcodedUnit(clause);
   if (unit !== null) return `the clause names the unit "${unit}" rather than leaving it to a slot`;
+  const sourcing = SOURCING_PATTERN.exec(clause.toLowerCase())?.[0];
+  if (sourcing !== undefined) {
+    return `the clause says "${sourcing}", which names where this product gets its information`;
+  }
   return null;
 }
 
@@ -146,8 +189,8 @@ function slotNames(clause: string): readonly string[] {
  * Split from the prose vocabulary half so that neither function carries more
  * branches than the complexity gate allows, and because the two halves fail for
  * genuinely different reasons: this one says the clause claims something
- * nothing checked, and the other says it phrases something in a way the design
- * system forbids.
+ * nothing checked, and the other says it phrases something the design system or
+ * this product's own rule about sourcing forbids.
  */
 function structuralRejection(
   clause: string,

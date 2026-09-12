@@ -44,7 +44,8 @@ It carries a closed set of facts instead, each one a value with named figures an
 Three kinds:
 
 - **`sowing_opens`** carries the day the next sowing opens and the last day one is taken this year.
-- **`rain_covers_watering`** carries the horizon the rain was counted over, which is the days of forecast the engine really read.
+- **`rain_covers_watering`** carries the horizon the rain was counted over, which is a span of calendar days from the pass's own day to the last row inside the stage's cadence.
+  It is a span rather than a count of rows, because a day the source gave an incomplete reading for is missing from the middle of the series: three days spanned where two rows were summed is the truth, and three rows would not be.
 - **`watered_recently`** carries how long since the water last went over the crop, and how often that stage wants it.
 
 A hold with no entry in that set carries nothing at all.
