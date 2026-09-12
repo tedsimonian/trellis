@@ -429,34 +429,55 @@ function windowsOverlap(
 }
 
 /**
- * The open cards this candidate is a repeat of, before the silence carve-out.
+ * The open cards this candidate is about the same job and window as.
  *
  * One pairing read from two ends, which is the whole reason it is a function.
  * `rejectForDuplicate` wants the cards that may refuse the candidate, and
- * `correctsACardThePassCannotJudge` wants the ones that would have refused it
- * but for `speaksForTheCandidatesDay`. Asked twice with two spellings of the
- * pairing, the cap could withhold a candidate the duplicate rule had just
- * decided was a correction rather than a repeat, which is the disagreement
- * `subject.ts` warns about at the top of the file.
+ * `correctsACardThePassCannotJudge` wants the ones whose own day this pass has
+ * no answer about. Asked twice with two spellings of the pairing, the cap could
+ * withhold a candidate the duplicate rule had just decided was a correction
+ * rather than a repeat, which is the disagreement `subject.ts` warns about at
+ * the top of the file.
  *
- * The two frost carve-outs are inside it rather than outside, because a card
- * either of them skips is not a repeat at all: its night is behind the garden,
- * or it is about a later night and a nearer frost is new information.
+ * `frostNightHasGone` is inside it, because a spent card pairs with nothing: its
+ * night is behind the garden, it was never superseded by anything, and a
+ * successor of it was never exempt. `frostNightIsAfter` is deliberately outside,
+ * because that one is a statement about which of two live cards may refuse the
+ * other rather than about whether they pair at all.
  *
  * @param context - The assembled context, for the space, the day and the open set.
  * @param candidate - The candidate being judged.
  * @returns The open cards that pair with it over an overlapping window.
  */
-function openCardsThisWouldRepeat(
+function openCardsThisPairsWith(
   context: GenerationContext,
   candidate: TaskCandidate,
 ): readonly Task[] {
   return context.openTasks.filter(
     (task) =>
       !frostNightHasGone(task, context.today) &&
-      !frostNightIsAfter(task, candidate) &&
       isTheSameJob(context.space, task, candidate) &&
       windowsOverlap(task, candidate),
+  );
+}
+
+/**
+ * The open cards this candidate is a repeat of, before the silence carve-out.
+ *
+ * The pairing with the one carve-out that is about refusal rather than about
+ * pairing: a card about a later night does not refuse a candidate about a nearer
+ * one, because a nearer frost is new information rather than a repeat.
+ *
+ * @param context - The assembled context, for the space, the day and the open set.
+ * @param candidate - The candidate being judged.
+ * @returns The open cards that may refuse it as a repeat.
+ */
+function openCardsThisWouldRepeat(
+  context: GenerationContext,
+  candidate: TaskCandidate,
+): readonly Task[] {
+  return openCardsThisPairsWith(context, candidate).filter(
+    (task) => !frostNightIsAfter(task, candidate),
   );
 }
 
@@ -469,15 +490,26 @@ function openCardsThisWouldRepeat(
  * warning about the day this pass really does have an answer about, standing
  * beside a card about a day it has none about.
  *
+ * **It reads the pairing rather than the repeat, and the difference is the
+ * nearer night.** An open card about a later night than the candidate's is
+ * dropped from the repeat list by `frostNightIsAfter`, which is right where the
+ * question is whether that card may refuse this candidate. It is wrong here: a
+ * card whose own day this pass has no answer about cannot be superseded on
+ * either side of the candidate's night, so it never reaches `replacements`, and
+ * the candidate is the correction whichever way round the two nights fall.
+ * Reading the repeat list here withheld the nearer night's warning from a
+ * gardener whose week was already spent, which is the one warning this product
+ * breaks quiet hours for.
+ *
  * @param context - The assembled context.
  * @param candidate - The candidate being judged.
- * @returns True where an open card only failed to refuse it because of silence.
+ * @returns True where a card it pairs with has a day this pass cannot judge.
  */
 function correctsACardThePassCannotJudge(
   context: GenerationContext,
   candidate: TaskCandidate,
 ): boolean {
-  return openCardsThisWouldRepeat(context, candidate).some(
+  return openCardsThisPairsWith(context, candidate).some(
     (task) => !speaksForTheCandidatesDay(task, candidate, context.forecast),
   );
 }

@@ -832,6 +832,120 @@ describe('the volume cap, against a warning the kept card made room for', () => 
   });
 });
 
+/**
+ * The mirror of `quietThenFrosty`: the nearer night freezes, the farther is silent.
+ *
+ * The same two nights, and the trace the other way round. The generator walks
+ * the forecast in date order and covers the first frosty night it reaches, so
+ * here the candidate it pushes is about a night BEFORE the open card's rather
+ * than after it. That is the direction `frostNightIsAfter` fires in, and it is
+ * the direction neither cap test above could reach.
+ *
+ * @param silent - Whether the models have gone quiet about the farther night.
+ * @returns The forecast.
+ */
+function frostyThenQuiet(silent: boolean): Forecast {
+  const days: ForecastDay[] = REPLACING_DATES.map((date) => {
+    if (date === THE_NIGHT_AFTER) return silent ? nightNobodyAnsweredFor(date) : answeredDay(date);
+    return date === THE_SILENT_NIGHT ? frostyNight(date) : answeredDay(date);
+  });
+  return { ...weekSilentOn('', REPLACING_DATES), days };
+}
+
+describe('the volume cap, against a warning about a night nearer than the kept card', () => {
+  // The other direction, and it is the one that costs the most. The gardener
+  // holds a card about the farther of two nights, the models have since gone
+  // quiet about it, and the nearer night is now forecast to freeze. The card is
+  // kept because the pass cannot judge it, and the nearer night's warning gets
+  // past the duplicate rule on its own account: a nearer frost is new
+  // information rather than a repeat, which is what `frostNightIsAfter` says.
+  //
+  // That carve-out is about which of two live cards may refuse the other. Read
+  // as the pairing it is not, it hid the kept card from the cap exemption, so
+  // the correction ran the full volume ladder and a gardener whose week was
+  // spent lost the warning about the nearer night altogether. The nearer night
+  // is the one already falling, so there is no later pass to put it back.
+
+  it('does not withhold the nearer night from a gardener whose short week is spent', async () => {
+    const garden = oneBedOf('planting-1');
+    const card = frostCard(THE_NIGHT_AFTER);
+    const forecast = frostyThenQuiet(true);
+    const spent = {
+      minutesAWeek: A_SHORT_WEEK_MINUTES,
+      releasedThisWeek: A_SHORT_WEEKS_JOBS,
+    };
+    const holding = await holdingAfter(
+      garden,
+      forecast,
+      card,
+      THE_REPLACING_MORNING,
+      REPLACING_AT,
+      spent,
+    );
+    const unspent = await holdingAfter(garden, forecast, card, THE_REPLACING_MORNING, REPLACING_AT);
+
+    expect(lastUsableDate(card)).toBe(THE_NIGHT_AFTER);
+    expect(holding.kept).toStrictEqual([card]);
+    expect(frostNightsIn(holding)).toStrictEqual([THE_SILENT_NIGHT]);
+    expect(holding.released.length).toBeLessThan(unspent.released.length);
+  });
+
+  it('does not withhold the nearer night from a gardener whose space is full', async () => {
+    const garden = oneBedOf('planting-1');
+    const card = frostCard(THE_NIGHT_AFTER);
+    const forecast = frostyThenQuiet(true);
+    const full = { alsoOpen: aSpaceAlreadyFull() };
+    const holding = await holdingAfter(
+      garden,
+      forecast,
+      card,
+      THE_REPLACING_MORNING,
+      REPLACING_AT,
+      full,
+    );
+    const roomy = await holdingAfter(garden, forecast, card, THE_REPLACING_MORNING, REPLACING_AT);
+
+    expect(holding.kept).toHaveLength(TASK_VOLUME_CAPS.maxOpenPerSpace);
+    expect(frostNightsIn(holding)).toStrictEqual([THE_SILENT_NIGHT]);
+    expect(holding.released.length).toBeLessThan(roomy.released.length);
+  });
+
+  it('retires the card instead where the night it names was answered', async () => {
+    // The control, and it is what the product did before this branch. With both
+    // nights answered the kept-card rule never fires: the card about the farther
+    // night is retired against the nearer candidate, so the correction is a
+    // supersession replacement and is exempt by the older of the two routes.
+    // The gardener receives the nearer night's warning either way, which is what
+    // makes the claim above about the route rather than about the outcome.
+    const garden = oneBedOf('planting-1');
+    const card = frostCard(THE_NIGHT_AFTER);
+    const forecast = frostyThenQuiet(false);
+    const spent = {
+      minutesAWeek: A_SHORT_WEEK_MINUTES,
+      releasedThisWeek: A_SHORT_WEEKS_JOBS,
+    };
+    const proposals = await proposalsAgainst(
+      garden,
+      forecast,
+      card,
+      THE_REPLACING_MORNING,
+      REPLACING_AT,
+    );
+    const holding = await holdingAfter(
+      garden,
+      forecast,
+      card,
+      THE_REPLACING_MORNING,
+      REPLACING_AT,
+      spent,
+    );
+
+    expect(proposals.map((one) => one.statusReason)).toStrictEqual(['superseded_by_new_task']);
+    expect(holding.kept).toStrictEqual([]);
+    expect(frostNightsIn(holding)).toStrictEqual([THE_SILENT_NIGHT]);
+  });
+});
+
 /** A day hot enough for the onset temperature of every crop in the fixture garden. */
 const A_HOT_DAY_C = 32;
 
