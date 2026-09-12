@@ -212,7 +212,6 @@ function handle(): SeasonHandle {
     season: TWO_BEDS,
     reading: false,
     plant: refused,
-    setPurpose: refused,
     setSpaceName: refused,
     setContainerLabel: refused,
     rest: refused,

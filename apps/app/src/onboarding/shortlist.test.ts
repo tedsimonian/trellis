@@ -20,14 +20,16 @@ import { shortlistFor, struggleFor, type ShortlistInput, type SpaceFacts } from 
  * it is proved here by changing one and holding the other. A test that changed
  * both at once would pass whichever way round the module had them.
  *
- * Every claim below holds the purpose at `trying_it`, because that is what
- * setting up passes from the captain's playtest of 5 September 2026: the
- * question left the flow that day and the literal took its place. `trying_it`
- * excludes no category and orders the easiest crop first, so what is proved
- * here is setting up's own list. A bed answered on its own settings is offered
- * a narrowed one, through `shortlistForSpace` in `garden/add-planting.ts`, and
- * `garden/a-bed-answered-on-its-own-settings.test.ts` is where that half is
- * measured.
+ * Every claim below holds the purpose at `trying_it`, because that is what both
+ * callers pass. Setting up stopped asking the question on the captain's
+ * playtest of 5 September 2026 and the Garden tab's add-a-plant flow stopped
+ * reading the bed's stored answer on the playtest of 11 September, so the
+ * narrowing is still the design system's published rule and this parameter is
+ * the only place anything supplies it. `trying_it` excludes no category and
+ * orders the easiest crop first, so what is proved here is the list every
+ * surface in the product really draws;
+ * `garden/a-stored-answer-no-longer-narrows-the-list.test.ts` is where the
+ * caller's half of that is measured.
  */
 
 const METRIC = defaultUnitPreferences('DE');

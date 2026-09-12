@@ -10,15 +10,18 @@ import {
 import { candidateOf, seasonOf, taskOf, METRIC } from './season.test-helper';
 
 /**
- * The two questions the day hands over, and what each one is about.
+ * The two questions the `observe.confirm` family holds, and what each is about.
  *
  * `voice-confirmation.html` is what these hold in place: two degrees rather than
  * a boolean, and no third answer that lets the gardener dodge.
  *
- * The engine asks two of them now. One is about a job whose window closed with
+ * The family holds two of them now. One is about a job whose window closed with
  * nothing said, and its answer is filed against that job. The other is about the
  * plant itself, and its answer is filed against the question, because there is
- * nothing underneath it and what it settles is where the plant stands.
+ * nothing underneath it and what it settles is where the plant stands. The
+ * question about whether a crop is finished is a third question the engine asks
+ * and is not one of these: it is the `end_of_life` family and nothing here sees
+ * it.
  */
 
 /** The job whose window closed with nothing said. */

@@ -17,8 +17,8 @@ import { PushedScreen } from './pushed-screen';
  * under them.
  *
  * **One drawing rather than one per question**, for the reason
- * `ui/purpose-choices.tsx` is one drawing of what a bed is for: two copies of a
- * closed question is how two surfaces come to disagree about the same shape,
+ * `ui/band-answers.tsx` is one drawing of a question answered from a list: two
+ * copies of a closed question is how two surfaces come to disagree about it,
  * and this one had already been written twice by the time the second surface
  * needed it. What each screen decides for itself is what it asks and what the
  * answers are; nothing about how it is drawn is a caller's to set.

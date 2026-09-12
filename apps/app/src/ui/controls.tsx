@@ -245,7 +245,9 @@ function createStyles(scheme: ColorScheme) {
     // them instead of at the far end, 137 pixels in from where the card draws
     // it. The wrapper went on 5 September 2026, when the pips became a mark at
     // the control's own trailing edge, so the words are the direct child again
-    // and carry it themselves. `purpose-choices.test.tsx` is the guard.
+    // and carry it themselves. `controls.test.tsx` is the guard, which held these
+    // cases from 11 September 2026, when the purpose question left the product
+    // and took `purpose-choices.test.tsx` with it.
     choiceWordsWide: {
       flexGrow: 1,
     },

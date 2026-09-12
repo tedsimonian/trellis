@@ -86,8 +86,29 @@ export interface PlantGroup {
    * one that contradicted the picture beside it rather than saying too little.
    */
   readonly state: GroupState;
-  /** What the row says: a crop and a count, or a crop and where it has got to. */
+  /** What the row says: the crop, or the crop and where it has got to. */
   readonly label: string;
+  /**
+   * The figure the badge beside that name states, or null where there is none.
+   *
+   * The captain asked for it on 11 September 2026: "'What is growing here' Have
+   * the plant names listed with a badge next to it showing the number of
+   * plants." So the count came off `plantRowLabel` and stands beside the name
+   * instead.
+   *
+   * **It is null wherever the label never stated a figure**, which is six of the
+   * seven states, so the badge carries the claim the label already made rather
+   * than a new one. A chosen crop reads `Radish to plant` and a bed nobody has
+   * touched is still not counted; a sowing reads `Radish sown`, because a count
+   * of seed is a claim about germination nobody can make; and the four endings
+   * say what happened rather than how many it happened to.
+   *
+   * It is decided here rather than at either surface because both readers of a
+   * group draw that name, which are `plantRows` in `screen.ts` and `growingHere`
+   * in `growing-here.ts`, and two readings of one count is two lists free to
+   * disagree about the same bed.
+   */
+  readonly shownCount: number | null;
 }
 
 /**
@@ -259,19 +280,29 @@ function groupOf(
 ): PlantGroup | null {
   if (crop === undefined) return null;
   const state = groupStateOf(planting, where.closedOn);
-  const label = plantRowLabel(crop.common_name, planting.quantity, state);
+  const label = plantRowLabel(crop.common_name, state);
   return {
     plantingId: planting.id,
     containerId: planting.container_id,
     cropName: crop.common_name,
     count: planting.quantity,
     state,
+    shownCount: state === COUNTED ? planting.quantity : null,
     label:
       where.ordinal === NOT_A_BATCH
         ? label
         : batchRowLabel(label, planting.started_on, where.ordinal),
   };
 }
+
+/**
+ * The one state whose row states a figure, and so the one that draws a badge.
+ *
+ * Up and growing. Every other state says what has happened to the plant instead,
+ * and `INSTEAD_OF_A_COUNT` in `copy.ts` is the other half of that same reading:
+ * the badge carries the claim the label already made rather than a new one.
+ */
+const COUNTED: GroupState = 'growing';
 
 /**
  * The ordinal a planting whose crop stands alone in its container is given.

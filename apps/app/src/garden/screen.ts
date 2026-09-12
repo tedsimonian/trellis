@@ -1,17 +1,9 @@
-import {
-  containerCount,
-  containersNamed,
-  uniformContainerKind,
-  type GardenSpace,
-  type Task,
-  type UnitPreferences,
-} from '@trellis/domain';
+import { type GardenSpace, type Task, type UnitPreferences } from '@trellis/domain';
 
 import { dayAndShortMonth, instantOn } from '../day/calendar';
 import { jobsOn } from '../day/day';
 import type { Season } from '../day/season';
 import type { AnswerLog } from '../record/answers';
-import { drawsAddSpaceRow } from './add-entry';
 import { needsByPlanting, type Need } from './attention';
 import { nextOn, spaceAspect, spaceMeta } from './copy';
 import { indexFound, type IndexSearch } from './find';
@@ -19,12 +11,10 @@ import { spaceOf, type Garden } from './garden';
 import { plantGroups } from './group';
 import { containerNameUnder, spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
-import { purposeRow, type PurposeRow } from './purpose';
 import { restingBand, type RestingBand } from './resting';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { spaceRung, type SpaceRung } from './scale';
 import { setupCall, type SetupCall } from './setup';
-import { settingsRowLine, type SettingsRowLine } from './space-settings';
 import { containerSpecs, outstandingCount } from './spec';
 import { nextDayByPlanting, nextDayBySpace } from './upcoming';
 
@@ -64,8 +54,17 @@ import { nextDayByPlanting, nextDayBySpace } from './upcoming';
 export interface PlantRow {
   /** The planting it is, which is what tapping the row opens. */
   readonly plantingId: string;
-  /** What the row says: a crop and a count, or a crop and where it has got to. */
+  /** What the row says: the crop, or the crop and where it has got to. */
   readonly label: string;
+  /**
+   * How many plants of it there are, or null where the card states no figure.
+   *
+   * The badge beside the name, which is the captain's ask of 11 September 2026.
+   * `PlantGroup.shownCount` is where it is decided and says why it is null on
+   * six of the seven states: the badge carries the figure the label used to
+   * carry rather than a new claim about the bed.
+   */
+  readonly count: number | null;
   /**
    * Which thing in the bed it stands in, or null where the bed holds one thing.
    *
@@ -94,15 +93,6 @@ export interface SpaceView {
   readonly name: string;
   /** What it is, under its name: where, which way it faces, how much sun. */
   readonly meta: string;
-  /**
-   * What is in it, named by kind, which the bar over it has no room for.
-   *
-   * Drawn at the right of the `This space` heading, over the rows naming what is
-   * in the space. The same string the card for this space on the overview already
-   * states, so it counts containers and not rows: a container holding three grow
-   * bags is three of this count and one row. See `spaceMeta`.
-   */
-  readonly containers: string;
   /**
    * Every plant in the space, in the order the gardener planted them.
    *
@@ -136,37 +126,22 @@ export interface SpaceView {
    */
   readonly setup: SetupCall | null;
   /**
-   * What the gardener said this space is for, as a row at the foot of it.
+   * What the gardener calls this bed, and the question the edit control opens.
    *
-   * Null where the space names no purpose, which a space built before the
-   * question existed does. The row states an answer and never a blank, because
-   * a row offering to change something nobody was asked would be the product
-   * inventing the question it never put.
-   */
-  readonly purpose: PurposeRow | null;
-  /**
-   * What the gardener calls this bed, as the first row of the same block.
+   * It was the first row of a block at the foot of the space until 11 September
+   * 2026, and the captain asked that day for the title itself to be the door:
+   * "have the title editable by having an edit icon next to the header as well".
+   * So the row is gone and what is left of it is what that control needs, which
+   * is the question to open and the words a screen reader hears in place of the
+   * glyph.
    *
-   * The bed alone, where the block carried a row per container until 3 September
-   * 2026. A bed of fifteen containers put fifteen naming rows on the screen and
-   * that is most of what the captain meant by too much shown at once; every one
-   * of them is still reached, through Settings, then the container, then what
-   * you call them, which is the door `garden-containers.html` already draws.
+   * **The control is the one way in and there is deliberately no row beside it**
+   * in the settings screen the gear opens, on this codebase's own rule that a
+   * second way in is the third: `garden-containers.html` makes it about adding a
+   * plant and `ui/asked-screen.tsx` makes it about a closed question, and it is
+   * the same argument here.
    */
   readonly nameRow: NameRow;
-  /**
-   * The way in to what this bed is, as the last row of the same block.
-   *
-   * Always drawn. `garden-space-settings.html` puts it last and says why: the
-   * rows above it are the answers the gardener wrote, and this one is what the
-   * product worked out, so the gardener's own words sit above the agent's.
-   *
-   * Its own heading is `meta` above, which is the same three facts in the same
-   * words the app bar states them in. The card is emphatic that there is one
-   * wording rather than two, because two would let the bar and the row disagree
-   * about the same bed.
-   */
-  readonly settings: SettingsRowLine;
   /**
    * The band at the top of a resting bed and the one control on it, or null.
    *
@@ -193,13 +168,6 @@ export interface GardenScreen {
   readonly search: IndexSearch | null;
   /** The space being looked at, or null while the index is open. */
   readonly space: SpaceView | null;
-  /**
-   * Whether the space being looked at carries the row that adds another.
-   *
-   * False on every screen that opens on the overview, because the overview
-   * draws the card that adds a space among its own. See `add-entry.ts`.
-   */
-  readonly addSpaceRow: boolean;
 }
 
 /** Everything the screen is derived from. */
@@ -295,6 +263,7 @@ function plantRows(
     return {
       plantingId: group.plantingId,
       label: group.label,
+      count: group.shownCount,
       where: containerNameUnder(space, group.containerId),
       need,
       next: need !== null || next === undefined ? null : nextOn(dayAndShortMonth(next)),
@@ -331,7 +300,6 @@ function spaceView(
     readonly nextByPlanting: ReadonlyMap<string, string>;
   },
 ): SpaceView {
-  const containers = containerCount(space);
   const tally = plantTally(space, garden.crops);
   const specs = containerSpecs(space, garden.crops, context.units);
 
@@ -343,7 +311,6 @@ function spaceView(
       spaceAspect(space.aspect_degrees),
       space.sun_hours_estimate,
     ),
-    containers: containersNamed(uniformContainerKind(space.containers), containers),
     plants: plantRows(space, garden, tasks, context),
     // Not "nothing is growing". A space holding three chosen plantings is a
     // space the gardener has told us about, and calling it empty was the screen
@@ -352,9 +319,7 @@ function spaceView(
     // this is its first one: nothing planted and nothing chosen either.
     empty: tally.planted === 0 && tally.planned === 0,
     setup: setupCall(outstandingCount(specs)),
-    purpose: purposeRow(space),
     nameRow: spaceNameRow(space),
-    settings: settingsRowLine(),
     resting: restingBand(space),
   };
 }
@@ -373,9 +338,18 @@ function spaceTasks(garden: Garden, jobs: readonly Task[]): readonly SpaceTasks[
  * one is routed to its own space rather than shown a list of one, which is a
  * click nobody should have to make. Opening a space from the overview closes it
  * again, which is what `openSpaceId` carries.
+ *
+ * **A garden of one can still step up to it**, which is the second half of the
+ * same playtest: "remove '+ add a space' button since we are now showing that
+ * add a space button on the garden overview section". That row was the only way
+ * in to describing a second space at one space, so the overview has to be
+ * reachable at every count or a garden of one is a garden that can never grow.
+ * It is landed on rather than opened on, so nobody is shown a list of one: the
+ * tab opens on the bed and the up control in its bar is what reaches the
+ * overview, exactly as it does at every count above.
  */
 function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
-  if (rung === 'single') return false;
+  if (rung === 'single') return input.atIndex;
   return input.atIndex || input.openSpaceId === null;
 }
 
@@ -412,7 +386,7 @@ export function gardenScreen(input: GardenInput): GardenScreen {
       input.trackWidth,
     );
     const { index, search } = indexFound(rung, whole, input.finding);
-    return { at, rung, index, search, space: null, addSpaceRow: false };
+    return { at, rung, index, search, space: null };
   }
 
   return {
@@ -426,8 +400,5 @@ export function gardenScreen(input: GardenInput): GardenScreen {
       units: input.units,
       nextByPlanting: nextDayByPlanting(input.season, shown),
     }),
-    // The way in to describing a second space, which a garden of one draws
-    // under the space it has. `add-entry.ts` is the one place that is decided.
-    addSpaceRow: drawsAddSpaceRow(rung),
   };
 }
