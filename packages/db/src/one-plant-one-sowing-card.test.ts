@@ -53,15 +53,51 @@ interface Card {
  */
 const CARDS: readonly Card[] = [
   { name: 'bed-said-bed', plant: 'said-bed', answer: false, rule: IN_THE_BED, status: 'released' },
-  { name: 'tray-said-bed', plant: 'said-bed', answer: false, rule: UNDER_COVER, status: 'released' },
+  {
+    name: 'tray-said-bed',
+    plant: 'said-bed',
+    answer: false,
+    rule: UNDER_COVER,
+    status: 'released',
+  },
   { name: 'bed-said-tray', plant: 'said-tray', answer: true, rule: IN_THE_BED, status: 'released' },
-  { name: 'tray-said-tray', plant: 'said-tray', answer: true, rule: UNDER_COVER, status: 'released' },
+  {
+    name: 'tray-said-tray',
+    plant: 'said-tray',
+    answer: true,
+    rule: UNDER_COVER,
+    status: 'released',
+  },
   { name: 'bed-said-none', plant: 'said-none', answer: null, rule: IN_THE_BED, status: 'released' },
-  { name: 'tray-said-none', plant: 'said-none', answer: null, rule: UNDER_COVER, status: 'released' },
-  { name: 'lone-no-answer', plant: 'lone-none', answer: null, rule: IN_THE_BED, status: 'released' },
-  { name: 'lone-agrees', plant: 'lone-agrees', answer: false, rule: IN_THE_BED, status: 'released' },
+  {
+    name: 'tray-said-none',
+    plant: 'said-none',
+    answer: null,
+    rule: UNDER_COVER,
+    status: 'released',
+  },
+  {
+    name: 'lone-no-answer',
+    plant: 'lone-none',
+    answer: null,
+    rule: IN_THE_BED,
+    status: 'released',
+  },
+  {
+    name: 'lone-agrees',
+    plant: 'lone-agrees',
+    answer: false,
+    rule: IN_THE_BED,
+    status: 'released',
+  },
   { name: 'watering', plant: 'said-bed', answer: false, rule: A_WATERING, status: 'released' },
-  { name: 'already-done', plant: 'done-tray', answer: false, rule: UNDER_COVER, status: 'completed' },
+  {
+    name: 'already-done',
+    plant: 'done-tray',
+    answer: false,
+    rule: UNDER_COVER,
+    status: 'completed',
+  },
 ];
 
 /** Which plants the cards above stand on, in the order they are first named. */

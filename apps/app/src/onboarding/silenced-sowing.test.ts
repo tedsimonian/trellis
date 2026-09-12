@@ -244,11 +244,7 @@ function sowingsReleasedFor(slug: string, at: string): readonly string[] {
  * @param at - The day the garden is being set up on.
  * @returns The answer, or none.
  */
-function sowingRouteFor(
-  slug: string,
-  exposure: Exposure,
-  at: string,
-): readonly StartingAnswer[] {
+function sowingRouteFor(slug: string, exposure: Exposure, at: string): readonly StartingAnswer[] {
   return routesAfterPicks({
     held: [],
     picks: [slug],

@@ -323,7 +323,6 @@ export interface StartingInput {
   readonly soilTemperatureC: number | null;
 }
 
-
 /** One route's windows, gathered from the ways the record states for it. */
 interface RouteWindows {
   /** Whether the record states this route at all. */

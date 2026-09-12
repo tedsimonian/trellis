@@ -190,8 +190,9 @@ describe('a crop that states both ways of starting', () => {
     const { candidates } = generateCandidates(context);
     const { validated } = validateCandidates(context, candidates);
 
-    expect(validated.map((card) => card.family).filter((family) => family.startsWith('sow.'))).
-      toStrictEqual(['sow.indoor']);
+    expect(
+      validated.map((card) => card.family).filter((family) => family.startsWith('sow.')),
+    ).toStrictEqual(['sow.indoor']);
   });
 });
 
@@ -216,7 +217,9 @@ describe('a crop whose record leaves one way of starting', () => {
     // to sow it in the bed.
     const notes = sowingNotes(await passOver(WHERE_IT_GROWS_ONLY, true, '2027-04-15'));
 
-    expect([...notes, ...sowingCards(await passOver(WHERE_IT_GROWS_ONLY, true, '2027-04-15'))])
-      .toStrictEqual([]);
+    expect([
+      ...notes,
+      ...sowingCards(await passOver(WHERE_IT_GROWS_ONLY, true, '2027-04-15')),
+    ]).toStrictEqual([]);
   });
 });
