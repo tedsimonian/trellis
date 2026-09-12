@@ -154,9 +154,7 @@ export type StatementWording = 'spans_a_run_of_days' | 'stands_on_one_day';
 /**
  * Which days of the stated stretch the sentence's own wording is a claim about.
  *
- * The stretch runs from the day the pass stands on to the last day of the
- * window, because that is what "between now and the last day to do this" names,
- * and this decides only whether the last day of it is in or out.
+ * This decides only whether the last day of the stretch is in or out.
  *
  * Two of the four sentences below say "before the last day to do this", and
  * this repository has already settled what `before` means: the design request
@@ -176,7 +174,7 @@ export type StatementWording = 'spans_a_run_of_days' | 'stands_on_one_day';
  * prose and a proof set is arithmetic, and a fifth statement has to say which
  * of the two it takes rather than have it guessed from its wording.
  */
-export type StatementProofDays = 'the_whole_window' | 'the_days_before_the_last';
+export type StatementProofDays = 'the_whole_run' | 'the_days_before_the_last';
 
 /** One statement, and the sentence the product states it as. */
 export interface WeatherStatement {
@@ -259,7 +257,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     // template's own curated line standing.
     holds: (days) => days.every((day) => frostWasAnswered(day) && day.frost_band === 'none'),
     clause: 'No frost is in the forecast between now and the last day to do this.',
-    proves_over: 'the_whole_window',
+    proves_over: 'the_whole_run',
     reach: 'every_day_bears_on_it',
     wording: 'spans_a_run_of_days',
     reads: 'the_nights_minimum',
@@ -294,7 +292,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     id: 'no_rain_in_the_stretch',
     holds: (days) => days.every((day) => day.precipitation_mm === 0),
     clause: 'No rain at all is forecast between now and the last day to do this.',
-    proves_over: 'the_whole_window',
+    proves_over: 'the_whole_run',
     reach: 'every_day_bears_on_it',
     wording: 'spans_a_run_of_days',
     reads: 'the_days_own_weather',
@@ -577,7 +575,7 @@ function hasTheDaysItsWordingNames(statement: WeatherStatement, window: JobWindo
 function daysProving(statement: WeatherStatement, window: JobWindow): readonly ForecastDay[] {
   const named =
     statement.reach === 'every_day_bears_on_it' ? window.statedDates : window.windowDates;
-  const dates = new Set(statement.proves_over === 'the_whole_window' ? named : named.slice(0, -1));
+  const dates = new Set(statement.proves_over === 'the_whole_run' ? named : named.slice(0, -1));
   return window.days.filter((day) => dates.has(day.date));
 }
 
