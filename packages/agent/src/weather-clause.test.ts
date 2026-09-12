@@ -1,20 +1,74 @@
 import { describe, expect, it } from 'vitest';
 
 import type { WeatherClauseRequest } from './ports.js';
-import { clauseRejection, createWeatherClauseWriter } from './weather-clause.js';
+import {
+  CLAUSE_TEMPERATURE,
+  clauseChoice,
+  clauseRejection,
+  createWeatherClauseWriter,
+} from './weather-clause.js';
 import { everyPurpose, registryOf, stubAdapter } from './registry.test-helper.js';
+
+/** The template's own curated sentence, which is always the first thing offered. */
+const FALLBACK = 'Only {rain_depth} of rain is forecast over the next few days.';
+
+/** A statement the engine proved against the forecast days this window covers. */
+const PROVEN = 'The forecast takes more water back out of the ground than it puts in.';
 
 /** A request shaped like the real one, taken from the watering template's own slots. */
 const REQUEST: WeatherClauseRequest = {
   template_id: 'water.outdoor.dry_spell',
   headline: 'Water the lettuce in the raised bed',
   available_slots: { rain_depth: '2 mm', plant_name: 'lettuce' },
-  forecast_facts: ['Only 2 mm of rain is forecast over the next three days.'],
-  fallback_clause: 'Only {rain_depth} of rain is forecast over the next few days.',
+  offered_clauses: [FALLBACK, PROVEN],
   max_chars: 120,
 };
 
-describe('what a model-written clause has to satisfy', () => {
+describe('which offered sentence an answer names', () => {
+  it('reads a bare number as the sentence it numbers', () => {
+    expect(clauseChoice('2', REQUEST.offered_clauses)).toEqual({ ok: true, value: PROVEN });
+  });
+
+  it('counts from one, so the first number is the sentence already in place', () => {
+    expect(clauseChoice('1', REQUEST.offered_clauses)).toEqual({ ok: true, value: FALLBACK });
+  });
+
+  it('reads a number a model punctuated, because that is still one number', () => {
+    // A small model asked for a bare digit answers "2." often enough to matter,
+    // and there is nothing ambiguous about it.
+    expect(clauseChoice(' 2. ', REQUEST.offered_clauses)).toEqual({ ok: true, value: PROVEN });
+  });
+
+  it('refuses a sentence the model wrote itself, whatever it says', () => {
+    // The finding this gate closes. "The ground has stayed dry for a week"
+    // passes all five form checks on a week the forecast recorded rain: it
+    // names no slot it was not given, types no figure, uses no folk measure and
+    // no unit, and reads well under the cap. It is refused here because it
+    // names no number, which is the only thing this answer may be.
+    const written = 'The ground has stayed dry for a week.';
+    expect(clauseRejection(written, REQUEST)).toBeNull();
+    expect(clauseChoice(written, REQUEST.offered_clauses)).toEqual({
+      ok: false,
+      error: 'the answer names 0 numbers rather than one of the 2 sentences offered',
+    });
+  });
+
+  it('refuses an answer naming more than one number, rather than guessing which', () => {
+    expect(clauseChoice('1 or 2', REQUEST.offered_clauses)).toEqual({
+      ok: false,
+      error: 'the answer names 2 numbers rather than one of the 2 sentences offered',
+    });
+  });
+
+  it('refuses a number no sentence was listed under', () => {
+    expect(clauseChoice('7', REQUEST.offered_clauses)).toEqual({
+      ok: false,
+      error: 'the answer names sentence 7, and 2 were offered',
+    });
+  });
+});
+
+describe('what a clause has to satisfy before a gardener reads it', () => {
   it('accepts a sentence that names only the slots it was given', () => {
     expect(
       clauseRejection('Only {rain_depth} is due, which will not reach the roots.', REQUEST),
@@ -31,7 +85,7 @@ describe('what a model-written clause has to satisfy', () => {
     expect(clauseRejection('It falls to {low_temp} tonight.', REQUEST)).toContain('{low_temp}');
   });
 
-  it('refuses a figure the model typed instead of taking from a slot', () => {
+  it('refuses a figure typed instead of taken from a slot', () => {
     expect(clauseRejection('Only 2 of rain is due.', REQUEST)).toContain('figure of its own');
   });
 
@@ -61,31 +115,62 @@ describe('what a model-written clause has to satisfy', () => {
 describe('the clause writer', () => {
   const now = () => new Date('2027-05-18T07:00:00Z');
   const purposes = everyPurpose(['v/model']);
+  const registry = () => registryOf([{ id: 'v/model' }], purposes);
 
-  it('returns a clause that passed every check', async () => {
-    const registry = registryOf([{ id: 'v/model' }], purposes);
-    const adapter = stubAdapter([{ kind: 'text', text: 'Only {rain_depth} is due this week.' }]);
-    const outcome = await createWeatherClauseWriter({ registry, adapter, now }).write(REQUEST);
-    expect(outcome.result).toEqual({ ok: true, value: 'Only {rain_depth} is due this week.' });
+  it('hands back the sentence the model chose, and no sentence of its own', async () => {
+    const adapter = stubAdapter([{ kind: 'text', text: '2' }]);
+    const outcome = await createWeatherClauseWriter({ registry: registry(), adapter, now }).write(
+      REQUEST,
+    );
+    expect(outcome.result).toEqual({ ok: true, value: PROVEN });
     expect(outcome.run.purpose).toBe('synthesis.weather_clause');
   });
 
-  it('leaves the provider its own temperature, because this answer is prose', async () => {
-    // The counterpart to the review call's pinned zero. A veto is a
-    // classification and has to be replayable; a sentence is not, and pinning
-    // one here would be spending the only call whose answer is meant to vary.
-    const registry = registryOf([{ id: 'v/model' }], purposes);
-    const adapter = stubAdapter([{ kind: 'text', text: 'Only {rain_depth} is due this week.' }]);
-    await createWeatherClauseWriter({ registry, adapter, now }).write(REQUEST);
+  it('pins the temperature, because two identical mornings owe one answer', async () => {
+    // The same pinning the review call carries. Left at the provider's own
+    // default this was the one call in the product that was not pinned, so the
+    // sentence at the top of a job could differ between two runs over the same
+    // garden and the same forecast.
+    const adapter = stubAdapter([{ kind: 'text', text: '1' }]);
+    await createWeatherClauseWriter({ registry: registry(), adapter, now }).write(REQUEST);
     expect(adapter.requests).toHaveLength(1);
-    expect(adapter.requests[0]?.temperature).toBeUndefined();
+    expect(adapter.requests[0]?.temperature).toBe(CLAUSE_TEMPERATURE);
+    expect(CLAUSE_TEMPERATURE).toBe(0);
   });
 
-  it('refuses a clause that broke a rule, and says which on the run', async () => {
-    const registry = registryOf([{ id: 'v/model' }], purposes);
-    const adapter = stubAdapter([{ kind: 'text', text: 'About 2 mm is due this week.' }]);
-    const outcome = await createWeatherClauseWriter({ registry, adapter, now }).write(REQUEST);
+  it('puts the identical request twice, so the same morning cannot be asked two ways', async () => {
+    const first = stubAdapter([{ kind: 'text', text: '2' }]);
+    const second = stubAdapter([{ kind: 'text', text: '2' }]);
+    const one = await createWeatherClauseWriter({
+      registry: registry(),
+      adapter: first,
+      now,
+    }).write(REQUEST);
+    const two = await createWeatherClauseWriter({
+      registry: registry(),
+      adapter: second,
+      now,
+    }).write(REQUEST);
+    expect(second.requests[0]).toEqual(first.requests[0]);
+    expect(two.result).toEqual(one.result);
+  });
+
+  it('refuses a sentence the model wrote, and says so on the run', async () => {
+    const adapter = stubAdapter([{ kind: 'text', text: 'The ground has stayed dry for a week.' }]);
+    const outcome = await createWeatherClauseWriter({ registry: registry(), adapter, now }).write(
+      REQUEST,
+    );
     expect(outcome.result.ok).toBe(false);
-    expect(outcome.run.degraded_reason).toContain('figure of its own');
+    expect(outcome.run.degraded_reason).toContain('names 0 numbers');
+  });
+
+  it('spends no call on a job with nothing to choose between', async () => {
+    const adapter = stubAdapter([{ kind: 'text', text: '1' }]);
+    const outcome = await createWeatherClauseWriter({ registry: registry(), adapter, now }).write({
+      ...REQUEST,
+      offered_clauses: [],
+    });
+    expect(adapter.requests).toHaveLength(0);
+    expect(outcome.run.degraded_reason).toBe('the job offered no sentence to choose from');
   });
 });

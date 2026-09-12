@@ -96,10 +96,14 @@ export interface ModelRequest {
   /**
    * How much sampling variety the answer may have, where the caller has a view.
    *
-   * Absent leaves the provider's own default, which is right for a call whose
-   * answer is prose and wrong for one whose answer is a classification: a
-   * veto-only gate with a fixed rule set and a strict schema has to be
-   * replayable before a verdict can be argued with. See `REVIEW_TEMPERATURE`.
+   * Absent leaves the provider's own default, and no call site leaves it absent
+   * any more. Both purposes answer a question the garden and the forecast
+   * settle between them, so both pin nought: see `REVIEW_TEMPERATURE` for the
+   * veto-only gate, which has to be replayable before a verdict can be argued
+   * with, and `CLAUSE_TEMPERATURE` for the choice between fixed sentences,
+   * which owes two identical mornings one answer. The field stays optional
+   * because it is the transport's contract rather than this product's, and a
+   * caller with no view is a thing the interface should be able to express.
    */
   readonly temperature?: number;
 }

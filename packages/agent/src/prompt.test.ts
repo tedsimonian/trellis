@@ -151,22 +151,33 @@ describe("what the reviewer is told about the product's own past requests", () =
 });
 
 describe('what the clause writer is told', () => {
-  it('names every slot it may use and no others', () => {
-    const prompt = weatherClausePrompt({
-      template_id: 'water.outdoor.dry_spell',
-      headline: 'Water the lettuce',
-      available_slots: { rain_depth: '2 mm' },
-      forecast_facts: ['Only 2 mm of rain is forecast.'],
-      fallback_clause: 'Only {rain_depth} is due.',
-      max_chars: 120,
-    });
+  const request = {
+    template_id: 'water.outdoor.dry_spell',
+    headline: 'Water the lettuce',
+    available_slots: { rain_depth: '2 mm' },
+    offered_clauses: [
+      'Only {rain_depth} is due.',
+      'Rain is forecast before the last day to do this.',
+    ],
+    max_chars: 120,
+  };
+
+  it('names every slot an offered sentence may carry, and what it will read as', () => {
+    const prompt = weatherClausePrompt(request);
     expect(prompt).toContain('{rain_depth}');
-    expect(prompt).toContain('Only 2 mm of rain is forecast.');
+    expect(prompt).toContain('2 mm');
   });
 
-  it('forbids a number and a unit in the instruction itself', () => {
+  it('numbers the sentences from one, in the order the answer is read back in', () => {
+    const prompt = weatherClausePrompt(request);
+    expect(prompt).toContain('1. Only {rain_depth} is due.');
+    expect(prompt).toContain('2. Rain is forecast before the last day to do this.');
+  });
+
+  it('asks for a choice rather than a sentence, which is what closes the truth gap', () => {
     // The gate in weather-clause.ts is what enforces this; the instruction is
     // what stops most of it happening, and the two have to say the same thing.
-    expect(WEATHER_CLAUSE_SYSTEM_PROMPT).toContain('Never write a number and never write a unit');
+    expect(WEATHER_CLAUSE_SYSTEM_PROMPT).toContain('You never write one');
+    expect(WEATHER_CLAUSE_SYSTEM_PROMPT).toContain('Reply with the number alone');
   });
 });

@@ -132,18 +132,31 @@ export interface WeatherClauseRequest {
   /** The headline the clause will sit above, so the sentence connects to it. */
   readonly headline: string;
   /**
-   * The slots the clause may name, each against the text it will read as.
+   * The slots an offered clause may name, each against the text it will read as.
    *
-   * The clause is written as a template rather than as a finished sentence, so
-   * a figure in it is a slot the engine already validated and the conversion
-   * layer writes the unit at the moment a person reads it. The rendered value
-   * is shown so the model knows what a slot means; it may never quote it.
+   * A clause is a line of the template catalogue rather than a finished
+   * sentence, so a figure in it is a slot the engine already validated and the
+   * conversion layer writes the unit at the moment a person reads it. The
+   * rendered value is shown so the model can tell what a clause carrying that
+   * slot will say once it is filled in.
    */
   readonly available_slots: Readonly<Record<string, string>>;
-  /** The forecast facts the clause may state, already written out. */
-  readonly forecast_facts: readonly string[];
-  /** The deterministic clause, so the model is asked to better a real sentence. */
-  readonly fallback_clause: string;
+  /**
+   * The sentences the clause may be, every one of them already proven true.
+   *
+   * The model chooses one of these and writes none of its own. The first is
+   * always the template's own curated fallback, which is the sentence that
+   * ships today and the safe answer where nothing else explains the job better;
+   * the rest are the statements `establishedWeatherClauses` proved against the
+   * forecast days this job's window covers.
+   *
+   * This field is what closes the gap the five form checks never could. A model
+   * writing free prose could say the ground had stayed dry for a week on a week
+   * the forecast recorded rain, and pass every one of them, because that
+   * sentence carries no digit, no folk measure and no unit. Offering sentences
+   * instead of inviting them means a false one cannot be expressed.
+   */
+  readonly offered_clauses: readonly string[];
   /** The longest the filled clause may be, from the design system's own card-body cap. */
   readonly max_chars: number;
 }

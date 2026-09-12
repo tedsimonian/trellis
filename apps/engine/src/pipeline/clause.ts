@@ -1,28 +1,39 @@
 import type { AgentRunRecord, WeatherClauseWriter } from '@trellis/agent';
 import { tokens } from '@trellis/design-tokens';
-import type { Forecast, TaskCandidate, UnitPreferences } from '@trellis/domain';
-import { formatIsoDate, formatMeasurement } from '@trellis/domain';
+import type { Forecast, ForecastDay, TaskCandidate, UnitPreferences } from '@trellis/domain';
+import { formatIsoDate } from '@trellis/domain';
 import {
   TEMPLATES_BY_ID,
+  establishedWeatherClauses,
   renderedSlots,
   synthesise,
   type TaskTemplate,
 } from '@trellis/task-engine';
 
 /**
- * Template-bound synthesis: the one string a model may put in front of a gardener.
+ * Template-bound synthesis: the one string a model has any say over.
  *
- * Section 5.9. The model writes a template's single connective weather clause
- * and nothing else. Every other slot is a validated figure from a crop record or
- * a forecast, a safety-critical template exposes no writable slot at all, and a
- * refused or unreachable clause falls back to the template's own curated
- * sentence, so a model failure produces flatter copy rather than no task.
+ * Section 5.9. The model chooses a template's single connective weather clause
+ * from sentences this engine wrote, and writes nothing. Every other slot is a
+ * validated figure from a crop record or a forecast, a safety-critical template
+ * exposes no writable slot at all, and a refused or unreachable choice falls
+ * back to the template's own curated sentence, so a model failure produces
+ * flatter copy rather than no task.
  *
- * The clause comes back as a template rather than as a finished sentence, and
- * `synthesise` fills its slots in the gardener's units at the moment somebody
- * reads the card. That is what keeps amendment A6 true of it: a clause stored as
- * finished text would be the one line on the card still reading in millimetres
- * after the gardener asked for inches.
+ * **What this file offers is the whole of what the model may say.** It used to
+ * hand the model the forecast written out as facts and ask it for a sentence,
+ * and the five checks on the answer were all checks on form, so a sentence
+ * claiming the ground had stayed dry for a week passed them on a week the
+ * forecast recorded rain. Now the offer is the template's own fallback first,
+ * which is always apt because it states the rule's own reason, and after it
+ * every statement `establishedWeatherClauses` proves against the forecast days
+ * the job's window covers. Choosing cannot express a claim; only writing could.
+ *
+ * The clause stays a template rather than a finished sentence, and `synthesise`
+ * fills its slots in the gardener's units at the moment somebody reads the card.
+ * That is what keeps amendment A6 true of it: a clause stored as finished text
+ * would be the one line on the card still reading in millimetres after the
+ * gardener asked for inches.
  */
 
 /** The longest a filled clause may be, which is the card body's own cap. */
@@ -30,29 +41,36 @@ const CLAUSE_MAX_CHARS = tokens.renderRule.cardBodyMaxChars;
 
 /** What the pass produced, and what every call cost. */
 export interface ClauseOutcome {
-  /** The candidates, with a model-written clause on the ones that earned it. */
+  /** The candidates, with a model-chosen clause on the ones that earned it. */
   readonly candidates: readonly TaskCandidate[];
   /** One row per model call, including the calls that failed. */
   readonly runs: readonly AgentRunRecord[];
 }
 
-/** The forecast days the job's own window covers, already written out. */
-function factsFor(candidate: TaskCandidate, forecast: Forecast, units: UnitPreferences): string[] {
+/** The forecast days the job's own window covers, and no day outside it. */
+function daysInWindow(candidate: TaskCandidate, forecast: Forecast): readonly ForecastDay[] {
   const from = formatIsoDate(candidate.window_start);
   const to = formatIsoDate(candidate.window_end);
-  return forecast.days
-    .filter((day) => day.date >= from && day.date <= to)
-    .map(
-      (day) =>
-        `${day.date}: low ${figure(day.temperature_min_c, 'C', units)}, ` +
-        `high ${figure(day.temperature_max_c, 'C', units)}, ` +
-        `${figure(day.precipitation_mm, 'mm', units)} of rain, frost ${day.frost_band}`,
-    );
+  return forecast.days.filter((day) => day.date >= from && day.date <= to);
 }
 
-/** One figure, written the way the gardener's own settings state it. */
-function figure(value: number, unit: 'C' | 'mm', units: UnitPreferences): string {
-  return formatMeasurement({ value, unit }, units);
+/**
+ * Every sentence this job may end up with, the template's own first.
+ *
+ * The fallback leads because it is the sentence that ships today and because it
+ * is the one the model is told to keep when nothing else explains the job
+ * better; the rest are proven against the forecast rather than written for the
+ * occasion. A window the forecast does not reach establishes nothing at all, so
+ * the offer is the fallback alone and the choice is a formality; that is
+ * deliberate, because a statement drawn from no days would be established by
+ * absence.
+ */
+function offeredClauses(
+  candidate: TaskCandidate,
+  forecast: Forecast,
+  fallback: string,
+): readonly string[] {
+  return [fallback, ...establishedWeatherClauses(daysInWindow(candidate, forecast))];
 }
 
 /** A template that exposes a writable clause, with the slot and the fallback for it. */
@@ -67,7 +85,7 @@ interface WritableClause {
  *
  * Two ways a template has nothing to ask for: it is safety-critical and
  * declares no writable slot at all, or the slot it declares has no curated
- * fallback to degrade to. A model is never asked to write a slot the product
+ * fallback to degrade to. A model is never asked about a slot the product
  * could not write itself.
  */
 function clauseOf(template: TaskTemplate): WritableClause | null {
@@ -105,8 +123,7 @@ async function clauseFor(
     template_id: writable.template.id,
     headline: synthesise(candidate, candidate.window_start, units).headline,
     available_slots: renderedSlots(writable.template.id, candidate.slot_values, units),
-    forecast_facts: factsFor(candidate, forecast, units),
-    fallback_clause: writable.fallback,
+    offered_clauses: offeredClauses(candidate, forecast, writable.fallback),
     max_chars: CLAUSE_MAX_CHARS,
   });
   if (!outcome.result.ok) return { candidate, run: outcome.run };

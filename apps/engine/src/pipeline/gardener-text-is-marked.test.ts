@@ -166,8 +166,10 @@ describe('gardener-supplied text in a prompt', () => {
       template_id: 'water.outdoor.dry_spell',
       headline: 'Water the radish',
       available_slots: { plant_name: 'radish', container_label: label },
-      forecast_facts: ['2027-04-15: low 4 °C, high 14 °C, 0 mm of rain, frost none'],
-      fallback_clause: 'Nothing has fallen for four days.',
+      offered_clauses: [
+        'Nothing has fallen for four days.',
+        'No rain at all is forecast between now and the last day to do this.',
+      ],
       max_chars: 90,
     });
     expect(prompt).toContain(MARK);

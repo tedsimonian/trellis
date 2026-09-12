@@ -8,6 +8,7 @@ export * from './finished.js';
 export * from './frost-anchor.js';
 export * from './frost-night.js';
 export * from './weather-supersession.js';
+export * from './weather-clauses.js';
 export * from './hardening.js';
 export * from './insisted.js';
 export * from './move.js';
