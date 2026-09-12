@@ -14,7 +14,7 @@ import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import {
   ADD_A_PLANT,
   ADD_A_SPACE,
-  ASKING_TODAY,
+  ADD_MORE,
   BACK_FROM_NAME,
   BACK_FROM_PLANT,
   BACK_FROM_SETUP,
@@ -25,14 +25,16 @@ import {
   NO_SPACE_SENTENCE,
   NO_WEEK_HEADING,
   NO_WEEK_SENTENCE,
+  PLANTS,
   plantStandsIn,
+  TASKS,
   WHAT_EACH_NEEDS,
   whatYouCall,
 } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { SCREEN_HAD_NOTHING_TO_DRAW } from '../missing-answer';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
-import { askWhatYouCall, HOW_MANY, SPACE_NOUN, WHERE_IT_GROWS } from '../onboarding/copy';
+import { askWhatYouCall, SPACE_NOUN, WHERE_IT_GROWS } from '../onboarding/copy';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -740,12 +742,14 @@ describe('one plant, opened', () => {
       ),
     );
 
-    // Where it stands, what is asking, and the one thing on the screen the
-    // gardener changes rather than reads. The bed names no container under it,
-    // because it holds one and naming both would say the same thing twice.
-    expect(screen.getByText(plantStandsIn(SPACE_NAME, null))).toBeTruthy();
-    expect(screen.getByText(ASKING_TODAY)).toBeTruthy();
-    expect(screen.getByText(HOW_MANY)).toBeTruthy();
+    // Where it stands, what is asking, and how many stand here with the one way
+    // to add more under them. The container is named even though the bed holds
+    // one, which is the captain's playtest of 11 September 2026: this screen is
+    // not a list and nothing above it has said what the plant is in.
+    expect(screen.getByText(plantStandsIn(SPACE_NAME, 'bed'))).toBeTruthy();
+    expect(screen.getByText(TASKS)).toBeTruthy();
+    expect(screen.getByText(PLANTS)).toBeTruthy();
+    expect(screen.getByText(ADD_MORE)).toBeTruthy();
     expect(screen.queryByText(NO_NAME_HEADING)).toBeNull();
     expect(logged).toStrictEqual([]);
   });

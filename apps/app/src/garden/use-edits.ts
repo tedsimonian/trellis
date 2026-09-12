@@ -52,8 +52,8 @@ import { publishEdits } from './publish-edit';
  *
  * **The season is the trigger, because the season is where the answer lands.**
  * `use-season.tsx` folds every press into whatever React holds, so the settled
- * answer is the one this reads: two presses of the counted field inside one tick
- * are two plants and one send. That is also why the wiring is not on the screen
+ * answer is the one this reads: two commits of the `Add more` form inside one
+ * tick add twice and send once. That is also why the wiring is not on the screen
  * the press was made on -- the Garden tab is where four of the six answers are
  * given, but a gardener who presses and immediately switches tabs has still
  * given it. The other two are given on the Tasks screen and never touch the

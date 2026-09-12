@@ -870,7 +870,7 @@ Each takes parameters rather than a `jsonb` document, because none of them maps 
 Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; every one of the eight refuses a bed the gardener has put behind them, and every one refuses a row that is not theirs in the same words a row that does not exist gets.
 `apps/app/src/garden/edits.ts` decides what the account has not heard, `garden/publish-edit.ts` is the write and `garden/use-edits.ts` is the wiring, mounted once in `app.tsx` beside the catch-up.
 The season is the trigger for all four, so the seed needs no wiring of its own: `season/use-sown.ts` puts it in the ground on the Tasks screen and this reads the season it left behind.
-The settled answer travels rather than the press, so a stepper pressed five times is one send; runs are queued one at a time, because two changes to one garden have to land in the order they were made.
+The settled answer travels rather than the press, so five changes to one count are one send; runs are queued one at a time, because two changes to one garden have to land in the order they were made.
 A value that appeared owes nothing, because a bed or a plant that has just been added was written whole by the flow that added it.
 Where a seed went is the one answer that appears on a row the account already holds, so `isKnownPlanting` tells that apart from a plant nothing has been said about and `coversOfUnseenPlants` is what stops it being marked as sent without being sent.
 One answer is one attempt, and the app's own clock buys a second one when the day turns over or the app comes back, which is the trigger the catch-up and the forecast refresh already use.
@@ -1701,10 +1701,27 @@ Everything on the tab takes the screen's own column now, because the drawing was
 `garden-plot.html`, `garden-scale.html` and `garden-planned-planting.html` all still draw the scene, and `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` carries every string the change added along with the `Design system catch-up` list of every card that now draws something the app does not.
 
 **A plant opens, and its own screen is where a plant's own detail is drawn.**
-`apps/app/src/garden/plant.ts` decides it and `screens/plant-screen.tsx` draws it: the crop, how far along it is, where it stands, the counted field, every job open on it today under `Asking today`, and the two days its sowing is waiting on.
+`apps/app/src/garden/plant.ts` decides it and `screens/plant-screen.tsx` draws it, in the order the captain's playtest of 11 September 2026 asked for: where it stands, every job open on it today under `Tasks`, the two days its sowing is waiting on, how many plants stand here with the one way to add more, and the container's own settings.
 Every figure is read off a module that already decides it, which is `group.ts` for what the plant is and `sowing-opens.ts` for the days, so the plant's screen and the bed's list can never disagree about the same plant.
-**It is a pushed screen rather than a sheet**, which is where it parts from the counted field it reaches: a sheet is for a detail that should not lose its place, and this answers more than a bed can carry over the top of itself, so it takes a bar, a title and a way back that a scrim cannot give it.
+**It is a pushed screen rather than a sheet**, which is where it parts from the counted field it replaces: a sheet is for a detail that should not lose its place, and this answers more than a bed can carry over the top of itself, so it takes a bar, a title and a way back that a scrim cannot give it.
 It is also the one screen in the garden stack that draws a `TaskCard`, and it draws every job rather than the day's first few, because the Tasks screen is what decides how much a gardener is asked for in a morning and a plant's own screen is where they came to find out what that one plant wants.
+
+**Where the plant stands is one line and it never elides.**
+The captain played it on 11 September 2026 and said so in as many words: "right now it is hard to read what container it is in and what garden space it is apart of".
+`containerStoodIn` in `apps/app/src/garden/naming.ts` is that name, and it parts from `containerNameUnder` beside it in the one place that matters: the older one says nothing at all in a bed of one thing to plant in, because its two readers are lists drawn under a heading that has already named the bed, and this screen is not a list and nothing above it has said what the plant is in.
+The caption under the container's own row is `containerRowFor` in `garden/containers.ts`, which is the row the bed's own list of containers already writes rather than a second wording of it, so the two rows cannot come to disagree about one container.
+**The container's settings are reached rather than rebuilt**: the row carries the chevron into the screen `garden-containers.html` already draws, because a second surface answering the same five questions is two places for them to disagree.
+
+**The stepper is gone and `Add more` stands in its place, over a form that says whether they will fit.**
+The captain asked for "a button to 'add more' instead of a plus and minus" and for "more of a form so we can inform the user if adding more may cause issues with the current container or not".
+`apps/app/src/garden/add-more.ts` decides it and `screens/add-more-screen.tsx` draws it: where the plant stands, how many more, and one band saying what the container makes of that number.
+The judgement is `capacityFor` in `packages/task-engine/src/capacity.ts` and never a second opinion, which is the same reading the shortlist, the move and both flows that add a plant already take.
+**A warning is not a refusal**, which is a property of that judgement rather than a rule this screen keeps: material and depth are the two gates and neither of them is what a fuller container trips, so the room condition says the bed is full or that this many will crowd it and the control under the band still plants them.
+Once committed the count travels the way the stepper's count travelled, through `store.setCount` and `withPlantingCount` on the device and the `count` edit on the account, so nothing about how the planner and the model hear about it moved.
+**What went with the stepper is the only way down.**
+`GROUP_FLOOR` is 1 and the minus was what took a group of twelve back to four; the only other producer of a smaller garden is taking the plant out altogether, in `day/finished.ts` and the removal confirmation behind it.
+So a gardener who adds more than they meant has no route down short of removing the plant, and putting one back is a product question rather than something this change can answer.
+`docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md` stages every departure and every string, and names `garden-plant` and `garden-waiting` as the baselines it makes stale in both palettes.
 
 **Setting a bed up is one control and a screen behind it.**
 The captain's own words: "If you need the user to set up things then just have simple CTA's that will say let's go to setup Instead of showing a huge list of things that they need to do it is messy hard to read and hard to follow".
@@ -1832,10 +1849,10 @@ It was two tables until 11 September 2026, and the second went with the mark bel
 A bed draws one row per plant at every count now, so there is nothing to fold and nothing to cap: fifteen chips over five rows was most of a screen of scrolling, and fifteen rows in a plain list is a list.
 
 **A count is changed through the season store, and the store is handed a function rather than a total.**
-`setCount` on `useSeasonStore` folds `withPlantingCount` into whatever React holds, so two presses in one tick are two plants; working the total out in the render would work both out from the number that render was drawn with and keep only the second.
+`setCount` on `useSeasonStore` folds `withPlantingCount` into whatever React holds, so two commits of the `Add more` form in one tick add twice; working the total out in the render would work both out from the number that render was drawn with and keep only the second.
 That is the same rule `useUnitPreferences` and `RecordProvider` each keep, and the same reason.
 `countAfterStep` is the clamp, and it has a floor and deliberately no ceiling.
-**Changing a count does not re-plan, and that is a stated limit rather than an oversight**: `replaySeason` walks `forecast.days` forward, so replanning against the recording already on the device would shorten the season every time somebody pressed the stepper. The seam is `withPlantingCount` in `apps/app/src/day/season.ts` and it says so.
+**Changing a count does not re-plan, and that is a stated limit rather than an oversight**: `replaySeason` walks `forecast.days` forward, so replanning against the recording already on the device would shorten the season every time somebody added more. The seam is `withPlantingCount` in `apps/app/src/day/season.ts` and it says so.
 
 **Frost outranks late on a garden row, and one list says so for the whole surface.**
 `PRESSURE_ORDER` in `apps/app/src/garden/attention.ts` is the ladder the ring on a container and the word on an index row both read: `cold`, `late`, `due`, `growth`, `rest`.
@@ -3930,11 +3947,12 @@ The write follows the settled value rather than being computed beside it, which 
 `use-unit-preferences.test.tsx`, `garden/use-setup.test.tsx` and `record/provider.test.tsx` press one control that makes two changes, which is the only shape that can catch this.
 
 **Every change to the season stores the whole season, and that is measured rather than assumed.**
-`SeasonProvider` stringifies the whole wire whenever it moves, so one press of the counted field stores the entire season and a gardener going from three plants to fifteen stores it twelve times.
+`SeasonProvider` stringifies the whole wire whenever it moves, so a change to one planting's count stores the entire season.
 Measured 2026-08-14: a season is 196 KB for the garden the repository seeds and 380 KB at what the free tier then allowed, and storing the larger one costs 1.3 ms of JavaScript at Chrome's low-end-mobile CPU setting.
 No plan bounds a garden since 18 August 2026, so what bounds the heavy half is now the curated catalogue's 35 records rather than a plantings ceiling.
-That is not a lag anybody feels, because the store is a passive effect rather than part of the render, the disk write is off the JavaScript thread, and the counted field has no hold-to-repeat, so twelve plants are twelve taps about 200 ms apart.
-`docs/season-write-cost.md` holds every figure, the fix that was therefore not built, and the four changes that would make it worth measuring again.
+That is not a lag anybody feels, because the store is a passive effect rather than part of the render and the disk write is off the JavaScript thread.
+It was taken against twelve of those writes, which is what a stepper pressed twelve times cost; the `Add more` form of 11 September 2026 holds how many more in its own state and writes once when it is committed, so the same three plants to fifteen is one write now and the margin is the wider for it.
+`docs/season-write-cost.md` holds every figure, the fix that was therefore not built, and the changes that would make it worth measuring again.
 
 **How many seasons are stored at once is the other half of that, and the plan is trimmed back to the one the gardener is standing in.**
 A rebuild keeps every day behind today, so the stored season only ever grew: measured at 1,225 days and 1,725,769 bytes after five yearly returns, against a storage limit the app cannot raise.

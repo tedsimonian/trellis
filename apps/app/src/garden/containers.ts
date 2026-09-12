@@ -209,13 +209,52 @@ function sizeFiguresOf(
 export function containerList(space: GardenSpace, units: UnitPreferences): ContainerList {
   return {
     heading: CONTAINERS,
-    rows: space.containers.map((container) => ({
-      containerId: container.id,
-      label: container.label,
-      caption: listCaptionFor(space, container, units),
-    })),
+    rows: space.containers.map((container) => rowFor(space, container, units)),
     add: ADD_A_CONTAINER,
   };
+}
+
+/**
+ * One row of that list.
+ *
+ * @param space - The space that holds it.
+ * @param container - The container.
+ * @param units - The gardener's two settings.
+ * @returns The row.
+ */
+function rowFor(
+  space: GardenSpace,
+  container: Container,
+  units: UnitPreferences,
+): ContainerListRow {
+  return {
+    containerId: container.id,
+    label: container.label,
+    caption: listCaptionFor(space, container, units),
+  };
+}
+
+/**
+ * The same row, for one container a caller already holds the identifier of.
+ *
+ * A plant's own screen says which container it stands in, and what it says about
+ * that container is what the bed's own list says about it, because two accounts
+ * of one container is two places for them to disagree about the same bed. So
+ * that screen reads this rather than writing a second caption, and a change to
+ * what a container's row says reaches both surfaces at once.
+ *
+ * @param space - The bed.
+ * @param containerId - The container being named.
+ * @param units - The gardener's two settings.
+ * @returns The row, or null where the bed does not hold that container.
+ */
+export function containerRowFor(
+  space: GardenSpace,
+  containerId: string,
+  units: UnitPreferences,
+): ContainerListRow | null {
+  const container = space.containers.find((held) => held.id === containerId);
+  return container === undefined ? null : rowFor(space, container, units);
 }
 
 /**

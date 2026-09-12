@@ -185,7 +185,7 @@ function isUnderCover(exposure: Exposure): boolean {
  *
  * A container nobody has is not described at all, so this is the floor the
  * counting panel's own decrement is shut at, exactly as the counted field on
- * the garden is shut at one plant.
+ * the `Add more` form is shut at one more.
  */
 const FEWEST_CONTAINERS = 1;
 

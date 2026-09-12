@@ -1020,14 +1020,16 @@ const PLANT_ROW = 'Lettuce';
 const WAITING_PLANT_ROW = 'Cantaloupe to plant';
 
 /**
- * The label the counted field carries, which nothing else on the plant draws.
+ * The one control on a plant that opens the form for adding more.
  *
- * It read `How many of them?` until the captain's playtest of 5 September 2026,
- * which took the question mark off every label in setting up. The plant's own
- * field draws the shortened label out of `onboarding/copy.ts` rather than a
- * second wording of it, so this follows that file.
+ * `ADD_MORE` in `apps/app/src/garden/copy.ts`, and `screens/plant-screen.tsx`
+ * is the only surface that draws it. It was the counted field's own label
+ * `How many` until the captain's playtest of 11 September 2026, which asked for
+ * a button to add more instead of a plus and a minus: the stepper went with the
+ * label, so the plant draws no such field at all and a run waiting on one waits
+ * its whole deadline out on a screen that is already up.
  */
-const HOW_MANY = 'How many';
+const ADD_MORE = 'Add more';
 
 /**
  * The one control on a space that leads to setting it up.
@@ -1513,7 +1515,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // now: the captain asked for a plant that opens for more, so the surface is
     // the screen rather than the one field on it.
     titledWhen: 'Plant',
-    drawnWhen: HOW_MANY,
+    drawnWhen: ADD_MORE,
     // Two presses from 11 September 2026: the three-space garden opens on the
     // overview, so the back beds card is opened first and the row this presses
     // is a row of that space's own list of plants.

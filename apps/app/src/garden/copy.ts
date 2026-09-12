@@ -141,12 +141,22 @@ export const UP_TO_GARDEN = 'Garden';
 /**
  * The heading over the jobs open on one plant.
  *
- * The design system's own label, which headed the shortlisted drawing on a space
- * until 3 September 2026. With the drawing gone it heads the one list it is
- * still true of, which is what a plant's own screen is asking for today: the
- * words are the same claim about the same jobs, read one level down.
+ * One word, because it names the list under it and nothing else. It read
+ * `Asking today` until 11 September 2026, which is the design system's own label
+ * and headed the shortlisted drawing on a space until 3 September 2026; the
+ * captain played the plant screen that day and asked for "something more concise
+ * and simple such as 'Tasks'", which is also the word on the tab the same jobs
+ * are handed over on, so a gardener meets one name for one thing.
+ *
+ * The `today` it drops is not lost, because the list really is today's: what is
+ * open on this plant is whatever the day released, and the heading over a list of
+ * jobs saying the day it is about is the sentence explaining the row above it
+ * that the settings work took off every other surface in this product.
+ *
+ * An extension, staged with the rest of this screen in
+ * `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md`.
  */
-export const ASKING_TODAY = 'Asking today';
+export const TASKS = 'Tasks';
 
 /**
  * What a plant's own screen says where nothing is open on it.
@@ -596,9 +606,18 @@ export function plantCountLabel(count: number): string {
 /**
  * Where one plant stands, as the line under its own screen's title.
  *
- * The bed always, and the thing in it only where the bed holds more than one,
- * which is what `containerNameUnder` already decides: a bed of one record is the
- * container, so naming both would say the same thing twice.
+ * The bed and the thing in it, both, whatever else the bed holds. It named the
+ * container only on a bed of more than one record until 11 September 2026, on
+ * `containerNameUnder`'s own reading that a bed of one record is the container,
+ * and the captain played it and reported the opposite: "it is hard to read what
+ * container it is in and what garden space it is apart of". A bed of one record
+ * is the container to somebody who described it and is a gap to everybody else,
+ * so `containerStoodIn` is what this line reads now and the elision is kept for
+ * the two lists that really are drawn under a heading naming the bed.
+ *
+ * A container nobody named still has a name, because setting up derives one from
+ * the kind and the count, so a gardener who typed nothing reads `three grow
+ * bags` rather than a gap. Null is the bed not holding the container at all.
  *
  * The bed is named even though the gardener arrived from it, because a pushed
  * screen has to stand on its own: the bar over it carries the plant, and a
@@ -612,11 +631,161 @@ export function plantCountLabel(count: number): string {
  * `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
  *
  * @param spaceName - What the gardener calls the bed.
- * @param container - What they call the thing in it, or null where the bed holds one.
+ * @param container - What they call the thing in it, or null where the bed does not hold it.
  * @returns The line.
  */
 export function plantStandsIn(spaceName: string, container: string | null): string {
   return container === null ? spaceName : [spaceName, container].join(CAPTION_JOINER);
+}
+
+/**
+ * What a screen reader says of the row on a plant's own screen that opens the
+ * settings of the container it stands in.
+ *
+ * **An extension to the design system, marked as one.** The captain asked for
+ * container settings on this screen on 11 September 2026, and the row reaches
+ * the screen that already answers them rather than drawing a second copy of it.
+ * It is the shape every other hint on this tab takes, which is the verb and then
+ * what is behind the row.
+ *
+ * Staged in `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md`.
+ */
+export const SEE_WHAT_THIS_CONTAINER_IS = 'See what this container is';
+
+/**
+ * The control that opens the form for adding plants to a group.
+ *
+ * The captain's own words of 11 September 2026: "a button to 'add more' instead
+ * of a plus and minus". It replaces the stepper's plus, and the form behind it
+ * replaces what the stepper could never do, which is say what adding that many
+ * would do to the container before it is committed.
+ *
+ * Staged in `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md`.
+ */
+export const ADD_MORE = 'Add more';
+
+/**
+ * The question the form asks, and the title of the screen it is asked on.
+ *
+ * `HOW_MANY` with the word that makes it a question about a change rather than
+ * about a total, because the group already has a count and this form only ever
+ * adds to it. No question mark, which is the rule every label in this product
+ * keeps since the captain's playtest of 5 September 2026.
+ */
+export const HOW_MANY_MORE = 'How many more';
+
+/** The way back off the form, which is the plant it was opened from. */
+export const BACK_FROM_ADD_MORE = 'Back';
+
+/**
+ * The control that commits the form.
+ *
+ * `THAT_IS_HOW_MANY`'s own rule said about a change rather than about a total: a
+ * verb the gardener would say, and never Save, and never Change the count.
+ */
+export const THAT_IS_HOW_MANY_MORE = 'That is how many more';
+
+/**
+ * What the form says where the container has room to spare, and the opening
+ * clause of what it says where it does not.
+ *
+ * Both figures, which is the rule every refusal on the crop shortlist already
+ * keeps: "the constraint it breaks, with both numbers". The room is
+ * `capacityFor`'s own count for this crop in this container, and the total is
+ * what the group would stand at once the form is committed.
+ *
+ * Digits rather than spelled figures, on the `Quantity` row's own precedent: a
+ * count of plants in one container is a figure a gardener reads off a settings
+ * row, and a bed can hold enough of a small crop that a spelled count would be a
+ * paragraph.
+ *
+ * The container is not named in it, because the line over the form already says
+ * which bed and which container this is, and a sentence that named it again
+ * would state one fact twice on one screen.
+ *
+ * @param room - How many plants of this crop the container has ground for.
+ * @param total - What the group would stand at.
+ * @returns The sentence.
+ */
+export function roomHereLine(room: number, total: number): string {
+  const plants = room === 1 ? 'plant' : 'plants';
+  return `Room for ${String(room)} ${plants} here, and that would make ${String(total)}.`;
+}
+
+/**
+ * What the form adds where it is about to say more than the container holds.
+ *
+ * **A warning is never a refusal**, which is the rule the whole capacity
+ * judgement is built on: "the app may say a plant is a poor fit or impossible
+ * here, and must still let them plant it". The control stays live and this is
+ * the sentence that says so, so a gardener is never left reading a figure and
+ * guessing whether the product will take their answer.
+ *
+ * It names no count, so it reads the same for one plant and for twenty.
+ */
+export const ADD_MORE_ANYWAY = 'You can add more anyway.';
+
+/**
+ * What the form says where the container is already at what it holds.
+ *
+ * A sentence of its own rather than `roomHereLine` at nought, because "Room for
+ * 0 plants" is a figure that reads as one that failed to arrive rather than as
+ * an answer, which is the same reading `plantsInThemValue` makes one screen
+ * along.
+ *
+ * @param total - What the group would stand at.
+ * @returns The sentence.
+ */
+export function noRoomHereLine(total: number): string {
+  return `No room left here, and that would make ${String(total)}. ${ADD_MORE_ANYWAY}`;
+}
+
+/**
+ * What the form says where there is room for some but not for this many.
+ *
+ * `roomHereLine` with the sentence that says the control still stands, because
+ * the figure a gardener is reading is the same figure either way and the only
+ * thing that has changed is whether what they typed fits inside it. Written once
+ * here rather than joined at the two call sites, so the two crowded sentences
+ * this product can say are one sentence with one space in it.
+ *
+ * @param room - How many plants of this crop the container has ground for.
+ * @param total - What the group would stand at.
+ * @returns The sentence.
+ */
+export function crowdedHereLine(room: number, total: number): string {
+  return `${roomHereLine(room, total)} ${ADD_MORE_ANYWAY}`;
+}
+
+/**
+ * What the form says where the crop's own record does not name this kind of
+ * container at all.
+ *
+ * No figure in it, which is `capacityFor`'s own rule about its count: "Read
+ * `holdsTheCrop` beside it, and state the figure only where that is true". A
+ * container the crop does not go in is still a container of some area, so the
+ * arithmetic answers, and stating it would be the product telling a gardener how
+ * many of something will fit somewhere it has just said it will not grow.
+ *
+ * @param cropName - The crop's own name.
+ * @returns The sentence.
+ */
+export function noCountForTheKindLine(cropName: string): string {
+  return `${cropName} does not go in a container like this one, so I cannot say how many more will fit.`;
+}
+
+/**
+ * What the form says where the container is not deep enough for the crop.
+ *
+ * The second of the two hard gates, said in its own words rather than folded
+ * into the first, because a gardener who can read which of the two is wrong can
+ * do something about one of them. It withholds the figure for the same reason.
+ *
+ * @param cropName - The crop's own name.
+ * @returns The sentence.
+ */
+export function noCountForTheDepthLine(cropName: string): string {
+  return `This one is not deep enough for ${cropName}, so I cannot say how many more will fit.`;
 }
 
 /**

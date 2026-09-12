@@ -1,8 +1,9 @@
-import type { GardenSpace, HeldNote, Task } from '@trellis/domain';
+import type { GardenSpace, HeldNote, Task, UnitPreferences } from '@trellis/domain';
 
+import { containerRowFor } from './containers';
 import type { Garden } from './garden';
 import { groupNamed, plantGroups } from './group';
-import { containerNameUnder } from './naming';
+import { containerStoodIn } from './naming';
 import { waitingToSow, type WaitingToSow } from './sowing-opens';
 
 /**
@@ -24,7 +25,31 @@ import { waitingToSow, type WaitingToSow } from './sowing-opens';
  * for what the plant is, `sowing-opens.ts` for the days a sowing is waiting on,
  * and the day's own jobs for what is open. Nothing is derived twice, so the
  * plant's screen and the bed's list can never disagree about the same plant.
+ *
+ * The captain played it on 11 September 2026 and asked for three more things on
+ * it: where the plant is, said first; the container's own settings, reached from
+ * here rather than found somewhere else; and a way to add more that tells the
+ * gardener what adding will do to the container before it commits. So the screen
+ * now says the bed and the thing in the bed on one line at the top, carries the
+ * container's own row into the settings that already exist, and hands the count
+ * to a form of its own.
  */
+
+/** The thing in the bed a plant stands in, as this screen states it. */
+export interface PlantContainer {
+  /** Which container it is, which is what the settings route is opened with. */
+  readonly containerId: string;
+  /** What the gardener calls it, which is what the top line says. */
+  readonly label: string;
+  /**
+   * Its size, and whether anything is standing in it.
+   *
+   * The bed's own list of containers writes this sentence, and this screen reads
+   * it rather than writing a second one, so the row a gardener meets here and the
+   * row they meet one level up say the same thing about one container.
+   */
+  readonly caption: string;
+}
 
 /** One plant, as its own screen states it. */
 export interface PlantDetail {
@@ -42,9 +67,16 @@ export interface PlantDetail {
    * reading two claims about one plant.
    */
   readonly label: string;
-  /** Which thing in the bed it stands in, or null where the bed holds one. */
-  readonly where: string | null;
-  /** How many plants stand in it, which is what the counted field moves. */
+  /**
+   * The thing in the bed it stands in, or null where the bed does not hold it.
+   *
+   * Never elided. `containerNameUnder` says nothing on a bed of one record,
+   * because the two lists that read it are drawn under a heading that has already
+   * named the bed; this screen is not a list and has no such heading, so the
+   * container is named here whatever else the bed holds.
+   */
+  readonly container: PlantContainer | null;
+  /** How many plants stand in it, which this screen states and `Add more` moves. */
   readonly count: number;
   /**
    * The jobs open in it today, in the order the day released them.
@@ -65,6 +97,31 @@ export interface PlantDetail {
   readonly waiting: WaitingToSow | null;
 }
 
+/**
+ * The thing in the bed this plant stands in.
+ *
+ * Two readings of one container rather than one, because the name and the size
+ * are owned by two different modules: `containerStoodIn` is the naming card's own
+ * word for the thing, and the caption is the row the bed's list of containers
+ * already writes. Null where either says the bed does not hold it, which is a
+ * garden `gardenSpaceSchema` has already refused rather than a case to guess at.
+ *
+ * @param space - The bed.
+ * @param containerId - The container the plant names.
+ * @param units - The gardener's two settings.
+ * @returns The container, or null.
+ */
+function containerOf(
+  space: GardenSpace,
+  containerId: string,
+  units: UnitPreferences,
+): PlantContainer | null {
+  const label = containerStoodIn(space, containerId);
+  const row = containerRowFor(space, containerId, units);
+  if (label === null || row === null) return null;
+  return { containerId, label, caption: row.caption };
+}
+
 /** The jobs open on one plant, in the order the day handed them over. */
 function tasksOn(tasks: readonly Task[], plantingId: string): readonly Task[] {
   return tasks.filter((task) => task.planting_id === plantingId);
@@ -81,7 +138,8 @@ function tasksOn(tasks: readonly Task[], plantingId: string): readonly Task[] {
  * @param garden - The garden it belongs to, for the crop records behind it.
  * @param plantingId - Which plant the screen is about.
  * @param tasks - The jobs open in the bed today.
- * @param context - The day being spoken for, and what it held back.
+ * @param context - The day being spoken for, what it held back, and the
+ *   gardener's two unit settings, which the container's own row is sized in.
  * @returns The screen, or null.
  */
 export function plantDetail(
@@ -89,7 +147,11 @@ export function plantDetail(
   garden: Garden,
   plantingId: string,
   tasks: readonly Task[],
-  context: { readonly shown: string; readonly held: readonly HeldNote[] },
+  context: {
+    readonly shown: string;
+    readonly held: readonly HeldNote[];
+    readonly units: UnitPreferences;
+  },
 ): PlantDetail | null {
   const groups = plantGroups(space, garden.crops, garden.climate, context.shown);
   const group = groupNamed(groups, plantingId);
@@ -100,7 +162,7 @@ export function plantDetail(
     spaceName: space.name,
     cropName: group.cropName,
     label: group.label,
-    where: containerNameUnder(space, group.containerId),
+    container: containerOf(space, group.containerId, context.units),
     count: group.count,
     tasks: tasksOn(tasks, plantingId),
     waiting: waitingToSow(space, garden.crops, context.held, plantingId),

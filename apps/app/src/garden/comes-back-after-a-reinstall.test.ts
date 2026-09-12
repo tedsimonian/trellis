@@ -1862,10 +1862,11 @@ describe('an answer the gardener changed', () => {
     const known = knownAfter([garden], NOTHING_PUBLISHED, []);
 
     // The two answers the Garden tab lets a gardener change from the bed
-    // itself: the pencil beside its title, and the counted field over each
-    // group. It was the row at the foot of the space and that counted field
-    // until the captain's playtest of 11 September 2026, and the title is what
-    // carries the bed's half of the claim now.
+    // itself: the pencil beside its title, and the count the `Add more` form
+    // behind a plant's own screen moves. It was the row at the foot of the space
+    // and the counted field over each group until the captain's playtest of 11
+    // September 2026, and the title is what carries the bed's half of the claim
+    // now.
     const changed = answeredAgain(garden, 'The far beds', { [sown.id]: 4, [later.id]: 3 });
     const owed = editsOwed([changed], known);
     expect(owed).toStrictEqual([

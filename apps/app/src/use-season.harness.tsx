@@ -124,8 +124,9 @@ const HARNESS_HANDLE: SeasonHandle = {
     // it without ever moving a plant.
   },
   setCount: () => {
-    // The same, for the count on a group. The counted field is photographed by
-    // opening it, and a run never has to see the number move.
+    // The same, for the count on a group. The form that moves it is behind a
+    // control on the plant's own screen and the catalogue holds no surface for
+    // it, so a run never reaches the commit at all.
   },
   addPlanting: () => {
     // The same again. The one screen of adding a plant is photographed by

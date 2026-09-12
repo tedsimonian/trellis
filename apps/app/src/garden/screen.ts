@@ -68,9 +68,12 @@ export interface PlantRow {
   /**
    * Which thing in the bed it stands in, or null where the bed holds one thing.
    *
-   * `containerNameUnder` is the one place that is decided, because the plant's
-   * own screen states the same thing and two readings of it would eventually
-   * disagree about the same bed.
+   * `containerNameUnder` is what decides it, and it elides at one record
+   * because this row and the roll call on the screen that adds a plant are both
+   * lists drawn under a heading that has already named the bed. The plant's own
+   * screen is neither, so since 11 September 2026 it reads `containerStoodIn`
+   * and names the container at every count. Two readings rather than one is the
+   * decision, and `naming.ts` is where it is argued.
    */
   readonly where: string | null;
   /** What it is asking for, or null where it is asking for nothing. */
