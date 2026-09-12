@@ -87,3 +87,25 @@ That is the honest answer rather than a wider one, because the product has nothi
 **A sixth answer, or a way to skip question three.** `I have not watched it` is already the real answer for somebody who has not, and the whole of this request is making the rest of the product mean it.
 
 **Anything about the other two sun screens.** What is beside the bed and what is above it are unchanged, and neither can be read back off what is stored, for the reason `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` gives.
+
+## Dated records this supersedes
+
+A sentence recording a measurement or a decision taken on a date stays as it was written; a sentence claiming what the app does today is corrected.
+These are the second kind, and they are named here rather than edited in place.
+
+**`docs/design-requests/2026-08-25-how-much-sun-does-it-get.md:21` gives the line under question three as ending `say so and I will plan for the middle`.**
+It ends `say so and I will not guess`, for the reason item 1 above gives.
+
+**The same file at line 50 says the vague answer plans at six hours.**
+It states no figure at all now, so nothing plans against one: the bed carries none, the catalogue's sunlight row answers `not_said` on every record, and the four bands that do state a figure are unchanged.
+
+**The same file at line 128 says `sun_hours_estimate` is a figure one band was turned into, so the band is read back out of it and marked.**
+That is still how the four counted bands are marked.
+`not_sure` is marked off the absence of a figure instead, which is why nothing has to stand in for it any more; the row the run opens on states the same band, which is item 2 above.
+
+## Baselines this makes stale
+
+`garden-settings` in both palettes, which is the four frozen files counting the readings beside the pictures: the sun row states a band where it stated a count of hours.
+`onboarding-sun` draws the changed line under question three and has never been frozen, so there is nothing there to make stale.
+Nothing else moves, and that is read rather than assumed: every harness garden carries a sun figure, so the line under a space's name and every sunlight mark in the catalogue are what they were.
+No refreeze is taken here: the wave refreezes once on `main`, and `AGENTS.md` carries the standing list.

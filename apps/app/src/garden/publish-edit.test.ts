@@ -393,6 +393,25 @@ describe('publishEdits', () => {
     expect(run.reads()).toBe(0);
   });
 
+  it('tells the account a bed is unwatched rather than sending the hours it used to hold', async () => {
+    // "I have not watched it" is an answer and `set_space_sun` clears the column
+    // on a null figure, so that is what has to arrive. Sending the hours the bed
+    // used to carry would leave the account holding an observation the gardener
+    // has just taken back.
+    const run = runOver({ identities: LEDGER });
+    const unwatched: GardenEdit = {
+      kind: 'sun',
+      spaceId: SPACE.id,
+      hours: undefined,
+      shade: 'none',
+    };
+
+    const sent = await publishEdits(run.steps, request([unwatched]));
+
+    expect(sent).toStrictEqual([unwatched]);
+    expect(run.suns).toStrictEqual([[MINTED.space, null, 'none']]);
+  });
+
   it('asks the account to name the bed once, however many answers are about it', async () => {
     const run = runOver({ held: [HELD] });
 
