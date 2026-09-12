@@ -756,7 +756,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   // what was done to `sow.indoor.open_window`. There no statement could ever be
   // true of a tray under a roof, so the slot was false as a declaration. Here a
   // statement naming a daytime hardening step could be written, and a wording
-  // the overnight step's own one-day window could keep could be written too;
+  // the overnight step's own one-day stretch could keep could be written too;
   // until one of them is, the offer is the fallback alone, `clauseFor` asks
   // nothing, and no model call and no `agent_runs` row are spent on it.
   {

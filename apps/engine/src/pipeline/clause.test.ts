@@ -400,6 +400,25 @@ describe('a window that is a single day', () => {
     expect(synthesise(job, job.window_start, UNITS).instructions).toContain('Only 2 mm of rain');
   });
 
+  it('still asks about a sowing released ahead of a band one day long', async () => {
+    // The window is the 17th alone, which is a calendar band one day long, and
+    // the card is released on the 14th because a sowing is released up to
+    // `SOWING_LOOKAHEAD_DAYS` ahead of its band. The sentence says "between now
+    // and the last day to do this", so it speaks for the 14th through the 17th,
+    // and the forecast reaches all four. There is a run of days for it to be
+    // about, and the gate that counts them reads that run rather than the
+    // window: read off the window this job was asked nothing at all, and a
+    // sentence true of every day it names was withheld.
+    const aheadOfTheBand = sowing({
+      window_start: new Date('2027-04-17T00:00:00Z'),
+      window_end: new Date('2027-04-18T00:00:00Z'),
+    });
+    const fourClearDays = ['2027-04-14', '2027-04-15', '2027-04-16', '2027-04-17'].map((date) =>
+      day(date),
+    );
+    expect(await offeredFor(aheadOfTheBand, fourClearDays)).toContain(NO_FROST);
+  });
+
   it('asks nothing about the overnight hardening day either', async () => {
     // The one step of the run any statement argues for, and its window is the
     // single day `WINDOW_BOUNDS_BY_FAMILY.harden_off` allows it.
@@ -511,7 +530,7 @@ describe('where the job is carried out', () => {
   it('asks nothing about a hardening-off day that ends indoors', async () => {
     // Three of the four steps bring the plants back in, so a frost-free night
     // is not the reason for any of them. The fourth is refused by its own
-    // one-day window instead, which the block above holds.
+    // one-day stretch instead, which the block above holds.
     const sheltered = hardeningOff('harden_off.sheltered');
     expect(await askedAbout(sheltered, [day('2027-04-14')])).toBeNull();
   });

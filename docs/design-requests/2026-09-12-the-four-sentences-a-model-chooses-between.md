@@ -81,9 +81,9 @@ Two things follow, and both are the design system's to settle.
 
 Whether a wording that reads inclusively is wanted here, as it was wanted on the status line.
 The app already has an inclusive shape it measured and photographed, and the card one row down already reads `Any day up to {weekday}`, so a gardener is reading that sense elsewhere on the same surface.
-Nothing is proposed here: the constraints a wording has to satisfy are listed under the one-day-window question below and they apply unchanged.
+Nothing is proposed here: the constraints a wording has to satisfy are listed under the one-day-stretch question below and they apply unchanged.
 
-Whether a wording a one-day window could keep is preferred to silence, which is the same question the one-day-window section asks and it now reaches these two sentences by a second route.
+Whether a wording a one-day stretch could keep is preferred to silence, which is the same question the section below asks and it now reaches these two sentences by a second route.
 Under the exclusive reading a job that has to be done today holds no day before its last, so neither sentence can be proved on one at all, whatever its wording says about a stretch.
 
 ### 3. No rain at all is forecast between now and the last day to do this.
@@ -114,25 +114,27 @@ The voice card's instruction cap is 18 words, and `apps/app/src/sign-in/copy.ts`
 This sentence is 21.
 It is inside the 140-character card body cap and it is the longest of the four by a wide margin.
 
-## The question this branch could not answer: a window that is one day long
+## The question this branch could not answer: a stretch that is one day long
 
 This is the part the branch acted on, and it acted by withholding rather than by writing new words.
 
 **Three of the four sentences are written as a stretch of days.**
 Sentences 1, 3 and 4 all say "between now and the last day to do this" or "before the last day to do this", and a gardener reads that as covering a run of days.
 
-**Two families never get a window with a run of days in it.**
+**Two families never get a run of days for a sentence to be about.**
 A watering window is exactly 24 hours, and so is one day of the hardening-off run.
+Both open on the day the card is released, so the stretch between now and the last day to do the job is that same single day.
 Over the ten committed fixture gardens every one of the 978 watering raisings and every one of the 190 hardening raisings carried a window of exactly one day.
 
-**So the sentence claimed a stretch the window did not have, and on a watering that is a fabrication.**
+**So the sentence claimed a run of days the job did not have, and on a watering that is a fabrication.**
 Take a bed the product asks a gardener to water today, on a day the forecast holds 6 mm of rain for tomorrow.
 The window is today, today is dry, so sentence 3 is proved and offered.
 The model may choose it over the template's own curated sentence, which is "Only {rain_depth} of rain is forecast over the next few days, which is not enough for this crop." and carries the figure the forecast actually published.
 The gardener loses the 6 mm and gains a sentence their own next day contradicts, in one move.
 
 **What the branch did.**
-Where the window is a single day, a sentence written as a stretch is not offered at all.
+Where the stretch between now and the last day to do the job is a single day, a sentence written as a run of days is not offered at all.
+It is the stretch the gate counts and not the window, so a job released ahead of a window one day long still names a run of days and keeps its sentence; neither watering nor hardening off is ever released ahead of its own window, which is why that distinction changes nothing either family does.
 Nothing was reworded, because the words a gardener reads are the design system's.
 
 **What that costs, measured.**
@@ -143,13 +145,13 @@ Sentence 1 keeps the two sowing templates and the two planting-out templates and
 
 **What the design system is asked to settle.**
 
-Whether a narrower wording exists that a one-day window can keep, which is the alternative to silence and is the reason this is a request rather than a note.
+Whether a narrower wording exists that a one-day stretch can keep, which is the alternative to silence and is the reason this is a request rather than a note.
 Nothing is proposed here on purpose: a wording is new copy and new copy is the design system's.
 What a wording has to satisfy is stated rather than designed, and it is four things.
 It may name no slot, because a sentence offered beside any template's own fallback cannot depend on one template's figures.
 It may state no figure, no unit and no folk measure, under amendments A5 and A6, which the same vocabulary files gate.
 It has to read under the 140-character card body cap once filled.
-And it has to be true of a window that is today, which is the whole of the ask.
+And it has to be true of a job whose whole stretch is today, which is the whole of the ask.
 
 Whether withholding is the right default where no true wording exists.
 The branch took silence, on the reasoning that a gardener who reads nothing has lost nothing and a gardener who reads a false sentence has lost the true one it replaced.

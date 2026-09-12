@@ -565,7 +565,7 @@ describe('the sentences themselves', () => {
 });
 
 describe('the hardening-off run, which is one day at a time', () => {
-  /** Every day of the run is a one-day window, and today is frost free. */
+  /** Every day of the run is one day long, window and stretch alike, and today is frost free. */
   const FROST_FREE = [day()];
 
   /** Every step of the run, in the order the gardener meets them. */
@@ -649,12 +649,34 @@ describe('a window that is a single day', () => {
     ).toContain(clauseOf('no_rain_in_the_window'));
   });
 
+  it('offers a stretch-worded sentence where the window is one day and the stretch is not', () => {
+    // The gate reads the run of days the sentence's own wording names, and
+    // every sentence here is worded from the day the pass stands on rather than
+    // from the day the window opens. A sowing released ahead of a calendar band
+    // one day long has a window holding a single date while its sentence speaks
+    // for the four days between now and that date, so there is a run of days
+    // for it to be about and the forecast reached every one of them.
+    //
+    // Read off the window this was withheld, which cost a sentence true of the
+    // whole stretch rather than admitting a false one: coverage is still
+    // counted over the stretch, so nothing here is established by absence.
+    const aheadOfTheBand = windowOpeningLater('sow.direct.open_window_unread', 3, [
+      day(),
+      day(),
+      day(),
+      day(),
+    ]);
+    expect(aheadOfTheBand.windowDates).toHaveLength(1);
+    expect(aheadOfTheBand.statedDates).toHaveLength(4);
+    expect(establishedWeatherClauses(aheadOfTheBand)).toContain(clauseOf('no_frost_in_the_window'));
+  });
+
   it('leaves the two watering sentences with no job left to argue for', () => {
     // The two templates below are the whole of what either statement names,
     // every watering window is one day, and the day here is dry and drying, so
     // this is their entire reachable surface and it is empty. Worth proving
-    // rather than leaving to be noticed, because a wording a one-day window can
-    // keep is what would give them a job back.
+    // rather than leaving to be noticed, because a wording a one-day stretch
+    // can keep is what would give them a job back.
     const dryAndDrying = [day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 })];
     for (const templateId of ['water.outdoor.dry_spell', 'water.outdoor.keep_it_even']) {
       expect(establishedWeatherClauses(windowOf(templateId, dryAndDrying))).toEqual([]);

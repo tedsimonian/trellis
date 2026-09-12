@@ -121,13 +121,14 @@ function forecastDaysOn(dates: readonly string[], forecast: Forecast): readonly 
  *
  * **Two runs of dates go over, and they are two different facts.** The stated
  * stretch runs from the day the pass stands on to the last day the job can be
- * done on, which is what every sentence in the catalogue is worded as covering,
- * and it is what the forecast is read over and what its coverage is counted
- * against. The window's own dates run from the day the job can first be done,
- * which is not today for a sowing released ahead of its calendar band, and they
- * are what says whether a sentence written as a stretch of days has a run of
- * days to be about. Both end on the same day and the stated stretch is the
- * longer of the two.
+ * done on, which is what every sentence in the catalogue is worded as covering.
+ * It is what the forecast is read over, what its coverage is counted against,
+ * and what says whether a sentence written as a stretch of days has a run of
+ * days to be about at all. The window's own dates run from the day the job can
+ * first be done, which is not today for a sowing released ahead of its calendar
+ * band, and they are the run a sentence one day settles is read over, because
+ * rain before the job can be started is not a reason to start it. Both end on
+ * the same day and the stated stretch is the longer of the two.
  *
  * `lastUsableDate` is what ends them, and never `formatIsoDate(window_end)`. A
  * window ends at an exclusive instant sitting on the midnight that starts the

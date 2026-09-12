@@ -1,12 +1,14 @@
 # How often a weather sentence can honestly be offered
 
 The one sentence a model has any say over is chosen from a numbered list and never written.
-Four gates decide what goes on that list: the forecast has to have reached every day of the stretch between now and the last day to do the job, the window has to really have the run of days the sentence's own wording names, the weather the sentence reads has to be the weather the job's own act is carried out in, and the sentence has to argue for that job rather than against it.
+Four gates decide what goes on that list: the forecast has to have reached every day of the stretch between now and the last day to do the job, that stretch has to really hold the run of days the sentence's own wording names, the weather the sentence reads has to be the weather the job's own act is carried out in, and the sentence has to argue for that job rather than against it.
 A fifth narrowing is not a gate but a proof set: a sentence saying "before the last day to do this" is read over its own run minus that last day, because this project settled on 22 August 2026 that `before` reads exclusively.
 Each narrowing is deliberate, and a narrowing is only free until it leaves nothing to choose between.
 
 This is the measurement that says what is left.
 Measured 2026-09-12, twice over the same ten fixture gardens: once before any of it landed, and once after all of it.
+Taken a third time on 2026-09-13, after the wording gate was widened to read the stretch between now and the last day rather than the window, and every figure below came back unchanged.
+That is a reading rather than an assumption: none of the one-day windows these ten gardens raise belongs to a card released before its own window opened, so the two runs of days are the same length wherever the gate could have told them apart.
 
 **Result: the offer was a real choice three times in four, and it is now a real choice 40 times in 1,243.**
 Across ten committed fixture gardens and 2,450 planned days, 1,243 released candidates carried the writable slot.
@@ -100,7 +102,8 @@ water.outdoor.dry_spell         | 1d:978
 
 **`water.outdoor.dry_spell` goes from 884 calls to none, and that is the whole of the difference between the two tables bar nine calls.**
 Every one of its 978 raisings carries a window of exactly one day, which is what the length table above says and what `WINDOW_BOUNDS_BY_FAMILY['water.outdoor']` and `pushWater` between them guarantee: the floor is 24 hours and the generator asks for one day.
-Both statements that argue for a watering are written as a stretch between now and the last day to do the job, so neither may be said about a window that is today.
+A watering window also opens on the pass's own day, so the stretch between now and the last day to do the job is that same single day.
+Both statements that argue for a watering are written as a stretch, so neither may be said about a job whose whole stretch is today.
 The offer is the curated sentence alone, the floor refuses it, and no model is routed.
 
 What those 884 calls were buying is the reason this is a gain rather than a loss.
@@ -111,7 +114,7 @@ A gardener could lose the real figure and gain an untruth in one move, 884 times
 **Direct sowing loses thirteen calls, and almost all of it is a sowing window that is not a sowing window's usual length.**
 `sow.direct.open_window` falls from 26 calls to 16 and `sow.direct.open_window_unread` from 3 to none.
 A sowing window is 7 to 21 days by the family bounds, but `windowWithinBand` trims one that would outlive the calendar band it was read from, so 10 of the 39 and 7 of the 10 come out one day long at the tail of the band.
-A one-day window now offers nothing at all: the frost sentence is written as a stretch the window does not have, and the rain sentence names a day before the last one when the window holds no such day.
+None of those windows opens ahead of the day its card was released on, so each of them names a stretch of one day as well, and a one-day stretch now offers nothing at all: the frost sentence is written as a run of days it does not have, and the rain sentence names a day before the last one when the run holds no such day.
 So all 10 and all 7 fall out, which is 26 less 10 and a spread of `2:18 3:8` becoming `2:13 3:3` by way of `2:16 3:4`.
 
 **Every one of the thirteen is a one-day window, and the defect the proof narrowing was made for shows in the spread rather than in the total.**
@@ -128,15 +131,15 @@ One instance over 2,450 planned days is worth stating as one instance rather tha
 That is a gap in fixture coverage rather than a reading of the gates, and it is reported here rather than closed, because closing it is writing new fixtures and this round is about how statements are offered.
 
 **Two of the four statements now have no job left to argue for.**
-`no_rain_in_the_window` and `the_window_dries_the_ground` name the two watering templates and nothing else, every watering window is one day, and both sentences are written as a stretch.
+`no_rain_in_the_window` and `the_window_dries_the_ground` name the two watering templates and nothing else, every watering window is one day and opens on the pass's own day so the stretch is one day too, and both sentences are written as a run of days.
 `the_window_dries_the_ground` is out twice over, because it also says "before the last day to do this" and a one-day window holds no day before its last.
 So neither can reach a gardener at all as it is worded.
-They are kept rather than deleted, because a wording a one-day window can keep would give them a job back and new copy is the design system's to write; `docs/design-requests/2026-09-12-the-four-sentences-a-model-chooses-between.md` is where that is asked for.
+They are kept rather than deleted, because a wording a one-day stretch can keep would give them a job back and new copy is the design system's to write; `docs/design-requests/2026-09-12-the-four-sentences-a-model-chooses-between.md` is where that is asked for.
 
 ## The overnight hardening step, where a call could only lose information
 
 `harden_off.overnight` is the one hardening step `no_frost_in_the_window` argues for, and its offer was degenerate in a way no share in either table shows.
-`WINDOW_BOUNDS_BY_FAMILY.harden_off` is exactly 24 hours at both ends, so the window is one day, the forecast reaches it whenever it reaches anything, and the statement covered precisely tonight.
+`WINDOW_BOUNDS_BY_FAMILY.harden_off` is exactly 24 hours at both ends and the day's card is released on the day itself, so the window and the stretch are both one day, the forecast reaches them whenever it reaches anything, and the statement covered precisely tonight.
 The template's own curated fallback already says that, with more in it: "Day {hardening_day}, and no frost is forecast tonight."
 
 So the offer was always exactly two sentences, it always cleared the floor, and a call was always made.
@@ -144,7 +147,7 @@ The model's only two possible answers were to keep the curated sentence or to re
 The best available outcome of a billed call on this template was no change at all.
 
 **The wording gate closes it, and closing it was not the reason the gate was built.**
-A day of the hardening-off run is a one-day window like a watering, and the frost sentence is written as a stretch between now and the last day, so it is not offered and no call is made.
+A day of the hardening-off run is a one-day stretch like a watering, and the frost sentence is written as a run of days between now and the last day, so it is not offered and no call is made.
 That is the same rule reaching a second case rather than a second rule, which is the shape a root-cause fix takes.
 
 **None of it was ever paid for, and none of it was ever measured.**
@@ -168,7 +171,8 @@ Written to `apps/engine/measure-offer.ts`, run with `npx tsx apps/engine/measure
 It lives here so the numbers above can be taken again.
 It is one script and it produced every block above: run it at `7cd0dc6ac60f7d74d39d2f8a610134ad6c7211a2` for the first table and on this commit for the second and for the window lengths.
 The `writeClauses` call below is the signature on this commit, which takes the day the pass stands on; at the earlier commit that argument does not exist and the call is positional.
-The lengths are printed by the same run because the wording gate reads nothing else, so a reader who wants to know why a template moved has the number that moved it.
+The lengths printed are the window's own, which is what the script counts; the wording gate reads the stretch between the pass's own day and the last day to do the job, and the two runs are the same length for every raising in these ten gardens, because no one-day window here belongs to a card released before that window opened.
+So a reader who wants to know why a template moved has the number that moved it.
 
 ```ts
 import { readFile } from 'node:fs/promises';

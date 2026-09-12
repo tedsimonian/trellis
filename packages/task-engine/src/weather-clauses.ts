@@ -50,17 +50,24 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  * carried a frost. `statedDates` is the stretch, `windowDates` is the window,
  * and the two are the same run only where the job can be done today.
  *
- * **The wording gate is what a short window costs, and it costs most of this
+ * **The wording gate is what a one-day stretch costs, and it costs most of this
  * catalogue.** A watering window is exactly twenty-four hours and so is a day
- * of the hardening-off run, and three of the four sentences below are written
- * as a stretch between now and the last day to do the job. So neither family
- * may be offered anything at all, which leaves `no_rain_in_the_window` and
- * `the_window_dries_the_ground` with no job left to argue for: the two
- * waterings are the only templates either of them names. Withholding is the
- * answer here rather than narrower wording because the sentences a gardener
- * reads are the design system's to write, and
+ * of the hardening-off run, and both open on the day the card is released, so
+ * each of those jobs names a stretch of one day; three of the four sentences
+ * below are written as a run of days between now and the last day to do the
+ * job. So neither family may be offered anything at all, which leaves
+ * `no_rain_in_the_window` and `the_window_dries_the_ground` with no job left to
+ * argue for: the two waterings are the only templates either of them names.
+ *
+ * It is the stretch this gate counts and never the window, for the same reason
+ * `coversTheWholeStretch` reads the stretch, so a job released ahead of a
+ * window one day long still names a run of days and keeps its sentence.
+ * Neither of those two families is ever released ahead of its own window, which
+ * is why counting the stretch rather than the window moves nothing either of
+ * them does. Withholding is the answer here rather than narrower wording
+ * because the sentences a gardener reads are the design system's to write, and
  * `docs/design-requests/2026-09-12-the-four-sentences-a-model-chooses-between.md`
- * is where a wording that a one-day window could keep is asked for.
+ * is where a wording that a one-day stretch could keep is asked for.
  *
  * **What a sentence is proved over is the days its own wording names, and that
  * is not always the whole stretch.** Two of the four say "before the last day
@@ -451,13 +458,16 @@ export interface JobWindow {
   /**
    * Every date the window itself covers, in order, whatever the forecast reached.
    *
-   * Kept apart from `statedDates` because two questions are asked of it that the
-   * stretch cannot answer. How long the job's own window is says whether a
-   * sentence written as a stretch of days has a run of days to be about: a
-   * watering window and a day of the hardening-off run are both exactly
-   * twenty-four hours however far ahead of them the forecast reaches. And it is
-   * the run a statement one day settles is read over, because rain before the
-   * job can be started is not a reason to start it.
+   * Kept apart from `statedDates` because of the one question the stretch
+   * cannot answer: this is the run a statement one day settles is read over,
+   * because rain before the job can be started is not a reason to start it. A
+   * sowing released ahead of its calendar band names every day between now and
+   * its deadline, and rain on a day before that band opens does fall before the
+   * deadline, but it is not rain that waters the seed in.
+   *
+   * The length of a sentence's own run of days is asked of `statedDates` and
+   * never of this field, because every sentence in the catalogue is worded from
+   * the pass's own day rather than from the day the window opens.
    *
    * The two runs end on the same date and `statedDates` is the longer of them,
    * so the last day a "before the last day" sentence excludes is read off
@@ -481,29 +491,40 @@ function coversTheWholeStretch(window: JobWindow): boolean {
 }
 
 /**
- * The shortest window any family is given, which is a job that has to be done
- * today and has no second day in it for a sentence to name.
+ * The shortest stretch a sentence can be written about, which is a job whose
+ * whole run of days is the one the pass stands on, with no second day in it for
+ * a sentence to name.
  *
  * `WINDOW_BOUNDS_BY_FAMILY` puts `harden_off` at exactly twenty-four hours, and
  * `water.outdoor` runs from twenty-four, which is the length `pushWater` always
- * asks for.
+ * asks for; both open on the pass's own day, so the stretch those jobs name is
+ * that one day as well.
  */
-const SHORTEST_WINDOW_DAYS = 1;
+const SHORTEST_STATED_STRETCH_DAYS = 1;
 
 /**
- * Whether the window really has the run of days this sentence's wording names.
+ * Whether the days this sentence's wording names are a run rather than one day.
  *
  * A separate question from `coversTheWholeStretch`, which asks whether the
- * forecast reached the days the sentence speaks for. This one asks whether the
- * window is long enough for the sentence to be about, and it fails on a window
- * the forecast covers entirely: a watering window is today, the forecast
- * reaches today, and "no rain at all between now and the last day to do this"
- * still reads as a promise about tomorrow that nothing here proved and that
- * tomorrow's own forecast row can flatly contradict.
+ * forecast reached the days the sentence speaks for. This one asks whether
+ * there is a stretch for the sentence to be about at all, and it fails on a
+ * stretch the forecast covers entirely: a watering job's stretch is today, the
+ * forecast reaches today, and "no rain at all between now and the last day to
+ * do this" still reads as a promise about tomorrow that nothing here proved and
+ * that tomorrow's own forecast row can flatly contradict.
+ *
+ * The stretch and not the window, for the same reason `coversTheWholeStretch`
+ * reads the stretch: every sentence in the catalogue is worded from "now" to
+ * the last day the job can be done on, so the run its wording names opens on
+ * the pass's own day whether or not the window has. Read off the window, a
+ * sowing released ahead of a calendar band one day long was withheld a sentence
+ * true of every day it names, because the window it was measured against held a
+ * single date while the sentence spoke for several.
  */
 function hasTheDaysItsWordingNames(statement: WeatherStatement, window: JobWindow): boolean {
   return (
-    statement.wording === 'stands_on_one_day' || window.windowDates.length > SHORTEST_WINDOW_DAYS
+    statement.wording === 'stands_on_one_day' ||
+    window.statedDates.length > SHORTEST_STATED_STRETCH_DAYS
   );
 }
 
