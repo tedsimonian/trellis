@@ -120,6 +120,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
   ],
   location_source: ['gps', 'manual'],
   notification_channel: ['digest.quiet', 'digest.active', 'frost.interrupt'],
+  notification_kind: ['daily_message', 'frost_warning'],
   pinch_style: ['side_shoot', 'growing_tip'],
   plant_archetype: [
     'rosette',

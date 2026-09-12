@@ -1,8 +1,12 @@
 import { send } from '@trellis/db/postgrest';
 import {
+  notificationIsWanted,
+  notificationKindSchema,
   temperatureUnitSchema,
   unitPreferencesOf,
   unitSystemSchema,
+  type NotificationAnswers,
+  type NotificationKind,
   type UnitPreferences,
 } from '@trellis/domain';
 import { z } from 'zod';
@@ -22,6 +26,16 @@ import { localHourIn } from '../timezone.js';
  * clock about a garden that was planned on its own.
  */
 
+/**
+ * One stored answer, as the embedded row arrives from PostgREST.
+ *
+ * A kind this build does not know about is a row a later build wrote, so it is
+ * dropped rather than refused: every other answer on the row is still this
+ * gardener's own, and refusing the whole read would take their morning message
+ * away over a kind this deployment has never heard of.
+ */
+const answerRowSchema = z.object({ kind: notificationKindSchema, enabled: z.boolean() });
+
 const digestRowSchema = z.object({
   id: z.uuid(),
   timezone: z.string().min(1),
@@ -30,7 +44,27 @@ const digestRowSchema = z.object({
   // nobody has answered yet, and `unitPreferencesOf` is what fills it in.
   length_unit_system: unitSystemSchema.nullable(),
   temperature_unit: temperatureUnitSchema.nullable(),
+  notification_preferences: z.array(z.unknown()),
 });
+
+/**
+ * The gardener's own answers, read out of the rows embedded under their profile.
+ *
+ * A profile with no rows answers nothing, which is the ordinary case: a kind is
+ * stored only where somebody has answered it, and `notificationIsWanted` is
+ * what reads that silence as the kind's own declared default.
+ *
+ * @param stored - Whatever the embedded array held.
+ * @returns The answers this build can read.
+ */
+function answersFrom(stored: readonly unknown[]): NotificationAnswers {
+  const answers: Partial<Record<NotificationKind, boolean>> = {};
+  for (const row of stored) {
+    const answer = answerRowSchema.safeParse(row);
+    if (answer.success) answers[answer.data.kind] = answer.data.enabled;
+  }
+  return answers;
+}
 
 /** One gardener who wants the daily message, with everything needed to send it. */
 export interface DigestSubscriber {
@@ -41,18 +75,34 @@ export interface DigestSubscriber {
   readonly hourLocal: number;
   /** Their two unit settings, because a message can state a temperature. */
   readonly units: UnitPreferences;
+  /**
+   * What they have said about each kind of message.
+   *
+   * Carried rather than left behind, because `deliver` gates every send on it
+   * and this read has the rows in hand: asking again per message would be a
+   * second read of the answer this one already has.
+   */
+  readonly answers: NotificationAnswers;
 }
 
 /**
  * Every gardener who has the daily message switched on.
  *
- * The frost interrupt is deliberately not filtered on the same column. The
- * design system runs three channels and `daily_digest_enabled` gates the two
- * digests, so a gardener who turns the morning message off still gets a frost
- * warning, which is what "frost warnings whenever they come" promises.
+ * The answer is a row in `notification_preferences` from migration 0051, and no
+ * row is the kind's own declared default, so the question cannot be asked in
+ * SQL at all: a `WHERE` clause would have to restate what an absent row means,
+ * and the whole point of that table is that absence means what the catalogue
+ * says rather than what a query remembers. So every profile is read with its
+ * own answers embedded and `notificationIsWanted` decides, which is the same
+ * reading the phone draws the row from.
+ *
+ * It filtered on `profiles.daily_digest_enabled` until 11 September 2026. That
+ * column gated the two digest channels and gated the frost interrupt not at
+ * all, which is the defect the captain's playtest of that day found; nothing
+ * reads it now, and 0051 says so on the column itself.
  *
  * @param client - The database client.
- * @returns The subscribers, in a stable order.
+ * @returns The subscribers who want the daily message, in a stable order.
  */
 export async function readDigestSubscribers(
   client: EngineClient,
@@ -62,17 +112,49 @@ export async function readDigestSubscribers(
     () =>
       client
         .from('profiles')
-        .select('id,timezone,digest_hour_local,length_unit_system,temperature_unit')
-        .eq('daily_digest_enabled', true)
+        .select(
+          'id,timezone,digest_hour_local,length_unit_system,temperature_unit,notification_preferences(kind,enabled)',
+        )
         .order('id'),
     digestRowSchema,
   );
-  return rows.map((row) => ({
-    profileId: row.id,
-    timeZone: row.timezone,
-    hourLocal: row.digest_hour_local,
-    units: unitPreferencesOf(row.length_unit_system, row.temperature_unit),
-  }));
+  return rows
+    .map((row) => ({
+      profileId: row.id,
+      timeZone: row.timezone,
+      hourLocal: row.digest_hour_local,
+      units: unitPreferencesOf(row.length_unit_system, row.temperature_unit),
+      answers: answersFrom(row.notification_preferences),
+    }))
+    .filter((subscriber) => notificationIsWanted('daily_message', subscriber.answers));
+}
+
+/**
+ * What one gardener has said about being reached.
+ *
+ * The interrupt path has no read of the profile row to carry this on, so it
+ * asks for the answers alone. The digest path does not call it, because
+ * `readDigestSubscribers` already has the rows.
+ *
+ * @param client - The database client.
+ * @param profileId - The gardener.
+ * @returns Their answers, which is nothing at all where they have answered none.
+ */
+export async function readNotificationAnswers(
+  client: EngineClient,
+  profileId: string,
+): Promise<NotificationAnswers> {
+  const rows = await readRows(
+    'notification_preferences',
+    () =>
+      client
+        .from('notification_preferences')
+        .select('kind,enabled')
+        .eq('profile_id', profileId)
+        .order('kind'),
+    answerRowSchema,
+  );
+  return answersFrom(rows);
 }
 
 /**

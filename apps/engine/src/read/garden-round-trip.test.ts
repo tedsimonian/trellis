@@ -20,7 +20,7 @@ import { describe, expect, it } from 'vitest';
 
 import { clientOver } from './postgrest-over-pglite.test-helper.js';
 import { readClimateCell } from './climate.js';
-import { readDigestSubscribers } from './reach.js';
+import { readDigestSubscribers, readNotificationAnswers } from './reach.js';
 import { readOwnedSpaceIds, readSpaceState, type SpaceState } from './space.js';
 
 /**
@@ -49,8 +49,17 @@ const STAKE_TEMPLATE = 'support.stake';
 /** The day the stake went in, which is the day the gardener answered for. */
 const THE_DAY_IT_WENT_IN = '2027-07-15';
 
-/** A second gardener, so a garden can be shown not to reach the wrong account. */
-const STRANGER = '11111111-2222-3333-4444-555555555555';
+/**
+ * A second gardener, so a garden can be shown not to reach the wrong account.
+ *
+ * A real version 4 identifier rather than a readable run of digits, because
+ * `readDigestSubscribers` parses the identifier it reads and a profile row is
+ * always an auth user's own id. It was `11111111-2222-3333-4444-555555555555`
+ * until 11 September 2026, which is not one: that read filtered this gardener
+ * out on a column before it parsed anything, and the read that replaced the
+ * column asks every profile for its answers instead.
+ */
+const STRANGER = 'b4b8f30e-0d5b-4c2f-9a6d-2f1c8e77a41d';
 
 /**
  * The day a pass over the seeded garden runs.
@@ -626,26 +635,56 @@ describe('a garden written by create_garden', () => {
     }
   });
 
-  it('is read for the daily message by a filter on a boolean, which is a scalar and not a list', async () => {
-    // `readDigestSubscribers` is the one reader in this directory that compares
-    // against a real `true` rather than against a string, and until this case
-    // existed nothing put that comparison through the helper at all:
-    // `reach.test.ts` covers `subscribersDueAt` on hand-built objects, which
-    // never reaches a query. So a helper that read every non-string value as a
-    // list threw `value.map is not a function` on the first pass that tried to
-    // send a digest, and every local suite stayed green.
+  it('reads the daily message off the gardener own answer, and no row is the default', async () => {
+    // The answer is a row in `notification_preferences` from 0051 and no row is
+    // the kind's own declared default, so this read carries no filter at all:
+    // every profile comes back with its answers embedded and
+    // `notificationIsWanted` decides. Both gardeners have a row on `profiles`,
+    // so a read that dropped the judgement rather than making it would answer
+    // with two.
     const db = await freshDatabase();
     try {
-      // The gardener keeps the message; the stranger turns it off, through the
-      // only write path there is. Both rows exist, so a filter that was dropped
-      // rather than rendered would answer with two.
+      // The stranger turns the morning message off, through the one write path
+      // there is. The gardener answers nothing at all, which is the ordinary
+      // case and is what has to keep the message.
       await asGardener(db, STRANGER);
-      await db.exec(`SELECT set_digest_preference(false, 7::smallint);`);
+      await db.exec(
+        `SELECT set_notification_preferences('{"daily_message": false}'::jsonb, 7::smallint);`,
+      );
       await asEngine(db);
 
       const subscribers = await readDigestSubscribers(clientOver(db));
 
       expect(subscribers.map((one) => one.profileId)).toStrictEqual([GARDENER]);
+      // And the answers travel with the row rather than being asked for again,
+      // because `deliver` gates every send on them.
+      expect(subscribers[0]?.answers).toStrictEqual({});
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('reads one gardener own answers for the interrupt, which has no profile row to carry them', async () => {
+    // The frost warning is raised from a pass over a bed rather than from a
+    // sweep over gardeners, so there is nothing in hand to read the answer off
+    // and `readNotificationAnswers` is the one read that asks for it alone.
+    // Every notification is the gardener's to answer from 11 September 2026,
+    // and this is the read that makes the frost warning one of them.
+    const db = await freshDatabase();
+    try {
+      await asGardener(db, GARDENER);
+      await db.exec(
+        `SELECT set_notification_preferences('{"frost_warning": false}'::jsonb, 7::smallint);`,
+      );
+      await asEngine(db);
+
+      const client = clientOver(db);
+      expect(await readNotificationAnswers(client, GARDENER)).toStrictEqual({
+        frost_warning: false,
+      });
+      // A gardener who has answered nothing answers nothing, rather than
+      // answering false: the catalogue is what says what an absent row means.
+      expect(await readNotificationAnswers(client, STRANGER)).toStrictEqual({});
     } finally {
       await db.close();
     }
