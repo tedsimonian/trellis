@@ -16,16 +16,19 @@ import type { PartialPublicEnv } from '../src/env-contract';
  * The EAS environments filled from the repository's `.env`.
  *
  * `development` is what the development client on the phone reads, and
- * `preview` is what the `e2e-test` build profile reads. They are separate
- * environments so that a value which does differ later has somewhere to differ.
+ * `preview` is what the `e2e-test` and `internal` build profiles both read.
+ * They are separate environments so that a value which does differ later has
+ * somewhere to differ.
  *
  * `preview` is the one name left in this product that does not match a build,
  * and it is not one this repository can rename. An EAS environment is a store
  * of values rather than a build: EAS gives every project `development`,
  * `preview` and `production`, and naming a fourth is an Enterprise or
  * Production plan feature this project does not use. It held the values of the
- * staging lane that was retired on 31 August 2026, and it holds the
- * end-to-end APK's alone now.
+ * staging lane that was retired on 31 August 2026, and it has carried the
+ * end-to-end APK's and the internal build's together since `internal` was
+ * added on 1 September 2026. eas.json is where each profile names the
+ * environment it reads.
  *
  * A build fails outright when its environment is empty, because `app.config.ts`
  * validates the environment before it returns a config. So an environment that

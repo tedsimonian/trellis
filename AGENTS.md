@@ -289,12 +289,13 @@ A field a gardener names something in stays on the glass; see "Things that are l
 **Expo commands run inside the app, never at the repository root**, because `expo` resolves from `apps/app` and not from the root.
 **Building the native project here writes `apps/app/android`, and the gate ignores that directory on purpose.**
 **What moves the EAS fingerprint is worth knowing before promising a delivery, because a moved fingerprint orphans every installed build from every future update.**
+**A value only an EAS build worker knows may never reach the fingerprint**, because two machines take that hash and EAS errors a build whose two answers disagree: `apps/app/fingerprint.config.js` takes `extra.buildCommit` back out and nothing else, the rest of `extra` is hashed so a field added there is inside the runtime version, and `NAMES_ONLY_A_BUILD_WORKER_SETS` with `fingerprint-off-the-build-worker.test.ts` is what holds both halves; `docs/eas-fingerprint-and-the-build-commit-2026-09-13.md` is the reading.
 **The Expo packages move together, on the patch line the installed SDK asks for, and `npx expo-doctor` is the check.**
 **Updates, not rebuilds, for JavaScript.**
 **Run it by hand with `--ref`.**
 
 ```
-
+pnpm eas workflow:run .eas/workflows/internal-android.yml --ref main
 ```
 
 **The pipeline lives on EAS, not in GitHub Actions**, in `apps/app/.eas/workflows/` beside `eas.json` as Expo requires, and `Base directory` in the project's GitHub settings has to be `apps/app`.

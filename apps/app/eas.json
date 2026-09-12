@@ -12,15 +12,16 @@
     //
     // There was a fourth called `develop` until 31 August 2026, which built the
     // real app off the second long-lived branch. That branch was merged into
-    // `main` and deleted the same day, so the profile, its channel and its
-    // update branch went with it, and everything this product ships is now
-    // production. Deleting it took the last route from this repository to an
-    // installable copy of the real app with it, which nobody noticed until the
-    // build on the captain's phone crashed on launch: `development` is a dev
-    // client that needs Metro on the same network, `e2e-test` is signed with a
-    // debug key so Google sign-in cannot work in it, and `production` is an app
-    // bundle a phone cannot sideload. `internal` is that route restored on
-    // 1 September 2026, named for what it is rather than for a branch.
+    // `main` and deleted the same day, so the profile and its update branch
+    // went with it; the EAS channel of that name still exists and nothing is
+    // pointed at it. Everything this product ships is now production. Deleting
+    // it took the last route from this repository to an installable copy of the
+    // real app with it, which nobody noticed until the build on the captain's
+    // phone crashed on launch: `development` is a dev client that needs Metro
+    // on the same network, `e2e-test` is signed with a debug key so Google
+    // sign-in cannot work in it, and `production` is an app bundle a phone
+    // cannot sideload. `internal` is that route restored on 1 September 2026,
+    // named for what it is rather than for a branch.
     "development": {
       "developmentClient": true,
       "distribution": "internal",
@@ -66,9 +67,10 @@
     //
     // `autoIncrement` for the same reason `production` carries it, and both
     // draw the one remote counter that `appVersionSource: remote` puts on EAS.
-    // The version code on the captain's handset is 47, and Android refuses to
-    // install a code at or under the one already there; a build that reused 47
-    // would also make a crash report ambiguous about which code produced it.
+    // EAS holds and advances that counter, and this file does not track where
+    // it stands: Android refuses to install a version code at or under the one
+    // already on the handset, and a reused code makes a crash report ambiguous
+    // about which code produced it.
     //
     // Nothing starts this. `.eas/workflows/internal-android.yml` is its
     // pipeline and it declares `workflow_dispatch` alone, which

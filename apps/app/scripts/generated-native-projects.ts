@@ -27,12 +27,17 @@
  * `72715cc3-1b09-47dd-94e4-eaa7c273c545` failed on `Runtime version mismatch`
  * on 22 August 2026 and its diff named this directory, and on these figures
  * this directory cannot have been what differed. Whatever really differed was
- * something hashed on one side and absent on the other, and the candidate
- * nobody has ruled out is the resolved Expo config: `app.config.ts` builds it
- * from the repository `.env`, which is gitignored and so reaches no worker, and
- * on EAS the same values come from the `preview` environment instead. That is a
- * hypothesis rather than a measurement, and `pnpm app:env:push` is what keeps
- * the two halves the same.
+ * something hashed on one side and absent on the other, and there are two
+ * candidates for it. The first has since been measured and fixed:
+ * `extra.buildCommit` reached the fingerprint, so a value only an EAS build
+ * worker sets sat inside the identity the build was checked against, and
+ * `docs/eas-fingerprint-and-the-build-commit-2026-09-13.md` is the reading. The
+ * second is still a hypothesis: `app.config.ts` builds the resolved Expo config
+ * from the repository `.env`, which is gitignored and so reaches no worker, on
+ * EAS the same values come from the `preview` environment instead, and
+ * `pnpm app:env:push` is what keeps the two halves the same. Nothing has
+ * measured this build's own fingerprint, so neither candidate is settled for
+ * it.
  *
  * Nothing here deletes anything. Running a prebuild to read the config it
  * produces is a reasonable thing to do, and a publish command that quietly
