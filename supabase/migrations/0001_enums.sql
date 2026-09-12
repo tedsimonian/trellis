@@ -515,10 +515,15 @@ CREATE TYPE space_placement AS ENUM (
   'greenhouse_interior'
 );
 
--- What the gardener says this space is for. Onboarding step 5 asks it and nothing else in the
--- product can derive it: a south-facing bed suits food and flowers equally well, and the place says
--- nothing about which one this person wants. It is the axis the crop shortlist balances, alongside
--- `crop_category`.
+-- What the gardener says a space is for. Nothing in the product asks it now, and the stored answer
+-- decides nothing: setting up dropped the question on 7 September 2026, and on 12 September 2026
+-- the Garden tab dropped the last surface that read it to decide anything, so a space written since
+-- is left with no purpose at all and no surface in the product calls `set_space_purpose`. The
+-- vocabulary is kept because the design system still publishes the rule that a purpose narrows and
+-- orders the crop shortlist alongside `crop_category`, and `shortlistFor` still takes one, with
+-- both callers passing `trying_it`, which excludes no category. Nothing else could derive it
+-- either: a south-facing bed suits food and flowers equally well, and the place says nothing about
+-- which one this person wants.
 CREATE TYPE space_purpose AS ENUM (
   'food',
   'flowers',
@@ -725,10 +730,13 @@ CREATE TYPE weather_observation_source AS ENUM (
   'user_confirmed'
 );
 
--- How much time the gardener has in a week, as the bands onboarding step 6 offers. It is the only
--- input that governs how many jobs the generator may hand one person in a week, and it never
--- decides what they can grow. Ordered, low to high, because an unanswered question falls to the
--- lowest band.
+-- How much time the gardener has in a week, as a band. It is the vocabulary the weekly question
+-- offers while a first garden is being set up, which is the only flow that asks it, and a band is a
+-- way in rather than a second answer: a pick records the amount, the unit and the period behind it,
+-- which is what a profile has held since 12 September 2026, and nothing downstream reads the band.
+-- The minutes a week it comes to are the only input that governs how many jobs the generator may
+-- hand one person in a week, and it never decides what they can grow. Ordered, low to high, because
+-- an unanswered question falls to the lowest band.
 CREATE TYPE weekly_time_budget AS ENUM (
   'ten_minutes',
   'thirty_minutes',

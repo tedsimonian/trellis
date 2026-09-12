@@ -407,3 +407,17 @@ The third is `garden-plant, whose counted field reads How many where its frozen 
 The plant's own screen states the count as a settings row now, and the `Add more` control under that row opens the form that moves it, one screen further down, where the field heads itself `How many more` out of `garden/copy.ts` rather than out of the table this document shortened.
 So four surfaces outside setting up read one of the shorter titles rather than five, and the title itself is untouched, because `How many` is still what `questionsFor` heads the container count with on the container's own settings.
 `garden-plant` is therefore stale for this reason as well as for the reason `docs/design-requests/2026-09-11-a-plant-that-says-where-it-is.md` already names.
+
+## The catch-up table's last row, corrected on 12 September 2026
+
+**The last row of the design system catch-up table is a fourth line this record has outlived**, and it is left exactly where it was written, for the reason the section above gives.
+That row reads `Left as they are`, and the paragraphs under the table argue that both enumeration summaries stay stale because correcting them forces `pnpm enums:generate` to rewrite an applied migration.
+The correction those paragraphs filed has landed.
+`data/enums/space_purpose.yaml` and `data/enums/weekly_time_budget.yaml` now say what setting up does today, neither of them by naming a step position, and the generator carried the new words into the four artefacts it writes.
+
+**`supabase/migrations/0001_enums.sql` was rewritten in place and no statement in it moved.**
+Every changed line in that file is a `--` comment over a `CREATE TYPE`, and the file's executable lines are byte for byte what they were, so nothing the database ever ran has changed and nothing about the schema drifts.
+That was the whole cost this record was weighing, and it is a smaller one than the paragraph under the table assumed.
+
+`00325_types_added_to_0001_after_it_was_applied.sql` and `0049_enum_catchup.sql` keep the old wording.
+A catch-up migration is written once and never rewritten, so those two files are history recording their own moment rather than a defect to chase.

@@ -40,16 +40,18 @@ import {
  * and the step in front of it is what makes the silence honest: the gardener
  * chooses off the whole catalogue before the product suggests anything, so a
  * bed somebody means to fill with flowers is one press from every flower there
- * is. The Garden tab's add-a-plant flow still passes the bed's own stored
- * answer, through `shortlistForSpace` in `garden/add-planting.ts`, so
- * `eligibleFor` and `orderFor` are live code with a real caller rather than a
- * narrowing nothing reaches.
+ * is. The Garden tab's add-a-plant flow passes the same literal, through
+ * `SHORTLIST_IS_NOT_NARROWED` in `garden/add-planting.ts`, because the captain
+ * ruled on 11 September 2026 that what a bed is for may not narrow it after the
+ * bed exists. So `eligibleFor` and `orderFor` are the design system's published
+ * rule kept whole rather than a narrowing any surface still reaches for.
  *
- * `garden_spaces.purpose` is still the column and the bed's own settings are
- * still where it is answered; nothing in `packages/task-engine` reads it or
- * should, because every generator rule is gated on a crop record's own curated
- * fields and on the space's physical facts, none of which a stated purpose can
- * honestly change.
+ * `garden_spaces.purpose` is still the column and nothing in the product asks
+ * it any more, because the purpose row went with the block the captain took off
+ * the space view on 12 September 2026. Nothing in `packages/task-engine` reads
+ * it or should, because every generator rule is gated on a crop record's own
+ * curated fields and on the space's physical facts, none of which a stated
+ * purpose can honestly change.
  *
  * Nothing here writes a sentence about a plant. Every reason comes out of
  * `copy.ts`, and every figure inside one is read off a curated record or off
@@ -792,9 +794,9 @@ function emptyBecause(
  * list and merged the crops the gardener carried in into the one list.
  * `sowingWindowFor` above says where that leaves the pair of days.
  *
- * Nothing asks what a bed is for while it is being set up any more, so the
- * third clause is unreachable from there and is reached from the Garden tab
- * instead, where `shortlistForSpace` passes the bed's own stored answer.
+ * Nothing asks what a bed is for any more and both `shortlistFor` callers pass
+ * `trying_it`, so the third clause is unreachable from every surface in the
+ * product rather than from setting up alone.
  *
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.
