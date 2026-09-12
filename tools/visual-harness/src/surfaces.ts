@@ -302,15 +302,16 @@ export interface AppSurface {
   /**
    * What the daily message is doing, where this surface is about it.
    *
-   * `on` or `off`. `apps/app/src/you/reach-account.harness.ts` answers the two
-   * columns `profiles` holds, because the session the harness seeds is a stub
-   * the real project would refuse and a live read would leave the row off every
-   * picture of the tab.
+   * `on`, `off`, or `frost-off`, which is the answer the captain's playtest of
+   * 11 September 2026 asked for and nothing could store before it.
+   * `apps/app/src/you/reach-account.harness.ts` answers them, because the
+   * session the harness seeds is a stub the real project would refuse and a
+   * live read would leave the rows off every picture of the view.
    *
    * A surface that leaves it off gets an account reached once a day at seven,
    * which is what a fresh one holds.
    */
-  readonly reachAt?: 'on' | 'off';
+  readonly reachAt?: 'on' | 'off' | 'frost-off';
 
   /**
    * What the account says the gardener's week holds, where this surface is
@@ -859,29 +860,50 @@ const TIME_BUDGET_ROW = 'Weekly time';
 const CITY_ROW = 'City';
 
 /**
+ * The one row of the You tab's `Notifications` group, which opens the view.
+ *
+ * What a picture of that group waits on, because the group is held back whole
+ * until the account has answered and this is the whole of it since 11 September
+ * 2026. It states no answer, so it is the same row in every state of the tab
+ * and only the heading over it moves.
+ */
+const MESSAGES_ROW = 'Messages';
+
+/**
+ * The heading that group takes on a phone that will let nothing through.
+ *
+ * A heading rather than a row, which is the one place a gate here names one:
+ * the group is a single row that states no answer, so the heading is the only
+ * thing the refusing tab draws that the delivering tab does not.
+ */
+const NOTIFICATIONS_NONE_DELIVERED = 'Notifications, none delivered';
+
+/**
  * The row that opens the hours, drawn only while the daily message is on.
  *
- * The row above it turns over where it stands since 6 September 2026, so
- * nothing navigates through it and it is named by no step here.
+ * It is a row of the notifications view since 11 September 2026, under the one
+ * kind the hour governs, so the step that reaches the hours goes through the
+ * tab's own row first.
  */
 const DELIVERY_TIME_ROW = 'Delivery time';
 
 /**
- * The row the daily message turns over on, drawn in both of its answers.
- *
- * What a picture of the `Notifications` group waits on, because that group is
- * held back whole until the account has answered and this is its own first row
- * once the phone is letting messages through.
- */
-const DAILY_MESSAGE_ROW = 'Daily message';
-
-/**
  * The row that opens the phone's own notification list, drawn only where it is refusing.
  *
- * So it proves the group is drawn and proves it is in that state, which is what
- * a picture of the refusing tab is of.
+ * The first row of the view and never a row of the tab, because a phone that
+ * delivers nothing is the one fact that overrides every answer under it. It
+ * proves the view is drawn and proves it is in that state, which is what a
+ * picture of the refusing view is of.
  */
 const PHONE_NOTIFICATIONS_ROW = 'Phone notifications';
+
+/**
+ * The heading over the kinds while the phone is refusing everything.
+ *
+ * The view's own way of saying what the tab says on its group heading, drawn
+ * over the rows it is about rather than in any one of their answers.
+ */
+const NONE_DELIVERED = 'None delivered';
 
 /** The heading over the hours, which only that sheet draws. */
 const WHEN_IT_ARRIVES = 'When it arrives';
@@ -890,14 +912,20 @@ const WHEN_IT_ARRIVES = 'When it arrives';
 const TIME_A_WEEK = 'Time a week';
 
 /**
- * The last row of the `Notifications` group, drawn in both of that group's states.
+ * The last kind the view lists, drawn in every state that view has.
  *
- * `NotificationsGroup` in `apps/app/src/screens/you-screen.tsx` is held back
- * whole until the account's own reach has been read, so this is what says that
- * group arrived. It is the safest row in it to name: the two rows above it are
- * drawn on what the account and the phone answer, and this one is drawn whether
- * the phone is letting messages through or refusing them, with only its answer
- * moving between the two.
+ * What a picture of the view waits on, because it is the last row of it
+ * whichever answers the account holds and whatever the phone is doing: the rows
+ * above it come and go with the phone's own refusal and with the hour, and this
+ * one only ever changes its answer. `NOTIFICATION_KIND_LABEL` is where the word
+ * comes from, so the last row follows the catalogue too.
+ *
+ * It stated `Always on` until 11 September 2026, which is the defect the
+ * captain's playtest of that day found, and it states `On` or `Off` now.
+ *
+ * There was a constant for the first kind beside this one until that day, which
+ * the You tab named for its own group. Nothing names it now: the kinds are a
+ * list, and the last row of a list is what says the whole of it drew.
  */
 const FROST_WARNINGS_ROW = 'Frost warnings';
 
@@ -1557,7 +1585,12 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // sentence under the weekly time row until 6 September 2026, when every
     // sentence under a row on this tab went and the rows became names with their
     // answers beside them.
-    drawnWhen: [TIME_BUDGET_ROW, FROST_WARNINGS_ROW, TEMPERATURE_ROW],
+    //
+    // `MESSAGES_ROW` is the `Notifications` row since 11 September 2026, when
+    // every answer about a notification moved into a view of its own and this
+    // group became the one row that opens it. It was `FROST_WARNINGS_ROW`,
+    // which is a row of that view now.
+    drawnWhen: [TIME_BUDGET_ROW, MESSAGES_ROW, TEMPERATURE_ROW],
     steps: ['You'],
   },
   {
@@ -1651,62 +1684,93 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'you-hour',
-    summary: 'The hours the delivery-time row opens, over the You tab.',
+    summary: 'The hours the delivery-time row opens, over the notifications view.',
     signedIn: true,
     reachAt: 'on',
-    // The same sheet the daily-message screen opened, over the tab that screen
-    // stood behind. It was `daily-message` until 6 September 2026.
-    titledWhen: 'You',
+    // The same sheet the daily-message screen opened, over the view that screen
+    // became. It was `daily-message` until 6 September 2026 and stood over the
+    // You tab itself until 11 September 2026.
+    titledWhen: 'Notifications',
     drawnWhen: WHEN_IT_ARRIVES,
-    steps: ['You', DELIVERY_TIME_ROW],
+    // Two presses rather than one, because the hour is a row of the view rather
+    // than of the tab: a gardener reaches every answer about a notification
+    // through the one row the tab draws.
+    steps: ['You', MESSAGES_ROW, DELIVERY_TIME_ROW],
   },
   {
-    name: 'you-message-off',
-    summary: 'The You tab with the daily message off, so no hour is offered.',
+    name: 'you-notifications',
+    summary: 'Every kind of message the product sends, each one the gardener can answer.',
+    signedIn: true,
+    reachAt: 'on',
+    // A screen pushed over the You tab rather than a shape of it, so the
+    // innermost focused route is what tells this picture from a picture of the
+    // list it came off. It is the view the captain asked for on 11 September
+    // 2026, so the tab has one notification row and this has them all.
+    titledWhen: 'Notifications',
+    // The last row of the view, which is a kind rather than a heading for the
+    // reason every other gate here names a row: the view exists to state one
+    // row per kind, and the rows above this one come and go with the hour and
+    // with the phone's own refusal.
+    drawnWhen: FROST_WARNINGS_ROW,
+    steps: ['You', MESSAGES_ROW],
+  },
+  {
+    name: 'you-notifications-message-off',
+    summary: 'The notifications view with the daily message off, so no hour is offered.',
     signedIn: true,
     reachAt: 'off',
-    // A state of the tab rather than of a screen behind it, since 6 September
-    // 2026: the answer turns over on its own row, so the shorter group is what
-    // this state is. It was `daily-message-off`.
-    titledWhen: 'You',
-    // One row per group whose read arrives separately, which is what `you`
-    // names and for the same reason: a row proves the read its own group waits
-    // on and proves nothing about a group it is not in, so a gate on any one of
-    // them can be satisfied while another group is still absent altogether.
-    //
-    // `DAILY_MESSAGE_ROW` is the row this surface names for its own group,
-    // because it is the row the state turns its answer over on, so a picture of
-    // this state that does not draw it is a picture of something else. It was
-    // `TEMPERATURE_ROW` for a day, which is a `Display` row behind an
-    // independent read, so a capture could have satisfied the gate with the
-    // whole `Notifications` group still absent. The device route is owed nothing
-    // either way, because `reachAt` refuses this surface there whatever its gate
-    // says.
-    drawnWhen: [TIME_BUDGET_ROW, DAILY_MESSAGE_ROW, TEMPERATURE_ROW],
-    steps: ['You'],
+    titledWhen: 'Notifications',
+    // The same last row, and the picture is of what is missing above it: the
+    // delivery time is drawn under the one kind the hour governs and only while
+    // that kind is on, so this state is the shorter list.
+    drawnWhen: FROST_WARNINGS_ROW,
+    steps: ['You', MESSAGES_ROW],
   },
   {
-    name: 'you-notifications-off',
+    name: 'you-notifications-frost-off',
+    summary: 'The frost warning switched off, which is the answer nothing could store before.',
+    signedIn: true,
+    reachAt: 'frost-off',
+    titledWhen: 'Notifications',
+    // The row the picture is of. It read `Always on` with no press on it until
+    // 11 September 2026, so this surface is the evidence the defect the
+    // captain's playtest found is closed rather than reworded.
+    drawnWhen: FROST_WARNINGS_ROW,
+    steps: ['You', MESSAGES_ROW],
+  },
+  {
+    name: 'you-notifications-refused',
+    summary: 'The notifications view on a phone that will let nothing through.',
+    signedIn: true,
+    reachAt: 'on',
+    notificationsAt: 'off',
+    titledWhen: 'Notifications',
+    // Two lines, because this state is two things at once and one of them is an
+    // absence: the way out to the phone's own list, which only this state
+    // draws, and the heading over the gardener's own answers, which is where
+    // the view says nothing arrives. Neither says the other, and the rows
+    // between them are the same rows the delivering view draws.
+    drawnWhen: [PHONE_NOTIFICATIONS_ROW, NONE_DELIVERED],
+    steps: ['You', MESSAGES_ROW],
+  },
+  {
+    name: 'you-none-delivered',
     summary: 'The You tab on a phone that will let nothing through.',
     signedIn: true,
     reachAt: 'on',
     notificationsAt: 'off',
-    // The same state one row up: the group opens on the way through to the
-    // phone's own notification list, which is the one fact that overrides
-    // everything under it. It was `daily-message-refused`.
+    // The tab rather than the view behind it: the group is one row that states
+    // no answer, so what a refusing phone costs is said on the heading over it
+    // and nowhere else on this screen. It was `you-notifications-off`, and
+    // `daily-message-refused` before that.
     titledWhen: 'You',
-    // One row per group whose read arrives separately, for the reason
-    // `you-message-off` above carries: a row proves the read its own group waits
-    // on and proves nothing about a group it is not in.
-    //
-    // `PHONE_NOTIFICATIONS_ROW` is the row this surface names for its own group,
-    // because it is the row only this state draws, where `you-message-off` reads
-    // one its own group always has. It is a row rather than the heading the
-    // group takes here, because the gate is about the rows the picture exists to
-    // show and a heading is drawn over them rather than among them. The device
-    // route is owed nothing either way here too, because `notificationsAt`
-    // refuses this surface there whatever its gate says.
-    drawnWhen: [TIME_BUDGET_ROW, PHONE_NOTIFICATIONS_ROW, TEMPERATURE_ROW],
+    // The heading and not a row, which is the one place a gate on these
+    // surfaces names one. Every row of this tab is drawn in both states, so a
+    // row proves the group arrived and proves nothing about the state this
+    // picture is of; the heading is the whole difference. The other two rows
+    // are named for the reason `you` names them, which is that each group
+    // waits on a read of its own.
+    drawnWhen: [TIME_BUDGET_ROW, NOTIFICATIONS_NONE_DELIVERED, TEMPERATURE_ROW],
     steps: ['You'],
   },
   {

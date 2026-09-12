@@ -1,8 +1,6 @@
-import type { UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
+import type { NotificationKind, UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
 
-import { countWord } from '../day/copy';
 import { settingValueLabel } from '../settings';
-import { MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
  * Every sentence the You screen writes, in one file.
@@ -68,16 +66,18 @@ export const ACCOUNT = 'Account';
  * under it and publishes no second heading for a group every row of which is
  * conditional on something outside the app.
  *
- * **It states the consequence rather than restating the setting.** The first
- * row under it already reads `Phone notifications | Off`, so a heading saying
- * that again would add nothing a gardener needs. What no row can say is that
- * nothing arrives while it is off, and this is where that is said.
+ * **It states the consequence rather than restating the setting.** What no row
+ * can say is that nothing arrives while the phone is refusing, and this is
+ * where that is said. From 11 September 2026 the group under it is one row, so
+ * the heading is also the whole of what the tab says about a refusing phone:
+ * the way out of it is a row of the view that row opens, which is where a
+ * gardener goes to do anything about a notification at all.
  *
- * **It is said once over the group rather than on each row**, because the rows
- * under it are the gardener's own stored answers and are true as answers: what
- * would be false is reading them as live, and a heading is what a group is read
- * under. So the answers stay where they are and stay pressable, which is what
- * shows they are kept.
+ * **It is said over the group rather than on the row**, because the row under
+ * it opens a list of the gardener's own stored answers and those are true as
+ * answers: what would be false is reading them as live, and a heading is what a
+ * group is read under. `NONE_DELIVERED` is the same fact said again in the
+ * view, over the rows it is about.
  *
  * `screens-daily-message.html` refuses the same statement one grain finer, in
  * its own words: a row headed for a message over a phone that will not deliver
@@ -88,9 +88,8 @@ export const ACCOUNT = 'Account';
  *
  * More than one word, which is the one place the one-word heading rule yields,
  * because the alternative is a group of rows that reads as untrue. It is a name
- * and not a sentence even so: no verb, no reassurance clause, and the word
- * `FROST_WARNINGS` states its own answer in, so the heading and the row under it
- * say one fact rather than two. It is measured at `labelSmall` against the
+ * and not a sentence even so: no verb and no reassurance clause, so the heading
+ * states one fact and stops. It is measured at `labelSmall` against the
  * heading's own track in `ui/every-settings-row-fits-one-line.test.ts`, because
  * a heading that wraps has to be shorter rather than shipped.
  */
@@ -115,27 +114,59 @@ export const NOTIFICATIONS_NONE_DELIVERED = 'Notifications, none delivered';
 export const WEEKLY_TIME = 'Weekly time';
 
 /**
- * The rows under `Notifications`, in the order they are drawn.
+ * The one row under `Notifications` on the You tab, which opens the view.
  *
- * `Phone notifications` is drawn only where the phone is refusing, because it
- * is the way through rather than a setting of this product's: it opens the
- * phone's own list. `Delivery time` is drawn only while the daily message is
- * on, because with frost warnings only there is no hour to state.
+ * It is not called `Notifications`, because the heading over it already says
+ * that word and a row repeating its own heading is the screen saying one thing
+ * twice; `accountRows` on the Account screen makes the same argument about the
+ * same shape. `Messages` is what every kind under it is: a daily message and a
+ * frost warning are both messages the product sends, so the name covers the
+ * whole view rather than the first row of it.
  *
- * `Frost warnings` is the row that makes the smaller answer safe, and it is a
- * stated row rather than a sentence under another one.
- * `screens-daily-message.html` refuses a bare switch here in as many words: "A
- * toggle would state one of the two answers and leave the gardener to work out
- * the other, and the other is the one that matters: the frost warning." So the
- * other answer is a row of its own, in two words, rather than a paragraph under
- * the first. It is drawn in both states, because a phone that is refusing is
- * exactly when what happens to a frost warning is worth saying; what changes is
- * the answer beside it, which is `NOT_DELIVERED` there.
+ * It states no answer, for the reason the account row states none: what is
+ * behind it is a list of answers rather than one, and a summary of several
+ * answers on a row is a figure nobody pressed.
+ */
+export const MESSAGES = 'Messages';
+
+/**
+ * The way through to the phone's own notification list.
+ *
+ * Drawn only where the phone is refusing, because it is the way through rather
+ * than a setting of this product's. It is the first row of the view, because a
+ * phone that delivers nothing is the one fact that overrides every answer under
+ * it.
  */
 export const PHONE_NOTIFICATIONS = 'Phone notifications';
-export const DAILY_MESSAGE = 'Daily message';
+
+/**
+ * When the daily message arrives.
+ *
+ * Drawn under the one kind the chosen hour governs, and only while that kind is
+ * on: `NOTIFICATION_KINDS` in `@trellis/domain` is what says which kind that
+ * is, so the row follows the catalogue rather than naming a kind here.
+ */
 export const DELIVERY_TIME = 'Delivery time';
-export const FROST_WARNINGS = 'Frost warnings';
+
+/**
+ * What each kind of notification is called, on its own row of the view.
+ *
+ * A `Record` over the vocabulary rather than a constant per row, which is what
+ * makes the view a list rather than a screen: a kind added to
+ * `data/enums/notification_kind.yaml` fails to compile here until somebody has
+ * said what a gardener calls it, so it can never reach the view unnamed and it
+ * needs no screen changed to appear.
+ *
+ * Each is a plain noun in the register every other name on these surfaces is
+ * written in, and each states its own answer on the row beside it. `Frost
+ * warnings` read `Always on` until 11 September 2026, because nothing could
+ * change it; the captain's playtest settled that every notification is the
+ * gardener's to answer, so it states `On` or `Off` like every other row now.
+ */
+export const NOTIFICATION_KIND_LABEL: Readonly<Record<NotificationKind, string>> = {
+  daily_message: 'Daily message',
+  frost_warning: 'Frost warnings',
+};
 
 /** The three rows under `Display`, in the order the design system draws them. */
 export const THEME = 'Theme';
@@ -153,48 +184,42 @@ export const TEMPERATURE = 'Temperature';
  * message a day` and `Frost warnings only`, and neither fits to the right of
  * anything.
  *
- * Nothing is lost by the shortening, because the answer the short word hides is
- * the `Frost warnings` row under it rather than a sentence nobody reads.
+ * Nothing is lost by the shortening, because what each answer really means is
+ * said where the gardener presses it: the view states one row per kind, so a
+ * short word never stands for a promise nothing else on the screen makes.
  */
 export const ON = 'On';
 export const OFF = 'Off';
 
 /**
- * What the frost row states while the phone is letting messages through.
- *
- * The promise no answer on this tab can take away, in the fewest words that
- * still make it. It is a fact rather than a control, so the row carries no
- * handler and no mark.
- */
-export const ALWAYS_ON = 'Always on';
-
-/**
- * What the same row states while the phone is refusing everything.
+ * The heading over the kinds while the phone is refusing everything.
  *
  * **An extension to the design system, marked as one.** The system says this on
  * a screen that no longer exists, as a paragraph reading "Nothing I write
  * reaches you until they are on, not even a frost warning", and it publishes no
- * row for the fact. The paragraph is what the captain asked to be rid of and
- * the fact is what has to survive it, so it is one answer on the row that
- * already states the promise. See
- * `docs/design-requests/2026-09-06-settings-that-read-like-settings.md`.
+ * heading for the fact. The paragraph is what the captain asked to be rid of
+ * and the fact is what has to survive it. See
+ * `docs/design-requests/2026-09-11-every-notification-is-the-gardeners.md`.
  *
- * The row keeps its name in both states, because the subject is the same one in
- * both: what moves is whether the promise `ALWAYS_ON` makes is being kept. The
- * answer is deliberately not `OFF`, which would read as something the gardener
- * had turned off, and they have turned nothing off: the phone is refusing, the
- * row above says so and opens the phone's own list, and this says what that
- * costs. It is what stops the two rows between them, which state the gardener's
- * own stored answers, reading as messages a refusing phone will deliver.
+ * It is said on the heading rather than in any row's answer, because it is true
+ * of every row at once and because each of those rows carries the press that
+ * turns its own answer over: an answer the phone had written would be a control
+ * that could not change what it states. The rows therefore keep the answers the
+ * account holds and keep their presses, which is what shows those answers are
+ * kept.
+ *
+ * It names no subject, because the bar over it already says `Notifications` and
+ * the heading is under that bar. `NOTIFICATIONS_NONE_DELIVERED` is the same
+ * fact said on the You tab, where there is no bar to lean on.
  */
-export const NOT_DELIVERED = 'Not delivered';
+export const NONE_DELIVERED = 'None delivered';
 
 /**
  * What a row whose press is the whole change promises.
  *
- * The accessibility hint on the three `Display` rows and on the daily message,
- * which are the rows that step to the next value in place rather than opening
- * anything. A row states where it is and the hint states where a press takes
+ * The accessibility hint on the three `Display` rows and on every kind of
+ * notification, which are the rows that step to the next value in place rather
+ * than opening anything. A row states where it is and the hint states where a press takes
  * it, because a value on its own does not say that pressing it does anything at
  * all, and there is no chevron on such a row to say so either.
  *
@@ -250,24 +275,6 @@ export const NO_EMAIL = 'No email';
 export function zoneLine(zone: string): string {
   return `Zone ${zone}`;
 }
-
-/**
- * How many messages a day the product sends, in words, mid-sentence.
- *
- * The count is spelled rather than written in digits, which is the prose rule
- * `countWord` already holds for the day. It is plural-aware because the figure
- * is `renderRule.digestPerDay` and belongs to the design system, so this phrase
- * has to stay true if the system ever moves it.
- *
- * @param count - How many messages a day the product sends at most.
- * @returns The phrase, in the case a sentence carries it in.
- */
-function messagesPerDayPhrase(count: number): string {
-  return `${countWord(count)} ${count === 1 ? 'message' : 'messages'} a day`;
-}
-
-/** The same answer where a sentence carries it, which is the card's failure card. */
-const FROST_WARNINGS_ONLY_PHRASE = 'frost warnings only';
 
 /** The minutes of an hour that is on the hour, which every delivery hour is. */
 const ON_THE_HOUR = '00';
@@ -354,9 +361,6 @@ export function hourBoundLine(hours: readonly number[]): string {
  */
 export const CLOSE_AND_KEEP_THE_HOUR = 'Close and keep the hour';
 
-/** The half of the failure sentence before the answer that is still stored. */
-const STILL_GET = 'You still get ';
-
 /** The half after it, which says nothing moved and offers the answers as the retry. */
 const NOTHING_HAS_CHANGED = ' and nothing has changed. Try again.';
 
@@ -390,26 +394,24 @@ const STILL_PLAN_AGAINST = 'I still plan a new bed against ';
  * What the card above the answers says when the account would not take one.
  *
  * The heading is `FAILED_HEADING`, which the card states word for word. This is
- * the sentence under it, and it names the answer the account still holds,
- * because the card's rule is that it "states two facts and no code: what I could
- * not do, and what is still true", and the mark below it has not moved.
+ * the sentence under it, and the card's own rule is that it "states two facts
+ * and no code: what I could not do, and what is still true".
  *
- * **The card draws one of the two answers here and this builds the other.** Its
- * specimen is a gardener whose press of *Frost warnings only* did not land, so
- * the sentence reads *You still get one message a day*. The other way round the
- * same sentence has to name the other answer, and it is built from the row's own
- * words for it, which is the construction the card uses everywhere else: the
- * answer a gardener presses and the words they read afterwards are the same.
+ * **It names no answer, where the three sentences beside it each name one.**
+ * Those are one setting with one answer, so the sentence can say what the
+ * account still holds in the same words the row does. This one write carries
+ * every kind at once, which is what `set_notification_preferences` takes and
+ * what `account-writes.ts` requires of a setting: a sentence naming one kind
+ * would be true about one row and silent about the others, and a sentence
+ * naming them all would grow a clause every time the catalogue does. So it
+ * points at the rows instead, which is honest because they are what the press
+ * was put back to and they are the retry it offers.
  *
- * @param stored - What the account still holds.
- * @returns The sentence under the heading.
+ * It was `couldNotSaveSentence`, which named the daily message alone, until 11
+ * September 2026. Every kind is the gardener's to answer now, so naming one of
+ * them is a sentence about the wrong thing.
  */
-export function couldNotSaveSentence(stored: Reach): string {
-  const answer = stored.enabled
-    ? messagesPerDayPhrase(MESSAGES_PER_DAY)
-    : FROST_WARNINGS_ONLY_PHRASE;
-  return `${STILL_GET}${answer}${NOTHING_HAS_CHANGED}`;
-}
+export const COULD_NOT_SAVE_NOTIFICATIONS = 'Your notifications are still as they were. Try again.';
 
 /**
  * What the card over the two unit rows says when the account would not take a

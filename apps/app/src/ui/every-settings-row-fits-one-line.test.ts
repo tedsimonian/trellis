@@ -3,6 +3,7 @@ import {
   CONTAINER_KIND_NAMES,
   CONTAINER_KIND_VALUES,
   EXPOSURE_VALUES,
+  NOTIFICATION_KIND_VALUES,
   TEMPERATURE_UNIT_VALUES,
   UNIT_SYSTEM_VALUES,
   WEEKLY_TIME_BUDGET_VALUES,
@@ -68,19 +69,18 @@ import { settingValueLabel } from '../settings';
 import { THEME_CHOICE_VALUES } from '../theme-choice';
 import {
   ACCOUNT,
-  ALWAYS_ON,
   APP,
-  DAILY_MESSAGE,
   DELIVERY_TIME,
   DISPLAY,
   EMAIL,
-  FROST_WARNINGS,
   GARDEN,
   GOOGLE,
   MEASUREMENTS,
+  MESSAGES,
+  NONE_DELIVERED,
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
-  NOT_DELIVERED,
+  NOTIFICATION_KIND_LABEL,
   NO_EMAIL,
   OFF,
   ON,
@@ -329,6 +329,9 @@ function sizeRows(
 const OPENS: readonly Row[] = [
   // The You tab.
   ...WEEKLY_TIME_BUDGET_VALUES.map((band): Row => ['list', WEEKLY_TIME, TIME_BUDGET_VALUE[band]]),
+  // The one row the tab states about notifications, which opens the view and
+  // states no answer, so what is measured is the name beside its chevron.
+  ['list', MESSAGES, ''],
   ['list', PHONE_NOTIFICATIONS, OFF],
   ...CHOOSABLE_HOURS.map((hour): Row => ['list', DELIVERY_TIME, hourLabel(hour)]),
   // The city, whose answer is a caption and is therefore left out of the pair.
@@ -371,14 +374,17 @@ const OPENS: readonly Row[] = [
 
 /** Every row that states its answer and draws no mark for it. */
 const STATES: readonly Row[] = [
+  // The Notifications view, which is a row per kind of message and the two
+  // answers each of them can state. It is swept off the catalogue rather than
+  // written out, so a kind added to `data/enums/notification_kind.yaml` is
+  // measured on the day it is named. The frost warning stated `Always on` and
+  // could not be pressed until 11 September 2026; it is a row like any other
+  // now, so it is measured like any other.
+  ...NOTIFICATION_KIND_VALUES.flatMap((kind): readonly Row[] => [
+    ['list', NOTIFICATION_KIND_LABEL[kind], ON],
+    ['list', NOTIFICATION_KIND_LABEL[kind], OFF],
+  ]),
   // The You tab.
-  ['list', DAILY_MESSAGE, ON],
-  ['list', DAILY_MESSAGE, OFF],
-  // The frost row is drawn in both states and only its answer moves, so both
-  // answers are measured: the promise while the phone lets messages through,
-  // and what a refusing phone costs.
-  ['list', FROST_WARNINGS, ALWAYS_ON],
-  ['list', FROST_WARNINGS, NOT_DELIVERED],
   ...THEME_CHOICE_VALUES.map((choice): Row => ['list', THEME, settingValueLabel(choice)]),
   ...UNIT_SYSTEM_VALUES.map((system): Row => ['list', MEASUREMENTS, settingValueLabel(system)]),
   ...TEMPERATURE_UNIT_VALUES.map((unit): Row => ['list', TEMPERATURE, settingValueLabel(unit)]),
@@ -439,6 +445,9 @@ const HEADINGS: readonly Heading[] = [
   ['list', GARDEN],
   ['list', NOTIFICATIONS],
   ['list', NOTIFICATIONS_NONE_DELIVERED],
+  // The Notifications view's own group, headed with what a refusing phone
+  // costs and drawn unheaded otherwise.
+  ['list', NONE_DELIVERED],
   ['list', DISPLAY],
   ['list', ACCOUNT],
   // The account, one press behind it.
