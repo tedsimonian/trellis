@@ -41,6 +41,9 @@ const PASS_DAY = '2027-04-15';
 /** The night in the middle of the week that nobody answered for. */
 const THE_SILENT_NIGHT = '2027-04-16';
 
+/** The last day of the spell the open heat card below is about. */
+const THE_DAY_THE_SPELL_ENDS = '2027-04-17';
+
 /** A daily maximum well over the 26.7 C a radish record states as its heat onset. */
 const HOT_C = 30;
 
@@ -203,29 +206,32 @@ describe('a heat card standing over a night nobody answered for', () => {
     ).toStrictEqual([]);
   });
 
-  it('would have gone if the silent night had been dropped instead of kept', async () => {
-    // The counterfactual, kept as a test because it is the whole reason the row
-    // is kept. The same hot spell with 16 April missing from the list rather
-    // than present and unanswered: 15 and 17 April are neighbours in the list
-    // and not in the calendar, so there is no run of two, nothing is proposed,
-    // and the card the gardener is holding is cancelled under a sentence saying
-    // the weather changed. The weather did not change.
+  it('keeps its card where the day it is about is missing from the series', async () => {
+    // Not a counterfactual. A day the aggregate gave an incomplete reading for is
+    // really dropped at the weather edge, so this is the live case: the card
+    // names a spell running to 17 April and the pass holds no row for the 17th
+    // at all. Nothing is proposed, because the run broke where the row went.
+    //
+    // Taking the card back on that writes "the weather that justified it has
+    // changed" into the gardener's book on a morning when the weather did not
+    // change and nobody knows what the day the card names will do. The pass has
+    // no answer about that day, so the card stands.
     const space = oneBed([radish()]);
     const week = forecastFrom(APRIL_DATES, [
       { temperature_max_c: HOT_C },
       { temperature_max_c: COOL_C },
       { temperature_max_c: HOT_C },
     ]);
-    const gapped = { ...week, days: week.days.filter((row) => row.date !== THE_SILENT_NIGHT) };
+    const card = openHeatCard();
+    const itsOwnDay = lastUsableDate(card);
+    const gapped = { ...week, days: week.days.filter((row) => row.date !== itsOwnDay) };
     const context = await contextAt(PASS_DAY, [radish()], { space, forecast: gapped });
 
     const { candidates } = generateCandidates(context);
-    const card = openHeatCard();
 
+    expect(itsOwnDay).toBe(THE_DAY_THE_SPELL_ENDS);
     expect(candidates.filter((one) => one.family === 'heat.protect')).toStrictEqual([]);
-    expect(unjustifiedWeatherTasks(space, [card], candidates, gapped, PASS_DAY)).toStrictEqual([
-      card,
-    ]);
+    expect(unjustifiedWeatherTasks(space, [card], candidates, gapped, PASS_DAY)).toStrictEqual([]);
   });
 
   it('is taken back where the heat really did go out of the forecast', async () => {

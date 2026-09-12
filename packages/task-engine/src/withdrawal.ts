@@ -9,6 +9,7 @@ import {
   type TaskFamily,
 } from '@trellis/domain';
 
+import { brightness } from './greenhouse.js';
 import { isTheSameJob } from './subject.js';
 import { TEMPLATES_BY_ID } from './templates.js';
 
@@ -140,18 +141,35 @@ export function unjustifiedWeatherTasks(
 }
 
 /**
- * Whether a forecast day carries the answer one family's judgement turns on.
+ * Whether a present forecast row carries the figure one family's judgement
+ * turns on.
  *
- * `frostWasAnswered` is the only one of these there is, because frost is the one
- * figure the forecast can be silent about: a row exists at all only where the
- * aggregate gave a complete reading, so every other figure on it was answered by
- * the fact that the row is there.
+ * **A row's absence is not this question**, and asking it is never how a missing
+ * day is caught: `theCardsDayWasAnswered` looks the row up first and every
+ * family answers the same way when there is none. What is left here is the
+ * narrower question of a row that is present and still says nothing about the
+ * one figure the family reads.
  */
 type AnswerOnTheDay = (day: ForecastDay) => boolean;
 
 /**
- * The answer each family's withdrawal turns on, where silence about it can be
- * expressed at all.
+ * Whether a present row says how much sun the day will carry.
+ *
+ * The greenhouse ventilation trigger turns on sunshine before it turns on any
+ * temperature, and `brightness` answers `unknown` where the source published
+ * none. `ventHold` already treats that as its own held reason rather than as a
+ * dull day, and this is the same reading asked from the other end.
+ *
+ * @param day - The forecast row for the card's own day.
+ * @returns True where the day carries a sunshine figure.
+ */
+function sunshineWasAnswered(day: ForecastDay): boolean {
+  return brightness(day) !== 'unknown';
+}
+
+/**
+ * The figure each family's withdrawal turns on, where a present row can still be
+ * silent about it.
  *
  * **Keyed on the figure the card really depends on, and never on frost for
  * everything.** A rain-dependent card is not made safe by a temperature having
@@ -161,13 +179,17 @@ type AnswerOnTheDay = (day: ForecastDay) => boolean;
  * Two families answer `frostWasAnswered`, and they are the two whose judgement
  * is a frost judgement: `frost.protect` walks the forecast for the night to
  * cover, and a night out is the one step of a hardening-off run that a frost
- * undoes. The other three weather-dependent families turn on the daily maximum,
- * the rainfall and the sunshine, and **none of those three has an unanswered
- * state to consult**: a day reaches the series only where the aggregate gave a
- * complete reading for every one of them, so a row's own presence is the answer.
- * Their provenance says which source answered rather than whether one did, and
- * `aggregate` is a reading this product accepts rather than a silence, so
- * nothing here reads it: those three keep exactly the behaviour they had.
+ * undoes. `greenhouse.vent` answers `sunshineWasAnswered`, because
+ * `sunshine_fraction` is nullable and `completeReadingAt` at the weather edge
+ * never required it: it takes the two temperatures and the rainfall, so a row
+ * reaches the series carrying no sunshine figure at all.
+ *
+ * The two that answer null are `heat.protect` and `water.outdoor`, and they are
+ * null because the figures they turn on are the ones `completeReadingAt` does
+ * require: the daily maximum, the daily minimum and the rainfall are on every
+ * row or the row is not there. Their provenance says which source answered
+ * rather than whether one did, and `aggregate` is a reading this product accepts
+ * rather than a silence, so nothing here reads it.
  *
  * Total over the whole vocabulary, so a family added tomorrow has to answer this
  * question rather than inheriting a default. A weather-independent family is
@@ -177,9 +199,9 @@ type AnswerOnTheDay = (day: ForecastDay) => boolean;
 const FORECAST_ANSWER_BY_FAMILY: Readonly<Record<TaskFamily, AnswerOnTheDay | null>> = {
   'frost.protect': frostWasAnswered,
   harden_off: frostWasAnswered,
+  'greenhouse.vent': sunshineWasAnswered,
   'heat.protect': null,
   'water.outdoor': null,
-  'greenhouse.vent': null,
   'water.indoor': null,
   'water.greenhouse': null,
   'sow.indoor': null,
@@ -218,25 +240,38 @@ const FORECAST_ANSWER_BY_FAMILY: Readonly<Record<TaskFamily, AnswerOnTheDay | nu
  *
  * So the question is asked of the card's own day, which is `lastUsableDate`, the
  * window's own final day, read exactly as `frostNightHasGone` and `holdBehind`
- * read it. A day missing from the series is silence too, and is answered the
- * same way: the aggregate gave an incomplete reading for it, so the pass knows
- * nothing about the night and the card stands.
+ * read it.
+ *
+ * **The row is looked up before anything else, and a day missing from the series
+ * is silence for every family without exception.** That is the general half of
+ * the rule and it is deliberately not written per family: a day the aggregate
+ * gave an incomplete reading for is dropped at the weather edge, so the pass
+ * holds no figure of any kind about it, and a heat card taken back on that reads
+ * "the weather that justified it has changed" on a morning when the weather did
+ * not change. Answering the family table first let exactly that through, because
+ * the families whose figures a present row always carries never reached the
+ * lookup at all.
+ *
+ * Only once a row is really there does the family's own figure decide, through
+ * `FORECAST_ANSWER_BY_FAMILY`, and a family whose figure a present row always
+ * carries is answered by the row being there.
  *
  * A template the catalogue has never heard of has no family to look up and
- * therefore no figure to consult, so it is left to the judgement it already had.
- * Answering "keep it" there would strand such a card for ever, because no
- * candidate can ever pair with a template that no longer exists.
+ * therefore no figure to consult, so once its row is present it is left to the
+ * judgement it already had. Answering "keep it" there would strand such a card
+ * for ever, because no candidate can ever pair with a template that no longer
+ * exists.
  *
  * @param task - The open task being judged.
  * @param forecast - The forecast today's pass was planned against.
  * @returns True where the pass has the answer this card's judgement needs.
  */
 export function theCardsDayWasAnswered(task: Task, forecast: Forecast): boolean {
+  const day = forecast.days.find((row) => row.date === lastUsableDate(task));
+  if (day === undefined) return false;
   const family = TEMPLATES_BY_ID.get(task.template_id)?.family;
   const wasAnswered = family === undefined ? null : FORECAST_ANSWER_BY_FAMILY[family];
-  if (wasAnswered === null) return true;
-  const day = forecast.days.find((row) => row.date === lastUsableDate(task));
-  return day !== undefined && wasAnswered(day);
+  return wasAnswered === null || wasAnswered(day);
 }
 
 /**
