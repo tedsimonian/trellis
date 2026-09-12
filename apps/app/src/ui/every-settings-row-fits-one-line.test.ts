@@ -1,12 +1,15 @@
 import { tokens } from '@trellis/design-tokens';
 import {
+  AMOUNT_BOUNDS_BY_UNIT,
   CONTAINER_KIND_NAMES,
   CONTAINER_KIND_VALUES,
   EXPOSURE_VALUES,
   NOTIFICATION_KIND_VALUES,
   TEMPERATURE_UNIT_VALUES,
+  TIME_PERIOD_VALUES,
+  TIME_UNIT_VALUES,
   UNIT_SYSTEM_VALUES,
-  WEEKLY_TIME_BUDGET_VALUES,
+  type TimeUnit,
   type UnitPreferences,
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
@@ -58,7 +61,6 @@ import {
   BEARING_WORD,
   DEEPER_THAN,
   LONGER_THAN,
-  TIME_BUDGET_VALUE,
   UNDER,
   WIDER_THAN,
   hoursPhrase,
@@ -87,8 +89,9 @@ import {
   SIGNED_IN_WITH,
   TEMPERATURE,
   THEME,
-  WEEKLY_TIME,
+  TIME_INVESTMENT,
   hourLabel,
+  investmentPhrase,
 } from '../you/copy';
 import { CHOOSABLE_HOURS } from '../you/reach';
 import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
@@ -153,19 +156,29 @@ import { SETTINGS_LIST_INSET } from './settings-list-inset';
  * list from outside `PickGroup`, at another step and on another track, and is
  * measured apart for it under `LIST_TITLES` below.
  *
- * **A row whose answer is a caption is measured by its name and not by its
- * answer.** The city on the You tab and on a bed's own settings, the `Email`
- * row on the Account screen, the `Name` row on a container's own settings,
- * whose own name is that one word and whose caption is what the gardener called
- * the thing, and the rows that end the account, the bed and the container each
- * state something under their name rather than beside it. The answer is out
- * because a caption is a line of its own and wraps by design, which is the
- * whole reason those rows take one: each of those answers is written outside
- * this repository or is a sentence about a destructive act. The name is in
- * because a name still stands beside a mark whatever is written under it, and
+ * **A row whose answer is a caption is measured by its name, and by its answer
+ * only where this repository writes that answer itself.** The city on the You
+ * tab and on a bed's own settings, the `Email` row on the Account screen, the
+ * `Name` row on a container's own settings, whose own name is that one word and
+ * whose caption is what the gardener called the thing, and the rows that end the
+ * account, the bed and the container each state something under their name
+ * rather than beside it. The answer is out on every one of those, because each
+ * of them is written outside this repository or is a sentence about a
+ * destructive act, and nothing here can bound what it did not write. The name is
+ * in because a name still stands beside a mark whatever is written under it, and
  * the mark is what decides whether it fits: `SETUP` has been swept on exactly
  * that ground since this file was written, stating nothing at all and measured
  * because the name still has to fit beside the chevron.
+ *
+ * **`Time investment` is the one caption this repository writes out of a closed
+ * vocabulary, so the phrase under it is measured as well**, under `CAPTIONS`
+ * below. The rule the other captions are left out under does not reach it: every
+ * phrase that row can state is the domain's own amount bounds crossed with the
+ * catalogue's own units and periods, which is a vocabulary this guard can sweep
+ * in exactly the way it sweeps a name. So the row is in `OPENS` for its name,
+ * which still has to fit beside the chevron, and in `CAPTIONS` for the phrase
+ * standing under it, and what the two say together is that the row is two lines
+ * and never three.
  *
  * **The address on the You tab's own account row is absent for the other half
  * of that same reason.** That row states no answer at all: the address is the
@@ -257,6 +270,21 @@ function statesTrackDp(frame: Frame): number {
 }
 
 /**
+ * What is left for a caption under a row's name, in dp.
+ *
+ * A caption is a line of its own inside the row's body, and the body is what is
+ * left once the mark and the one gap in front of it have had theirs. So it is
+ * the `opens` track with the answer's own gap given back, because the answer a
+ * caption stands in place of is exactly what is not there beside it.
+ *
+ * @param frame - Which of the two frames the row is drawn in.
+ * @returns The track, in dp.
+ */
+function captionTrackDp(frame: Frame): number {
+  return trackWithin(frame, PICK_ROW_INSET) - tokens.space.sm - tokens.icon.size.sm;
+}
+
+/**
  * What a group's heading gets, in dp.
  *
  * A heading is one line of words with nothing beside it, so it spends no gap
@@ -300,6 +328,9 @@ type Row = readonly [frame: Frame, name: string, answer: string];
 /** The frame a heading is drawn in, and the heading. */
 type Heading = readonly [frame: Frame, heading: string];
 
+/** The frame a caption is drawn in, and the caption. */
+type Caption = readonly [frame: Frame, caption: string];
+
 /**
  * Every band one size row can state, in both unit systems.
  *
@@ -326,8 +357,10 @@ function sizeRows(
 
 /** Every row that opens a screen or a sheet and states its answer on the way. */
 const OPENS: readonly Row[] = [
-  // The You tab.
-  ...WEEKLY_TIME_BUDGET_VALUES.map((band): Row => ['list', WEEKLY_TIME, TIME_BUDGET_VALUE[band]]),
+  // The You tab. The time investment states its answer in a caption, so what is
+  // measured here is the name beside the chevron and `CAPTIONS` below measures
+  // the phrase standing under it.
+  ['list', TIME_INVESTMENT, ''],
   // The one row the tab states about notifications, which opens the view and
   // states no answer, so what is measured is the name beside its chevron.
   ['list', MESSAGES, ''],
@@ -426,6 +459,53 @@ const STATES: readonly Row[] = [
   // name is measured against the wider track as well.
   ['pushed', TAKE_THESE_OUT, ''],
 ];
+
+/**
+ * Every amount one unit's dial can be walked to, least first.
+ *
+ * The bounds and the step are the domain's own rather than figures written
+ * here, so a dial retuned there is swept here without this file moving.
+ *
+ * @param unit - The unit the dial is standing in.
+ * @returns Each amount that dial can state, in the order it reaches them.
+ */
+function amountsFor(unit: TimeUnit): readonly number[] {
+  const { least, most, step } = AMOUNT_BOUNDS_BY_UNIT[unit];
+  const amounts: number[] = [];
+  for (let amount = least; amount <= most; amount += step) {
+    amounts.push(amount);
+  }
+  return amounts;
+}
+
+/**
+ * Every caption this repository writes out of a closed vocabulary.
+ *
+ * One phrase per amount the dial can stand at, in each unit, against each
+ * period, which is every week the Time investment view can produce and so every
+ * phrase its row on the You tab can state. It is derived rather than listed, so
+ * a bound moved, a step retuned or a period added to
+ * `data/enums/time_period.yaml` is measured here on the day it lands.
+ *
+ * Measured on 12 September 2026, when the vocabulary was 115 phrases, against
+ * the caption track's 208.00dp in the `list` frame: the shortest is
+ * `1 hour a day` at 82.64dp and the longest is `55 minutes every 2 weeks` at
+ * 173.01dp, which leaves 34.99dp under the widest week the view can produce.
+ *
+ * That measurement is also what settles the row's shape rather than taste. Not
+ * one of the 115 fits beside the name instead: `Time investment` is 124.40dp of
+ * the 196.00dp opens track, so 71.60dp is left there against a shortest phrase
+ * of 82.64dp, and a row stating this answer beside its name would be the wrapped
+ * two-line row this whole file refuses.
+ */
+const CAPTIONS: readonly Caption[] = TIME_UNIT_VALUES.flatMap((unit) =>
+  amountsFor(unit).flatMap((amount) =>
+    TIME_PERIOD_VALUES.map((period): Caption => [
+      'list',
+      investmentPhrase({ amount, unit, period }),
+    ]),
+  ),
+);
 
 /**
  * Every heading these surfaces can draw over a group of rows.
@@ -535,6 +615,30 @@ describe('a row that states an answer and leads nowhere', () => {
     );
 
     expect(tooWide).toStrictEqual([]);
+  });
+});
+
+describe('a caption under a row that opens something', () => {
+  it('stands on the one line a caption gets, so the row is two lines and never three', () => {
+    const tooWide = CAPTIONS.filter(
+      ([frame, caption]) => drawnTextWidth(caption, 'bodyMedium') > captionTrackDp(frame),
+    );
+
+    expect(tooWide).toStrictEqual([]);
+  });
+
+  it('sweeps every amount a dial holds against every period the catalogue declares', () => {
+    // A derived sweep that came to nothing would pass in silence, so what it
+    // really covered is claimed rather than left to the measurement quoted over
+    // the declaration, which is a dated reading and goes stale without failing.
+    for (const unit of TIME_UNIT_VALUES) {
+      expect(amountsFor(unit).length).toBeGreaterThan(0);
+    }
+
+    expect(CAPTIONS).toHaveLength(
+      TIME_UNIT_VALUES.reduce((total, unit) => total + amountsFor(unit).length, 0) *
+        TIME_PERIOD_VALUES.length,
+    );
   });
 });
 

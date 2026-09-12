@@ -1,7 +1,7 @@
 import { guardFrostDates, loadClimateCells } from '@trellis/climate';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell } from '@trellis/domain';
-import { formatIsoDate } from '@trellis/domain';
+import { TIME_INVESTMENT_BY_WEEKLY_BAND, formatIsoDate, minutesAWeekOf } from '@trellis/domain';
 import { sowingOutlookFor } from '@trellis/task-engine';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -139,7 +139,7 @@ function listOn(day: string): Shortlist {
     catalogue: CATALOGUE,
     facts: deepBedOn(day),
     purpose: 'trying_it',
-    timeBudget: 'hour_plus',
+    minutesAWeek: minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus),
     depthOf: (centimetres) => `${String(Math.round(centimetres / 2.54))} in`,
     containerName: 'a raised bed',
   });

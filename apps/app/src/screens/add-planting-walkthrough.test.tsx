@@ -2,10 +2,12 @@ import { render, screen, userEvent, waitFor } from '@testing-library/react-nativ
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { plannableRouteCount } from '@trellis/task-engine';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   type Forecast,
   type GardenSpace,
   type Planting,
+  type TimeInvestment,
 } from '@trellis/domain';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { describe, expect, it, vi } from 'vitest';
@@ -172,11 +174,19 @@ function planted(plantings: number): GardenSpace {
  * @param plantings - How many sowings the one space holds.
  * @returns The season.
  */
+/**
+ * The week every garden in this file was planned against.
+ *
+ * A band's own investment rather than three parts written out here, so a season
+ * built below holds exactly what setting up's own sheet would have written.
+ */
+const WEEK: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
+
 function seasonOf(plantings: number): Season {
   return {
     ...loadSeason(),
     spaces: [planted(plantings)] satisfies Spaces,
-    timeBudget: 'thirty_minutes',
+    timeInvestment: WEEK,
   };
 }
 
@@ -237,7 +247,7 @@ function offeredToday(plantings: number): readonly ShortlistRow[] {
     space: season.spaces[0],
     catalogue: CATALOGUE,
     climate: season.climate,
-    timeBudget: 'thirty_minutes',
+    timeInvestment: WEEK,
     units: UNITS,
     today: new Date(`${TODAY_DATE}T00:00:00.000Z`),
   }).offered;
@@ -404,7 +414,7 @@ describe('the one question that control opens', () => {
  * @returns The props the route would hand the screen for that bed.
  */
 function onAWindowsill() {
-  const season = { ...seasonOf(0), timeBudget: 'thirty_minutes' as const };
+  const season = { ...seasonOf(0), timeInvestment: WEEK };
   const space = gardenSpaceOf({
     id: 'space-0',
     name: 'Kitchen windowsill',
@@ -416,7 +426,7 @@ function onAWindowsill() {
   return {
     space,
     climate: season.climate,
-    timeBudget: 'thirty_minutes' as const,
+    timeInvestment: WEEK,
     units: UNITS,
     roomLeft: null,
     groups: plantGroups(space, season.crops, season.climate, TODAY_DATE),
@@ -437,7 +447,7 @@ function shortlistOn(space: GardenSpace) {
     space,
     catalogue: CATALOGUE,
     climate: loadSeason().climate,
-    timeBudget: 'thirty_minutes',
+    timeInvestment: WEEK,
     units: UNITS,
     today: new Date(`${TODAY_DATE}T00:00:00.000Z`),
   });
@@ -457,7 +467,7 @@ function openedOn(plantings: number, plantsOpened: string[] = []) {
   return {
     space,
     climate: season.climate,
-    timeBudget: 'thirty_minutes' as const,
+    timeInvestment: WEEK,
     units: UNITS,
     roomLeft: null,
     groups: plantGroups(space, season.crops, season.climate, TODAY_DATE),

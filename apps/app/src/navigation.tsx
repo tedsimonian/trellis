@@ -140,6 +140,7 @@ import { SpaceSettingsScreen } from './screens/space-settings-screen';
 import { SpaceSetupScreen } from './screens/space-setup-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TasksScreen } from './screens/tasks-screen';
+import { TimeInvestmentScreen } from './screens/time-investment-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
 import { useClock } from './use-clock';
@@ -285,18 +286,24 @@ const TasksStack = createNativeStackNavigator<TasksStackParamList>();
  * fewer presses, and a screen whose whole content is one question the row
  * behind it already states the answer to is a press spent reading what the
  * gardener has just read. So the city row opens `City` itself, and the weekly
- * band is answered on the tab; see `screens/you-screen.tsx`.
+ * band, the daily message and its hour were all answered on the tab from that
+ * day; see `screens/you-screen.tsx`.
  *
- * **`Notifications` is the one that came back, on 11 September 2026**, and it
- * is the opposite case rather than a reversal of that one: the captain asked
- * for every kind of message to be adjustable and for the answers to have a view
- * of their own, so what stands behind that row is a list of answers that grows
- * with the catalogue rather than one question the row already states. The daily
- * message and its hour are two rows of it.
+ * **Two of them came back on 11 September 2026 and neither is a screen that
+ * went.** `Time` is the amount, the unit and the period the captain asked for
+ * that day, which is three controls no row can carry, so it is the case the
+ * captain's own rule about a setting with more than one control reserves a view
+ * for; what went by that name was one question the row had already answered.
+ * `Notifications` is the opposite case rather than a reversal of that one: the
+ * captain asked for every kind of message to be adjustable and for the answers
+ * to have a view of their own, so what stands behind that row is a list of
+ * answers that grows with the catalogue rather than one question the row
+ * already states. The daily message and its hour are two rows of it.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
   City: undefined;
+  Time: undefined;
   Notifications: undefined;
   Account: undefined;
 }
@@ -1152,7 +1159,7 @@ function AddPlantingRoute({
       <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={ADD_A_PLANT} />
     );
   }
-  if (season.timeBudget === null) {
+  if (season.timeInvestment === null) {
     return (
       <MissingAnswerScreen backLabel={BACK} missing="week" onBack={back} title={ADD_A_PLANT} />
     );
@@ -1174,7 +1181,7 @@ function AddPlantingRoute({
       // plan behind this screen was built against that same forecast.
       soilTemperatureC={weatherOf(season, today)?.soil_temperature_c ?? null}
       space={space}
-      timeBudget={season.timeBudget}
+      timeInvestment={season.timeInvestment}
       units={units.preferences}
     />
   );
@@ -2016,7 +2023,7 @@ function DiaryTab(): React.JSX.Element {
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units, timeBudget, city } = useAccount();
+  const { session, units, timeInvestment, city } = useAccount();
   const season = useSeason();
   return (
     <YouScreen
@@ -2033,8 +2040,11 @@ function YouScreenRoute({
       onOpenNotifications={() => {
         navigation.navigate('Notifications');
       }}
+      onOpenTime={() => {
+        navigation.navigate('Time');
+      }}
       session={session}
-      timeBudget={timeBudget}
+      time={timeInvestment}
       units={units}
     />
   );
@@ -2065,6 +2075,35 @@ function ChangeCityRoute({
       beds={season.spaces.length}
       flow={flow}
       standing={cityOf(season, city.stored)}
+    />
+  );
+}
+
+/**
+ * How much time the gardener will give, over the tab it came off.
+ *
+ * The store is read from the account rather than from this screen, so the row
+ * behind it and the answer made here are one copy, which is the reading
+ * `ChangeCityRoute` above already takes of the city.
+ *
+ * **Nothing is confirmed and nothing is committed on the way out**, because
+ * every press on the view is itself the answer: `useTimeInvestment` writes it
+ * through `account-writes.ts`, and the way back in the bar is the whole way
+ * out. So a write the account would not take is said on the tab this was opened
+ * from, over the row that states it, rather than on a screen the gardener has
+ * already left.
+ */
+function TimeInvestmentRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Time'>): React.JSX.Element {
+  const { timeInvestment } = useAccount();
+  return (
+    <TimeInvestmentScreen
+      investment={timeInvestment.investment}
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+      onChange={timeInvestment.setInvestment}
     />
   );
 }
@@ -2137,6 +2176,7 @@ function YouTab(): React.JSX.Element {
     <YouStack.Navigator screenOptions={{ headerShown: false }}>
       <YouStack.Screen component={YouScreenRoute} name="You" />
       <YouStack.Screen component={ChangeCityRoute} name="City" />
+      <YouStack.Screen component={TimeInvestmentRoute} name="Time" />
       <YouStack.Screen component={NotificationSettingsRoute} name="Notifications" />
       <YouStack.Screen component={AccountRoute} name="Account" />
     </YouStack.Navigator>

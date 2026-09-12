@@ -1,5 +1,4 @@
 import {
-  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WEEKLY_RELEASE_WINDOW_DAYS,
   formatIsoDate,
   fromDayOfYear,
@@ -12,7 +11,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   APRIL_DATES,
+  JOBS_IN_THE_TIGHTEST_WEEK,
   MINNEAPOLIS,
+  THE_TIGHTEST_ANSWER,
   forecastFrom,
   outdoorSpaceNamed,
   planting,
@@ -179,11 +180,10 @@ describe('a season across two spaces', () => {
   });
 
   it('spends one weekly budget across both spaces rather than one each', () => {
-    const cap = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes;
-    const shared = firstWeekOf(replay({ timeBudget: 'ten_minutes' }));
+    const shared = firstWeekOf(replay({ timeInvestment: THE_TIGHTEST_ANSWER }));
 
-    expect(releasedCount(shared)).toBe(cap);
-    expect(releasedCount(shared)).toBeLessThan(cap * twoBeds().length);
+    expect(releasedCount(shared)).toBe(JOBS_IN_THE_TIGHTEST_WEEK);
+    expect(releasedCount(shared)).toBeLessThan(JOBS_IN_THE_TIGHTEST_WEEK * twoBeds().length);
   });
 
   it('lets the work in one space cost the other one its own jobs', () => {
@@ -191,7 +191,10 @@ describe('a season across two spaces', () => {
     // band the first bed spends the whole first week and the second gets nothing
     // in it, where on its own it would have had work. Asserted so that nobody
     // later "fixes" one shared budget into a budget each.
-    const shared = releasedIn(firstWeekOf(replay({ timeBudget: 'ten_minutes' })), SECOND_BED);
+    const shared = releasedIn(
+      firstWeekOf(replay({ timeInvestment: THE_TIGHTEST_ANSWER })),
+      SECOND_BED,
+    );
 
     expect(releasedIn(firstWeekOf(replay()), SECOND_BED)).toBeGreaterThan(0);
     expect(shared).toBe(0);
@@ -200,11 +203,11 @@ describe('a season across two spaces', () => {
 
 describe('a replay that starts part way through a season', () => {
   it('inherits the week behind it, so the shared budget survives the seam', () => {
-    const whole = replay({ timeBudget: 'ten_minutes' });
+    const whole = replay({ timeInvestment: THE_TIGHTEST_ANSWER });
     // The first day, handed back as history, and the six days after it replanned.
     const [carriedDay, ...rest] = firstWeekOf(whole);
     const replanned = replay({
-      timeBudget: 'ten_minutes',
+      timeInvestment: THE_TIGHTEST_ANSWER,
       carried: carriedDay === undefined ? [] : [carriedDay],
       forecast: forecastFrom(rest.map((day) => day.date)),
     });
@@ -212,14 +215,14 @@ describe('a replay that starts part way through a season', () => {
     expect(
       releasedCount(firstWeekOf(replanned).slice(0, rest.length)) +
         (carriedDay?.released.length ?? 0),
-    ).toBe(WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes);
+    ).toBe(JOBS_IN_THE_TIGHTEST_WEEK);
   });
 
   it('hands out a fresh week to a replay with nothing behind it', () => {
-    const whole = replay({ timeBudget: 'ten_minutes' });
+    const whole = replay({ timeInvestment: THE_TIGHTEST_ANSWER });
     const [carriedDay, ...rest] = firstWeekOf(whole);
     const forgetful = replay({
-      timeBudget: 'ten_minutes',
+      timeInvestment: THE_TIGHTEST_ANSWER,
       forecast: forecastFrom(rest.map((day) => day.date)),
     });
 
@@ -227,7 +230,7 @@ describe('a replay that starts part way through a season', () => {
     // This is the state `carried` exists to prevent, and it is asserted so that
     // the test above is measuring something rather than agreeing with itself.
     expect(releasedCount(firstWeekOf(forgetful).slice(0, rest.length))).toBeGreaterThan(
-      WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes - (carriedDay?.released.length ?? 0),
+      JOBS_IN_THE_TIGHTEST_WEEK - (carriedDay?.released.length ?? 0),
     );
   });
 });

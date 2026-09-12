@@ -2,14 +2,15 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { plantCountFor, type StartingRoute } from '@trellis/task-engine';
 import {
   CONTAINER_KIND_NAMES,
+  minutesAWeekOf,
   uniformContainerKind,
   type ClimateCell,
   type Container,
   type GardenSpace,
   type Planting,
   type SpacePurpose,
+  type TimeInvestment,
   type UnitPreferences,
-  type WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import type { StartingAnswer } from '../onboarding/answers';
@@ -181,8 +182,8 @@ export interface SpaceShortlistInput {
   readonly catalogue: readonly CropRecord[];
   /** The cell the season was planned against, after the terrain guard. */
   readonly climate: ClimateCell;
-  /** The band the gardener said their week holds, which sets the list's length. */
-  readonly timeBudget: WeeklyTimeBudget;
+  /** What the gardener said they would give, which sets the list's length. */
+  readonly timeInvestment: TimeInvestment;
   /** The gardener's own units, which every figure in a reason is written in. */
   readonly units: UnitPreferences;
   /** The day the question is being asked on. */
@@ -221,7 +222,10 @@ export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
     catalogue: input.catalogue,
     facts: factsForSpace(input.space, input.climate, input.today),
     purpose: SHORTLIST_IS_NOT_NARROWED,
-    timeBudget: input.timeBudget,
+    // Crossed here, once, because the shortlist reads a figure and the gardener
+    // gave three parts. This is the one crossing on this road: the screen, the
+    // flow and the route above it all carry what was said.
+    minutesAWeek: minutesAWeekOf(input.timeInvestment),
     depthOf: (centimetres) => lengthIn(centimetres, input.units),
     containerName: containerNameFor(input.space),
   });

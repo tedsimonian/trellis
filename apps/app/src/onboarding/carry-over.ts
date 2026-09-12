@@ -1,4 +1,4 @@
-import type { WeeklyTimeBudget } from '@trellis/domain';
+import type { TimeInvestment } from '@trellis/domain';
 
 import type { Season } from '../day/season';
 import type { AccountCity } from '../you/city';
@@ -22,7 +22,7 @@ import type { FoundPlace } from './answers';
 /** The two answers the second flow starts holding. */
 export interface CarriedAnswers {
   readonly place: FoundPlace;
-  readonly timeBudget: WeeklyTimeBudget;
+  readonly timeInvestment: TimeInvestment;
 }
 
 /**
@@ -40,9 +40,9 @@ export interface CarriedAnswers {
  *
  * Null where the season names no week. That is the seeded garden and only the
  * seeded garden: it is a fixture with nobody behind it, so nobody was ever
- * asked, and a shortlist sized from a band nobody gave would be the product
+ * asked, and a shortlist sized from a week nobody gave would be the product
  * guessing at the one answer it is told never to guess at. A gardener who has
- * come through onboarding always has a band, because setting up's weekly
+ * come through onboarding always has one, because setting up's own time
  * question has no skip.
  *
  * @param season - The gardener's season.
@@ -50,9 +50,10 @@ export interface CarriedAnswers {
  * @returns The two carried answers, or null.
  */
 export function carriedFrom(season: Season, city: AccountCity): CarriedAnswers | null {
-  if (season.timeBudget === null) return null;
+  const investment = season.timeInvestment;
+  if (investment === null) return null;
   return {
     place: { location: city.location, climate: city.climate },
-    timeBudget: season.timeBudget,
+    timeInvestment: investment,
   };
 }

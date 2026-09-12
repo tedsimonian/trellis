@@ -1,15 +1,17 @@
-import {
-  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
-  WEEKLY_RELEASE_WINDOW_DAYS,
-  type Forecast,
-  type GardenSpace,
-} from '@trellis/domain';
+import { WEEKLY_RELEASE_WINDOW_DAYS, type Forecast, type GardenSpace } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import { reforecastSeason, replannedSeason, restedSeason } from './replan';
-import { REPLAN_BUDGET, SECOND_BED, dayAt, secondBed, seededCrops } from './season.test-helper';
+import {
+  REPLAN_INVESTMENT,
+  REPLAN_JOBS_A_WEEK,
+  SECOND_BED,
+  dayAt,
+  secondBed,
+  seededCrops,
+} from './season.test-helper';
 
 /**
  * Rebuilding a plan when a space is added, which is the captain's decision of
@@ -69,7 +71,11 @@ function planned(
  * @returns The plan.
  */
 function baseline(): WireSeededSeason {
-  return planned({ ...SEEDED_SEASON, timeBudget: REPLAN_BUDGET }, SEEDED_SEASON.spaces, FIRST_DAY);
+  return planned(
+    { ...SEEDED_SEASON, timeInvestment: REPLAN_INVESTMENT },
+    SEEDED_SEASON.spaces,
+    FIRST_DAY,
+  );
 }
 
 /** What a rebuild says it moved, which every plan this module writes has. */
@@ -138,7 +144,6 @@ describe('adding a space to a plan already under way', () => {
   it('spends the one week the gardener has, not one week per space', () => {
     const before = baseline();
     const after = planned(before, [...before.spaces, secondBed()], ADDED_ON);
-    const cap = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET[REPLAN_BUDGET];
 
     // Measured over the first week of the plan, which is exactly the trailing
     // window the budget is counted over, so one week of it is one whole spend.
@@ -146,7 +151,7 @@ describe('adding a space to a plan already under way', () => {
     // captain settled on 13 August 2026, so counting the whole run would be
     // measuring every week at once. Two beds under one cap release no more than
     // one bed did.
-    expect(handedOverInFirstWeek(after)).toBe(cap);
+    expect(handedOverInFirstWeek(after)).toBe(REPLAN_JOBS_A_WEEK);
     expect(fromDay(after, ADDED_ON)).not.toStrictEqual(fromDay(before, ADDED_ON));
   });
 

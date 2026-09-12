@@ -73,7 +73,7 @@ import type {
   GardenSpace,
   HeldNote,
   TaskCandidate,
-  WeeklyTimeBudget,
+  TimeInvestment,
 } from '@trellis/domain';
 
 /**
@@ -192,19 +192,23 @@ export interface WireSeededSeason {
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
   /**
-   * The band the gardener said their week holds, or null where nobody asked.
+   * How much time the gardener said they would give, or null where nobody asked.
    *
    * Recorded on the plan because it is what the plan was built with, and
    * because rebuilding it has to spend the same week rather than a fresh one.
-   * \`profiles.weekly_time_budget\` is its real home; it lives here until the app
-   * writes that table at run time, in the same way the two unit settings live
-   * on the device.
+   * The three \`profiles.time_investment_*\` columns are its real home; it lives
+   * here until the app writes that table at run time, in the same way the two
+   * unit settings live on the device.
    *
-   * Null is not a band and does not stand in for one: it means nobody was
+   * An amount, a unit and a period rather than the figure the planner reasons
+   * in, because what the gardener said is what a surface has to be able to say
+   * back to them, and minutes a week is a crossing every reader can make.
+   *
+   * Null is not an answer and does not stand in for one: it means nobody was
    * asked, which leaves the per-day and per-space caps to do the work on their
    * own. That is what the seeded season carries.
    */
-  readonly timeBudget: WeeklyTimeBudget | null;
+  readonly timeInvestment: TimeInvestment | null;
   /** What the last rebuild moved, or null for a plan built once and left alone. */
   readonly replan: WireReplan | null;
   readonly days: readonly WireSeededDay[];
@@ -366,7 +370,7 @@ export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
     forecast,
     // Nobody was asked, because the seeded garden has no gardener behind it, and
     // it has never been rebuilt because nothing has been added to it.
-    timeBudget: null,
+    timeInvestment: null,
     replan: null,
     days: season.days,
   };

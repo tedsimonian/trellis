@@ -7,7 +7,7 @@ import {
   guardFrostDates,
 } from '@trellis/climate/pure';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, Forecast, GardenSpace, WeeklyTimeBudget } from '@trellis/domain';
+import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trellis/domain';
 import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
 import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
 
@@ -188,8 +188,8 @@ export async function forecastFor(place: PlaceRequest, now: Date): Promise<Forec
 /** Everything the Tasks screen needs, for a garden that was just planned. */
 export interface PlannedSeason {
   readonly climate: ClimateCell;
-  /** The band the plan was built against, carried through so the wire records it. */
-  readonly timeBudget: WeeklyTimeBudget;
+  /** What the plan was built against, carried through so the wire records it. */
+  readonly timeInvestment: TimeInvestment;
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
@@ -219,8 +219,8 @@ export interface PlanRequest {
   readonly forecast: Forecast;
   /** The cell for the place, before the terrain guard. */
   readonly climate: ClimateCell;
-  /** What the gardener said their week holds. */
-  readonly timeBudget: WeeklyTimeBudget;
+  /** How much time the gardener said they would give. */
+  readonly timeInvestment: TimeInvestment;
 }
 
 /**
@@ -231,7 +231,7 @@ export interface PlanRequest {
  * caller exists: the phone replays a live forecast over real spaces and gets
  * the same tasks the printed season would have.
  *
- * @param request - The spaces, the crops, the weather, the cell and the band.
+ * @param request - The spaces, the crops, the weather, the cell and the week.
  * @returns The season, and the guarded cell it was planned against.
  */
 export function plannedSeason(request: PlanRequest): PlannedSeason {
@@ -241,12 +241,15 @@ export function plannedSeason(request: PlanRequest): PlannedSeason {
     crops: request.crops,
     climate: cell,
     forecast: request.forecast,
-    timeBudget: request.timeBudget,
+    // What the gardener said, part for part. The crossing to minutes a week is
+    // made once on the way into the pass, in `@trellis/task-engine`, so no
+    // caller anywhere holds a second reading of the same answer.
+    timeInvestment: request.timeInvestment,
   });
   return {
     climate: cell,
     climateWarning: warning,
-    timeBudget: request.timeBudget,
+    timeInvestment: request.timeInvestment,
     forecast: request.forecast,
     season,
   };

@@ -1,4 +1,4 @@
-import { defaultUnitPreferences } from '@trellis/domain';
+import { TIME_INVESTMENT_BY_WEEKLY_BAND, defaultUnitPreferences } from '@trellis/domain';
 
 import { deviceDateOf } from '../day/calendar';
 import { loadSeason } from '../day/season';
@@ -90,7 +90,9 @@ const ANSWERED: OnboardingAnswers = {
   // The band that holds the seeded garden's own `sun_hours_estimate`, so the
   // photographed sun step marks the answer the seeded space really carries.
   sunHours: '6h_to_8h',
-  timeBudget: 'thirty_minutes',
+  // The band's own investment rather than three parts written out here, so a
+  // photographed step states exactly what the sheet would have written for it.
+  timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
 };
 
 /**

@@ -1,7 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
 import { climateCellColumns, newGarden, type MintedGarden } from '@trellis/db/garden';
-import type { ClimateCell, GardenSpace } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  type ClimateCell,
+  type GardenSpace,
+  type TimeInvestment,
+} from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -38,6 +43,15 @@ import { accountNamesIn, NO_LEDGER, withSpaceIdentity, type GardenLedger } from 
 /** The crop this project has published, which is the only one these gardens plant. */
 const RADISH: CropRecord = curatedCrop('radish');
 const CROPS: ReadonlyMap<string, CropRecord> = new Map([[RADISH.slug, RADISH]]);
+
+/**
+ * The week every garden here was planned against.
+ *
+ * The band's own investment rather than three parts written out here, so a
+ * garden handed over states exactly the week setting up would have written for
+ * it.
+ */
+const INVESTMENT: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
 
 /**
  * A real derived cell, taken off the seeded season.
@@ -137,9 +151,9 @@ function gardenOf(spaces: readonly GardenSpace[]): {
   readonly spaces: readonly GardenSpace[];
   readonly cell: ClimateCell;
   readonly crops: ReadonlyMap<string, CropRecord>;
-  readonly timeBudget: 'thirty_minutes';
+  readonly timeInvestment: TimeInvestment;
 } {
-  return { spaces, cell: CELL, crops: CROPS, timeBudget: 'thirty_minutes' };
+  return { spaces, cell: CELL, crops: CROPS, timeInvestment: INVESTMENT };
 }
 
 let db: ProbeDatabase;

@@ -1,5 +1,5 @@
 import type { NewGarden, NewSpace } from '@trellis/db/garden';
-import { defaultUnitPreferences } from '@trellis/domain';
+import { TIME_INVESTMENT_BY_WEEKLY_BAND, defaultUnitPreferences } from '@trellis/domain';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -145,7 +145,7 @@ const ANSWERED: Partial<OnboardingAnswers> = {
   count: 1,
   depthBandId: depthBands(UNITS.length)[DEEP_ENOUGH]?.id ?? '',
   sunHours: '6h_to_8h',
-  timeBudget: 'thirty_minutes',
+  timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
   picks: [PLANTED],
 };
 
@@ -183,7 +183,9 @@ function Probe({
   const flow = useOnboarding({
     units: UNITS,
     kind: again ? 'another-space' : 'first-garden',
-    carried: again ? { place: CARRIED, timeBudget: 'thirty_minutes' } : null,
+    carried: again
+      ? { place: CARRIED, timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes }
+      : null,
     gardenCell,
     room: ROOM,
   });

@@ -2,6 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   defaultUnitPreferences,
   SPACE_PURPOSE_VALUES,
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   type ClimateCell,
   type SpacePurpose,
 } from '@trellis/domain';
@@ -84,7 +85,7 @@ function listFor(purpose: SpacePurpose | undefined) {
     }),
     catalogue: CATALOGUE,
     climate: CELL,
-    timeBudget: 'hour_plus',
+    timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus,
     units: METRIC,
     today: TODAY,
   });

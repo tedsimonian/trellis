@@ -1,5 +1,10 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
-import { defaultUnitPreferences, type GardenSpace, type WeeklyTimeBudget } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  defaultUnitPreferences,
+  type GardenSpace,
+  type TimeInvestment,
+} from '@trellis/domain';
 import type * as ReactNavigation from '@react-navigation/native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,8 +58,13 @@ const SPACE_NAME = 'Back beds';
 /** The second bed, which is what leaves the delete row a control rather than a statement. */
 const OTHER_SPACE_ID = 'space-1';
 
-/** The band the seeded gardener gave, so nothing on the screen is sized from nothing. */
-const WEEK: WeeklyTimeBudget = 'thirty_minutes';
+/**
+ * The week the seeded gardener gave, so nothing on the screen is sized from nothing.
+ *
+ * A band's own investment rather than three parts written out here, so the season
+ * below holds exactly what setting up's own sheet would have written.
+ */
+const WEEK: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
 
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => NO_INSETS,
@@ -204,7 +214,7 @@ function bed(id: string, name: string): GardenSpace {
  * @returns The season.
  */
 function seasonOf(spaces: readonly GardenSpace[]): Season {
-  return { ...loadSeason(), spaces: spaces as unknown as Spaces, timeBudget: WEEK };
+  return { ...loadSeason(), spaces: spaces as unknown as Spaces, timeInvestment: WEEK };
 }
 
 /** A store over that season, which records the one write these two screens make. */

@@ -1,5 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { defaultUnitPreferences, type ClimateCell, type GardenSpace } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  defaultUnitPreferences,
+  type ClimateCell,
+  type GardenSpace,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -423,7 +428,7 @@ function inputFor(space: GardenSpace) {
     space,
     catalogue: CATALOGUE,
     climate: CELL,
-    timeBudget: 'hour_plus' as const,
+    timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus,
     units: METRIC,
     today: new Date(`${TODAY}T00:00:00.000Z`),
   };

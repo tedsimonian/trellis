@@ -1,8 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  defaultUnitPreferences,
-  type ClimateCell,
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   WEEKLY_TIME_BUDGET_VALUES,
+  defaultUnitPreferences,
+  minutesAWeekOf,
+  type ClimateCell,
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
@@ -110,13 +112,19 @@ const EDIBLE_ONLY: readonly CropRecord[] = CATALOGUE.filter((crop) => !isOrnamen
 /** Nothing in the catalogue but what a gardener would look at. */
 const ORNAMENTAL_ONLY: readonly CropRecord[] = CATALOGUE.filter(isOrnamental);
 
-/** The shortlist for one band, over the real catalogue. */
+/**
+ * The shortlist for one band, over the real catalogue.
+ *
+ * A band at the call sites rather than a figure, because every claim in this
+ * file names the band it is made at; the crossing to minutes a week is made
+ * once here, which is the grain the shortlist itself reads.
+ */
 function listFor(timeBudget: WeeklyTimeBudget, facts = GENEROUS, catalogue = CATALOGUE) {
   const input: ShortlistInput = {
     catalogue,
     facts,
     purpose: 'trying_it',
-    timeBudget,
+    minutesAWeek: minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND[timeBudget]),
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',
   };
@@ -133,8 +141,8 @@ describe('time changes how many, and only how many', () => {
   // is the shape `every-pick-sheet-label-fits-one-row.test.ts` already takes
   // over the same vocabulary. It named `ten_minutes`, `thirty_minutes` and
   // `hour_plus` until 5 September 2026, so the two the captain added that day
-  // arrived with nothing measuring the figures `SHORTLIST_SIZE_BY_TIME_BUDGET`
-  // gives them, and a sixth would arrive the same way.
+  // arrived with nothing measuring the figures `SHORTLIST_SIZE_CURVE` gives
+  // them, and a sixth would arrive the same way.
   it('offers more crops at a wider band, holding the purpose still', () => {
     const lengths = WEEKLY_TIME_BUDGET_VALUES.map((band) => offeredSlugs(band).length);
 
@@ -306,7 +314,7 @@ describe('the reason on a row', () => {
       catalogue: CATALOGUE,
       purpose: 'trying_it',
       facts: { ...GENEROUS, containers: [{ kind: 'raised_bed', depthCm: 5 }] },
-      timeBudget: 'hour_plus',
+      minutesAWeek: minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus),
       depthOf: (centimetres) => `${String(centimetres)} cm`,
       containerName: 'a raised bed',
     });

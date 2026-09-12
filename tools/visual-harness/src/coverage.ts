@@ -391,7 +391,7 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   {
     side: 'app',
     surface: 'you-time',
-    why: "How long the gardener's week is, opened from the You tab. `component-surfaces.html` draws the row and `scenario-onboarding.html` draws the question with its counter on, and neither draws the sheet.",
+    why: 'How much time the gardener will give, on the view the row opens. `component-surfaces.html` draws that row with a band beside it and `scenario-onboarding.html` draws the bands as a question, so nothing in the system draws an amount, a unit and a period at all.',
   },
   {
     side: 'app',

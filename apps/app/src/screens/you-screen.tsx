@@ -1,13 +1,11 @@
 import type { Session } from '@supabase/supabase-js';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FAILED_HEADING } from '../day/copy';
 import { CITY } from '../garden/copy';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useNotificationPermission } from '../notify/use-permission';
-import { TIME_BUDGET_VALUE } from '../onboarding/copy';
 import { settingValueLabel } from '../settings';
 import { textStyle, useThemed, useThemeHandle } from '../theme';
 import { nextThemeChoice } from '../theme-choice';
@@ -17,7 +15,6 @@ import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../ui/statements';
-import { TimeBudgetSheet } from '../ui/time-budget-picker';
 import { nextLengthSystem, nextTemperatureUnit } from '../unit-preferences';
 import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import type { AccountCity } from '../you/city';
@@ -32,14 +29,15 @@ import {
   NO_EMAIL,
   TEMPERATURE,
   THEME,
-  WEEKLY_TIME,
+  TIME_INVESTMENT,
   YOU_TITLE,
   changesItTo,
   couldNotSaveCity,
-  couldNotSaveTimeBudget,
+  couldNotSaveTimeInvestment,
   couldNotSaveUnitsSentence,
+  investmentPhrase,
 } from '../you/copy';
-import type { TimeBudgetHandle } from '../you/use-time-budget';
+import type { TimeInvestmentHandle } from '../you/use-time-investment';
 
 /**
  * The You tab: the things a gardener changes about themselves or their garden,
@@ -65,18 +63,23 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  * was two answers and an hour. Each was a screen holding one question, which
  * `component-surfaces.html`'s own rows already stated the answer to, so the
  * gardener pressed once to read what the row had just told them and again to
- * answer. The city row now opens the question itself, the weekly band opens the
- * sheet that offers the bands, and the daily message and its hour went to the
- * Notifications view on 11 September 2026, which is the paragraph below.
- * Nothing that was reachable stopped being reachable and no confirmation was
- * taken off anything.
+ * answer. The city row opened the question itself, the weekly band opened the
+ * sheet that offers the bands, and the daily message turned over in place with
+ * its hour on a sheet beside it. Nothing that was reachable stopped being
+ * reachable and no confirmation was taken off anything.
  *
- * **Notifications left this tab on 11 September 2026 and are a view of their
- * own**, reached by the one row `notificationRows` draws. The captain asked for
- * that on the same day, so that a kind of message added later is a row on that
- * view rather than another row here, and so that every kind is adjustable,
- * which the frost row on this tab was not. What that group draws now is one
- * row and, where the phone is refusing, the heading that says so.
+ * **Two of those rows moved again on 11 September 2026, in opposite
+ * directions, and both are the captain's own asks of that day.** The weekly
+ * band is `Time investment` now, which is an amount, a unit and a period, so it
+ * is three controls no row can carry and the captain's own standing rule
+ * reserves a view for a setting with more than one; it is not the screen the
+ * playtest cut coming back, because that one held one question the row had
+ * already answered. The daily message and its hour went the other way, off this
+ * tab and onto `screens/notification-settings-screen.tsx`, so that every kind
+ * of message is adjustable and a kind added later is a row of that view rather
+ * than another row here, which the frost row on this tab was not. What that
+ * group draws now is one row and, where the phone is refusing, the heading that
+ * says so.
  *
  * **Four groups, and one question decides which one a row is in: what does the
  * answer change?** `component-surfaces.html` states the four tests and they are
@@ -96,11 +99,11 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  * refused, and `you-screen.test.tsx` holds a case for each of the three.** Two
  * of them are the account's, and each stands for the whole of one write rather
  * than for one column: the two unit rows write a column each and share a card,
- * and the weekly band writes its own. The third is the city, which is a device
- * key rather than a column, so what can refuse it is device storage rather than
- * the account. The theme is the one answer on this tab with no card of its own,
- * and the notifications card went to the view that holds the answers it is
- * about.
+ * and the time investment writes its own three. The third is the city, which is
+ * a device key rather than a column, so what can refuse it is device storage
+ * rather than the account. The theme is the one answer on this tab with no card
+ * of its own, and the notifications card went to the view that holds the
+ * answers it is about.
  *
  * A change the account would not take puts its row back where the account still
  * has it, except on the two unit rows, where the press is kept and stays owed.
@@ -188,27 +191,36 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  *
  * **The second row waits and the one above it does not**, which is the one
  * place this screen draws part of a group. The city is on the device and the
- * weekly band is on the account, and holding the heading until the network
- * answered would leave the top of the tab empty for as long as that took, and
- * empty for good where it never answers.
+ * week is on the account, and holding the heading until the network answered
+ * would leave the top of the tab empty for as long as that took, and empty for
+ * good where it never answers.
+ *
+ * **The second row states its answer in the caption too, and that is
+ * measured.** `Time investment` is 124.40dp at the row's own name step against
+ * the 196.00dp track a row that opens something leaves, so 71.60dp is what a
+ * value beside it would have; the shortest answer this view can produce is
+ * `1 hour a day` at 82.64dp and the longest is `55 minutes every 2 weeks` at
+ * 173.01dp, so not one of them fits. The row therefore draws the city row's own
+ * shape on the same tab, which is the name with its answer under it, and
+ * `ui/every-settings-row-fits-one-line.test.ts` holds the sweep.
  *
  * @param city - The city a new bed is planned against.
- * @param timeBudget - What the account says the gardener's week holds.
+ * @param time - What the account says the gardener's week holds.
  * @param onOpenCity - Where the first row leads.
- * @param onOpenTime - What the second row opens.
+ * @param onOpenTime - Where the second row leads.
  * @returns The rows, in the order the design system draws them.
  */
 function gardenRows(
   city: AccountCity,
-  timeBudget: TimeBudgetHandle,
+  time: TimeInvestmentHandle,
   onOpenCity: () => void,
   onOpenTime: () => void,
 ): readonly PickRowProps[] {
   const place: PickRowProps = { label: CITY, caption: city.location.label, onOpen: onOpenCity };
-  if (!timeBudget.ready) return [place];
+  if (!time.ready) return [place];
   return [
     place,
-    { label: WEEKLY_TIME, value: TIME_BUDGET_VALUE[timeBudget.budget], onOpen: onOpenTime },
+    { label: TIME_INVESTMENT, caption: investmentPhrase(time.investment), onOpen: onOpenTime },
   ];
 }
 
@@ -413,50 +425,16 @@ function DisplayGroup({
 }
 
 /**
- * The bands, over the whole tab, where the weekly row opened them.
- *
- * It is `ui/time-budget-picker.tsx` unchanged, which is step 4's own list, and
- * there is one sheet here rather than two from 11 September 2026: the hours
- * went to the Notifications view with the row that opens them. Picking is the
- * whole change and closes the sheet, because nothing here is confirmed.
- *
- * @param props.picking - Whether the bands are up.
- * @param props.timeBudget - What the account says the gardener's week holds.
- * @param props.onClose - What closing it does.
- * @returns The sheet, or nothing.
- */
-function TimeBudgetPicking({
-  picking,
-  timeBudget,
-  onClose,
-}: {
-  readonly picking: boolean;
-  readonly timeBudget: TimeBudgetHandle;
-  readonly onClose: () => void;
-}): React.JSX.Element | null {
-  if (!picking) return null;
-  return (
-    <TimeBudgetSheet
-      budget={timeBudget.budget}
-      onDismiss={onClose}
-      onPick={(band) => {
-        timeBudget.setBudget(band);
-        onClose();
-      }}
-    />
-  );
-}
-
-/**
  * The You tab.
  *
  * @param props.session - The live session.
  * @param props.city - The city a new bed is planned against.
  * @param props.citySaveFailed - Whether the last change of city was not kept.
  * @param props.units - The account's two unit settings, and their setters.
- * @param props.timeBudget - What the account says the gardener's week holds.
+ * @param props.time - What the account says the gardener's week holds.
  * @param props.onOpenCity - Where the city row leads.
  * @param props.onOpenNotifications - Where the messages row leads.
+ * @param props.onOpenTime - Where the time investment row leads.
  * @param props.onOpenAccount - Where the account row leads.
  */
 export function YouScreen({
@@ -464,26 +442,29 @@ export function YouScreen({
   city,
   citySaveFailed,
   units,
-  timeBudget,
+  time,
   onOpenCity,
   onOpenNotifications,
+  onOpenTime,
   onOpenAccount,
 }: {
   readonly session: Session;
   readonly city: AccountCity;
   readonly citySaveFailed: boolean;
   readonly units: UnitPreferencesHandle;
-  readonly timeBudget: TimeBudgetHandle;
+  readonly time: TimeInvestmentHandle;
   readonly onOpenCity: () => void;
   readonly onOpenNotifications: () => void;
+  readonly onOpenTime: () => void;
   readonly onOpenAccount: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
-  const [picking, setPicking] = useState(false);
-  const close = (): void => {
-    setPicking(false);
-  };
+  // No sheet is drawn over this tab any more. The weekly band's own list went
+  // when that row started opening a view of its own, and the daily message's
+  // hours went with the rows that answer for being reached; each is drawn where
+  // the answer it belongs to now lives.
+  //
   // A heading is never drawn over nothing, so `DisplayGroup` decides for itself
   // whether it can be drawn at all, and says what it is waiting on.
   //
@@ -501,15 +482,10 @@ export function YouScreen({
         <ScrollView contentContainerStyle={styles.list}>
           <SaveFailure sentence={couldNotSaveCity(city.location.label)} shown={citySaveFailed} />
           <SaveFailure
-            sentence={couldNotSaveTimeBudget(timeBudget.budget)}
-            shown={timeBudget.saveFailed}
+            sentence={couldNotSaveTimeInvestment(time.investment)}
+            shown={time.saveFailed}
           />
-          <PickGroup
-            label={GARDEN}
-            rows={gardenRows(city, timeBudget, onOpenCity, () => {
-              setPicking(true);
-            })}
-          />
+          <PickGroup label={GARDEN} rows={gardenRows(city, time, onOpenCity, onOpenTime)} />
           <NotificationsGroup onOpenNotifications={onOpenNotifications} />
           <SaveFailure
             sentence={couldNotSaveUnitsSentence(units.preferences)}
@@ -519,7 +495,6 @@ export function YouScreen({
           <PickGroup label={ACCOUNT} rows={accountRows(session, onOpenAccount)} />
         </ScrollView>
       </ContentBlock>
-      <TimeBudgetPicking onClose={close} picking={picking} timeBudget={timeBudget} />
     </View>
   );
 }

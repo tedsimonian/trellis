@@ -1,8 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   jobDoneOn,
+  minutesAWeekOf,
   readinessMarkFor,
   watersThePlant,
   withJobDone,
@@ -14,6 +16,7 @@ import {
   type GardenSpace,
   type Planting,
   type StageKey,
+  type TimeInvestment,
 } from '@trellis/domain';
 import {
   generateCandidates,
@@ -167,8 +170,22 @@ const RADISH: CropRecord = curatedCrop('radish');
 /** The curated record behind it, keyed the way every write takes it. */
 const CROPS: ReadonlyMap<string, CropRecord> = new Map([[RADISH.slug, RADISH]]);
 
-/** The week the gardener said they have, which is not the column's own default. */
-const TIME_BUDGET = 'thirty_minutes';
+/**
+ * The week the gardener said they have, which is not the column's own default.
+ *
+ * The band's own investment rather than three parts written out here, so a
+ * garden written below states exactly the week setting up's own sheet would
+ * have written for it.
+ */
+const INVESTMENT: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
+
+/**
+ * What that week comes to, which is the grain a day being planned is read in.
+ *
+ * The gardener's answer is three parts and the planner reads one figure, so the
+ * crossing is made here once rather than in each context built below.
+ */
+const MINUTES_A_WEEK: number = minutesAWeekOf(INVESTMENT);
 
 /** The template a staking card is written from, which is what the record is keyed on. */
 const STAKE_TEMPLATE = 'support.stake';
@@ -672,7 +689,11 @@ const GREENHOUSES_SQL = `
          g.thermometer::text AS thermometer, g.glazing_layers, g.floor_area_m2
     FROM greenhouse_profiles g;`;
 
-const PROFILE_SQL = `SELECT p.weekly_time_budget::text AS weekly_time_budget FROM profiles p;`;
+const PROFILE_SQL = `
+  SELECT p.time_investment_amount,
+         p.time_investment_unit::text AS time_investment_unit,
+         p.time_investment_period::text AS time_investment_period
+    FROM profiles p;`;
 
 const CELL_SQL = `
   SELECT cc.cell_key, cc.latitude, cc.longitude, cc.hardiness_zone,
@@ -828,7 +849,7 @@ async function setUpGarden(db: ProbeDatabase, device: Device, space: GardenSpace
     space,
     cell: CELL,
     crops: CROPS,
-    timeBudget: TIME_BUDGET,
+    timeInvestment: INVESTMENT,
   });
   await recordHandOver(device, space, written);
 }
@@ -1279,7 +1300,7 @@ function wateringMorningsOver(space: GardenSpace, from: string): readonly string
       crops: CROPS,
       climate: CELL,
       forecast: FORECAST,
-      timeBudget: TIME_BUDGET,
+      minutesAWeek: MINUTES_A_WEEK,
       openTasks: [],
       unanswered: [],
       releasedToday: 0,
@@ -1387,7 +1408,7 @@ describe('a phone that has never seen the garden', () => {
     // The week the gardener answered at setting up, not the column's default.
     // A default coming back would replan the whole season smaller than they
     // asked for, with nothing on any screen to say why.
-    expect(outcome.wire.timeBudget).toBe(TIME_BUDGET);
+    expect(outcome.wire.timeInvestment).toStrictEqual(INVESTMENT);
     expect(Object.keys(outcome.wire.crops)).toStrictEqual([RADISH.slug]);
     expect(outcome.wire.climate.cell_key).toBe(CELL.cell_key);
 

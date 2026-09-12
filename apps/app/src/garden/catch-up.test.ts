@@ -1,6 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { MintedGarden, NewSpaceContents } from '@trellis/db/garden';
-import type { ClimateCell, GardenSpace } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  type ClimateCell,
+  type GardenSpace,
+  type TimeInvestment,
+} from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -34,6 +39,15 @@ import { mintOneAtATime } from './minting';
 
 /** A real derived cell, taken off the seeded season rather than invented. */
 const CELL: ClimateCell = loadSeason().climate;
+
+/**
+ * The week every garden in this file was planned against.
+ *
+ * The band's own investment rather than three parts written out here, so a
+ * garden handed over states exactly the week setting up would have written for
+ * it.
+ */
+const INVESTMENT: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
 
 /** The one crop these gardens plant, with its real curated record. */
 const RADISH: CropRecord = curatedCrop('radish');
@@ -177,9 +191,9 @@ function gardenOf(
   readonly spaces: readonly GardenSpace[];
   readonly cell: ClimateCell | null;
   readonly crops: ReadonlyMap<string, CropRecord>;
-  readonly timeBudget: 'thirty_minutes';
+  readonly timeInvestment: TimeInvestment;
 } {
-  return { spaces, cell, crops: CROPS, timeBudget: 'thirty_minutes' };
+  return { spaces, cell, crops: CROPS, timeInvestment: INVESTMENT };
 }
 
 describe('a garden that never reached the account', () => {
@@ -294,7 +308,7 @@ describe('the four ways one garden could become two', () => {
         space,
         cell: CELL,
         crops: CROPS,
-        timeBudget: 'thirty_minutes',
+        timeInvestment: INVESTMENT,
       });
       if (written.kind === 'written' && written.minted !== null) {
         await handset.steps.remember(space.id, written.minted);
@@ -338,7 +352,7 @@ describe('the four ways one garden could become two', () => {
       space: alreadyThere,
       cell: CELL,
       crops: CROPS,
-      timeBudget: 'thirty_minutes',
+      timeInvestment: INVESTMENT,
     });
     const handset = handsetOn(account);
 
@@ -386,7 +400,7 @@ describe('what the catch-up refuses to guess at', () => {
       space,
       cell: CELL,
       crops: CROPS,
-      timeBudget: 'thirty_minutes',
+      timeInvestment: INVESTMENT,
     });
     const handset = handsetOn(account);
 
@@ -404,7 +418,7 @@ describe('what the catch-up refuses to guess at', () => {
       space,
       cell: CELL,
       crops: CROPS,
-      timeBudget: 'thirty_minutes',
+      timeInvestment: INVESTMENT,
     });
     // What the naming screen wrote down: the account still calls this bed what
     // it was called when the rows were written, however the gardener now reads
@@ -430,7 +444,7 @@ describe('what the catch-up refuses to guess at', () => {
       space,
       cell: CELL,
       crops: CROPS,
-      timeBudget: 'thirty_minutes',
+      timeInvestment: INVESTMENT,
     });
     const handset = handsetOn(account);
     const renamed: GardenSpace = { ...space, name: 'The bed by the shed' };

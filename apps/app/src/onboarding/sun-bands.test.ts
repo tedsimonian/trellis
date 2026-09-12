@@ -1,4 +1,4 @@
-import { defaultUnitPreferences } from '@trellis/domain';
+import { TIME_INVESTMENT_BY_WEEKLY_BAND, defaultUnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -49,7 +49,7 @@ function bedWith(sunHours: SunHoursAnswer): OnboardingAnswers {
     widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
     depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
     sunHours,
-    timeBudget: 'hour_plus',
+    timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus,
   };
 }
 

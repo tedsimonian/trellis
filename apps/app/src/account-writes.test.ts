@@ -197,8 +197,8 @@ describe('a refused write', () => {
     { setting: 'units', says: 'a change to the units did not reach the account' },
     { setting: 'notifications', says: 'a change to the notifications did not reach the account' },
     {
-      setting: 'weekly_time_budget',
-      says: 'a change to the weekly time budget did not reach the account',
+      setting: 'time_investment',
+      says: 'a change to the time investment did not reach the account',
     },
   ];
 

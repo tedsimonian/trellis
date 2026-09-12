@@ -1,6 +1,7 @@
 import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import type { ColorScheme } from '@trellis/design-tokens';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   WEEKLY_TIME_BUDGET_VALUES,
   defaultUnitPreferences,
   type Location,
@@ -476,7 +477,7 @@ describe('a gardener who will not hand over their location', () => {
     // step is answerable without touching it: pressing on records the lowest
     // band, and a walk that quietly fell to it would still plant a garden and
     // still pass.
-    expect(planted?.timeBudget).toBe(WIDEST_WEEK);
+    expect(planted?.timeInvestment).toBe(TIME_INVESTMENT_BY_WEEKLY_BAND[WIDEST_WEEK]);
     expect(space?.location.label).toBe(MINNEAPOLIS.label);
     expect(space?.location.source).toBe('manual');
     expect(space?.plantings).toHaveLength(picks);

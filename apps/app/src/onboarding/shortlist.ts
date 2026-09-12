@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { CropCategory, SpacePurpose, WeeklyTimeBudget } from '@trellis/domain';
+import { alongTheCurve } from '@trellis/domain';
+import type { CropCategory, Curve, SpacePurpose } from '@trellis/domain';
 import { sowingOutlookFor, type SowingOutlook } from '@trellis/task-engine';
 
 import { dayAndMonth, windowDateOf } from '../day/calendar';
@@ -151,47 +152,56 @@ function eligibleFor(purpose: SpacePurpose, crop: CropRecord): boolean {
 }
 
 /**
- * How many crops the shortlist offers, per band.
+ * How many crops the shortlist offers, against the week the gardener asked for.
  *
- * **Every figure here is placed by the curve
- * `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` is placed by, and that is the one basis a
- * band added to this table is derived from.** Both tables answer how much, and
- * both decelerate as the week gets longer, so one curve places both: the run is
- * 2 : 4 : 6 : 7 : 8 beside that table's 2 : 5 : 7 : 9 : 10.
+ * **Every anchor here is placed beside the curve `weeklyReleaseCap` reads, and
+ * that is the one basis a point added to it is derived from.** Both answer how
+ * much, and both decelerate as the week gets longer, so the two runs are read
+ * together: this one is 2 : 4 : 6 : 7 : 8 at the same five figures of minutes
+ * that curve answers 2 : 5 : 7 : 9 : 10 at.
+ *
+ * **It was a table keyed on the five bands until 12 September 2026**, and every
+ * figure it held is an anchor here, at the minutes a week that band comes to.
+ * So the move to a free figure is a migration rather than a retune: a gardener
+ * who answered a band reads the list they already read, and one who answers a
+ * week between two bands reads a length between the two lengths, which is what
+ * a table of five could never give them.
  *
  * **The basis changed on 5 September 2026 and this is the whole of the reason.**
  * It was the bands' own stated minutes until then, which reads well at three
  * bands and does not survive five: on the minutes alone an hour carries eight
  * crops, so two hours would have to carry sixteen and the shortlist would stop
- * being a shortlist. Derive a sixth band's figure off the curve and never off
- * the minutes its label states, or this table ends up holding two bases with
- * nothing saying which one a given entry was reasoned from.
+ * being a shortlist. Read a length off this curve and never off the minutes a
+ * band's own label states, or this ends up holding two bases with nothing
+ * saying which one a given point was reasoned from.
  *
- * The three anchors the curve is drawn through are unmoved by that change and
- * each has an argument of its own. Four at `thirty_minutes`, because that is the
- * number `scenario-onboarding.html` draws and that band is the one the design
- * system's own week is written against; `data/enums/weekly_time_budget.yaml`
- * says so in as many words. Two at the lowest, floored there because a shortlist
- * of one is not a choice and the whole pattern rests on the gardener having one.
- * Eight at the top, which is as long as this list has ever been.
+ * The three anchors the curve was always drawn through are unmoved by either
+ * change and each has an argument of its own. Four at thirty minutes a week,
+ * because that is the number `scenario-onboarding.html` draws and that is the
+ * week the design system's own is written against;
+ * `data/enums/weekly_time_budget.yaml` says so in as many words. Two at the
+ * lowest, floored there because a shortlist of one is not a choice and the
+ * whole pattern rests on the gardener having one. Eight at three hours, which
+ * is as long as this list has ever been and where it goes flat.
  *
  * Six and seven between them are firstmate's own figures of 5 September 2026
  * rather than the captain's: the captain's decision of that day approves the
  * five bands and the weekly release caps behind them, and says nothing about
- * this table. They interpolate monotonically between the two anchors either
- * side, and the only reader is a slice, so no value here can produce a wrong
- * answer; a `Record` total over the vocabulary is what made some figure
- * compulsory.
+ * this list. They decelerate between the two anchors either side, and the only
+ * reader is a slice, so no figure here can produce a wrong answer.
  *
- * A stated volume and not a measurement, exactly as that table is. Nothing in
+ * A stated volume and not a measurement, exactly as that curve is. Nothing in
  * this repository carries how long a job takes.
  */
-const SHORTLIST_SIZE_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> = {
-  ten_minutes: 2,
-  thirty_minutes: 4,
-  one_hour: 6,
-  two_hours: 7,
-  hour_plus: 8,
+const SHORTLIST_SIZE_CURVE: Curve = {
+  anchors: [
+    { minutesAWeek: 10, figure: 2 },
+    { minutesAWeek: 30, figure: 4 },
+    { minutesAWeek: 60, figure: 6 },
+    { minutesAWeek: 120, figure: 7 },
+    { minutesAWeek: 180, figure: 8 },
+  ],
+  floor: 2,
 };
 
 /**
@@ -557,8 +567,15 @@ export interface ShortlistInput {
   readonly facts: SpaceFacts;
   /** What the gardener said the space is for, which decides what is eligible. */
   readonly purpose: SpacePurpose;
-  /** How much time they said they have, which decides how many are offered. */
-  readonly timeBudget: WeeklyTimeBudget;
+  /**
+   * What their answer about time comes to, which decides how many are offered.
+   *
+   * Minutes a week, because that is the figure the planner reasons in and the
+   * one every consumer of the gardener's answer reads. A caller crosses to it
+   * once with `minutesAWeekOf`; reading the three parts here would be this
+   * module making that crossing a second time.
+   */
+  readonly minutesAWeek: number;
   /** Writes a length in centimetres in the gardener's own units. */
   readonly depthOf: (centimetres: number) => string;
   /** What the space's container is called, in the gardener's words. */
@@ -630,8 +647,8 @@ function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
  *          lists drawn over it.
  */
 export function shortlistFor(input: ShortlistInput): Shortlist {
-  const { catalogue, facts, purpose, timeBudget, depthOf, containerName } = input;
-  const size = SHORTLIST_SIZE_BY_TIME_BUDGET[timeBudget];
+  const { catalogue, facts, purpose, minutesAWeek, depthOf, containerName } = input;
+  const size = alongTheCurve(SHORTLIST_SIZE_CURVE, minutesAWeek);
 
   // One comparison per crop, read by all four lists. The three narrowed lists
   // take the first crossed condition, which is what `struggleFor` answers, and

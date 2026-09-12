@@ -2,7 +2,13 @@ import { loadEnv } from '@trellis/config';
 import { climateCellKey } from '@trellis/climate/pure';
 import type { GenerationContext } from '@trellis/task-engine';
 import { frostProviderFor, fetchForecast } from '@trellis/weather/pure';
-import { unitPreferencesOf, type Forecast, type UnitPreferences } from '@trellis/domain';
+import {
+  minutesAWeekOf,
+  unitPreferencesOf,
+  type Forecast,
+  type TimeInvestment,
+  type UnitPreferences,
+} from '@trellis/domain';
 
 import { readClimateCell } from '../read/climate.js';
 import { readOwnedSpaceIds, readSpaceState, type SpaceState } from '../read/space.js';
@@ -51,6 +57,31 @@ export interface AssembledPass {
  */
 export function unitsFrom(state: SpaceState): UnitPreferences {
   return unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit);
+}
+
+/**
+ * The week the gardener said they would give, out of the three columns it is.
+ *
+ * The profile row holds an amount, a unit and a period, and the planner reasons
+ * in minutes a week, so this is where the pass crosses between them. It is
+ * `minutesAWeekOf` and nothing else, said here so the read and the crossing sit
+ * beside the units they arrive with rather than inline in the context.
+ *
+ * Never null on this road, unlike every other caller of the engine: the three
+ * columns are `NOT NULL`, so a scheduled pass always runs for somebody who has
+ * been asked. Null is for the season simulator and the seeded season, which run
+ * with no profile behind them at all.
+ *
+ * @param state - The garden the pass is for, as the engine read it.
+ * @returns Minutes a week, which may be a fraction.
+ */
+export function minutesAWeekFrom(state: SpaceState): number {
+  const investment: TimeInvestment = {
+    amount: state.profile.time_investment_amount,
+    unit: state.profile.time_investment_unit,
+    period: state.profile.time_investment_period,
+  };
+  return minutesAWeekOf(investment);
 }
 
 /**
@@ -118,7 +149,7 @@ export async function assemblePass(
       crops: state.crops,
       climate: guarded.cell,
       forecast,
-      timeBudget: state.profile.weekly_time_budget,
+      minutesAWeek: minutesAWeekFrom(state),
       openTasks: await readOpenTasks(client, spaceId),
       unanswered: await readUnansweredTasks(client, spaceId, at),
       releasedToday: await countReleasedToday(client, spaceId, day.start, day.end),

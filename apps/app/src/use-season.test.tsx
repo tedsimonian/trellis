@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEEDED_SEASON, type WireSeededSeason } from './generated/seeded-season';
 import { noticeFor } from './notice';
 import {
-  REPLAN_BUDGET,
+  REPLAN_INVESTMENT,
   SECOND_BED,
   dayAt,
   secondBed,
@@ -64,7 +64,7 @@ const GROWN_ON = dayAt(0);
 const GROWING = 'planting-radish-first';
 
 /** A plan under a real weekly band, which is the only kind a rebuild can move work in. */
-const CAPPED: WireSeededSeason = { ...SEEDED_SEASON, timeBudget: REPLAN_BUDGET };
+const CAPPED: WireSeededSeason = { ...SEEDED_SEASON, timeInvestment: REPLAN_INVESTMENT };
 
 /**
  * The theme, fixed rather than resolved.
