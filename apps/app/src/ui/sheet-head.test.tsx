@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
-import { completionPicker } from '../day/completion';
+import { completionPicker, type CompletionPicker } from '../day/completion';
 import { taskOf } from '../day/season.test-helper';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { DayPickerSheet } from './day-picker';
@@ -209,15 +209,32 @@ describe.each(SCHEMES)('the head a question sheet opens with, in %s', (scheme) =
   });
 });
 
+/**
+ * The late picker the row cases read, carrying the one claim all three rest on.
+ *
+ * A `for` over its rows asserts nothing whatever where there are none, so the
+ * fixture is asked for its rows here rather than beside one of the loops: a
+ * window or a backstop that stopped producing them fails every row case
+ * outright instead of leaving three cases that check nothing and pass. More than
+ * one row, because "every row" and "not only between two of them" are both
+ * claims that need a second row before they mean anything.
+ *
+ * @returns The picker, proven to have rows for the sheet to draw.
+ */
+function aPickerWithRows(): CompletionPicker {
+  const picker = completionPicker(LATE_JOB, TODAY);
+  expect(picker.rows.length).toBeGreaterThan(1);
+  return picker;
+}
+
 describe.each(SCHEMES)('the completion picker’s own row, in %s', (scheme) => {
   it('states the day’s date at the far end of every row', async () => {
-    const picker = completionPicker(LATE_JOB, TODAY);
+    const picker = aPickerWithRows();
     await draw(
       <DayPickerSheet onDismiss={() => undefined} onPick={() => undefined} picker={picker} />,
       scheme,
     );
 
-    expect(picker.rows.length).toBeGreaterThan(1);
     for (const row of picker.rows) {
       expect(styleOf(screen.getByText(row.detail))).toMatchObject({
         color: color('text.muted', scheme),
@@ -228,7 +245,7 @@ describe.each(SCHEMES)('the completion picker’s own row, in %s', (scheme) => {
   });
 
   it('rules a hairline under every row, and not only between two of them', async () => {
-    const picker = completionPicker(LATE_JOB, TODAY);
+    const picker = aPickerWithRows();
     await draw(
       <DayPickerSheet onDismiss={() => undefined} onPick={() => undefined} picker={picker} />,
       scheme,
@@ -243,7 +260,7 @@ describe.each(SCHEMES)('the completion picker’s own row, in %s', (scheme) => {
   });
 
   it('marks none of them, because no day here is a standing answer', async () => {
-    const picker = completionPicker(LATE_JOB, TODAY);
+    const picker = aPickerWithRows();
     await draw(
       <DayPickerSheet onDismiss={() => undefined} onPick={() => undefined} picker={picker} />,
       scheme,
