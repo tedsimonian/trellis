@@ -53,6 +53,11 @@ function containerFrom(row: ContainerRow): Record<string, unknown> {
     label: row.label,
     depth_cm: row.depth_cm,
     quantity: row.quantity,
+    ...optional('depth_band', row.depth_band),
+    ...optional('length_cm', row.length_cm),
+    ...optional('length_band', row.length_band),
+    ...optional('width_cm', row.width_cm),
+    ...optional('width_band', row.width_band),
     ...optional('volume_l', row.volume_l),
     ...optional('growing_medium', row.growing_medium),
     ...optional('already_filled', row.already_filled),
@@ -249,7 +254,7 @@ export async function readSpaceState(
       client
         .from('containers')
         .select(
-          'id,kind,label,depth_cm,volume_l,growing_medium,already_filled,resting_since,quantity',
+          'id,kind,label,depth_cm,depth_band,length_cm,length_band,width_cm,width_band,volume_l,growing_medium,already_filled,resting_since,quantity',
         )
         .eq('garden_space_id', spaceId)
         // A container the gardener has taken out, the way an archived space is

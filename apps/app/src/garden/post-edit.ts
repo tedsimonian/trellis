@@ -516,6 +516,12 @@ export const postGreenhouseVentilation: SetGreenhouseVentilationCall = async (
 /**
  * Tells the account how big one thing in a bed is.
  *
+ * Each side is sent as the band the gardener pressed and the figure it means,
+ * because the account stores both: a row holding only the figure is a row
+ * nothing can correct when the derivation moves. A band may be null where the
+ * figure itself is the answer, and the account refuses a band with no figure
+ * behind it.
+ *
  * The volume may be null and the depth may never be, which is the shape the
  * column already has: a pot is round and a bag slumps, so neither states a
  * volume a box divides out of.
@@ -532,8 +538,11 @@ export const postContainerSize: SetContainerSizeCall = async (
     .rpc('set_container_size', {
       p_container: containerId,
       p_depth_cm: size.depthCm,
+      p_depth_band: size.depthBand,
       p_length_cm: size.lengthCm,
+      p_length_band: size.lengthBand,
       p_width_cm: size.widthCm,
+      p_width_band: size.widthBand,
       p_volume_l: size.volumeL,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));

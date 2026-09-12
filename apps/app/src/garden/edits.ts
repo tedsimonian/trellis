@@ -1,5 +1,7 @@
 import type {
   Container,
+  ContainerDepthBand,
+  ContainerLengthBand,
   GardenSpace,
   GreenhouseThermometer,
   GreenhouseVentilation,
@@ -566,18 +568,31 @@ export interface SunAnswer {
 /**
  * How big a container is, as the answers a size is made of.
  *
- * Four figures rather than one volume, because the volume is derived from three
- * of them and a gardener corrects the answers rather than the derivation. A
- * container whose own shape is not a box carries null for all three of the
- * others: a pot and a grow bag are asked how deep they are and nothing else.
+ * **Each side is a figure and the answer it came from.** The band is what the
+ * gardener pressed and the figure is what the product plans with, and both
+ * travel because a size that carried only the figure could not be corrected when
+ * the derivation behind it moved; see `container-size.ts`. A band is null where
+ * the figure beside it is the answer, which is what a garden described outside
+ * the app states.
+ *
+ * The volume is derived from three of them and a gardener corrects the answers
+ * rather than the derivation. A container whose own shape is not a box carries
+ * null for both sides: a pot and a grow bag are asked how deep they are and
+ * nothing else.
  */
 export interface ContainerSize {
   /** How deep a plant can root in it, in centimetres. */
   readonly depthCm: number;
+  /** The band that depth was answered as, or null where the figure is the answer. */
+  readonly depthBand: ContainerDepthBand | null;
   /** How long one of them is in centimetres, or null where nobody was asked. */
   readonly lengthCm: number | null;
+  /** The band that length was answered as, or null where it was not answered as one. */
+  readonly lengthBand: ContainerLengthBand | null;
   /** How wide one of them is in centimetres, or null where nobody was asked. */
   readonly widthCm: number | null;
+  /** The band that width was answered as, or null where it was not answered as one. */
+  readonly widthBand: ContainerLengthBand | null;
   /** How much it holds in litres, or null where its own shape states none. */
   readonly volumeL: number | null;
 }
@@ -591,29 +606,54 @@ export interface ContainerSize {
 export function sizeOfContainer(container: Container): ContainerSize {
   return {
     depthCm: container.depth_cm,
+    depthBand: container.depth_band ?? null,
     lengthCm: container.length_cm ?? null,
+    lengthBand: container.length_band ?? null,
     widthCm: container.width_cm ?? null,
+    widthBand: container.width_band ?? null,
     volumeL: container.volume_l ?? null,
   };
 }
 
 /**
+ * Every field of a size, as a total record over them.
+ *
+ * A `Record` keyed on `keyof ContainerSize` rather than a list of names,
+ * because a list only proves that each name it holds is a field and never that
+ * every field is named: an eighth answer added to `ContainerSize` and forgotten
+ * here would compile, and the comparison below would call two sizes equal while
+ * the gardener's own answer differed. The compiler counts a total record, which
+ * is the shape every other exhaustive table in this product is written as.
+ */
+const EVERY_SIZE_FIELD: Readonly<Record<keyof ContainerSize, true>> = {
+  depthCm: true,
+  depthBand: true,
+  lengthCm: true,
+  lengthBand: true,
+  widthCm: true,
+  widthBand: true,
+  volumeL: true,
+};
+
+/** Those fields as the names a comparison walks, derived rather than written twice. */
+const SIZE_FIELDS: readonly (keyof ContainerSize)[] = Object.keys(
+  EVERY_SIZE_FIELD,
+) as (keyof ContainerSize)[];
+
+/**
  * Whether two sizes are the same size.
  *
- * Lifted out of `containerOwes` because four comparisons in one expression is
- * four branches, and four is the ceiling anything unexported here is held to.
+ * Swept rather than written out, because the answers a size carries grew from
+ * four to seven on 12 September 2026 and a comparison written out by hand is one
+ * a field can be added without. A band that moved with no figure behind it is
+ * still a difference the account owes: it is what the gardener said.
  *
  * @param one - One size.
  * @param other - The other.
- * @returns True where every figure agrees.
+ * @returns True where every figure and every answer agrees.
  */
 function sameSize(one: ContainerSize, other: ContainerSize): boolean {
-  return (
-    one.depthCm === other.depthCm &&
-    one.lengthCm === other.lengthCm &&
-    one.widthCm === other.widthCm &&
-    one.volumeL === other.volumeL
-  );
+  return SIZE_FIELDS.every((field) => one[field] === other[field]);
 }
 
 /**

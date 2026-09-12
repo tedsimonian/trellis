@@ -184,35 +184,56 @@ export function containerFrom(
     label,
     quantity: count,
     already_filled: alreadyFilled === 'yes',
-    depth_cm: figureOf(bandById(depthBands(units.length), depthBandId)),
+    ...depthOf(depthBandId, units),
     ...sidesOf(containerKind, answers, units),
   });
 }
 
 /**
- * The length, the width and the volume, or none of the three.
+ * How deep it is: the band the gardener pressed, and the figure it means.
+ *
+ * The pair rather than the figure alone, everywhere a container is written. The
+ * figure is derived from the band, so a container keeping only the figure is a
+ * container nothing can correct when the derivation moves; see
+ * `container-size.ts`.
+ *
+ * @param depthBandId - The band the gardener pressed.
+ * @param units - Their two settings, which choose the table.
+ * @returns The two keys.
+ */
+function depthOf(depthBandId: string, units: UnitPreferences): Readonly<Record<string, unknown>> {
+  const band = bandById(depthBands(units.length), depthBandId);
+  return { depth_cm: figureOf(band), depth_band: band.id };
+}
+
+/**
+ * The length, the width, their bands and the volume, or none of the five.
  *
  * @param kind - What the container is.
  * @param answers - What the gardener said.
  * @param units - Their two settings.
- * @returns The three keys, or an empty object.
+ * @returns The five keys, or an empty object.
  */
 function sidesOf(
   kind: ContainerKind,
   answers: AddContainerAnswers,
   units: UnitPreferences,
-): Readonly<Record<string, number>> {
+): Readonly<Record<string, unknown>> {
   const { lengthBandId, widthBandId, depthBandId } = answers;
   if (!isBedKind(kind) || lengthBandId === null || widthBandId === null || depthBandId === null) {
     return {};
   }
   const lengths = lengthBands(units.length);
-  const lengthCm = figureOf(bandById(lengths, lengthBandId));
-  const widthCm = figureOf(bandById(lengths, widthBandId));
+  const long = bandById(lengths, lengthBandId);
+  const wide = bandById(lengths, widthBandId);
+  const lengthCm = figureOf(long);
+  const widthCm = figureOf(wide);
   const depthCm = figureOf(bandById(depthBands(units.length), depthBandId));
   return {
     length_cm: lengthCm,
+    length_band: long.id,
     width_cm: widthCm,
+    width_band: wide.id,
     volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
   };
 }

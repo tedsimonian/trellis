@@ -6,6 +6,7 @@ export * from './clock.js';
 export * from './constants.js';
 export * from './entitlements.js';
 export * from './climate.js';
+export * from './container-size.js';
 export * from './garden.js';
 export * from './held.js';
 export * from './identity.js';

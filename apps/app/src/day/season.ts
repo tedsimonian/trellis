@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  redrawn,
   timeInvestmentForBand,
   weeklyTimeBudgetSchema,
   withContainer,
@@ -438,10 +439,11 @@ function withContainerAnswer(
 /**
  * The stored season with one container's three size answers changed.
  *
- * All four figures together rather than one at a time, because the volume is
- * derived from the other three and a bed carrying a length the volume does not
- * agree with is a bed the crop shortlist would size wrongly. `ContainerSize` is
- * the shape the account's own setter takes for the same reason.
+ * Every figure and every band together rather than one at a time, because the
+ * volume is derived from three of the figures and a bed carrying a length the
+ * volume does not agree with is a bed the crop shortlist would size wrongly.
+ * `ContainerSize` is the shape the account's own setter takes for the same
+ * reason.
  *
  * @param wire - The season as it is stored.
  * @param spaceId - The space the container stands in.
@@ -457,8 +459,11 @@ export function withContainerSize(
 ): WireSeededSeason {
   return withContainerAnswer(wire, spaceId, containerId, {
     depth_cm: size.depthCm,
+    ...(size.depthBand === null ? {} : { depth_band: size.depthBand }),
     ...(size.lengthCm === null ? {} : { length_cm: size.lengthCm }),
+    ...(size.lengthBand === null ? {} : { length_band: size.lengthBand }),
     ...(size.widthCm === null ? {} : { width_cm: size.widthCm }),
+    ...(size.widthBand === null ? {} : { width_band: size.widthBand }),
     ...(size.volumeL === null ? {} : { volume_l: size.volumeL }),
   });
 }
@@ -1029,7 +1034,8 @@ function liftedDay(day: WireSeededDay): WireSeededDay {
 }
 
 /**
- * One stored space, with the planting field that may be absent filled in.
+ * One stored space, with the planting field that may be absent filled in and
+ * every container's size worked out again.
  *
  * `jobs_done` arrived on 21 August 2026 and every garden written before that day
  * carries no field at all, so it is lifted here for the reason `timeInvestment`
@@ -1037,12 +1043,22 @@ function liftedDay(day: WireSeededDay): WireSeededDay {
  * default never runs over it and nothing downstream may be left guarding against
  * an absence this seam can settle once.
  *
+ * **The sizes are re-derived here because this is where a season is lifted.** A
+ * container keeps the band the gardener pressed beside the centimetres that band
+ * means, so the day the derivation moves, every container already on a phone
+ * moves with it and the season is lifted rather than thrown away. That is the
+ * same choice the week the plan was built against takes one helper above. A
+ * container somebody stated a figure for comes back exactly as it was stored,
+ * because there is no rule between the gardener and that figure to change.
+ *
  * @param space - The space as it was stored.
- * @returns The space, with every plant carrying the field.
+ * @returns The space, with every plant carrying the field and every container
+ *          stating the figures its own answers come to.
  */
 function liftedSpace(space: GardenSpace): GardenSpace {
   return {
     ...space,
+    containers: space.containers.map(redrawn),
     plantings: space.plantings.map((planting) => ({
       ...planting,
       jobs_done: storedJobs(planting),

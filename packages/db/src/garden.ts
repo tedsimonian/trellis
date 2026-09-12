@@ -85,14 +85,25 @@ export function climateCellColumns(cell: ClimateCell): ClimateCellColumns {
   };
 }
 
-/** The columns of one `containers` row, without the space it belongs to. */
+/**
+ * The columns of one `containers` row, without the space it belongs to.
+ *
+ * Each of the three sizes is a figure and, beside it, the band the gardener
+ * pressed to give it. The figure is derived from the band, so a row carrying
+ * only the figure is a row nothing can correct when the derivation moves; see
+ * `container-size.ts` in `@trellis/domain`.
+ */
 export interface ContainerColumns {
   readonly kind: string;
   readonly label: string;
   readonly depth_cm: number;
+  /** Null where the figure beside it is what somebody stated; see `containerSchema`. */
+  readonly depth_band: string | null;
   /** Null where nobody was asked, which a pot never is; see `containerSchema`. */
   readonly length_cm: number | null;
+  readonly length_band: string | null;
   readonly width_cm: number | null;
+  readonly width_band: string | null;
   readonly volume_l: number | null;
   readonly growing_medium: string | null;
   /** Null where nobody has said, which is what the engine reads as "not filled". */
@@ -111,8 +122,11 @@ export function containerColumns(container: Container): ContainerColumns {
     kind: container.kind,
     label: container.label,
     depth_cm: container.depth_cm,
+    depth_band: container.depth_band ?? null,
     length_cm: container.length_cm ?? null,
+    length_band: container.length_band ?? null,
     width_cm: container.width_cm ?? null,
+    width_band: container.width_band ?? null,
     volume_l: container.volume_l ?? null,
     growing_medium: container.growing_medium ?? null,
     already_filled: container.already_filled ?? null,
@@ -668,9 +682,20 @@ export const heldContainerSchema = z.object({
   kind: z.string().min(1),
   label: z.string(),
   depth_cm: z.number(),
+  /**
+   * The band that depth was answered as, or null where the figure is the answer.
+   *
+   * Read back for the reason the figure is: it is what the gardener said, the
+   * figure is derived from it, and a garden that came back without it would come
+   * back claiming every one of its containers had been measured rather than
+   * described. See `0056_what_the_gardener_said_about_a_container.sql`.
+   */
+  depth_band: z.string().nullable(),
   /** Null on every container described before 24 August 2026, and on every pot. */
   length_cm: z.number().nullable(),
+  length_band: z.string().nullable(),
   width_cm: z.number().nullable(),
+  width_band: z.string().nullable(),
   volume_l: z.number().nullable(),
   growing_medium: z.string().nullable(),
   /** Null on every container written before the column existed, which is an answer. */
@@ -954,8 +979,11 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
     label: row.label,
     depth_cm: row.depth_cm,
     quantity: row.quantity,
+    ...optional('depth_band', row.depth_band),
     ...optional('length_cm', row.length_cm),
+    ...optional('length_band', row.length_band),
     ...optional('width_cm', row.width_cm),
+    ...optional('width_band', row.width_band),
     ...optional('volume_l', row.volume_l),
     ...optional('growing_medium', row.growing_medium),
     ...optional('already_filled', row.already_filled),

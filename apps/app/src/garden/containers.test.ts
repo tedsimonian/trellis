@@ -1,7 +1,17 @@
 import { gardenSpaceSchema, type UnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { containerAsk, containerList, containerScreen, type ContainerGroup } from './containers';
+import { bandsFor, figureOf, type SizeDimension } from '../onboarding/bands';
+
+import type { ContainerSize } from './edits';
+
+import {
+  containerAsk,
+  containerList,
+  containerScreen,
+  containerSizeAfter,
+  type ContainerGroup,
+} from './containers';
 import { CONTAINER, CONTENTS, RESTING_AND_REMOVING, SIZE } from './copy';
 import { gardenSpaceOf } from './garden.test-helper';
 
@@ -48,6 +58,35 @@ describe('what is in a bed', () => {
           : { ...container, volume_l: undefined },
       ),
       ...overrides,
+    });
+  }
+
+  /**
+   * The same two beds, answered the way the container step answers them.
+   *
+   * Every figure here is derived from the band beside it, which is what a
+   * container written by onboarding or by the Garden tab carries. `backBeds`
+   * states its figures and names no band, which is what a fixture garden and a
+   * container written before 12 September 2026 carry; the two fixtures are the
+   * two things a size row has to be able to say.
+   */
+  function bandedBeds() {
+    const space = backBeds();
+    return gardenSpaceSchema.parse({
+      ...space,
+      containers: space.containers.map((container) =>
+        container.id === 'beds'
+          ? {
+              ...container,
+              depth_cm: 45,
+              depth_band: '30cm-60cm',
+              length_cm: 150,
+              length_band: '1m-2m',
+              width_cm: 50,
+              width_band: 'under-1m',
+            }
+          : container,
+      ),
     });
   }
 
@@ -113,8 +152,8 @@ describe('what is in a bed', () => {
     });
   });
 
-  it('gives a box three size rows, each named and each stating the band that stands', () => {
-    const space = backBeds();
+  it('gives a box three size rows, each named and each stating the band the gardener pressed', () => {
+    const space = bandedBeds();
     const groups = containerScreen(space, containerOf(space, 'beds'), METRIC);
     const rows = group(groups, SIZE).rows;
     expect(rows.map((row) => row.label)).toEqual(['Length', 'Width', 'Depth', 'Volume']);
@@ -122,6 +161,20 @@ describe('what is in a bed', () => {
       '1 m to 2 m',
       'Under 1 m',
       '30 cm to 60 cm',
+    ]);
+  });
+
+  it('states the figure on a container nobody pressed a band for, and no band at all', () => {
+    // The row used to read a band back off the stored figure, so a bed recorded
+    // at 45 cm was told to its gardener as `30 cm to 60 cm`, which is a sentence
+    // nobody had said. A container with no band behind it states its own figure.
+    const space = backBeds();
+    const groups = containerScreen(space, containerOf(space, 'beds'), METRIC);
+    const rows = group(groups, SIZE).rows;
+    expect(rows.flatMap((row) => (row.kind === 'size' ? [row.value] : []))).toEqual([
+      '1.5 m',
+      '0.5 m',
+      '45 cm',
     ]);
   });
 
@@ -228,6 +281,51 @@ describe('what is in a bed', () => {
     expect(asked.answered.kind).toBe('count');
     expect(asked.answered.kind === 'count' ? asked.answered.standing : null).toBe(4);
     expect(asked.answered.kind === 'count' ? asked.answered.counting : null).toBe('grow_bag');
+  });
+
+  it('marks the band the gardener pressed, and marks nothing where they pressed none', () => {
+    // Nothing is marked on a container whose figure somebody stated outright,
+    // because marking the band that figure happens to fall in would be the
+    // product telling a gardener what they said. The screen used to do exactly
+    // that, off the stored figure.
+    const banded = bandedBeds();
+    const marked = containerAsk(containerOf(banded, 'beds'), 'depth', METRIC);
+    const stated = containerAsk(containerOf(backBeds(), 'beds'), 'depth', METRIC);
+    if (marked === null || stated === null)
+      throw new Error('A bed is always asked how deep it is.');
+
+    expect(marked.answered.kind === 'list' ? marked.answered.standing : null).toBe('30cm-60cm');
+    expect(stated.answered.kind === 'list' ? stated.answered.standing : 'said').toBeNull();
+  });
+
+  /** The pair of fields one question writes, whichever of the three it is. */
+  const SIZE_FIELDS = {
+    depth: { cm: 'depthCm', band: 'depthBand' },
+    length: { cm: 'lengthCm', band: 'lengthBand' },
+    width: { cm: 'widthCm', band: 'widthBand' },
+  } as const satisfies Record<
+    SizeDimension,
+    { cm: keyof ContainerSize; band: keyof ContainerSize }
+  >;
+
+  it('writes the band beside the figure it means, for every band there is', () => {
+    // The whole of what this screen writes: the press is kept and the figure is
+    // derived from it, so a container written here can be re-derived the day the
+    // derivation moves. Every band of every table, because a table with one band
+    // written the old way would still pass a single example.
+    const space = backBeds();
+    const bed = containerOf(space, 'beds');
+
+    for (const [question, fields] of Object.entries(SIZE_FIELDS)) {
+      for (const band of bandsFor(question as SizeDimension, 'metric')) {
+        const size = containerSizeAfter(bed, question as SizeDimension, band.id, METRIC);
+
+        expect({ cm: size[fields.cm], band: size[fields.band] }).toEqual({
+          cm: figureOf(band),
+          band: band.id,
+        });
+      }
+    }
   });
 
   it('asks whether it is filled from its own two answers, with neither marked', () => {

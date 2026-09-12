@@ -1,5 +1,7 @@
 import {
+  containerDepthBandSchema,
   containerKindSchema,
+  containerLengthBandSchema,
   exposureSchema,
   greenhouseHeatingSchema,
   greenhouseReadingKindSchema,
@@ -121,6 +123,21 @@ export const containerRowSchema = z.object({
   kind: containerKindSchema,
   label: z.string().min(1),
   depth_cm: z.number(),
+  /**
+   * The band that depth was answered as, or null where the figure is the answer.
+   *
+   * The engine plans against the figure and never states a size to anybody, so
+   * it reads no band to decide anything. It reads them all the same, because a
+   * container built without them is a container this pass would hold as measured
+   * when the gardener had described it; the two sides come with their own
+   * figures for the same reason, since a band with no figure behind it is half
+   * an answer and the domain's own schema refuses one.
+   */
+  depth_band: containerDepthBandSchema.nullable(),
+  length_cm: z.number().nullable(),
+  length_band: containerLengthBandSchema.nullable(),
+  width_cm: z.number().nullable(),
+  width_band: containerLengthBandSchema.nullable(),
   volume_l: z.number().nullable(),
   growing_medium: growingMediumSchema.nullable(),
   /** Null on every container written before the column existed, which is an answer. */

@@ -66,7 +66,7 @@ const READ_TIMEOUT_MS = 10_000;
 const GARDEN_COLUMNS = [
   'id,name,exposure,placement,purpose,aspect_degrees,sun_hours_estimate,shade_level,grow_light,created_at,resting_since,rest_offered_on,still_tending_said_on,rested_while_away_on',
   'locations!inner(id,label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
-  'containers(id,kind,label,depth_cm,length_cm,width_cm,volume_l,growing_medium,already_filled,resting_since,quantity,archived_at)',
+  'containers(id,kind,label,depth_cm,depth_band,length_cm,length_band,width_cm,width_band,volume_l,growing_medium,already_filled,resting_since,quantity,archived_at)',
   'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,shade_up_until,empty_handed_pickings,still_picking_said_on,crops!inner(slug),planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on))',
 ].join(',');
 

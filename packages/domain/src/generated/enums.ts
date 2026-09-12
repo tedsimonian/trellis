@@ -65,6 +65,32 @@ export type ConflictResolution = (typeof CONFLICT_RESOLUTION_VALUES)[number];
 export const conflictResolutionSchema = z.enum(CONFLICT_RESOLUTION_VALUES);
 
 /**
+ * How deep a gardener said a container is, as the banded answers the soil depth question offers. It
+ * is the answer itself, and the centimetre figure on the container is derived from it, so a
+ * correction to the derivation re-derives every row rather than guessing which band produced a
+ * stored number. Each unit system has its own five, declared shallowest first, because the
+ * boundaries are chosen per system rather than converted; the two runs are not comparable with each
+ * other, which is why the whole vocabulary is unordered. The figure each band means lives with the
+ * boundaries, in DEPTH_BANDS in @trellis/domain.
+ */
+export const CONTAINER_DEPTH_BAND_VALUES = [
+  'under-10cm',
+  '10cm-20cm',
+  '20cm-30cm',
+  '30cm-60cm',
+  'over-60cm',
+  'under-4in',
+  '4in-8in',
+  '8in-12in',
+  '12in-24in',
+  'over-24in',
+] as const;
+
+export type ContainerDepthBand = (typeof CONTAINER_DEPTH_BAND_VALUES)[number];
+
+export const containerDepthBandSchema = z.enum(CONTAINER_DEPTH_BAND_VALUES);
+
+/**
  * What the plants are growing in. Shared between the crop record's `container_kinds` allow-list and
  * the `containers.kind` column, so a crop cannot declare suitability for something a user cannot
  * own.
@@ -81,6 +107,32 @@ export const CONTAINER_KIND_VALUES = [
 export type ContainerKind = (typeof CONTAINER_KIND_VALUES)[number];
 
 export const containerKindSchema = z.enum(CONTAINER_KIND_VALUES);
+
+/**
+ * How long or how wide a gardener said a bed is, as the banded answers both questions offer. One
+ * vocabulary rather than two, because the two questions are asked from the same table: a bed
+ * narrower than a metre and a bed shorter than a metre are the same answer about a different side.
+ * It is the answer itself, and the centimetre figure on the container is derived from it, so a
+ * correction to the derivation re-derives every row rather than guessing which band produced a
+ * stored number. Each unit system has its own four, declared shortest first, because the boundaries
+ * are whole feet rather than the metric ones converted; the two runs are not comparable with each
+ * other, which is why the whole vocabulary is unordered. The figure each band means lives with the
+ * boundaries, in LENGTH_BANDS in @trellis/domain.
+ */
+export const CONTAINER_LENGTH_BAND_VALUES = [
+  'under-1m',
+  '1m-2m',
+  '2m-4m',
+  'over-4m',
+  'under-3ft',
+  '3ft-6ft',
+  '6ft-12ft',
+  'over-12ft',
+] as const;
+
+export type ContainerLengthBand = (typeof CONTAINER_LENGTH_BAND_VALUES)[number];
+
+export const containerLengthBandSchema = z.enum(CONTAINER_LENGTH_BAND_VALUES);
 
 /**
  * How far a wrong crop fact reaches. This is what triage sorts on, because one report of a wrong
@@ -1297,6 +1349,77 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
     ],
   },
+  container_depth_band: {
+    name: 'container_depth_band',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'container_depth_band',
+    ordered: false,
+    summary:
+      'How deep a gardener said a container is, as the banded answers the soil depth question offers. It is the answer itself, and the centimetre figure on the container is derived from it, so a correction to the derivation re-derives every row rather than guessing which band produced a stored number. Each unit system has its own five, declared shallowest first, because the boundaries are chosen per system rather than converted; the two runs are not comparable with each other, which is why the whole vocabulary is unordered. The figure each band means lives with the boundaries, in DEPTH_BANDS in @trellis/domain.',
+    values: [
+      {
+        value: 'under-10cm',
+        rationale:
+          'Nothing to ten centimetres, metric. Closed at the bottom because no container is shallower than nothing, so it is planned at its middle.',
+        reserved: null,
+      },
+      {
+        value: '10cm-20cm',
+        rationale:
+          'Ten to twenty centimetres, metric. The rounded form of the four to eight inch band, whose own middle is the six inches the catalogue decides on.',
+        reserved: null,
+      },
+      {
+        value: '20cm-30cm',
+        rationale:
+          'Twenty to thirty centimetres, metric. The rounded form of the eight to twelve inch band, whose middle is the ten inches the catalogue decides on.',
+        reserved: null,
+      },
+      {
+        value: '30cm-60cm',
+        rationale:
+          'Thirty to sixty centimetres, metric. The rounded form of the twelve to twenty-four inch band, which is the deepest decision point curation has.',
+        reserved: null,
+      },
+      {
+        value: 'over-60cm',
+        rationale:
+          'Deeper than sixty centimetres, metric. Open at the top and therefore planned at its floor, which is the least the gardener can have meant.',
+        reserved: null,
+      },
+      {
+        value: 'under-4in',
+        rationale:
+          "Nothing to four inches, imperial. Four inches is the shallowest rooting depth any curated crop record asks for, from NC State's own Table 18-1.",
+        reserved: null,
+      },
+      {
+        value: '4in-8in',
+        rationale:
+          'Four to eight inches, imperial. Its middle is six inches, which is a decision point the catalogue holds and a band boundary cannot carry.',
+        reserved: null,
+      },
+      {
+        value: '8in-12in',
+        rationale:
+          'Eight to twelve inches, imperial. Its middle is ten inches, which is a decision point the catalogue holds and a band boundary cannot carry.',
+        reserved: null,
+      },
+      {
+        value: '12in-24in',
+        rationale:
+          "Twelve to twenty-four inches, imperial. Twenty-four inches is what the cantaloupe and the watermelon ask for, and is the catalogue's deepest.",
+        reserved: null,
+      },
+      {
+        value: 'over-24in',
+        rationale:
+          'Deeper than twenty-four inches, imperial. Open at the top and therefore planned at its floor, which is the least the gardener can have meant.',
+        reserved: null,
+      },
+    ],
+  },
   container_kind: {
     name: 'container_kind',
     scope: 'shared',
@@ -1338,6 +1461,65 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'windowsill_tray',
         rationale:
           'A shallow indoor tray. The only container that suits microgreens and nothing that roots.',
+        reserved: null,
+      },
+    ],
+  },
+  container_length_band: {
+    name: 'container_length_band',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'container_length_band',
+    ordered: false,
+    summary:
+      'How long or how wide a gardener said a bed is, as the banded answers both questions offer. One vocabulary rather than two, because the two questions are asked from the same table: a bed narrower than a metre and a bed shorter than a metre are the same answer about a different side. It is the answer itself, and the centimetre figure on the container is derived from it, so a correction to the derivation re-derives every row rather than guessing which band produced a stored number. Each unit system has its own four, declared shortest first, because the boundaries are whole feet rather than the metric ones converted; the two runs are not comparable with each other, which is why the whole vocabulary is unordered. The figure each band means lives with the boundaries, in LENGTH_BANDS in @trellis/domain.',
+    values: [
+      {
+        value: 'under-1m',
+        rationale:
+          'Nothing to one metre, metric. Closed at the bottom because no bed is shorter than nothing, so it is planned at its middle like any closed band.',
+        reserved: null,
+      },
+      {
+        value: '1m-2m',
+        rationale:
+          'One to two metres, metric. The commonest raised bed on either side, and a boundary a gardener can stand beside and judge without measuring.',
+        reserved: null,
+      },
+      {
+        value: '2m-4m',
+        rationale:
+          'Two to four metres, metric. The band a long bed or a short row of open ground lands in, and the last one closed at both ends.',
+        reserved: null,
+      },
+      {
+        value: 'over-4m',
+        rationale:
+          'Longer than four metres, metric. Open at the top and therefore planned at its floor, which is the least the gardener can have meant.',
+        reserved: null,
+      },
+      {
+        value: 'under-3ft',
+        rationale:
+          'Nothing to three feet, imperial. Whole feet rather than the metric boundary converted, because three feet three inches is not an answer.',
+        reserved: null,
+      },
+      {
+        value: '3ft-6ft',
+        rationale:
+          'Three to six feet, imperial. The nearest whole feet to the one and two metre boundaries, and both are lengths a gardener has a picture of.',
+        reserved: null,
+      },
+      {
+        value: '6ft-12ft',
+        rationale:
+          'Six to twelve feet, imperial. The nearest whole feet to the four metre boundary, and the last band closed at both ends on this side.',
+        reserved: null,
+      },
+      {
+        value: 'over-12ft',
+        rationale:
+          'Longer than twelve feet, imperial. Open at the top and therefore planned at its floor, which is the least the gardener can have meant.',
         reserved: null,
       },
     ],

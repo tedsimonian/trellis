@@ -1,4 +1,4 @@
-import { defaultUnitPreferences, type GardenSpace } from '@trellis/domain';
+import { defaultUnitPreferences, redrawn, type GardenSpace } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -115,6 +115,35 @@ describe('containerFrom', () => {
     expect(built?.quantity).toBe(2);
     expect(built?.already_filled).toBe(true);
     expect(built?.volume_l).toBeGreaterThan(0);
+  });
+
+  it('keeps every band the gardener pressed beside the figure it means', () => {
+    // The other door a container enters the product through, and it owes the
+    // same pair as setting up's: the band is the answer and the figure is what
+    // the product derived from it. `redrawn` works all three out again from the
+    // answers alone, so a container it leaves untouched is one whose figures
+    // this flow really derived rather than wrote down.
+    const built = containerFrom(space(), described(), METRIC);
+
+    expect({
+      depth: built?.depth_band,
+      length: built?.length_band,
+      width: built?.width_band,
+    }).toEqual({ depth: '20cm-30cm', length: '1m-2m', width: 'under-1m' });
+    expect(built === null ? null : redrawn(built)).toEqual(built);
+  });
+
+  it('gives a pot the one band it was asked for, and no band for a side nobody asked about', () => {
+    // A side nobody was asked about carries neither a figure nor an answer,
+    // which is a third state and not a band left empty.
+    const pot = containerFrom(
+      space(),
+      described({ containerKind: 'pot', lengthBandId: null, widthBandId: null }),
+      METRIC,
+    );
+
+    expect(pot?.depth_band).toBe('20cm-30cm');
+    expect([pot?.length_band, pot?.width_band]).toEqual([undefined, undefined]);
   });
 
   it('calls it the phrase setting up calls one, rather than a second wording', () => {

@@ -51,10 +51,20 @@ export interface DeviceKey {
  * than guess. So a version one season is not read at all and its gardener walks
  * setting up once more, which is the only place that answer has ever come from.
  *
+ * **It moved to three on 12 September 2026, when a container started keeping the
+ * band it was answered as.** The same reasoning, one field further on: a season
+ * written before that day holds containers whose figures came from bands nothing
+ * records, and reading one now would say the gardener stated those figures
+ * themselves. The band cannot be lifted, because working it out from the figure
+ * means recognising the constant the old derivation used. So the device starts
+ * over, exactly as `0056_what_the_gardener_said_about_a_container.sql` clears
+ * the gardens the account holds: the two stores are wiped by one decision rather
+ * than left to disagree about the same garden.
+ *
  * That costs a development garden and nothing else: nothing has shipped, so no
- * gardener holds a version one season.
+ * gardener holds a season of either earlier version.
  */
-export const SEASON_KEY = 'trellis.season.v2';
+export const SEASON_KEY = 'trellis.season.v3';
 
 /**
  * Where the answer log is kept.

@@ -353,7 +353,8 @@ Silence is an entry too: a kind the app says nothing about is written `null` wit
 **The quiet day's rain sentence is said in the future tense.**
 **The horizon is read and never chosen.**
 `watered_recently` is what stops it overclaiming, so a day carrying any such note withholds the half whole rather than narrowing it.
-**The wire carries the week the plan was built with and what the last rebuild moved**, and a season written before the time investment landed is lifted rather than migrated, so the key stays at `v2` and no plan is thrown away.
+**The wire carries the week the plan was built with and what the last rebuild moved**, and a season the current key still reads is lifted rather than migrated, so a field that arrives late throws no plan away.
+**`SEASON_KEY` is at `v3`**, moved there on 12 September 2026 by the same decision that cleared every stored garden, because a season written before a container kept its band states figures no rule can honestly re-derive.
 **`seasonFromWire()` in `apps/app/src/day/season.ts` is the seam.**
 **The seeded season is a fixture, not a fallback.**
 **Replaying a recording shortens the forecast each morning**, because the engine reads `forecast.days` as the days ahead of it, so a fixed recording fed whole to a later day plans against weather that has already happened.
@@ -508,6 +509,7 @@ State the source's own number, never round finer than its precision, and never s
 **Never write a calendar date into a sentence, and `dayAndShortMonth` is the one form.**
 **A comparison made in one unit and stated in another has to allow for both roundings**, which is `depthSuffices` and `DEPTH_ROUNDING_CM`; the sentence states the requirement once where both figures would read the same.
 **An open band is planned at its floor, and only the top of a size band table is ever open**: `Under 10 cm` is nought to ten and is planned at its middle like any closed band, so no figure derived from a band exceeds what the gardener said.
+**A container stores the band the gardener pressed beside the centimetres it means**, so a changed derivation moves every figure without anything guessing which band an old number came from; `packages/domain/src/container-size.ts` holds the tables, the answer and `redrawn`, and an absent band means somebody stated the figure itself.
 **Frost is named in words, and every figure below freezing is marked.**
 **A task carries four copy fields outside the diary and two of them are capped.**
 **A container label may be plural, so no template makes it the subject of a verb.**

@@ -151,7 +151,7 @@ set_container_already_filled(uuid, boolean)
 set_container_label(uuid, text)
 set_container_quantity(uuid, smallint)
 set_container_resting(uuid, date)
-set_container_size(uuid, real, real, real, real)
+set_container_size(uuid, real, container_depth_band, real, container_length_band, real, container_length_band, real)
 set_digest_preference(boolean, smallint)
 set_greenhouse_thermometer(uuid, greenhouse_thermometer)
 set_greenhouse_ventilation(uuid, greenhouse_ventilation)
@@ -179,6 +179,8 @@ set_unit_preferences(unit_system, temperature_unit)
 ```
 
 `set_task_status` is granted to `trellis_app` as well, and is the only one of them that is.
+
+**`set_container_size` has carried eight parameters since `0056_what_the_gardener_said_about_a_container.sql` on 12 September 2026**, which dropped the five-parameter version rather than leaving it beside the new one, so a project short of that migration still holds the signature this list no longer names.
 
 #### The 2 the migrations grant to `trellis_app` alone, which are the exposure
 

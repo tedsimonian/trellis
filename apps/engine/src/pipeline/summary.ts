@@ -94,6 +94,12 @@ export const CONTAINER_TEXT_OWNER: Readonly<Record<TextFieldsOf<Container>, Text
   id: 'product',
   kind: 'product',
   label: 'gardener',
+  // The three size answers. A band is one of a closed vocabulary this product
+  // declares in `data/enums`, so a gardener chooses one and never writes one,
+  // exactly as they choose a `kind`.
+  depth_band: 'product',
+  length_band: 'product',
+  width_band: 'product',
   growing_medium: 'product',
   resting_since: 'product',
 };
