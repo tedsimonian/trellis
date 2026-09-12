@@ -485,16 +485,17 @@ The other is its claim being disproved rather than corrected, where there is no 
 
 ## The surfaces the cards have no reference for
 
-The app has 63 catalogued surfaces and the design system has 30, so a cards comparison judges 16 pairs and leaves 47 app surfaces with nothing to be judged against.
+The app has 65 catalogued surfaces and the design system has 31, so a cards comparison judges 21 pairs and leaves 44 app surfaces with nothing to be judged against.
+It was 15 pairs and 50 until 13 September 2026, when the three cards that only explained their screen gained a phone specimen and the catalogue was wired to them.
 
-**Those 47 are reported rather than dropped**, each with its own sentence saying why the cards have no counterpart for it, on the run's own output and in the written report.
+**Those 44 are reported rather than dropped**, each with its own sentence saying why the cards have no counterpart for it, on the run's own output and in the written report.
 A surface that quietly left the report would read as coverage nobody has to think about, which is the failure this whole instrument exists to refuse: a screen nothing looks at is a screen nothing looks at, and the honest form of that is a line saying so.
 `WITHOUT_REFERENCE` in `src/coverage.ts` is that list, in the shape `WITHOUT_COUNTERPART` already used for the prototype.
 
-**Five of them are one gap rather than five**, and it is the design system's to close.
-Three cards draw their screen as a panel laid out in the page rather than as a phone specimen, so there is no picture of a screen for the app's to be laid over: the task detail view, both of its states, the two questions of setting up's third step the app still asks, and the plant list.
-`trellis-three-cards-gain-a-phone-specimen` is the queued request for a specimen on each, and each of those five reasons either names it or names the one beside it that does, so the five read as one request rather than as five separate problems.
-It was seven until the captain's playtest of 5 September 2026, which took two of that card's four questions out of setting up altogether.
+**The gap that was five of them is closed.**
+`timeline-task-detail.html`, `scenario-plant-list.html` and `scenario-four-questions.html` each drew their screen as a panel laid out in the page rather than as a phone specimen, so there was no picture of a screen for the app's to be laid over: the task detail view, both of its states, the two questions of setting up's third step the app still asks, and the plant list.
+`trellis-three-cards-gain-a-phone-specimen` was the queued request and the design system answered it with eight specimens on 5 September 2026, so those five app surfaces are judged from 13 September 2026 and the sun question is judged with them.
+It was seven of them until the captain's playtest of 5 September 2026, which took two of that card's questions out of setting up altogether; those two are still drawn and are now unpaired the other way round, which is a picture with no screen under it.
 
 The other reasons are ordinary and each is stated where it is: a card that names each job of its own hand-built three-job day where the app draws whatever the season released, a state the harness does not drive the app into, and a screen the design system has not drawn at all.
 

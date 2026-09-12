@@ -1,0 +1,254 @@
+<!-- @dsCard group="Scenarios" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trellis - Everything else that grows here</title>
+<link rel="stylesheet" href="ds-shared.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.2V12l3.2 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.4a4 4 0 010-8 5.6 5.6 0 0110.6 1.5 3.5 3.5 0 01-.6 6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.4 17.6l-1 3M12.4 17.6l-1 3M16.4 17.6l-1 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.6 4.6 0 010-9.2 6 6 0 0111.5 1.6A3.9 3.9 0 0117.6 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.4v2.6M12 19v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.8 1.8M16.3 16.3l1.8 1.8M18.1 5.9l-1.8 1.8M7.7 16.3l-1.8 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-frost" viewBox="0 0 24 24"><path d="M12 2.6v18.8M4 7.3l16 9.4M20 7.3L4 16.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M9.4 4.3L12 6.7l2.6-2.4M9.4 19.7L12 17.3l2.6 2.4M4.4 11.1L5 8l3.1.5M19.6 12.9L19 16l-3.1-.5M4.4 12.9L5 16l3.1-.5M19.6 11.1L19 8l-3.1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2s6.2 6.8 6.2 10.6a6.2 6.2 0 11-12.4 0C5.8 10 12 3.2 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.2 4.4 19.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 19.6C8 15.5 12 12.4 16.6 10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 21.4V10.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 12.4c-4.2 0-6.2-2.6-6.2-6.2 4.2 0 6.2 2.2 6.2 6.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.4c4.2 0 6.2-2.6 6.2-6.8-4.2 0-6.2 2.6-6.2 6.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><rect x="2.6" y="6.8" width="18.8" height="13.6" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13.6" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.8 6.8l1.5-2.6h3.4l1.5 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2l8.8 15.6H3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.8v4.4M12 17v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.4A2.6 2.6 0 016.6 2.8H20v15.4H6.6A2.6 2.6 0 004 20.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.8a2.6 2.6 0 012.6-2.6H20v3H6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 20h3.2v-6H3zM10.4 20h3.2V9h-3.2zM17.8 20H21V4h-3.2z" fill="currentColor"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0119 0M6 12.5a10 10 0 0112 0M9.5 16.5a5 5 0 015 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="9" width="11" height="6" rx="1" fill="currentColor"/><path d="M21 10.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-pot" viewBox="0 0 24 24"><path d="M4.6 8h14.8l-1.5 11.6a2.2 2.2 0 01-2.2 1.9H8.3a2.2 2.2 0 01-2.2-1.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="3" y="4.8" width="18" height="3.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><rect x="2.4" y="6.6" width="19.2" height="11.4" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.4 10.4h19.2M8.6 6.6V18M15.4 6.6V18" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="14.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.4v14.2M3.4 10.5h17.2M2 20.6h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.4a2.7 2.7 0 015.2.9c0 1.8-2.6 2.2-2.6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.2v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div class="themebar">
+  <span class="themebar-label">Theme</span>
+  <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+  <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+  <button type="button" data-theme-set="system" aria-pressed="false">System</button>
+</div>
+<main class="page">
+  <header class="page-head">
+    <p class="eyebrow">Trellis design system &middot; Scenarios</p>
+    <h1 class="page-title">Everything else that grows here</h1>
+    <p class="standfirst">The screen behind the escape route on every shortlist. It carries the full curated set for this place, including the crops the agent left off and the specific reason each one was left off. The shortlist pattern is only defensible because this screen exists.</p>
+  </header>
+
+<h2 class="section">Why this screen carries the whole pattern</h2>
+<p class="lede">A shortlist of four out of forty is the agent doing the research and the gardener keeping the choice. That only holds while the other thirty-six are reachable. Without this screen the narrowing is a decision in disguise, and the gardener who came to this product wanting to grow one specific thing has been told no by a screen that never said the word.</p>
+<p class="lede">So the rule this screen exists to keep is short: <b>it never refuses.</b> It says what will struggle and why, in the plainest terms it can, and then it lets the gardener choose it anyway.</p>
+
+<h2 class="section">The screen, drawn</h2>
+<p class="lede">Three groups, in this order, with the shortlist carried in at the top so the gardener never loses what they already ticked.</p>
+
+<div class="grid two">
+  <div class="panel"><p class="panel-title">Everything that grows here</p>
+    <div class="card">
+      <p class="caption">18:26 &nbsp;&middot;&nbsp; 7 of 7</p>
+      <h5 class="t-titleLarge">Everything that grows here</h5>
+      <p>Forty crops suit a south-facing bed in zone 8b. Here they all are.</p>
+
+      <p class="panel-title" style="margin-top:16px">Already ticked &middot; 2</p>
+      <div class="card ruled growth" style="margin-bottom:8px">
+        <h5>Radish</h5>
+        <p class="caption">Ready in 25 to 45 days, and it will take a cold night without minding.</p>
+      </div>
+      <div class="card ruled growth" style="margin-bottom:8px">
+        <h5>Lettuce</h5>
+        <p class="caption">Sits inside your season with room at both ends, so a second sowing still has time.</p>
+      </div>
+
+      <p class="panel-title" style="margin-top:16px">Fits your season &middot; 31</p>
+      <div class="card" style="margin-bottom:8px">
+        <h5>Spring onion</h5>
+        <p class="caption">Ready in 60 to 80 days. Not on your shortlist only because radish already covers the quick crop.</p>
+      </div>
+
+      <p class="panel-title" style="margin-top:16px">Will struggle here &middot; 7</p>
+    </div>
+  </div>
+
+  <div class="panel"><p class="panel-title">The warning is drawn, not stated</p>
+    <div class="card ruled late">
+      <h5>Watermelon</h5>
+      <p class="caption">Runs past your season. It needs 100 days of warmth and you have 74 before the first frost.</p>
+      <div class="window"><div class="ends"><span>Apr 20</span><span>Oct 2</span></div><div class="track"><span class="fill spent" style="left:0;width:6%"></span><span class="fill late" style="left:6%;width:118%"></span><span class="hatch" style="left:84%;right:0"></span><span class="now" style="left:6%"></span></div><div class="legend"><span style="color:var(--status-late-ink)">100 days needed</span><span style="color:var(--status-late-ink)">26 days short</span></div></div>
+      <div class="canvas-ground" style="margin-top:12px"><button class="btn-choice">Grow it anyway</button></div>
+    </div>
+    <p class="caption" style="margin-top:12px">The bar runs off the end of the season and the overrun is hatched. A gardener sees the problem before they read the sentence, and the sentence gives them the two numbers so they can judge it themselves.</p>
+    <p class="caption" style="margin-top:12px"><b>Grow it anyway is a real control.</b> Choosing it plants the crop and files the reason in the diary on the day it was chosen, so when the frost takes it in October the diary already says why. That is the product being honest twice rather than being right once.</p>
+  </div>
+</div>
+
+<div class="rule"><span class="rule-key">The head sits where step seven&rsquo;s head sits</span>This screen keeps the shortlist&rsquo;s step counter, still reading 7 of 7, because it is the escape route off that step rather than a step of its own. So it takes that step&rsquo;s head and never one of its own: <code class="inline">space.md</code> under the counter&rsquo;s block, which puts this title <b>24dp under the counter&rsquo;s row</b>, exactly where the title stood on the screen the gardener has just left. It was drawn at <code class="inline">space.xs</code> until 14 August 2026, which put this title 8dp higher than that one. See <a href="scenario-onboarding.html">Onboarding, end to end</a>.</div>
+
+<h3 class="sub">The same screen, drawn whole</h3>
+<p class="lede">The two panels above are one screen drawn in two halves, because each carries a caption the screen itself cannot. This is those halves joined on a phone, at 412 by 812, so the step counter still reading <b>7 of 7</b>, the way back, the room the three groups take one under another and where the warning falls in that run are drawn rather than described. <b>Nothing above is withdrawn.</b> Every crop card, every sentence, the window bar and the control are the panels&rsquo; own, and no group, no count and no wording changes here.</p>
+
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:26</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar" style="justify-content:space-between">
+    <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
+  </div>
+  <div class="steps"><div class="track"><i style="width:100%"></i></div><span class="count">7 of 7</span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;padding:16px 0">
+      <h1 class="t-actionTitle" style="margin:0">Everything that grows here</h1>
+      <p class="t-bodyLarge" style="margin:12px 0 16px;color:var(--text-secondary)">Forty crops suit a south-facing bed in zone 8b. Here they all are.</p>
+
+      <p class="t-label" style="margin:16px 0 8px;color:var(--text-muted)">Already ticked &middot; 2</p>
+      <div class="card ruled growth" style="margin-bottom:8px">
+        <h5>Radish</h5>
+        <p class="caption">Ready in 25 to 45 days, and it will take a cold night without minding.</p>
+      </div>
+      <div class="card ruled growth" style="margin-bottom:8px">
+        <h5>Lettuce</h5>
+        <p class="caption">Sits inside your season with room at both ends, so a second sowing still has time.</p>
+      </div>
+
+      <p class="t-label" style="margin:16px 0 8px;color:var(--text-muted)">Fits your season &middot; 31</p>
+      <div class="card" style="margin-bottom:8px">
+        <h5>Spring onion</h5>
+        <p class="caption">Ready in 60 to 80 days. Not on your shortlist only because radish already covers the quick crop.</p>
+      </div>
+
+      <p class="t-label" style="margin:16px 0 8px;color:var(--text-muted)">Will struggle here &middot; 7</p>
+      <div class="card ruled late">
+        <h5>Watermelon</h5>
+        <p class="caption">Runs past your season. It needs 100 days of warmth and you have 74 before the first frost.</p>
+        <div class="window"><div class="ends"><span>Apr 20</span><span>Oct 2</span></div><div class="track"><span class="fill spent" style="left:0;width:6%"></span><span class="fill late" style="left:6%;width:118%"></span><span class="hatch" style="left:84%;right:0"></span><span class="now" style="left:6%"></span></div><div class="legend"><span style="color:var(--status-late-ink)">100 days needed</span><span style="color:var(--status-late-ink)">26 days short</span></div></div>
+        <div class="canvas-ground" style="margin-top:12px"><button class="btn-choice" type="button">Grow it anyway</button></div>
+      </div>
+    </div></div><div class="homebar"><i></i></div></div></div></div>
+  <div style="flex:1 1 320px;min-width:280px">
+    <div class="rule"><span class="rule-key">Two things are drawn differently here, and both are the same distinction</span>A group heading is a string the gardener reads, so on the phone it is a <code class="inline">type.scale.label</code> in <code class="inline">text.muted</code> standing on the screen&rsquo;s own canvas, where the panels above write it in this page&rsquo;s own documentation label. The two read alike and are not one declaration: both are 13 at weight 700, uppercase and tracked, in the same muted ink, and <code class="inline">.panel-title</code> is this page&rsquo;s own chrome at 0.9px of tracking with no line height of its own where <code class="inline">type.scale.label</code> is 13 over 16 at 0.8px. Reading alike is exactly why the difference has to be drawn rather than left to be inferred: <a href="scenario-four-questions.html">the six questions</a> settled the same point about its own kicker line on 16 August 2026. And the panel&rsquo;s <em>18:26 &middot; 7 of 7</em> caption is a stand-in for chrome a panel cannot draw, so this specimen draws the chrome and drops the stand-in. Neither is a change to what the card says.</div>
+    <div class="rule"><span class="rule-key">The head stands where the rule above says it stands</span>The title is <code class="inline">space.md</code> under the counter&rsquo;s own block, which is 16 of block padding over the 8 the step row already carries under it, so it falls <b>the 24dp under the counter&rsquo;s row</b> the rule above this section publishes, exactly where the title stood on the shortlist the gardener has just left. Drawn at 412 the words are 25 apart rather than 24, because the shared sheet puts a hairline between a screen&rsquo;s chrome and its scrolling region and that pixel is every screen&rsquo;s and not this one&rsquo;s.</div>
+    <div class="rule warn"><span class="rule-key">The fitting group carries no control here, because this card draws none</span>The specimen adds nothing, so <em>Spring onion</em> stands with its reason and no way to take it, exactly as the panel above draws it. <b>That is worth saying out loud rather than leaving in a drawing</b>, because <em>Grow it anyway</em> stands on every struggling row and a gardener who is told a crop fits their season has no way to act on it from this screen. Whether the fitting group carries a control of its own, and what the word on it is, is not this specimen&rsquo;s to settle.</div>
+  </div>
+</div>
+
+<h2 class="section">The three groups</h2>
+<div class="scroller"><table class="data"><thead><tr><th>Group</th><th>What is in it</th><th>Reason each row carries</th></tr></thead><tbody>
+<tr><td class="need">Already ticked</td><td>Whatever the gardener ticked on the shortlist, in the order they saw it.</td><td>The same sentence the shortlist gave. Never reworded, or it reads as a different crop.</td></tr>
+<tr><td class="need">Fits your season</td><td>Every curated crop that will grow in this place, that was not shortlisted.</td><td><b>Why it was left off</b>, which is the sentence nobody writes and everybody needs. Not a description of the plant.</td></tr>
+<tr><td class="need">Will struggle here</td><td>Every curated crop that does not fit, with the specific way it does not fit.</td><td>The constraint it breaks, with both numbers where the constraint is arithmetic, and the constraint drawn where it can be drawn. One of the three is neither, and is set out below.</td></tr>
+</tbody></table></div>
+
+<h2 class="section">Three ways the calendar rules a crop out</h2>
+<p class="lede">The watermelon above is the first of three, and it is the only one that reads the same in March. The other two arrive with a garden started after the spring: a crop the year has run down past, and a crop whose one sowing window shut behind it. All three sit in <b>Will struggle here</b>, all three carry <b>Grow it anyway</b>, and each one names a different fact that ran out: the place, the year, or the crop record. A gardener meets at least two of them on the same screen, so no two may open with the same words.</p>
+<div class="scroller"><table class="data"><thead><tr><th>What ran out</th><th>The row, in full</th><th>What the row draws besides the sentence</th></tr></thead><tbody>
+<tr><td class="need">The place</td><td><b>Runs past your season.</b> It needs 100 days of warmth and you have 74 before the first frost.</td><td>The bar, with the overrun hatched, as drawn above.</td></tr>
+<tr><td class="need">The year</td><td><b>Too late to start this year.</b> It needs 80 days from sowing and you have 62 before the first frost.</td><td>Not settled here. Both numbers are in the sentence.</td></tr>
+<tr><td class="need">The record</td><td><b>Past its sowing window.</b> It shut 46 days ago and this crop has no second sowing.</td><td>Nothing, and the rule under the specimen says why.</td></tr>
+</tbody></table></div>
+
+<div class="grid two">
+  <div class="panel"><p class="panel-title">A refusal with nothing to draw</p>
+    <div class="card ruled late">
+      <h5>Cantaloupe</h5>
+      <p class="caption">Past its sowing window. It shut 46 days ago and this crop has no second sowing.</p>
+      <div class="canvas-ground" style="margin-top:12px"><button class="btn-choice">Grow it anyway</button></div>
+    </div>
+    <p class="caption" style="margin-top:12px">The same card, the same rule down its edge and the same control. The window bar is absent, and the absence is the specimen.</p>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:16px"><span class="t-titleMedium">Cantaloupe</span><span class="t-labelSmall" style="color:var(--status-due-ink)">Past its sowing window</span></div>
+    <p class="caption" style="margin-top:4px">The same label alone on the escape-route teaser, drawn as <a href="scenario-onboarding.html">Onboarding, end to end</a> draws the watermelon.</p>
+  </div>
+  <div class="panel"><p class="panel-title">Why this one carries no bar</p>
+    <p class="caption">The season is long enough for a cantaloupe. On 20 June in a zone 5a raised bed there are 97 days left and the crop needs 85 of them, so a bar drawn here would sit comfortably inside the year and argue against the sentence over it. What ran out is the sowing window, and that window is entirely behind the now marker. <a href="timeline-window-bar.html">The window bar</a> has already settled the case: a bar whose remaining length is zero says nothing, so the sentence replaces it.</p>
+    <p class="caption" style="margin-top:12px">This is what &ldquo;drawn where it can be drawn&rdquo; was holding open. Here it cannot be, and a row with no bar is a state of this screen rather than an unfinished one.</p>
+    <p class="caption" style="margin-top:12px">The two numbers the other rows carry are not available either. There is one number, the days since the window shut, and a second fact that has no number: the record says this crop has no later sowing. Inventing a second figure to keep the shape would be the arithmetic the sentence exists to avoid.</p>
+  </div>
+</div>
+
+<div class="rule"><span class="rule-key">No two refusals may open with the same words</span>The label carries the whole reason wherever the sentence under it is not read, so <b>Too late to sow this year</b> is refused: it stands one row away from <b>Too late to start this year</b> on a real list, and the two differ by one verb in the middle. A Minneapolis raised bed on 20 June 2027 draws cabbage, cantaloupe and cauliflower next to each other, and the middle row is the odd one. Start and sow are the same act to a beginner, so the verb cannot carry the difference. <b>Past its sowing window</b> names the thing that shut instead, and it is the only one of the three that speaks about the crop rather than about the gardener&rsquo;s place or year.</div>
+
+<div class="rule"><span class="rule-key">No second sowing is this card&rsquo;s own phrase</span>The lettuce row in the screen drawn above reads &ldquo;so a second sowing still has time&rdquo;. The refusal is that sentence turned over, and a gardener who has read one has read the other. Nothing new is coined for it: <b>no second sowing</b> is the negative of a phrase this screen already publishes, and it answers the question the gardener would otherwise carry away, which is whether to come back next week.</div>
+
+<div class="rule"><span class="rule-key">Each label is inside the kicker cap</span>All three are drawn alone as the kicker beside the crop name on the escape-route teaser at the foot of step 7, where there is no sentence under them to tell two labels apart. They measure 21, 27 and 22 characters against <code class="inline">renderRule.kickerMaxChars</code>. A fourth reason, if the catalogue ever needs one, is bound by the same cap and by the rule above it.</div>
+
+<div class="rule was"><span class="rule-key">The room refusal is retired, and the captain settled that on 18 August 2026</span>This card published a fourth reason, <b>No room in this bed</b>, and the left-off sentence it was built from, <em>left off because it needs 1 m&sup2; on its own, which is most of one bed</em>. Both are gone, and the Courgette specimen that carried the sentence goes with them, because the refusal needs two figures and the second one has no source. A curated crop record states <code class="inline">sowing.sow_spacing_cm</code>, which is the gap between one seed and the next at sowing time, and <code class="inline">sowing.spacing_in_row_cm</code>, which is what the plants stand at once they are established. Neither is the ground one plant occupies, and no field in the crop schema is. <code class="inline">suitability.container_volume_min_l</code> is not the missing figure whatever its name suggests: it is the smallest container the crop can be grown in rather than the room one plant takes in a shared bed, so reading it as an occupancy would let a hundred lettuces into one raised bed. A figure the record does not carry is absent rather than guessed, which is this system&rsquo;s own rule, so a refusal the product cannot put two real numbers behind is one it must not publish. Nothing else here moves: the three calendar reasons are unchanged, and so are the two silences.</div>
+
+<h2 class="section">Rules</h2>
+<div class="grid two">
+  <div class="panel"><p class="panel-title">A reason per row, including the ones left off</p>
+    <p class="caption">A row with no reason is the agent&rsquo;s decision wearing a checkbox. On the shortlist the reason says why it is there; here it says why it is not. The second is the harder sentence and the more valuable one, and it comes from a curated crop record rather than from a generic description.</p>
+  </div>
+  <div class="panel"><p class="panel-title">Never a refusal, and never a warning dialog</p>
+    <p class="caption">Nothing on this screen is disabled and nothing asks &ldquo;are you sure?&rdquo;. A gardener who wants a watermelon in a short season gets the two numbers and the control. A confirmation dialog here would be the product saying no while pretending not to.</p>
+  </div>
+  <div class="panel"><p class="panel-title">Curated only, and never generated</p>
+    <p class="caption">Every crop on this screen has a curated record. The agent narrows and explains; it never invents a crop, and it never writes the reason from general knowledge. A crop with no record does not appear, which is the honest failure.</p>
+  </div>
+  <div class="panel"><p class="panel-title">One list, not a search</p>
+    <p class="caption">Forty rows is a scroll, not a search problem, and search would let a gardener arrive at a crop without ever seeing the reason attached to it. If the curated set ever passes a hundred for one place, the ladder gets a rung here in the same way the garden index did, and search arrives with it.</p>
+  </div>
+</div>
+
+<h2 class="section">What the count in the escape route means</h2>
+<p class="lede">The shortlist&rsquo;s escape route reads <b>See everything else that grows here</b> with a second line, <b>Including the ones I left off, and why</b>. The second line is the whole argument for the screen and is not optional copy. A gardener who reads only the first line has been offered a longer list; a gardener who reads both has been offered an explanation.</p>
+
+</main>
+<script>
+/*
+ * The preview theme switch.
+ *
+ * Three states rather than two. "System" is the honest default for a browser,
+ * but the design system's reference theme is light, so a reviewer who has not
+ * chosen gets light and can reach the other two deliberately. The choice is
+ * held in localStorage so that flipping through the cards does not mean
+ * pressing the same button on every one.
+ *
+ * This is not how the app works. In React Native there is no data attribute and
+ * no media query: the resolved scheme is read once at the root and put on a
+ * context, and it is overridden by ambient light above theme.autoLightAboveLux.
+ * See the Sunlight legibility card.
+ */
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-theme-set]');
+  var KEY = 'trellis-ds-theme';
+  var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function resolve(choice) {
+    return choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
+  }
+
+  function apply(choice) {
+    root.setAttribute('data-theme', resolve(choice));
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.themeSet === choice));
+    });
+  }
+
+  var stored = null;
+  try { stored = window.localStorage.getItem(KEY); } catch (error) { stored = null; }
+  var current = stored === 'dark' || stored === 'system' ? stored : 'light';
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      current = button.dataset.themeSet;
+      try { window.localStorage.setItem(KEY, current); } catch (error) { /* private mode */ }
+      apply(current);
+    });
+  });
+  media.addEventListener('change', function () { if (current === 'system') apply(current); });
+  apply(current);
+}());
+</script>
+
+</body>
+</html>

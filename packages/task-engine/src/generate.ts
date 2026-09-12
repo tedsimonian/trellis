@@ -25,6 +25,7 @@ import {
   parseIsoDate,
   standsInTheOutdoorForecast,
   type ForecastDay,
+  type ForecastSpan,
   type FrostAnsweredDay,
   type FrostBand,
   type FrostTolerance,
@@ -363,7 +364,7 @@ function stated(context: GenerationContext, value: number, unit: MeasurementUnit
  * @returns Today's forecast row, or undefined.
  */
 function todaysForecast(context: GenerationContext): ForecastDay | undefined {
-  return context.forecast.days.find((day) => day.date === context.today);
+  return context.forecast.days.on(context.today);
 }
 
 function weatherRowKey(context: GenerationContext, date: string): string {
@@ -2078,44 +2079,16 @@ interface WaterFacts {
   readonly cadence: number;
   /** What the crop needs over that many days, in millimetres. */
   readonly needOverCadence: number;
-  /** What the forecast offers over the same days. */
-  readonly rainMm: number;
   /**
-   * The forecast days that rain was really counted over.
+   * The stretch of calendar rain was really counted over.
    *
    * Shorter than the cadence where the forecast runs out first, and shorter
    * again where a day inside the cadence is missing from it, which is why
-   * neither half of the rain hold states the cadence.
+   * neither half of the rain hold states the cadence. The stretch states its
+   * own span and its own total, so nothing here counts rows; see `ForecastSpan`
+   * in `@trellis/domain`.
    */
-  readonly horizon: readonly ForecastDay[];
-  /**
-   * How many calendar days those rows span, counted inclusively from the pass's
-   * own day to the furthest row really counted.
-   *
-   * A span and never `horizon.length`, because the two part the moment a day
-   * inside the cadence is missing from the forecast: three days of calendar can
-   * come back as two rows, and "20 mm of rain is forecast over the next 2 days"
-   * then tells a gardener the rain arrives a day sooner than the forecast says.
-   * That is a figure no source supplies reaching a gardener, which is the one
-   * thing this whole path exists to stop.
-   */
-  readonly horizonDays: number;
-}
-
-/**
- * How many calendar days a set of forecast rows spans.
- *
- * Inclusive of both ends, so a horizon that is only the pass's own day is one
- * day, and nought where the forecast reached none of them at all.
- *
- * @param context - The assembled context, for the pass's own day.
- * @param horizon - The rows rain was counted over.
- * @returns The span in days.
- */
-function horizonSpanDays(context: GenerationContext, horizon: readonly ForecastDay[]): number {
-  const last = horizon.at(-1);
-  if (last === undefined) return 0;
-  return differenceInDays(passDay(context), parseIsoDate(last.date)) + 1;
+  readonly horizon: ForecastSpan;
 }
 
 /**
@@ -2130,11 +2103,11 @@ function horizonSpanDays(context: GenerationContext, horizon: readonly ForecastD
  *
  * @param context - The assembled context, for the day and the forecast.
  * @param cadence - How many days this stage wants between waterings.
- * @returns The forecast rows from the pass's own day to the end of the cadence.
+ * @returns The stretch from the pass's own day to the end of the cadence.
  */
-function wateringHorizon(context: GenerationContext, cadence: number): readonly ForecastDay[] {
+function wateringHorizon(context: GenerationContext, cadence: number): ForecastSpan {
   const last = formatIsoDate(addDays(passDay(context), cadence - 1));
-  return context.forecast.days.filter((day) => day.date >= context.today && day.date <= last);
+  return context.forecast.days.spanning(context.today, last);
 }
 
 /**
@@ -2155,9 +2128,7 @@ function waterFacts(
   return {
     cadence,
     needOverCadence: (needMm * cadence) / DAYS_PER_WEEK,
-    rainMm: horizon.reduce((total, day) => total + day.precipitation_mm, 0),
     horizon,
-    horizonDays: horizonSpanDays(context, horizon),
   };
 }
 
@@ -2208,16 +2179,16 @@ function waterOutdoorHold(
       said: `these plants were watered ${String(since)} days ago, so they do not need it yet`,
     };
   }
-  if (facts.rainMm >= facts.needOverCadence) {
+  if (facts.horizon.rainfallMm >= facts.needOverCadence) {
     return {
-      reason: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizonDays)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
-      said: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizonDays)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} these plants need`,
+      reason: `${stated(context, facts.horizon.rainfallMm, 'mm')} of rain is forecast over the next ${String(facts.horizon.daysReached)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
+      said: `${stated(context, facts.horizon.rainfallMm, 'mm')} of rain is forecast over the next ${String(facts.horizon.daysReached)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} these plants need`,
       // The days the rain was really counted over, as a span of calendar days
       // and never as a count of rows. Both halves of this hold say that figure
       // rather than the cadence: the phone says it out loud, and naming a day
       // the forecast never covered is the same fault as claiming rain that has
       // not fallen.
-      note: { kind: 'rain_covers_watering', forecast_days: facts.horizonDays },
+      note: { kind: 'rain_covers_watering', forecast_days: facts.horizon.daysReached },
     };
   }
   return null;
@@ -2250,7 +2221,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
 function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: WaterFacts): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const { cadence, needOverCadence, rainMm, horizon } = facts;
+  const { cadence, needOverCadence, horizon } = facts;
 
   const bounds = windowFor('water.outdoor', passDay(context), 1);
   const copy = wateringCopy(crop, planting);
@@ -2265,7 +2236,7 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
       water_depth: Number(needOverCadence.toFixed(1)),
       // The same figure again, which the template states as the volume it is.
       water_per_area: Number(needOverCadence.toFixed(1)),
-      rain_depth: Number(rainMm.toFixed(1)),
+      rain_depth: Number(horizon.rainfallMm.toFixed(1)),
       ...(copy.faultNames === null ? {} : { fault_names: copy.faultNames }),
     },
     weather_dependent: true,
@@ -2278,7 +2249,7 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
         ...(copy.faultNames === null ? [] : ['water.consistency_faults']),
       ],
       crop_version: crop.version,
-      weather_rows: horizon.map((day) => weatherRowKey(context, day.date)),
+      weather_rows: horizon.datesHeld.map((date) => weatherRowKey(context, date)),
       observations: [],
       precondition: `less than ${stated(context, needOverCadence, 'mm')} of rain in the next ${String(cadence)} days`,
     },
@@ -2681,7 +2652,7 @@ function heldByHeater(builder: Builder, item: ResolvedPlanting, day: ForecastDay
  * a frost further out says nothing the first one has not already said.
  */
 function coverFirstFrostyNight(builder: Builder, item: ResolvedPlanting): void {
-  for (const day of builder.context.forecast.days) {
+  for (const day of builder.context.forecast.days.inDateOrder()) {
     // A night nobody answered for is neither a frosty night nor a safe one, and
     // the card states a probability, so there is no card to raise. It is held
     // rather than passed over in silence, so the pass's own record says the
@@ -3134,10 +3105,7 @@ function pushHeatProtect(
 
 /** The forecast dates the run covers, which are the rows the task is justified by. */
 function runDays(context: GenerationContext, run: HeatRun): readonly string[] {
-  const start = context.forecast.days.findIndex((day) => day.date === run.startsOn);
-  return start < 0
-    ? []
-    : context.forecast.days.slice(start, start + run.days).map((day) => day.date);
+  return context.forecast.days.spanning(run.startsOn, run.endsOn).datesHeld;
 }
 
 /**

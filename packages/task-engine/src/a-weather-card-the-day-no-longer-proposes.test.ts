@@ -1,7 +1,8 @@
 import {
+  forecastDays,
   parseIsoDate,
   timeInvestmentForBand,
-  type Forecast,
+  type ForecastReading,
   type GardenSpace,
   type Task,
   type TaskCandidate,
@@ -52,7 +53,7 @@ const FRIDAY = '2027-04-17';
  * itself, and a silent night is a separate question with its own answer in
  * `a-night-nobody-answered-for.test.ts`.
  */
-function theWeek(): Forecast {
+function theWeek(): ForecastReading {
   return forecastFrom(APRIL_DATES);
 }
 
@@ -320,7 +321,7 @@ describe('a frost that walked back out of the forecast', () => {
       spaces: BED,
       crops,
       climate: MINNEAPOLIS,
-      forecast: { ...forecastWithFrost(APRIL_DATES, false), days: [] },
+      forecast: { ...forecastWithFrost(APRIL_DATES, false), days: forecastDays([]) },
       from: REBUILT_FROM,
       carried: raisedOn === undefined ? [] : [raisedOn],
     });
@@ -347,9 +348,9 @@ describe('theDayCanBeJudged', () => {
   });
 
   it('answers no where there is no forecast at all', () => {
-    expect(theDayCanBeJudged({ ...forecastFrom(['2027-04-15']), days: [] }, '2027-04-15')).toBe(
-      false,
-    );
+    expect(
+      theDayCanBeJudged({ ...forecastFrom(['2027-04-15']), days: forecastDays([]) }, '2027-04-15'),
+    ).toBe(false);
   });
 });
 

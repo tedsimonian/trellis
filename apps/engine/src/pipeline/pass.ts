@@ -1,7 +1,7 @@
 import type { AgentLayer, AgentRunRecord } from '@trellis/agent';
 import {
   differenceInDays,
-  type Forecast,
+  type ForecastReading,
   type JudgedCandidate,
   type Task,
   type TaskCandidate,
@@ -242,7 +242,7 @@ export async function runSpacePass(
     .filter((entry) => entry.status === 'approved')
     .map((entry) => entry.candidate);
   const clauses = await writeClauses(agent.clauseWriter, approvedCandidates, {
-    forecast,
+    forecast: context.forecast,
     // The garden's own calendar day, which is the "now" every offered sentence
     // is worded from. A sowing card is released before its calendar band opens,
     // so the days between this one and the day its window starts are days the
@@ -274,7 +274,7 @@ export async function runSpacePass(
   const stillOpen = [...context.openTasks.filter(isStillOpen(cancellations)), ...released];
   const interrupt = await raiseFrostInterrupt(client, push, {
     tasks: stillOpen,
-    forecast,
+    forecast: context.forecast,
     at,
     units: context.units,
     profileId: state.profile.id,
@@ -294,7 +294,7 @@ export async function runSpacePass(
 /** What the interrupt needs beyond what it composes from. */
 interface InterruptContext {
   readonly tasks: readonly Task[];
-  readonly forecast: Forecast;
+  readonly forecast: ForecastReading;
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly profileId: string;

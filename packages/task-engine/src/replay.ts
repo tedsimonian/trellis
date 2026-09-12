@@ -7,7 +7,7 @@ import {
   minutesAWeekOf,
   parseIsoDate,
   type ClimateCell,
-  type Forecast,
+  type ForecastReading,
   type GardenSpace,
   type HeldNote,
   type JudgedCandidate,
@@ -157,7 +157,16 @@ export interface SeasonInput {
   readonly crops: ReadonlyMap<string, CropRecord>;
   /** The cell the season is planned against, after the terrain guard has run. */
   readonly climate: ClimateCell;
-  readonly forecast: Forecast;
+  /**
+   * The weather this plan is walked over, as the rules read it.
+   *
+   * A reading rather than the recording it was parsed out of, so that nothing
+   * inside the walk holds a list of rows to index: the first row is not where
+   * the plan starts, and the last is not how far it reaches. `readForecast` in
+   * `@trellis/domain` is the one crossing, and every caller makes it where it
+   * parsed or stored the recording.
+   */
+  readonly forecast: ForecastReading;
   /**
    * The first day the plan covers, as `YYYY-MM-DD`.
    *
@@ -313,7 +322,7 @@ function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
 
 /** One day's slice of a forecast, and how far the forecast it came out of went. */
 interface ForecastOnADay {
-  readonly forecast: Forecast;
+  readonly forecast: ForecastReading;
   readonly reach: ForecastReach;
 }
 
@@ -334,8 +343,8 @@ interface ForecastOnADay {
  * @param date - The day being planned, as `YYYY-MM-DD`.
  * @returns Which of the two silences a missing row on that day would be.
  */
-function reachOn(forecast: Forecast, date: string): ForecastReach {
-  const lastRow = forecast.days[forecast.days.length - 1]?.date;
+function reachOn(forecast: ForecastReading, date: string): ForecastReach {
+  const lastRow = forecast.days.lastDateHeld();
   return lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
 }
 
@@ -378,19 +387,13 @@ function reachOn(forecast: Forecast, date: string): ForecastReach {
  * forecast covered and said nothing about from a day the forecast never got to,
  * and the two mean opposite things; see `ForecastReach`.
  */
-function forecastFrom(forecast: Forecast, date: string): ForecastOnADay {
+function forecastFrom(forecast: ForecastReading, date: string): ForecastOnADay {
   const reach = reachOn(forecast, date);
-  if (!forecast.days.some((day) => day.date === date)) {
-    return { forecast: { ...forecast, days: [] }, reach };
+  if (forecast.days.on(date) === undefined) {
+    return { forecast: { ...forecast, days: forecast.days.narrowedTo(date, date) }, reach };
   }
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
-  return {
-    forecast: {
-      ...forecast,
-      days: forecast.days.filter((day) => day.date >= date && day.date <= last),
-    },
-    reach,
-  };
+  return { forecast: { ...forecast, days: forecast.days.narrowedTo(date, last) }, reach };
 }
 
 /**
@@ -426,8 +429,12 @@ function forecastFrom(forecast: Forecast, date: string): ForecastOnADay {
  * @param from - The first day planned, as `YYYY-MM-DD`.
  * @returns The dates, in order, or nothing when the forecast holds no days.
  */
-function planningDays(climate: ClimateCell, forecast: Forecast, from: string): readonly string[] {
-  const lastRow = forecast.days[forecast.days.length - 1]?.date;
+function planningDays(
+  climate: ClimateCell,
+  forecast: ForecastReading,
+  from: string,
+): readonly string[] {
+  const lastRow = forecast.days.lastDateHeld();
   if (lastRow === undefined) return [];
   const start = parseIsoDate(from);
   const seasonEnd = endOfTheGrowingSeason(climate, start.getUTCFullYear());
@@ -631,7 +638,7 @@ export interface DayInput {
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly climate: ClimateCell;
   /** Already sliced to this day and capped at the forecast horizon. */
-  readonly forecast: Forecast;
+  readonly forecast: ForecastReading;
   /**
    * How far the forecast that slice came out of reached. See `ForecastReach`,
    * which this is handed straight to.

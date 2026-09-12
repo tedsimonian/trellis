@@ -7,14 +7,15 @@ import {
   TASK_VOLUME_CAPS,
   TIME_INVESTMENT_BY_WEEKLY_BAND,
   addDays,
+  forecastDays,
   formatMeasurement,
   lastUsableDate,
   minutesAWeekOf,
   parseIsoDate,
   weeklyReleaseCap,
   type ClimateCell,
-  type Forecast,
   type ForecastDay,
+  type ForecastReading,
   type FrostUnansweredDay,
   type GardenSpace,
   type Planting,
@@ -129,7 +130,7 @@ function nightNobodyAnsweredFor(date: string): FrostUnansweredDay {
 }
 
 /** The week, with the silent night standing wherever a test puts it. */
-function weekSilentOn(silent: string, from: readonly string[] = APRIL_DATES): Forecast {
+function weekSilentOn(silent: string, from: readonly string[] = APRIL_DATES): ForecastReading {
   const days: ForecastDay[] = from.map((date) =>
     date === silent ? nightNobodyAnsweredFor(date) : answeredDay(date),
   );
@@ -140,7 +141,7 @@ function weekSilentOn(silent: string, from: readonly string[] = APRIL_DATES): Fo
     timezone: ZONE,
     issued_at: `${PASS_DAY}T00:00:00.000Z`,
     provenance: 'Test fixture.',
-    days,
+    days: forecastDays(days),
   };
 }
 
@@ -190,7 +191,7 @@ interface Filed {
  */
 async function contextFor(
   garden: GardenSpace,
-  forecast: Forecast,
+  forecast: ForecastReading,
   on: string,
   at: Date,
   openTasks: readonly Task[] = [],
@@ -238,7 +239,7 @@ interface AlreadyCarried {
 /** One pass over one garden, run the way `runSpacePass` runs it. */
 async function passOver(
   garden: GardenSpace,
-  forecast: Forecast,
+  forecast: ForecastReading,
   on: string,
   at: Date,
 ): Promise<GeneratorOutput> {
@@ -257,7 +258,7 @@ type GeneratorOutput = ReturnType<typeof generateCandidates>;
  */
 async function filedAgainst(
   garden: GardenSpace,
-  forecast: Forecast,
+  forecast: ForecastReading,
   card: Task,
   on: string,
   at: Date,
@@ -270,7 +271,7 @@ async function filedAgainst(
 /** The two sentences one withdrawal is filed under, where one really is filed. */
 async function withdrawalOf(
   garden: GardenSpace,
-  forecast: Forecast,
+  forecast: ForecastReading,
   card: Task,
   on: string,
   at: Date,
@@ -585,18 +586,18 @@ function frostyNight(date: string): ForecastDay {
  * @param silent - Whether the models have gone quiet about the card's own night.
  * @returns The forecast.
  */
-function quietThenFrosty(silent: boolean): Forecast {
+function quietThenFrosty(silent: boolean): ForecastReading {
   const days: ForecastDay[] = REPLACING_DATES.map((date) => {
     if (date === THE_SILENT_NIGHT) return silent ? nightNobodyAnsweredFor(date) : answeredDay(date);
     return date === THE_NIGHT_AFTER ? frostyNight(date) : answeredDay(date);
   });
-  return { ...weekSilentOn('', REPLACING_DATES), days };
+  return { ...weekSilentOn('', REPLACING_DATES), days: forecastDays(days) };
 }
 
 /** Everything the pass would propose against one open card, before it files any of it. */
 async function proposalsAgainst(
   garden: GardenSpace,
-  forecast: Forecast,
+  forecast: ForecastReading,
   card: Task,
   on: string,
   at: Date,
@@ -633,7 +634,7 @@ interface Holding {
  */
 async function holdingAfter(
   garden: GardenSpace,
-  forecast: Forecast,
+  forecast: ForecastReading,
   card: Task,
   on: string,
   at: Date,
@@ -847,12 +848,12 @@ describe('the volume cap, against a warning the kept card made room for', () => 
  * @param silent - Whether the models have gone quiet about the farther night.
  * @returns The forecast.
  */
-function frostyThenQuiet(silent: boolean): Forecast {
+function frostyThenQuiet(silent: boolean): ForecastReading {
   const days: ForecastDay[] = REPLACING_DATES.map((date) => {
     if (date === THE_NIGHT_AFTER) return silent ? nightNobodyAnsweredFor(date) : answeredDay(date);
     return date === THE_SILENT_NIGHT ? frostyNight(date) : answeredDay(date);
   });
-  return { ...weekSilentOn('', REPLACING_DATES), days };
+  return { ...weekSilentOn('', REPLACING_DATES), days: forecastDays(days) };
 }
 
 describe('the volume cap, against a warning about a night nearer than the kept card', () => {
@@ -974,14 +975,14 @@ const THE_SPELL_ENDS_ON = '2027-04-18';
  * @param gap - Whether the card's own day has gone.
  * @returns The forecast.
  */
-function aSpellAfterAGap(gap: boolean): Forecast {
+function aSpellAfterAGap(gap: boolean): ForecastReading {
   const days: ForecastDay[] = APRIL_DATES.filter((date) => !gap || date !== THE_MISSING_DAY).map(
     (date) =>
       THE_SPELL_AHEAD.includes(date)
         ? { ...answeredDay(date), temperature_max_c: A_HOT_DAY_C }
         : answeredDay(date),
   );
-  return { ...weekSilentOn(''), days };
+  return { ...weekSilentOn(''), days: forecastDays(days) };
 }
 
 /** The open heat card, standing for a spell that ended on the day the pass lost. */
@@ -1013,7 +1014,7 @@ describe('a heat card a fresher spell would replace', () => {
     const garden = oneBedOf('planting-2');
     const card = heatCardOverTheGap();
     const forecast = aSpellAfterAGap(true);
-    expect(forecast.days.map((one) => one.date)).not.toContain(THE_MISSING_DAY);
+    expect([...forecast.days.inDateOrder()].map((one) => one.date)).not.toContain(THE_MISSING_DAY);
 
     const holding = await holdingAfter(garden, forecast, card, PASS_DAY, PASS_AT);
 
@@ -1082,23 +1083,23 @@ const RAIN_A_DAY_MM = 8;
 const HEATER_SET_POINT_C = 2;
 
 /** The week with the heat spell standing at the far end of it. */
-function theSpellMovedOut(): Forecast {
+function theSpellMovedOut(): ForecastReading {
   const days: ForecastDay[] = APRIL_DATES.map((date) =>
     THE_SPELL_MOVED_TO.includes(date)
       ? { ...answeredDay(date), temperature_max_c: A_HOT_DAY_C }
       : answeredDay(date),
   );
-  return { ...weekSilentOn(''), days };
+  return { ...weekSilentOn(''), days: forecastDays(days) };
 }
 
 /** The same week with rain on every day of it. */
-function aWetWeek(): Forecast {
+function aWetWeek(): ForecastReading {
   const days: ForecastDay[] = APRIL_DATES.map((date) => ({
     ...answeredDay(date),
     precipitation_mm: RAIN_A_DAY_MM,
     precipitation_probability: 1,
   }));
-  return { ...weekSilentOn(''), days };
+  return { ...weekSilentOn(''), days: forecastDays(days) };
 }
 
 /**
@@ -1157,11 +1158,11 @@ function aNightTheHeaterHolds(date: string): ForecastDay {
 }
 
 /** The week with that night standing in it. */
-function aNightUnderGlass(): Forecast {
+function aNightUnderGlass(): ForecastReading {
   const days: ForecastDay[] = APRIL_DATES.map((date) =>
     date === THE_CARD_NIGHT ? aNightTheHeaterHolds(date) : answeredDay(date),
   );
-  return { ...weekSilentOn(''), days };
+  return { ...weekSilentOn(''), days: forecastDays(days) };
 }
 
 /** The card the greenhouse gardener is holding about that night. */

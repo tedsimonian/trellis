@@ -3,7 +3,8 @@ import { indexCropsBySlug, loadCropRecords } from '@trellis/crop-schema';
 import { HARDENING_OFF_DAYS_BOUND } from '@trellis/crop-schema/pure';
 import type {
   ClimateCell,
-  Forecast,
+  ForecastDay,
+  ForecastReading,
   FrostAnsweredDay,
   FrostUnansweredDay,
   GardenSpace,
@@ -22,6 +23,7 @@ import {
   dayAndShortMonth,
   minutesAWeekOf,
   parseIsoDate,
+  readForecast,
   weeklyReleaseCap,
 } from '@trellis/domain';
 
@@ -178,12 +180,18 @@ export function dayNobodyAnsweredFor(
   };
 }
 
-/** Builds a seven day forecast starting on a date. */
+/**
+ * Builds a seven day forecast starting on a date, as the rules read one.
+ *
+ * A reading rather than a recording, because that is what a context carries and
+ * what every judgement here takes; see `readForecast` in `@trellis/domain`. A
+ * test that wants the rows themselves builds them with `day` above.
+ */
 export function forecastFrom(
   dates: readonly string[],
   overrides: Partial<FrostAnsweredDay>[] = [],
-): Forecast {
-  return {
+): ForecastReading {
+  return readForecast({
     cell_key: MINNEAPOLIS.cell_key,
     latitude: MINNEAPOLIS.latitude,
     longitude: MINNEAPOLIS.longitude,
@@ -191,7 +199,18 @@ export function forecastFrom(
     issued_at: '2027-04-15T00:00:00.000Z',
     provenance: 'Test fixture.',
     days: dates.map((date, index) => day(date, overrides[index] ?? {})),
-  };
+  });
+}
+
+/**
+ * The rows a reading holds, for a test that wants to change one and read it back.
+ *
+ * The only door out of `ForecastDays` back to a list, and it is deliberately
+ * here rather than on the type: a rule never needs one, and a test that builds
+ * a gapped or silenced week does.
+ */
+export function rowsOf(forecast: ForecastReading): readonly ForecastDay[] {
+  return [...forecast.days.inDateOrder()];
 }
 
 /** A planting with the fields every test needs and nothing else. */

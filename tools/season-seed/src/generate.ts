@@ -8,6 +8,7 @@ import { indexCropsBySlug, type CropRecord } from '@trellis/crop-schema';
 import { loadGuardedCell, loadValidatedCrops } from '@trellis/garden-loader';
 import {
   gardenSpaceSchema,
+  readForecast,
   type ClimateCell,
   type Forecast,
   type GardenSpace,
@@ -271,7 +272,9 @@ export async function buildSeededSeason(): Promise<{
     spaces: [space],
     crops: bySlug,
     climate: guarded,
-    forecast,
+    // The one crossing from the committed recording to the series the rules
+    // read; see `readForecast` in `@trellis/domain`.
+    forecast: readForecast(forecast),
     // The day the three seed files are pinned to, which is the day the
     // recording opens on. Named rather than read off the forecast, so the
     // artefact is planned from the day `SEED` states even if a recording ever

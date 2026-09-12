@@ -4,8 +4,8 @@ import {
   frostWasAnswered,
   lastUsableDate,
   parseIsoDate,
-  type Forecast,
   type ForecastDay,
+  type ForecastReading,
   type Task,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -43,7 +43,7 @@ export interface InterruptInput {
   /** Every released task in this space, after the pass has finished with it. */
   readonly tasks: readonly Task[];
   /** The forecast the pass planned against, which is where the night's figures come from. */
-  readonly forecast: Forecast;
+  readonly forecast: ForecastReading;
   /** The instant the pass ran at. */
   readonly at: Date;
   /** The gardener's two unit settings, because the title states a temperature. */
@@ -151,8 +151,8 @@ function frostNightOf(task: Task): string {
 }
 
 /** The forecast's own row for a night, or nothing where it holds none. */
-function forecastRowFor(forecast: Forecast, night: string): ForecastDay | null {
-  return forecast.days.find((day) => day.date === night) ?? null;
+function forecastRowFor(forecast: ForecastReading, night: string): ForecastDay | null {
+  return forecast.days.on(night) ?? null;
 }
 
 /** The order the interrupt names its one job in: nearest end, then identity. */
@@ -229,7 +229,11 @@ function titleFor(night: ForecastDay, nightsAway: number, units: UnitPreferences
  * @param today - The garden's own calendar day, as `YYYY-MM-DD`.
  * @returns That night's forecast row, or null where nothing is owed for it.
  */
-function nightWorthWakingFor(forecast: Forecast, night: string, today: string): ForecastDay | null {
+function nightWorthWakingFor(
+  forecast: ForecastReading,
+  night: string,
+  today: string,
+): ForecastDay | null {
   const row = forecastRowFor(forecast, night);
   if (row === null || !bandBreaksThrough(row)) return null;
   if (nightsUntil(today, night) > INTERRUPT_ON_THE_NIGHT) return null;

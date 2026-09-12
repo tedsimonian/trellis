@@ -86,9 +86,22 @@ describe('the pairing', () => {
   });
 
   it('judges nothing against a name the cards catalogue does not hold', () => {
-    // How much sun a bed gets, which no card draws as a screen at all, so the
-    // fallback has nothing of the same name to reach for.
-    expect(counterpartOf('onboarding-sun')).toBeNull();
+    // The question behind the You tab's own city row, which no card draws at
+    // all, so the fallback has nothing of the same name to reach for.
+    expect(counterpartOf('city')).toBeNull();
+  });
+
+  /**
+   * How much sun the bed gets is judged against the card's third phone, and the
+   * pair is a named one because the two catalogues call the screen two things.
+   *
+   * It was unreferenced until 13 September 2026, on the ground that no card drew
+   * the question as a screen. `scenario-four-questions.html` draws it now, so
+   * leaving it out would be the silent skip this whole file exists to prevent.
+   */
+  it('judges the sun question against the card that now draws it', () => {
+    expect(counterpartOf('onboarding-sun')).toBe('onboarding-3-sun');
+    expect(cardOf('onboarding-3-sun')).not.toBeNull();
   });
 
   it('names only app surfaces that exist', () => {

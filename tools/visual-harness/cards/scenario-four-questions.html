@@ -35,34 +35,25 @@
   margin: 0 0 12px;
 }
 
-/* The figures table as the gardener reads it, which is not how table.data draws
-   one by default.
+/* The figures table the read-back draws is ds-shared.css's own
+   table.stated-figures from 5 September 2026, and this card keeps no copy of
+   it.
 
-   table.data is documentation chrome. It is the table this page states its own
-   measurements and provenance in, and eleven cards share it. The read-back
-   inside the phone below is not that: it is a surface a gardener sees, and it
-   is one of the three surfaces in the product that state a figure this way.
-   Marking the figure inside it is therefore a product decision rather than a
-   page-styling one, and until 24 August 2026 this card made it with <b>, which
-   is a second weight.
+   It was two colour rules here, .figures td and .figures td:first-child,
+   riding on table.data, and the note beside them said the shared sheet cannot
+   tell a table this card wrote from a table the product draws, that teaching
+   it the difference is a change to a file the design system shares, and that
+   the change was raised rather than made here. It is made there now, and it is
+   made whole rather than as two colours: the box, the type, the padding, the
+   hairline and the split between the columns all belong to the component, and
+   a figure is marked out inside the answer rather than the whole answer being
+   painted. The rules under the specimen say what that changes.
 
-   Captain's decision, 24 August 2026: the marking is by ink, not by weight.
-   The row name is text.secondary, the figure is text.primary, and the weight is
-   one throughout. Following the card as it was drawn needed a type step the
-   scale does not publish, which made it not merely a preference but unbuildable
-   without extending the scale for one table.
-
-   It is a class of this card's for the same reason .screen-string above is one:
-   the shared sheet cannot tell a table the card wrote from a table the product
-   draws, and teaching it the difference is a change to a file this design
-   system shares, which is raised rather than made here. The other two surfaces
-   that draw a product figures table, the task detail view and the place screen,
-   are owed the same class on their own cards.
-
-   Nothing about the box, the hairline or the padding moves: those are already
-   right and are stated in the rules under the specimen. */
-.figures td { color: var(--text-primary); font-weight: 400; }
-.figures td:first-child { color: var(--text-secondary); }
+   The other card carrying a copy of those two rules, screens-your-city.html,
+   is untouched and draws exactly what it drew: the component is named
+   table.stated-figures rather than .figures for that reason, since a .figures
+   rule in the shared sheet would outrank a card-local one on specificity
+   whatever the order. */
 
 /* A documentation cell that must not break, for the one table on this card that
    carries a crop and a depth together. ds-shared.css does not publish it, and
@@ -210,6 +201,7 @@ table.data td.nw, table.data th.nw { white-space: nowrap; }
     </div>
   </div>
 </div>
+<p class="caption">Each of these five is also drawn whole, as a phone screen at 412 by 812, further down this card under <b>The first five questions, drawn as screens</b>. The panels here carry the reasoning and the screens there carry the chrome, and neither stands in for the other.</p>
 <div class="rule"><span class="rule-key">The exact answers are a convenience, and the shape of a control never states a ceiling</span>Question 1&rsquo;s three exact answers are there because most gardeners press one of them and are finished, not because a fourth container is unusual. The answer above them is open at the upper end and always leads to <a href="component-inputs.html">the counting panel</a>, which has no top, so nothing a gardener owns is unsayable. That is the same shape question 2 already takes, where <em>Longer than 4 m</em> is open at one end and <a href="foundations-space-shape.html">the space and shape foundations</a> ask only that no band be open at both. <b>No ceiling is ever read off the shape of a control.</b> A plan that meters a count states the number, and the interface reads it and says so above the answers; the interface never states one of its own, and a question offering three exact answers is not a claim that three is the limit. The captain&rsquo;s two standing instructions settle it together: nothing is held behind a plan while the first release is being tested, because everything has to be reachable to be tried, and the interface has to draw a very large garden with many containers and may never hold one back on interface grounds. <a href="component-inputs.html">The inputs card</a> owns the rule and states it in full. Recorded 29 August 2026.</div>
 
 
@@ -219,7 +211,7 @@ table.data td.nw, table.data th.nw { white-space: nowrap; }
 <p class="lede">The gardener who answered and the gardener who photographed reach the same screen, and it shows the working figures back. A number the product will plan with is never held back from the person whose garden it is. It is drawn here as a screen rather than as a panel, because where its two answers stand is the thing this section states.</p>
 
 <div class="row" style="gap:24px;align-items:flex-start">
-  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:24</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="phone"><div class="phone-shell"><div class="screen"><div class="statusbar"><span>18:24</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
   <div class="appbar" style="justify-content:space-between">
     <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
   </div>
@@ -228,13 +220,13 @@ table.data td.nw, table.data th.nw { white-space: nowrap; }
     <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
       <div class="card ruled growth">
         <h5 class="t-titleLarge">Here is what I have</h5>
-        <div class="scroller"><table class="data figures"><tbody>
-          <tr><td>Two raised beds</td><td class="num">1.5 m by 1 m</td></tr>
-          <tr><td>Soil depth</td><td class="num">45 cm</td></tr>
-          <tr><td>Growing area</td><td class="num">1.5 m&sup2; each</td></tr>
+        <table class="stated-figures even"><tbody>
+          <tr><td>Two raised beds</td><td><b>1.5 m</b> by <b>1 m</b></td></tr>
+          <tr><td>Soil depth</td><td><b>45 cm</b></td></tr>
+          <tr><td>Growing area</td><td><b>1.5 m&sup2;</b> each</td></tr>
           <tr><td>Shaded from</td><td>one side</td></tr>
           <tr><td>Overhead</td><td>open sky</td></tr>
-        </tbody></table></div>
+        </tbody></table>
         <p class="caption" style="margin-top:12px">That is shallow for the deepest rooting crops. The cantaloupe wants 61 cm.</p>
       </div>
     </div>
@@ -276,6 +268,10 @@ table.data td.nw, table.data th.nw { white-space: nowrap; }
 
 <div class="rule"><span class="rule-key">The twelve in this table is padding inside a cell, and never a gap between two columns</span>Stated because two app implementations read it the other way. The cell is <code class="inline">padding: 8px 12px</code>: <code class="inline">space.xs</code> above and below and <code class="inline">space.sm</code> at each end, so the 12 is spent <b>twice</b> between two neighbouring cells and once at each outer edge of the table. Read as a single gap between the columns it collapses to 12 across the middle and nought at the two ends, which pulls the figure hard against the right edge of the card and moves the hairline&rsquo;s own inset. The hairline is <code class="inline">border.hairline</code> in <code class="inline">border.hairline</code> ink under every row including the last, and the table takes no margin of its own: the first cell&rsquo;s own padding is the gap to whatever stands above it. Captain&rsquo;s decision, 24 August 2026, and this card was already drawing it correctly.</div>
 
+<div class="rule"><span class="rule-key">The read-back draws with the product&rsquo;s own figures table, and no longer with <code class="inline">table.data</code></span><code class="inline">table.data</code> is documentation chrome: 14px, an uppercase header row and a bold key column, and it is what this page states its own measurements and provenance in. The read-back is not that. It is a surface a gardener reads inside a phone, and it is one of the three in the product that state a figure this way, beside <a href="timeline-task-detail.html">the task detail view</a> and <a href="component-confirm-destructive.html">the confirmation that takes something out</a>. So the design system publishes the component itself, as <code class="inline">table.stated-figures</code> in the shared stylesheet, and both specimens on this card draw with it: the cell is <code class="inline">bodyMedium</code> in <code class="inline">text.secondary</code>, every step of <code class="inline">padding: 8px 12px</code> belongs to the cell, one <code class="inline">border.hairline</code> runs under each row including the last, there is no header row, and the two columns share the width evenly. This card kept two colour rules of its own until 5 September 2026, and the note beside them said the shared sheet could not tell a table this card wrote from a table the product draws; it can now. <b>Nothing the two rules above state has changed.</b> The padding, the hairline and the marking by ink are the captain&rsquo;s decisions of 24 August 2026, and the component is where they are declared rather than restated.</div>
+
+<div class="rule"><span class="rule-key">A figure is marked out inside the answer, and the words standing around it are not</span>The mark belongs to the run and not to the cell, which is the one thing the two colour rules this card kept could never do: they painted the whole answer column in <code class="inline">text.primary</code>, so <em>one side</em> and <em>open sky</em> were marked out as though they were measurements, and <em>Deeper than 60 cm</em> marked the words the gardener pressed along with the figure the product plans with. The caption under the second specimen already said the opposite, that the row states the words the gardener pressed <em>with the planning figure marked out inside them</em>, so the card was drawing against its own sentence. It is the run now: <em>1.5 m</em> and <em>1 m</em> are marked and the <em>by</em> between them is not, <em>1.5 m&sup2;</em> is marked and the <em>each</em> after it is not, <em>60 cm</em> is marked and <em>Deeper than</em> is not, and a row whose answer carries no measurement at all is marked nowhere. The ink is <code class="inline">text.primary</code> against the row&rsquo;s own <code class="inline">text.secondary</code>, and the weight is one throughout, which is unchanged.</div>
+
 <div class="rule was"><span class="rule-key">The verdict promised a list the gardener has not made</span><em>Deep enough for everything on your list</em> was said at step 3 of 7, and the list is made at step 7. There is no list yet, and the sentence was never about one: the figure under it is read from whichever curated record states the largest rooting depth, out of every record there is. So the claim is about the whole catalogue and it now says so. It reads <em>Deep enough for anything I could suggest. The deepest rooting one is the {crop}, at {depth}.</em> Only the first half moves, which is the smallest true change and leaves the naming sentence exactly as it was. The other verdict, <em>That is shallow for the deepest rooting crops. The {crop} wants {depth}.</em>, never claimed a list and is unchanged.</div>
 
 <h3 class="sub">Which crops the verdict is measured against, corrected</h3>
@@ -306,13 +302,13 @@ table.data td.nw, table.data th.nw { white-space: nowrap; }
     <div class="canvas-ground">
       <div class="card ruled growth">
         <h5 class="t-titleLarge">Here is what I have</h5>
-        <div class="scroller"><table class="data figures"><tbody>
-          <tr><td>Two raised beds</td><td class="num">1.5 m by 1 m</td></tr>
-          <tr><td>Soil depth</td><td class="num">Deeper than 60 cm</td></tr>
-          <tr><td>Growing area</td><td class="num">1.5 m&sup2; each</td></tr>
+        <table class="stated-figures even"><tbody>
+          <tr><td>Two raised beds</td><td><b>1.5 m</b> by <b>1 m</b></td></tr>
+          <tr><td>Soil depth</td><td>Deeper than <b>60 cm</b></td></tr>
+          <tr><td>Growing area</td><td><b>1.5 m&sup2;</b> each</td></tr>
           <tr><td>Shaded from</td><td>one side</td></tr>
           <tr><td>Overhead</td><td>open sky</td></tr>
-        </tbody></table></div>
+        </tbody></table>
         <p class="caption" style="margin-top:12px">Deep enough for anything I could suggest. The deepest rooting one is the cantaloupe, at 61 cm.</p>
       </div>
     </div>
@@ -334,6 +330,102 @@ table.data td.nw, table.data th.nw { white-space: nowrap; }
 </div>
 <div class="rule warn"><span class="rule-key">Four gardeners in five are told their bed is shallow, and that is a product question rather than a wording one</span>The sentence is true either way, so nothing here is dishonest: a bed of 45 cm really is shallow for a cantaloupe. What is worth raising is that the comparison is against the deepest record in the whole catalogue, so a bed deep enough for everything a gardener is likely to want still reads as short. Two answers are available and neither is this card&rsquo;s to take. The comparison could narrow to what the shortlist will really offer this space, which is what <a href="scenario-plant-list.html">the plant list</a> already computes; or the deepest band could be split, since <code class="inline">61 cm</code> falls one centimetre outside a boundary the band table draws at 60. Raised 24 August 2026.</div>
 <div class="rule"><span class="rule-key">None of the four figures this card drew before today could be produced by the questions above it</span>Not one of them. <b>0.6 m</b> is under the narrowest length band, which is answered as 1 m. <b>35 cm</b> falls between two depth bands, which are answered as 25 and 45. <b>0.9 m&sup2;</b> followed from the first two. And <b>the cherry tomato at 31 cm</b> is not the deepest rooting record and never was the one this line reads. The specimen was drawn before the bands were, and a card that states figures a gardener cannot reach is a card the app cannot be checked against, which is how three of them were built and shipped.</div>
+
+<h2 class="section">The first five questions, drawn as screens</h2>
+<p class="lede">The panels at the head of this card state each question, its answers and the reasoning behind both, and they are the argument. These are the same five drawn whole, at 412 by 812, so the chrome the gardener really reads them through is drawn rather than described: the status bar, the way back, the step bar counting <b>3 of 7</b> for all five, the line over the question that this card already argues belongs on the phone, and the answers stacked on the screen&rsquo;s own canvas. <b>Nothing above is withdrawn.</b> No question, no answer, no wording and no order changes here, and every panel above keeps the caption under it, which is where the reasoning a drawn screen cannot carry is written.</p>
+
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:22</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar">
+    <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
+  </div>
+  <div class="steps"><div class="track"><i style="width:43%"></i></div><span class="count">3 of 7</span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <p class="t-label" style="margin:0 0 8px;color:var(--text-muted)">1 of 6 &middot; what and how many</p>
+      <h1 class="t-actionTitle" style="margin:0">What will you plant in?</h1>
+      <p class="t-bodyLarge" style="margin:12px 0 16px;color:var(--text-secondary)">Pick the one that fits best. You can add more later.</p>
+        <div style="display:grid;gap:8px">
+          <button class="btn-choice" type="button">A bed in the ground</button>
+          <button class="btn-choice" type="button">A raised bed</button>
+          <button class="btn-choice" type="button">Pots or containers</button>
+          <button class="btn-choice" type="button">A grow bag</button>
+        </div>
+    </div></div><div class="homebar"><i></i></div></div></div></div>
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:22</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar">
+    <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
+  </div>
+  <div class="steps"><div class="track"><i style="width:43%"></i></div><span class="count">3 of 7</span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <p class="t-label" style="margin:0 0 8px;color:var(--text-muted)">2 of 6 &middot; how big</p>
+      <h1 class="t-actionTitle" style="margin:0">How long is each bed?</h1>
+      <p class="t-bodyLarge" style="margin:12px 0 16px;color:var(--text-secondary)">Near enough is fine. Compare it to something you already know the size of.</p>
+        <div style="display:grid;gap:8px">
+          <button class="btn-choice" type="button">Under 1 m</button>
+          <button class="btn-choice" type="button">1 m to 2 m</button>
+          <button class="btn-choice" type="button">2 m to 4 m</button>
+          <button class="btn-choice" type="button">Longer than 4 m</button>
+        </div>
+    </div></div><div class="homebar"><i></i></div></div></div></div>
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:23</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar">
+    <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
+  </div>
+  <div class="steps"><div class="track"><i style="width:43%"></i></div><span class="count">3 of 7</span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <p class="t-label" style="margin:0 0 8px;color:var(--text-muted)">3 of 6 &middot; how much sun</p>
+      <h1 class="t-actionTitle" style="margin:0">How much sun does it get?</h1>
+      <p class="t-bodyLarge" style="margin:12px 0 16px;color:var(--text-secondary)">Near enough on a bright day. If you have not watched it, say so and I will plan for the middle.</p>
+        <div style="display:grid;gap:8px">
+          <button class="btn-choice" type="button">Less than 4 hours</button>
+          <button class="btn-choice" type="button">4 to 6 hours</button>
+          <button class="btn-choice" type="button">6 to 8 hours</button>
+          <button class="btn-choice" type="button">8 hours or more</button>
+          <button class="btn-choice" type="button">I have not watched it</button>
+        </div>
+    </div></div><div class="homebar"><i></i></div></div></div></div>
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:23</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar">
+    <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
+  </div>
+  <div class="steps"><div class="track"><i style="width:43%"></i></div><span class="count">3 of 7</span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <p class="t-label" style="margin:0 0 8px;color:var(--text-muted)">4 of 6 &middot; what is beside it</p>
+      <h1 class="t-actionTitle" style="margin:0">Is anything tall right next to it?</h1>
+      <p class="t-bodyLarge" style="margin:12px 0 16px;color:var(--text-secondary)">A fence, a wall or a hedge on the sunny side takes hours off the day.</p>
+        <div style="display:grid;gap:8px">
+          <button class="btn-choice" type="button">Nothing, it is open on all sides</button>
+          <button class="btn-choice" type="button">Something on one side</button>
+          <button class="btn-choice" type="button">Something on two or more sides</button>
+          <button class="btn-choice" type="button">I am not sure</button>
+        </div>
+    </div></div><div class="homebar"><i></i></div></div></div></div>
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:23</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar">
+    <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
+  </div>
+  <div class="steps"><div class="track"><i style="width:43%"></i></div><span class="count">3 of 7</span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <p class="t-label" style="margin:0 0 8px;color:var(--text-muted)">5 of 6 &middot; what is above it</p>
+      <h1 class="t-actionTitle" style="margin:0">Is anything over the top of it?</h1>
+      <p class="t-bodyLarge" style="margin:12px 0 16px;color:var(--text-secondary)">Look straight up from where the plants will be.</p>
+        <div style="display:grid;gap:8px">
+          <button class="btn-choice" type="button">Open sky</button>
+          <button class="btn-choice" type="button">Under a tree</button>
+          <button class="btn-choice" type="button">Under a roof or balcony</button>
+          <button class="btn-choice" type="button">Partly, at one end</button>
+        </div>
+    </div></div><div class="homebar"><i></i></div></div></div></div>
+</div>
+
+<div class="rule"><span class="rule-key">The panels and the screens answer two different questions, so both stand</span>A panel states one question and carries the sentence explaining it, which is the only place the counting panel behind question 1, the middle the vague sun answer plans at, and the reason <em>not sure</em> is a real answer are written down. A screen states where the question stands on a whole phone, which is the only place the step bar, the way back and the room under the last answer are drawn. Neither carries the other&rsquo;s half, and a card that replaced the panels with these five would lose every caption on the way. So this is an addition: five drawings joining five arguments that already stood.</div>
+
+<div class="rule"><span class="rule-key">Every figure on these five is quoted from something this card already draws</span>The step bar reads 43 per cent at <b>3 of 7</b>, which is what the read-back specimen further up this card draws for the same step. The app bar carries the way back alone and no title, which is what that specimen draws too. The line over each question is a <code class="inline">type.scale.label</code> in <code class="inline">text.muted</code> standing on the screen&rsquo;s own canvas, which is what the rule above settles for it, and it counts <em>of 6</em> because the count moved on 25 August 2026. The question is <code class="inline">type.scale.actionTitle</code>, which is what <a href="scenario-onboarding.html">setting up</a> draws a question in on every one of its own screens. The answers are <code class="inline">.btn-choice</code> exactly as the shared stylesheet publishes it, with no alignment of their own, stacked at the 8dp gap <a href="component-controls.html">the controls card</a> draws them at. <b>The five are 812 tall rather than 760</b>, drawn with <code class="inline">.screen.tall</code>, which is the reference phone; the read-back specimen above is the shorter box and is left where it is.</div>
 
 <h2 class="section">Rules</h2>
 <div class="grid two">

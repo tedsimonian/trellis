@@ -1,4 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { readForecast } from '@trellis/domain';
 import type { Forecast, ForecastDay, GardenSpace, TaskCandidate } from '@trellis/domain';
 import { replaySeason } from '@trellis/task-engine';
 
@@ -475,7 +476,9 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     // The cell the season already holds, which the terrain guard has had its say
     // about. Guarding it again would pull the planting window in a second time.
     climate: wire.climate,
-    forecast: ahead,
+    // The one crossing from the stored recording to the series the rules read;
+    // see `readForecast` in `@trellis/domain`.
+    forecast: readForecast(ahead),
     // Today, which is the seam this whole function is built around: the days
     // behind it are kept and the days from it are replanned. Taking it off the
     // forecast instead would open the plan on tomorrow whenever today's weather

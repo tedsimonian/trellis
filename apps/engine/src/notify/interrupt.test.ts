@@ -1,4 +1,10 @@
-import type { Forecast, ForecastDay, FrostAnsweredDay, UnitPreferences } from '@trellis/domain';
+import { readForecast } from '@trellis/domain';
+import type {
+  ForecastDay,
+  ForecastReading,
+  FrostAnsweredDay,
+  UnitPreferences,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { task } from '../pipeline/fixtures.test-helper.js';
@@ -55,8 +61,8 @@ function day(overrides: Partial<FrostAnsweredDay> = {}): FrostAnsweredDay {
 }
 
 /** A forecast in the garden's own timezone, holding whatever days a test gives it. */
-function forecast(days: readonly ForecastDay[], timezone = 'America/Chicago'): Forecast {
-  return {
+function forecast(days: readonly ForecastDay[], timezone = 'America/Chicago'): ForecastReading {
+  return readForecast({
     cell_key: '44.98_-93.27',
     latitude: 44.98,
     longitude: -93.27,
@@ -64,7 +70,7 @@ function forecast(days: readonly ForecastDay[], timezone = 'America/Chicago'): F
     issued_at: '2027-04-16T06:00:00Z',
     provenance: 'a test',
     days: [...days],
-  };
+  });
 }
 
 /**
