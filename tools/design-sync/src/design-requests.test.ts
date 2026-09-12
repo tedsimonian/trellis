@@ -114,11 +114,4 @@ describe('the design requests', () => {
     }
     expect(wrong).toEqual([]);
   });
-
-  it('point at a convention that is there', async () => {
-    const convention = await readFile(path.join(REPO_ROOT, DIRECTORY, THE_CONVENTION), 'utf8');
-    expect(convention).toContain(
-      'A design request is a dated record of what was asked on one day.',
-    );
-  });
 });

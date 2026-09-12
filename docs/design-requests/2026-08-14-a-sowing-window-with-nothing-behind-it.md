@@ -62,6 +62,6 @@ Three may be the right number, and it may be one more than a gardener can tell a
 
 ---
 
-**Landed 16 August 2026**, which is what the block under the title records.
-`scenario-plant-list.html` drew the refusal and settled the words, and `noSowingLeftLine` in `apps/app/src/onboarding/copy.ts` is where they live now.
+**Landed 16 August 2026**, which is what the Answered block above records, and that block is the evidence: it names the card and quotes the label and the sentence it settled.
+`scenario-plant-list.html` drew the refusal and settled those words, and `noSowingLeftLine` in `apps/app/src/onboarding/copy.ts` writes them, which is where they live now.
 Item 3 asked whether the system wanted these three reasons to stay three, and drawing this one with a label of its own is that answer.

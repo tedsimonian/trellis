@@ -175,10 +175,13 @@ Whether the ordering table itself grows a fifth rank is a question about that ca
 
 ---
 
-**The hue ladder landed, and it is the one part of the section above that has.**
+**Both parts of the section above landed, and each of them is answered on a card in this repository.**
 `timeline-task-card.html` was corrected after this was written, so neither it nor `component-status-line.html` calls the slate "a deliberate hold" any more: both name it "a card under no pressure at all".
 `statusRole` in `apps/app/src/day/card.ts` quotes that wording with the day it was read off each card, which is 12 September 2026, and it is where the answer lives now.
 So the one-clause edit this file says was not staged is done, and the paragraph saying it was not is the ask rather than the state of the card.
 
-The rest has no answer recorded here.
-Whether `screens-season-today.html`'s ordering table grows a fifth rank is unanswered, and none of "What the app will have to change once the cards are pushed" is built: the app has six statuses and no `passed`.
+**`screens-season-today.html` grew the fifth rank on 30 August 2026**, twelve days after this was raised.
+Its ordering table ranks `Under no pressure` fifth, against the example `Last night's frost, past the time for it`, under a rule headed "The fifth rank is the slate, and the garden already ranks it" that dates itself and says it is catching the table up with the seventh status the status line published on 22 August, which is the question this file asked.
+The vendored copy under `tools/visual-harness/cards/` is where that answer is read.
+
+None of "What the app will have to change once the cards are pushed" is built: the app has six statuses and no `passed`.

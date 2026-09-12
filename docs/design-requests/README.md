@@ -43,7 +43,9 @@ When an ask lands, the file gets a closing line at the foot, under a rule, sayin
 
 Where only part of an ask landed, the line says which part and names what is still without an answer; `2026-08-22-a-word-for-a-weather-job-past-its-window.md` is the worked example of that shape.
 
-**A file with no closing line has no answer recorded here**, which is not the same as its ask being unanswered: most of these are asks on the design project, whose cards live outside this repository, so the absence of a line means this repository has not been told rather than that nothing happened.
+**A file with no closing line has no answer recorded here**, which is not the same as its ask being unanswered: most of these are asks on the design project, so the absence of a line means this repository has not been told rather than that nothing happened.
+Part of that project is held here, though, and it is evidence: `tools/visual-harness/cards/` carries the cards the visual harness compares the app against, refreshed by `pnpm cards:pull`.
+So read the card an ask names before leaving that ask open, because the answer may already be sitting in this repository; the rest of the design project is not here, and for an ask against one of those cards the absence still means only that we have not been told.
 That is why a request is closed only on evidence and never on a guess.
 A wrongly closed record is worse than an open one, because a reader stops looking.
 
