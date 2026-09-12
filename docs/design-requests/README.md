@@ -36,7 +36,7 @@ The date is the one in the filename, written the way this repository writes a da
 
 ## The closing line
 
-When an ask lands, the file gets a closing line at the foot, under a rule, saying what was done, when, and where the answer lives now.
+When an ask lands from here on, the file gets a closing line at the foot, under a rule, saying what was done, when, and where the answer lives now.
 
 ```
 ---
@@ -48,7 +48,7 @@ When an ask lands, the file gets a closing line at the foot, under a rule, sayin
 Where only part of an ask landed, the line says which part and names what is still without an answer.
 `2026-08-22-a-word-for-a-weather-job-past-its-window.md` is the worked example of a longer one: both of its asks landed, each beside the evidence it is read off, and the app work that file anticipated is recorded as not built.
 
-**An answer that has landed is recorded here dated, where the ask it answers is.**
+**Where an answer has already landed, look for it at the ask it answers.**
 That is a block above the items where it answers the whole request, a block beside or under the item where it answers one, or a closing line at the foot where it answers the request as a whole, so read the whole file before concluding nothing has landed.
 Most of these are asks on the design project, so this repository not having been told is not the same as the ask being unanswered.
 Part of that project is held here, though, and it is evidence: `tools/visual-harness/cards/` carries the cards the visual harness compares the app against, refreshed by `pnpm cards:pull`.

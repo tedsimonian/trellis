@@ -7,12 +7,13 @@ import { describe, expect, it } from 'vitest';
 /**
  * The convention `docs/design-requests/README.md` states, held up as a sweep.
  *
- * A design request is written in the present tense, because on the day it was
- * written that tense was true, and it is never corrected afterwards, because the
- * body is the ask as it was made. So every one of them needs a block at the top
- * saying what it is, or a reader lands on a sentence about August and takes it
- * for a sentence about today. On 12 September 2026 an automated fix did exactly
- * that and wrote a wording the design system had already corrected back into
+ * A design request is written in the present tense, because on the day it is
+ * written that tense is true. A body is not corrected as the product moves,
+ * because the ask is what it was, and an answer that has landed is recorded
+ * beside it instead. So every one of them needs a block at the top saying what
+ * it is, or a reader lands on a sentence about August and takes it for a
+ * sentence about today. On 12 September 2026 an automated fix did exactly that
+ * and wrote a wording the design system had already corrected back into
  * `apps/app/src/day/card.ts`.
  *
  * The list of files is derived from the directory rather than written down here,
