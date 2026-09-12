@@ -370,8 +370,9 @@ export function withSpacePurpose(
  * word for a place and is read by no rule in the engine: every task, every
  * planting and every diary entry names the space by its identifier, so a bed
  * that was called one thing and is now called another keeps the lot. The three
- * surfaces that state a space's name -- the garden index, the carousel and the
- * bar over a pushed screen -- all read it off the season, so all three follow
+ * surfaces that state a space's name -- the card on the garden overview, the
+ * space that card opens and the bar over a pushed screen -- all read it off the
+ * season, so all three follow
  * with nothing else to keep in step.
  *
  * @param wire - The season as it is stored.
@@ -1169,7 +1170,8 @@ export type JobPlace = Pick<TaskCandidate, 'garden_space_id'>;
  * where it says why the second space is asked for a name at all: "With one space
  * a name is a label; with two it is how the gardener tells their spaces apart in
  * the carousel and how tasks say where to go." The design system's own diary
- * draws the same three names its carousel does, `Back beds`, `Kitchen sill` and
+ * draws the same three names that card's own switcher does, `Back beds`,
+ * `Kitchen sill` and
  * `Porch step`, under the notes.
  *
  * It said the container until 13 August 2026, on the reasoning that a container

@@ -18,6 +18,11 @@ The captain's playtest of 5 September asked the settings for fewer words and few
 The hour is a row on the same tab opening the sheet that screen already opened, `DAILY_MESSAGE_SCREEN` and `apps/app/src/you/message-entry.ts` went with the screen, and `set_digest_preference` still has its caller.
 So the answer to this item is still route 2 and the card still governs every word; what moved is the surface those words are drawn on, and `docs/design-requests/2026-09-06-settings-that-read-like-settings.md` is the record of it.
 
+**Amended again 11 September 2026, and the answer now has a view rather than a row.**
+The captain's playtest of that day asked for every notification to be adjustable and for the answers to sit in a view of their own, so the daily message, the frost warning and the hour are three rows of `apps/app/src/screens/notification-settings-screen.tsx`, one press behind the You tab's `Messages` row.
+`set_digest_preference` no longer has a caller: the write is `set_notification_preferences` in `0051`, which carries every kind's answer and the hour together.
+`docs/design-requests/2026-09-11-every-notification-is-the-gardeners.md` is the record of that shape and of every card it departs from.
+
 **Blocking. This is a decision, not a gap in the vocabulary.**
 
 `component-surfaces.html` draws the daily-message row on the You tab and states what it says.
@@ -146,10 +151,12 @@ A quiet day with nothing at all coming says the title and nothing else.
 
 `screens-daily-message.html` is what the pictures are compared against.
 All three states were photographed in both palettes as `daily-message`, `daily-message-off` and `daily-message-refused`, and those three names left the catalogue on 6 September 2026 with the screen.
-The same three states are photographed on the You tab now:
+The same three states are photographed on the notifications view now, with the hours it opens beside them:
 
 ```
-pnpm shots:app --surface you,you-hour,you-message-off,you-notifications-off --out <a fresh directory>
+pnpm shots:app --surface you,you-notifications,you-notifications-message-off,you-notifications-refused,you-hour --out <a fresh directory>
 ```
+
+`tools/visual-harness/SURFACES.md` is the whole list, including the frost warning switched off and the tab's own refusing state.
 
 Two stand-ins sit behind the pictures and neither draws anything: `you/reach-account.harness.ts` answers the account, because the harness seeds a stub session the real project would refuse, and `notify/use-permission.harness.ts` answers the phone, because a browser refuses notifications outright and every picture would otherwise be the refused one.

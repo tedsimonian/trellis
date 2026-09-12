@@ -123,8 +123,8 @@ const HARNESS_TIME_INVESTMENT_KEY = 'trellis.harness.time-investment.v1';
  *
  * `notify/use-permission.harness.ts` states the key and the one name it takes.
  * The real read is a platform call a browser answers with a refusal, so without
- * this every picture of the You tab and of the screen behind its daily-message
- * row would draw the refused state, which is one of three rather than the
+ * this every picture of the You tab and of the notifications view behind it
+ * would draw the refusing state, which is one state of each rather than the
  * resting one.
  */
 const HARNESS_NOTIFICATIONS_KEY = 'trellis.harness.notifications.v1';

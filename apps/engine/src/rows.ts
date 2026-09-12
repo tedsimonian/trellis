@@ -92,7 +92,7 @@ export type LocationRow = z.infer<typeof locationRowSchema>;
  * says when nobody has answered yet, and `unitPreferencesOf` is the one place
  * that answer is filled in.
  *
- * The three investment columns are migration 0051 and none of them is nullable,
+ * The three investment columns are migration 0053 and none of them is nullable,
  * because a time investment is an amount, a unit and a period and a row holding
  * some of them would be a week nobody chose. The amount is held to a whole
  * number above nought here, which is the column's own

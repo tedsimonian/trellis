@@ -1,9 +1,10 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import type { DiaryChrome, DiaryRow, StripMonth } from '../diary/book';
-import { DIARY_TITLE, seasonProgressLine } from '../diary/copy';
+import { DIARY_TITLE, openMonthLabel, seasonProgressLine } from '../diary/copy';
 import { useDiary } from '../diary/use-diary';
 import type { Notice } from '../notice';
 import { textStyle, useThemed } from '../theme';
@@ -15,6 +16,7 @@ import {
   DiaryQuietLine,
   DiaryTodayMark,
 } from '../ui/diary-entry';
+import { Pressable } from '../ui/pressable';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { DiarySkeleton } from '../ui/skeleton';
 import { NoticeStrip } from '../ui/statements';
@@ -143,22 +145,87 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** Where in the season this is. The current month is marked in ink, never in colour. */
-function MonthStrip({ months }: { readonly months: readonly StripMonth[] }): React.JSX.Element {
+/** The lines of words a chip is drawn with, which is the month and its year. */
+const CHIP_LINES_WITH_YEAR = 2;
+
+/** The same chip on a strip that stays inside one year, which is most of them. */
+const CHIP_LINES_WITHOUT_YEAR = 1;
+
+/**
+ * How far past its own ink a chip reaches, up and down and never sideways.
+ *
+ * `foundations-space-shape.html` is explicit that `touch.min` is the pressable
+ * area rather than the drawn control, and the season ring in `ui/icons.tsx` is
+ * the precedent: the drawing stays where the design system puts it and the
+ * target is extended around it. The chip is drawn at its own two `space['2xs']`
+ * steps over however many lines of `labelSmall` it carries, so that is what the
+ * floor is measured against.
+ *
+ * The reach is vertical alone, because the chips sit shoulder to shoulder in one
+ * row: horizontal reach would put each chip's target over its neighbour's, and a
+ * press landing on the month beside the one the gardener aimed at is worse than
+ * a target that is exactly as wide as it looks.
+ *
+ * @param lines - How many lines of words the chip carries.
+ * @returns The reach in each vertical direction.
+ */
+function chipReach(lines: number): number {
+  const drawn = tokens.space['2xs'] * 2 + tokens.type.scale.labelSmall.lineHeight * lines;
+  return Math.max(tokens.touch.min - drawn, 0) / 2;
+}
+
+/** One month of the strip, which opens its own chapter in the book. */
+function MonthChip({
+  month,
+  onOpen,
+}: {
+  readonly month: StripMonth;
+  readonly onOpen: (key: string) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const reach = chipReach(month.year === null ? CHIP_LINES_WITHOUT_YEAR : CHIP_LINES_WITH_YEAR);
+  return (
+    <Pressable
+      accessibilityLabel={openMonthLabel(month.name)}
+      accessibilityRole="button"
+      hitSlop={{ top: reach, bottom: reach }}
+      onPress={() => {
+        onOpen(month.key);
+      }}
+      style={[styles.stripChip, month.current && styles.stripChipCurrent]}
+    >
+      <Text style={[styles.stripMonth, month.current && styles.stripMonthCurrent]}>
+        {month.label}
+      </Text>
+      {month.year === null ? null : (
+        <Text style={[styles.stripYear, month.current && styles.stripMonthCurrent]}>
+          {month.year}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+/**
+ * Where in the season this is. The current month is marked in ink, never in colour.
+ *
+ * **Still an indicator rather than a filter.** A chip opens its own month in the
+ * one book rather than narrowing the book to it, which is the rule this lane is
+ * built on: the whole garden, filed by date, and nothing that turns one book
+ * into several.
+ */
+function MonthStrip({
+  months,
+  onOpen,
+}: {
+  readonly months: readonly StripMonth[];
+  readonly onOpen: (key: string) => void;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.strip}>
       {months.map((month) => (
-        <View key={month.key} style={[styles.stripChip, month.current && styles.stripChipCurrent]}>
-          <Text style={[styles.stripMonth, month.current && styles.stripMonthCurrent]}>
-            {month.label}
-          </Text>
-          {month.year === null ? null : (
-            <Text style={[styles.stripYear, month.current && styles.stripMonthCurrent]}>
-              {month.year}
-            </Text>
-          )}
-        </View>
+        <MonthChip key={month.key} month={month} onOpen={onOpen} />
       ))}
     </View>
   );
@@ -179,9 +246,31 @@ function DatedLaneRow({ row }: { readonly row: DatedRow }): React.JSX.Element {
   return <DiaryEntryRow entry={row.entry} />;
 }
 
-/** One row of the lane, whichever of the five it is. */
-function LaneRow({ row }: { readonly row: DiaryRow }): React.JSX.Element {
-  if (row.kind === 'chapter') return <DiaryChapter count={row.count} name={row.name} />;
+/**
+ * One row of the lane, whichever of the five it is.
+ *
+ * @param props.row - The row.
+ * @param props.onMeasured - Where a chapter heading came to rest, so a chip on
+ *   the strip has somewhere to scroll to. Every other row is measured by nobody.
+ */
+function LaneRow({
+  row,
+  onMeasured,
+}: {
+  readonly row: DiaryRow;
+  readonly onMeasured: (key: string, y: number) => void;
+}): React.JSX.Element {
+  if (row.kind === 'chapter') {
+    return (
+      <DiaryChapter
+        count={row.count}
+        name={row.name}
+        onLayout={(event: LayoutChangeEvent) => {
+          onMeasured(row.key, event.nativeEvent.layout.y);
+        }}
+      />
+    );
+  }
   if (row.kind === 'today') return <DiaryTodayMark date={row.date} />;
   if (row.kind === 'quiet') return <DiaryQuietLine sentence={row.sentence} />;
   return <DatedLaneRow row={row} />;
@@ -224,6 +313,21 @@ function BookView({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
+  const lane = useRef<ScrollView>(null);
+  // Where each chapter heading came to rest inside the lane. The lane's own
+  // content has no padding at the top, so a child's own `y` is the offset to
+  // scroll to rather than a figure anything has to be added to.
+  const headings = useRef(new Map<string, number>());
+  const openMonth = (key: string): void => {
+    const y = headings.current.get(key);
+    // Nothing to scroll to while device storage is still being read, which is
+    // the one frame the skeleton stands in for.
+    if (y === undefined) return;
+    lane.current?.scrollTo({ y, animated: true });
+  };
+  const measured = (key: string, y: number): void => {
+    headings.current.set(key, y);
+  };
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
@@ -231,17 +335,19 @@ function BookView({
           <Text style={styles.title}>{DIARY_TITLE}</Text>
           <Text style={styles.meta}>{seasonProgressLine(chrome.daysLeft)}</Text>
         </View>
-        <MonthStrip months={chrome.strip} />
+        <MonthStrip months={chrome.strip} onOpen={openMonth} />
         {notice === null ? null : (
           <View style={styles.notice}>
             <NoticeStrip notice={notice} onRetry={onRetry} today={today} />
           </View>
         )}
-        <ScrollView contentContainerStyle={styles.lane}>
+        <ScrollView contentContainerStyle={styles.lane} ref={lane}>
           {rows === null ? (
             <DiarySkeleton />
           ) : (
-            rows.map((row, index) => <LaneRow key={keyOf(row, index)} row={row} />)
+            rows.map((row, index) => (
+              <LaneRow key={keyOf(row, index)} onMeasured={measured} row={row} />
+            ))
           )}
         </ScrollView>
       </ContentBlock>

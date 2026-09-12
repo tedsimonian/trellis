@@ -8,7 +8,15 @@ import {
 } from '@trellis/domain';
 import { endOfTheGrowingSeason, seasonYearOf, synthesise } from '@trellis/task-engine';
 
-import { crossesAYear, monthKey, monthName, shortYear } from '../day/calendar';
+import {
+  crossesAYear,
+  monthKey,
+  monthKeyAfter,
+  monthName,
+  monthNameWithYear,
+  shortYear,
+  yearOf,
+} from '../day/calendar';
 import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, seasonPosition, type Season } from '../day/season';
 import { chosenAnyway } from '../garden/chosen-anyway';
@@ -27,6 +35,7 @@ import {
   nothingCameOfNote,
   sowingTimeRanOut,
   sowingTimeRanOutNote,
+  type ChapterPlacing,
 } from './copy';
 
 /**
@@ -217,6 +226,15 @@ export interface StripMonth {
    * crossed one is drawn exactly as it was.
    */
   readonly year: string | null;
+  /**
+   * The month's own name in full, which is what the control is named by.
+   *
+   * The chip is drawn with three letters because that is what the strip has room
+   * for, and three letters is not a name to read out. It carries the year
+   * wherever the strip spans more than one, for the reason the chip's own second
+   * line does: two chips twelve months apart are otherwise one name twice.
+   */
+  readonly name: string;
   readonly current: boolean;
 }
 
@@ -609,10 +627,22 @@ function entriesOf(
   );
 }
 
-/** The month keys the book has chapters for, in order, always including today's. */
-function chapterKeys(books: readonly BookEntry[], today: string): readonly string[] {
+/**
+ * The month keys the book has chapters for, in order.
+ *
+ * Every month the strip draws a chip for is one of them, because a chip is a
+ * control now and a control has to land somewhere. A month the book holds
+ * nothing for still gets its chapter, and the heading is what says so: the
+ * gardener asked a question and an empty answer is still an answer.
+ */
+function chapterKeys(
+  books: readonly BookEntry[],
+  today: string,
+  strip: readonly string[],
+): readonly string[] {
   const keys = new Set(books.map((book) => monthKey(book.entry.date)));
   keys.add(monthKey(today));
+  for (const key of strip) keys.add(key);
   return [...keys].sort((left, right) => left.localeCompare(right));
 }
 
@@ -621,15 +651,24 @@ function inMonthOf(books: readonly BookEntry[], key: string): readonly BookEntry
   return books.filter((book) => monthKey(book.entry.date) === key);
 }
 
+/** Where one chapter sits against the day the gardener is standing in. */
+function placingOf(key: string, today: string): ChapterPlacing {
+  const current = monthKey(today);
+  if (key === current) return 'current';
+  return key < current ? 'behind' : 'ahead';
+}
+
 /** What a chapter's heading says, given everything the month holds. */
 function chapterRow(key: string, books: readonly BookEntry[], today: string): DiaryRow {
   const inMonth = inMonthOf(books, key);
-  const first = inMonth[0]?.entry.date ?? today;
+  // A month ahead of today holds nothing at all, so there is no entry to read a
+  // name off and the key's own first day is what names it.
+  const first = inMonth[0]?.entry.date ?? firstOfMonth(key);
   return {
     kind: 'chapter',
     key,
     name: monthName(first),
-    count: chapterCount(inMonth.length, key === monthKey(today)),
+    count: chapterCount(inMonth.length, placingOf(key, today)),
   };
 }
 
@@ -664,20 +703,79 @@ function firstOfMonth(key: string): string {
 }
 
 /**
- * The months the season spans, which is what the strip across the top states.
+ * How many months the strip has room for.
+ *
+ * Measured rather than chosen. At the 360dp floor the block's own track is
+ * `layout.containerMin` 300 less a `layout.screenGutter` 20 each side, which is
+ * 260dp, and the chips sit in a row with a `space['2xs']` 4dp gap between them.
+ * Seven chips are 33.71dp each and the widest three-letter month, `Mar` at
+ * 29.40dp, fits inside that; an eighth takes each chip to 29.00dp, which `Mar`
+ * and `May` at 29.21dp both overflow. Measured through
+ * `layout/text-advance.ts` on the face the visual harness pins, which is the
+ * same reading `StripMonth.year`'s own figures were taken with.
+ *
+ * A cap is needed rather than hedged: the Seville cell states a 325 day growing
+ * season, so a strip reaching the whole of one there would carry twelve months.
+ */
+export const STRIP_MONTHS = 7;
+
+/** The month the growing season ends in, which is how far ahead the strip reaches. */
+function lastMonthAhead(season: Season, today: string): string {
+  const current = monthKey(today);
+  const year = Number(yearOf(today));
+  if (Number.isNaN(year)) return current;
+  // The same figure `seasonPosition` counts the growing left against, which is
+  // the median first autumn frost. Past it there is no growing and the plan
+  // holds nothing, so it is the honest far end of the question the chips ask.
+  const ends = monthKey(formatIsoDate(endOfTheGrowingSeason(season.climate, year)));
+  return ends < current ? current : ends;
+}
+
+/** Today's month and every month ahead of it, up to the end of the growing season. */
+function monthsAhead(season: Season, today: string): readonly string[] {
+  const last = lastMonthAhead(season, today);
+  const keys: string[] = [];
+  let key = monthKey(today);
+  while (key <= last && keys.length < STRIP_MONTHS) {
+    keys.push(key);
+    key = monthKeyAfter(key, 1);
+  }
+  return keys;
+}
+
+/** Whatever room is left over, filled backward with the months the plan holds. */
+function monthsBehind(season: Season, today: string, room: number): readonly string[] {
+  if (room <= 0) return [];
+  const current = monthKey(today);
+  const behind = [...new Set(season.days.map((day) => monthKey(day.date)))]
+    .filter((key) => key < current)
+    .sort((left, right) => left.localeCompare(right));
+  return behind.slice(-room);
+}
+
+/**
+ * The months the strip states, which every one of which opens its own chapter.
+ *
+ * **It reaches forward from today first**, because that is the question a
+ * gardener asks of a strip: what is coming, and is there anything in it. It
+ * stops at the end of the growing season rather than at the end of the plan,
+ * and whatever room is left over is filled backward with the months the plan
+ * already holds. A plain last seven months was refused: in a twelve-month
+ * growing season read in January eleven of them are ahead, so today's own month
+ * would fall off the strip it is meant to mark.
+ *
+ * A month the strip has no room for is still reachable, because the lane holds
+ * every chapter the book has and the strip is an indicator rather than a filter.
  *
  * **A chip names its own year wherever the strip spans more than one.** The plan
  * keeps the days behind the season the gardener is standing in, so a book opened
  * a year on drew `May Jun Apr May` with two chips twelve months apart and
- * nothing to tell them apart. Today's own month is part of the span as well as
- * the plan's days, because the year a reader measures every chip against is the
- * year they are standing in.
+ * nothing to tell them apart.
  */
 function stripOf(season: Season, today: string): readonly StripMonth[] {
-  const dates = season.days.map((day) => day.date);
-  const spanned = new Set([...dates.map(monthKey), monthKey(today)]);
+  const ahead = monthsAhead(season, today);
+  const keys = [...monthsBehind(season, today, STRIP_MONTHS - ahead.length), ...ahead];
   const currentKey = monthKey(today);
-  const keys = [...spanned].sort((left, right) => left.localeCompare(right));
   const named = crossesAYear(keys.map(firstOfMonth));
   return keys.map((key) => ({
     key,
@@ -685,6 +783,7 @@ function stripOf(season: Season, today: string): readonly StripMonth[] {
     // transform does the rest, so the label is never shouted here.
     label: monthName(firstOfMonth(key)).slice(0, 'MAR'.length),
     year: named ? shortYear(firstOfMonth(key)) : null,
+    name: named ? monthNameWithYear(firstOfMonth(key)) : monthName(firstOfMonth(key)),
     current: key === currentKey,
   }));
 }
@@ -717,5 +816,8 @@ export function bookRows(
 ): readonly DiaryRow[] {
   const entries = entriesOf(season, log, today, units);
   const bookEmpty = entries.length === 0;
-  return chapterKeys(entries, today).flatMap((key) => chapterRows(key, entries, today, bookEmpty));
+  const strip = stripOf(season, today).map((month) => month.key);
+  return chapterKeys(entries, today, strip).flatMap((key) =>
+    chapterRows(key, entries, today, bookEmpty),
+  );
 }

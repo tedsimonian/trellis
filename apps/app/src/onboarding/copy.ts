@@ -849,13 +849,28 @@ export function shortlistBody(zone: string, month: string | null): string {
   return `Tick the ones you want. ${month === null ? picked : `${picked}, starting in ${month}`}.`;
 }
 
-/** What the primary says once something is ticked, which is the count being confirmed. */
+/** What the primary says once something is ticked, which is the count a press will really plant. */
 export function plantLabel(count: number): string {
   return `Plant the ${countWord(count)} I ticked`;
 }
 
 /** What it says with nothing ticked, when it is disabled. */
 export const PLANT_NOTHING_YET = 'Tick at least one to carry on';
+
+/**
+ * The same control where everything ticked is something this bed cannot hold.
+ *
+ * A second label rather than the one above, because the one above is untrue
+ * here: the gardener has ticked, and what is wrong is the bed rather than the
+ * list. The card over it names the crops and says what would change it; this
+ * says the one thing the control itself can say, which is what a press would
+ * have to be given to do something.
+ *
+ * Reachable from the flow that adds a plant to a bed that already exists, and
+ * from nothing else: setting up plants into the container it is describing, so a
+ * tick there always has somewhere to go.
+ */
+export const PLANT_NONE_OF_THESE = 'Tick one this bed can hold';
 
 /**
  * The same control while the garden is being planted.
@@ -1759,7 +1774,7 @@ export const WHAT_DO_YOU_CALL_THIS_SPACE = askWhatYouCall(SPACE_NOUN);
  *
  * `garden-plot.html` owns this string, in its table of the three strings the
  * add-a-space flow needs that no card wrote. It was raised there on 13 August
- * 2026 and settled the same day. The carousel card that opens the flow is
+ * 2026 and settled the same day. The card that opens the flow is
  * `Add a space`, and no card wrote the one that closes it, so the word is
  * built from the system's own vocabulary rather than written fresh: `this` is
  * the word that card keeps on every surface that speaks about one particular

@@ -133,6 +133,7 @@ import { ChangeCityScreen } from './screens/change-city-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
 import { RemovalScreen } from './screens/removal-screen';
 import { NamingScreen } from './screens/naming-screen';
+import { NotificationSettingsScreen } from './screens/notification-settings-screen';
 import { AddContainerGrowingScreen, AddContainerScreen } from './screens/add-container-screen';
 import { AskScreen } from './screens/ask-screen';
 import { ContainerListScreen, ContainerScreen } from './screens/containers-screen';
@@ -287,19 +288,26 @@ const TasksStack = createNativeStackNavigator<TasksStackParamList>();
  * two answers and an hour. The captain's playtest of 5 September 2026 asked for
  * fewer presses, and a screen whose whole content is one question the row
  * behind it already states the answer to is a press spent reading what the
- * gardener has just read. So the city row opens `City` itself, and the daily
- * message and its hour are answered on the tab; see `screens/you-screen.tsx`.
+ * gardener has just read. So the city row opens `City` itself, and the weekly
+ * band, the daily message and its hour were all answered on the tab from that
+ * day; see `screens/you-screen.tsx`.
  *
- * **`Time` is back over it since 11 September 2026 and is not the screen that
- * went.** That one was one question the row had already answered; this one is
- * the amount, the unit and the period the captain asked for that day, which is
- * three controls no row can carry, so it is the case the captain's own rule
- * about a setting with more than one control reserves a view for.
+ * **Two of them came back on 11 September 2026 and neither is a screen that
+ * went.** `Time` is the amount, the unit and the period the captain asked for
+ * that day, which is three controls no row can carry, so it is the case the
+ * captain's own rule about a setting with more than one control reserves a view
+ * for; what went by that name was one question the row had already answered.
+ * `Notifications` is the opposite case rather than a reversal of that one: the
+ * captain asked for every kind of message to be adjustable and for the answers
+ * to have a view of their own, so what stands behind that row is a list of
+ * answers that grows with the catalogue rather than one question the row
+ * already states. The daily message and its hour are two rows of it.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
   City: undefined;
   Time: undefined;
+  Notifications: undefined;
   Account: undefined;
 }
 
@@ -2088,7 +2096,7 @@ function DiaryTab(): React.JSX.Element {
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units, reach, timeInvestment, city } = useAccount();
+  const { session, units, timeInvestment, city } = useAccount();
   const season = useSeason();
   return (
     <YouScreen
@@ -2102,10 +2110,12 @@ function YouScreenRoute({
       onOpenCity={() => {
         navigation.navigate('City');
       }}
+      onOpenNotifications={() => {
+        navigation.navigate('Notifications');
+      }}
       onOpenTime={() => {
         navigation.navigate('Time');
       }}
-      reach={reach}
       session={session}
       time={timeInvestment}
       units={units}
@@ -2172,6 +2182,27 @@ function TimeInvestmentRoute({
 }
 
 /**
+ * Every kind of message the product sends, over the tab it came off.
+ *
+ * The store is read from the account rather than from this screen, so the one
+ * row on the tab and every answer here are one copy of the account's own
+ * reading: see `account.tsx`.
+ */
+function NotificationSettingsRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Notifications'>): React.JSX.Element {
+  const { reach } = useAccount();
+  return (
+    <NotificationSettingsScreen
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+      reach={reach}
+    />
+  );
+}
+
+/**
  * Which build is drawing all of this.
  *
  * Read once at module load rather than per render, the same reading the You tab
@@ -2219,6 +2250,7 @@ function YouTab(): React.JSX.Element {
       <YouStack.Screen component={YouScreenRoute} name="You" />
       <YouStack.Screen component={ChangeCityRoute} name="City" />
       <YouStack.Screen component={TimeInvestmentRoute} name="Time" />
+      <YouStack.Screen component={NotificationSettingsRoute} name="Notifications" />
       <YouStack.Screen component={AccountRoute} name="Account" />
     </YouStack.Navigator>
   );

@@ -1,4 +1,5 @@
 import {
+  NOTIFICATION_KIND_VALUES,
   NOTIFICATION_POLICY,
   TEMPERATURE_UNIT_VALUES,
   TIME_PERIOD_VALUES,
@@ -9,18 +10,20 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ACCOUNT,
-  ALWAYS_ON,
-  DAILY_MESSAGE,
+  ACCOUNT_TITLE,
+  COULD_NOT_SAVE_NOTIFICATIONS,
   DELIVERY_TIME,
   DISPLAY,
   EVERY,
-  FROST_WARNINGS,
   GARDEN,
   LESS_TIME,
   MEASUREMENTS,
+  MESSAGES,
   MORE_TIME,
+  NONE_DELIVERED,
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
+  NOTIFICATION_KIND_LABEL,
   NO_BUILD_NUMBER,
   NO_COMMIT,
   NO_EMAIL,
@@ -33,6 +36,7 @@ import {
   THEME,
   TIME_INVESTMENT,
   UNIT_LABEL,
+  YOU_TITLE,
   buildLine,
   changesItTo,
   commitLine,
@@ -46,7 +50,7 @@ import {
 } from './copy';
 import { CITY } from '../garden/copy';
 import { settingValueLabel } from '../settings';
-import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } from './reach';
+import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, wants } from './reach';
 
 /**
  * What the You screen says, against the words `component-surfaces.html` draws.
@@ -62,12 +66,6 @@ import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } 
  * for: state rather than ask, say it in nobody's voice, and leave the answer
  * room on the row.
  */
-
-/** An account reached once a day at seven, which is what a new profile carries. */
-const AT_SEVEN: Reach = { enabled: true, hourLocal: 7 };
-
-/** The same account with the daily message switched off. */
-const SWITCHED_OFF: Reach = { enabled: false, hourLocal: 7 };
 
 describe('what the screen says about the garden’s own place', () => {
   it('names the zone and nothing else, because a zone is a name and not a measurement', () => {
@@ -95,10 +93,11 @@ const EVERY_NAME = [
   TIME_INVESTMENT,
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
+  MESSAGES,
+  NONE_DELIVERED,
   PHONE_NOTIFICATIONS,
-  DAILY_MESSAGE,
   DELIVERY_TIME,
-  FROST_WARNINGS,
+  ...NOTIFICATION_KIND_VALUES.map((kind) => NOTIFICATION_KIND_LABEL[kind]),
   DISPLAY,
   THEME,
   MEASUREMENTS,
@@ -169,6 +168,75 @@ describe('the names the tab draws', () => {
   });
 });
 
+/**
+ * Every screen title the You tab and the screens it opens are drawn under.
+ *
+ * A title is held to the same three rules the names above are, because a title
+ * is a name for a screen exactly as a row name is a name for a row, and the
+ * gardener meets the two of them one press apart.
+ *
+ * They were in no list at all until the captain's playtest of 11 September 2026,
+ * which is how `Your city` shipped over the row named `City`: it broke the rule
+ * that a name speaks in nobody's voice, and nothing could see it, because the
+ * list above holds rows and headings and had never held a title.
+ *
+ * `CITY` appears in both lists on purpose and is not a second constant. It is
+ * `garden/copy.ts`'s one home for the word, read here as the row name above and
+ * as the title of the screen that row opens, which is what makes the header
+ * matching the row a property rather than two strings that happen to agree.
+ *
+ * `MESSAGES` is in both lists for that same reason, and it is the notifications
+ * view's title as well as the row that opens it. The view is titled after the
+ * row rather than after the `Notifications` heading over that row, because a
+ * screen titled for the group it sits in is the same mistake `Your city` was:
+ * the gardener presses one word and arrives at another.
+ *
+ * `TIME_INVESTMENT` is the third of them, and it is the same rule once more:
+ * the view that row opens states how much time the gardener will give, and it
+ * is titled with the row's own words rather than with a shorter name for the
+ * same thing.
+ */
+const EVERY_SCREEN_TITLE = [YOU_TITLE, CITY, TIME_INVESTMENT, ACCOUNT_TITLE, MESSAGES];
+
+describe('the titles the screens are drawn under', () => {
+  it('states rather than asks, so no title is a question', () => {
+    for (const title of EVERY_SCREEN_TITLE) {
+      expect(title).not.toContain('?');
+    }
+  });
+
+  it('speaks in nobody’s voice, so no title is about who is talking', () => {
+    // `Your city` is what this case was written against: the screen the city
+    // row opens was titled after the gardener rather than after the thing, and
+    // the row that opened it was not.
+    for (const title of EVERY_SCREEN_TITLE) {
+      expect(title.toLowerCase().split(/[^a-z]+/u)).not.toContain('i');
+      expect(title.toLowerCase().split(/[^a-z]+/u)).not.toContain('my');
+      expect(title.toLowerCase().split(/[^a-z]+/u)).not.toContain('your');
+    }
+  });
+
+  it('names the thing in no more than two words', () => {
+    for (const title of EVERY_SCREEN_TITLE) {
+      expect(title.split(' ').length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('titles a screen with the same word as the row that opens it', () => {
+    // The city row and the city screen are one name read twice rather than two
+    // strings kept in step by hand, which is the rule `CITY`'s own docblock in
+    // `garden/copy.ts` states.
+    expect(EVERY_NAME).toContain(CITY);
+    expect(EVERY_SCREEN_TITLE).toContain(CITY);
+    expect(EVERY_SCREEN_TITLE).toContain(ACCOUNT_TITLE);
+    expect(ACCOUNT_TITLE).toBe(ACCOUNT);
+    expect(EVERY_NAME).toContain(MESSAGES);
+    expect(EVERY_SCREEN_TITLE).toContain(MESSAGES);
+    expect(EVERY_NAME).toContain(TIME_INVESTMENT);
+    expect(EVERY_SCREEN_TITLE).toContain(TIME_INVESTMENT);
+  });
+});
+
 describe('the answers a row states in place of a switch', () => {
   it('uses the platform’s own two words for a state', () => {
     // `component-surfaces.html`'s rule is values, not switches, and these are
@@ -185,11 +253,25 @@ describe('the answers a row states in place of a switch', () => {
     expect(changesItTo('Metric')).toBe('Changes it to Metric');
   });
 
-  it('states the promise the smaller answer rests on as an answer of its own', () => {
-    // `screens-daily-message.html` refuses a bare switch here because it would
-    // "state one of the two answers and leave the gardener to work out the
-    // other, and the other is the one that matters". So the other is a row.
-    expect(ALWAYS_ON).toBe('Always on');
+  it('names every kind of notification, whatever the catalogue holds', () => {
+    // The table is total over the vocabulary, so a kind added to
+    // `data/enums/notification_kind.yaml` cannot reach the view unnamed. This
+    // is the run-time half of that, because widening the annotation would get
+    // an unnamed kind past the compiler.
+    for (const kind of NOTIFICATION_KIND_VALUES) {
+      expect(NOTIFICATION_KIND_LABEL[kind]).toBeTruthy();
+    }
+  });
+
+  it('states no answer on a kind’s own name, because the row states one beside it', () => {
+    // `Frost warnings` read `Always on` until 11 September 2026, because
+    // nothing could change it. Every kind is the gardener's to answer now, so
+    // the name is a name and `On` or `Off` is what stands beside it.
+    for (const kind of NOTIFICATION_KIND_VALUES) {
+      const words = NOTIFICATION_KIND_LABEL[kind].toLowerCase().split(' ');
+      expect(words).not.toContain(ON.toLowerCase());
+      expect(words).not.toContain(OFF.toLowerCase());
+    }
   });
 });
 
@@ -207,23 +289,24 @@ describe('what the screen says about being reached', () => {
     expect(() => hourBoundLine([])).toThrow(/no hours to offer/u);
   });
 
-  it('names the answer the account still holds when a change did not land', () => {
+  it('says the answers are as they were when a change did not land', () => {
     // The card's own rule for that card: it states what could not be done and
-    // what is still true, and the mark below it has not moved.
-    expect(couldNotSaveSentence(AT_SEVEN)).toBe(
-      'You still get one message a day and nothing has changed. Try again.',
-    );
-    expect(couldNotSaveSentence(SWITCHED_OFF)).toBe(
-      'You still get frost warnings only and nothing has changed. Try again.',
+    // what is still true, and the rows below it have not moved.
+    expect(COULD_NOT_SAVE_NOTIFICATIONS).toBe(
+      'Your notifications are still as they were. Try again.',
     );
   });
 
-  it('names the answer rather than the row’s own two words', () => {
-    // The row says `On` and `Off`, and a card reading *You still get on* would
-    // be the sentence borrowing a word that only means anything beside a name.
-    // So the sentence keeps the design system's own phrase for each answer.
-    expect(couldNotSaveSentence(AT_SEVEN).toLowerCase()).toContain('one message a day');
-    expect(couldNotSaveSentence(SWITCHED_OFF).toLowerCase()).toContain('frost warnings only');
+  it('names no kind, because one write carries every answer at once', () => {
+    // `set_notification_preferences` takes every answer in one call, so a
+    // sentence naming one kind would be true about one row and silent about the
+    // others, and naming them all would grow a clause per kind added to the
+    // catalogue.
+    for (const kind of NOTIFICATION_KIND_VALUES) {
+      expect(COULD_NOT_SAVE_NOTIFICATIONS.toLowerCase()).not.toContain(
+        NOTIFICATION_KIND_LABEL[kind].toLowerCase(),
+      );
+    }
   });
 });
 
@@ -370,18 +453,17 @@ describe('the words the Time investment view says', () => {
 describe('where those two figures come from', () => {
   it('reads both off the policy the migration wrote its own defaults against', () => {
     // `0012_purpose_time_budget_and_reach.sql` defaults `digest_hour_local` to 7
-    // because that is the hour quiet hours end on, and `daily_digest_enabled` to
-    // true. Typing either into the app is how the screen and the schema come to
-    // disagree without anything failing.
+    // because that is the hour quiet hours end on. Nothing is said about any
+    // kind, because `0051` stores a row only where the gardener has answered and
+    // every kind's own default is declared in the catalogue.
     expect(ACCOUNT_DEFAULT_REACH).toStrictEqual({
-      enabled: true,
       hourLocal: NOTIFICATION_POLICY.quietHoursEndLocal,
+      answers: {},
     });
-    expect(MESSAGES_PER_DAY).toBe(NOTIFICATION_POLICY.maxDigestsPerDay);
   });
 
   it('is the answer the row draws', () => {
-    expect(ACCOUNT_DEFAULT_REACH.enabled ? ON : OFF).toBe(ON);
+    expect(wants(ACCOUNT_DEFAULT_REACH, 'daily_message') ? ON : OFF).toBe(ON);
     expect(hourLabel(ACCOUNT_DEFAULT_REACH.hourLocal)).toBe('7:00');
   });
 });

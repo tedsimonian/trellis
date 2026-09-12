@@ -6,7 +6,7 @@ import { z } from 'zod';
  * How much time the gardener says they can give the garden, which is one stored
  * answer in one place.
  *
- * Three columns rather than one band, since `0051`: an amount, the unit it is
+ * Three columns rather than one band, since `0053`: an amount, the unit it is
  * stated in and the period it comes round on. It is the only input in the
  * product that changes how many jobs are released: `minutesAWeekOf` in
  * `@trellis/domain` is where the three become one figure, `weeklyReleaseCap`
@@ -32,7 +32,7 @@ import { z } from 'zod';
  * What the account holds until it is told otherwise, and what the view states
  * until the read lands.
  *
- * The domain's own figure rather than one typed again here, and `0051` gave
+ * The domain's own figure rather than one typed again here, and `0053` gave
  * the three columns exactly that answer as their defaults, so a row nobody has
  * written and a read this module could not parse state the same week.
  */
@@ -42,7 +42,7 @@ export const ACCOUNT_DEFAULT_TIME_INVESTMENT: TimeInvestment = TIME_INVESTMENT_U
  * The three columns, as the row arrives from PostgREST.
  *
  * The amount is a whole number above nought, which is `time_investment_is_some_time`
- * in `0051` said in the shape a reader can check: a row failing it is a row
+ * in `0053` said in the shape a reader can check: a row failing it is a row
  * this build cannot read rather than one to draw.
  */
 const timeInvestmentRowSchema = z.object({

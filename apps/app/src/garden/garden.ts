@@ -13,8 +13,9 @@ import type { Season } from '../day/season';
  * function changes; everything above it already reads a domain type.
  *
  * The list is what the whole Garden tab is built on, because the surface changes
- * shape with how many spaces are in it. One space is the garden and has no
- * switcher at all; the ladder in `scale.ts` is the rest of that story.
+ * shape with how many spaces are in it. One space is the garden, so the tab
+ * opens on it rather than on a list of one; the ladder in `scale.ts` is the rest
+ * of that story.
  */
 
 /** Everything the Garden tab draws from. */

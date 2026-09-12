@@ -17,36 +17,19 @@
 -- Unlike the five artefacts the catalogue generates, this file is history and is never rewritten:
 -- the next addition writes the next numbered migration beside it.
 
--- How often the amount of time a gardener stated comes round. It is the third part of a time
--- investment, beside the amount and the unit, and it is what turns thirty minutes into a rate the
--- planner can reason with rather than a quantity with no span under it. Ordered, shortest span
--- first, because the set runs from a day to a year and every surface that offers it draws them in
--- that order.
+-- A kind of message the product sends, as a gardener would name it, and the unit the gardener turns
+-- on and off. It is one level above `notification_channel`, which is how a message is posted rather
+-- than what it is about: the daily message is one kind on two channels, because a quiet day and a
+-- busy one are the same message posted at two importance levels. Ordered, because the order
+-- declared here is the order the rows are drawn in on the notification settings view. Closed
+-- because every kind has to declare its own label and its own default before it can be sent, so a
+-- fourth has to break the compile at both ends rather than arriving as a row nobody can answer.
 DO $$
 BEGIN
-  IF to_regtype('time_period') IS NULL THEN
-    CREATE TYPE time_period AS ENUM (
-      'day',
-      'week',
-      'every_two_weeks',
-      'month',
-      'year'
-    );
-  END IF;
-END
-$$;
-
--- The unit an amount of gardening time is stated in. It is one third of what a gardener says about
--- their time investment, the other two being the amount itself and the period it comes round on,
--- and it decides what the number dial counts rather than how long the whole span is. Ordered,
--- shortest first, because the two are one quantity at two scales and every surface that offers both
--- draws them in that order.
-DO $$
-BEGIN
-  IF to_regtype('time_unit') IS NULL THEN
-    CREATE TYPE time_unit AS ENUM (
-      'minute',
-      'hour'
+  IF to_regtype('notification_kind') IS NULL THEN
+    CREATE TYPE notification_kind AS ENUM (
+      'daily_message',
+      'frost_warning'
     );
   END IF;
 END

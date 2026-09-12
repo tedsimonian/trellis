@@ -178,10 +178,10 @@ describe('two settings', () => {
   it('do not hold each other up', async () => {
     // Three rows answering three questions against three functions. Ordering one
     // against another would describe nothing a gardener could observe and would
-    // let a slow daily-message write hold up a unit row.
+    // let a slow notifications write hold up a unit row.
     const bench = stand();
     const units = accountWrites<string>('units');
-    const message = accountWrites<string>('daily_message');
+    const message = accountWrites<string>('notifications');
 
     bench.offer(units, 'metric');
     bench.offer(message, 'off');
@@ -195,7 +195,7 @@ describe('a refused write', () => {
   /** Every setting, so a fourth cannot ship with a refusal nobody can find. */
   const SETTINGS: readonly { readonly setting: AccountSetting; readonly says: string }[] = [
     { setting: 'units', says: 'a change to the units did not reach the account' },
-    { setting: 'daily_message', says: 'a change to the daily message did not reach the account' },
+    { setting: 'notifications', says: 'a change to the notifications did not reach the account' },
     {
       setting: 'time_investment',
       says: 'a change to the time investment did not reach the account',

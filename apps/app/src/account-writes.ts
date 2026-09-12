@@ -3,9 +3,9 @@ import { logFailure } from './log';
 /**
  * The one boundary every account setting is written through.
  *
- * Three settings live on the account rather than on the device, and each one has
- * a row on the You tab, a screen behind it and a store following it: the two
- * units, the daily message, and the week the gardener says they have. Before
+ * Three settings live on the account rather than on the device, and each one is
+ * reached from the You tab: the two units, the notifications, and the week the
+ * gardener says they have. Before
  * this each store issued its own write the moment its own value moved, so two
  * presses inside one round trip put two requests in the air at once and the
  * account settled on whichever one the server happened to apply last. The next
@@ -21,16 +21,17 @@ import { logFailure } from './log';
  *
  * **A refused offer is safe to drop only because one setting's write carries the
  * whole of that setting's answer.** `set_unit_preferences` takes both columns,
- * `set_digest_preference` takes both of its own, and `set_time_investment` takes
- * all three of its own. Each store therefore holds one value that is the whole answer,
- * and a later value is the earlier one with the change after it already folded
- * in, so nothing is lost by sending only the latest. A setting whose write
- * carried a fragment could not use this boundary, and there is none.
+ * `set_notification_preferences` takes every kind's answer and the hour
+ * together, and `set_time_investment` takes all three of its own. Each store
+ * therefore holds one value that is the whole answer, and a later value is the
+ * earlier one with the change after it already folded in, so nothing is lost by
+ * sending only the latest. A setting whose write carried a fragment could not
+ * use this boundary, and there is none.
  *
  * **Two settings do not block each other**, because each store makes a writer of
  * its own. They are three separate rows answering three separate questions
  * against three separate functions, so ordering one against another would
- * describe nothing a gardener could observe and would let a slow daily-message
+ * describe nothing a gardener could observe and would let a slow notifications
  * write hold up a unit row.
  *
  * **A writer belongs to one mounted store, rather than living at module scope.**
@@ -56,13 +57,14 @@ import { logFailure } from './log';
  *
  * Closed, so a fourth cannot be added without saying what the log calls it. It
  * is also the list itself: these are the write paths this boundary owns, which
- * is `set_unit_preferences`, `set_digest_preference` and `set_time_investment`.
+ * is `set_unit_preferences`, `set_notification_preferences` and
+ * `set_time_investment`.
  *
  * The city a new bed is planned against is deliberately not one of them.
  * `you/change-city.ts` writes a device key rather than an account column, so it
  * has no account write to order; it joins this list on the day it gets one.
  */
-export type AccountSetting = 'units' | 'daily_message' | 'time_investment';
+export type AccountSetting = 'units' | 'notifications' | 'time_investment';
 
 /**
  * What the log calls a change to each of them that did not reach the account.
@@ -74,7 +76,7 @@ export type AccountSetting = 'units' | 'daily_message' | 'time_investment';
  */
 const NOT_WRITTEN: Readonly<Record<AccountSetting, string>> = {
   units: 'a change to the units did not reach the account',
-  daily_message: 'a change to the daily message did not reach the account',
+  notifications: 'a change to the notifications did not reach the account',
   time_investment: 'a change to the time investment did not reach the account',
 };
 

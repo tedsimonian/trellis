@@ -9,7 +9,7 @@ import { permissionAsked, useNotificationPermission } from './notify/use-permiss
 import { pinnedSafeAreaOn, SafeArea } from './safe-area.harness';
 import { reducedMotionOn, useReducedMotion } from './use-reduced-motion.harness';
 import { reachAsked, readReach, writeReach } from './you/reach-account.harness';
-import type { Reach } from './you/reach';
+import { wants, type Reach } from './you/reach';
 
 /**
  * The stand-ins that must delegate on a phone, and the platform condition that
@@ -38,7 +38,7 @@ import type { Reach } from './you/reach';
 const PHONE_BUILD: BuildIdentity = { version: '4.1.2', versionCode: '412', commit: 'c0ffee' };
 
 /** What the account would answer with, which is neither of the two named states. */
-const ACCOUNT_HOLDS: Reach = { enabled: false, hourLocal: 19 };
+const ACCOUNT_HOLDS: Reach = { answers: { daily_message: false }, hourLocal: 19 };
 
 /** What a phone would say about being allowed to reach it. */
 const PHONE_PERMISSION = 'denied';
@@ -206,7 +206,7 @@ describe('the answer about movement', () => {
 
 describe('the reach setting', () => {
   it('answers the account default in a browser, whose session is a stub', () => {
-    expect(reachAsked(BROWSER, null)).toStrictEqual({ enabled: true, hourLocal: DEFAULT_HOUR });
+    expect(reachAsked(BROWSER, null)).toStrictEqual({ answers: {}, hourLocal: DEFAULT_HOUR });
   });
 
   it('reads the account on a phone', () => {
@@ -214,9 +214,12 @@ describe('the reach setting', () => {
   });
 
   it('answers a named state on either platform', () => {
-    expect(reachAsked(BROWSER, 'off')?.enabled).toBe(false);
-    expect(reachAsked(RUNNING_ON, 'off')?.enabled).toBe(false);
-    expect(reachAsked(RUNNING_ON, 'on')?.enabled).toBe(true);
+    // The two named states are read through the domain's own reading of a
+    // stored answer, because a kind nobody has answered is an absent row rather
+    // than a false one and the harness may not spell that out a second way.
+    expect(wants(reachAsked(BROWSER, 'off') ?? ACCOUNT_HOLDS, 'daily_message')).toBe(false);
+    expect(wants(reachAsked(RUNNING_ON, 'off') ?? ACCOUNT_HOLDS, 'daily_message')).toBe(false);
+    expect(wants(reachAsked(RUNNING_ON, 'on') ?? ACCOUNT_HOLDS, 'daily_message')).toBe(true);
   });
 
   it('reads and writes the real account where nothing named a state', async () => {

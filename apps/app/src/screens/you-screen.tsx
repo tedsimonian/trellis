@@ -1,19 +1,16 @@
 import type { Session } from '@supabase/supabase-js';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FAILED_HEADING } from '../day/copy';
 import { CITY } from '../garden/copy';
 import { notificationsAreOn } from '../notify/permission-watch';
-import { openNotificationSettings } from '../notify/settings-link';
 import { useNotificationPermission } from '../notify/use-permission';
 import { settingValueLabel } from '../settings';
 import { textStyle, useThemed, useThemeHandle } from '../theme';
 import { nextThemeChoice } from '../theme-choice';
 import type { ThemeHandle } from '../use-theme';
 import { ContentBlock } from '../ui/block';
-import { HourPickerSheet } from '../ui/hour-picker';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
@@ -23,34 +20,23 @@ import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import type { AccountCity } from '../you/city';
 import {
   ACCOUNT,
-  ALWAYS_ON,
-  DAILY_MESSAGE,
-  DELIVERY_TIME,
   DISPLAY,
-  FROST_WARNINGS,
   GARDEN,
   MEASUREMENTS,
+  MESSAGES,
   NOTIFICATIONS,
   NOTIFICATIONS_NONE_DELIVERED,
-  NOT_DELIVERED,
   NO_EMAIL,
-  OFF,
-  ON,
-  PHONE_NOTIFICATIONS,
   TEMPERATURE,
   THEME,
   TIME_INVESTMENT,
   YOU_TITLE,
   changesItTo,
   couldNotSaveCity,
-  couldNotSaveSentence,
   couldNotSaveTimeInvestment,
   couldNotSaveUnitsSentence,
-  hourLabel,
   investmentPhrase,
 } from '../you/copy';
-import { CHOOSABLE_HOURS, type Reach } from '../you/reach';
-import type { ReachHandle } from '../you/use-reach';
 import type { TimeInvestmentHandle } from '../you/use-time-investment';
 
 /**
@@ -77,18 +63,23 @@ import type { TimeInvestmentHandle } from '../you/use-time-investment';
  * was two answers and an hour. Each was a screen holding one question, which
  * `component-surfaces.html`'s own rows already stated the answer to, so the
  * gardener pressed once to read what the row had just told them and again to
- * answer. The city row now opens the question itself, the daily message turns
- * over in place, and the hour opens the sheet the message screen already
- * opened. Nothing that was reachable stopped being reachable and no
- * confirmation was taken off anything.
+ * answer. The city row opened the question itself, the weekly band opened the
+ * sheet that offers the bands, and the daily message turned over in place with
+ * its hour on a sheet beside it. Nothing that was reachable stopped being
+ * reachable and no confirmation was taken off anything.
  *
- * **One row opens a view all the same, and it is `Time investment`.** The
- * captain asked on 11 September 2026 for complete dynamic control over how much
- * time a gardener can give, which is an amount, a unit and a period, and the
- * captain's own standing rule is that a setting carrying more than one control
- * is reached from this page rather than crammed into a row. So this is not the
- * screen the playtest cut coming back: that one held one question the row had
- * already answered, and this one holds three controls no row can carry.
+ * **Two of those rows moved again on 11 September 2026, in opposite
+ * directions, and both are the captain's own asks of that day.** The weekly
+ * band is `Time investment` now, which is an amount, a unit and a period, so it
+ * is three controls no row can carry and the captain's own standing rule
+ * reserves a view for a setting with more than one; it is not the screen the
+ * playtest cut coming back, because that one held one question the row had
+ * already answered. The daily message and its hour went the other way, off this
+ * tab and onto `screens/notification-settings-screen.tsx`, so that every kind
+ * of message is adjustable and a kind added later is a row of that view rather
+ * than another row here, which the frost row on this tab was not. What that
+ * group draws now is one row and, where the phone is refusing, the heading that
+ * says so.
  *
  * **Four groups, and one question decides which one a row is in: what does the
  * answer change?** `component-surfaces.html` states the four tests and they are
@@ -104,14 +95,15 @@ import type { TimeInvestmentHandle } from '../you/use-time-investment';
  * row with a screen or a sheet behind it, `onPress` for a row whose press is
  * itself the whole change.
  *
- * **The tab draws four failure cards, one per answer whose write can be
- * refused, and `you-screen.test.tsx` holds a case for each of the four.** Three
+ * **The tab draws three failure cards, one per answer whose write can be
+ * refused, and `you-screen.test.tsx` holds a case for each of the three.** Two
  * of them are the account's, and each stands for the whole of one write rather
  * than for one column: the two unit rows write a column each and share a card,
- * the daily message and its hour write two more and share another, and the
- * time investment writes its own three. The fourth is the city, which is a device key
- * rather than a column, so what can refuse it is device storage rather than the
- * account. The theme is the one answer on this tab with no card of its own.
+ * and the time investment writes its own three. The third is the city, which is
+ * a device key rather than a column, so what can refuse it is device storage
+ * rather than the account. The theme is the one answer on this tab with no card
+ * of its own, and the notifications card went to the view that holds the
+ * answers it is about.
  *
  * A change the account would not take puts its row back where the account still
  * has it, except on the two unit rows, where the press is kept and stays owed.
@@ -233,105 +225,28 @@ function gardenRows(
 }
 
 /**
- * The daily message, and the hour it arrives at where there is one.
+ * The one row about what leaves the server.
  *
- * The message turns over on the row rather than on a screen behind it: two
- * answers is the whole vocabulary, so the press is itself the change and the
- * row draws no chevron for it. The hour is a value out of fourteen, so it opens
- * the sheet `ui/hour-picker.tsx` draws, which is the sheet the screen this
- * replaces already opened.
+ * **Notifications have a view of their own from 11 September 2026, and this row
+ * is how a gardener reaches it.** The captain played the tab that day and asked
+ * for the answers to become comprehensive, in a view of their own, with a row
+ * on this tab that opens it, because there will be more of them later and the
+ * tab has to hold that without growing a row per kind. So every answer about
+ * being reached is on `screens/notification-settings-screen.tsx` and this group
+ * holds one row.
  *
- * The hour is drawn only while the message is on, because with frost warnings
- * only there is no hour to state.
+ * **The row is named `Messages` rather than for the group over it**, which is
+ * the argument `accountRows` already makes about a row called `Account` under a
+ * heading that says the same word. And it states no value, for the same reason
+ * the account row states none: what it opens is a list of answers rather than
+ * one answer, so there is nothing here that could be stated without picking one
+ * of them to speak for the rest.
  *
- * @param reach - What the account says about being reached.
- * @param onFlip - What turning the message over does.
- * @param onOpenHour - What the hour row opens.
- * @returns One row, or two.
+ * @param onOpenNotifications - Where the row leads.
+ * @returns The one row.
  */
-function messageRows(
-  reach: Reach,
-  onFlip: () => void,
-  onOpenHour: () => void,
-): readonly PickRowProps[] {
-  const message: PickRowProps = {
-    label: DAILY_MESSAGE,
-    value: reach.enabled ? ON : OFF,
-    hint: changesItTo(reach.enabled ? OFF : ON),
-    onPress: onFlip,
-  };
-  if (!reach.enabled) return [message];
-  return [message, { label: DELIVERY_TIME, value: hourLabel(reach.hourLocal), onOpen: onOpenHour }];
-}
-
-/** What the notification rows need to be able to do. */
-interface ReachActs {
-  /** Opens the phone's own notification list. */
-  readonly onOpenPhoneSettings: () => void;
-  /** Turns the daily message over. */
-  readonly onFlip: () => void;
-  /** Opens the hours. */
-  readonly onOpenHour: () => void;
-}
-
-/**
- * The rows about what leaves the server.
- *
- * **Which rows there are depends on the phone as well as on the account**, and
- * the two ends of that are drawn as rows rather than as prose. Where the phone
- * is refusing, the group opens on the way through, which is the phone's own
- * notification list: that is the one fact that overrides everything under it,
- * and `screens-daily-message.html` already asked for it to be said first.
- *
- * **The group closes on the frost row in both states, and only its answer
- * moves.** Where the phone is letting messages through it states the promise
- * the smaller answer rests on, which is that a frost warning comes either way.
- * Where the phone is refusing it states that the same warnings are not
- * delivered, which is that promise withdrawn rather than a second sentence
- * about the phone. The row was absent in the refusing state until the review
- * gate of 6 September 2026, and the fewest-words rebuild has to lose words
- * rather than facts.
- *
- * **Every other row is the gardener's own stored answer, and none of them
- * moves.** The message and its hour are what the account holds and what the
- * product uses the moment the phone lets anything through, so a phone refusing
- * is not a reason to restate them: it is a reason to say that nothing arrives,
- * which is true of the whole group at once and is said once, on the heading
- * `NotificationsGroup` passes. Writing it into a row's answer instead is what
- * this refuses, because `Daily message` carries `onPress`: its answer is what
- * its own press turns over, so an answer the phone had written would be a
- * control that could not change what it states.
- *
- * The frost row is a stated row in both states rather than a control, because
- * there is nothing about it a gardener can change from here: the phone is what
- * decides, and the row above is what opens the phone. That is also the card's
- * own objection to a bare switch answered, in both directions: the answer the
- * short word on the message row hides is on the screen rather than left to be
- * worked out.
- *
- * @param reach - What the account says about being reached.
- * @param notificationsOn - Whether the phone will let anything through.
- * @param acts - What the rows do.
- * @returns The rows, in the order they are drawn.
- */
-function reachRows(
-  reach: Reach,
-  notificationsOn: boolean,
-  acts: ReachActs,
-): readonly PickRowProps[] {
-  const message = messageRows(reach, acts.onFlip, acts.onOpenHour);
-  const frost: PickRowProps = {
-    label: FROST_WARNINGS,
-    value: notificationsOn ? ALWAYS_ON : NOT_DELIVERED,
-  };
-  if (!notificationsOn) {
-    return [
-      { label: PHONE_NOTIFICATIONS, value: OFF, onOpen: acts.onOpenPhoneSettings },
-      ...message,
-      frost,
-    ];
-  }
-  return [...message, frost];
+function notificationRows(onOpenNotifications: () => void): readonly PickRowProps[] {
+  return [{ label: MESSAGES, onOpen: onOpenNotifications }];
 }
 
 /**
@@ -453,58 +368,37 @@ function SaveFailure({
 }
 
 /**
- * The `Notifications` group, drawn whole or not at all.
+ * The `Notifications` group.
  *
- * A heading is never drawn over nothing, and this group's answers are the
- * account's own, so it waits on that read rather than being drawn from a
- * default: drawing the default would tell a gardener something they had already
- * changed, for as long as the read took.
+ * **The heading is where a refusing phone is said, and it is the only thing the
+ * phone moves here.** The row under it opens the view whatever the phone is
+ * doing, because the gardener's own answers are theirs to read and change
+ * either way; what a refusing phone changes is that none of them arrives, which
+ * is true of everything behind that row at once and is therefore said over it.
+ * That is the same grain `screens-daily-message.html`'s own warning had, said
+ * about a group of one row rather than a group of three.
  *
- * **The heading is where a refusing phone is said, and it is the only thing on
- * this group the phone moves.** Every row keeps the answer the account holds
- * and keeps whatever press it had, and the heading carries the one fact none of
- * them can: that nothing arrives while the phone is refusing. Said over the
- * group because that is the grain the fact has. It is true of every row at once
- * rather than of any one of them, and a row is where the gardener's own answer
- * belongs.
+ * It waits on no read, unlike the group it replaces: the row states no answer,
+ * so there is nothing here that a stored answer could contradict while the
+ * account is being read, and the view behind it is where that read is waited
+ * on.
  *
- * The alternative that was tried and is wrong is moving a row's answer to say
- * it: `Daily message` carries `onPress`, so its answer is what the press turns
- * over, and an answer the phone had written would be a control that could not
- * change what it states. That is `screens-daily-message.html`'s own objection to
- * a row headed for a message a phone will not deliver, pointed the other way.
- *
- * @param props.reach - What the account says about being reached.
- * @param props.onOpenHour - What the hour row opens.
- * @returns The group, or nothing while the account has not answered.
+ * @param props.onOpenNotifications - What the row opens.
+ * @returns The group.
  */
 function NotificationsGroup({
-  reach,
-  onOpenHour,
+  onOpenNotifications,
 }: {
-  readonly reach: ReachHandle;
-  readonly onOpenHour: () => void;
-}): React.JSX.Element | null {
+  readonly onOpenNotifications: () => void;
+}): React.JSX.Element {
   // Whether anything the product sends would actually arrive. Followed rather
-  // than read once, so the rows state what the phone says now: see
+  // than read once, so the heading states what the phone says now: see
   // `notify/permission-watch.ts`.
   const notificationsOn = notificationsAreOn(useNotificationPermission());
-  if (!reach.ready) {
-    return null;
-  }
-  const acts: ReachActs = {
-    onFlip: () => {
-      reach.setEnabled(!reach.reach.enabled);
-    },
-    onOpenHour,
-    onOpenPhoneSettings: () => {
-      void openNotificationSettings();
-    },
-  };
   return (
     <PickGroup
       label={notificationsOn ? NOTIFICATIONS : NOTIFICATIONS_NONE_DELIVERED}
-      rows={reachRows(reach.reach, notificationsOn, acts)}
+      rows={notificationRows(onOpenNotifications)}
     />
   );
 }
@@ -537,9 +431,9 @@ function DisplayGroup({
  * @param props.city - The city a new bed is planned against.
  * @param props.citySaveFailed - Whether the last change of city was not kept.
  * @param props.units - The account's two unit settings, and their setters.
- * @param props.reach - What the account says about being reached.
  * @param props.time - What the account says the gardener's week holds.
  * @param props.onOpenCity - Where the city row leads.
+ * @param props.onOpenNotifications - Where the messages row leads.
  * @param props.onOpenTime - Where the time investment row leads.
  * @param props.onOpenAccount - Where the account row leads.
  */
@@ -548,9 +442,9 @@ export function YouScreen({
   city,
   citySaveFailed,
   units,
-  reach,
   time,
   onOpenCity,
+  onOpenNotifications,
   onOpenTime,
   onOpenAccount,
 }: {
@@ -558,28 +452,26 @@ export function YouScreen({
   readonly city: AccountCity;
   readonly citySaveFailed: boolean;
   readonly units: UnitPreferencesHandle;
-  readonly reach: ReachHandle;
   readonly time: TimeInvestmentHandle;
   readonly onOpenCity: () => void;
+  readonly onOpenNotifications: () => void;
   readonly onOpenTime: () => void;
   readonly onOpenAccount: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
-  // One sheet is left on this tab, so which is up is a yes or no rather than a
-  // name: the weekly band's own list went when that row started opening a view
-  // of its own, and `ui/hour-picker.tsx` is the daily message's own hours,
-  // unchanged from the screen this tab replaced. Picking is the whole change
-  // and closes the sheet, because nothing here is confirmed.
-  const [hourUp, setHourUp] = useState(false);
-  // A heading is never drawn over nothing, so two of the four groups decide for
-  // themselves whether they can be drawn at all; `NotificationsGroup` and
-  // `DisplayGroup` each say what they are waiting on.
+  // No sheet is drawn over this tab any more. The weekly band's own list went
+  // when that row started opening a view of its own, and the daily message's
+  // hours went with the rows that answer for being reached; each is drawn where
+  // the answer it belongs to now lives.
   //
-  // The other two need no gate. `Account` states the session that mounted this
-  // tree, and `Garden` opens on a city already on the device; the one row of it
-  // that is on the account joins the one that is not, which `gardenRows` gives
-  // its reason for.
+  // A heading is never drawn over nothing, so `DisplayGroup` decides for itself
+  // whether it can be drawn at all, and says what it is waiting on.
+  //
+  // The other three need no gate. `Account` states the session that mounted
+  // this tree, `Notifications` states no answer at all, and `Garden` opens on a
+  // city already on the device; the one row of it that is on the account joins
+  // the one that is not, which `gardenRows` gives its reason for.
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -594,13 +486,7 @@ export function YouScreen({
             shown={time.saveFailed}
           />
           <PickGroup label={GARDEN} rows={gardenRows(city, time, onOpenCity, onOpenTime)} />
-          <SaveFailure sentence={couldNotSaveSentence(reach.reach)} shown={reach.saveFailed} />
-          <NotificationsGroup
-            onOpenHour={() => {
-              setHourUp(true);
-            }}
-            reach={reach}
-          />
+          <NotificationsGroup onOpenNotifications={onOpenNotifications} />
           <SaveFailure
             sentence={couldNotSaveUnitsSentence(units.preferences)}
             shown={units.saveFailed}
@@ -609,19 +495,6 @@ export function YouScreen({
           <PickGroup label={ACCOUNT} rows={accountRows(session, onOpenAccount)} />
         </ScrollView>
       </ContentBlock>
-      {hourUp ? (
-        <HourPickerSheet
-          hour={reach.reach.hourLocal}
-          hours={CHOOSABLE_HOURS}
-          onDismiss={() => {
-            setHourUp(false);
-          }}
-          onPick={(hour) => {
-            reach.setHour(hour);
-            setHourUp(false);
-          }}
-        />
-      ) : null}
     </View>
   );
 }

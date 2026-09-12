@@ -43,6 +43,17 @@ const META_SEPARATOR = ' · ';
 /** Which of the meta line's two facts states how much growing is left. */
 const GROWING_LEFT_FIELD = 0;
 
+/**
+ * A figure counted out of a total, which is the shape the playtest refused.
+ *
+ * It reads `of` rather than a word either surface writes, so a rewording that
+ * kept the arithmetic would still be caught.
+ */
+const COUNTED_OUT_OF_A_TOTAL = /\b\d+\s+of\s+\d+\b/u;
+
+/** How many consecutive mornings a sweep of a season walks. */
+const MORNINGS_SWEPT = 200;
+
 /** The day after a `YYYY-MM-DD` day, which is where an exclusive window ends. */
 function nextDay(date: string): string {
   return addDays(date, 1) ?? date;
@@ -145,9 +156,26 @@ describe('where the season is, on the two surfaces that say', () => {
     );
   });
 
+  it('never states a week of a length neither surface names', () => {
+    // What the captain's playtest of 5 September 2026 met was `week 24 of 31`,
+    // which is arithmetically right and says nothing about a garden, because
+    // the length it counts against is stated nowhere. Nothing guarded the shape
+    // itself, so this sweeps every morning of a season rather than the wording
+    // of one: a figure counted out of a total is the thing that may not come
+    // back, in either surface's own words.
+    let date = '2027-04-01';
+    for (let step = 0; step < MORNINGS_SWEPT; step += 1) {
+      expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, date)).not.toMatch(COUNTED_OUT_OF_A_TOTAL);
+      expect(seasonProgressLine(seasonPosition(ACROSS_TWO_SPRINGS, date).daysLeft)).not.toMatch(
+        COUNTED_OUT_OF_A_TOTAL,
+      );
+      date = nextDay(date);
+    }
+  });
+
   it('agrees on every morning of a season, not only on the ones picked here', () => {
     let date = '2027-04-01';
-    for (let step = 0; step < 200; step += 1) {
+    for (let step = 0; step < MORNINGS_SWEPT; step += 1) {
       const { daysLeft } = seasonPosition(ACROSS_TWO_SPRINGS, date);
       expect(bookChrome(ACROSS_TWO_SPRINGS, date).daysLeft).toBe(daysLeft);
       expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, date)).toBe(growingLeft(daysLeft));

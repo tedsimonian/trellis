@@ -104,7 +104,7 @@ Every one of the fifty is owned by `postgres`, which is the role a migration run
 
 `service_role` holding everything is not drift, for the reason it is not drift on the tables: it is the engine's own key.
 
-**The forty-second is `set_time_investment`, which `0051_how_much_time_a_gardener_will_give.sql` added on 11 September 2026**, after the reading above was taken and before any project had run it.
+**The forty-second is `set_time_investment`, which `0053_how_much_time_a_gardener_will_give.sql` added on 11 September 2026**, after the reading above was taken and before any project had run it.
 The count of fifty is that project reading and stays as it was taken; the grant count beside it is a fact about `supabase/migrations`, so it moves the day a migration writes one, exactly as the 35 table grants to `trellis_app` above are 39 today.
 It is `SECURITY DEFINER`, it pins its `search_path` and it reads `current_profile_id()` before anything else, so it falls in the group below rather than beside the two that read no caller.
 

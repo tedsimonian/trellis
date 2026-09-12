@@ -121,8 +121,8 @@ describe('what the gardener said, in the shape the schema holds', () => {
   });
 
   it('falls back to the phrase when the gardener clears the name field', () => {
-    // A field cleared and pressed past is no answer at all, not a blank name in
-    // the carousel.
+    // A field cleared and pressed past is no answer at all, not a blank name on
+    // the card that opens the space.
     expect(build({ ...OUTDOOR, name: '   ' }).name).toBe('Two raised beds');
   });
 

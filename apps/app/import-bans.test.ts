@@ -38,11 +38,10 @@ import { describe, expect, it } from 'vitest';
 /**
  * The gate that keeps one answer to what a width means.
  *
- * `screens-at-every-width.html` settles it once: the block that carries the
- * reading column caps at 412 and centres, and the three readings a surface is
- * allowed to ask for are in `src/layout/use-width.ts`. A surface that read the
- * window for itself would be deciding what its own width means, which is how
- * the space carousel came to draw a 163dp card on an unfolded panel.
+ * `NO_LOOSE_WINDOW_WIDTH` in `eslint.config.mjs` carries the whole reasoning,
+ * including what a surface reading the window for itself once cost. The three
+ * readings a surface is allowed to ask for instead are in
+ * `src/layout/use-width.ts`.
  */
 
 /** Where `eslint.config.mjs` lives, which is two levels above `apps/app`. */

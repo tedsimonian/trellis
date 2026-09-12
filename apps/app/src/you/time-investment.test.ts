@@ -21,7 +21,7 @@ import {
  * build does not know about, and the account default is what a fresh account
  * holds.
  *
- * It was one column and a band until `0051`, so what is swept here is three
+ * It was one column and a band until `0053`, so what is swept here is three
  * columns rather than one label, and the sweep is over the enumeration
  * catalogue rather than over a list written down here: a period added to
  * `data/enums/time_period.yaml` is measured by this file with nothing in it to
@@ -39,7 +39,7 @@ function row(investment: TimeInvestment): unknown {
 
 describe('what a fresh account holds', () => {
   it('is the week the domain says an unanswered question falls to', () => {
-    // `0051` gave the three columns exactly that answer as their defaults, so a
+    // `0053` gave the three columns exactly that answer as their defaults, so a
     // row nobody has written and a read this module could not parse state the
     // same week. A second copy of those figures here is the drift this avoids.
     expect(ACCOUNT_DEFAULT_TIME_INVESTMENT).toStrictEqual(TIME_INVESTMENT_UNTIL_ASKED);
@@ -86,7 +86,7 @@ describe('a row this build cannot read', () => {
   });
 
   it('is a row holding no time at all, which the account itself refuses', () => {
-    // `time_investment_is_some_time` in `0051` states it on the table, and the
+    // `time_investment_is_some_time` in `0053` states it on the table, and the
     // schema here states the same thing where a reader can check it: a row past
     // that constraint is a row this build cannot read rather than one to draw.
     for (const amount of [0, -10, 2.5]) {

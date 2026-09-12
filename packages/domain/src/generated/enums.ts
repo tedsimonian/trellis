@@ -569,6 +569,21 @@ export type NotificationChannel = (typeof NOTIFICATION_CHANNEL_VALUES)[number];
 export const notificationChannelSchema = z.enum(NOTIFICATION_CHANNEL_VALUES);
 
 /**
+ * A kind of message the product sends, as a gardener would name it, and the unit the gardener turns
+ * on and off. It is one level above `notification_channel`, which is how a message is posted rather
+ * than what it is about: the daily message is one kind on two channels, because a quiet day and a
+ * busy one are the same message posted at two importance levels. Ordered, because the order
+ * declared here is the order the rows are drawn in on the notification settings view. Closed
+ * because every kind has to declare its own label and its own default before it can be sent, so a
+ * fourth has to break the compile at both ends rather than arriving as a row nobody can answer.
+ */
+export const NOTIFICATION_KIND_VALUES = ['daily_message', 'frost_warning'] as const;
+
+export type NotificationKind = (typeof NOTIFICATION_KIND_VALUES)[number];
+
+export const notificationKindSchema = z.enum(NOTIFICATION_KIND_VALUES);
+
+/**
  * What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this
  * says which job it is, because the two kinds are opposite instructions: one removes a shoot the
  * gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself.
@@ -2483,6 +2498,29 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'frost.interrupt',
         rationale:
           'The forecast crossed the frost threshold and a task about it is still open. Its own channel so it can be kept while the digest is muted, and the only class allowed to break through. It is not scheduled at all: it fires on a change in the weather, which is why it can be trusted to mean something.',
+        reserved: null,
+      },
+    ],
+  },
+  notification_kind: {
+    name: 'notification_kind',
+    scope: 'database',
+    valueType: 'string',
+    postgresType: 'notification_kind',
+    ordered: true,
+    summary:
+      'A kind of message the product sends, as a gardener would name it, and the unit the gardener turns on and off. It is one level above `notification_channel`, which is how a message is posted rather than what it is about: the daily message is one kind on two channels, because a quiet day and a busy one are the same message posted at two importance levels. Ordered, because the order declared here is the order the rows are drawn in on the notification settings view. Closed because every kind has to declare its own label and its own default before it can be sent, so a fourth has to break the compile at both ends rather than arriving as a row nobody can answer.',
+    values: [
+      {
+        value: 'daily_message',
+        rationale:
+          "The message that says what the garden wants today, sent once a day at the hour the gardener chose. It covers both digest channels, because the quiet day and the busy day are one message and a gardener who wanted one without the other would be asking for the product to go silent on the days it has nothing to say, which is the digest's own reason for existing.",
+        reserved: null,
+      },
+      {
+        value: 'frost_warning',
+        rationale:
+          'The one message allowed to break through, sent on the night a frost is forecast over a bed with something in it that the cold reaches. Its own kind rather than part of the daily message, because it is the one thing this product sends that cannot wait until the morning, and because the gardener has to be able to keep it while the daily message is off.',
         reserved: null,
       },
     ],

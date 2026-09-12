@@ -9,6 +9,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type StartingAnswer } from '../onboarding/answers';
 import { refusesGrowAnyway, type GrowOutcome } from '../onboarding/grow-anyway';
 import { COULD_NOT_FINISH } from '../onboarding/copy';
+import { nowhereToPutAnyLine } from './copy';
 import {
   routeChosen,
   routeAsk,
@@ -22,7 +23,13 @@ import type { Shortlist, ShortlistRow } from '../onboarding/shortlist';
 import type { Phase } from '../onboarding/use-onboarding';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
-import { plantingsFor, shortlistForSpace } from './add-planting';
+import {
+  namesOf,
+  plantingsFor,
+  shortlistForSpace,
+  unplacedIn,
+  type UnplacedPick,
+} from './add-planting';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
 import { postPlanting, readOwnSpaces } from './post-planting';
 import { publishPlantings } from './publish-planting';
@@ -56,6 +63,16 @@ export interface AddPlantingHandle {
   readonly shortlist: Shortlist;
   /** What the gardener has ticked, in the order they ticked it. */
   readonly picks: readonly string[];
+  /**
+   * The ticks this bed has nowhere to put, in the order they were ticked.
+   *
+   * Read while the gardener is still choosing rather than after they press, so
+   * the count on the control and the card above it are true before the act. A
+   * tick can only get here through the escape route behind the shortlist, which
+   * is the one door that draws a crop no container in this bed suits and offers
+   * to grow it anyway.
+   */
+  readonly cannotPlace: readonly UnplacedPick[];
   /** Whether the escape route behind the shortlist is open. */
   readonly plantsOpen: boolean;
   /** What the flow is doing, which is what the control at its foot draws. */
@@ -173,10 +190,13 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
    * reads whatever season React is actually holding rather than the one this
    * render was drawn with.
    *
-   * A crop no container in this space could hold is dropped by `plantingsFor`,
-   * so nothing at all to plant is the one failure this screen can reach without
-   * the network. Both say the same sentence, because both leave the gardener's
-   * ticks exactly where they were.
+   * A crop no container in this space could hold is left out by `plantingsFor`
+   * and named on the way, so nothing at all to plant is the one refusal this
+   * screen can reach without the network. The two say different sentences,
+   * because they are different facts: one is the bed in front of the gardener
+   * and the other is a request that did not get an answer. Until 11 September
+   * 2026 both said the network's, so a gardener whose bed could hold none of
+   * what they ticked was told to try again when they had signal.
    *
    * The database write is last and is outside the guard above, so a failure
    * there cannot set a phase on a screen the gardener has already left.
@@ -191,7 +211,11 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const plant = async (settled: readonly StartingAnswer[]): Promise<void> => {
     const chosen = plantingsFor(space, picks, shortlist, today, settled);
     if (chosen.plantings.length === 0) {
-      setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
+      // Nothing here touched the network, so nothing here may ask the gardener
+      // about their signal. The control is shut at this count, so the only way
+      // to arrive is a caller reaching `finish` around it, and the sentence is
+      // the same one the card over that shut control already carries.
+      setPhase({ kind: 'failed', message: nowhereToPutAnyLine(namesOf(chosen.unplaced)) });
       return;
     }
     setPhase({ kind: 'working' });
@@ -267,6 +291,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   return {
     shortlist,
     picks,
+    cannotPlace: unplacedIn(space, picks, shortlist),
     plantsOpen,
     phase,
     today,

@@ -11,6 +11,7 @@ import { DELETE_ACCOUNT_ROW } from '../removal/copy';
 import { STILL_SIGNED_IN, type SignOutOutcome } from '../sign-out';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
+import { MESSAGE_SHELL_ID } from '../ui/message';
 import {
   ACCOUNT_TITLE,
   APP,
@@ -438,10 +439,14 @@ describe.each(SCHEMES)('the screen when the sign-out will not happen, in %s', (s
 
     expect(screen.getByText(COULD_NOT_SIGN_YOU_OUT)).toBeTruthy();
     expect(screen.getByText(STILL_SIGNED_IN)).toBeTruthy();
+    // The late hue rather than the raised paper a card is drawn on, because a
+    // failure that borrows a card's own surface and boundary reads as one more
+    // thing in the list rather than as something that went wrong.
     expect(
       styleOf(drawn(screen.getByText(COULD_NOT_SIGN_YOU_OUT).parent, 'failure')),
     ).toMatchObject({
-      backgroundColor: color('bg.raised', scheme),
+      backgroundColor: color('status.late.surface', scheme),
+      borderColor: color('status.late.line', scheme),
       borderLeftColor: color('status.late.base', scheme),
       borderLeftWidth: tokens.border.heavy,
     });
@@ -453,10 +458,15 @@ describe.each(SCHEMES)('the screen when the sign-out will not happen, in %s', (s
     await userEvent.press(control());
 
     const card = drawn(screen.getByText(COULD_NOT_SIGN_YOU_OUT).parent, 'failure');
-    const foot = drawn(card.parent, 'foot');
+    // The shell the message is carried in rather than the card itself, because
+    // a message leaves on its own and under a finger, so what the foot holds is
+    // the thing that travels and the card is what it carries.
+    const shell = screen.getByTestId(MESSAGE_SHELL_ID);
+    const foot = drawn(shell.parent, 'foot');
     expect(foot.children).toHaveLength(2);
-    expect(foot.children[0]).toBe(card);
+    expect(foot.children[0]).toBe(shell);
     expect(foot.children[1]).toBe(control());
+    expect(drawn(card.parent, 'message shell')).toBe(shell);
   });
 
   it('clears it when a later attempt gets further', async () => {

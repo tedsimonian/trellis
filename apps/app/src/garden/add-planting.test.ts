@@ -13,8 +13,10 @@ import {
   containerForCrop,
   containerNameFor,
   plantingFor,
+  namesOf,
   plantingsFor,
   shortlistForSpace,
+  unplacedIn,
 } from './add-planting';
 import { sourceForPick } from '../onboarding/space';
 import { cropOf, curatedCrop, gardenSpaceOf } from './garden.test-helper';
@@ -260,12 +262,21 @@ describe('everything the gardener ticked', () => {
     expect([...chosen.crops.keys()].sort()).toStrictEqual(['basil', 'radish']);
   });
 
-  it('leaves out a crop the space cannot hold rather than planting it somewhere it does not fit', () => {
+  it('leaves out a crop the space cannot hold, and names it rather than dropping it silently', () => {
+    // A bed no container of which suits the tick, which is firstmate's first
+    // regression case. `gardenSpaceSchema` requires a container, so a bed with
+    // none at all is unrepresentable; a bed whose every container refuses the
+    // crop is the same fact in the shape this product can hold.
     const deep = deepRooted();
-    const chosen = plantingsFor(tooShallow(), [deep.slug], shortlistOf([deep]), TODAY);
+    const space = tooShallow();
+    const chosen = plantingsFor(space, [deep.slug], shortlistOf([deep]), TODAY);
 
     expect(chosen.plantings).toStrictEqual([]);
     expect(chosen.crops.size).toBe(0);
+    expect(chosen.unplaced).toStrictEqual([{ crop: deep, reason: 'no_container_suits' }]);
+    expect(namesOf(unplacedIn(space, [deep.slug], shortlistOf([deep])))).toStrictEqual([
+      deep.common_name.toLowerCase(),
+    ]);
   });
 
   it('is reached through the escape route, which draws that crop and offers to grow it', () => {
@@ -281,13 +292,16 @@ describe('everything the gardener ticked', () => {
     expect(shortlist.struggles.map((row) => row.crop.slug)).toStrictEqual([deep.slug]);
     expect(shortlist.struggles[0]?.struggle?.kind).toBe('not_deep_enough');
     expect(containerForCrop(space, deep)).toBeNull();
-    expect(plantingsFor(space, [deep.slug], shortlist, TODAY).plantings).toStrictEqual([]);
+
+    const chosen = plantingsFor(space, [deep.slug], shortlist, TODAY);
+    expect(chosen.plantings).toStrictEqual([]);
+    expect(chosen.unplaced.map((pick) => pick.crop.slug)).toStrictEqual([deep.slug]);
   });
 
-  it('drops it out of the middle of a run of ticks, leaving the rest planted', () => {
-    // The half nothing tells the gardener about: where the crop with nowhere to
-    // go is one tick of several, the others arrive and it does not. The screen
-    // only speaks when there is nothing at all to plant.
+  it('plants the ticks the bed can hold and names the ones it cannot', () => {
+    // A bed whose containers hold some of the picks and not others, which is
+    // firstmate's second regression case. The partial run really lands rather
+    // than the whole press failing, and what was left out is said by name.
     const space = tooShallow();
     const deep = deepRooted();
     const shallow = shallowRooted();
@@ -297,9 +311,22 @@ describe('everything the gardener ticked', () => {
         { crop: deep, reason: 'Inline test fixture.', struggle: struggleOf('not_deep_enough') },
       ],
     };
-    const chosen = plantingsFor(space, [deep.slug, shallow.slug], shortlist, TODAY);
+    const picks = [deep.slug, shallow.slug];
+    const chosen = plantingsFor(space, picks, shortlist, TODAY);
 
     expect(chosen.plantings.map((planting) => planting.crop_slug)).toStrictEqual([shallow.slug]);
+    expect(chosen.unplaced.map((pick) => pick.crop.slug)).toStrictEqual([deep.slug]);
+    expect(unplacedIn(space, picks, shortlist).map((pick) => pick.crop.slug)).toStrictEqual([
+      deep.slug,
+    ]);
+  });
+
+  it('says nothing about a slug the narrowing never offered, because nothing named it', () => {
+    // A tick the screen cannot make: the escape route draws the catalogue, so
+    // every slug a gardener can reach has a row behind it. Recording it would
+    // put a crop the product cannot name into a sentence about the bed.
+    const space = oneBed();
+    expect(unplacedIn(space, ['sea-kale'], shortlistOf([RADISH]))).toStrictEqual([]);
   });
 
   it('ignores a slug the narrowing never offered', () => {

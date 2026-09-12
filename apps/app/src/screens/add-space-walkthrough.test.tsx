@@ -66,7 +66,7 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  *
  * Everything stood in for is outside the app: the phone's clock, its storage,
  * the light sensor, what the phone reserves for itself, and the account. The
- * navigator, the ladder, the cap, the carousel and every screen in the walk are
+ * navigator, the ladder, the cap, the add row and every screen in the walk are
  * the real ones.
  */
 
@@ -75,7 +75,7 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  *
  * Left alone it is the app's own answer, which is no plan at all. A case that
  * sets it puts a real plan behind the real route, which is the only thing in
- * the walk that moves: the ladder, the carousel, the card, the door and every
+ * the walk that moves: the ladder, the add row, the card, the door and every
  * screen behind it are untouched.
  */
 const planInForce = vi.hoisted((): { allowances: PlanAllowances | null } => ({ allowances: null }));
@@ -415,15 +415,18 @@ describe('the add card on the Garden tab', () => {
     expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();
   });
 
-  it.each([1, 4, 12, FORTY_SPACES])(
+  it.each([1, 2, 4, 12, FORTY_SPACES])(
     'is pressed and opens the flow on a garden of %i spaces',
     async (spaces) => {
-      // One count from each rung of the ladder, and then a garden far past the
-      // last of them. The captain's ruling of 25 August 2026 is that nothing a
-      // gardener builds is capped by a drawing, so the way in to the next space
-      // has to survive every count there is rather than the four the ladder
-      // happens to change shape at. `garden/screen.test.ts` holds the same
-      // claim over the decisions half; this is the press itself.
+      // One count from each rung of the ladder, the first count that opens on
+      // the overview, and then a garden far past the last rung. The captain's
+      // ruling of 25 August 2026 is that nothing a gardener builds is capped by
+      // a drawing, so the way in to the next space has to survive every count
+      // there is rather than the counts the ladder happens to change shape at.
+      // Two is there because it is where the tab stops opening on a space at
+      // all from 11 September 2026, and that is the boundary a way in drawn on
+      // one shape alone would fall through. `garden/screen.test.ts` holds the
+      // same claim over the decisions half; this is the press itself.
       await pressTheAddCard(spaces);
 
       expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();

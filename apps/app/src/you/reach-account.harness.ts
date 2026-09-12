@@ -42,25 +42,32 @@ import { ACCOUNT_DEFAULT_REACH, type Reach } from './reach';
  * Where the harness names which state it wants. Device storage, as the others
  * are.
  *
- * One key answers two surfaces, because both read one store: `use-reach.ts` is
- * held once for the app, so the You tab's daily-message row and the screen
- * behind it cannot say different things. A surface about either names a state
+ * One key answers every surface that draws a stored answer about being reached,
+ * because they all read one store: `use-reach.ts` is held once for the app, so
+ * the You tab's row and the notification settings view behind it cannot say
+ * different things. A surface about either names a state
  * and a surface about neither says nothing and gets the row the app draws.
  */
 export const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
 
 /**
- * The two states, under the names a surface asks for them by.
+ * The three states, under the names a surface asks for them by.
  *
  * The names are `reachAt` in `tools/visual-harness/src/surfaces.ts`, so a
  * surface and the answer it stands on are one word rather than two kept in step
- * by hand. Both are stated even though one of them is the account's own answer,
- * because a surface that names `on` has asked for it and must get it wherever it
- * is run.
+ * by hand. All three are stated even though one of them is the account's own
+ * answer, because a surface that names `on` has asked for it and must get it
+ * wherever it is run.
+ *
+ * `frost-off` is the answer nothing could store until 11 September 2026, when
+ * the captain settled that every notification is the gardener's to answer. It
+ * is stated here so the view can be photographed in it: a picture of a frost
+ * warning switched off is what says the row really carries a press.
  */
 const STATES: Readonly<Record<string, Reach>> = {
   on: ACCOUNT_DEFAULT_REACH,
-  off: { ...ACCOUNT_DEFAULT_REACH, enabled: false },
+  off: { ...ACCOUNT_DEFAULT_REACH, answers: { daily_message: false } },
+  'frost-off': { ...ACCOUNT_DEFAULT_REACH, answers: { frost_warning: false } },
 };
 
 /**

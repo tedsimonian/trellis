@@ -1,51 +1,46 @@
 import { describe, expect, it } from 'vitest';
 
-import { drawsSpaceCards, drawsSpaceRow } from './add-entry';
+import { drawsAddSpaceRow } from './add-entry';
 import type { SpaceRung } from './scale';
 
 /**
- * The row under the plot, which is one of the two ways into adding a space.
+ * The row under a space, which is one of the two ways into adding another.
  *
- * The count it starts at was settled on 13 August 2026 and both cards now say
- * the same thing, so the rungs are pinned here rather than left open. What each
- * case protects is a shape a wrong answer would draw: a row with nothing in it,
- * a card with no row to sit on, or a garden nobody can add a second space to.
+ * The count it starts at was settled on 13 August 2026 and is unchanged: the row
+ * is drawn from one space up. What moved on 11 September 2026 is everything
+ * else on it, because the captain's playtest replaced the switcher with the
+ * overview, so the row is the add control alone and the one rung that draws it
+ * is the garden of one.
  *
- * The other way in is the control at the foot of the garden index, and it is
- * not tested here because it has no condition on it: the index draws it
- * whenever the index is drawn. `screen.test.ts` holds the invariant the two
- * rules add up to, which is that a tab always draws one shape or the other.
+ * The other way in is the card among the cards of the overview, and it is not
+ * tested here because it has no condition on it: the overview draws it whenever
+ * the overview is drawn. `screen.test.ts` holds the invariant the two rules add
+ * up to, which is that a tab always draws one shape or the other.
  */
 
 /** Every rung of the ladder, so no case is left unasked. */
-const RUNGS: readonly SpaceRung[] = ['single', 'carousel', 'index', 'largeIndex'];
+const RUNGS: readonly SpaceRung[] = ['single', 'index', 'largeIndex'];
 
 describe('the row that adds a space', () => {
-  it.each(RUNGS)('never draws a space card without a row to sit on at %s', (rung) => {
-    if (drawsSpaceCards(rung)) expect(drawsSpaceRow(rung)).toBe(true);
-  });
-
-  it('draws the row at one space, holding the add card by itself', () => {
+  it('draws the row at one space, holding the add control by itself', () => {
     // `garden-plot.html`: the row is drawn from one space, and it is the whole
-    // of the way in on this surface. No card is drawn for the space itself,
-    // because it is already the whole screen above the row.
-    expect(drawsSpaceRow('single')).toBe(true);
-    expect(drawsSpaceCards('single')).toBe(false);
+    // of the way in on this surface. There is nothing to switch to, because the
+    // one space is already the whole screen above the row.
+    expect(drawsAddSpaceRow('single')).toBe(true);
   });
 
-  it('draws the row on the rung the design system puts the switcher on', () => {
-    // Two or three spaces. The add card is the last card in the carousel, so
-    // wherever the carousel is drawn the way in exists.
-    expect(drawsSpaceRow('carousel')).toBe(true);
-    expect(drawsSpaceCards('carousel')).toBe(true);
+  it('draws no row at all once the garden opens on its overview', () => {
+    // From two spaces up the tab opens on a card per space with the add card
+    // among them, so a row under the space behind it would be a second offer of
+    // one flow. `ui/garden/space-index.test.tsx` proves the card is drawn and
+    // `screen.test.ts` proves the tab always reaches one shape or the other.
+    expect(drawsAddSpaceRow('index')).toBe(false);
+    expect(drawsAddSpaceRow('largeIndex')).toBe(false);
   });
 
-  it('draws no row at all once the garden opens on its index', () => {
-    // Four spaces upward the carousel row would scroll, so the ladder replaces
-    // it with the index. The way in is not lost with it: the index draws the
-    // outlined control at its own foot, which `ui/garden/space-index.test.tsx`
-    // proves and `screen.test.ts` proves the tab always reaches.
-    expect(drawsSpaceRow('index')).toBe(false);
-    expect(drawsSpaceRow('largeIndex')).toBe(false);
+  it('draws the row on exactly one rung of the ladder', () => {
+    // A sweep rather than three separate answers, so a rung added to the ladder
+    // cannot quietly become a second surface offering the same flow.
+    expect(RUNGS.filter(drawsAddSpaceRow)).toStrictEqual(['single']);
   });
 });

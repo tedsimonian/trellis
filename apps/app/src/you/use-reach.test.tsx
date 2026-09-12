@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../theme';
 import { Pressable } from '../ui/pressable';
 
-import type { Reach } from './reach';
+import { wants, type Reach } from './reach';
 import { useReach } from './use-reach';
 
 /**
@@ -70,7 +70,7 @@ vi.mock('./reach-account', () => ({
 }));
 
 /** What the account holds when a test says nothing else. */
-const STORED: Reach = { enabled: true, hourLocal: 7 };
+const STORED: Reach = { hourLocal: 7, answers: { daily_message: true } };
 
 /** The hour the one hour control moves to, which is neither the stored one nor a default. */
 const MOVED_HOUR = 19;
@@ -80,20 +80,20 @@ function Probe(): React.JSX.Element {
   const reach = useReach();
   return (
     <>
-      <Text testID={ENABLED}>{reach.reach.enabled ? 'on' : 'off'}</Text>
+      <Text testID={ENABLED}>{wants(reach.reach, 'daily_message') ? 'on' : 'off'}</Text>
       <Text testID={HOUR}>{String(reach.reach.hourLocal)}</Text>
       <Text testID={FAILED}>{reach.saveFailed ? 'yes' : 'no'}</Text>
       <Text testID={READY}>{reach.ready ? 'yes' : 'no'}</Text>
       <Pressable
         testID={TURN_OFF}
         onPress={() => {
-          reach.setEnabled(false);
+          reach.setNotification('daily_message', false);
         }}
       />
       <Pressable
         testID={TURN_ON}
         onPress={() => {
-          reach.setEnabled(true);
+          reach.setNotification('daily_message', true);
         }}
       />
       <Pressable
@@ -166,7 +166,10 @@ describe('the gardener answering both rows in one tick', () => {
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
-    expect(sent[0]?.reach).toEqual({ enabled: false, hourLocal: STORED.hourLocal });
+    expect(sent[0]?.reach).toEqual({
+      hourLocal: STORED.hourLocal,
+      answers: { daily_message: false },
+    });
   });
 
   it('writes nothing at all until the gardener changes something', async () => {
@@ -212,8 +215,8 @@ describe('the gardener answering two rows inside one round trip', () => {
     // Both answers reached the account, in the order the gardener gave them, and
     // it ends on the one they settled on rather than on the one they discarded.
     expect(sent.map((write) => write.reach)).toEqual([
-      { enabled: false, hourLocal: STORED.hourLocal },
-      { enabled: false, hourLocal: MOVED_HOUR },
+      { hourLocal: STORED.hourLocal, answers: { daily_message: false } },
+      { hourLocal: MOVED_HOUR, answers: { daily_message: false } },
     ]);
     expect(screen.getByTestId(ENABLED)).toHaveTextContent('off');
     expect(screen.getByTestId(HOUR)).toHaveTextContent(String(MOVED_HOUR));
