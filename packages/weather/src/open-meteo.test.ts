@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { multiModelProvider } from './frost.js';
-import { fetchForecast, median, toForecastDays, type ForecastRequest } from './open-meteo.js';
+import {
+  fetchForecast,
+  median,
+  refuseWhatTheMappingLost,
+  toForecastDays,
+  type ForecastRequest,
+} from './open-meteo.js';
 
 /** Three days of the aggregate response, in the shape Open-Meteo returns it. */
 function aggregate(overrides: Record<string, unknown> = {}): Parameters<typeof toForecastDays>[0] {
@@ -516,5 +522,50 @@ describe('the forecast read', () => {
     // three attempts would already have fired by the second, so the retry would
     // be reaching a host with no ceiling left on it.
     expect(new Set(signals).size).toBe(signals.length);
+  });
+});
+
+describe('the refusal of a forecast this code lost', () => {
+  /** How many days the host gave a complete reading for, where it gave any. */
+  const COMPLETE_DAYS = 3;
+
+  /** The cell the guard names, taken from the request rather than written twice. */
+  const CELL_KEY = FORECAST_REQUEST.cellKey;
+
+  it('refuses a whole forecast the mapping lost, which is the case it exists for', () => {
+    // Judged against a host that answered in full, because that is the only way
+    // this can fire: three complete days published and none of them handed
+    // back, which every layer below would accept in silence as a season with no
+    // weather in it.
+    expect(() => {
+      refuseWhatTheMappingLost(CELL_KEY, 0, COMPLETE_DAYS);
+    }).toThrow(/carrying 3 complete days and only 0 of them survived/);
+  });
+
+  it('refuses a forecast the mapping shortened, and not only one it emptied', () => {
+    expect(() => {
+      refuseWhatTheMappingLost(CELL_KEY, COMPLETE_DAYS - 1, COMPLETE_DAYS);
+    }).toThrow(/only 2 of them survived/);
+  });
+
+  it('names the cell it lost, because a forecast is read one garden at a time', () => {
+    expect(() => {
+      refuseWhatTheMappingLost(CELL_KEY, 0, COMPLETE_DAYS);
+    }).toThrow(CELL_KEY);
+  });
+
+  it('accepts the short answer a host gave of its own, which is not this code failing', () => {
+    // The same nought the first case refuses, against a host that published
+    // nothing: there was no forecast to lose, so refusing it would report an
+    // ordinary edge of the horizon as an outage.
+    expect(() => {
+      refuseWhatTheMappingLost(CELL_KEY, 0, 0);
+    }).not.toThrow();
+  });
+
+  it('accepts a forecast the mapping carried whole', () => {
+    expect(() => {
+      refuseWhatTheMappingLost(CELL_KEY, COMPLETE_DAYS, COMPLETE_DAYS);
+    }).not.toThrow();
   });
 });

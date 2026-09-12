@@ -1,4 +1,5 @@
 import type { Task, TaskCandidate } from '@trellis/domain';
+import type { HeldCandidate } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { candidate, space, task } from './fixtures.test-helper.js';
@@ -42,6 +43,37 @@ function frostCandidate(overrides: Partial<TaskCandidate> = {}): TaskCandidate {
   });
 }
 
+/** What a rule writes for the log, which is free to name whatever it read. */
+const LOG_SENTENCE = 'the 44.98_-93.26 cell shows rain inside the window on 2027-04-17';
+
+/** What the same rule wrote for the gardener, which names none of that. */
+const GARDENER_SENTENCE = 'rain is forecast inside the window';
+
+/** What the book says where no rule wrote the gardener a sentence. */
+const UNSTATED_REASON = 'the weather that justified it has changed';
+
+/**
+ * One watering hold, carrying both halves.
+ *
+ * The watering rule looks at the garden as it stands rather than walking the
+ * forecast day by day, so its hold is about the job and about no one day. That
+ * is the rank a card takes its sentence from where no hold names the card's own
+ * day.
+ */
+function rainHold(): HeldCandidate {
+  return {
+    family: 'water.outdoor',
+    crop_slug: 'cherry-tomato',
+    planting_id: 'planting-1',
+    reason: LOG_SENTENCE,
+    said: GARDENER_SENTENCE,
+    // Revalidation never reads the closed vocabulary, which is a fact for a
+    // phone rather than for a cancellation.
+    note: null,
+    about_day: null,
+  };
+}
+
 describe('revalidate', () => {
   it('leaves a task today generator still proposes', () => {
     expect(revalidate(space(), [task()], [candidate()], [], DURING_THE_WINDOW, TODAY)).toEqual([]);
@@ -53,30 +85,30 @@ describe('revalidate', () => {
     expect(cancelled[0]?.task.id).toBe('task-1');
   });
 
-  it('files the generator own words as the reason', () => {
-    const held = [
-      {
-        family: 'water.outdoor' as const,
-        crop_slug: 'cherry-tomato',
-        planting_id: 'planting-1',
-        reason: 'rain is forecast inside the window',
-        // Revalidation reads the generator's own sentence and never the closed
-        // vocabulary, which is a fact for a phone rather than for a cancellation.
-        note: null,
-        // The watering rule looks at the garden as it stands rather than walking
-        // the forecast day by day, so its hold is about the job and about no one
-        // day. That is the rank the card takes its sentence from where no hold
-        // names the card's own day.
-        about_day: null,
-      },
-    ];
+  it('files the generator own words for the event log', () => {
+    const cancelled = revalidate(space(), [task()], [], [rainHold()], DURING_THE_WINDOW, TODAY);
+    expect(cancelled[0]?.detail).toBe(LOG_SENTENCE);
+  });
+
+  it('tells the gardener the rule own sentence and never the log one', () => {
+    const cancelled = revalidate(space(), [task()], [], [rainHold()], DURING_THE_WINDOW, TODAY);
+    expect(cancelled[0]?.said).toBe(GARDENER_SENTENCE);
+  });
+
+  it('says what the product already publishes where the rule wrote nothing to say', () => {
+    // The ordinary case: a hold is a sentence for a log, so unless a rule wrote
+    // words of its own for a gardener the book gets the product's own line
+    // rather than a terminal's.
+    const held = [{ ...rainHold(), said: null }];
     const cancelled = revalidate(space(), [task()], [], held, DURING_THE_WINDOW, TODAY);
-    expect(cancelled[0]?.reason).toBe('rain is forecast inside the window');
+    expect(cancelled[0]?.said).toBe(UNSTATED_REASON);
+    expect(cancelled[0]?.detail).toBe(LOG_SENTENCE);
   });
 
   it('says something true when the generator held without a reason of its own', () => {
     const cancelled = revalidate(space(), [task()], [], [], DURING_THE_WINDOW, TODAY);
-    expect(cancelled[0]?.reason).toBe('the weather that justified it has changed');
+    expect(cancelled[0]?.said).toBe(UNSTATED_REASON);
+    expect(cancelled[0]?.detail).toBe(UNSTATED_REASON);
   });
 
   it('never cancels a weather-independent task', () => {
@@ -118,7 +150,7 @@ describe('revalidate', () => {
 
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.statusReason).toBe('superseded_by_new_task');
-    expect(cancelled[0]?.reason).toBe('the forecast moved, so a newer warning names the night');
+    expect(cancelled[0]?.detail).toBe('the forecast moved, so a newer warning names the night');
   });
 
   it('retires a frost card whose band hardened under it', () => {

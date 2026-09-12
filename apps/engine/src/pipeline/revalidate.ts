@@ -48,7 +48,16 @@ import {
  * nothing.
  */
 
-/** What the diary says when the generator held the rule and gave no reason of its own. */
+/**
+ * What the diary says when no rule wrote a sentence for the gardener.
+ *
+ * The ordinary entry rather than a fallback of last resort, because a generator
+ * hold is a sentence for a log: it names models, cells, dates and this engine's
+ * own machinery, and `packages/domain/src/held.ts` settled years of that
+ * question for the wire in the same words. So the book says what the product
+ * already publishes about a job whose weather went away, and a rule with
+ * something of its own for a gardener says it through `HeldCandidate.said`.
+ */
 const UNSTATED_REASON = 'the weather that justified it has changed';
 
 /** What the log records for a frost card a sharper one replaced. */
@@ -57,8 +66,22 @@ const SUPERSEDED_REASON = 'the forecast moved, so a newer warning names the nigh
 /** One open task the pass has decided is no longer justified. */
 export interface Cancellation {
   readonly task: Task;
-  /** The generator's own words for why it declined to propose the job today. */
-  readonly reason: string;
+  /**
+   * The generator's own words, for the event log and for nobody else.
+   *
+   * Filed as `set_task_status`'s `detail`, which is where a person debugging a
+   * retirement finds out which rule declined and what it was looking at. It is
+   * free to name a model, a cell, a date and this engine's own machinery, and
+   * the app never reads it.
+   */
+  readonly detail: string;
+  /**
+   * What the gardener reads in the book, which is a different sentence.
+   *
+   * `UNSTATED_REASON` unless the rule that declined wrote one of its own. See
+   * `heldReasonFor`, and `HeldCandidate.said` behind it.
+   */
+  readonly said: string;
   /**
    * The typed fact behind it, which is what the cancel rate is counted on.
    *
@@ -98,17 +121,16 @@ function firstBySentence(holds: readonly HeldCandidate[]): HeldCandidate | null 
 }
 
 /**
- * What the generator said when it declined to propose this job, in its own words.
+ * Which rule's decision explains this card being taken back, or null for none.
  *
- * **A hold about one day may never stand in for a card about another.** The
- * cancellation's reason is what `cancelledLines` writes into the gardener's own
- * append-only diary, so it is a claim about why this card went. The frost walk
- * files one hold per night it passes over, so the first hold matching the plant
- * and the family is routinely about a night this card was never about: an
- * unanswered night today, beside a thaw on the night the card names, filed a
- * diary entry about today under a card about tomorrow. Matching on the plant and
- * the family alone could always do that; the per-night walk is what made it
- * ordinary.
+ * **A hold about one day may never stand in for a card about another.** What is
+ * chosen here ends up in the gardener's own append-only diary, so it is a claim
+ * about why this card went. The frost walk files one hold per night it passes
+ * over, so the first hold matching the plant and the family is routinely about a
+ * night this card was never about: an unanswered night today, beside a thaw on
+ * the night the card names, filed an entry about today under a card about
+ * tomorrow. Matching on the plant and the family alone could always do that; the
+ * per-night walk is what made it ordinary.
  *
  * The card's own day is `lastUsableDate`, the window's own final day, which is
  * the frosty night for a frost card and the last hot day of the spell for a heat
@@ -116,27 +138,49 @@ function firstBySentence(holds: readonly HeldCandidate[]): HeldCandidate | null 
  * so the three cannot disagree about which day a card is about.
  *
  * Three ranks, in this order:
- * 1. a hold about this card's own day, which is the reason itself;
+ * 1. a hold about this card's own day, which is the decision itself;
  * 2. a hold about no day at all, which is a rule declining the job as it stands
  *    today and is true of it whatever day the card names;
- * 3. nothing, and the unstated reason is filed rather than a false one.
+ * 3. nothing, and the product's own published sentences are filed instead.
  *
  * Within a rank the choice is `firstBySentence` and never the walk's own order.
  *
  * @param task - The open task being taken back.
  * @param held - Every rule that declined to propose today, and why.
- * @returns The sentence to file against it.
+ * @returns The hold that explains it, or null where none does.
  */
-function heldReasonFor(task: Task, held: readonly HeldCandidate[]): string {
+function holdBehind(task: Task, held: readonly HeldCandidate[]): HeldCandidate | null {
   const family = familyOf(task.template_id);
   const day = lastUsableDate(task);
   const mine = held.filter(
     (candidate) => candidate.planting_id === task.planting_id && candidate.family === family,
   );
-  const chosen =
+  return (
     firstBySentence(mine.filter((candidate) => candidate.about_day === day)) ??
-    firstBySentence(mine.filter((candidate) => candidate.about_day === null));
-  return chosen?.reason ?? UNSTATED_REASON;
+    firstBySentence(mine.filter((candidate) => candidate.about_day === null))
+  );
+}
+
+/**
+ * The two sentences one withdrawal is filed under, which are for two audiences.
+ *
+ * `detail` is the generator's own and goes to the event log. `said` is the
+ * gardener's and goes to the book, and a rule that wrote none leaves the product
+ * saying what it already publishes rather than reading a log line aloud.
+ *
+ * @param task - The open task being taken back.
+ * @param held - Every rule that declined to propose today, and why.
+ * @returns The log's sentence and the gardener's.
+ */
+function wordsFor(
+  task: Task,
+  held: readonly HeldCandidate[],
+): { readonly detail: string; readonly said: string } {
+  const behind = holdBehind(task, held);
+  return {
+    detail: behind?.reason ?? UNSTATED_REASON,
+    said: behind?.said ?? UNSTATED_REASON,
+  };
 }
 
 /**
@@ -190,12 +234,15 @@ export function revalidate(
   return [
     ...lost.map((task) => ({
       task,
-      reason: heldReasonFor(task, held),
+      ...wordsFor(task, held),
       statusReason: 'precondition_false' as const,
     })),
     ...superseded.map((task) => ({
       task,
-      reason: SUPERSEDED_REASON,
+      detail: SUPERSEDED_REASON,
+      // A supersession's own two lines are `supersededLines`, which states the
+      // replacement and that the work still stands, so nothing here reads this.
+      said: SUPERSEDED_REASON,
       statusReason: 'superseded_by_new_task' as const,
     })),
   ];

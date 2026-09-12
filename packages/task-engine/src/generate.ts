@@ -201,6 +201,23 @@ const HEAT_URGENCY_APPROACHING: Urgency = 4;
  */
 const OBSERVATION_URGENCY: Urgency = 3;
 
+/**
+ * What a gardener is told about a night nothing answered for, and the whole of it.
+ *
+ * Two sentences rather than one because the two jobs are about two nights: the
+ * frost warning walks the forecast and can be about any night in it, and a day
+ * of a hardening-off run is about tonight, which the product already names that
+ * way. Neither says why nothing was known, because why is a fact about this
+ * product's own sourcing and the gardener is owed the consequence instead.
+ *
+ * They are the only sentences this file writes for a gardener. Everything else a
+ * rule says when it declines is `HeldCandidate.reason`, which is for the log.
+ */
+const NOTHING_SAID_ABOUT_THAT_NIGHT = 'nothing said whether that night would be frosty';
+
+/** The same sentence about tonight, which is the only night a run step is about. */
+const NOTHING_SAID_ABOUT_TONIGHT = 'nothing said whether tonight would be frosty';
+
 /** A candidate the generator declined to produce, and the reason a person would give. */
 export interface HeldCandidate {
   readonly family: TaskFamily;
@@ -210,10 +227,31 @@ export interface HeldCandidate {
    * Why, in a sentence written for a log and read by a developer.
    *
    * Uncapped, ungated and free to say anything a rule knows, which is what it
-   * is for: `pnpm simulate` prints it and the sweeps that measure the product's
-   * silence count it. It is never carried to a phone. See `note`.
+   * is for: `pnpm simulate` prints it, the engine files it as the event's own
+   * `detail`, and the sweeps that measure the product's silence count it. It
+   * names models, cells, dates and the product's own machinery freely, because
+   * every reader of it is a person debugging this.
+   *
+   * **No gardener ever reads it.** See `said`, which is the half they do.
    */
   readonly reason: string;
+  /**
+   * The whole of what a gardener may be told about this hold, or null.
+   *
+   * Null is the ordinary answer, and it means the product says nothing beyond
+   * the sentence it already publishes for a job whose weather went away. A rule
+   * with something worth saying writes it here, and what it writes is gardener
+   * copy: no model, no cell, no calendar date and none of this engine's own
+   * vocabulary.
+   *
+   * **The split is the point, and one string serving both audiences is the
+   * failure it exists to stop.** `reason` above was the diary's sentence until
+   * 12 September 2026, so a line written for a terminal was landing verbatim in
+   * an append-only book the product asks a gardener to trust: one of them told
+   * them which national models had answered for their garden. `held.ts` had
+   * already settled the same question for the wire, in the same words.
+   */
+  readonly said: string | null;
   /**
    * The one fact from the closed vocabulary a gardener may be told, or null.
    *
@@ -450,17 +488,38 @@ function push(
 }
 
 /**
- * What a hold carries besides the sentence, where the rule has either to give.
+ * What a hold carries besides the log's own sentence, where the rule has any of
+ * it to give.
  *
- * One bag rather than two positional defaults, because the two are independent:
- * the frost walk names a night and says nothing a gardener may be told, and the
- * three rules that carry a note name no day at all.
+ * One bag rather than three positional defaults, because the three are
+ * independent: the frost walk names a night and carries no closed-vocabulary
+ * fact, the three rules that carry a note name no day, and a rule may have
+ * something for a gardener without either.
  */
 interface HoldFacts {
   /** The one fact from the closed vocabulary a gardener may be told. */
   readonly note?: HeldReason | null;
   /** The forecast day the hold is about, where the rule is walking days. */
   readonly aboutDay?: string | null;
+  /** The gardener's own sentence, where this rule has written one. */
+  readonly said?: string | null;
+}
+
+/**
+ * A rule's own sentence, and the gardener's beside it where the rule has one.
+ *
+ * The pair travels together for the same reason `HoldDecision` keeps a reason
+ * and its note together: a gate that worked out its log sentence in one branch
+ * and its gardener sentence in another would be two ladders to keep in step.
+ */
+interface HoldWords {
+  readonly reason: string;
+  readonly said: string | null;
+}
+
+/** A rule that has nothing for a gardener beyond what the product already says. */
+function forTheLogAlone(reason: string): HoldWords {
+  return { reason, said: null };
 }
 
 function hold(
@@ -475,6 +534,7 @@ function hold(
     crop_slug: item.crop.slug,
     planting_id: item.planting.id,
     reason,
+    said: facts.said ?? null,
     note: facts.note ?? null,
     about_day: facts.aboutDay ?? null,
   });
@@ -1383,16 +1443,22 @@ function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
  * run not having opened is a fact about the season, today already being done is
  * a fact about today, and the weather is a fact about this particular day.
  */
-function hardeningHold(context: GenerationContext, facts: HardeningFacts): string | null {
+function hardeningHold(context: GenerationContext, facts: HardeningFacts): HoldWords | null {
   const { chain, step, opens, plantOut, schedule } = facts;
   if (step === undefined) {
-    return `all ${String(schedule.length)} days of hardening off are done, so the plants are ready to go into the ground`;
+    return forTheLogAlone(
+      `all ${String(schedule.length)} days of hardening off are done, so the plants are ready to go into the ground`,
+    );
   }
   if (chain.daysDone === 0 && passDay(context).getTime() < opens.getTime()) {
-    return `hardening off starts on ${formatIsoDate(opens)}, ${String(schedule.length)} days before planting out on ${formatIsoDate(plantOut)}`;
+    return forTheLogAlone(
+      `hardening off starts on ${formatIsoDate(opens)}, ${String(schedule.length)} days before planting out on ${formatIsoDate(plantOut)}`,
+    );
   }
   if (chain.lastStepOn !== null && differenceInDays(chain.lastStepOn, passDay(context)) < 1) {
-    return `day ${String(chain.daysDone)} of hardening off was confirmed on ${formatIsoDate(chain.lastStepOn)}, and the next one falls the day after`;
+    return forTheLogAlone(
+      `day ${String(chain.daysDone)} of hardening off was confirmed on ${formatIsoDate(chain.lastStepOn)}, and the next one falls the day after`,
+    );
   }
   return hardeningWeatherHold(context, step);
 }
@@ -1410,7 +1476,7 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): strin
  * soft plant to be outside at all. A night out is the whole night, so what
  * matters is frost.
  */
-function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): string | null {
+function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): HoldWords | null {
   const today = todaysForecast(context);
   if (today === undefined) return null;
   if (step.phase === 'overnight') {
@@ -1420,23 +1486,30 @@ function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): 
     // offering it would be reading silence as a promise that the night is mild,
     // and a night out is the one step of the run that can undo the whole of it.
     if (!frostWasAnswered(today)) {
-      return `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`;
+      return {
+        reason: `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+        said: NOTHING_SAID_ABOUT_TONIGHT,
+      };
     }
     return PROTECTIVE_FROST_BANDS.includes(today.frost_band)
-      ? `frost is ${String(Math.round(today.frost_probability * 100))} percent likely tonight, and a night out is the one thing that would undo the whole run`
+      ? forTheLogAlone(
+          `frost is ${String(Math.round(today.frost_probability * 100))} percent likely tonight, and a night out is the one thing that would undo the whole run`,
+        )
       : null;
   }
   if (today.temperature_max_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C) {
-    return `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`;
+    return forTheLogAlone(
+      `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+    );
   }
   return null;
 }
 
 /** Emits one day of the run, or holds it with the reason a person would give. */
 function offerHardeningDay(builder: Builder, item: ResolvedPlanting, facts: HardeningFacts): void {
-  const reason = hardeningHold(builder.context, facts);
-  if (reason !== null) {
-    hold(builder, 'harden_off', item, reason);
+  const words = hardeningHold(builder.context, facts);
+  if (words !== null) {
+    hold(builder, 'harden_off', item, words.reason, { said: words.said });
     return;
   }
   if (facts.step !== undefined) pushHardenOff(builder, item, facts, facts.step);
@@ -2447,7 +2520,7 @@ function coverFirstFrostyNight(builder: Builder, item: ResolvedPlanting): void {
         'frost.protect',
         item,
         `no national model gave a minimum temperature for ${day.date}, so nothing says whether that night is frosty`,
-        { aboutDay: day.date },
+        { aboutDay: day.date, said: NOTHING_SAID_ABOUT_THAT_NIGHT },
       );
       continue;
     }
@@ -3693,6 +3766,9 @@ function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]):
       // has to grow, whose gardener-facing sentence belongs to the long-gap
       // rest card the design system draws and this repository has not built.
       note: null,
+      // Nothing for a gardener either, for the same reason, and this family is
+      // not weather dependent so no card of it is ever taken back this way.
+      said: null,
       // The question is about a plant standing where it stands rather than about
       // a day of the forecast, so there is no day to name.
       about_day: null,

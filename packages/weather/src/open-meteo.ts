@@ -259,6 +259,36 @@ function completeAggregateDays(aggregate: z.infer<typeof forecastResponseSchema>
     .length;
 }
 
+/**
+ * Refuses a forecast this code emptied or shortened, and never one the host did.
+ *
+ * **The two are different failures and only one of them is ours.** A host that
+ * gave no complete day of its own has answered short, which is ordinary at the
+ * edge of its horizon and is handed back as the short forecast it is; nothing
+ * here can improve on it and refusing it would turn a quiet day into an outage.
+ * A host that gave complete days none of which survived the mapping is this code
+ * losing a whole forecast, and every layer below accepts an empty day list in
+ * silence: a first season planned over no weather, with no sentence saying why.
+ * So the count the host supplied is what the result is judged against, and the
+ * judgement is skipped entirely where the host supplied nothing.
+ *
+ * Every complete day produces a row today, whether or not a national model
+ * answered for it, so nothing in the mapping as it stands can fail this. That is
+ * the point: it is the invariant the mapping is written to, stated once so a
+ * later `continue` inside that loop stops a season rather than shortening one.
+ *
+ * @param cellKey - The cell the forecast was fetched for, for the message.
+ * @param mapped - How many rows the mapping produced.
+ * @param complete - How many days the host gave a complete reading for.
+ * @throws {Error} When the host gave complete days and the mapping lost any.
+ */
+export function refuseWhatTheMappingLost(cellKey: string, mapped: number, complete: number): void {
+  if (complete === 0 || mapped === complete) return;
+  throw new Error(
+    `Open-Meteo answered with a forecast for ${cellKey} carrying ${String(complete)} complete days and only ${String(mapped)} of them survived the mapping. Every complete day is meant to survive it, so planning a season against what is left would leave a gardener holding a plan built on days this code dropped without saying so.`,
+  );
+}
+
 /** One stated temperature, and the reading it was taken from. */
 interface StatedTemperature {
   readonly celsius: number;
@@ -415,19 +445,7 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
   const members = memberResponseSchema.parse(memberRaw);
   const days = toForecastDays(aggregate, members, request.provider);
 
-  // Every day the aggregate gave a complete reading for produces a row, whether
-  // or not a national model answered for it, so these two counts agree by
-  // construction and a disagreement is a fault in the mapping above rather than
-  // a short answer from the host. It is stated as a failure rather than left to
-  // be discovered downstream, because an empty day list is a thing every layer
-  // below here accepts in silence: a first season planned over no weather, and
-  // no sentence saying why. An aggregate that carried no complete day of its
-  // own is not this failure and is handed back as the short forecast it is.
-  if (days.length !== completeAggregateDays(aggregate)) {
-    throw new Error(
-      `Open-Meteo answered with a forecast for ${request.cellKey} carrying ${String(completeAggregateDays(aggregate))} complete days and only ${String(days.length)} of them survived the mapping. Every complete day is meant to survive it, so planning a season against what is left would leave a gardener holding a plan built on days this code dropped without saying so.`,
-    );
-  }
+  refuseWhatTheMappingLost(request.cellKey, days.length, completeAggregateDays(aggregate));
 
   return forecastSchema.parse({
     cell_key: request.cellKey,
