@@ -2823,6 +2823,16 @@ The zero-plantings guard in `garden/use-add-planting.ts` is unreachable from the
 They said where the plant goes before they said what it is, the list they chose from was narrowed to that one container, and a row it cannot hold still carries the control that says yes anyway, so refusing here would be the product overruling an answer it asked for, which is the rule `grow-anyway.ts` keeps at the other end of the season.
 `placePicks` in `garden/add-planting.ts` is where that is decided, for `unplacedIn`'s reading before the press and for `plantingsFor`'s walk behind it alike, so the card drawn over the control and the plantings that follow it cannot disagree about a tick.
 **It is one mechanism rather than two**: `unplacedIn` stays the one reading of why a tick came to nothing, and the container is a fact it reads rather than a second sentence explaining the same refusal.
+**The message surface that landed the same day parts the two cards, and only one of them is a message.**
+`FailureCard` is `Message`-wrapped since 11 September 2026, so a card drawn through it stands for its own time, goes under a finger, and is gone for good once it has left; `StandingFailure` is that same drawing with no shell around it.
+A press that did not work is a message: it is about the moment the gardener has just made, the control under it is the retry, and their next act settles it either way.
+A bed that cannot hold what was ticked is not one, because `unplacedIn` derives that sentence from the ticks rather than holding it anywhere, so a card that took itself away would leave a shut control, or a count shorter than the gardener's own ticks, with nothing on the screen saying why and nothing that could ever say it again.
+`EndingProblem.standing` is that answer and `FlowFoot` is its one reader, and it is a field of its own rather than a second reading of the hue, because the rule a card is drawn in and whether it is let go of are two questions: they agree on both of the answers `onboarding/ending.ts` has today, and a third could part them, at which point reading one off the other would be wrong with nothing failing.
+**A failed phase that outlived its own words is the other half of it**, because `problemFor` answers the failed arm before it reads the bed at all, so a message that left with the phase still standing would suppress the bed's own sentence for as long as those ticks stand.
+`AddPlantingHandle.failureGone` clears it from `FailureCard`'s own `onGone`, which is what `ui/statements.tsx` prescribes for a caller holding failure state, and it reads the phase React is holding rather than the render it was drawn in, because a message leaves after its own departure animation and the gardener may have pressed again by then.
+The two onboarding flows pass no `onFailureGone` at all, and that is a property rather than an omission: neither carries a `cannotPlace`, so a failed phase left standing there suppresses nothing anybody could see.
+**So a gardener meets one explanation rather than three mechanisms arguing**: #369's wording is the one sentence that says which tick came to nothing, the container the flow chose is a fact that reading takes in rather than a second sentence about the same refusal, and the message surface decides only which of the two cards is let go of.
+
 `garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
 Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
 
@@ -4243,6 +4253,13 @@ Each of those four is stale in both palettes and nothing else is.
 `you-hour` is the one surface that kept its name and changed what it stands on: the hours are reached through the tab's own row now, so its steps press twice.
 `you-notifications`, `you-notifications-message-off`, `you-notifications-frost-off`, `you-notifications-refused` and `you-none-delivered` are the five the branch adds and none of them has a frozen picture at all, so the refreeze takes each for the first time.
 `you-notifications-frost-off` is the one worth looking at first, because it is the picture of the defect the captain reported: a frost warning switched off.
+
+**The container a gardener can add, of 11 September 2026, names its own on the same rule, and it is one control at the foot of a bed.**
+`ADD_A_CONTAINER` stands under `ADD_A_PLANT` in `ui/garden/space-view.tsx`, appended to the space's own column, so nothing above it moves and every picture that reaches those controls holds one more of them.
+Five surfaces in the catalogue draw a space view, which are `garden`, `garden-space`, `garden-allotment`, `garden-crowded` and `garden-foot`; `garden-waiting` and `garden-plant` open a plant off one, and `garden-setup` is a screen behind a control, so none of those three draws the foot at all.
+`garden-foot` is the one of the five its own steps scroll there, so it is stale in both palettes by construction, and which of the other four has the controls inside its frame is a difference for the refreeze pass to read rather than something this branch can assert without a capture.
+**The rest of what this branch draws is photographed by nothing**, which is stated rather than left as a silence: the screen that adds a plant is three blocks and a plant list where it was a chip row, the container's own settings gains a `Volume` row, and the card at the foot of the add-a-plant flow now stands or leaves according to what the bed said.
+The catalogue holds no surface for any of the three, so each is a change with no frozen picture to invalidate and none for the refreeze to take either.
 
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.

@@ -113,6 +113,19 @@ export interface AddPlantingHandle {
   readonly backFromRoute: (() => void) | null;
   /** Writes the plants and rebuilds the plan around them. */
   readonly finish: () => void;
+  /**
+   * Drops the failure this flow is holding, once the message saying it has gone.
+   *
+   * A message is gone for good once it leaves and is keyed on its own words, so
+   * a caller keeping a failure in state of its own clears that state here rather
+   * than in each handler before the next attempt; `onGone` in `ui/statements.tsx`
+   * is where that rule is argued for. This flow keeps one, and what it costs to
+   * keep a spent one is not a card nobody can see: a failed phase outranks the
+   * bed's own sentence about the ticks it has nowhere to put, so leaving it
+   * standing after the message had gone would leave a shut control, or a count
+   * shorter than the gardener's own ticks, explained by nothing at all.
+   */
+  readonly failureGone: () => void;
 }
 
 /** What the flow is opened with. */
@@ -356,6 +369,15 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       // none and finishes exactly as it did before.
       if (routesToAsk(routes).length > 0) setAsking(0);
       else void plant(routes);
+    },
+    failureGone: () => {
+      // Only a failure, and read from whatever React is holding rather than from
+      // the render this was drawn in: a message leaves after its own departure
+      // animation, by which time the gardener may have pressed again and the
+      // flow may be working, and clearing that would put the control back at
+      // rest in the middle of its own act. It is the rule every store in this
+      // app keeps about a setter.
+      setPhase((held) => (held.kind === 'failed' ? { kind: 'asking' } : held));
     },
   };
 }

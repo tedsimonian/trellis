@@ -126,6 +126,11 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
  * A route question is answered by pressing one of its own choices, so there is
  * nothing for a control at the foot to do; the escape route has never had one.
  *
+ * This is the one of the three flows that hands the foot a way to drop what it
+ * is holding, because it is the one that holds anything: the other two carry no
+ * ticks the bed cannot place, so a spent failed phase on either of them
+ * suppresses nothing and is cleared by the next answer the gardener gives.
+ *
  * @param flow - The flow.
  * @returns The control, or nothing.
  */
@@ -133,6 +138,7 @@ function footOf(flow: AddPlantingHandle): React.JSX.Element | null {
   if (flow.plantsOpen || flow.routeAsked !== null) return null;
   return (
     <FlowFoot
+      onFailureGone={flow.failureGone}
       onFinish={flow.finish}
       state={{
         kind: 'a-plant-here',
