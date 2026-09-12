@@ -503,7 +503,7 @@ function sunAnswered(answer: SunHoursAnswer): { readonly sun_hours_estimate?: nu
  * passes the literal and `garden/add-planting.ts` passes
  * `SHORTLIST_IS_NOT_NARROWED`. Nothing in the product asks the question either,
  * because the purpose row went with the block the captain took off the space
- * view on 11 September 2026.
+ * view on 12 September 2026.
  *
  * `aspect_degrees` is which way it faces. Absent already means "not sure which
  * way" on every reader there is: no engine rule reads it, and the four surfaces

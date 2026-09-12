@@ -48,7 +48,7 @@ import {
  *
  * `garden_spaces.purpose` is still the column and nothing in the product asks
  * it any more, because the purpose row went with the block the captain took off
- * the space view on 11 September 2026. Nothing in `packages/task-engine` reads
+ * the space view on 12 September 2026. Nothing in `packages/task-engine` reads
  * it or should, because every generator rule is gated on a crop record's own
  * curated fields and on the space's physical facts, none of which a stated
  * purpose can honestly change.
