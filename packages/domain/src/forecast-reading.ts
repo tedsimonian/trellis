@@ -148,19 +148,23 @@ function nextDate(date: string): string {
 /**
  * Puts a recording's rows behind the calendar.
  *
- * The rows are taken in date order and the first row for a date is the one that
- * answers for it, which is what `find` over the array answered before this type
- * existed.
+ * The rows are taken in date order and **one date is answered by one row**,
+ * which is the first row the source supplied for it and is what `find` over the
+ * array answered before this type existed. The rule is held once, over the rows
+ * every reader shares, rather than per reader: a date answered by one row here
+ * and by two rows in a stretch would put a rainfall total no source supplied in
+ * front of a gardener, which is the exact figure this type exists to make
+ * unwritable.
  *
  * @param rows - The forecast's own rows, as the source supplied them.
  * @returns The same days, reachable by date alone.
  */
 export function forecastDays(rows: readonly ForecastDay[]): ForecastDays {
-  const ordered = [...rows].sort((left, right) => left.date.localeCompare(right.date));
   const byDate = new Map<string, ForecastDay>();
-  for (const row of ordered) {
+  for (const row of [...rows].sort((left, right) => left.date.localeCompare(right.date))) {
     if (!byDate.has(row.date)) byDate.set(row.date, row);
   }
+  const ordered = [...byDate.values()];
 
   const days: ForecastDays = {
     on: (date) => byDate.get(date),

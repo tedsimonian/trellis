@@ -104,12 +104,14 @@ export interface RainCoversWateringReason {
    * How many calendar days the rain was counted over, counting from the day
    * being planned.
    *
-   * A span of days and never a count of rows, which `horizonSpanDays` in the
-   * task engine measures from the day being planned to the last row inside the
-   * cadence. The two part where a day the source gave an incomplete reading for
-   * is missing from the middle of the forecast: three days of calendar come back
-   * as two rows, and the phone says this figure out loud, so a count of rows
-   * would tell a gardener the rain arrives a day sooner than the forecast says.
+   * A span of calendar days and never a count of rows, counted from the day
+   * being planned to the furthest forecast row really counted inside the
+   * cadence. It is `ForecastSpan.daysReached`, stated by `ForecastDays.spanning`
+   * in `./forecast-reading.ts`. The two part where a day the source gave an
+   * incomplete reading for is missing from the middle of the forecast: three
+   * days of calendar come back as two rows, and the phone says this figure out
+   * loud, so a count of rows would tell a gardener the rain arrives a day sooner
+   * than the forecast says.
    *
    * It reaches the stage's own `task_cadence_days` where the forecast reaches
    * that far and stops at the forecast's own end where it does not, so naming

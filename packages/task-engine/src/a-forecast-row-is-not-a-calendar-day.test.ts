@@ -143,3 +143,47 @@ describe('a run of rows is not a run of days', () => {
     expect(forecastDays([]).spanning('2027-04-15', '2027-04-18').daysReached).toBe(0);
   });
 });
+
+describe('one date is answered by one row', () => {
+  /**
+   * Two rows for the 15th, which nothing produces today and the type must still
+   * refuse to state a figure from.
+   *
+   * A stretch that counted both would add the same day's rain twice and name the
+   * date twice in the justification, while `on` reported a single row: a
+   * rainfall total no source supplied, said out loud to a gardener, which is the
+   * one class of figure this whole type exists to make unwritable. Holding the
+   * rule where the rows are kept is what stops a reader added later from being
+   * the one that counts them both.
+   */
+  function twiceOnTheFifteenth(): ForecastDays {
+    return forecastDays([
+      day('2027-04-15', { precipitation_mm: 4 }),
+      day('2027-04-15', { precipitation_mm: 9 }),
+      day('2027-04-16', { precipitation_mm: 2 }),
+    ]);
+  }
+
+  it('answers with the first row the source supplied for that date', () => {
+    expect(twiceOnTheFifteenth().on('2027-04-15')?.precipitation_mm).toBe(4);
+  });
+
+  it('sums a stretch over that one row, so no total names rain nobody forecast', () => {
+    const span = twiceOnTheFifteenth().spanning('2027-04-15', '2027-04-16');
+
+    expect(span.rainfallMm).toBe(6);
+    expect(span.datesHeld).toStrictEqual(['2027-04-15', '2027-04-16']);
+    expect(span.daysReached).toBe(2);
+  });
+
+  it('walks that one row, and states the far end from it', () => {
+    const days = twiceOnTheFifteenth();
+
+    expect([...days.inDateOrder()].map((row) => row.date)).toStrictEqual([
+      '2027-04-15',
+      '2027-04-16',
+    ]);
+    expect([...days.narrowedTo('2027-04-15', '2027-04-15').inDateOrder()]).toHaveLength(1);
+    expect(days.lastDateHeld()).toBe('2027-04-16');
+  });
+});

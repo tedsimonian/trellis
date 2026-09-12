@@ -89,11 +89,20 @@ function twoBeds(): readonly GardenSpace[] {
 /**
  * A whole replay from the seven April days, with whatever a test wants changed.
  *
- * The day the plan opens on follows whichever forecast the case handed over,
- * because nobody in these fixtures is standing anywhere but the first day of
- * their own weather. A case about the two parting states its own `from`.
+ * The day the plan opens on is taken from the `dates` this helper built the
+ * week from and is never read back off the forecast, which is the rule
+ * `SeasonInput.from` exists for. A case about the two parting states its own
+ * `from`.
+ *
+ * The forecast is this helper's own and cannot be overridden, because a case
+ * that handed one over would have had it silently discarded and would prove
+ * something other than what it reads as. A case wanting different weather
+ * states different `dates`.
  */
-function replay(overrides: Partial<SeasonInput> = {}, dates: readonly string[] = APRIL_DATES) {
+function replay(
+  overrides: Omit<Partial<SeasonInput>, 'forecast'> = {},
+  dates: readonly string[] = APRIL_DATES,
+) {
   return replaySeason({
     spaces: twoBeds(),
     crops,
