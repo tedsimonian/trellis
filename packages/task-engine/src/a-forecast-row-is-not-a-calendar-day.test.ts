@@ -30,9 +30,12 @@ import { day } from './fixtures.test-helper.js';
  *   missing from the middle of a week made the engine state a heat run and a
  *   rainfall total covering a day nothing forecast.
  *
- * Each `describe` below holds the shape that used to compile beside the
- * calendar question that replaced it, so the refusal and the answer are read
- * together.
+ * Each of the first three `describe`s holds the shape that used to compile
+ * beside the calendar question that replaced it, so the refusal and the answer
+ * are read together. The fourth refuses no shape and is here for the same
+ * reason: one date is answered by one row, held where the rows are kept rather
+ * than per reader, so a reader added later cannot be the one that counts a
+ * repeated date twice.
  */
 
 /** The day the source gave an incomplete reading for, so no row carries it. */
