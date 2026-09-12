@@ -20,6 +20,7 @@ import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { APP_MARK_ID, APP_MARK_SIZE } from '../ui/app-mark';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
 import { GOOGLE_MARK_ID } from '../ui/google-button';
+import { MESSAGE_SHELL_ID } from '../ui/message';
 import { SignInScreen } from './sign-in-screen';
 
 /**
@@ -455,11 +456,15 @@ describe.each(SCHEMES)('what the screen says when a sign-in does not finish, in 
 
     await userEvent.press(control());
 
+    // The late hue rather than the raised paper a card is drawn on, because a
+    // failure that borrows a card's own surface, corner and boundary is a
+    // failure that reads as one more thing in the list.
     expect(styleOf(drawn(line(COULD_NOT_SIGN_YOU_IN).parent, 'failure card'))).toMatchObject({
-      backgroundColor: color('bg.raised', scheme),
+      backgroundColor: color('status.late.surface', scheme),
+      borderColor: color('status.late.line', scheme),
       borderLeftColor: color('status.late.base', scheme),
       borderLeftWidth: tokens.border.heavy,
-      borderRadius: tokens.radius.md,
+      borderRadius: tokens.radius.sm,
     });
   });
 
@@ -472,12 +477,17 @@ describe.each(SCHEMES)('what the screen says when a sign-in does not finish, in 
     // too late. The card carries no second control of its own for the same
     // reason: the primary below it is already the retry.
     const card = drawn(line(COULD_NOT_SIGN_YOU_IN).parent, 'failure card');
-    const foot = ancestorStyled(card, 'gap');
+    // The shell the message is carried in rather than the card itself, because
+    // a message leaves on its own and under a finger, so what the foot holds is
+    // the thing that travels and the card is what it carries.
+    const shell = screen.getByTestId(MESSAGE_SHELL_ID);
+    const foot = ancestorStyled(shell, 'gap');
     // Three things in the foot on a first run that did not sign in: the
     // failure, the control, and the promise, in that order.
     expect(foot.children).toHaveLength(3);
-    expect(foot.children[0]).toBe(card);
+    expect(foot.children[0]).toBe(shell);
     expect(foot.children[1]).toBe(control());
+    expect(ancestorStyled(card, 'opacity')).toBe(shell);
   });
 
   it('keeps the promise under the control, which no longer shares a slot with it', async () => {

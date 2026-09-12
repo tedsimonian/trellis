@@ -11,7 +11,7 @@ import {
 import { useThemed } from '../theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
-import { FailureCard } from '../ui/statements';
+import { StandingFailure } from '../ui/statements';
 
 /**
  * What a gardener sees when the app cannot read the garden they already have.
@@ -85,7 +85,11 @@ export function GardenOutOfReachScreen({
   return (
     <View style={styles.page} testID={GARDEN_OUT_OF_REACH_ID}>
       <ContentBlock style={styles.block}>
-        <FailureCard
+        {/* Standing, because this card is the whole screen: it is drawn where
+            setting up would be, and a gardener whose garden could not be read has
+            nothing else in front of them. Letting it go would put them on an
+            empty canvas with no way to ask again. */}
+        <StandingFailure
           heading={statement.heading}
           sentence={statement.sentence}
           hue={hueForReadFailure(failure)}
@@ -93,7 +97,7 @@ export function GardenOutOfReachScreen({
           {retryIsOffered(failure) ? (
             <ChoiceButton label={TRY_YOUR_GARDEN_AGAIN} onPress={onRetry} />
           ) : null}
-        </FailureCard>
+        </StandingFailure>
       </ContentBlock>
     </View>
   );

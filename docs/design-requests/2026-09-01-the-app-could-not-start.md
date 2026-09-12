@@ -19,7 +19,8 @@ So the screen is built out of what the system does publish, and every departure 
 
 Worth saying first, because it is most of the screen.
 
-- The ruled card is `.card.ruled.late` restated from tokens: `bg.raised`, a hairline boundary, `radius.md`, and `border.heavy` down the leading edge in `status.late.base`.
+- The ruled card is `.card.ruled.late` restated from tokens, as `RuledCard` in `apps/app/src/ui/statements.tsx` draws it today: the late hue's own surface, boundary and ink at `radius.sm` with no shadow, and `border.heavy` down the leading edge in `status.late.base`.
+  It stood on `bg.raised` behind a hairline at `radius.md` until 11 September 2026, when the captain asked that a failure stop reading as a card; `2026-09-11-a-message-that-is-not-a-card.md` beside this one owns that shape, and a restatement keeping the old box would be this one screen going on saying a failure looks like a job.
 - Every colour is a role through `color()`, every gap and inset a spacing step, every text step a step of the published scale.
 - The build block reuses `THIS_BUILD`, `buildLine` and `commitLine` from `apps/app/src/you/copy.ts` word for word.
   That was the block the Account screen drew too until 3 September 2026, when the captain asked that screen for the app's own version instead; the two surfaces state different figures about one build on purpose now, and `2026-09-03-what-the-account-screen-states.md` beside this one is where that is settled.
