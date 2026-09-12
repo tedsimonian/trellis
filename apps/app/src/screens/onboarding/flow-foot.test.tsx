@@ -160,7 +160,10 @@ describe('once a message would have had its whole time', () => {
    * @param phase - Where the flow stands.
    * @param onFailureGone - What the flow drops once a message has left.
    */
-  async function planting(phase: Phase, onFailureGone: () => void = () => undefined): Promise<void> {
+  async function planting(
+    phase: Phase,
+    onFailureGone: () => void = () => undefined,
+  ): Promise<void> {
     await render(
       <ThemeProvider>
         <FlowFoot
