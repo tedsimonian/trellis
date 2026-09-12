@@ -34,7 +34,7 @@ import {
   type AppRoute,
   type AppSurface,
 } from './surfaces.js';
-import { refuseCopyNobodyWrites } from './written-in.js';
+import { refuseCopyNobodyDraws } from './written-in.js';
 
 /**
  * `pnpm shots cards`, `pnpm shots app` and `pnpm shots compare`: two commands
@@ -368,12 +368,14 @@ async function runApp(
 
   const surfaces = appSurfacesFor(route, names);
   // Before the browser is started, because a surface waiting on copy nothing
-  // writes any more does not fail: the wait runs its whole deadline down, or the
+  // draws any more does not fail: the wait runs its whole deadline down, or the
   // shutter opens late on a half-drawn screen and the picture is filed under the
-  // name of the surface that never arrived. It reads the working tree, which is
-  // what a browser run bundles and not what a phone has installed, so a phone run
+  // name of the surface that never arrived. It asks both halves of the claim,
+  // which are that the module still writes the line and that the screen the
+  // surface names still reaches it. It reads the working tree, which is what a
+  // browser run bundles and not what a phone has installed, so a phone run
   // passes through it untouched. See `written-in.ts`.
-  refuseCopyNobodyWrites(surfaces, route);
+  refuseCopyNobodyDraws(surfaces, route);
   const themes = requestedThemes();
   const directory = into ?? (await outputDirectory());
 

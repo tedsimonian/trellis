@@ -11,6 +11,7 @@
 import type { TimePeriod, TimeUnit } from '@trellis/domain';
 
 import { STUB_USER } from './stub-user.js';
+import type { Binding } from './what-the-screen-reaches.js';
 
 /**
  * A patch handed to the prototype's own `setState`.
@@ -254,7 +255,7 @@ export interface AppSurface {
    * files the picture under the name of the surface that never arrived. This
    * machine has no emulator, so that picture is the only evidence there is.
    *
-   * The check that stands behind it is `refuseCopyNobodyWrites` in
+   * The check that stands behind it is `refuseCopyNobodyDraws` in
    * `written-in.ts`, and what it asks is why this field exists: the check it
    * replaced looked for the line anywhere in a union of thirteen files, so a
    * line that had died on the surface drawing it stayed alive as long as any of
@@ -262,14 +263,11 @@ export interface AppSurface {
    * that to a question about one file, and the line has to be the whole of a
    * piece of copy that file declares rather than anything inside one.
    *
-   * It is the module the words are written in rather than the screen component
-   * that draws them, because a screen names a constant and holds no copy of its
-   * own, so a check reading a screen would find nothing on any surface.
-   *
-   * **So it catches a line that moved and a line that died with its words, and
-   * it does not catch a line still exported for another screen.** `written-in.ts`
-   * names the 12 September 2026 fault this does not close and the pair of
-   * surfaces in this catalogue that share one line today.
+   * It is the module the words are written in rather than the screen that draws
+   * them, because a screen names a constant and holds no copy of its own. Which
+   * screen draws it is the other half of the same claim and it is `drawnBy`
+   * below, so this field narrows the search to one file and that one binds the
+   * line to one surface.
    *
    * **There is deliberately no way to say a surface has no such module.** Every
    * line in this catalogue is written whole in one of them today, fixtures and
@@ -278,6 +276,65 @@ export interface AppSurface {
    * absence allowed here is how the check gets quietly emptied.
    */
   readonly writtenIn: string;
+
+  /**
+   * The binding that draws every line above, relative to the repository root
+   * and named inside its module.
+   *
+   * **Required, on every surface, because naming the module is not the same as
+   * saying this screen draws the line.** A copy module is shared: `city` and
+   * `onboarding-live` are recognised by one sentence of `onboarding/copy.ts`
+   * and are two different screens, so either could stop drawing it while the
+   * module still wrote it for the other. The fault of 12 September 2026 was the
+   * same shape, with `How many` written once and drawn by a counted field on the
+   * plant and by the counting screen setting up, and it is the fault that raised
+   * this field.
+   *
+   * So the check walks the app's own import graph from here, binding by binding,
+   * and asks whether the declaration in `writtenIn` that writes the line is one
+   * this screen can reach. Reaching one export of a copy module reaches only
+   * that export, which is what lets the plant screen reach `notSownUntilLine`
+   * without reaching `HOW_MANY` beside it.
+   *
+   * **It is the route rather than the component wherever the app has one.** This
+   * app splits deciding from drawing, so a screen component is handed its words
+   * as props and reaches no copy at all: `space-settings-screen.tsx` draws
+   * `Resting and removing` and never mentions it, because `SpaceSettingsRoute`
+   * in `navigation.tsx` is what asks `space-settings.ts` for the group and hands
+   * it down. The route is the one binding that holds both halves.
+   *
+   * **There is deliberately no way to say a surface has no such binding.** A
+   * line the named screen cannot reach is either drawn by another screen, which
+   * is the fault this closes, or written nowhere a static read can follow, which
+   * is `statedRatherThanDrawn` and is asked for by name.
+   */
+  readonly drawnBy: Binding;
+
+  /**
+   * The test that proves the line, where no binding the screen reaches writes
+   * it, relative to the repository root.
+   *
+   * **The exception, and it is asked for, policed and countable.** Eight
+   * surfaces of sixty-five need it and all eight are one shape: the line is
+   * never a piece of copy on the screen's own path, because it is assembled at
+   * run time or it crosses the device's own storage. `STATUS_KICKERS` states
+   * what the six status cards say, four of them composed from a slack and a
+   * weekday that no module writes whole; `SOWING_JOB_FILED` states the diary
+   * line an answered job files, which the book reads back off the device; and
+   * `ACCOUNT_STILL_CACHED` is written by the sign-out act on the Account screen
+   * and read back by the sign-in screen a flow later.
+   *
+   * What stands in for the walk is the named test, which runs the real templates
+   * over the real fixture and fails the day the statement stops being true. The
+   * check reads it: it has to be a module of this repository and it has to name
+   * the declaration that writes the line, so a test renamed away from the
+   * constant it proves fails here rather than quietly vouching for nothing.
+   *
+   * **A surface may not claim it while the screen really does reach the line.**
+   * The check refuses that outright and says to take the exception off, which is
+   * what stops this becoming the way out of a real failure.
+   */
+  readonly statedRatherThanDrawn?: string;
 
   /**
    * Whether every line above is deliberately part of a longer piece of copy
@@ -1396,6 +1453,103 @@ export const GARDEN_OUT_OF_REACH_HEADINGS: readonly string[] = [
 
 const DID_NOT_STAND_HEADING = 'That one did not stand';
 
+/* ---------------------------------------------------------------------------
+ * The bindings that draw
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Where a route is wired to the screen it draws, which is where most walks
+ * start.
+ *
+ * The route rather than the screen component, because this app splits deciding
+ * from drawing: `garden/`, `day/` and `diary/` are pure TypeScript that work out
+ * what a screen says, `screens/` draws what it is handed, and the route in
+ * between is the one binding that reaches both. A walk started at a screen
+ * component would find no copy at all on the eight surfaces whose words are
+ * handed down as props.
+ */
+const NAVIGATION = 'apps/app/src/navigation.tsx';
+
+/** The app's own root, which draws what stands outside the navigator. */
+const APP = 'apps/app/src/app.tsx';
+
+/** Where both onboarding flows are assembled, which is also outside the navigator. */
+const ONBOARDING = 'apps/app/src/screens/onboarding-screen.tsx';
+
+/** Signing in, which the app draws itself while there is no session. */
+const SIGNING_IN: Binding = { module: APP, name: 'SignIn' };
+
+/** The read of the gardener's own garden, and the screen it draws when it fails. */
+const READING_THE_GARDEN: Binding = { module: APP, name: 'Garden' };
+
+/** The day, which is the Tasks tab and everything the day screen stands under. */
+const THE_DAY: Binding = { module: NAVIGATION, name: 'DayScreenRoute' };
+
+/** One job, pushed over the day. */
+const ONE_JOB: Binding = { module: NAVIGATION, name: 'TaskDetailRoute' };
+
+/** The Garden tab, which draws the index and one opened space alike. */
+const THE_GARDEN: Binding = { module: NAVIGATION, name: 'GardenScreenRoute' };
+
+/** One plant, pushed over the Garden tab. */
+const ONE_PLANT: Binding = { module: NAVIGATION, name: 'PlantRoute' };
+
+/** What a space is set up with, pushed over the Garden tab. */
+const SPACE_SETUP: Binding = { module: NAVIGATION, name: 'SpaceSetupRoute' };
+
+/** A space's own settings, pushed over the Garden tab. */
+const SPACE_SETTINGS: Binding = { module: NAVIGATION, name: 'SpaceSettingsRoute' };
+
+/** Resting a space, pushed over its settings. */
+const RESTING_A_SPACE: Binding = { module: NAVIGATION, name: 'RestingRoute' };
+
+/** Naming a space, pushed over the Garden tab. */
+const NAMING_A_SPACE: Binding = { module: NAVIGATION, name: 'NamingRoute' };
+
+/** The Diary tab. */
+const THE_DIARY: Binding = { module: NAVIGATION, name: 'DiaryTab' };
+
+/** The You tab, which is the list itself. */
+const THE_YOU_LIST: Binding = { module: NAVIGATION, name: 'YouScreenRoute' };
+
+/** Changing the city, one press behind the You tab. */
+const CHANGING_THE_CITY: Binding = { module: NAVIGATION, name: 'ChangeCityRoute' };
+
+/** The time investment view, one press behind the You tab. */
+const TIME_INVESTMENT: Binding = { module: NAVIGATION, name: 'TimeInvestmentRoute' };
+
+/** The notification settings view, one press behind the You tab. */
+const NOTIFICATION_SETTINGS: Binding = { module: NAVIGATION, name: 'NotificationSettingsRoute' };
+
+/** The account screen, one press behind the You tab. */
+const THE_ACCOUNT: Binding = { module: NAVIGATION, name: 'AccountRoute' };
+
+/** Setting up a first garden, which is the six-step flow. */
+const SETTING_UP: Binding = { module: ONBOARDING, name: 'OnboardingScreen' };
+
+/** Describing another space, which is the five-step flow. */
+const ADDING_A_SPACE: Binding = { module: ONBOARDING, name: 'AddSpaceScreen' };
+
+/**
+ * What proves the six status kickers and the diary line an answered job files.
+ *
+ * Four of the six are assembled from a slack and a weekday at run time and none
+ * of the six is a piece of copy the day screen reaches, so the fixture states
+ * what each card will say and this runs the real templates over the real garden
+ * to prove it still does.
+ */
+const THE_FIXTURE_IS_STILL_TRUE = 'apps/app/src/garden/harness-garden.test.ts';
+
+/**
+ * What proves the sentence a half-finished sign-out leaves on the sign-in
+ * screen.
+ *
+ * The sign-out act writes it on the Account screen and the sign-in screen reads
+ * it back off the device a flow later, so no import carries it between the two.
+ * This is the test that holds both ends of that handover.
+ */
+const THE_NOTE_STILL_LANDS = 'apps/app/src/sign-in/landing-note.test.ts';
+
 export const APP_SURFACES: readonly AppSurface[] = [
   {
     name: 'signin',
@@ -1404,6 +1558,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: FIRST_RUN_NOTE,
     writtenIn: 'apps/app/src/sign-in/copy.ts',
+    drawnBy: SIGNING_IN,
     steps: [],
   },
   {
@@ -1413,6 +1568,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'You signed in with Google last time.',
     writtenIn: 'apps/app/src/sign-in/copy.ts',
+    drawnBy: SIGNING_IN,
     steps: [],
     authAt: 'signin-returning',
   },
@@ -1423,6 +1579,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Signing you in',
     writtenIn: 'apps/app/src/sign-in/copy.ts',
+    drawnBy: SIGNING_IN,
     steps: [CONTINUE_WITH_GOOGLE],
     authAt: 'signin-working',
   },
@@ -1433,6 +1590,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'I could not sign you in.',
     writtenIn: 'apps/app/src/sign-in/copy.ts',
+    drawnBy: SIGNING_IN,
     steps: [CONTINUE_WITH_GOOGLE],
     authAt: 'signin-failed',
   },
@@ -1443,6 +1601,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Google still remembers this account on this phone.',
     writtenIn: 'apps/app/src/sign-out.ts',
+    drawnBy: SIGNING_IN,
+    // The sign-out act on the Account screen writes this sentence and the
+    // sign-in screen reads it back off the device, so no import carries it
+    // from the one to the other.
+    statedRatherThanDrawn: THE_NOTE_STILL_LANDS,
     // The second sentence of the one line a half-finished sign-out leaves,
     // whose first says the session ended.
     recognisedByPartOfALine: true,
@@ -1457,6 +1620,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: COULD_NOT_REACH_HEADING,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: READING_THE_GARDEN,
     steps: [],
   },
   {
@@ -1466,6 +1630,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Not today',
     writtenIn: 'apps/app/src/day/copy.ts',
+    drawnBy: THE_DAY,
     steps: [],
   },
   {
@@ -1475,6 +1640,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Still open, closed today',
     writtenIn: 'apps/app/src/garden/harness-garden.ts',
+    drawnBy: THE_DAY,
+    // One of the six kickers `STATUS_KICKERS` states. That table is the fixture
+    // saying what each card will draw, four of the six assembled at run time
+    // from a slack and a weekday, and nothing the day screen reaches reads it.
+    statedRatherThanDrawn: THE_FIXTURE_IS_STILL_TRUE,
     steps: [],
     fixtureGarden: 'status-late',
   },
@@ -1485,6 +1655,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Frost, up to Saturday',
     writtenIn: 'apps/app/src/garden/harness-garden.ts',
+    drawnBy: THE_DAY,
+    // One of the six kickers `STATUS_KICKERS` states. That table is the fixture
+    // saying what each card will draw, four of the six assembled at run time
+    // from a slack and a weekday, and nothing the day screen reaches reads it.
+    statedRatherThanDrawn: THE_FIXTURE_IS_STILL_TRUE,
     steps: [],
     fixtureGarden: 'status-frost',
   },
@@ -1495,6 +1670,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Heat, up to Saturday',
     writtenIn: 'apps/app/src/garden/harness-garden.ts',
+    drawnBy: THE_DAY,
+    // One of the six kickers `STATUS_KICKERS` states. That table is the fixture
+    // saying what each card will draw, four of the six assembled at run time
+    // from a slack and a weekday, and nothing the day screen reaches reads it.
+    statedRatherThanDrawn: THE_FIXTURE_IS_STILL_TRUE,
     steps: [],
     fixtureGarden: 'status-heat',
   },
@@ -1505,6 +1685,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Tomorrow is the last day',
     writtenIn: 'apps/app/src/garden/harness-garden.ts',
+    drawnBy: THE_DAY,
+    // One of the six kickers `STATUS_KICKERS` states. That table is the fixture
+    // saying what each card will draw, four of the six assembled at run time
+    // from a slack and a weekday, and nothing the day screen reaches reads it.
+    statedRatherThanDrawn: THE_FIXTURE_IS_STILL_TRUE,
     steps: [],
     fixtureGarden: 'status-closing',
   },
@@ -1515,6 +1700,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Any day up to Wednesday',
     writtenIn: 'apps/app/src/garden/harness-garden.ts',
+    drawnBy: THE_DAY,
+    // One of the six kickers `STATUS_KICKERS` states. That table is the fixture
+    // saying what each card will draw, four of the six assembled at run time
+    // from a slack and a weekday, and nothing the day screen reaches reads it.
+    statedRatherThanDrawn: THE_FIXTURE_IS_STILL_TRUE,
     steps: [],
     fixtureGarden: 'status-routine',
   },
@@ -1525,6 +1715,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Nothing written down',
     writtenIn: 'apps/app/src/garden/harness-garden.ts',
+    drawnBy: THE_DAY,
+    // One of the six kickers `STATUS_KICKERS` states. That table is the fixture
+    // saying what each card will draw, four of the six assembled at run time
+    // from a slack and a weekday, and nothing the day screen reaches reads it.
+    statedRatherThanDrawn: THE_FIXTURE_IS_STILL_TRUE,
     steps: [],
     fixtureGarden: 'status-unconfirmed',
   },
@@ -1539,6 +1734,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // holds as a literal.
     drawnWhen: 'covers the watering',
     writtenIn: 'apps/app/src/held/spoken.ts',
+    drawnBy: THE_DAY,
     // The words end both halves of that clause, `rain today covers the watering`
     // and the counted one, so the module declares no piece equal to them.
     recognisedByPartOfALine: true,
@@ -1552,6 +1748,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: PLAN_MOVED_LINE,
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: THE_DAY,
     // The half of `planMovedLine` that carries no slot; see the constant.
     recognisedByPartOfALine: true,
     steps: [],
@@ -1564,6 +1761,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: NO_SIGNAL_LINE,
     writtenIn: 'apps/app/src/day/copy.ts',
+    drawnBy: THE_DAY,
     steps: [],
     noticeAt: 'notice-offline',
   },
@@ -1574,6 +1772,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: STALE_WEATHER_LINE,
     writtenIn: 'apps/app/src/day/copy.ts',
+    drawnBy: THE_DAY,
     steps: [],
     noticeAt: 'notice-stale',
   },
@@ -1585,6 +1784,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: COULD_NOT_SAVE_HEADING,
     writtenIn: 'apps/app/src/day/copy.ts',
+    drawnBy: THE_DAY,
     steps: [],
     noticeAt: 'notice-failed',
   },
@@ -1596,6 +1796,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: DID_NOT_STAND_HEADING,
     writtenIn: 'apps/app/src/day/copy.ts',
+    drawnBy: THE_DAY,
     steps: [],
     noticeAt: 'notice-refused',
   },
@@ -1606,6 +1807,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Your first season',
     writtenIn: 'apps/app/src/season/copy.ts',
+    drawnBy: THE_DAY,
     // The sheet stands over the whole screen, tab bar included.
     coversTheTabBar: true,
     steps: ['The whole season'],
@@ -1617,6 +1819,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Tasks',
     drawnWhen: 'Your first season',
     writtenIn: 'apps/app/src/season/copy.ts',
+    drawnBy: THE_DAY,
     steps: ['The whole season'],
     // The place line under a row is drawn only where a garden holds more than
     // one space, because at one space the space is the garden. The seeded season
@@ -1633,6 +1836,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Task',
     drawnWhen: KNOW_IT_WORKED,
     writtenIn: 'apps/app/src/day/copy.ts',
+    drawnBy: ONE_JOB,
     steps: [THE_JOB_ON_THE_STAGE],
     fixtureGarden: 'sowing',
   },
@@ -1647,6 +1851,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // sowing job is the one in the catalogue that carries both.
     drawnWhen: HIDE_THE_REASON,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: ONE_JOB,
     steps: [THE_JOB_ON_THE_STAGE, HOW_DO_I_THIN, WHY_NOW],
     fixtureGarden: 'sowing',
   },
@@ -1660,6 +1865,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // index. `The garden` is the index's title and this surface never draws it.
     drawnWhen: 'Back yard raised bed',
     writtenIn: 'apps/app/src/generated/seeded-season.ts',
+    drawnBy: THE_GARDEN,
     // On a phone the garden is the gardener's own, so the seeded name above is
     // not on the screen. `WHAT_IS_GROWING_HERE` in `apps/app/src/garden/copy.ts`
     // is the heading over the list of plants an opened space draws, on whatever
@@ -1679,6 +1885,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: GROWING_QUIETLY,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: THE_GARDEN,
     steps: ['Garden'],
     fixtureGarden: 'index',
   },
@@ -1694,6 +1901,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // sentence that closes it nor the way in to adding another space.
     drawnWhen: ADD_A_SPACE,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: THE_GARDEN,
     steps: ['Garden'],
     scrolledTo: 'foot',
     fixtureGarden: 'index',
@@ -1705,6 +1913,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: BACK_BEDS,
     writtenIn: 'apps/app/src/garden/harness-garden.ts',
+    drawnBy: THE_GARDEN,
     // The card is pressed, because a garden of three opens on the overview from
     // 11 September 2026 and the back beds is the first card on it.
     steps: ['Garden', BACK_BEDS],
@@ -1728,6 +1937,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // planting, and the allotment holds one per container.
     drawnWhen: WHAT_IS_GROWING_HERE,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: THE_GARDEN,
     steps: ['Garden'],
     fixtureGarden: 'allotment',
   },
@@ -1747,6 +1957,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // front of the first slot and is why no exception is declared below.
     drawnWhen: 'I will not sow it until',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: ONE_PLANT,
     steps: ['Garden', WAITING_PLANT_ROW],
     fixtureGarden: 'waiting',
   },
@@ -1762,6 +1973,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Plant',
     drawnWhen: ADD_MORE,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: ONE_PLANT,
     // Two presses from 11 September 2026: the three-space garden opens on the
     // overview, so the back beds card is opened first and the row this presses
     // is a row of that space's own list of plants.
@@ -1779,6 +1991,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // the captain refused the list there, so it is a screen behind one control.
     drawnWhen: WHAT_EACH_NEEDS,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: SPACE_SETUP,
     // The app's own garden rather than a fixture, because nothing on this screen
     // is keyed to a job or to a count: the seeded space holds four plants and
     // none of them has been answered, so all four are outstanding and the
@@ -1795,6 +2008,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // space at all.
     drawnWhen: CROWDED_SPACE,
     writtenIn: 'apps/app/src/garden/harness-garden.ts',
+    drawnBy: THE_GARDEN,
     steps: ['Garden'],
     fixtureGarden: 'crowded',
   },
@@ -1805,6 +2019,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Diary',
     drawnWhen: 'The diary',
     writtenIn: 'apps/app/src/diary/copy.ts',
+    drawnBy: THE_DIARY,
     steps: ['Diary'],
   },
   {
@@ -1817,6 +2032,10 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // would photograph an empty book and call it a lane.
     drawnWhen: FILED_ENTRY,
     writtenIn: 'apps/app/src/garden/harness-garden.ts',
+    drawnBy: THE_DIARY,
+    // The book reads the answer log back off the device, so the line an
+    // answered job files is on no import path the Diary tab takes.
+    statedRatherThanDrawn: THE_FIXTURE_IS_STILL_TRUE,
     // The garden files nothing of its own: a diary entry is what a completed
     // job leaves behind, and nothing has been answered on a fresh device. So the
     // run answers one, which is what a gardener does, and the entry in the
@@ -1835,6 +2054,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // finer to wait on.
     drawnWhen: 'The diary',
     writtenIn: 'apps/app/src/diary/copy.ts',
+    drawnBy: THE_DIARY,
     steps: ['Diary'],
     diaryLoading: true,
   },
@@ -1870,6 +2090,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // which is a row of that view now.
     drawnWhen: [TIME_INVESTMENT_ROW, MESSAGES_ROW, TEMPERATURE_ROW],
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: THE_YOU_LIST,
     steps: ['You'],
   },
   {
@@ -1890,6 +2111,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // lesson, and the surface is to be retired rather than kept if it does.
     drawnWhen: ADD_A_PLANT,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: THE_GARDEN,
     steps: ['Garden'],
     scrolledTo: 'foot',
   },
@@ -1906,6 +2128,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // pass on the screen this one was opened from.
     drawnWhen: RESTING_AND_REMOVING,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: SPACE_SETTINGS,
     steps: ['Garden', SETTINGS_CONTROL],
   },
   {
@@ -1916,6 +2139,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Resting',
     drawnWhen: AM_I_PLANNING_FOR_THIS_BED,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: RESTING_A_SPACE,
     steps: ['Garden', SETTINGS_CONTROL, RESTING_ROW],
   },
   {
@@ -1927,6 +2151,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Name',
     drawnWhen: CALL_IT_THAT,
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: NAMING_A_SPACE,
     steps: ['Garden', NAME_CONTROL],
   },
   {
@@ -1939,6 +2164,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'City',
     drawnWhen: READ_IT_ONCE,
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: CHANGING_THE_CITY,
     // The first sentence of that promise; see the constant.
     recognisedByPartOfALine: true,
     // One press rather than two since 6 September 2026. The row opened a screen
@@ -1966,6 +2192,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // with an answer, which nothing else in the product draws.
     drawnWhen: PLANNED_A_WEEK_AT_A_TIME,
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: TIME_INVESTMENT,
     steps: ['You', TIME_INVESTMENT_ROW],
   },
   {
@@ -1979,6 +2206,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Notifications',
     drawnWhen: WHEN_IT_ARRIVES,
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: NOTIFICATION_SETTINGS,
     // Two presses rather than one, because the hour is a row of the view rather
     // than of the tab: a gardener reaches every answer about a notification
     // through the one row the tab draws.
@@ -2000,6 +2228,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // with the phone's own refusal.
     drawnWhen: FROST_WARNINGS_ROW,
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: NOTIFICATION_SETTINGS,
     steps: ['You', MESSAGES_ROW],
   },
   {
@@ -2013,6 +2242,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // that kind is on, so this state is the shorter list.
     drawnWhen: FROST_WARNINGS_ROW,
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: NOTIFICATION_SETTINGS,
     steps: ['You', MESSAGES_ROW],
   },
   {
@@ -2026,6 +2256,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // captain's playtest found is closed rather than reworded.
     drawnWhen: FROST_WARNINGS_ROW,
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: NOTIFICATION_SETTINGS,
     steps: ['You', MESSAGES_ROW],
   },
   {
@@ -2042,6 +2273,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // between them are the same rows the delivering view draws.
     drawnWhen: [PHONE_NOTIFICATIONS_ROW, NONE_DELIVERED],
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: NOTIFICATION_SETTINGS,
     steps: ['You', MESSAGES_ROW],
   },
   {
@@ -2063,6 +2295,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // waits on a read of its own.
     drawnWhen: [TIME_INVESTMENT_ROW, NOTIFICATIONS_NONE_DELIVERED, TEMPERATURE_ROW],
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: THE_YOU_LIST,
     steps: ['You'],
   },
   {
@@ -2075,6 +2308,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Account',
     drawnWhen: SIGNED_IN_WITH,
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: THE_ACCOUNT,
     steps: ['You', ACCOUNT_ROW],
   },
   {
@@ -2084,6 +2318,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Account',
     drawnWhen: 'Signing you out',
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: THE_ACCOUNT,
     steps: ['You', ACCOUNT_ROW, SIGN_OUT],
     authAt: 'account-working',
   },
@@ -2094,6 +2329,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Account',
     drawnWhen: 'I could not sign you out.',
     writtenIn: 'apps/app/src/you/copy.ts',
+    drawnBy: THE_ACCOUNT,
     steps: ['You', ACCOUNT_ROW, SIGN_OUT],
     authAt: 'account-failed',
   },
@@ -2104,6 +2340,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: READ_IT_ONCE,
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     // The first sentence of that promise; see the constant.
     recognisedByPartOfALine: true,
     steps: [],
@@ -2117,6 +2354,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'A town or a postcode is enough.',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     // The first sentence of a two-sentence promise, whose second says what
     // the place is read for.
     recognisedByPartOfALine: true,
@@ -2131,6 +2369,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Wrong city?',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     // The question `WRONG_CITY` opens with, whose second half is the answer.
     recognisedByPartOfALine: true,
     steps: [],
@@ -2144,6 +2383,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'You can add more later. Start with one.',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Grow',
@@ -2155,6 +2395,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'What kind of greenhouse is it?',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Greenhouse',
@@ -2169,6 +2410,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // that line went with every other piece of helper text under a control.
     drawnWhen: 'Containers',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Question:0',
@@ -2180,6 +2422,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'How many',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     steps: [],
     gardenReadAt: 'no-garden',
     // The second screen of question one, and the one surface a plan's own
@@ -2196,6 +2439,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Length',
     writtenIn: 'apps/app/src/garden/copy.ts',
+    drawnBy: SETTING_UP,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Question:2',
@@ -2207,6 +2451,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'It does not decide what you can grow.',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     // The second sentence of the time question's own line, whose first says
     // what the answer does change.
     recognisedByPartOfALine: true,
@@ -2225,6 +2470,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // a step of its own.
     drawnWhen: 'Near enough on a bright day.',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     // The first sentence of the sun question's own line, whose second offers
     // the answer a gardener who has not watched the bed gives.
     recognisedByPartOfALine: true,
@@ -2246,6 +2492,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // holds, and "Everything that grows here" was the narrower claim of the two.
     drawnWhen: 'Every plant',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     steps: [],
     gardenReadAt: 'no-garden',
     // The captain's sixth ask of 5 September 2026, which is a step before
@@ -2261,6 +2508,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'See every crop',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: SETTING_UP,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Shortlist',
@@ -2272,6 +2520,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Where it grows',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: ADDING_A_SPACE,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'another-space/Grow',
@@ -2289,6 +2538,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // no other.
     drawnWhen: 'Add this space',
     writtenIn: 'apps/app/src/onboarding/copy.ts',
+    drawnBy: ADDING_A_SPACE,
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'another-space/Name',

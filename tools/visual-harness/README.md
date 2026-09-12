@@ -904,36 +904,64 @@ The router already publishes the answer, this harness already trusts it for the 
 
 A surface with no steps is already the one the harness asked for, so it waits on the same `drawnWhen` the shutter checks.
 
-## A line nothing writes any more fails before the browser starts
+## A line no screen draws any more fails before the browser starts
 
 Every wait above is a wait on a line this repository says a screen draws, and a line the app stopped drawing ends no wait.
 The deadline runs out and the run blames whatever the message names, or the shutter opens late on a half-drawn screen and the picture is filed under the name of the surface that never arrived.
 There is no emulator on this machine, so that picture is the only evidence anybody has, and it looks exactly like evidence.
 
-So every surface says which module its line is written in, through `writtenIn` in `src/surfaces.ts`, and `refuseCopyNobodyWrites` in `src/written-in.ts` asks that module before the browser is started.
-A line the module no longer writes stops the run there, naming the surface, the line and the module it expected.
+So every surface says two things in `src/surfaces.ts`, and `refuseCopyNobodyDraws` in `src/written-in.ts` asks both before the browser is started.
+`writtenIn` names the one module the line is written in.
+`drawnBy` names the binding that draws it, as a module of this repository and a name inside it.
+A line the module no longer writes stops the run there, and so does a line the named screen can no longer reach, each naming the surface, the line, the module it expected and the binding it walked from.
 There is no grace period and no soft mode: a run that went on would produce a picture, and a picture of the wrong screen is worse than no picture.
 
 **It refuses a browser run and never a phone run.**
 It reads the working tree, which is what the browser bundles, and a phone draws whatever build is installed on it.
 So on the device route it would be a claim about the checkout rather than about the build being photographed, and it is not made.
 
-**The check this replaces asked the wrong question.**
-It looked for the line anywhere in a union of thirteen files, so a line that had died on the surface drawing it stayed alive as long as any of them still held the words, in a doc comment as readily as in a label.
-Naming one module narrows that three ways: one file rather than thirteen, the copy that file declares rather than its whole text, so its own prose cannot vouch for a label it no longer carries, and a whole piece of that copy rather than anything inside one, so a longer sentence holding the words cannot stand in for a shorter line.
+**The check this replaces asked the wrong question twice over.**
+It first looked for the line anywhere in a union of thirteen files, so a line that had died on the surface drawing it stayed alive as long as any of them still held the words, in a doc comment as readily as in a label.
+Naming one module narrowed that three ways: one file rather than thirteen, the copy that file declares rather than its whole text, so its own prose cannot vouch for a label it no longer carries, and a whole piece of that copy rather than anything inside one, so a longer sentence holding the words cannot stand in for a shorter line.
+But naming a module is not the same as saying a screen draws the line, because a copy module is shared.
+`READ_IT_ONCE` is the readiness line for `city` and for `onboarding-live` out of one module, so under the module check alone City could stop drawing it entirely and the run would still start, spend its whole deadline and photograph the list underneath.
+The fault of 12 September 2026 is the same shape: `How many` was the label of a counted field on the plant screen and a shared constant in `apps/app/src/onboarding/copy.ts` because setting up asks the same question, so the field went, `HOW_MANY` stayed behind for `onboarding-how-many`, and the module check would have passed it.
 
-The field names the module the words are written in rather than the screen component that draws them, because a screen names a constant and holds no copy of its own.
+`drawnBy` is what closes that, and `src/what-the-screen-reaches.ts` is the walk behind it.
+It follows the app's own import graph from the named binding, binding by binding, and a screen that reaches one export of a copy module reaches only that export: the plant screen reaching `notSownUntilLine` does not reach `HOW_MANY` beside it.
+It resolves a request the way `apps/app/metro.config.js` resolves it, stand-ins included, because the bundle the harness runs is the artefact the check speaks for and the fixture gardens reach a screen no other way.
+It follows the app's own modules and stops at a package boundary, so a surface naming a module outside the app is refused rather than passed.
+
+**It is the route rather than the screen component wherever the app has one.**
+This app splits deciding from drawing, so a screen component is handed its words as props and reaches no copy at all.
+`space-settings-screen.tsx` draws `Resting and removing` and never mentions it, because `SpaceSettingsRoute` in `src/navigation.tsx` is what asks `garden/space-settings.ts` for the group and hands it down, and the route is the one binding that holds both halves.
+
 Only the lines the run will really wait on are asked about, because the two routes wait on different lines where a surface names one for a phone, and a run refused for a line it never waits on stops work that was fine.
-`src/written-in.test.ts` is what proves the check bites, by taking a line out of the module its surface names and asking for the failure by name.
+`src/written-in.test.ts` is what proves the check bites, by taking a line out of the module its surface names, by taking the place question off the City screen while the module goes on writing it, and by asking for each failure by name.
+`src/what-the-screen-reaches.test.ts` proves the walk itself, on trees it builds rather than on the app.
 `src/surfaces.test.ts` runs the same check over the whole catalogue and over both routes, so a stale line fails on the pull request that writes it rather than ten minutes into a capture.
 The device line is swept there rather than enforced at the shutter, because a test is a statement about the checkout and the checkout is exactly the artefact this can speak for.
 
+### A line no static read can follow says so
+
+Eight surfaces of sixty-five are recognised by a line that is on no import path at all, and each says so with `statedRatherThanDrawn`.
+All eight are one shape: the line is assembled at run time, or it crosses the device's own storage.
+
+`STATUS_KICKERS` in `apps/app/src/garden/harness-garden.ts` states what the six status cards say, and four of the six are built from a slack and a weekday that no module writes whole.
+`SOWING_JOB_FILED` beside it states the diary line an answered job files, which the book reads back off the device.
+`ACCOUNT_STILL_CACHED` in `apps/app/src/sign-out.ts` is written by the sign-out act on the Account screen and read back by the sign-in screen a flow later.
+
+What stands in for the walk is a test, named by the field, that runs the real templates over the real fixture and fails the day the statement stops being true.
+The check reads that test: it has to be a module of this repository and it has to name the declaration writing the line, so a test renamed away from what it proves fails here rather than vouching for nothing.
+And a surface may not claim the exception while the screen really does reach the line: that is refused outright, which is what stops it becoming the way out of a real failure.
+
 ### What it catches, and what it does not
 
-It catches a line that moved to another module and a line that died along with its own words, on a browser run.
+It catches a line that moved to another screen, a line that moved to another module, and a line that died along with its own words, on a browser run.
 Three things it does not catch, and they are worth stating plainly, because a safeguard whose edges are written beside it is worth having and one trusted past them is worse than none.
 
-**A line another screen still needs**, because the module is still writing it.
+**A stated line the screen stopped drawing**, on the eight surfaces above, because nothing static can follow a sentence assembled at run time or read back off the device.
+The test each of them names is what holds it, and that test runs in `pnpm test` on every pull request.
 
 **A phone waiting on a line the installed build never carried.**
 With the catalogue and the checkout both current and an older build on the handset, this check goes green and the wait still spends its whole deadline.
@@ -944,18 +972,7 @@ No check that reads source can close that, because the source is not the artefac
 The whole-piece rule carries nine exceptions, which are `signin-landed`, `day-resting`, `notice-replanned`, `city`, `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-time` and `onboarding-sun`.
 Each was confirmed to fail a whole-piece match genuinely, each says in its own catalogue entry which words the rest of its piece carries, and each still matches by containment inside the one module it names.
 So the substring hole is narrowed from every surface to those nine rather than closed.
-
-The fault of 12 September 2026 is exactly the shape this does not catch.
-`How many` was the label of a counted field on the plant screen, and it was a shared constant in `apps/app/src/onboarding/copy.ts` because setting up asks the same question.
-So `garden-plant` would have named that module, the field went, `HOW_MANY` stayed behind for the `onboarding-how-many` specimen, and this check would have passed it.
-That one was found by hand and fixed where it was found.
-
-There is a live instance in the catalogue today.
-`READ_IT_ONCE` at `src/surfaces.ts:1088` is the readiness line for two surfaces, `city` at `:1858` and `onboarding-live` at `:2026`, and both name `apps/app/src/onboarding/copy.ts`.
-Either screen could stop drawing it and the run would still start, spend its whole deadline and photograph the list underneath.
-
-Closing that needs the claim bound to the screen that draws the line rather than to the module that writes it.
-That is not built here, and this section rather than a marker in the code is where it is recorded.
+It is narrower again than it was, because a fragment now has to be inside a declaration the named screen reaches rather than anywhere in the module.
 
 ## The two deadlines, and why they differ by a factor of twenty
 
