@@ -223,11 +223,36 @@ function declare(declares: Map<string, Declared>, name: string, node: ts.Node): 
 }
 
 /**
+ * Reads the named half of an import into what the module takes.
+ *
+ * A namespace import takes the module whole, because the screen can reach any
+ * name on it without writing that name down here.
+ *
+ * @param bindings - The names it takes, or the one name it takes them all under.
+ * @param request - The module it asks.
+ * @param takes - What has been collected so far, added to by this.
+ */
+function readImportedNames(
+  bindings: ts.NamedImportBindings,
+  request: string,
+  takes: Map<string, Imported>,
+): void {
+  if (ts.isNamespaceImport(bindings)) {
+    takes.set(bindings.name.text, { request, name: EVERYTHING });
+    return;
+  }
+  for (const element of bindings.elements) {
+    if (element.isTypeOnly) continue;
+    takes.set(element.name.text, { request, name: (element.propertyName ?? element.name).text });
+  }
+}
+
+/**
  * Reads one import statement into what the module takes.
  *
  * @param statement - The import.
  * @param request - The module it asks.
- * @param takes - What has been collected so far.
+ * @param takes - What has been collected so far, added to by this.
  */
 function readImport(
   statement: ts.ImportDeclaration,
@@ -242,14 +267,36 @@ function readImport(
   if (clause === undefined || clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return;
   if (clause.name !== undefined) takes.set(clause.name.text, { request, name: DEFAULT });
   const bindings = clause.namedBindings;
-  if (bindings === undefined) return;
-  if (ts.isNamespaceImport(bindings)) {
-    takes.set(bindings.name.text, { request, name: EVERYTHING });
-    return;
-  }
-  for (const element of bindings.elements) {
+  if (bindings !== undefined) readImportedNames(bindings, request, takes);
+}
+
+/**
+ * The module an export statement names, where it names one at all.
+ *
+ * @param statement - The export.
+ * @returns The request it makes, or `undefined` where it names no module.
+ */
+function moduleNamedBy(statement: ts.ExportDeclaration): string | undefined {
+  const specifier = statement.moduleSpecifier;
+  if (specifier === undefined || !ts.isStringLiteral(specifier)) return undefined;
+  return specifier.text;
+}
+
+/**
+ * Reads the named half of a re-export into what the module passes on.
+ *
+ * @param elements - The names it re-exports.
+ * @param request - The module they come from.
+ * @param passesOn - What has been collected so far, added to by this.
+ */
+function readReExports(
+  elements: readonly ts.ExportSpecifier[],
+  request: string,
+  passesOn: Map<string, Imported>,
+): void {
+  for (const element of elements) {
     if (element.isTypeOnly) continue;
-    takes.set(element.name.text, { request, name: (element.propertyName ?? element.name).text });
+    passesOn.set(element.name.text, { request, name: (element.propertyName ?? element.name).text });
   }
 }
 
@@ -267,26 +314,91 @@ function readExport(
   },
 ): void {
   if (statement.isTypeOnly) return;
-  const specifier = statement.moduleSpecifier;
-  const request =
-    specifier !== undefined && ts.isStringLiteral(specifier) ? specifier.text : undefined;
-  if (statement.exportClause === undefined) {
+  const request = moduleNamedBy(statement);
+  const clause = statement.exportClause;
+  // A bare re-export names nothing to follow, so the module goes on whole.
+  if (clause === undefined) {
     if (request !== undefined) facts.passesOnEverythingFrom.push(request);
     return;
   }
-  if (!ts.isNamedExports(statement.exportClause)) return;
-  for (const element of statement.exportClause.elements) {
-    if (element.isTypeOnly) continue;
-    const name = (element.propertyName ?? element.name).text;
-    // `export { A }` with no module names a declaration in this one, which is
-    // already collected under its own name and needs nothing passed on.
-    if (request === undefined) continue;
-    facts.passesOn.set(element.name.text, { request, name });
+  // `export { A }` with no module names a declaration in this one, which is
+  // already collected under its own name and needs nothing passed on.
+  if (request === undefined || !ts.isNamedExports(clause)) return;
+  readReExports(clause.elements, request, facts.passesOn);
+}
+
+/**
+ * Reads a statement that names another module into what this one takes from it.
+ *
+ * @param statement - The statement.
+ * @param facts - What has been collected so far, added to by this.
+ * @returns Whether the statement was one of those, so the caller can stop.
+ */
+function readWhatItTakes(
+  statement: ts.Statement,
+  facts: {
+    readonly takes: Map<string, Imported>;
+    readonly passesOn: Map<string, Imported>;
+    readonly passesOnEverythingFrom: string[];
+  },
+): boolean {
+  if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+    readImport(statement, statement.moduleSpecifier.text, facts.takes);
+    return true;
+  }
+  if (ts.isExportDeclaration(statement)) {
+    readExport(statement, facts);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Reads a variable statement into what the module declares.
+ *
+ * One statement can declare more than one name, both because it can hold more
+ * than one declaration and because a declaration can take a value apart.
+ *
+ * @param statement - The variable statement.
+ * @param declares - What has been collected so far, added to by this.
+ */
+function readDeclaredVariables(
+  statement: ts.VariableStatement,
+  declares: Map<string, Declared>,
+): void {
+  for (const declaration of statement.declarationList.declarations) {
+    for (const name of namesBoundBy(declaration.name)) declare(declares, name, declaration);
+  }
+}
+
+/**
+ * Reads a statement that declares a name into what this module declares.
+ *
+ * A statement that declares nothing leaves the map alone, which is every other
+ * kind of statement a module can hold.
+ *
+ * @param statement - The statement.
+ * @param declares - What has been collected so far, added to by this.
+ */
+function readWhatItDeclares(statement: ts.Statement, declares: Map<string, Declared>): void {
+  if (ts.isExportAssignment(statement)) {
+    declare(declares, DEFAULT, statement.expression);
+    return;
+  }
+  if (ts.isVariableStatement(statement)) {
+    readDeclaredVariables(statement, declares);
+    return;
+  }
+  if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) {
+    declare(declares, statement.name?.text ?? DEFAULT, statement);
   }
 }
 
 /**
  * Reads one statement of a module into what it declares and what it takes.
+ *
+ * Those are the two halves and a statement is in one of them: it brings a name
+ * in from another module, or it declares one here.
  *
  * @param statement - The statement.
  * @param facts - What has been collected so far, added to by this.
@@ -300,28 +412,8 @@ function readStatement(
     readonly passesOnEverythingFrom: string[];
   },
 ): void {
-  if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
-    readImport(statement, statement.moduleSpecifier.text, facts.takes);
-    return;
-  }
-  if (ts.isExportDeclaration(statement)) {
-    readExport(statement, facts);
-    return;
-  }
-  if (ts.isExportAssignment(statement)) {
-    declare(facts.declares, DEFAULT, statement.expression);
-    return;
-  }
-  if (ts.isVariableStatement(statement)) {
-    for (const declaration of statement.declarationList.declarations) {
-      for (const name of namesBoundBy(declaration.name)) declare(facts.declares, name, declaration);
-    }
-    return;
-  }
-  if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) {
-    const named = statement.name?.text ?? DEFAULT;
-    declare(facts.declares, named, statement);
-  }
+  if (readWhatItTakes(statement, facts)) return;
+  readWhatItDeclares(statement, facts.declares);
 }
 
 /**
@@ -535,33 +627,49 @@ export function whatEachScreenReaches(read: ReadModule): ReachedFrom {
     return out;
   };
 
+  // A name the module does not declare is one it took from somewhere else, or
+  // one a bare re-export answers for without naming it.
+  const edgesTakingTheName = (module: string, found: ModuleFacts, name: string): Edges => {
+    const taken = found.takes.get(name) ?? found.passesOn.get(name);
+    if (taken !== undefined) return led(module, taken, NOWHERE);
+    let out: Edges = NOWHERE;
+    for (const request of found.passesOnEverythingFrom) {
+      out = led(module, { request, name }, out);
+    }
+    return out;
+  };
+
+  // A name the module does declare reaches what its own declarations mention: a
+  // declaration beside it, or a name it took from another module. A mention that
+  // is neither is a global or a parameter and leads nowhere.
+  const edgesMentionedBy = (
+    module: string,
+    found: ModuleFacts,
+    mentions: readonly string[],
+  ): Edges => {
+    let out: Edges = NOWHERE;
+    for (const name of new Set(mentions)) {
+      if (found.declares.has(name)) {
+        out = { ...out, toBindings: [...out.toBindings, { module, name }] };
+        continue;
+      }
+      const taken = found.takes.get(name);
+      if (taken !== undefined) out = led(module, taken, out);
+    }
+    return out;
+  };
+
   const edgesFrom = (binding: Binding): Edges => {
     const named = bindingNamed(binding);
     const already = edges.get(named);
     if (already !== undefined) return already;
     const found = factsFor(binding.module);
     if (found === null) return NOWHERE;
-    let out: Edges = NOWHERE;
     const declarations = found.declares.get(binding.name);
-    if (declarations === undefined) {
-      const taken = found.takes.get(binding.name) ?? found.passesOn.get(binding.name);
-      if (taken !== undefined) out = led(binding.module, taken, out);
-      else {
-        for (const request of found.passesOnEverythingFrom) {
-          out = led(binding.module, { request, name: binding.name }, out);
-        }
-      }
-      edges.set(named, out);
-      return out;
-    }
-    for (const name of new Set(declarations.mentions)) {
-      if (found.declares.has(name)) {
-        out = { ...out, toBindings: [...out.toBindings, { module: binding.module, name }] };
-        continue;
-      }
-      const taken = found.takes.get(name);
-      if (taken !== undefined) out = led(binding.module, taken, out);
-    }
+    const out =
+      declarations === undefined
+        ? edgesTakingTheName(binding.module, found, binding.name)
+        : edgesMentionedBy(binding.module, found, declarations.mentions);
     edges.set(named, out);
     return out;
   };
