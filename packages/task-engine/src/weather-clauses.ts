@@ -39,11 +39,14 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  * a line in a prompt asking a model to be careful.
  *
  * The catalogue is deliberately short. What makes a clause worth offering is
- * that it is true and that it argues for the job, and the eleven templates
- * carrying a writable clause are two direct sowings, one sowing under cover,
- * four hardening-off days, two plantings out and two waterings; no
- * safety-critical template declares a writable slot at all, which is why
- * nothing here states that frost is coming.
+ * that it is true and that it argues for the job, and the ten templates
+ * carrying a writable clause are two direct sowings, four hardening-off days,
+ * two plantings out and two waterings; no safety-critical template declares a
+ * writable slot at all, which is why nothing here states that frost is coming.
+ * `sow.indoor.open_window` used to make eleven and no longer declares one: the
+ * act is a tray under a cover, so no statement in this catalogue could ever be
+ * true of it, and the declaration bought a billed model call whose answer was
+ * the template's own sentence either way.
  */
 
 /**
@@ -98,18 +101,31 @@ export interface WeatherStatement {
   /** Which weather it reads, which says whose act it can be true of. */
   readonly reads: StatementWeather;
   /**
-   * The families this statement argues for, and no others.
+   * The templates this statement argues for, and no others.
    *
-   * A list rather than a table over the whole family vocabulary, because
-   * absence here withholds: a family nobody has thought about is offered
-   * nothing and reads its template's own curated sentence, which is the safe
-   * direction and the sentence that ships today. The gate it replaces was the
-   * prompt line "never choose a sentence that argues against the job", and an
-   * instruction is not a guarantee: a watering job raised because the forecast
-   * rain falls short of the crop's need was still handed "Rain is forecast
-   * before the last day to do this." to explain itself with.
+   * **Templates rather than families, because the family is the wrong grain and
+   * the hardening-off run proves it.** Three of the four `harden_off` templates
+   * end their act by bringing the plants back indoors, and only
+   * `harden_off.overnight` leaves them out; a frost-free night is the reason
+   * for that one job and for none of the other three, so a family-grained list
+   * offered "No frost is in the forecast between now and the last day to do
+   * this." as the stated reason for a one-hour shaded session in the afternoon.
+   * A template is the grain a job is actually written at, so it is the grain
+   * this question can be answered at.
+   *
+   * A list rather than a table over every template, because absence here
+   * withholds: a template nobody has listed is offered nothing and reads its
+   * own curated sentence, which is the safe direction and the sentence that
+   * ships today. The gate it replaces was the prompt line "never choose a
+   * sentence that argues against the job", and an instruction is not a
+   * guarantee: a watering job raised because the forecast rain falls short of
+   * the crop's need was still handed "Rain is forecast before the last day to
+   * do this." to explain itself with.
+   *
+   * `argues-for.test.ts` is what holds a name here to a real template that
+   * really does declare a writable clause.
    */
-  readonly argues_for: readonly TaskFamily[];
+  readonly argues_for: readonly string[];
 }
 
 /** The whole of what the engine can say about the weather in a job's window. */
@@ -120,10 +136,19 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     clause: 'No frost is in the forecast between now and the last day to do this.',
     reach: 'every_day_bears_on_it',
     reads: 'the_nights_minimum',
-    // The three jobs that commit a tender plant or seed to the season. It is
-    // not why anybody waters, and a tray on a windowsill spends the night
-    // indoors whatever the garden does.
-    argues_for: ['sow.direct', 'harden_off', 'transplant'],
+    // The jobs that commit a tender plant or seed to the night. A planting out
+    // under glass is one of them, because an unheated house sits close to
+    // outside by dawn. The one hardening-off step that qualifies is the
+    // overnight one, whose own curated sentence already says exactly this; the
+    // other three end with the plants coming back in, so the night they would
+    // name is a night those plants do not spend outside.
+    argues_for: [
+      'sow.direct.open_window',
+      'sow.direct.open_window_unread',
+      'harden_off.overnight',
+      'transplant.plant_out',
+      'transplant.plant_out_greenhouse',
+    ],
   },
   {
     id: 'rain_before_the_window_closes',
@@ -132,8 +157,9 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     reach: 'one_day_settles_it',
     reads: 'the_days_own_weather',
     // Rain waters a seed in and settles a plant into its hole. It argues
-    // against a watering, which is the whole reason this field exists.
-    argues_for: ['sow.direct', 'transplant'],
+    // against a watering, which is the whole reason this field exists, and it
+    // says nothing about a bed under glass that no rain reaches.
+    argues_for: ['sow.direct.open_window', 'sow.direct.open_window_unread', 'transplant.plant_out'],
   },
   {
     id: 'no_rain_in_the_window',
@@ -143,7 +169,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     reads: 'the_days_own_weather',
     // Nothing is going to do this job for the gardener, which is a reason to
     // water and a reason to put a sowing off rather than to bring it forward.
-    argues_for: ['water.outdoor'],
+    argues_for: ['water.outdoor.dry_spell', 'water.outdoor.keep_it_even'],
   },
   {
     id: 'the_window_dries_the_ground',
@@ -152,7 +178,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
       'The forecast takes more water back out of the ground than it puts in before the last day to do this.',
     reach: 'every_day_bears_on_it',
     reads: 'the_days_own_weather',
-    argues_for: ['water.outdoor'],
+    argues_for: ['water.outdoor.dry_spell', 'water.outdoor.keep_it_even'],
   },
 ];
 
@@ -196,12 +222,18 @@ export interface JobWeather {
 }
 
 /**
- * Whether a family's act is carried out under a cover of its own, whatever the
- * space around it is.
+ * Whether a family's act is carried out somewhere the outdoor forecast never
+ * describes, whatever the space around it is.
+ *
+ * Two ways to be out of the weather and the table holds both, which is why it
+ * is named for the weather rather than for a roof. A tray on a windowsill is
+ * under a cover of its own inside an outdoor space. A trip to a shop and an
+ * answer typed into a phone are not in the garden at all, and an act nobody
+ * carries out in the garden cannot have the garden's weather as its reason.
  *
  * Total over the family vocabulary the way `COMPLETION_VERB_BY_FAMILY` is, and
- * for the same reason: absence here would read as "in the open", which is the
- * unsafe direction, so a family added tomorrow has to say where its own act
+ * for the same reason: absence here would read as "in the weather", which is
+ * the unsafe direction, so a family added tomorrow has to say where its own act
  * happens before it can be offered a sentence about the weather.
  *
  * **This is not `standsInTheForecast` in `generate.ts` and could not be it.**
@@ -213,7 +245,7 @@ export interface JobWeather {
  * it has to be true of. What the two share is the fact about the roof, and that
  * is `standsInTheOutdoorForecast` in `@trellis/domain`, which both of them read.
  */
-const ACT_IS_UNDER_A_COVER_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
+const ACT_IS_OUT_OF_THE_WEATHER_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
   // A tray on a bench or a windowsill, wherever the space is.
   'sow.indoor': true,
   'water.indoor': true,
@@ -224,6 +256,12 @@ const ACT_IS_UNDER_A_COVER_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
   'light.adjust': true,
   // Potting on is done at the bench and the plant goes back under cover.
   pot_on: true,
+  // Not in the garden at all. Getting a thing is a shop or an order, and
+  // answering a question is a person telling this product what happened; a
+  // frost-free week is no more a reason to do either of them sooner than a
+  // rainy one is.
+  acquire: true,
+  'observe.confirm': true,
   // Everything else is done where the plant is standing, so the space's own
   // roof is what decides it.
   'sow.direct': false,
@@ -239,21 +277,19 @@ const ACT_IS_UNDER_A_COVER_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
   'prune.pinch': false,
   pollinate: false,
   harvest: false,
-  acquire: false,
-  'observe.confirm': false,
   end_of_life: false,
 };
 
 /**
  * The weather one job's act is carried out in.
  *
- * @param family - The job's family, which says whether the act has a cover of
- *        its own.
+ * @param family - The job's family, which says whether the act happens
+ *        somewhere the outdoor forecast never describes.
  * @param exposure - What the space is exposed to.
  * @returns Which of the forecast's two weathers may be stated about the act.
  */
 export function jobWeather(family: TaskFamily, exposure: Exposure): JobWeather {
-  if (ACT_IS_UNDER_A_COVER_BY_FAMILY[family]) {
+  if (ACT_IS_OUT_OF_THE_WEATHER_BY_FAMILY[family]) {
     return { standsInTheForecast: false, facesTheNight: false };
   }
   return {
@@ -264,8 +300,16 @@ export function jobWeather(family: TaskFamily, exposure: Exposure): JobWeather {
 
 /** One job's window, as much of it as the forecast reached, and where it happens. */
 export interface JobWindow {
-  /** The family, which decides which statements argue for the job at all. */
-  readonly family: TaskFamily;
+  /**
+   * The template the job is written from, which decides which statements argue
+   * for it at all.
+   *
+   * The template and not the family, for the reason `argues_for` gives: two
+   * jobs of one family can be two different acts, and three of the four
+   * hardening-off steps end indoors while the fourth is the whole point of the
+   * night.
+   */
+  readonly templateId: string;
   /** Which weather the job's own act is carried out in. */
   readonly weather: JobWeather;
   /** The forecast days the window covers, which the caller filters. */
@@ -295,7 +339,7 @@ function readsThisJobsWeather(statement: WeatherStatement, weather: JobWeather):
 
 /** Whether this statement may be offered for this job, before it is proved at all. */
 function mayBeOffered(statement: WeatherStatement, window: JobWindow): boolean {
-  if (!statement.argues_for.includes(window.family)) return false;
+  if (!statement.argues_for.includes(window.templateId)) return false;
   if (!readsThisJobsWeather(statement, window.weather)) return false;
   return statement.reach === 'one_day_settles_it' || coversTheWholeWindow(window);
 }

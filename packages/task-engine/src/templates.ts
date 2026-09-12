@@ -673,7 +673,14 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'About {sow_depth} deep in damp compost, somewhere warm and bright. Outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}.',
     success_criterion:
       'Green shows at the surface of the compost, evenly across the tray rather than in one corner. Compost that dried out at the top is the usual reason nothing comes up.',
-    model_writable_slots: ['connective_weather_clause'],
+    // The one template that carries a connective clause and lets no model near
+    // it. The act is a tray under a cover, so `jobWeather` answers that neither
+    // the day's weather nor the night's minimum is the weather this job happens
+    // in, and no statement in `weather-clauses.ts` can ever be true of it. The
+    // declaration bought a billed call whose only possible answer was the
+    // sentence below, on every indoor sowing of every daily pass. The sentence
+    // itself is unchanged, because it is what a gardener has always read here.
+    model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {
       connective_weather_clause: 'It is too cold outside for this one yet, so it starts indoors.',

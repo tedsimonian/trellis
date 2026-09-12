@@ -319,7 +319,7 @@ function writeMeasurement(slot: MeasurementSlot, value: SlotValue, units: UnitPr
 }
 
 /**
- * The clause for every model-writable slot the template declares.
+ * The clause for every clause slot the template declares, writable or not.
  *
  * A clause is a line of the template catalogue written for one task rather than
  * for every task, so it is a sentence with slots in it and not a finished
@@ -329,9 +329,18 @@ function writeMeasurement(slot: MeasurementSlot, value: SlotValue, units: UnitPr
  * clause stored as finished text would be the one sentence on the card that
  * still read in millimetres after the gardener asked for inches.
  *
- * The candidate's own value wins where there is one, which is where a
- * model-written clause arrives; the template's deterministic fallback is used
- * otherwise, so a model failure produces flatter copy rather than no task.
+ * **A curated clause and a writable slot are two different declarations and
+ * this reads both.** `fallback_clauses` says the template has a sentence of its
+ * own for that slot; `model_writable_slots` says a model may offer a different
+ * one. They used to be read as though the second implied the first, so a
+ * template that stopped letting a model near its clause lost the sentence
+ * altogether and `fill` threw on the placeholder still standing in its
+ * instructions. `sow.indoor.open_window` is the template that made the
+ * difference real.
+ *
+ * A supplied value is taken only for a slot the template really does declare as
+ * writable, so a clause cannot be pushed into a template through `slot_values`
+ * that never offered one.
  *
  * @throws {Error} When a model-writable slot has neither a supplied clause nor a fallback.
  */
@@ -341,8 +350,12 @@ function clauseSlots(
   written: Readonly<Record<string, string>>,
 ): Record<string, string> {
   const clauses: Record<string, string> = {};
-  for (const slot of template.model_writable_slots) {
-    const supplied = values[slot];
+  const slots = new Set([
+    ...template.model_writable_slots,
+    ...Object.keys(template.fallback_clauses),
+  ]);
+  for (const slot of slots) {
+    const supplied = template.model_writable_slots.includes(slot) ? values[slot] : undefined;
     const source = typeof supplied === 'string' ? supplied : template.fallback_clauses[slot];
     if (source === undefined) {
       throw new Error(

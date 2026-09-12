@@ -171,6 +171,30 @@ describe('the clause writer', () => {
       offered_clauses: [],
     });
     expect(adapter.requests).toHaveLength(0);
-    expect(outcome.run.degraded_reason).toBe('the job offered no sentence to choose from');
+    expect(outcome.run.degraded_reason).toContain('fewer than 2 sentences');
+  });
+
+  it('spends no call on a job whose only sentence is the one it already has', async () => {
+    // One sentence is not a choice: the answer is `offered[0]`, which is the
+    // template's own curated fallback, which is the sentence a task carries
+    // when no call is made at all. Paying a model to confirm it is waste, and
+    // `agent_runs` is the whole cost model.
+    const adapter = stubAdapter([{ kind: 'text', text: '1' }]);
+    const outcome = await createWeatherClauseWriter({ registry: registry(), adapter, now }).write({
+      ...REQUEST,
+      offered_clauses: [FALLBACK],
+    });
+    expect(adapter.requests).toHaveLength(0);
+    expect(outcome.result.ok).toBe(false);
+    expect(outcome.run.degraded_reason).toContain('fewer than 2 sentences');
+  });
+
+  it('spends a call as soon as there is a second sentence to weigh', async () => {
+    const adapter = stubAdapter([{ kind: 'text', text: '2' }]);
+    const outcome = await createWeatherClauseWriter({ registry: registry(), adapter, now }).write(
+      REQUEST,
+    );
+    expect(adapter.requests).toHaveLength(1);
+    expect(outcome.result).toEqual({ ok: true, value: PROVEN });
   });
 });

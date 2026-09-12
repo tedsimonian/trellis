@@ -62,13 +62,25 @@ const DIGIT_RUN_PATTERN = /\d+/gu;
 const DIGIT_PATTERN = /\d/u;
 
 /**
- * How many offered clauses there are at the least.
+ * How many offered clauses it takes before a choice is worth paying for.
  *
- * One, and it is the template's own curated fallback. A request carrying none
- * is a caller that has nothing to ask about, and the writer refuses it before
- * spending a call rather than asking a model to choose from an empty list.
+ * Two, because one is not a choice. `clauseChoice` can only ever hand back
+ * `offered[0]`, and `offered[0]` is the template's own curated fallback, which
+ * is the sentence `clauseSlots` writes when no call is made at all. So a
+ * one-item list buys a model call, a billed round trip and an `agent_runs` row
+ * for an answer that was settled before the request was built, and
+ * `agent_runs` is the whole cost model.
+ *
+ * It was one until the engine started gating what it offers on the window, the
+ * place and the job. Those three gates are what made the one-item list common
+ * rather than rare, so the floor moved with them.
+ *
+ * A request under the floor is refused in the writer's own shape, as a stated
+ * failure with an `agent_runs` row beside it, because the caller reads a
+ * refusal and keeps the curated sentence; that is the same outcome a refused
+ * answer produces and it costs nothing.
  */
-const FEWEST_OFFERED_CLAUSES = 1;
+const FEWEST_OFFERED_CLAUSES = 2;
 
 /**
  * Everything wrong with a clause, or nothing.
@@ -239,7 +251,7 @@ export function createWeatherClauseWriter(
         });
 
       if (request.offered_clauses.length < FEWEST_OFFERED_CLAUSES) {
-        const reason = 'the job offered no sentence to choose from';
+        const reason = `the job offered fewer than ${String(FEWEST_OFFERED_CLAUSES)} sentences, so the answer was settled before the call`;
         return failedOutcome('output_rejected', reason, decision.model.modelId, finish(reason));
       }
 

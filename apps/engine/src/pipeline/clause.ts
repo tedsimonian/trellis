@@ -111,9 +111,10 @@ function forecastDaysOn(dates: readonly string[], forecast: Forecast): readonly 
  *
  * The job is described to the catalogue rather than reduced to a run of days.
  * How many days the window really has is what stops a window-wide sentence
- * being read off whatever prefix of it a seven-day forecast reached, and the
- * family and the space's exposure are what say which weather the job's own act
- * is carried out in and which sentences argue for it rather than against it.
+ * being read off whatever prefix of it a seven-day forecast reached; the family
+ * and the space's exposure say which weather the job's own act is carried out
+ * in; and the template says which sentences argue for it rather than against
+ * it, at the grain the job is written at.
  */
 function offeredClauses(
   candidate: TaskCandidate,
@@ -123,7 +124,7 @@ function offeredClauses(
 ): readonly string[] {
   const dates = datesInWindow(candidate);
   const established = establishedWeatherClauses({
-    family: candidate.family,
+    templateId: candidate.template_id,
     weather: jobWeather(candidate.family, exposure),
     days: forecastDaysOn(dates, forecast),
     windowDays: dates.length,

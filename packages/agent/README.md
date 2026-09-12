@@ -76,6 +76,13 @@ A sentence naming the whole window is withheld unless the forecast reached every
 A sentence about rain or evaporation is withheld from a job carried out under a roof, because no rain lands on a tray on a windowsill or on the bed beside the bench; the sentence about the night survives there, because by dawn an unheated house sits close to outside.
 And a sentence is withheld from any job it argues against, so a watering job raised because the forecast rain falls short of the crop's need is never handed "Rain is forecast before the last day to do this." to explain itself with.
 The system prompt still says never to choose a sentence that argues against the job, and that line is now belt and braces rather than the mechanism.
+The third gate names templates rather than families, because `harden_off.overnight` leaves the plants out and the three daytime hardening steps end with them back indoors, so one family holds jobs a frost sentence argues for and jobs it argues against.
+
+**A job is asked about only where the gates left a choice**, which is `FEWEST_OFFERED_CLAUSES` at two.
+An offer of one sentence has its answer in it before the request is built, so the writer states a failure with that reason, no call is made, and the caller keeps the curated sentence a list of one would have chosen anyway.
+What the gates leave is measured rather than assumed: over ten committed fixture gardens and 2,450 planned days, 1,243 released candidates carrying this slot reached the seam and 937 of them were offered two sentences or more.
+`docs/weather-clause-offer-measurement-2026-09-12.md` holds the table, the method and the script.
+The 190 daytime hardening-off raisings in it are the plainest case for the third gate, because every one of them used to be a billed call to choose between the template's own sentence and a frost sentence about a night the job does not touch.
 
 The answer is a number rather than the sentence for the reason the review prompt gives ordinals rather than candidate keys: a sentence copied back can be copied back slightly differently, and a single digit has nothing to mistranscribe.
 An answer naming exactly one number is read as that number whatever punctuates it; one naming none or two is refused, and the caller keeps the template's own sentence, so a refusal costs flatter copy rather than a missing task.

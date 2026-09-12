@@ -7,7 +7,7 @@ import type {
   UnitPreferences,
 } from '@trellis/domain';
 import { err, ok } from '@trellis/domain';
-import { TEMPLATES_BY_ID } from '@trellis/task-engine';
+import { TEMPLATES_BY_ID, synthesise } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { candidate } from './fixtures.test-helper.js';
@@ -73,6 +73,24 @@ function sowing(overrides: Partial<TaskCandidate> = {}) {
     },
     window_start: new Date('2027-04-14T00:00:00Z'),
     window_end: new Date('2027-04-16T00:00:00Z'),
+    ...overrides,
+  });
+}
+
+/** One day of the hardening-off run, whose window is the one day its family gets. */
+function hardeningOff(templateId: string, overrides: Partial<TaskCandidate> = {}) {
+  return candidate({
+    family: 'harden_off',
+    template_id: templateId,
+    slot_values: {
+      plant_name: 'basil',
+      hardening_day: 2,
+      hardening_days: 7,
+      outdoor_hours: 2,
+      planting_out_date: '2027-05-20',
+    },
+    window_start: new Date('2027-04-14T00:00:00Z'),
+    window_end: new Date('2027-04-15T00:00:00Z'),
     ...overrides,
   });
 }
@@ -275,14 +293,48 @@ describe('where the job is carried out', () => {
     expect(offered).toContain(NO_FROST);
   });
 
-  it('offers a sowing under cover nothing but its own curated sentence', async () => {
+  it('asks nothing at all about a sowing under cover', async () => {
+    // `sow.indoor.open_window` declares no writable slot now, because no
+    // statement in the catalogue could ever be true of a tray under a roof. So
+    // the pass does not reach the writer for it and spends no call; the
+    // gardener reads the template's own sentence, which is what they read
+    // before and after.
     const indoors = sowing({
       family: 'sow.indoor',
       template_id: 'sow.indoor.open_window',
       slot_values: { plant_name: 'basil', sow_depth: 5, weeks_to_planting_out: 6 },
     });
-    const offered = await offeredFor(indoors, SOWING_DAYS, 'outdoor');
-    expect(offered).toEqual([fallbackOf('sow.indoor.open_window')]);
+    const writer = writerThat({
+      result: err({ kind: 'call_failed', reason: 'no', model_id: 'v/model' }),
+      run: run('no'),
+    });
+    const outcome = await writeClauses(writer, [indoors], forecast(SOWING_DAYS), 'outdoor', UNITS);
+    expect(writer.asked).toHaveLength(0);
+    expect(outcome.runs).toHaveLength(0);
+  });
+
+  it('still writes that sowing its own curated sentence', () => {
+    // The slot went and the sentence did not. `clauseSlots` reads a template's
+    // curated clause whether or not a model may replace it, so the instructions
+    // read exactly as they did.
+    const indoors = sowing({
+      family: 'sow.indoor',
+      template_id: 'sow.indoor.open_window',
+      slot_values: { plant_name: 'basil', sow_depth: 5, weeks_to_planting_out: 6 },
+    });
+    const task = synthesise(indoors, indoors.window_start, UNITS);
+    expect(task.instructions).toContain(fallbackOf('sow.indoor.open_window'));
+  });
+
+  it('withholds the frost sentence from a hardening-off day that ends indoors', async () => {
+    // Three of the four steps bring the plants back in, so a frost-free night
+    // is not the reason for any of them, and only the overnight step keeps it.
+    const days = [day('2027-04-14')];
+    const sheltered = hardeningOff('harden_off.sheltered');
+    expect(await offeredFor(sheltered, days)).toEqual([fallbackOf('harden_off.sheltered')]);
+
+    const overnight = hardeningOff('harden_off.overnight');
+    expect(await offeredFor(overnight, days)).toContain(NO_FROST);
   });
 });
 
