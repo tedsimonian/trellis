@@ -1,8 +1,8 @@
 # How often a weather sentence can honestly be offered
 
 The one sentence a model has any say over is chosen from a numbered list and never written.
-Four gates decide what goes on that list: the forecast has to have reached every day of the window the sentence names, the window has to really have the run of days the sentence's own wording names, the weather the sentence reads has to be the weather the job's own act is carried out in, and the sentence has to argue for that job rather than against it.
-A fifth narrowing is not a gate but a proof set: a sentence saying "before the last day to do this" is read over the window minus its last day, because this project settled on 22 August 2026 that `before` reads exclusively.
+Four gates decide what goes on that list: the forecast has to have reached every day of the stretch between now and the last day to do the job, the window has to really have the run of days the sentence's own wording names, the weather the sentence reads has to be the weather the job's own act is carried out in, and the sentence has to argue for that job rather than against it.
+A fifth narrowing is not a gate but a proof set: a sentence saying "before the last day to do this" is read over its own run minus that last day, because this project settled on 22 August 2026 that `before` reads exclusively.
 Each narrowing is deliberate, and a narrowing is only free until it leaves nothing to choose between.
 
 This is the measurement that says what is left.
@@ -75,6 +75,12 @@ total raised 1243, calls 40 (3.2%)
 
 The wording gate accounts for the first 893 of the 897 calls that go, and it is the state at `e10e664c0197aa984cc7d4d7d1c02c3a0a3eaa89`, where the total reads 44.
 Narrowing the two "before the last day" proofs takes the remaining four.
+
+**The third narrowing was measured too and moved nothing, which is a fact about these fixtures rather than about the gate.**
+A sentence worded "between now and the last day to do this" is proved from the day the pass stands on rather than from the day the job's window opens, and its coverage is counted the same way, because a sowing card is released before its calendar band opens and the nights in front of that window went unread.
+Re-running the script after that change prints the second table above unchanged, template for template and spread for spread.
+Every window these ten gardens release that the forecast covers whole already starts on the day it was released, so the stretch and the window are the same run in all 1,243 raisings and there is nothing here for the change to move.
+That is a gap in fixture coverage, not evidence that the case is rare: `SOWING_LOOKAHEAD_DAYS` is fourteen days and the forecast reaches seven, so a band opening within the week is an ordinary garden that these fixtures happen not to hold.
 
 ## How long the windows really are
 
@@ -161,6 +167,7 @@ The two recordings are `44.98_-93.26_2027-03-01.json` for the eight Minneapolis 
 Written to `apps/engine/measure-offer.ts`, run with `npx tsx apps/engine/measure-offer.ts`, and removed again, because a one-off measurement tool kept in the tree is a second thing to maintain.
 It lives here so the numbers above can be taken again.
 It is one script and it produced every block above: run it at `30f8a6590298a561bf0fce042109ecb6ed3db6cd` for the first table and on this commit for the second and for the window lengths.
+The `writeClauses` call below is the signature on this commit, which takes the day the pass stands on; at the earlier commit that argument does not exist and the call is positional.
 The lengths are printed by the same run because the wording gate reads nothing else, so a reader who wants to know why a template moved has the number that moved it.
 
 ```ts
@@ -290,7 +297,12 @@ for (const run of RUNS) {
         const length = windowDaysOf(job);
         t.lengths.set(length, (t.lengths.get(length) ?? 0) + 1);
       }
-      await writeClauses(writer as never, mine, slice, space.exposure, UNITS);
+      await writeClauses(writer as never, mine, {
+        forecast: slice,
+        today: day.date,
+        exposure: space.exposure,
+        units: UNITS,
+      });
       for (const request of asked) {
         tally(request.template_id).sizes.push(request.offered_clauses.length);
       }

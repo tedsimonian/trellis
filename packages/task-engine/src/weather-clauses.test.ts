@@ -46,16 +46,19 @@ function datesFor(count: number): readonly string[] {
 }
 
 /**
- * A job whose window the forecast covers whole, in the open air.
+ * A job whose stated stretch the forecast covers whole, in the open air.
  *
  * Each case names the template it is really about, because which sentences a
  * job is offered is now part of what this catalogue decides and the template is
  * the grain it decides at.
  *
- * The days are re-dated into a consecutive run and the window is given the same
- * dates, because which date is the window's last one decides what a sentence
+ * The days are re-dated into a consecutive run and both runs of dates are given
+ * the same ones, because which date is the last one decides what a sentence
  * saying "before the last day to do this" may be read off. A run of rows all
  * carrying one date would let that sentence be proved on the day it excludes.
+ *
+ * The stated stretch is the window here, which is the job that can already be
+ * done today. A case about a window that opens later states both runs itself.
  */
 function windowOf(
   templateId: string,
@@ -63,11 +66,13 @@ function windowOf(
   overrides: Partial<JobWindow> = {},
 ): JobWindow {
   const dated = days.map((day, index) => ({ ...day, date: dateAfter(index) }));
+  const windowDates = overrides.windowDates ?? datesFor(dated.length);
   return {
     templateId,
     weather: { standsInTheForecast: true, facesTheNight: true },
     days: dated,
-    windowDates: datesFor(dated.length),
+    statedDates: windowDates,
+    windowDates,
     ...overrides,
   };
 }
@@ -88,7 +93,36 @@ function windowDated(
     templateId,
     weather: { standsInTheForecast: true, facesTheNight: true },
     days,
+    statedDates: windowDates,
     windowDates,
+  };
+}
+
+/**
+ * A job whose window opens after the day the pass stands on.
+ *
+ * A sowing card is released up to `SOWING_LOOKAHEAD_DAYS` before its calendar
+ * band opens, so this is the ordinary shape of a released sowing rather than a
+ * corner: the window sits wholly ahead, the seven-day forecast reaches all of
+ * it, and every sentence offered still says "between now and the last day".
+ *
+ * @param templateId - The template the job is written from.
+ * @param opensAfter - How many days after the pass's own day the window opens.
+ * @param days - The forecast rows, dated from the pass's own day forward.
+ */
+function windowOpeningLater(
+  templateId: string,
+  opensAfter: number,
+  days: readonly ForecastDay[],
+): JobWindow {
+  const dated = days.map((day, index) => ({ ...day, date: dateAfter(index) }));
+  const statedDates = datesFor(dated.length);
+  return {
+    templateId,
+    weather: { standsInTheForecast: true, facesTheNight: true },
+    days: dated,
+    statedDates,
+    windowDates: statedDates.slice(opensAfter),
   };
 }
 
@@ -208,6 +242,91 @@ describe('a window the forecast stopped short of', () => {
         windowOf('water.outdoor.dry_spell', dry, { windowDates: datesFor(2) }),
       ),
     ).toContain(clauseOf('no_rain_in_the_window'));
+  });
+});
+
+describe('a window that opens after the day the pass stands on', () => {
+  /** A sowing whose band opens in three days and shuts two days after that. */
+  const OPENS_IN_THREE = 3;
+
+  it('reads the nights between now and the window it has not reached yet', () => {
+    // The defect this gate closes. `pushSowDirect` starts a sowing window on the
+    // day its calendar band opens, and the hold releases the card up to
+    // `SOWING_LOOKAHEAD_DAYS` before that, so the window can sit wholly ahead
+    // while the forecast reaches every day of it. Read off the window alone,
+    // "No frost is in the forecast between now and the last day to do this."
+    // was offered on a pass whose own night carried a frost.
+    const frostTomorrow = [day(), day({ frost_band: 'watch' }), day(), day(), day(), day()];
+    expect(
+      establishedWeatherClauses(
+        windowOpeningLater('sow.direct.open_window', OPENS_IN_THREE, frostTomorrow),
+      ),
+    ).not.toContain(clauseOf('no_frost_in_the_window'));
+  });
+
+  it('still says it where every night between now and the last day is clear', () => {
+    const clear = [day(), day(), day(), day(), day(), day()];
+    expect(
+      establishedWeatherClauses(
+        windowOpeningLater('sow.direct.open_window', OPENS_IN_THREE, clear),
+      ),
+    ).toContain(clauseOf('no_frost_in_the_window'));
+  });
+
+  it('leaves the sentence one day settles on the window it argues for', () => {
+    // Rain the day before a sowing window opens really is rain before the last
+    // day to sow, and it is not rain that waters the seed in. A statement one
+    // day settles is read over the window rather than over the whole stretch
+    // for exactly that reason, and reading it wider would only ever offer a
+    // sentence that argues for a job it cannot help.
+    const rainInFront = [day({ precipitation_mm: 3 }), day(), day(), day(), day(), day()];
+    expect(
+      establishedWeatherClauses(
+        windowOpeningLater('sow.direct.open_window', OPENS_IN_THREE, rainInFront),
+      ),
+    ).not.toContain(clauseOf('rain_before_the_window_closes'));
+
+    const rainInside = [day(), day(), day(), day({ precipitation_mm: 3 }), day(), day()];
+    expect(
+      establishedWeatherClauses(
+        windowOpeningLater('sow.direct.open_window', OPENS_IN_THREE, rainInside),
+      ),
+    ).toContain(clauseOf('rain_before_the_window_closes'));
+  });
+
+  it('reads a sum from now, because a sum is not an existence', () => {
+    // `the_window_dries_the_ground` says "before the last day to do this" and
+    // every day of that stretch bears on it, so it is read from the day the
+    // pass stands on. Twelve millimetres in front of the window and three days
+    // of evaporation inside it sum to a ground that is not drying, and reading
+    // the window alone would have said it was.
+    const wetThenThirsty = [
+      day({ precipitation_mm: 12, reference_evapotranspiration_mm: 1 }),
+      day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
+      day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
+      day({ precipitation_mm: 0, reference_evapotranspiration_mm: 3 }),
+    ];
+    expect(
+      establishedWeatherClauses(windowOpeningLater('water.outdoor.dry_spell', 1, wetThenThirsty)),
+    ).not.toContain(clauseOf('the_window_dries_the_ground'));
+  });
+
+  it('withholds it where the forecast reaches the window but not the days before it', () => {
+    // Coverage is counted over the stretch the sentence names rather than over
+    // the window, so a forecast that starts inside the window leaves the nights
+    // in front of it unread and the sentence unproved.
+    const fromTheWindowOn = datesFor(6)
+      .slice(OPENS_IN_THREE)
+      .map((date) => day({ date }));
+    expect(
+      establishedWeatherClauses({
+        templateId: 'sow.direct.open_window',
+        weather: { standsInTheForecast: true, facesTheNight: true },
+        days: fromTheWindowOn,
+        statedDates: datesFor(6),
+        windowDates: datesFor(6).slice(OPENS_IN_THREE),
+      }),
+    ).not.toContain(clauseOf('no_frost_in_the_window'));
   });
 });
 

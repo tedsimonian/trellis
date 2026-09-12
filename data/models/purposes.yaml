@@ -203,11 +203,14 @@ purposes:
       - alibaba/qwen3.7-flash
     reasoning: >-
       Chooses the connective sentence at the top of a job, from a numbered list
-      the engine wrote and proved against the forecast days the job's window
-      covers. It writes nothing. No reasoning depth, no tools, no vision, a
-      prompt under two thousand tokens, and a scheduled pass. More frequent than
-      the review, because it runs once per task that has a model-writable slot
-      rather than once per space. It reaches the model through the text call and
+      the engine wrote and proved against the forecast days between the pass's
+      own day and the last day the job can be done on. It writes nothing. No
+      reasoning depth, no tools, no vision, a prompt under two thousand tokens,
+      and a scheduled pass. Rarer than the review rather than more frequent:
+      most jobs that carry a model-writable slot are left one sentence to choose
+      from and are never routed at all, which is 40 calls over 1,243 raisings
+      across ten fixture gardens and 2,450 planned days, against one review per
+      space per pass. It reaches the model through the text call and
       never asks for a schema, so it takes the reduced tier: requiring the full
       tier would exclude cheaper models over a capability this job does not use.
       The wrong answer is bounded by the answer space rather than by a gate. The

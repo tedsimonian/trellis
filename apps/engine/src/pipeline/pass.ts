@@ -235,13 +235,16 @@ export async function runSpacePass(
   const approvedCandidates = review.judged
     .filter((entry) => entry.status === 'approved')
     .map((entry) => entry.candidate);
-  const clauses = await writeClauses(
-    agent.clauseWriter,
-    approvedCandidates,
+  const clauses = await writeClauses(agent.clauseWriter, approvedCandidates, {
     forecast,
-    context.space.exposure,
-    context.units,
-  );
+    // The garden's own calendar day, which is the "now" every offered sentence
+    // is worded from. A sowing card is released before its calendar band opens,
+    // so the days between this one and the day its window starts are days the
+    // sentence speaks for and nothing else would have read.
+    today: context.today,
+    exposure: context.space.exposure,
+    units: context.units,
+  });
   await recordRuns(client, clauses.runs, state.profile.id, spaceId);
 
   const clauseById = new Map(clauses.candidates.map((candidate) => [candidate.id, candidate]));

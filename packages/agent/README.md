@@ -66,16 +66,18 @@ A model that answers about a different batch has misread the prompt, and taking 
 One sentence, per plan section 5.9, and it is the only string a model has any say over.
 
 **The model chooses the sentence and never writes it.**
-The engine offers a numbered list: the template's own curated fallback first, then every statement `establishedWeatherClauses` in `@trellis/task-engine` proves against the forecast days the job's window covers.
+The engine offers a numbered list: the template's own curated fallback first, then every statement `establishedWeatherClauses` in `@trellis/task-engine` proves against the forecast days between the pass's own day and the last day the job can be done on.
 The model replies with a number and `clauseChoice` reads it back against the same list in the same order.
 That is what closes the truth gap, and nothing else could: every check on a written sentence is a check on form, so "the ground has stayed dry for a week" passed all of them on a week the forecast recorded rain, because it carries no digit, no folk measure and no unit.
 A false sentence is not refused now, it is inexpressible.
 
 **Being true of the garden is not enough to be offered, and four gates say so.**
-A sentence naming the whole window is withheld unless the forecast reached every day of that window, because a live forecast reaches seven days and a direct-sowing window reaches three weeks, so a universal claim read off the prefix asserts something about days nobody published.
+A sentence naming the whole stretch between now and the last day to do the job is withheld unless the forecast reached every day of that stretch, because a live forecast reaches seven days and a direct-sowing window reaches three weeks, so a universal claim read off the prefix asserts something about days nobody published.
+The stretch is not the window, and that is what the gate reads: a sowing card is released up to `SOWING_LOOKAHEAD_DAYS` before its calendar band opens and `pushSowDirect` starts the window on the day the band opens, so the window can sit wholly ahead while the seven-day forecast reaches the whole of it, and reading the window alone said no frost was coming on a pass whose own night carried one.
 A sentence written as a stretch of days is withheld from a window that is one day long, whatever the forecast reached, because a watering window and a day of the hardening-off run are both exactly 24 hours: "No rain at all is forecast between now and the last day to do this." is proved by a dry today and read as covering a tomorrow the forecast may hold 6 mm for, and it would replace the curated sentence that carries the real figure.
 Beside the gates there is a proof set, because two of the four sentences say "before the last day to do this" and this project settled on 22 August 2026 that `before` reads exclusively and that what cannot stand is `before` over a day that is itself usable.
-Those two are read over the window minus its last day, so rain that falls only on the day the job has to be done by is not rain before it, and on a one-day window there is no day for either of them to be read off at all.
+Those two are read over their own run minus its last day, so rain that falls only on the day the job has to be done by is not rain before it, and on a job that has to be done today there is no day for either of them to be read off at all.
+Which run that is follows from whether one day settles the sentence or every day bears on it: the drying sum is read from now, because a sum over part of a stretch is not a sum over it, and the sentence about coming rain is read over the window, because rain the day before a sowing window opens is rain before the deadline but is not rain that waters the seed in.
 A sentence about rain or evaporation is withheld from a job carried out under a roof, because no rain lands on a tray on a windowsill or on the bed beside the bench; the sentence about the night survives there, because by dawn an unheated house sits close to outside.
 And a sentence is withheld from any job it argues against, so a watering job raised because the forecast rain falls short of the crop's need is never handed "Rain is forecast before the last day to do this." to explain itself with.
 The system prompt still says never to choose a sentence that argues against the job, and that line is now belt and braces rather than the mechanism.
@@ -559,7 +561,7 @@ It sat below the bar at 16 of 18 on 2026-08-13, so the router would have skipped
 | Vision                 | None.                                                                                                                                                          |
 | Context window         | 4,000 tokens, about ten times the widest request the template catalogue produces.                                                                              |
 | Latency tolerance      | High. The same scheduled pass.                                                                                                                                 |
-| Frequency              | Once per task carrying a model-writable slot, so more often than the review.                                                                                   |
+| Frequency              | Rarer than the review. 40 calls over 1,243 raisings across ten fixture gardens and 2,450 planned days, against one review per space per pass.                  |
 | Cost of a wrong answer | Bounded by the answer space. The worst a wrong choice reaches is a true sentence that fits the job less well, and a refused answer keeps the curated fallback. |
 
 This job reaches the model through the text call and never asks for a schema, so it takes the **reduced** tier.

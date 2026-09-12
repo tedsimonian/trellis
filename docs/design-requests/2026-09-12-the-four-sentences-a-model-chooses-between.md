@@ -36,9 +36,10 @@ Planting out, into the open ground and into a bed under glass.
 The last night of the hardening-off run, where the plants are left out.
 
 **What it is proved over.**
-Every forecast day inside the job's own window carries a frost band of `none`.
+Every forecast day between the day the pass stands on and the last day the job can be done on carries a frost band of `none`.
+That stretch is what the words "between now" name, and it is not the job's own window: a sowing card is released before its calendar band opens, so the window can sit wholly ahead and the nights in front of it are nights the sentence speaks for.
 The band is derived in one place from the frost probability and read as it stands, so no threshold was chosen for this sentence.
-It is withheld unless the forecast reached every day of the window, because a claim about all of the window read off part of it asserts something nobody published.
+It is withheld unless the forecast reached every day of that stretch, because a claim about all of it read off part of it asserts something nobody published.
 It is withheld from a job carried out indoors, and it is deliberately not withheld from a job under glass, because an unheated house has lost its heat to a clear sky by dawn.
 
 **15 words.**
@@ -53,6 +54,7 @@ Planting out into the open ground, and not into a bed under glass.
 At least one forecast day inside the window, and before the window's last day, published any depth of rain at all.
 Rain is rain at whatever depth the source stated, so no threshold was chosen for this sentence either.
 It is the one sentence of the four a forecast that stops short of the window can still settle, because rain in the first three days of a three-week window really is rain before that window closes.
+It is also the one of the four read over the window rather than over the stretch from now, and for the same reason it survives a short forecast: one day settles it, so a shorter run can never make it true where the longer one makes it false, and rain the day before a sowing window opens is rain before the deadline without being rain that waters the seed in.
 It is never offered to a watering job, which is raised precisely because the forecast rain falls short of what the crop needs.
 
 **10 words.**
@@ -67,7 +69,7 @@ The app acted on it: `deadlineKicker` writes `{Weather}, up to {weekday}` and no
 This sentence uses the construction that ruling went against, and so does sentence 4.
 
 What this branch changed is the proof and not the words, because the words are not the engine's to write.
-Both sentences are now read over the window minus its last day, so "before the last day to do this" is only offered where rain really does fall before the deadline day, and evaporation is only summed over days the sentence claims about.
+Both sentences are now read over their own run of days minus that last day, so "before the last day to do this" is only offered where rain really does fall before the deadline day, and evaporation is only summed over days the sentence claims about.
 That makes the arithmetic agree with the exclusive reading rather than argue with it.
 
 Two things follow, and both are the design system's to settle.
@@ -77,7 +79,7 @@ The app already has an inclusive shape it measured and photographed, and the car
 Nothing is proposed here: the constraints a wording has to satisfy are listed under the one-day-window question below and they apply unchanged.
 
 Whether a wording a one-day window could keep is preferred to silence, which is the same question the one-day-window section asks and it now reaches these two sentences by a second route.
-Under the exclusive reading a one-day window holds no day before its last, so neither sentence can be proved on one at all, whatever its wording says about a stretch.
+Under the exclusive reading a job that has to be done today holds no day before its last, so neither sentence can be proved on one at all, whatever its wording says about a stretch.
 
 ### 3. No rain at all is forecast between now and the last day to do this.
 
@@ -85,8 +87,8 @@ Under the exclusive reading a one-day window holds no day before its last, so ne
 Watering an outdoor bed, both templates, and nothing else.
 
 **What it is proved over.**
-Every forecast day inside the window published a rainfall depth of nought.
-It is withheld unless the forecast reached every day of the window, for the reason sentence 1 is.
+Every forecast day between now and the last day to do the job published a rainfall depth of nought.
+It is withheld unless the forecast reached every day of that stretch, for the reason sentence 1 is.
 
 **15 words.**
 
@@ -96,7 +98,8 @@ It is withheld unless the forecast reached every day of the window, for the reas
 Watering an outdoor bed, both templates, and nothing else.
 
 **What it is proved over.**
-The reference evapotranspiration the source publishes, summed across the window up to but not including its last day, is strictly greater than the rainfall the same source publishes across the same days.
+The reference evapotranspiration the source publishes, summed from the day the pass stands on up to but not including the last day the job can be done on, is strictly greater than the rainfall the same source publishes across the same days.
+It is summed from now rather than from the day the window opens, because a sum over part of a stretch is not a sum over it, which is the reason sentence 1 reads the same stretch.
 The last day is left out because the sentence says "before the last day to do this", which is the construction sentence 2 raises above.
 Both are carried in millimetres for exactly this comparison, which is the schema's own stated reason for the unit.
 A day that publishes no evapotranspiration at all withdraws the sentence rather than counting as nought, because nobody having said is not the same as no loss.

@@ -148,7 +148,8 @@ export interface WeatherClauseRequest {
    * always the template's own curated fallback, which is the sentence that
    * ships today and the safe answer where nothing else explains the job better;
    * the rest are the statements `establishedWeatherClauses` proved against the
-   * forecast days this job's window covers.
+   * forecast days between the pass's own day and the last day this job can be
+   * done on.
    *
    * This field is what closes the gap the five form checks never could. A model
    * writing free prose could say the ground had stayed dry for a week on a week

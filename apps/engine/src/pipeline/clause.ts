@@ -38,7 +38,8 @@ import {
  * forecast recorded rain. Now the offer is the template's own fallback first,
  * which is always apt because it states the rule's own reason, and after it
  * every statement `establishedWeatherClauses` proves against the forecast days
- * the job's window covers. Choosing cannot express a claim; only writing could.
+ * between the pass's own day and the last day the job can be done on. Choosing
+ * cannot express a claim; only writing could.
  *
  * The clause stays a template rather than a finished sentence, and `synthesise`
  * fills its slots in the gardener's units at the moment somebody reads the card.
@@ -58,27 +59,32 @@ export interface ClauseOutcome {
   readonly runs: readonly AgentRunRecord[];
 }
 
-/**
- * Every calendar date the job's own window covers, from the day it opens to the
- * last day the job can still be done on.
- *
- * `lastUsableDate` is what ends it, and never `formatIsoDate(window_end)`. A
- * window ends at an exclusive instant sitting on the midnight that starts the
- * day *after* the last usable one, so reading the end instant as a date added a
- * day the job cannot be done on to the run of days its own sentence is proved
- * over. Six of the ten writable-clause templates carry a one-day window, so
- * the proof set was two days for a one-day job. That helper is this
- * repository's one definition of the day a gardener is told, which is why the
- * arithmetic is read from it rather than written again here.
- */
-function datesInWindow(candidate: TaskCandidate): readonly string[] {
-  const last = lastUsableDate(candidate);
+/** What the pass knows that every clause it writes is read against. */
+export interface ClausePass {
+  /** The forecast the candidates were generated against. */
+  readonly forecast: Forecast;
+  /**
+   * The garden's own calendar day the pass stands on, as `YYYY-MM-DD`.
+   *
+   * This is the "now" every sentence in the catalogue is worded from, which is
+   * why it is here at all: a job's window does not have to open today, and a
+   * sentence read off the window alone says nothing about the days between. It
+   * is `context.today` and never the UTC date of `context.at`, for the reason
+   * `passDay` gives: every window bound in this product sits on a garden's own
+   * calendar midnight, and a Seoul pass at five in the morning is the day
+   * before in UTC.
+   */
+  readonly today: string;
+  /** What the space is exposed to, which says which weather its jobs happen in. */
+  readonly exposure: Exposure;
+  /** The gardener's two unit settings. */
+  readonly units: UnitPreferences;
+}
+
+/** Every calendar date from one day to another, both ends included, in order. */
+function datesFrom(first: string, last: string): readonly string[] {
   const dates: string[] = [];
-  for (
-    let day = parseIsoDate(formatIsoDate(candidate.window_start));
-    formatIsoDate(day) <= last;
-    day = addDays(day, 1)
-  ) {
+  for (let day = parseIsoDate(first); formatIsoDate(day) <= last; day = addDays(day, 1)) {
     dates.push(formatIsoDate(day));
   }
   return dates;
@@ -89,7 +95,7 @@ function datesInWindow(candidate: TaskCandidate): readonly string[] {
  *
  * Read date by date rather than filtered by a range, so the count of what comes
  * back is the one fact the catalogue needs from this seam: how much of the
- * window the forecast actually reached. A gap in the middle of a forecast
+ * stretch the forecast actually reached. A gap in the middle of a forecast
  * counts against the coverage exactly as a forecast that stops short does.
  */
 function forecastDaysOn(dates: readonly string[], forecast: Forecast): readonly ForecastDay[] {
@@ -108,34 +114,47 @@ function forecastDaysOn(dates: readonly string[], forecast: Forecast): readonly 
  * The fallback leads because it is the sentence that ships today and because it
  * is the one the model is told to keep when nothing else explains the job
  * better; the rest are proven against the forecast rather than written for the
- * occasion. A window the forecast does not reach establishes nothing at all, so
- * the offer is the fallback alone and the choice is a formality; that is
+ * occasion. A stretch the forecast does not reach establishes nothing at all,
+ * so the offer is the fallback alone and the choice is a formality; that is
  * deliberate, because a statement drawn from no days would be established by
  * absence.
  *
- * The job is described to the catalogue rather than reduced to a run of days.
- * The window's own dates go over whole rather than as a count of them, because
- * three questions are asked of them there: they are what stops a window-wide
- * sentence being read off whatever prefix of it a seven-day forecast reached,
- * what stops a sentence written as a stretch of days being said about a window
- * that is one day long, and what says which day a sentence reading "before the
- * last day" excludes from its own proof. The family and the space's exposure
- * say which weather the job's own act is carried out in; and the template says
- * which sentences argue for it rather than against it, at the grain the job is
- * written at.
+ * **Two runs of dates go over, and they are two different facts.** The stated
+ * stretch runs from the day the pass stands on to the last day the job can be
+ * done on, which is what every sentence in the catalogue is worded as covering,
+ * and it is what the forecast is read over and what its coverage is counted
+ * against. The window's own dates run from the day the job can first be done,
+ * which is not today for a sowing released ahead of its calendar band, and they
+ * are what says whether a sentence written as a stretch of days has a run of
+ * days to be about. Both end on the same day and the stated stretch is the
+ * longer of the two.
+ *
+ * `lastUsableDate` is what ends them, and never `formatIsoDate(window_end)`. A
+ * window ends at an exclusive instant sitting on the midnight that starts the
+ * day *after* the last usable one, so reading the end instant as a date added a
+ * day the job cannot be done on to the run of days its own sentence is proved
+ * over. Six of the ten writable-clause templates carry a one-day window, so the
+ * proof set was two days for a one-day job. That helper is this repository's
+ * one definition of the day a gardener is told, which is why the arithmetic is
+ * read from it rather than written again here.
+ *
+ * The family and the space's exposure say which weather the job's own act is
+ * carried out in; and the template says which sentences argue for it rather
+ * than against it, at the grain the job is written at.
  */
 function offeredClauses(
   candidate: TaskCandidate,
-  forecast: Forecast,
-  exposure: Exposure,
+  pass: ClausePass,
   fallback: string,
 ): readonly string[] {
-  const dates = datesInWindow(candidate);
+  const last = lastUsableDate(candidate);
+  const statedDates = datesFrom(pass.today, last);
   const established = establishedWeatherClauses({
     templateId: candidate.template_id,
-    weather: jobWeather(candidate.family, exposure),
-    days: forecastDaysOn(dates, forecast),
-    windowDates: dates,
+    weather: jobWeather(candidate.family, pass.exposure),
+    days: forecastDaysOn(statedDates, pass.forecast),
+    statedDates,
+    windowDates: datesFrom(formatIsoDate(candidate.window_start), last),
   });
   return [fallback, ...established];
 }
@@ -189,28 +208,25 @@ function writableClauseOf(templateId: string): WritableClause | null {
  *
  * @param writer - The port, which names a purpose and never a model.
  * @param candidate - The approved candidate.
- * @param forecast - The forecast the candidate was generated against.
- * @param exposure - What the space is exposed to.
- * @param units - The gardener's two unit settings.
+ * @param pass - The day the pass stands on, the forecast, the space's exposure
+ *        and the gardener's units.
  * @returns The candidate, and the run record where a call was made.
  */
 async function clauseFor(
   writer: WeatherClauseWriter,
   candidate: TaskCandidate,
-  forecast: Forecast,
-  exposure: Exposure,
-  units: UnitPreferences,
+  pass: ClausePass,
 ): Promise<{ candidate: TaskCandidate; run: AgentRunRecord | null }> {
   const writable = writableClauseOf(candidate.template_id);
   if (writable === null) return { candidate, run: null };
 
-  const offered = offeredClauses(candidate, forecast, exposure, writable.fallback);
+  const offered = offeredClauses(candidate, pass, writable.fallback);
   if (offered.length < FEWEST_OFFERED_CLAUSES) return { candidate, run: null };
 
   const outcome = await writer.write({
     template_id: writable.template.id,
-    headline: synthesise(candidate, candidate.window_start, units).headline,
-    available_slots: renderedSlots(writable.template.id, candidate.slot_values, units),
+    headline: synthesise(candidate, candidate.window_start, pass.units).headline,
+    available_slots: renderedSlots(writable.template.id, candidate.slot_values, pass.units),
     offered_clauses: offered,
     max_chars: CLAUSE_MAX_CHARS,
   });
@@ -229,21 +245,18 @@ async function clauseFor(
  *
  * @param writer - The port.
  * @param approved - The approved candidates.
- * @param forecast - The forecast they were generated against.
- * @param exposure - What the space is exposed to, which says which weather the
- *        jobs in it are carried out in.
- * @param units - The gardener's two unit settings.
+ * @param pass - What the pass knows, which is the day it stands on, the
+ *        forecast the candidates were generated against, what the space is
+ *        exposed to and the gardener's two unit settings.
  * @returns The candidates and every run record.
  */
 export async function writeClauses(
   writer: WeatherClauseWriter,
   approved: readonly TaskCandidate[],
-  forecast: Forecast,
-  exposure: Exposure,
-  units: UnitPreferences,
+  pass: ClausePass,
 ): Promise<ClauseOutcome> {
   const results = await Promise.all(
-    approved.map(async (candidate) => clauseFor(writer, candidate, forecast, exposure, units)),
+    approved.map(async (candidate) => clauseFor(writer, candidate, pass)),
   );
   return {
     candidates: results.map((entry) => entry.candidate),

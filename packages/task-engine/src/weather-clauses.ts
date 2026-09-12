@@ -14,7 +14,7 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  * a week" passed all five on a week that recorded rain.
  *
  * So the model no longer writes the sentence. This file writes it, the engine
- * proves it against the forecast days the job's own window covers, and the
+ * proves it against the forecast days the sentence's own wording names, and the
  * model's whole freedom is choosing which of the proven sentences best explains
  * the job. A sentence a gardener reads is therefore this product's own, and its
  * truth is arithmetic over the forecast rather than a judgement anybody has to
@@ -31,13 +31,24 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  * to close rather than a shape it may take.
  *
  * **Being true of the garden is not enough, and four more gates say so.** A
- * sentence is offered only where the forecast reached the whole of the window
- * it names, only where the window really has the run of days the sentence's own
- * wording names, only where the weather it reads is the weather the job's own
- * act is carried out in, and only where it argues for that job rather than
- * against it. Each of the four is a property recorded on the statement and read
- * by `establishedWeatherClauses`, so the guarantee is arithmetic here rather
- * than a line in a prompt asking a model to be careful.
+ * sentence is offered only where the forecast reached the whole stretch of days
+ * the sentence names, only where the window really has the run of days the
+ * sentence's own wording names, only where the weather it reads is the weather
+ * the job's own act is carried out in, and only where it argues for that job
+ * rather than against it. Each of the four is a property recorded on the
+ * statement and read by `establishedWeatherClauses`, so the guarantee is
+ * arithmetic here rather than a line in a prompt asking a model to be careful.
+ *
+ * **The stretch a sentence names starts at the day the pass stands on, and it
+ * is not the window.** Every sentence below is worded from "now", and a job's
+ * window does not have to open today: `pushSowDirect` starts a sowing window on
+ * the day the calendar band opens where that is still ahead, and the hold
+ * releases the card up to `SOWING_LOOKAHEAD_DAYS` before it. So a window can
+ * sit wholly in the future while the seven-day forecast still reaches the whole
+ * of it, and reading the proof off the window alone offered "No frost is in the
+ * forecast between now and the last day to do this." on a pass whose own night
+ * carried a frost. `statedDates` is the stretch, `windowDates` is the window,
+ * and the two are the same run only where the job can be done today.
  *
  * **The wording gate is what a short window costs, and it costs most of this
  * catalogue.** A watering window is exactly twenty-four hours and so is a day
@@ -52,12 +63,12 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  * is where a wording that a one-day window could keep is asked for.
  *
  * **What a sentence is proved over is the days its own wording names, and that
- * is not always the whole window.** Two of the four say "before the last day to
- * do this", and this repository settled on 22 August 2026 that `before` reads
- * exclusively and that what cannot stand is `before` over a day that is itself
- * usable. So those two are read over the window minus its last day, and on a
- * one-day window that is no days at all, which is a second reason neither of
- * them can be offered there.
+ * is not always the whole stretch.** Two of the four say "before the last day
+ * to do this", and this repository settled on 22 August 2026 that `before`
+ * reads exclusively and that what cannot stand is `before` over a day that is
+ * itself usable. So those two are read over the stretch minus its last day, and
+ * on a job that has to be done today that is no days at all, which is a second
+ * reason neither of them can be offered there.
  *
  * The catalogue is deliberately short. What makes a clause worth offering is
  * that it is true and that it argues for the job, and the ten templates
@@ -71,16 +82,27 @@ import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
  */
 
 /**
- * Whether a prefix of the window can settle a statement, or every day bears on it.
+ * Whether a prefix of the stretch can settle a statement, or every day bears on it.
  *
  * The live forecast reaches `FORECAST_HORIZON_DAYS` and a `sow.direct` window
  * reaches three weeks, so the days a job hands over are routinely a prefix of
- * the window its sentence names. A universal claim and a sum are both false of
- * the whole window when read off a prefix of it, which is the same establishing
- * by absence the empty-day gate refuses, applied to a partial window instead of
- * an empty one. An existential claim is not: rain in the first three days of a
- * three-week window really is rain before that window closes, so it survives a
- * forecast that stops short.
+ * the stretch its sentence names. A universal claim and a sum are both false of
+ * the whole stretch when read off a prefix of it, which is the same
+ * establishing by absence the empty-day gate refuses, applied to a partial
+ * stretch instead of an empty one. An existential claim is not: rain in the
+ * first three days of a three-week window really is rain before that window
+ * closes, so it survives a forecast that stops short.
+ *
+ * **So this also decides which run of days a statement is read over**, because
+ * the two answers make the choice for opposite reasons. A statement every day
+ * bears on is read over the whole stretch, from the day the pass stands on, or
+ * the days before a window that has not opened yet go unread and the claim is
+ * asserted about weather nobody looked at. A statement one day settles is read
+ * over the window alone, which is a shorter run of the same stretch and so can
+ * never make it true where the stretch makes it false: rain the day before a
+ * sowing window opens really is rain before the last day to sow, but it is not
+ * rain that waters the seed in, and a sentence here is offered only where it
+ * argues for the job.
  */
 export type StatementReach = 'one_day_settles_it' | 'every_day_bears_on_it';
 
@@ -119,7 +141,11 @@ export type StatementWeather = 'the_days_own_weather' | 'the_nights_minimum';
 export type StatementWording = 'spans_a_run_of_days' | 'stands_on_one_day';
 
 /**
- * Which days of the window the sentence's own wording is a claim about.
+ * Which days of the stated stretch the sentence's own wording is a claim about.
+ *
+ * The stretch runs from the day the pass stands on to the last day of the
+ * window, because that is what "between now and the last day to do this" names,
+ * and this decides only whether the last day of it is in or out.
  *
  * Two of the four sentences below say "before the last day to do this", and
  * this repository has already settled what `before` means: the design request
@@ -129,9 +155,9 @@ export type StatementWording = 'spans_a_run_of_days' | 'stands_on_one_day';
  * app acted on it, which is why `deadlineKicker` writes "up to" rather than
  * "before" over a deadline day a gardener can still work on.
  *
- * So a sentence carrying that construction is proved over the window minus its
+ * So a sentence carrying that construction is proved over the stretch minus its
  * last day, and never over the last day it excludes in words. Read the whole
- * window instead and "Rain is forecast before the last day to do this." is
+ * stretch instead and "Rain is forecast before the last day to do this." is
  * established on a seven-day sowing window whose only rain falls on the seventh
  * day, which is the one day the sentence says the rain does not fall on.
  *
@@ -196,7 +222,8 @@ export interface WeatherStatement {
    * the crop's need was still handed "Rain is forecast before the last day to
    * do this." to explain itself with.
    *
-   * `argues-for.test.ts` is what holds a name here to a real template that
+   * "names only templates that exist and really do let a model choose" in
+   * `weather-clauses.test.ts` is what holds a name here to a real template that
    * really does declare a writable clause.
    */
   readonly argues_for: readonly string[];
@@ -380,7 +407,7 @@ export function jobWeather(family: TaskFamily, exposure: Exposure): JobWeather {
   };
 }
 
-/** One job's window, as much of it as the forecast reached, and where it happens. */
+/** One job, the stretch its sentences name, as much of it as the forecast reached. */
 export interface JobWindow {
   /**
    * The template the job is written from, which decides which statements argue
@@ -394,31 +421,63 @@ export interface JobWindow {
   readonly templateId: string;
   /** Which weather the job's own act is carried out in. */
   readonly weather: JobWeather;
-  /** The forecast days the window covers, which the caller filters. */
+  /** The forecast days that fall on `statedDates`, which the caller filters. */
   readonly days: readonly ForecastDay[];
   /**
-   * Every date the window covers, in order, whatever the forecast reached.
+   * Every date from the day the pass stands on to the last day of the window,
+   * in order, whatever the forecast reached.
+   *
+   * This is the run of days every sentence in the catalogue names, because
+   * every one of them is worded from "now" to the last day the job can be done
+   * on. It is the window only where the job can already be done today: a sowing
+   * card is released before its calendar band opens, so its window starts on a
+   * day the gardener has not reached yet while the sentence still speaks for
+   * every day between.
    *
    * Told rather than derived from `days`, which is the whole point: a prefix is
-   * indistinguishable from a whole window once it has been handed over, and a
-   * window-wide sentence read off a prefix asserts something about days the
-   * source of truth never published.
+   * indistinguishable from a whole stretch once it has been handed over, and a
+   * sentence read off a prefix asserts something about days the source of truth
+   * never published.
    *
-   * The dates rather than a count of them, because three questions are asked of
-   * this field and only two of them are answerable from a number. How many days
-   * the window has says whether the forecast reached the whole of it and
-   * whether it is long enough for a sentence written as a stretch to be about.
-   * Which date is last says which day a sentence reading "before the last day"
+   * The dates rather than a count of them, because two questions are asked of
+   * this field and only one of them is answerable from a number. How many days
+   * the stretch has says whether the forecast reached the whole of it. Which
+   * date is last says which day a sentence reading "before the last day"
    * excludes, and a count cannot answer that at all: a forecast with a hole in
-   * the middle of it reaches fewer days than the window has while still
+   * the middle of it reaches fewer days than the stretch has while still
    * reaching the last one.
+   */
+  readonly statedDates: readonly string[];
+  /**
+   * Every date the window itself covers, in order, whatever the forecast reached.
+   *
+   * Kept apart from `statedDates` because two questions are asked of it that the
+   * stretch cannot answer. How long the job's own window is says whether a
+   * sentence written as a stretch of days has a run of days to be about: a
+   * watering window and a day of the hardening-off run are both exactly
+   * twenty-four hours however far ahead of them the forecast reaches. And it is
+   * the run a statement one day settles is read over, because rain before the
+   * job can be started is not a reason to start it.
+   *
+   * The two runs end on the same date and `statedDates` is the longer of them,
+   * so the last day a "before the last day" sentence excludes is read off
+   * either.
    */
   readonly windowDates: readonly string[];
 }
 
-/** Whether the forecast reached every day of the window. */
-function coversTheWholeWindow(window: JobWindow): boolean {
-  return window.days.length >= window.windowDates.length;
+/**
+ * Whether the forecast reached every day the sentences name.
+ *
+ * The stretch and not the window, because a sentence worded from "now" makes a
+ * claim about the days between now and a window that has not opened yet. A
+ * sowing released ahead of its band has a window the seven-day forecast can
+ * reach whole while the nights before it go unread, and a universal claim read
+ * off those window days alone said no frost was coming on a pass whose own
+ * night carried one.
+ */
+function coversTheWholeStretch(window: JobWindow): boolean {
+  return window.days.length >= window.statedDates.length;
 }
 
 /**
@@ -434,13 +493,13 @@ const SHORTEST_WINDOW_DAYS = 1;
 /**
  * Whether the window really has the run of days this sentence's wording names.
  *
- * A separate question from `coversTheWholeWindow`, which asks whether the
- * forecast reached the window. This one asks whether the window is long enough
- * for the sentence to be about, and it fails on a window the forecast covers
- * entirely: a watering window is today, the forecast reaches today, and "no
- * rain at all between now and the last day to do this" still reads as a promise
- * about tomorrow that nothing here proved and that tomorrow's own forecast row
- * can flatly contradict.
+ * A separate question from `coversTheWholeStretch`, which asks whether the
+ * forecast reached the days the sentence speaks for. This one asks whether the
+ * window is long enough for the sentence to be about, and it fails on a window
+ * the forecast covers entirely: a watering window is today, the forecast
+ * reaches today, and "no rain at all between now and the last day to do this"
+ * still reads as a promise about tomorrow that nothing here proved and that
+ * tomorrow's own forecast row can flatly contradict.
  */
 function hasTheDaysItsWordingNames(statement: WeatherStatement, window: JobWindow): boolean {
   return (
@@ -452,22 +511,26 @@ function hasTheDaysItsWordingNames(statement: WeatherStatement, window: JobWindo
  * The forecast days one statement is proved over, which is not always the whole
  * of what the forecast reached.
  *
+ * Which run of days a statement names is `reach`, and whether the last of them
+ * is in it is `proves_over`. The forecast rows are then chosen by date against
+ * those dates rather than by dropping rows off the end of what was handed over,
+ * because a forecast with a hole in it reaches the last day of a run without
+ * reaching all of them.
+ *
  * A sentence saying "before the last day to do this" is read exclusively, so
  * the day it names as the deadline is a day it says nothing about, and reading
  * it back off that day would establish the sentence on the one day it excludes.
- * The days are filtered by date against the window's own last date rather than
- * by dropping the last row handed over, because a forecast with a hole in it
- * reaches the last day of the window without reaching all of them.
  *
- * On a window of one day this is empty, and that is the answer rather than a
- * side effect: the last day to do the job is today, the window holds no day
- * before it, and a sentence naming one would name a day the window does not
- * contain.
+ * On a job that has to be done today this is empty, and that is the answer
+ * rather than a side effect: the last day to do the job is today, the run holds
+ * no day before it, and a sentence naming one would name a day that is not in
+ * it.
  */
 function daysProving(statement: WeatherStatement, window: JobWindow): readonly ForecastDay[] {
-  if (statement.proves_over === 'the_whole_window') return window.days;
-  const last = window.windowDates.at(-1);
-  return last === undefined ? [] : window.days.filter((day) => day.date < last);
+  const named =
+    statement.reach === 'every_day_bears_on_it' ? window.statedDates : window.windowDates;
+  const dates = new Set(statement.proves_over === 'the_whole_window' ? named : named.slice(0, -1));
+  return window.days.filter((day) => dates.has(day.date));
 }
 
 /** Whether this job's act happens in the weather the statement reads. */
@@ -482,7 +545,7 @@ function mayBeOffered(statement: WeatherStatement, window: JobWindow): boolean {
   if (!statement.argues_for.includes(window.templateId)) return false;
   if (!readsThisJobsWeather(statement, window.weather)) return false;
   if (!hasTheDaysItsWordingNames(statement, window)) return false;
-  return statement.reach === 'one_day_settles_it' || coversTheWholeWindow(window);
+  return statement.reach === 'one_day_settles_it' || coversTheWholeStretch(window);
 }
 
 /** Whether this statement may be offered for this job and the forecast bears it out. */
@@ -493,10 +556,12 @@ function isEstablished(statement: WeatherStatement, window: JobWindow): boolean 
 }
 
 /**
- * The clauses the forecast bears out over one job's window.
+ * The clauses the forecast bears out over the stretch one job's sentences name.
  *
- * @param window - The job, the days the forecast reached inside its window, and
- *        every date that window really has in it.
+ * @param window - The job, the days the forecast reached inside the stretch
+ *        between the pass's own day and the last day the job can be done on,
+ *        every date that stretch really has in it, and every date the window
+ *        itself has.
  * @returns The sentence for every statement that may be offered and holds over
  *          the days its own wording names, in catalogue order.
  */

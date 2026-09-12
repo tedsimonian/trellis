@@ -23,6 +23,14 @@ import { writeClauses } from './clause.js';
 
 const UNITS: UnitPreferences = { length: 'metric', temperature: 'celsius' };
 
+/**
+ * The garden's own calendar day every pass below stands on.
+ *
+ * The same day every fixture window opens on, so the stretch a sentence names
+ * is the window itself unless a case says otherwise.
+ */
+const TODAY = '2027-04-14';
+
 /** The sentence a job is offered when the forecast bears nothing else out. */
 function fallbackOf(templateId: string): string {
   const clause = TEMPLATES_BY_ID.get(templateId)?.fallback_clauses['connective_weather_clause'];
@@ -181,12 +189,18 @@ async function askedAbout(
   job: TaskCandidate,
   days: readonly ForecastDay[],
   exposure: Exposure = 'outdoor',
+  today: string = TODAY,
 ): Promise<WeatherClauseRequest | null> {
   const writer = writerThat({
     result: err({ kind: 'call_failed', reason: 'no', model_id: 'v/model' }),
     run: run('no'),
   });
-  await writeClauses(writer, [job], forecast(days), exposure, UNITS);
+  await writeClauses(writer, [job], {
+    forecast: forecast(days),
+    today,
+    exposure,
+    units: UNITS,
+  });
   return writer.asked[0] ?? null;
 }
 
@@ -195,8 +209,9 @@ async function offeredFor(
   job: TaskCandidate,
   days: readonly ForecastDay[],
   exposure: Exposure = 'outdoor',
+  today: string = TODAY,
 ): Promise<readonly string[]> {
-  return (await askedAbout(job, days, exposure))?.offered_clauses ?? [];
+  return (await askedAbout(job, days, exposure, today))?.offered_clauses ?? [];
 }
 
 /** The sentences the fixture sowing job offered over these days. */
@@ -308,6 +323,60 @@ describe('a window the forecast stopped short of', () => {
   });
 });
 
+describe('a window that opens after the day the pass stands on', () => {
+  /**
+   * A sowing whose calendar band opens on 17 April and shuts after the 19th.
+   *
+   * `pushSowDirect` starts a sowing window on the day its band opens where that
+   * is still ahead, and `sowDirectHold` releases the card up to
+   * `SOWING_LOOKAHEAD_DAYS` before it, so a released sowing whose window sits
+   * wholly in the future is the ordinary shape of one rather than a corner.
+   */
+  function opensOnTheSeventeenth() {
+    return sowing({
+      window_start: new Date('2027-04-17T00:00:00Z'),
+      window_end: new Date('2027-04-20T00:00:00Z'),
+    });
+  }
+
+  /** The seven days a live forecast reaches, with a frost on whichever are named. */
+  function theWeek(frosty: readonly string[]): readonly ForecastDay[] {
+    return [
+      '2027-04-14',
+      '2027-04-15',
+      '2027-04-16',
+      '2027-04-17',
+      '2027-04-18',
+      '2027-04-19',
+      '2027-04-20',
+    ].map((date) => day(date, frosty.includes(date) ? { frost_band: 'watch' } : {}));
+  }
+
+  it('never says no frost is coming over a night before the window opens', async () => {
+    // The window is the 17th to the 19th and the forecast holds a frost on the
+    // 15th. Read off the window alone all three days are clear, the forecast
+    // covers every one of them, and "No frost is in the forecast between now
+    // and the last day to do this." was offered on a pass whose own tomorrow
+    // carried a frost. The sentence says "between now", so now is where the
+    // proof starts.
+    const offered = await offeredFor(opensOnTheSeventeenth(), theWeek(['2027-04-15']));
+    expect(offered).not.toContain(NO_FROST);
+  });
+
+  it('still says it where every night from today to the last day is clear', async () => {
+    const offered = await offeredFor(opensOnTheSeventeenth(), theWeek([]));
+    expect(offered).toContain(NO_FROST);
+  });
+
+  it('asks nothing where the forecast starts inside the window', async () => {
+    // Coverage is counted over the stretch the sentence names, so a forecast
+    // reaching every day of the window and none of the days in front of it
+    // leaves those nights unread and the sentence unproved.
+    const fromTheSeventeenth = ['2027-04-17', '2027-04-18', '2027-04-19'].map((date) => day(date));
+    expect(await askedAbout(opensOnTheSeventeenth(), fromTheSeventeenth)).toBeNull();
+  });
+});
+
 describe('a window that is a single day', () => {
   it('asks nothing at all about a watering, whatever the forecast says', async () => {
     // Every watering window is exactly today, and both sentences that argue for
@@ -416,7 +485,12 @@ describe('where the job is carried out', () => {
       result: err({ kind: 'call_failed', reason: 'no', model_id: 'v/model' }),
       run: run('no'),
     });
-    const outcome = await writeClauses(writer, [indoors], forecast(SOWING_DAYS), 'outdoor', UNITS);
+    const outcome = await writeClauses(writer, [indoors], {
+      forecast: forecast(SOWING_DAYS),
+      today: TODAY,
+      exposure: 'outdoor',
+      units: UNITS,
+    });
     expect(writer.asked).toHaveLength(0);
     expect(outcome.runs).toHaveLength(0);
   });
@@ -471,7 +545,12 @@ describe('a sentence that argues against the job', () => {
 describe('what reaches the candidate', () => {
   it('writes the chosen sentence onto the candidate', async () => {
     const writer = writerThat({ result: ok(NO_FROST), run: run(null) });
-    const outcome = await writeClauses(writer, [sowing()], forecast(SETTLED), 'outdoor', UNITS);
+    const outcome = await writeClauses(writer, [sowing()], {
+      forecast: forecast(SETTLED),
+      today: TODAY,
+      exposure: 'outdoor',
+      units: UNITS,
+    });
     expect(outcome.candidates[0]?.slot_values['connective_weather_clause']).toBe(NO_FROST);
   });
 
@@ -486,7 +565,12 @@ describe('what reaches the candidate', () => {
       }),
       run: run('the answer names 0 numbers'),
     });
-    const outcome = await writeClauses(writer, [sowing()], forecast(SETTLED), 'outdoor', UNITS);
+    const outcome = await writeClauses(writer, [sowing()], {
+      forecast: forecast(SETTLED),
+      today: TODAY,
+      exposure: 'outdoor',
+      units: UNITS,
+    });
     expect(outcome.candidates[0]?.slot_values['connective_weather_clause']).toBeUndefined();
     expect(outcome.runs[0]?.degraded_reason).toBe('the answer names 0 numbers');
   });
@@ -501,13 +585,12 @@ describe('what the ledger records', () => {
     // jobs that reach this seam.
     const writer = writerThat({ result: ok(NO_FROST), run: run(null) });
     const sheltered = hardeningOff('harden_off.sheltered');
-    const outcome = await writeClauses(
-      writer,
-      [sheltered],
-      forecast([day('2027-04-14')]),
-      'outdoor',
-      UNITS,
-    );
+    const outcome = await writeClauses(writer, [sheltered], {
+      forecast: forecast([day('2027-04-14')]),
+      today: TODAY,
+      exposure: 'outdoor',
+      units: UNITS,
+    });
     expect(writer.asked).toHaveLength(0);
     expect(outcome.runs).toEqual([]);
     expect(outcome.candidates[0]?.slot_values['connective_weather_clause']).toBeUndefined();
@@ -515,7 +598,12 @@ describe('what the ledger records', () => {
 
   it('still records one row for a job it did ask about', async () => {
     const writer = writerThat({ result: ok(NO_FROST), run: run(null) });
-    const outcome = await writeClauses(writer, [sowing()], forecast(SETTLED), 'outdoor', UNITS);
+    const outcome = await writeClauses(writer, [sowing()], {
+      forecast: forecast(SETTLED),
+      today: TODAY,
+      exposure: 'outdoor',
+      units: UNITS,
+    });
     expect(writer.asked).toHaveLength(1);
     expect(outcome.runs).toHaveLength(1);
   });
