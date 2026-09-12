@@ -2,6 +2,7 @@ import { defaultUnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { SUN_BOUNDARY, sunHoursFrom } from './answers';
 import {
   bandById,
   bandHolding,
@@ -40,6 +41,9 @@ const CM_PER_M = 100;
 
 /** Millimetres in a centimetre. */
 const MM_PER_CM = 10;
+
+/** The bottom of the sun table's bottom band, because a day cannot give less sun than none. */
+const NO_SUN_AT_ALL = 0;
 
 /**
  * A boundary in centimetres, worked out here rather than imported.
@@ -255,8 +259,10 @@ describe('the middle of a band', () => {
   it('is the one rule the size bands and the sun bands both read', () => {
     // Shared rather than written twice: the sun question asks a band of hours,
     // which carries no unit and cannot go through `figureOf`, and a second
-    // halving beside its own table would be a second rule to keep in step.
-    expect(middleOf(0, 4)).toBe(2);
+    // halving beside its own table would be a second rule to keep in step. So
+    // the sun table's own bottom band is what is read here, rather than the
+    // helper held against itself.
+    expect(sunHoursFrom('under_4h')).toBe(middleOf(NO_SUN_AT_ALL, SUN_BOUNDARY.few));
     expect(figureOf(at(depthBands('metric'), 1))).toBe(middleOf(10, 20));
   });
 });
