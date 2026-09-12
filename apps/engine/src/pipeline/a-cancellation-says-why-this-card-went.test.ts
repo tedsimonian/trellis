@@ -205,6 +205,9 @@ async function contextFor(
     crops,
     climate,
     forecast,
+    // Every garden here is planned on a day the forecast was issued for, which
+    // is what the scheduled pass always hands the generator.
+    forecastReach: 'reaches_today',
     minutesAWeek: carried.minutesAWeek ?? null,
     openTasks,
     unanswered: [],

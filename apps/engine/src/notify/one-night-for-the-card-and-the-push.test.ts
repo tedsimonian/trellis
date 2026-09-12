@@ -160,6 +160,7 @@ async function frostCandidateAt(zone: string, offsetHours: number): Promise<Task
     crops,
     climate,
     forecast: forecast(zone),
+    forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: [],
     unanswered: [],

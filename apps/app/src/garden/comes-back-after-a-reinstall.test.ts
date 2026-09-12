@@ -1325,6 +1325,9 @@ function wateringMorningsOver(space: GardenSpace, from: string): readonly string
       crops: CROPS,
       climate: CELL,
       forecast: FORECAST,
+      // The seeded season's own week, and these three mornings are the first
+      // three days of it, so every one of them is a day it was issued for.
+      forecastReach: 'reaches_today',
       minutesAWeek: MINUTES_A_WEEK,
       openTasks: [],
       unanswered: [],

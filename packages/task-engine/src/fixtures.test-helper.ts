@@ -339,6 +339,12 @@ export async function contextAt(
     crops: await realCrops(),
     climate: MINNEAPOLIS,
     forecast: forecastFrom(APRIL_DATES),
+    // Stated rather than read off the forecast above, because that is the rule
+    // this field exists for: the reach is what the caller holding the whole
+    // forecast knew, and no count of rows can answer it. A fixture is a forecast
+    // issued for the day being planned, as the scheduled pass always is, so a
+    // test that wants the far side of a plan says so.
+    forecastReach: 'reaches_today',
     // Nobody asked by default, so every test that is not about the week sees the
     // caps it always saw. A test about it states the figure and the count.
     minutesAWeek: null,

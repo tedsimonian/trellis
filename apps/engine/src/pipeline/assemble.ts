@@ -149,6 +149,13 @@ export async function assemblePass(
       crops: state.crops,
       climate: guarded.cell,
       forecast,
+      // A live forecast is issued for the day the pass is standing on, so it
+      // reaches today whether or not it carries a row for it, and this pass
+      // plans that one day and no other. So a forecast that came back with no
+      // row for today, an empty one included, is the source having answered
+      // short about today rather than a plan that has walked out past the
+      // weather, and every rule that reads a figure off today's row says so.
+      forecastReach: 'reaches_today',
       minutesAWeek: minutesAWeekFrom(state),
       openTasks: await readOpenTasks(client, spaceId),
       unanswered: await readUnansweredTasks(client, spaceId, at),

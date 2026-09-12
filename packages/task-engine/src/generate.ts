@@ -1499,9 +1499,10 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): HoldW
  * has no reading for today. Going ahead on a missing row is reading silence as a
  * promise that the day is mild, and it is a state the product reaches without
  * anything having gone wrong. A pass reading an aggregate that answered short of
- * today is handed a forecast whose other rows are all there, because
- * `SeasonInput.from` anchors the plan on the day being planned, so today's row
- * is missing from the middle of the series rather than from the end of it.
+ * today is handed a forecast that still reaches past this day, so today's row is
+ * the one missing: from the middle of the series where the source answered short
+ * of a day inside it, and from the front where it answered short of this
+ * morning, which leaves a forecast opening on tomorrow.
  *
  * The two sentences part because the log is read by somebody working out which
  * figure was missing and the two gates read different ones. The gardener's half
@@ -1538,23 +1539,30 @@ function nothingIsForecastForToday(context: GenerationContext, step: HardeningSt
  *
  * **The row is looked up before either of them, and a forecast that reaches
  * today without holding a row for it holds the step.** Both gates read a figure
- * off that row, so a row missing from the middle of the series is silence about
- * both, which is the same reading `theCardsDayWasAnswered` makes from the other
- * end of the pass.
+ * off that row, so a row the forecast covered and did not supply is silence
+ * about both, which is the same reading `theCardsDayWasAnswered` makes from the
+ * other end of the pass.
  *
- * **A forecast that does not reach today at all is distance rather than
- * silence, and the step goes out on the run's own schedule.** That is an empty
- * day list, which is what `forecastFrom` in `replay.ts` answers for any date the
- * recording holds no row for, and `replaySeason` walks every day from the day
- * being planned to the median first autumn frost, so on a replayed season it is
- * the ordinary state of most of the days in the plan. Hardening off is the one
- * weather family that reaches past the forecast horizon, and holding there would
- * take the family out of the forward plan rather than protect a night.
+ * **A forecast that stops short of today is distance rather than silence, and
+ * the step goes out on the strength of the run's own schedule.** Which of the
+ * two an absent row is cannot be read back off the rows, so it is carried:
+ * `GenerationContext.forecastReach` is stated where the whole forecast was still
+ * in hand. An empty day list is not the tell either way. The scheduled pass
+ * plans one day against a forecast issued for that day, so no row at all there
+ * is total silence about today and the step holds; a replay past the last row of
+ * its recording has the same empty list and is distance.
+ *
+ * Hardening off is the one weather family whose run reaches past the forecast
+ * horizon, and `replaySeason` walks every day from the day being planned to the
+ * median first autumn frost, so holding on distance would take the family out of
+ * the forward plan rather than keep a plant off a frosty lawn.
  */
 function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): HoldWords | null {
   const today = todaysForecast(context);
   if (today === undefined) {
-    return context.forecast.days.length === 0 ? null : nothingIsForecastForToday(context, step);
+    return context.forecastReach === 'stops_short_of_today'
+      ? null
+      : nothingIsForecastForToday(context, step);
   }
   if (step.phase === 'overnight') {
     // A night no national model answered for is not a night this rule can call

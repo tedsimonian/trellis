@@ -425,19 +425,19 @@ describe('the weather each kind of day is exposed to', () => {
  * The day no row was forecast for, and which of the two it is.
  *
  * A forecast that reaches this day and holds no row for it is silence, and a
- * forecast that does not reach this day at all is the ordinary distance of a
- * plan. The first is a pass reading an aggregate that answered short of today:
- * `SeasonInput.from` anchors the plan on the day being planned, so every other
- * row is there and today's is missing from the middle of the series. The second
- * is an empty day list, which is what `forecastFrom` in `replay.ts` answers for
- * any date the recording holds no row for, and `replaySeason` walks to the
- * median first autumn frost, so it is the ordinary state of most days of a plan.
+ * forecast that stops before this day is the ordinary distance of a plan. The
+ * rows cannot tell the two apart, which is why `GenerationContext.forecastReach`
+ * carries the answer: an empty day list is silence on the scheduled pass, which
+ * plans one day against a forecast issued for that day, and distance on the far
+ * side of a recording, and a day list with rows in it is silence wherever the
+ * missing one is, whether the source answered short of a day in the middle of
+ * the series or short of this morning and left the forecast opening on tomorrow.
  *
- * Both gates in the rule read a figure off today's row, so on the first the run
+ * Both gates in the rule read a figure off today's row, so on silence the run
  * stops for a day rather than going ahead on a reading nobody made. The night
  * out is the case that costs the plants: they are outside until morning with no
  * frost figure consulted, and it is the one step of the run that undoes the rest
- * of it. On the second the step goes out on the strength of the run's own
+ * of it. On distance the step goes out on the strength of the run's own
  * schedule, which is what it was built from, because hardening off is the one
  * weather family that reaches past the forecast horizon.
  */
@@ -515,6 +515,31 @@ describe('a day the forecast holds no row for', () => {
     expect(hardeningOf(day)?.template_id).toBe('harden_off.sheltered');
   });
 
+  it('holds the night out where the forecast came back with no rows at all', async () => {
+    // The scheduled pass plans one day and it plans it against a forecast issued
+    // for that day, so a forecast holding nothing is total silence about tonight
+    // rather than a plan that has walked out past the weather.
+    const result = generateCandidates(
+      await contextAt(THE_NIGHT_OUT, [readyForTheNightOut()], { forecast: forecastFrom([]) }),
+    );
+
+    expect(hardeningOf(result)).toBeUndefined();
+    expect(heldReason(result, 'harden_off')).toContain(`holds no row for ${THE_NIGHT_OUT}`);
+  });
+
+  it('offers it on that same empty forecast where the plan has outrun the weather', async () => {
+    // The same absent row and the opposite answer, which is the whole of what
+    // the reach is carried for: one of these is a pass with nothing to read and
+    // the other is the ordinary distance of a plan, and the rows cannot say
+    // which.
+    const context = await contextAt(THE_NIGHT_OUT, [readyForTheNightOut()], {
+      forecast: forecastFrom([]),
+      forecastReach: 'stops_short_of_today',
+    });
+
+    expect(hardeningOf(generateCandidates(context))?.template_id).toBe('harden_off.overnight');
+  });
+
   it('still offers the night out past the end of the recording', async () => {
     // The straddle, and what the two readings of an absent row are for. A plan
     // reaches the autumn frost and a forecast reaches about a week, so on a
@@ -526,13 +551,14 @@ describe('a day the forecast holds no row for', () => {
     expect(releasedOn(season, PAST_THE_RECORDING)).toContain('harden_off.overnight');
   });
 
-  it('offers it on a day the recording itself skipped, which is the same distance', async () => {
-    // `forecastFrom` in `replay.ts` hands a day the recording has no row for an
-    // empty day list rather than the days after it, so a gap inside a recording
-    // reaches this rule as the end of one does and never as the silence above.
-    const season = await replayedFrom(THE_NIGHT_OUT, weekWithoutTheSkippedDay());
+  it('holds the night out on a replayed day whose own row was dropped', async () => {
+    // The day being planned is the day the recording opens the morning after,
+    // which is what `SeasonInput.from` exists for: the weather reaches past this
+    // day and said nothing about it. The test below is the control, the same
+    // garden on the same date with that row back.
+    const season = await replayedFrom(THE_NIGHT_OUT, weekFrom(THE_MORNING_AFTER));
 
-    expect(releasedOn(season, THE_SKIPPED_DAY)).toContain('harden_off.overnight');
+    expect(releasedOn(season, THE_NIGHT_OUT)).not.toContain('harden_off.overnight');
   });
 
   it('offers it inside the recording, on a day whose own row is there', async () => {
@@ -541,11 +567,25 @@ describe('a day the forecast holds no row for', () => {
     expect(releasedOn(season, THE_NIGHT_OUT)).toContain('harden_off.overnight');
   });
 
+  it('holds a day the recording skipped inside its own span', async () => {
+    // A gap in the middle of a recording is the same silence as a gap at the
+    // front of one, and both arms are here because the day list is empty either
+    // way: it is the recording reaching past this day that makes it silence.
+    const skipped = await replayedFrom(THE_NIGHT_OUT, weekWithoutTheSkippedDay());
+    const whole = await replayedFrom(THE_NIGHT_OUT, weekFrom(THE_NIGHT_OUT));
+
+    expect(releasedOn(skipped, THE_SKIPPED_DAY)).not.toContain('harden_off.overnight');
+    expect(releasedOn(whole, THE_SKIPPED_DAY)).toContain('harden_off.overnight');
+  });
+
   /** Three days past the last row of a week-long recording, which is a plain day of the plan. */
   const PAST_THE_RECORDING = '2027-05-12';
 
   /** A day in the middle of that recording, with rows on both sides of it. */
   const THE_SKIPPED_DAY = '2027-05-06';
+
+  /** The morning after the night out, which is where a recording missing its front opens. */
+  const THE_MORNING_AFTER = '2027-05-04';
 
   /** The same week with one day's row dropped, the way an incomplete reading drops one. */
   function weekWithoutTheSkippedDay(): readonly string[] {

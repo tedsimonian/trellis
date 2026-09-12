@@ -228,6 +228,9 @@ for (const space of spaces) {
     crops,
     climate,
     forecast,
+    // `requireForecastFor` above stops the run where the resolved weather says
+    // nothing about the day being simulated, so by here it reaches that day.
+    forecastReach: 'reaches_today',
     minutesAWeek,
     openTasks: [],
     // Nothing is open, so nothing can have been answered either.
