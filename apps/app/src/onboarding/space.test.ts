@@ -1,5 +1,5 @@
 import type { StartingRoute } from '@trellis/task-engine';
-import { TIME_INVESTMENT_BY_WEEKLY_BAND, defaultUnitPreferences } from '@trellis/domain';
+import { TIME_INVESTMENT_BY_WEEKLY_BAND, defaultUnitPreferences, redrawn } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -140,6 +140,47 @@ describe('what the gardener said, in the shape the schema holds', () => {
     const space = build(OUTDOOR);
     expect(space.containers).toHaveLength(1);
     expect(space.containers[0]?.quantity).toBe(2);
+  });
+
+  it('keeps every band the gardener pressed beside the figure it means', () => {
+    // The figure is a derivation and the band is what it was derived from, so a
+    // write that kept the figure alone could never be corrected the day the rule
+    // behind it moved. It moved once already, on 12 September 2026.
+    //
+    // An absent band is not a silence either: `sizeAnswerFor` reads one as the
+    // gardener having stated that figure themselves, which of a bed described by
+    // pressing three bands is a claim that is not true.
+    const bed = build(OUTDOOR).containers[0];
+
+    expect({
+      depth: bed?.depth_band,
+      length: bed?.length_band,
+      width: bed?.width_band,
+    }).toEqual({
+      depth: OUTDOOR.depthBandId,
+      length: OUTDOOR.lengthBandId,
+      width: OUTDOOR.widthBandId,
+    });
+    // And every figure beside them is that band's own. `redrawn` works all three
+    // out again from the answers alone, so a bed it leaves untouched is a bed
+    // whose figures this flow really derived rather than wrote down.
+    expect(bed === undefined ? null : redrawn(bed)).toEqual(bed);
+  });
+
+  it('asks a pot how deep it is and keeps that band, and no band for a side nobody asked about', () => {
+    // A pot is never asked how long or how wide it is, so it carries neither the
+    // figure nor the answer. That is a third state and it is an absence of both
+    // rather than a band with nothing beside it.
+    const pot = build({ ...OUTDOOR, containerKind: 'pot', lengthBandId: null, widthBandId: null })
+      .containers[0];
+
+    expect(pot?.depth_band).toBe(OUTDOOR.depthBandId);
+    expect([pot?.length_band, pot?.width_band, pot?.length_cm, pot?.width_cm]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   it('turns a band into the figure at its middle', () => {

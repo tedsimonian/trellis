@@ -353,7 +353,7 @@ Silence is an entry too: a kind the app says nothing about is written `null` wit
 **The quiet day's rain sentence is said in the future tense.**
 **The horizon is read and never chosen.**
 `watered_recently` is what stops it overclaiming, so a day carrying any such note withholds the half whole rather than narrowing it.
-**The wire carries the week the plan was built with and what the last rebuild moved**, and a season written before the time investment landed is lifted rather than migrated, so no plan is thrown away.
+**The wire carries the week the plan was built with and what the last rebuild moved**, and a season the current key still reads is lifted rather than migrated, so a field that arrives late throws no plan away.
 **`SEASON_KEY` is at `v3`**, moved there on 12 September 2026 by the same decision that cleared every stored garden, because a season written before a container kept its band states figures no rule can honestly re-derive.
 **`seasonFromWire()` in `apps/app/src/day/season.ts` is the seam.**
 **The seeded season is a fixture, not a fallback.**
