@@ -1,7 +1,9 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   formatIsoDate,
+  minutesAWeekOf,
   type ClimateCell,
   type Forecast,
   type ForecastDay,
@@ -98,7 +100,7 @@ const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  timeBudget: 'thirty_minutes',
+  timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
 };
 
 /** A forecast day with nothing in it that would hold a sowing. */
@@ -164,7 +166,7 @@ function generousListOn(today: string): Shortlist {
     // than for being unsowable, which is the only distinction these claims are
     // about.
     purpose: 'trying_it',
-    timeBudget: 'hour_plus',
+    minutesAWeek: minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus),
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',
   });
@@ -225,7 +227,7 @@ function familiesReleasedFor(slug: string, at: string): readonly string[] {
     crops,
     forecast: weekFrom(at),
     climate: MINNEAPOLIS,
-    timeBudget: 'thirty_minutes',
+    timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
   }).season.days.flatMap((entry) => entry.released);
   return released.map((candidate) => candidate.family);
 }

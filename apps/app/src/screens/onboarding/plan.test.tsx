@@ -1,5 +1,10 @@
 import { render, screen, userEvent, within } from '@testing-library/react-native';
-import { WEEKLY_TIME_BUDGET_VALUES, type WeeklyTimeBudget } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  WEEKLY_TIME_BUDGET_VALUES,
+  timeInvestmentForBand,
+  type WeeklyTimeBudget,
+} from '@trellis/domain';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 
 import { NO_ANSWERS, TIME_BUDGET_OPENS_AT } from '../../onboarding/answers';
@@ -63,6 +68,11 @@ interface Acts {
  * A flow standing on the weekly question, with whatever band has been answered
  * so far.
  *
+ * A band at the call sites rather than a week written out in three parts,
+ * because every claim in this file is made about a band this sheet offers; the
+ * crossing to the week the flow really holds is made once here, which is what
+ * the screen itself reads back through `bandOfInvestment`.
+ *
  * @param timeBudget - The band already answered, or null where nobody has.
  * @param acts - What recording and moving on each do.
  * @returns The handle, with every other act recorded and none of them pressed.
@@ -75,7 +85,7 @@ function flowOnTheWeeklyQuestion(
     state: {
       kind: 'first-garden',
       cursor: firstCursor('first-garden'),
-      answers: { ...NO_ANSWERS, timeBudget },
+      answers: { ...NO_ANSWERS, timeInvestment: timeInvestmentForBand(timeBudget) },
       phase: { kind: 'asking' },
       matches: [],
       town: '',
@@ -160,9 +170,11 @@ describe('the band an unanswered weekly question stands on', () => {
 
     await userEvent.press(screen.getByRole('button', { name: NEXT }));
 
-    // `timeBudget` is in `ALWAYS_ASKED`, so a step left with nothing recorded
+    // `timeInvestment` is in `ALWAYS_ASKED`, so a step left with nothing recorded
     // would leave the flow unable to finish at all.
-    expect(acts.choose).toHaveBeenCalledWith({ timeBudget: LOWEST });
+    expect(acts.choose).toHaveBeenCalledWith({
+      timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND[LOWEST],
+    });
   });
 
   it('is marked inside the list, so the list opens on it as well', async () => {
@@ -203,7 +215,9 @@ describe('the list behind the row', () => {
 
     await userEvent.press(list().getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] }));
 
-    expect(acts.answer).toHaveBeenCalledWith({ timeBudget: HIGHEST });
+    expect(acts.answer).toHaveBeenCalledWith({
+      timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND[HIGHEST],
+    });
     expect(acts.choose).not.toHaveBeenCalled();
     expect(screen.queryByTestId(SHEET_SURFACE_ID)).toBeNull();
   });
@@ -228,6 +242,8 @@ describe('a band that has been answered', () => {
 
     await userEvent.press(screen.getByRole('button', { name: NEXT }));
 
-    expect(acts.choose).toHaveBeenCalledWith({ timeBudget: HIGHEST });
+    expect(acts.choose).toHaveBeenCalledWith({
+      timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND[HIGHEST],
+    });
   });
 });

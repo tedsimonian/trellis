@@ -1,7 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
 import type { MintedGarden } from '@trellis/db/garden';
-import type { ClimateCell, GardenSpace } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  type ClimateCell,
+  type GardenSpace,
+  type TimeInvestment,
+} from '@trellis/domain';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -52,8 +57,14 @@ const RADISH: CropRecord = curatedCrop('radish');
 /** The curated record behind it, keyed the way both writes take it. */
 const CROPS: ReadonlyMap<string, CropRecord> = new Map([[RADISH.slug, RADISH]]);
 
-/** The week the gardener said they have, which setting up writes with the garden. */
-const TIME_BUDGET = 'thirty_minutes';
+/**
+ * The week the gardener said they have, which setting up writes with the garden.
+ *
+ * The band's own investment rather than three parts written out here, so the
+ * garden below states exactly the week setting up's own sheet would have
+ * written for it.
+ */
+const INVESTMENT: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
 
 /** A real derived cell, taken off the seeded season rather than invented. */
 const CELL: ClimateCell = loadSeason().climate;
@@ -145,7 +156,7 @@ async function setUpGarden(
     space,
     cell: CELL,
     crops: CROPS,
-    timeBudget: TIME_BUDGET,
+    timeInvestment: INVESTMENT,
   });
   return device.record(space, written);
 }

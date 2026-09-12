@@ -470,7 +470,10 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     // about. Guarding it again would pull the planting window in a second time.
     climate: wire.climate,
     forecast: ahead,
-    timeBudget: wire.timeBudget,
+    // The same week the first plan was built against, part for part. A rebuild
+    // spends the week the gardener answered rather than a fresh one, which is
+    // why the plan carries it at all.
+    timeInvestment: wire.timeInvestment,
     carried,
     answered: [...input.answered],
   });

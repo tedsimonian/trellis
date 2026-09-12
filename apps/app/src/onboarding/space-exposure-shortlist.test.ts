@@ -1,7 +1,9 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   formatIsoDate,
+  minutesAWeekOf,
   type ClimateCell,
   type ContainerKind,
   type Exposure,
@@ -92,7 +94,7 @@ function answersFor(exposure: Exposure): OnboardingAnswers {
     depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
     sunHours: '6h_to_8h',
     greenhouseStructure: exposure === 'greenhouse' ? 'freestanding_glass' : null,
-    timeBudget: 'hour_plus',
+    timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus,
   };
 }
 
@@ -157,7 +159,7 @@ function listIn(exposure: Exposure, today: string): Shortlist {
     // than for being unsowable, which is the only distinction these claims are
     // about.
     purpose: 'trying_it',
-    timeBudget: 'hour_plus',
+    minutesAWeek: minutesAWeekOf(TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus),
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',
   });
@@ -198,7 +200,7 @@ function familiesReleasedFor(exposure: Exposure, slug: string, at: string): read
     crops,
     forecast: weekFrom(at),
     climate: MINNEAPOLIS,
-    timeBudget: 'thirty_minutes',
+    timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
   })
     .season.days.flatMap((entry) => entry.released)
     .map((candidate) => candidate.family);

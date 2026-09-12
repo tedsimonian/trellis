@@ -1,9 +1,10 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   type GardenSpace,
   type SpacePurpose,
-  type WeeklyTimeBudget,
+  type TimeInvestment,
 } from '@trellis/domain';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -245,26 +246,34 @@ function planted(purpose?: SpacePurpose): GardenSpace {
 }
 
 /**
+ * The week a gardener came through setting up with.
+ *
+ * A band's own investment rather than three parts written out here, so a season
+ * built below holds exactly what setting up's own sheet would have written.
+ */
+const WEEK: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
+
+/**
  * The seeded season, with the two facts these routes are guarded on stated.
  *
  * The days, the climate and the forecast are the committed ones, because what
- * changes the answer here is the weekly band and the space and nothing else.
- * `timeBudget: null` is the seeded fixture's own value, and it is what the
- * walkthrough was standing on.
+ * changes the answer here is the gardener's week and the space and nothing
+ * else. `timeInvestment: null` is the seeded fixture's own value, and it is what
+ * the walkthrough was standing on.
  *
- * @param options.timeBudget - The band the gardener gave, or null where nobody
- *        asked.
+ * @param options.timeInvestment - The week the gardener gave, or null where
+ *        nobody asked.
  * @param options.purpose - What the space is for, or nothing.
  * @returns The season.
  */
 function seasonOf(options: {
-  readonly timeBudget: WeeklyTimeBudget | null;
+  readonly timeInvestment: TimeInvestment | null;
   readonly purpose?: SpacePurpose;
 }): Season {
   return {
     ...loadSeason(),
     spaces: [planted(options.purpose)] satisfies Spaces,
-    timeBudget: options.timeBudget,
+    timeInvestment: options.timeInvestment,
   };
 }
 
@@ -488,7 +497,7 @@ describe('adding a space to a season nobody was ever asked about', () => {
   it('says what is missing, under a bar that says where the gardener came from', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: null }),
+        seasonOf({ timeInvestment: null }),
         <GARDEN_ROUTES_FOR_TESTS.AddSpaceRoute {...addingASpace()} />,
       ),
     );
@@ -504,7 +513,7 @@ describe('adding a space to a season nobody was ever asked about', () => {
   it('carries the way back to the garden, and says so where a maintainer reads', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: null }),
+        seasonOf({ timeInvestment: null }),
         <GARDEN_ROUTES_FOR_TESTS.AddSpaceRoute {...addingASpace()} />,
       ),
     );
@@ -520,7 +529,7 @@ describe('adding a plant', () => {
   it('says the week is missing where nobody was asked, and is left by the way back', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: null }),
+        seasonOf({ timeInvestment: null }),
         <GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute {...addingAPlant(SPACE_ID)} />,
       ),
     );
@@ -538,7 +547,7 @@ describe('adding a plant', () => {
   it('says the space went where the identifier names nothing', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute {...addingAPlant(NO_SUCH_SPACE)} />,
       ),
     );
@@ -557,7 +566,7 @@ describe('what one bed is for', () => {
   it('says the space went where the identifier names nothing, and is left by the way back', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes', purpose: 'food' }),
+        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
         <GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute {...askingWhatABedIsFor(NO_SUCH_SPACE)} />,
       ),
     );
@@ -578,7 +587,7 @@ describe('what one bed is for', () => {
   it('says there is no answer here to change where the bed states no purpose', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute {...askingWhatABedIsFor(SPACE_ID)} />,
       ),
     );
@@ -599,7 +608,7 @@ describe('a route whose answers are all there', () => {
   it('opens the flow that adds a space, rather than a card about a missing answer', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.AddSpaceRoute {...addingASpace()} />,
       ),
     );
@@ -615,7 +624,7 @@ describe('a route whose answers are all there', () => {
   it('asks what the bed is for, on a bed that already has an answer', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes', purpose: 'food' }),
+        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
         <GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute {...askingWhatABedIsFor(SPACE_ID)} />,
       ),
     );
@@ -628,7 +637,7 @@ describe('a route whose answers are all there', () => {
   it('offers something to plant, on a space with a week behind it', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.AddPlantingRoute {...addingAPlant(SPACE_ID)} />,
       ),
     );
@@ -644,7 +653,7 @@ describe('what the gardener calls something', () => {
   it('says the space went where the identifier names nothing, and is left by the way back', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes', purpose: 'food' }),
+        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
         <GARDEN_ROUTES_FOR_TESTS.NamingRoute {...askingWhatSomethingIsCalled(NO_SUCH_SPACE)} />,
       ),
     );
@@ -669,7 +678,7 @@ describe('what the gardener calls something', () => {
     // name and the card says what went.
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes', purpose: 'food' }),
+        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
         <GARDEN_ROUTES_FOR_TESTS.NamingRoute
           {...askingWhatSomethingIsCalled(SPACE_ID, 'a-bed-that-went')}
         />,
@@ -689,7 +698,7 @@ describe('what the gardener calls something', () => {
   it('draws the field where the row is about something the bed still holds', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes', purpose: 'food' }),
+        seasonOf({ timeInvestment: WEEK, purpose: 'food' }),
         <GARDEN_ROUTES_FOR_TESTS.NamingRoute {...askingWhatSomethingIsCalled(SPACE_ID)} />,
       ),
     );
@@ -709,7 +718,7 @@ describe('one plant, opened', () => {
   it('says the plant went where the identifier names nothing in the bed', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.PlantRoute {...openingAPlant(SPACE_ID, NO_SUCH_PLANTING)} />,
       ),
     );
@@ -736,7 +745,7 @@ describe('one plant, opened', () => {
     // beside the plant, which is the pair the naming screen already reads.
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.PlantRoute {...openingAPlant(NO_SUCH_SPACE, PLANTING_ID)} />,
       ),
     );
@@ -757,7 +766,7 @@ describe('one plant, opened', () => {
   it('opens the plant where the bed still holds it', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.PlantRoute {...openingAPlant(SPACE_ID, PLANTING_ID)} />,
       ),
     );
@@ -777,7 +786,7 @@ describe('what every plant in one bed needs to grow in', () => {
   it('says the bed went where the identifier names no space', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.SpaceSetupRoute {...settingUpABed(NO_SUCH_SPACE)} />,
       ),
     );
@@ -797,7 +806,7 @@ describe('what every plant in one bed needs to grow in', () => {
   it('draws the list where the bed is still there', async () => {
     await render(
       on(
-        seasonOf({ timeBudget: 'thirty_minutes' }),
+        seasonOf({ timeInvestment: WEEK }),
         <GARDEN_ROUTES_FOR_TESTS.SpaceSetupRoute {...settingUpABed(SPACE_ID)} />,
       ),
     );

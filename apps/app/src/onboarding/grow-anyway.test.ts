@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   defaultUnitPreferences,
   forecastSchema,
   type ClimateCell,
@@ -73,7 +74,7 @@ const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  timeBudget: 'thirty_minutes',
+  timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
 };
 
 /** Every crop the narrowing refuses in that bed on that day, with its reason. */
@@ -128,7 +129,7 @@ async function seasonFor(picks: readonly string[]): Promise<ReadonlyMap<string, 
     crops: grown,
     forecast: await recording(),
     climate: MINNEAPOLIS,
-    timeBudget: ANSWERED.timeBudget ?? 'thirty_minutes',
+    timeInvestment: ANSWERED.timeInvestment ?? TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes,
   });
   const families = new Map<string, number>();
   for (const day of planned.season.days) {

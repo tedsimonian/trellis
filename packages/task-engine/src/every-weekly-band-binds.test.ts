@@ -1,7 +1,9 @@
 import {
-  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WEEKLY_RELEASE_WINDOW_DAYS,
   WEEKLY_TIME_BUDGET_VALUES,
+  minutesAWeekForBand,
+  timeInvestmentForBand,
+  weeklyReleaseCap,
   type GardenSpace,
   type WeeklyTimeBudget,
 } from '@trellis/domain';
@@ -40,10 +42,16 @@ import { validateCandidates } from './validate.js';
  * the rest, and a sixth band above the top one would be the first that could
  * bind on nothing.
  *
- * That is also the claim `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` is retuned against.
- * The figures in it are a stated volume rather than a measurement, and this file
- * measures the one thing about them that is not a matter of taste: that moving
- * one moves a gardener's week.
+ * That is also the claim `WEEKLY_RELEASE_CAP_CURVE` is retuned against. Its
+ * anchors are a stated volume rather than a measurement, and this file measures
+ * the one thing about them that is not a matter of taste: that moving one moves
+ * a gardener's week.
+ *
+ * The bands are what is swept because the bands are what shipped, and every one
+ * of them is an anchor of that curve at the minutes it comes to, so a band is
+ * still the sharpest question to ask of it. What the curve answers between two
+ * anchors is a free figure nobody had until now, and `time-investment.test.ts`
+ * is where the reading itself is held.
  */
 
 /**
@@ -88,25 +96,51 @@ function bed(id: string): GardenSpace {
  * whole spend of it.
  *
  * @param beds - How many beds the gardener has.
- * @param timeBudget - The band, or null where the question was never asked.
+ * @param band - The band, or null where the question was never asked.
  * @returns The count released across every bed over the first week.
  */
-function weekOf(beds: number, timeBudget: WeeklyTimeBudget | null): number {
+function weekOf(beds: number, band: WeeklyTimeBudget | null): number {
   const season = replaySeason({
     spaces: Array.from({ length: beds }, (_unused, index) => bed(`space-${String(index)}`)),
     crops,
     climate: MINNEAPOLIS,
     forecast: forecastFrom(APRIL_DATES),
-    timeBudget,
+    // The three parts the band comes to rather than the band, because a season
+    // is described by what the gardener said they would give and the crossing
+    // to minutes a week is made once on the way into the pass.
+    timeInvestment: timeInvestmentForBand(band),
   });
   return season.days
     .slice(0, WEEKLY_RELEASE_WINDOW_DAYS)
     .reduce((total, day) => total + day.released.length, 0);
 }
 
-/** Every band, paired with what the table promises it. */
+/**
+ * How many jobs a week a band asks for.
+ *
+ * Composed rather than looked up, because there is no per-band table any more:
+ * the answer is an amount, a unit and a period, `minutesAWeekForBand` is what
+ * a band comes to in the figure the planner reads, and `weeklyReleaseCap` reads
+ * that figure off one curve. Every anchor of that curve is one of the retired
+ * table's own figures at the minutes the band it came from states, so every
+ * count below is the count that table stated.
+ *
+ * It raises on the null nobody asks for here, because a band this file names is
+ * a band the catalogue declares and a missing figure would be a fault in the
+ * crossing rather than a claim about the week.
+ *
+ * @param band - The band.
+ * @returns Jobs a week.
+ */
+function capOf(band: WeeklyTimeBudget): number {
+  const minutesAWeek = minutesAWeekForBand(band);
+  if (minutesAWeek === null) throw new Error(`${band} comes to no figure at all.`);
+  return weeklyReleaseCap(minutesAWeek);
+}
+
+/** Every band, paired with what the curve promises it. */
 const BANDS: readonly (readonly [WeeklyTimeBudget, number])[] = WEEKLY_TIME_BUDGET_VALUES.map(
-  (band) => [band, WEEKLY_RELEASE_CAP_BY_TIME_BUDGET[band]] as const,
+  (band) => [band, capOf(band)] as const,
 );
 
 describe('every band the vocabulary declares', () => {
@@ -163,7 +197,7 @@ describe('the reason a withheld job carries', () => {
             current_stage_key: 'seedling',
           }),
         ),
-        { timeBudget: band, releasedThisWeek: cap },
+        { minutesAWeek: minutesAWeekForBand(band), releasedThisWeek: cap },
       );
       const { candidates } = generateCandidates(context);
       const { validated, judged } = validateCandidates(context, candidates);

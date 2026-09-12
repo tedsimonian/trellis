@@ -4,6 +4,7 @@ import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   formatMeasurement,
   fromDayOfYear,
+  minutesAWeekForBand,
   parseIsoDate,
   taskWindowState,
   type ClimateCell,
@@ -194,7 +195,10 @@ const { forecast } = await resolveForecast(
 requireForecastFor(forecast, dateArgument);
 
 const units = unitPreferencesFrom(account);
-const timeBudget = timeBudgetFrom();
+// The band `--time-budget` named as the figure the cap counts. The flag stays a
+// band because five words a person can type is what a command line wants, and
+// this is the one crossing from what they typed to what the planner reads.
+const minutesAWeek = minutesAWeekForBand(timeBudgetFrom());
 
 printHeader(spaces, climate, forecast, at, units, climateWarning);
 
@@ -222,7 +226,7 @@ for (const space of spaces) {
     crops,
     climate,
     forecast,
-    timeBudget,
+    minutesAWeek,
     openTasks: [],
     // Nothing is open, so nothing can have been answered either.
     answered: new Set(),

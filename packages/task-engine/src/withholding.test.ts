@@ -1,7 +1,6 @@
 import {
   TASK_FAMILY_VALUES,
   TASK_VOLUME_CAPS,
-  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WITHHOLDING_COST_BY_FAMILY,
   type TaskCandidate,
   type TaskFamily,
@@ -12,7 +11,14 @@ import type { GenerationContext } from './context.js';
 import { generateCandidates } from './generate.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
-import { APRIL_DATES, contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
+import {
+  APRIL_DATES,
+  JOBS_IN_THE_TIGHTEST_WEEK,
+  THE_TIGHTEST_WEEK,
+  contextAt,
+  forecastFrom,
+  planting,
+} from './fixtures.test-helper.js';
 
 /**
  * What the volume cap is and is not allowed to withhold.
@@ -178,8 +184,8 @@ describe('a week that overflows', () => {
     // The narrowest band there is, with the whole of it already spent. Before
     // 20 August 2026 this day released nothing at all.
     const context = await chosenBed(NINE, {
-      timeBudget: 'ten_minutes',
-      releasedThisWeek: WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes,
+      minutesAWeek: THE_TIGHTEST_WEEK,
+      releasedThisWeek: JOBS_IN_THE_TIGHTEST_WEEK,
     });
     const { candidates } = generateCandidates(context);
     const released = releasedOn(context);
@@ -192,8 +198,8 @@ describe('a week that overflows', () => {
     // work a gardener could choose to skip: with the week already spent, nothing
     // that answers `a_day` is released at all.
     const context = await chosenBed(NINE, {
-      timeBudget: 'ten_minutes',
-      releasedThisWeek: WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes,
+      minutesAWeek: THE_TIGHTEST_WEEK,
+      releasedThisWeek: JOBS_IN_THE_TIGHTEST_WEEK,
     });
     // Every acquisition is out of it rather than the seed alone, because an
     // acquisition inherits the answer of the job it funds: a bed's fill pays for
@@ -241,8 +247,8 @@ describe('a watering, which the cap still holds exactly as it did', () => {
 
   it('is refused outright once the gardener has had their week', async () => {
     const context = await dryBed({
-      timeBudget: 'ten_minutes',
-      releasedThisWeek: WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes,
+      minutesAWeek: THE_TIGHTEST_WEEK,
+      releasedThisWeek: JOBS_IN_THE_TIGHTEST_WEEK,
     });
 
     expect(releasedOn(context)).toStrictEqual([]);
@@ -268,8 +274,8 @@ describe('a frost card the pass is replacing', () => {
         forecast: forecastFrom(APRIL_DATES, [
           { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
         ]),
-        timeBudget: 'ten_minutes',
-        releasedThisWeek: WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes,
+        minutesAWeek: THE_TIGHTEST_WEEK,
+        releasedThisWeek: JOBS_IN_THE_TIGHTEST_WEEK,
       },
     );
   }

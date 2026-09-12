@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   forecastSchema,
   type Forecast,
   type GardenSpace,
   type Planting,
   type PlantingStatus,
   type StageKey,
+  type TimeInvestment,
 } from '@trellis/domain';
 
 import { seasonFromWire, type Season } from '../day/season';
@@ -77,12 +79,12 @@ const SEASON_RECORDING = path.join(
 export const SEASON_DAYS = 245;
 
 /**
- * The band a walk is made under, which is the widest one.
+ * The week a walk is made under, which is the widest band's own.
  *
  * A one-plant garden wants far less than any band holds, so the cap never bites
- * and a count is the rule's own. See `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET`.
+ * and a count is the rule's own. See `weeklyReleaseCap`.
  */
-const WALK_BUDGET = 'hour_plus';
+const WALK_INVESTMENT: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.hour_plus;
 
 /** How many plants stand in the bed, which the committed fixture also states. */
 const PLANTS_IN_THE_BED = 3;
@@ -161,7 +163,7 @@ function oneBedPlanned(
     ...SEEDED_SEASON,
     spaces: [space],
     forecast: RECORDING,
-    timeBudget: WALK_BUDGET,
+    timeInvestment: WALK_INVESTMENT,
     replan: null,
     // No days at all, because a rebuild keeps every day behind the one it is
     // planning from and the seeded artefact's own days are a year earlier. Left
