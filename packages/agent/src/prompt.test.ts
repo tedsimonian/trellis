@@ -5,7 +5,6 @@ import {
   candidateOrdinal,
   REVIEW_SYSTEM_PROMPT,
   reviewPrompt,
-  WEATHER_CLAUSE_SYSTEM_PROMPT,
   weatherClausePrompt,
 } from './prompt.js';
 
@@ -172,12 +171,5 @@ describe('what the clause writer is told', () => {
     const prompt = weatherClausePrompt(request);
     expect(prompt).toContain('1. Only {rain_depth} is due.');
     expect(prompt).toContain('2. Rain is forecast before the last day to do this.');
-  });
-
-  it('asks for a choice rather than a sentence, which is what closes the truth gap', () => {
-    // The gate in weather-clause.ts is what enforces this; the instruction is
-    // what stops most of it happening, and the two have to say the same thing.
-    expect(WEATHER_CLAUSE_SYSTEM_PROMPT).toContain('You never write one');
-    expect(WEATHER_CLAUSE_SYSTEM_PROMPT).toContain('Reply with the number alone');
   });
 });

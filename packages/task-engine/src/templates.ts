@@ -748,9 +748,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   // the only weather statements written so far are about the night or about
   // rain on the ground, and these three end with the plants coming back
   // indoors. `harden_off.overnight` is named by the frost statement and is
-  // refused by the window instead: a day of the run is exactly twenty-four
-  // hours, and that sentence is written as a stretch between now and the last
-  // day to do the job.
+  // refused by its own stated stretch instead: a day of the run is exactly
+  // twenty-four hours and opens on the day the card is released, so the run of
+  // days it names is that one day, and that sentence is written as a stretch
+  // between now and the last day to do the job.
   //
   // The declaration is kept on all four as a hook, and that is deliberately not
   // what was done to `sow.indoor.open_window`. There no statement could ever be

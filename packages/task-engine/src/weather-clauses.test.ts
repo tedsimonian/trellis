@@ -548,6 +548,19 @@ describe('the sentences themselves', () => {
     }
   });
 
+  it('is read over the whole stretch wherever its wording names a run of days', () => {
+    // What makes the wording gate safe to count off the stretch rather than off
+    // the window. A sentence worded as a run of days clears that gate on a
+    // stretch of four, and were one day enough to settle it, `daysProving`
+    // would then read it over the window alone: four days named, one day
+    // proved. The two fields are independent on purpose, so the pairing is the
+    // catalogue's to keep rather than the type system's.
+    for (const statement of WEATHER_STATEMENTS) {
+      if (statement.wording !== 'spans_a_run_of_days') continue;
+      expect(statement.reach, `${statement.id} names a run of days`).toBe('every_day_bears_on_it');
+    }
+  });
+
   it('names only templates that exist and really do let a model choose', () => {
     // A name that has rotted, or one on a template that stopped declaring a
     // writable clause, is a statement nothing can ever reach. The catalogue is
