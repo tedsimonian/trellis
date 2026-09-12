@@ -1492,6 +1492,38 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): HoldW
 }
 
 /**
+ * The hold for a day the forecast holds no row for at all.
+ *
+ * The same answer the gate below gives a row that is there and says nothing
+ * about the figure it reads, because the two are one fact about this pass: it
+ * has no reading for today. Going ahead on an absent row is reading silence as a
+ * promise that the day is mild, and it is a state the product reaches without
+ * anything having gone wrong. The live edge drops a day the source gave an
+ * incomplete reading for, so a morning it answered short of leaves a forecast
+ * that opens on tomorrow, and a replay is handed no day at all where the
+ * recording has no row for the day being planned.
+ *
+ * The two sentences part because the log is read by somebody working out which
+ * figure was missing and the two gates read different ones. The gardener's half
+ * is the one the unanswered night already files, and it is true either way.
+ *
+ * @param context - The generation context, for the day and the gardener's units.
+ * @param step - The day of the run being weighed.
+ * @returns The hold, which is never null.
+ */
+function nothingIsForecastForToday(context: GenerationContext, step: HardeningStep): HoldWords {
+  if (step.phase === 'overnight') {
+    return {
+      reason: `the forecast holds no row for ${context.today}, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+      said: NOTHING_SAID_ABOUT_TONIGHT,
+    };
+  }
+  return forTheLogAlone(
+    `the forecast holds no row for ${context.today}, so nothing says whether the day reaches the ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')} a soft plant goes outside above`,
+  );
+}
+
+/**
  * Why today's weather is wrong for this day of the run, or null.
  *
  * Today's row and never the whole forecast horizon. A card that is one day of a
@@ -1503,10 +1535,15 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): HoldW
  * out is a daytime session, so what matters is whether it gets warm enough for a
  * soft plant to be outside at all. A night out is the whole night, so what
  * matters is frost.
+ *
+ * **The row is looked up before either of them, and a day with no row at all
+ * holds the step.** Both gates read a figure off it, so an absent row is silence
+ * about both, which is the same reading `theCardsDayWasAnswered` makes from the
+ * other end of the pass.
  */
 function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): HoldWords | null {
   const today = todaysForecast(context);
-  if (today === undefined) return null;
+  if (today === undefined) return nothingIsForecastForToday(context, step);
   if (step.phase === 'overnight') {
     // A night no national model answered for is not a night this rule can call
     // safe. The step is held rather than offered, which costs the run a day and

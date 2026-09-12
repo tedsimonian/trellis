@@ -18,8 +18,16 @@ import type { GenerationContext } from './context.js';
 import { hardeningOffOpens, plantOutDate } from './dates.js';
 import { generateCandidates, type GenerationResult } from './generate.js';
 import { hardeningSchedule } from './hardening.js';
+import { replaySeason, type ReplayedSeason } from './replay.js';
 import { validateCandidates } from './validate.js';
-import { MINNEAPOLIS, contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
+import {
+  MINNEAPOLIS,
+  contextAt,
+  forecastFrom,
+  outdoorSpaceNamed,
+  planting,
+  realCrops,
+} from './fixtures.test-helper.js';
 
 /**
  * Hardening off, and the gardener who bought a plant instead of sowing a seed.
@@ -382,6 +390,127 @@ describe('the weather each kind of day is exposed to', () => {
 
     expect(hardeningOf(generateCandidates(context))?.template_id).toBe('harden_off.first_day');
   });
+});
+
+/**
+ * The day nothing at all was forecast for, and the step it is standing under.
+ *
+ * A forecast row can be absent rather than merely silent, and the two reach this
+ * rule by different roads. The live edge drops a day the source gave an
+ * incomplete reading for, so a morning it answered short of leaves a forecast
+ * that opens on tomorrow; a replay hands the day being planned no forecast at
+ * all where the recording has no row for it, which is also the first day of any
+ * replay that starts outside its own recording.
+ *
+ * Both gates in the rule read a figure off that row, so on such a day the run
+ * stops for a day rather than going ahead on a reading nobody made. The night
+ * out is the case that costs the plants: they are outside until morning with no
+ * frost figure consulted, and it is the one step of the run that undoes the rest
+ * of it.
+ */
+describe('a day the forecast holds no row for at all', () => {
+  /** Day thirteen of fourteen, which is the first of the two nights out. */
+  const THE_NIGHT_OUT = '2027-05-03';
+
+  /** Day four of fourteen, which is a sheltered afternoon rather than a night. */
+  const THE_DAY_OUT = '2027-04-24';
+
+  /** The plant standing at the first of its two nights out. */
+  function readyForTheNightOut(): Planting {
+    return boughtPlant({ hardening_off_days_done: 12, last_hardened_off_on: '2027-05-02' });
+  }
+
+  /** The same plant a fortnight earlier, with three days of the run behind it. */
+  function readyForTheDayOut(): Planting {
+    return boughtPlant({ hardening_off_days_done: 3, last_hardened_off_on: '2027-04-23' });
+  }
+
+  /** A pass on a day whose own row the forecast opens the morning after. */
+  async function passWithoutTodaysRow(
+    date: string,
+    plantings: readonly Planting[],
+  ): Promise<GenerationResult> {
+    const context = await contextAt(date, plantings, {
+      forecast: forecastFrom(weekFrom(formatIsoDate(addDays(parseIsoDate(date), 1)))),
+    });
+    return generateCandidates(context);
+  }
+
+  it('holds the night out, because nothing says whether the night is frosty', async () => {
+    const result = await passWithoutTodaysRow(THE_NIGHT_OUT, [readyForTheNightOut()]);
+
+    expect(hardeningOf(result)).toBeUndefined();
+    expect(heldReason(result, 'harden_off')).toContain(`holds no row for ${THE_NIGHT_OUT}`);
+    expect(heldReason(result, 'harden_off')).toContain('whether a night out is safe');
+  });
+
+  it('gives the gardener the same sentence a night nobody answered for gets', async () => {
+    // The words rather than the outcome. A row that is there and says nothing
+    // about the frost already files this sentence, and an absent row is the same
+    // fact about the pass, so it may not be told a different thing.
+    const result = await passWithoutTodaysRow(THE_NIGHT_OUT, [readyForTheNightOut()]);
+
+    expect(result.held.find((row) => row.family === 'harden_off')?.said).toBe(
+      'nothing said whether tonight would be frosty',
+    );
+  });
+
+  it('holds a day out on the same silence, because that gate reads the row too', async () => {
+    const result = await passWithoutTodaysRow(THE_DAY_OUT, [readyForTheDayOut()]);
+
+    expect(hardeningOf(result)).toBeUndefined();
+    expect(heldReason(result, 'harden_off')).toContain(`holds no row for ${THE_DAY_OUT}`);
+    expect(heldReason(result, 'harden_off')).toContain('a soft plant goes outside above');
+  });
+
+  it('offers both of them the moment the day has a row of its own', async () => {
+    // The control arm, and what says the two above are the absence rather than
+    // anything else about either day. The same gardens on the same dates, with
+    // the day's own row back in the forecast.
+    const night = generateCandidates(
+      await contextAt(THE_NIGHT_OUT, [readyForTheNightOut()], {
+        forecast: forecastFrom(weekFrom(THE_NIGHT_OUT)),
+      }),
+    );
+    const day = generateCandidates(
+      await contextAt(THE_DAY_OUT, [readyForTheDayOut()], {
+        forecast: forecastFrom(weekFrom(THE_DAY_OUT)),
+      }),
+    );
+
+    expect(hardeningOf(night)?.template_id).toBe('harden_off.overnight');
+    expect(hardeningOf(day)?.template_id).toBe('harden_off.sheltered');
+  });
+
+  it('offers no night out on a replayed day the recording has no row for', async () => {
+    // The other road to the same state, walked through the device's own pass.
+    // The recording opens the day after the one being planned, which is what a
+    // replay that starts outside its own recording hands every rule.
+    const season = await replayedFrom(THE_NIGHT_OUT, weekFrom('2027-05-04'));
+    const first = season.days[0];
+
+    expect(first?.date).toBe(THE_NIGHT_OUT);
+    expect(first?.released.filter((row) => row.family === 'harden_off')).toStrictEqual([]);
+  });
+
+  it('offers it on that same replayed day where the recording reached it', async () => {
+    const season = await replayedFrom(THE_NIGHT_OUT, weekFrom(THE_NIGHT_OUT));
+
+    expect(season.days[0]?.released.map((row) => row.template_id)).toContain(
+      'harden_off.overnight',
+    );
+  });
+
+  /** One garden walked a day at a time, which is what the device does. */
+  async function replayedFrom(from: string, dates: readonly string[]): Promise<ReplayedSeason> {
+    return replaySeason({
+      spaces: [outdoorSpaceNamed('space-1', [readyForTheNightOut()])],
+      crops: await realCrops(),
+      climate: MINNEAPOLIS,
+      forecast: forecastFrom(dates),
+      from,
+    });
+  }
 });
 
 describe('what a day of the run is allowed to displace', () => {
