@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Need } from '../../garden/attention';
 import {
+  ADD_A_CONTAINER,
   ADD_A_PLANT,
   LETS_GO_TO_SETUP,
   NOTHING_PLANTED,
@@ -151,6 +152,7 @@ interface Wiring {
   readonly onOpenSetup?: () => void;
   readonly onOpenName?: (target: NameTarget) => void;
   readonly onAddPlanting?: () => void;
+  readonly onAddContainer?: () => void;
   readonly onOpenSettings?: () => void;
   readonly onStartAgain?: () => void;
 }
@@ -357,6 +359,45 @@ describe('the way in to adding a plant', () => {
     await drawTheSpace('light');
 
     expect(screen.queryByText(ADD_A_PLANT)).toBeNull();
+  });
+});
+
+describe('the way in to describing something to plant in', () => {
+  it('hands the press back, on a bed that already holds containers', async () => {
+    // The captain met this act three presses deep on 11 September 2026, behind a
+    // screen nobody looking at a bed would open in order to plant something. It
+    // is drawn at every container count, including a bed that has several,
+    // because a ceiling is asked at the door of the flow rather than by
+    // withholding the door.
+    const pressed: number[] = [];
+    await drawTheSpace('light', VIEW, {
+      onAddContainer: () => {
+        pressed.push(1);
+      },
+    });
+
+    await userEvent.press(screen.getByRole('button', { name: ADD_A_CONTAINER }));
+
+    expect(pressed).toHaveLength(1);
+  });
+
+  it('stands under the way in to adding a plant rather than over it', async () => {
+    // The plant is what a gardener opened the bed to do, and describing
+    // something to plant in is the step they reach for only when the bed has
+    // nowhere left to put one. Read off the tree, because the order of two
+    // controls is exactly what no pure module can say.
+    await drawTheSpace('light', VIEW, {
+      onAddPlanting: () => undefined,
+      onAddContainer: () => undefined,
+    });
+
+    expect(drawnOrderOf([ADD_A_PLANT, ADD_A_CONTAINER])).toEqual([ADD_A_PLANT, ADD_A_CONTAINER]);
+  });
+
+  it('is not drawn where nothing has wired the flow behind it', async () => {
+    await drawTheSpace('light');
+
+    expect(screen.queryByText(ADD_A_CONTAINER)).toBeNull();
   });
 });
 

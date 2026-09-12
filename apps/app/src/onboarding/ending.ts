@@ -87,6 +87,25 @@ export interface EndingProblem {
    * for the day moving on from a job.
    */
   readonly hue: FailureHue;
+  /**
+   * Whether the card stands rather than taking itself away.
+   *
+   * A press that did not work is a message: it is about the moment the gardener
+   * has just made, the control under it is the retry, and the next thing they do
+   * settles it either way. A bed that cannot hold what was ticked is not one.
+   * That sentence is derived from the ticks rather than held anywhere, so a card
+   * that left would leave a shut control, or a count shorter than the gardener's
+   * own ticks, with nothing on the screen saying why, and nothing would ever put
+   * it back while those same ticks stand. It is `crops.tsx`'s own reason for the
+   * refusal that replaced a control, said at the foot of a flow instead of on a
+   * row.
+   *
+   * A field of its own rather than a second reading of the hue, because the rule
+   * a card is drawn in and whether it is let go of are two questions: they agree
+   * on both of the answers this file has today, and a third could part them, at
+   * which point reading one off the other would be wrong with nothing failing.
+   */
+  readonly standing: boolean;
 }
 
 /** What the last control of a flow says, and what it is doing. */
@@ -134,9 +153,15 @@ function plantableIn(state: EndingState): number {
 function problemFor(state: EndingState): EndingProblem | null {
   // The press the gardener just made outranks the standing fact about the bed,
   // because it is the newer of the two and it carries the retry. The bed's own
-  // sentence comes back once the failure is cleared, which is the next tick.
+  // sentence comes back once the failure is cleared, which is the next tick or
+  // the message leaving, whichever the gardener reaches first.
   if (state.phase.kind === 'failed') {
-    return { heading: FAILED_HEADING[state.kind], sentence: state.phase.message, hue: 'late' };
+    return {
+      heading: FAILED_HEADING[state.kind],
+      sentence: state.phase.message,
+      hue: 'late',
+      standing: false,
+    };
   }
   const cannot = state.cannotPlace ?? [];
   if (cannot.length === 0) return null;
@@ -145,6 +170,7 @@ function problemFor(state: EndingState): EndingProblem | null {
     heading: nowhereToPutHeading(cannot.length),
     sentence: anythingGoing ? nowhereToPutSomeLine(cannot) : nowhereToPutAnyLine(cannot),
     hue: 'rest',
+    standing: true,
   };
 }
 

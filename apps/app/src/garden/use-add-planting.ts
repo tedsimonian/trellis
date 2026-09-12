@@ -1,5 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, GardenSpace, TimeInvestment, UnitPreferences } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Container,
+  GardenSpace,
+  TimeInvestment,
+  UnitPreferences,
+} from '@trellis/domain';
 import type { StartingRoute } from '@trellis/task-engine';
 import { useState } from 'react';
 
@@ -108,12 +114,38 @@ export interface AddPlantingHandle {
   readonly backFromRoute: (() => void) | null;
   /** Writes the plants and rebuilds the plan around them. */
   readonly finish: () => void;
+  /**
+   * Drops the failure this flow is holding, once the message saying it has gone.
+   *
+   * A message is gone for good once it leaves and is keyed on its own words, so
+   * a caller keeping a failure in state of its own clears that state here rather
+   * than in each handler before the next attempt; `onGone` in `ui/statements.tsx`
+   * is where that rule is argued for. This flow keeps one, and what it costs to
+   * keep a spent one is not a card nobody can see: a failed phase outranks the
+   * bed's own sentence about the ticks it has nowhere to put, so leaving it
+   * standing after the message had gone would leave a shut control, or a count
+   * shorter than the gardener's own ticks, explained by nothing at all.
+   */
+  readonly failureGone: () => void;
 }
 
 /** What the flow is opened with. */
 export interface AddPlantingOptions {
   /** The space the plants are going into. */
   readonly space: GardenSpace;
+  /**
+   * The container they are going into, or null where the flow chooses.
+   *
+   * Null is the bed's own control, which is what this flow has always done:
+   * every crop is put in whichever container in the bed suits it best. A
+   * container is one container's own screen, where the question the gardener is
+   * being asked is which crops go in *this* one, so it narrows the list as well
+   * as taking the write: a bed too shallow for a crop is one thing, and the one
+   * container the gardener is standing in front of being too shallow is another,
+   * and recommending a crop the write is about to refuse would be the product
+   * arguing with itself.
+   */
+  readonly container: Container | null;
   /** The cell the season was planned against, after the terrain guard. */
   readonly climate: ClimateCell;
   /** What the gardener said they would give, which sets the list's length. */
@@ -147,7 +179,7 @@ const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
  * @returns Everything the screen reads and every handler it calls.
  */
 export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
-  const { space, climate, timeInvestment, units, roomLeft, onFinished } = options;
+  const { space, container, climate, timeInvestment, units, roomLeft, onFinished } = options;
   const [picks, setPicks] = useState<readonly string[]>([]);
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'asking' });
@@ -158,6 +190,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const today = deviceDateOf(clock);
   const shortlist = shortlistForSpace({
     space,
+    container,
     catalogue: CATALOGUE,
     climate,
     timeInvestment,
@@ -199,6 +232,12 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
    * 2026 both said the network's, so a gardener whose bed could hold none of
    * what they ticked was told to try again when they had signal.
    *
+   * A container the gardener chose leaves nothing out at all, so this flow
+   * cannot reach that refusal from a container's own screen: they said where
+   * the plant goes and then chose the crop off a list narrowed to that one
+   * container, and the product suggests rather than gates. `placePicks` is
+   * where that is argued for.
+   *
    * The database write is last and is outside the guard above, so a failure
    * there cannot set a phase on a screen the gardener has already left.
    *
@@ -210,7 +249,14 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
    * @param settled - How the gardener said each crop is started.
    */
   const plant = async (settled: readonly StartingAnswer[]): Promise<void> => {
-    const chosen = plantingsFor(space, picks, shortlist, today, settled);
+    const chosen = plantingsFor({
+      space,
+      container,
+      picks,
+      shortlist,
+      today,
+      routes: settled,
+    });
     if (chosen.plantings.length === 0) {
       // Nothing here touched the network, so nothing here may ask the gardener
       // about their signal. The control is shut at this count, so the only way
@@ -292,7 +338,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   return {
     shortlist,
     picks,
-    cannotPlace: unplacedIn(space, picks, shortlist),
+    cannotPlace: unplacedIn(space, picks, shortlist, container),
     plantsOpen,
     phase,
     today,
@@ -324,6 +370,15 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       // none and finishes exactly as it did before.
       if (routesToAsk(routes).length > 0) setAsking(0);
       else void plant(routes);
+    },
+    failureGone: () => {
+      // Only a failure, and read from whatever React is holding rather than from
+      // the render this was drawn in: a message leaves after its own departure
+      // animation, by which time the gardener may have pressed again and the
+      // flow may be working, and clearing that would put the control back at
+      // rest in the middle of its own act. It is the rule every store in this
+      // app keeps about a setter.
+      setPhase((held) => (held.kind === 'failed' ? { kind: 'asking' } : held));
     },
   };
 }

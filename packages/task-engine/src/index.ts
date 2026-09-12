@@ -1,5 +1,6 @@
 export * from './acquire.js';
 export * from './batch.js';
+export * from './capacity.js';
 export * from './context.js';
 export * from './dates.js';
 export * from './end.js';

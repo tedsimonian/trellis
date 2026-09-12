@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { defaultUnitPreferences, type ClimateCell, type UnitPreferences } from '@trellis/domain';
+import type { ContainerFacts } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -12,7 +13,6 @@ import {
   refusesGrowAnyway,
   refusingCondition,
   type ConditionReport,
-  type FactContainer,
   type GrowingCondition,
   type SpaceFacts,
 } from './conditions';
@@ -51,7 +51,7 @@ function recordFor(slug: string): CropRecord {
 const MAY = new Date('2027-05-10T00:00:00.000Z');
 
 /** A garden made of whatever containers are named, sunny and outdoors. */
-function gardenOf(containers: readonly FactContainer[], sunHours = 8): SpaceFacts {
+function gardenOf(containers: readonly ContainerFacts[], sunHours = 8): SpaceFacts {
   return {
     exposure: 'outdoor',
     containers,

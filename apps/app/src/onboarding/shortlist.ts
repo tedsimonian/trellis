@@ -213,13 +213,14 @@ const SHORTLIST_SIZE_CURVE: Curve = {
  * module boundary moved under them would be churn with nothing behind it: this
  * module is still the narrowing every caller means when it asks for a shortlist.
  *
- * `FactContainer` is deliberately not one of them, because nothing outside
- * `conditions.ts` builds one by hand: `factContainer` is what turns a real
- * container into one, so a caller that needs the shape has the function that
- * makes it.
+ * What a container is, and whether one could hold a crop, are deliberately not
+ * among them and never travelled through here: the task engine owns both, in
+ * `capacityFor`'s own module, because what a container can hold of a crop is one
+ * judgement and a surface reading a second one would be a second opinion about a
+ * bed the gardener can see. A caller needing the shape has `containerFactsOf`
+ * beside `containerSuitsCrop` there.
  */
 export type { SpaceFacts, Struggle, StruggleKind } from './conditions';
-export { containerSuitsCrop, factContainer } from './conditions';
 
 /** One crop, in the place the narrowing rule put it. */
 export interface ShortlistRow {

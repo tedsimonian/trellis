@@ -1,17 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { canHoldAFinalPosition, differenceInDays, lastDayHasPassed } from '@trellis/domain';
-import type {
-  ClimateCell,
-  Container,
-  ContainerKind,
-  Exposure,
-  GrowingMedium,
-} from '@trellis/domain';
+import type { ClimateCell, Exposure, GrowingMedium } from '@trellis/domain';
 import {
   dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
+  depthSuffices,
   lastSowingThatMatures,
   sowingOutlookFor,
+  type ContainerFacts,
   type SowingOutlook,
 } from '@trellis/task-engine';
 
@@ -30,7 +26,6 @@ import {
   wrongContainerLine,
   wrongFillLine,
 } from './copy';
-import { depthSuffices } from './depth';
 
 /**
  * The one comparison between a crop and a garden, condition by condition.
@@ -203,27 +198,6 @@ export interface ConditionReport {
   readonly status: CropStatus;
 }
 
-/** One container the comparison may put a crop in. */
-export interface FactContainer {
-  readonly kind: ContainerKind;
-  /** Usable rooting depth, in centimetres, which is the unit the schema holds. */
-  readonly depthCm: number;
-  /**
-   * What the gardener said is in it, or absent where nobody has said.
-   *
-   * Optional for the reason `containers.growing_medium` is optional on the
-   * account: absent means the question was not asked, and setting up does not
-   * ask it at all, so filling it in would be the product inventing the one
-   * container field where a wrong assumption costs the crop. The comparison
-   * reads that silence as silence; see `growingMediumMet`.
-   *
-   * Written `| undefined` beside the `?` because this workspace sets
-   * `exactOptionalPropertyTypes`, so a caller holding an optional field of its
-   * own hands it straight over rather than spreading it in conditionally.
-   */
-  readonly growingMedium?: GrowingMedium | undefined;
-}
-
 /**
  * The facts a comparison is made against: the space, its place and the day.
  *
@@ -241,7 +215,7 @@ export interface SpaceFacts {
    * of them suits the space. Onboarding describes one container and hands over a
    * list of one, which is the same answer it always gave.
    */
-  readonly containers: readonly FactContainer[];
+  readonly containers: readonly ContainerFacts[];
   /** Hours of sun a day the space is reckoned to get. */
   readonly sunHours: number;
   /** The cell for the place, after the terrain guard. */
@@ -569,7 +543,7 @@ function rootingDepthMet(asked: Asked): Answer {
  * @param containers - Every container the space has.
  * @returns The depth in centimetres, or null where the space holds nothing.
  */
-function deepestFor(crop: CropRecord, containers: readonly FactContainer[]): number | null {
+function deepestFor(crop: CropRecord, containers: readonly ContainerFacts[]): number | null {
   const named = containers.filter((container) => kindSuits(crop, container));
   const measured = named.length > 0 ? named : containers;
   if (measured.length === 0) return null;
@@ -738,52 +712,19 @@ function tooShallowLine(needs: string, has: string): string {
   return needs === has ? barelyTooShallowLine(needs) : tooShallowForItLine(needs, has);
 }
 
-/** Whether the crop's record names this kind of container at all. */
-function kindSuits(crop: CropRecord, container: FactContainer): boolean {
-  return crop.suitability.container_kinds.includes(container.kind);
-}
-
 /**
- * Whether this container could hold this crop, on both curated gates at once.
+ * Whether the crop's record names this kind of container at all.
  *
- * Exported because the flow that adds a plant to a space that already exists
- * chooses which container to put it in, and the flow that moves a plant offers
- * the containers it could stand in; both choose from the containers this rule
- * allows. Asking a second function would be a second answer to a question the
- * matrix has already given, and the two would come to disagree about a bed the
- * gardener can see.
+ * The material condition on its own, which three answers here ask for on its
+ * own: which containers to measure a depth over, which to read a fill off, and
+ * whether the kind refuses the crop outright. The two curated gates composed
+ * are `containerSuitsCrop` in the task engine, which is what every surface
+ * choosing a container for a crop reads.
  *
  * @param crop - The curated record.
  * @param container - One container of the space.
- * @returns True where the crop could stand in it.
+ * @returns True where the record names its kind.
  */
-/**
- * One container the gardener has, as the comparison reads it.
- *
- * One mapping rather than three. It was written out at each of the three places
- * a stored container meets this comparison, which is adding a plant to a bed,
- * moving one between containers and naming what is already growing in one, so
- * the day the comparison learned to read a container's fill was a day three
- * copies had to learn it and two of them would have been missed.
- *
- * **The fill travels and the absence of one travels with it.** A container
- * nobody has been asked about carries no medium at all, which `growingMediumMet`
- * reads as silence rather than as the wrong fill; see `FactContainer`.
- *
- * @param container - The container as the garden holds it.
- * @returns The three facts a condition is answered from.
- */
-export function factContainer(container: Container): FactContainer {
-  return {
-    kind: container.kind,
-    depthCm: container.depth_cm,
-    growingMedium: container.growing_medium,
-  };
-}
-
-export function containerSuitsCrop(crop: CropRecord, container: FactContainer): boolean {
-  return (
-    kindSuits(crop, container) &&
-    depthSuffices(crop.suitability.container_depth_min_cm, container.depthCm)
-  );
+function kindSuits(crop: CropRecord, container: ContainerFacts): boolean {
+  return crop.suitability.container_kinds.includes(container.kind);
 }
