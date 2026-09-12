@@ -437,7 +437,7 @@ No round anywhere in this run failed at the provider, so `unanswered` is nought 
 **The case can fail, which is the only thing that makes it worth having.**
 Two of the eleven scored models vetoed the recurring watering, and both did it in all three rounds rather than once: `amazon/nova-micro` and `openai/gpt-5-nano`.
 That is the reading the wording invites, taken at face value: the history says the gardener reported doing this job, so the reviewer refuses to ask a third time, and a bed watered on the Sunday goes unwatered from the Tuesday on.
-Neither is a review rung, so nothing about the ladder rests on it; `amazon/nova-micro` is the first rung of `synthesis.weather_clause`, which sets no judgement bar at all, because scoring a clause writer on review verdicts would measure a job it does not do.
+Neither is a review rung, so nothing about the ladder rests on it; `amazon/nova-micro` is the first rung of `synthesis.weather_clause`, which sets no judgement bar at all, because scoring a clause chooser on review verdicts would measure a job it does not do.
 
 **Nine of the eleven approved it in all three rounds**, so the wording is not misleading every model that reads it, and the case is a discriminator rather than a trap.
 
@@ -566,7 +566,7 @@ It sat below the bar at 16 of 18 on 2026-08-13, so the router would have skipped
 
 This job reaches the model through the text call and never asks for a schema, so it takes the **reduced** tier.
 Requiring the full tier would exclude cheaper models over a capability the job does not use, which is the mirror of the mistake the review pass avoids.
-It sets no judgement bar, because the judgement cases score review verdicts and scoring a clause writer against them would measure a job it does not do.
+It sets no judgement bar, because the judgement cases score review verdicts and scoring a clause chooser against them would measure a job it does not do.
 
 The choice inside the reduced tier was measured the same way the review's was, by running the shipped writer over three real requests: a dry-spell watering job, a soil-warm sowing job and a frost cover job.
 

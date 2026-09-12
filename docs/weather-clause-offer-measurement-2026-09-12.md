@@ -29,7 +29,7 @@ Read `2:18` as eighteen offers of two sentences.
 
 ## The two tables
 
-One script, run twice: once at `30f8a6590298a561bf0fce042109ecb6ed3db6cd`, which is the commit before either narrowing, and once on this commit.
+One script, run twice: once at `7cd0dc6ac60f7d74d39d2f8a610134ad6c7211a2`, which is the commit before either narrowing, and once on this commit.
 Nothing else moved between the two runs.
 The raised column is identical template for template in both, because what a day releases does not depend on which sentences it is then offered.
 
@@ -73,7 +73,7 @@ water.outdoor.keep_it_even      |      0 |      0 (-)     | -
 total raised 1243, calls 40 (3.2%)
 ```
 
-The wording gate accounts for the first 893 of the 897 calls that go, and it is the state at `e10e664c0197aa984cc7d4d7d1c02c3a0a3eaa89`, where the total reads 44.
+The wording gate accounts for the first 893 of the 897 calls that go, and it is the state at `98647383a17e909f13a943d7976ee901abba3d7e`, where the total reads 44.
 Narrowing the two "before the last day" proofs takes the remaining four.
 
 **The third narrowing was measured too and moved nothing, which is a fact about these fixtures rather than about the gate.**
@@ -166,7 +166,7 @@ The two recordings are `44.98_-93.26_2027-03-01.json` for the eight Minneapolis 
 
 Written to `apps/engine/measure-offer.ts`, run with `npx tsx apps/engine/measure-offer.ts`, and removed again, because a one-off measurement tool kept in the tree is a second thing to maintain.
 It lives here so the numbers above can be taken again.
-It is one script and it produced every block above: run it at `30f8a6590298a561bf0fce042109ecb6ed3db6cd` for the first table and on this commit for the second and for the window lengths.
+It is one script and it produced every block above: run it at `7cd0dc6ac60f7d74d39d2f8a610134ad6c7211a2` for the first table and on this commit for the second and for the window lengths.
 The `writeClauses` call below is the signature on this commit, which takes the day the pass stands on; at the earlier commit that argument does not exist and the call is positional.
 The lengths are printed by the same run because the wording gate reads nothing else, so a reader who wants to know why a template moved has the number that moved it.
 

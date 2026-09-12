@@ -126,7 +126,7 @@ export interface ReviewContext {
   readonly recent_tasks: readonly ReviewTaskRecord[];
 }
 
-/** What a task template's one model-writable slot is written from. */
+/** What a task template's one model-writable slot is settled from. */
 export interface WeatherClauseRequest {
   readonly template_id: string;
   /** The headline the clause will sit above, so the sentence connects to it. */
