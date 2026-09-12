@@ -66,8 +66,8 @@ export interface EndingState {
    *
    * Named here rather than after the press, because a tick that disappears with
    * nothing said is worse than a refusal: it is what the gardener chose. The
-   * count on the control comes off this too, so the number they are promised and
-   * the number that lands are one answer.
+   * word on the control comes off this too, so a bed with somewhere to put one
+   * of two ticks reads `Add plant` rather than promising both.
    */
   readonly cannotPlace?: readonly string[];
 }
@@ -133,9 +133,9 @@ function labelFor(state: EndingState, working: boolean): string {
   if (working) return kind === 'a-plant-here' ? PLANTING_IT : PLANTING_YOUR_GARDEN;
   const going = plantableIn(state);
   if (going > 0) return plantLabel(going);
-  // Ticked nothing, and ticked only what the bed cannot hold, are two different
-  // facts and the control says so. `PLANT_NOTHING_YET` asks for a tick, which is
-  // untrue of a gardener who has made several.
+  // Choosing nothing, and choosing only what the bed cannot hold, are two
+  // different facts and the control says so. `PLANT_NOTHING_YET` asks for one to
+  // be added, which is untrue of a gardener who has already added several.
   return state.picks === 0 ? PLANT_NOTHING_YET : PLANT_NONE_OF_THESE;
 }
 

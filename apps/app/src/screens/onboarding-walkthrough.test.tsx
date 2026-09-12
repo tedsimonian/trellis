@@ -25,6 +25,8 @@ import {
   LOCATION_REFUSED,
   NEXT,
   OUTDOORS,
+  PLANT_NONE_OF_THESE,
+  PLANT_NOTHING_YET,
   SEE_EVERYTHING_ELSE,
   TIME_A_WEEK,
   TIME_BUDGET_ANSWER,
@@ -34,6 +36,7 @@ import {
   WHERE_DO_YOU_LIVE,
   WHERE_IT_GROWS,
   WHICH_TOWN,
+  addPlantLabel,
   plantLabel,
   shortlistTitle,
 } from '../onboarding/copy';
@@ -405,9 +408,45 @@ async function finishTheShortlist(picks: number): Promise<void> {
   throw new Error('The flow never offered the control that plants the garden.');
 }
 
-/** Ticks the first crop the shortlist offers, and says how many are now ticked. */
+/**
+ * What the flow's own foot can be labelled, where that label opens on `Add`.
+ *
+ * `endingControl` in `onboarding/ending.ts` writes one of these four under the
+ * shortlist, and every one of them opens on the same word a row's own control
+ * does. They are taken from the copy module rather than matched by their shape,
+ * because a sentence the product reworded would otherwise start reading as a
+ * crop.
+ */
+const FOOT_LABELS: readonly string[] = [
+  plantLabel(1),
+  plantLabel(2),
+  PLANT_NOTHING_YET,
+  PLANT_NONE_OF_THESE,
+];
+
+/** What a row's own add control opens with, read off the copy that writes one. */
+const ROW_ADDS = new RegExp(`^${addPlantLabel('')}`);
+
+/**
+ * The control on every shortlist row the gardener has not added yet.
+ *
+ * The rows stopped being tick boxes on 11 September 2026, on the captain's own
+ * instruction that the whole row must not remove a crop, so a walk cannot ask
+ * for a checkbox any more: each row carries a control of its own instead,
+ * labelled for the crop it names. The flow's own foot is the one other control
+ * on the screen whose label opens the same way, so it is taken out by identity
+ * against `FOOT_LABELS` rather than by reading any label back off the tree.
+ *
+ * @returns Every row control that adds the crop it names, in the order drawn.
+ */
+function addControls(): readonly Control[] {
+  const foot = new Set(FOOT_LABELS.flatMap((label) => screen.queryAllByLabelText(label)));
+  return screen.queryAllByLabelText(ROW_ADDS).filter((control) => !foot.has(control));
+}
+
+/** Adds the first crop the shortlist offers, and says how many are now added. */
 async function tickTheFirstCrop(): Promise<number> {
-  const [first] = screen.getAllByRole('checkbox');
+  const [first] = addControls();
   if (first === undefined) throw new Error('The shortlist offered nothing to plant.');
   await tap(first);
   return 1;
@@ -596,12 +635,12 @@ describe('what setting up asks before it shows a plant', () => {
     // Every row on it carries the control that takes it, so a crop can be
     // chosen here and not only on the shortlist behind it.
     expect(screen.getAllByRole('button', { name: GROW_IT }).length).toBeGreaterThan(0);
-    // Nothing is recommended yet: there are no rows to tick until the step
+    // Nothing is recommended yet: there are no rows to add from until the step
     // after this one.
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(addControls()).toHaveLength(0);
 
     await press(NEXT);
-    expect(screen.getByText(shortlistTitle(screen.getAllByRole('checkbox').length))).toBeTruthy();
+    expect(screen.getByText(shortlistTitle(addControls().length))).toBeTruthy();
   });
 
   it('lets a crop be taken off the whole catalogue and carries it on', async () => {

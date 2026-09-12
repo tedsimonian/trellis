@@ -15,11 +15,11 @@ import { NO_ANSWERS, type OnboardingAnswers } from '../../onboarding/answers';
 import { depthBands, lengthBands } from '../../onboarding/bands';
 import { CONDITION_MARKS, GROWING_CONDITIONS } from '../../onboarding/conditions';
 import {
-  ALREADY_TICKED,
+  ALREADY_ADDED,
   conditionRowLabel,
   GROW_IT,
   GROW_IT_ANYWAY,
-  groupHeading,
+  removePlantLabel,
   SEARCH_PLANTS,
   STATUS_LABEL,
 } from '../../onboarding/copy';
@@ -177,8 +177,11 @@ describe('a crop the gardener grew anyway, late in the season', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByText(groupHeading(ALREADY_TICKED, 1))).toBeTruthy();
+    // One list rather than a group of its own, since the captain's playtest of
+    // 11 September 2026: the crop is a row like any other, and what says it has
+    // been added is the control on that row, which takes it off again.
     expect(screen.getByText(crop.common_name)).toBeTruthy();
+    expect(screen.getByLabelText(removePlantLabel(crop.common_name))).toBeTruthy();
   });
 
   it('is not drawn there while nothing has been ticked', async () => {
@@ -189,8 +192,8 @@ describe('a crop the gardener grew anyway, late in the season', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.queryByText(groupHeading(ALREADY_TICKED, 1))).toBeNull();
     expect(screen.queryByText(crop.common_name)).toBeNull();
+    expect(screen.queryByLabelText(removePlantLabel(crop.common_name))).toBeNull();
   });
 
   it('says so on its own card in the catalogue, and stops offering the control it came from', async () => {
@@ -201,14 +204,14 @@ describe('a crop the gardener grew anyway, late in the season', () => {
       </ThemeProvider>,
     );
 
-    // The ticked words are on the card where its control was, rather than over
+    // The added words are on the card where its control was, rather than over
     // a group of rows: the captain's playtest of 11 September 2026 moved the
     // grouping onto the filter row and left every plant in one grid, so the
     // card itself is the only thing that can say a crop is already taken.
     // Before 14 August 2026 the first group was built out of the fitting crops
     // alone, so a crop grown anyway stayed where it was and went on offering
     // the control that had just been pressed.
-    expect(screen.getByText(ALREADY_TICKED)).toBeTruthy();
+    expect(screen.getByText(ALREADY_ADDED)).toBeTruthy();
     expect(screen.getAllByText(crop.common_name)).toHaveLength(1);
     // Every other plant there is, each still carrying the control this one no
     // longer does. Counted against the curated catalogue rather than against

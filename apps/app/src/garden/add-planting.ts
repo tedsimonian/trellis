@@ -1,8 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  capacityFor,
   containerFactsOf,
   containerSuitsCrop,
   plantCountFor,
+  type CapacityBasis,
   type StartingRoute,
 } from '@trellis/task-engine';
 import {
@@ -285,9 +287,9 @@ export interface NewPlantingInput {
    * How many other plants this same act is putting into the same container.
    *
    * Nought where one crop is being planted on its own, which is what a caller
-   * with one tick passes. It exists because the count is derived from the ground
+   * with one crop passes. It exists because the count is derived from the ground
    * the container offers, and a bed cannot give the whole of that ground to each
-   * of three crops planted in one press: `plantingsFor` counts the ticks landing
+   * of three crops planted in one press: `plantingsFor` counts the crops landing
    * in each container and hands each planting the rest of them, so three crops
    * into one bed take a third of it each rather than three beds' worth between
    * them. The plants already standing in the container are counted here too, off
@@ -370,9 +372,9 @@ export function plantingFor(input: NewPlantingInput): Planting | null {
   };
 }
 
-/** What the gardener's ticks come to: the plants, and the records behind them. */
+/** What the gardener added comes to: the plants, and the records behind them. */
 export interface ChosenPlants {
-  /** One planting per crop ticked, in the order they ticked them. */
+  /** One planting per crop added, in the order they added them. */
   readonly plantings: readonly Planting[];
   /**
    * The curated record behind every one of them, keyed by slug.
@@ -383,11 +385,11 @@ export interface ChosenPlants {
    */
   readonly crops: ReadonlyMap<string, CropRecord>;
   /**
-   * Every tick this space had nowhere to put, in the order they were ticked.
+   * Every crop this space had nowhere to put, in the order they were added.
    *
-   * Empty on the ordinary run, which is every tick landing in a container. It is
+   * Empty on the ordinary run, which is every crop landing in a container. It is
    * carried rather than inferred by the caller for the reason `crops` is: the
-   * walk that placed the ticks is the only thing that knows which of them it
+   * walk that placed the crops is the only thing that knows which of them it
    * could not place, and a caller asking again would be asking a second time
    * whether this bed can hold a crop.
    */
@@ -395,7 +397,7 @@ export interface ChosenPlants {
 }
 
 /**
- * Why a crop the gardener ticked is not in the garden.
+ * Why a crop the gardener added is not in the garden.
  *
  * One reason today, and it is a fact about the space rather than about the crop:
  * nothing standing in this bed is a container the crop's own curated record
@@ -410,40 +412,50 @@ export interface ChosenPlants {
  */
 export type UnplacedReason = 'no_container_suits';
 
-/** One tick this space could not take, and why it could not. */
+/** One crop this space could not take, and why it could not. */
 export interface UnplacedPick {
   /** The curated record, which is what the sentence about it names. */
   readonly crop: CropRecord;
   readonly reason: UnplacedReason;
 }
 
-/** One tick the space could take, and the container it lands in. */
+/** Every row of the narrowing, whichever of its three lists a crop is on. */
+function everyRowOf(shortlist: Shortlist): readonly ShortlistRow[] {
+  return [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles];
+}
+
+/** How many crops already stand in one container, which is the share each takes. */
+function cropsIn(space: GardenSpace, container: Container): number {
+  return space.plantings.filter((planting) => planting.container_id === container.id).length;
+}
+
+/** One crop the space could take, and the container it lands in. */
 interface PlacedPick {
   readonly row: ShortlistRow;
   readonly container: Container;
 }
 
-/** What a run of ticks comes to: the ones with somewhere to go, and the rest. */
+/** What a run of crops comes to: the ones with somewhere to go, and the rest. */
 interface PlacedPicks {
   readonly placed: readonly PlacedPick[];
   readonly unplaced: readonly UnplacedPick[];
 }
 
 /**
- * Every tick sorted into the ones this space can hold and the ones it cannot.
+ * Every crop sorted into the ones this space can hold and the ones it cannot.
  *
- * One walk producing both halves, so the count on the control and the sentence
- * above it are read off one answer. Two walks would be two answers to one
- * question, and the gardener can see both at once.
+ * One walk producing both halves, so the control and the sentence above it are
+ * read off one answer. Two walks would be two answers to one question, and the
+ * gardener can see both at once.
  *
  * **A slug the narrowing never offered is left out of both halves.** It is the
  * one drop here that stays silent, and it stays silent because there is nothing
  * truthful to say: a pick carries a slug alone, so a slug with no row has no
  * curated record behind it and no name a gardener would recognise. It is also
- * unreachable from the screen, because every tick comes off a row of the same
+ * unreachable from the screen, because every crop comes off a row of the same
  * narrowing this is asked with.
  *
- * **A container the gardener chose takes every tick, so nothing is unplaced.**
+ * **A container the gardener chose takes every crop, so nothing is unplaced.**
  * They said where the plant goes before they said what it is, the list they
  * chose from was narrowed to that one container, and a row it cannot hold still
  * carries the control that says yes anyway. Refusing here would be the product
@@ -453,10 +465,10 @@ interface PlacedPicks {
  * none.
  *
  * @param space - The space the plants are going into.
- * @param picks - The slugs the gardener ticked, in the order they ticked them.
+ * @param picks - The slugs the gardener added, in the order they added them.
  * @param shortlist - The narrowing, which says how each crop struggles.
  * @param chosen - The container the gardener chose, or null where the flow chooses.
- * @returns The ticks with somewhere to go, and the ticks without.
+ * @returns The crops with somewhere to go, and the crops without.
  */
 function placePicks(
   space: GardenSpace,
@@ -464,12 +476,7 @@ function placePicks(
   shortlist: Shortlist,
   chosen: Container | null = null,
 ): PlacedPicks {
-  const rows = new Map(
-    [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles].map((row) => [
-      row.crop.slug,
-      row,
-    ]),
-  );
+  const rows = new Map(everyRowOf(shortlist).map((row) => [row.crop.slug, row]));
   const placed: PlacedPick[] = [];
   const unplaced: UnplacedPick[] = [];
   for (const slug of picks) {
@@ -483,20 +490,20 @@ function placePicks(
 }
 
 /**
- * Which of the gardener's ticks this space has nowhere to put, in tick order.
+ * Which of the gardener's crops this space has nowhere to put, in their order.
  *
  * Asked while they are still choosing rather than after they have pressed,
  * because a refusal at the door is honest and a refusal after the questions have
  * been answered is not; `entitlement/caps.ts` makes the same argument about a
  * plan that holds no more. It is what the screen's own control counts down from
- * and what the card above it names, so nothing the gardener ticked can be
+ * and what the card above it names, so nothing the gardener added can be
  * dropped without the screen having said so first.
  *
  * @param space - The space the plants are going into.
- * @param picks - The slugs the gardener ticked, in the order they ticked them.
+ * @param picks - The slugs the gardener added, in the order they added them.
  * @param shortlist - The narrowing, which says how each crop struggles.
  * @param chosen - The container the gardener chose, or null where the flow chooses.
- * @returns The ticks with nowhere to go, in the order they were ticked.
+ * @returns The crops with nowhere to go, in the order they were added.
  */
 export function unplacedIn(
   space: GardenSpace,
@@ -507,11 +514,116 @@ export function unplacedIn(
   return placePicks(space, picks, shortlist, chosen).unplaced;
 }
 
-/** Everything the gardener's ticks are turned into plants from. */
+/**
+ * How much room one container has for one crop, as the row states it.
+ *
+ * The container travels with the figure because the figure is only true of that
+ * container: a bed and a bag in one space answer differently for one crop, and a
+ * number with no container behind it is a number a gardener cannot check.
+ */
+export interface CropRoom {
+  /**
+   * How many plants of this crop the container has room for.
+   *
+   * The room rather than what will be planted, and the two part in one place:
+   * `plantCountFor` floors a new planting at one, so a gardener who adds a crop
+   * to a bed with no ground left still gets one plant. That floor is a decision
+   * of its own and is left where it is; what this states is the honest room, so
+   * a full bed reads as full rather than as room for the one plant the floor
+   * would hand out. The product suggests and never gates, so the control beside
+   * the figure still adds the crop, and the count is correctable afterwards on
+   * the plant's own screen with the counted field.
+   */
+  readonly count: number;
+  /** Which fact that figure was counted from. */
+  readonly basis: CapacityBasis;
+  /** The container it is the room of. */
+  readonly container: Container;
+}
+
+/** Everything a run of room readings is made from. */
+export interface CropRoomInput {
+  /** The space the plants are going into. */
+  readonly space: GardenSpace;
+  /** The slugs the gardener has added, in the order they added them. */
+  readonly picks: readonly string[];
+  /** The narrowing, which is every row a figure is wanted for. */
+  readonly shortlist: Shortlist;
+  /** The container the gardener chose, or nothing where the flow chooses. */
+  readonly container?: Container | null;
+}
+
+/**
+ * How many of each crop this space has room for, keyed on the crop's own slug.
+ *
+ * The captain asked for it on 11 September 2026: "when we add a plant to a
+ * container, we need a way for them to add it to a container, and know how many
+ * they can plant based on the container restrictions and the plant guide". So
+ * the figure is stated on the row, before the press, rather than being something
+ * a gardener works out from the garden afterwards.
+ *
+ * **It is one figure and not the smaller of two.** `capacityFor` answers with
+ * the basis beside the count for exactly this: the container's restriction and
+ * the crop's own guide are the two halves of one division rather than two
+ * competing bounds, so what the surface can truthfully say is which fact the
+ * figure was read off. See `CAPACITY_BASES` in `packages/task-engine`, which is
+ * where that is argued and where the third basis nobody may reach for is named.
+ *
+ * **The figure is the one the press will really write**, because the share is
+ * counted the way `plantingFor` counts it: the crops already standing in that
+ * container, plus this act's own crops landing in it, plus this crop itself. A
+ * crop counts once whichever side of the press it is on, so the number a row
+ * states before it is added is the number it states after, and neither is a
+ * guess about what adding would do.
+ *
+ * **Every row gets one, not only the ones already added**, because the question
+ * the captain asked is one a gardener has before they commit. A row this space has
+ * nowhere to put carries none at all, which is `unplacedIn`'s own answer said
+ * once: a figure about a container that was never found would be a claim about
+ * nothing.
+ *
+ * **A row the container will not hold carries none either**, which is
+ * `capacityFor`'s own rule about its count: the arithmetic answers for a
+ * container of any area, so stating it where a hard gate is unmet would say how
+ * many of something fit somewhere the product has just said the crop will not
+ * grow. The row is where this parts from the form that adds more: the marks
+ * already on this row name the unmet condition and name it about the crop, so
+ * the row says it without borrowing a sentence, and the form, which draws no
+ * marks, keeps its two gate sentences.
+ *
+ * @param input - The space, the crops, the narrowing and the chosen container.
+ * @returns One reading per crop a container here will hold, keyed on its slug.
+ */
+export function roomForPicks(input: CropRoomInput): ReadonlyMap<string, CropRoom> {
+  const { space, picks, shortlist } = input;
+  const chosen = input.container ?? null;
+  const arriving = new Map<string, readonly string[]>();
+  for (const pick of placePicks(space, picks, shortlist, chosen).placed) {
+    const held = arriving.get(pick.container.id) ?? [];
+    arriving.set(pick.container.id, [...held, pick.row.crop.slug]);
+  }
+
+  const room = new Map<string, CropRoom>();
+  for (const row of everyRowOf(shortlist)) {
+    const container = chosen ?? containerForCrop(space, row.crop);
+    if (container === null) continue;
+    const others = (arriving.get(container.id) ?? []).filter((slug) => slug !== row.crop.slug);
+    const capacity = capacityFor({
+      container,
+      crop: row.crop,
+      sharing: cropsIn(space, container) + others.length + 1,
+    });
+    if (!capacity.holdsTheCrop) continue;
+    room.set(row.crop.slug, { count: capacity.count, basis: capacity.basis, container });
+  }
+  return room;
+}
+
+/** Everything the gardener added is turned into plants from. */
 export interface ChosenPlantsInput {
   /** The space the plants are going into. */
   readonly space: GardenSpace;
-  /** The slugs the gardener ticked, in the order they ticked them. */
+  /** The slugs the gardener added, in the order they added them. */
   readonly picks: readonly string[];
   /** The narrowing, which says how each crop struggles. */
   readonly shortlist: Shortlist;
@@ -522,7 +634,7 @@ export interface ChosenPlantsInput {
   /**
    * The container the gardener chose, or nothing where the flow chooses.
    *
-   * One container for every tick rather than one per tick, because the flow is
+   * One container for every crop rather than one per crop, because the flow is
    * opened from one container's own screen and the question it asks is which
    * crops go in *this* one.
    */
@@ -530,7 +642,7 @@ export interface ChosenPlantsInput {
 }
 
 /**
- * Every planting the gardener's ticks come to, in the order they ticked them.
+ * Every planting the gardener added comes to, in the order they added them.
  *
  * A crop the space cannot hold is left out rather than planted somewhere it does
  * not fit, and it is reported rather than dropped in silence.
@@ -546,7 +658,7 @@ export interface ChosenPlantsInput {
  *
  * **Left out rather than thrown, and named rather than left out quietly.** A
  * control that greys out and says nothing is worse than a garden with one fewer
- * plant in it, and a tick that disappears without a word is worse than either:
+ * plant in it, and a crop that disappears without a word is worse than either:
  * the gardener chose it deliberately, so `unplaced` carries every one of them
  * back with the record behind it and the screen names them before the press.
  * Until 11 September 2026 they were dropped in silence, and where the dropped
@@ -557,18 +669,18 @@ export interface ChosenPlantsInput {
  * own screen leaves nothing out at all and `unplaced` comes back empty.
  * `placePicks` above is where that is decided, for this walk and for the
  * screen's own reading alike, so the card drawn before the press and the
- * plantings behind it cannot disagree about a tick.
+ * plantings behind it cannot disagree about a crop.
  *
- * @param input - The space, the ticks, the narrowing, the day, the routes and
+ * @param input - The space, the crops, the narrowing, the day, the routes and
  *        the container the gardener chose where they chose one.
- * @returns The plantings, the records behind them, and the ticks with nowhere to go.
+ * @returns The plantings, the records behind them, and the crops with nowhere to go.
  */
 export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
   const { space, picks, shortlist, today } = input;
   const { placed, unplaced } = placePicks(space, picks, shortlist, input.container ?? null);
-  // How many of this act's own ticks land in each container, so each planting
+  // How many of this act's own crops land in each container, so each planting
   // takes a share of the ground rather than the whole of it. Counted before any
-  // planting is built, because a first tick that took the whole bed and a second
+  // planting is built, because a first crop that took the whole bed and a second
   // that took half of it would be two answers to one question.
   const arriving = new Map<string, number>();
   for (const { container } of placed) {
@@ -589,10 +701,10 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
       route: routeFor(input.routes ?? [], row.crop.slug),
     });
     // Unreachable from here, because `placePicks` above has already resolved a
-    // container for every tick in `placed` and that is the one thing
+    // container for every crop in `placed` and that is the one thing
     // `plantingFor` answers null for. It is recorded rather than dropped all the
     // same: the guard is what keeps this total, and a total function that loses
-    // a tick without saying so is the defect this whole list exists to close.
+    // a crop without saying so is the defect this whole list exists to close.
     if (planting === null) {
       left.push({ crop: row.crop, reason: 'no_container_suits' });
       continue;
@@ -604,12 +716,12 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
 }
 
 /**
- * The crops behind a run of unplaced ticks, as a sentence names them.
+ * The crops behind a run of unplaced picks, as a sentence names them.
  *
  * Lower case, because each one is read inside a sentence rather than at the
  * start of one; `garden/copy.ts` capitalises where a name opens one.
  *
- * @param unplaced - The ticks with nowhere to go, in the order they were ticked.
+ * @param unplaced - The crops with nowhere to go, in the order they were added.
  * @returns Their names, in the gardener's own words.
  */
 export function namesOf(unplaced: readonly UnplacedPick[]): readonly string[] {

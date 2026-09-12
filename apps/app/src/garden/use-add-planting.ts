@@ -15,7 +15,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type StartingAnswer } from '../onboarding/answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../onboarding/grow-anyway';
 import { COULD_NOT_FINISH } from '../onboarding/copy';
-import { nowhereToPutAnyLine } from './copy';
+import { nowhereToPutAnyLine, roomOnTheRowLine } from './copy';
 import {
   routeChosen,
   routeAsk,
@@ -32,6 +32,7 @@ import { useSeasonStore } from '../use-season';
 import {
   namesOf,
   plantingsFor,
+  roomForPicks,
   shortlistForSpace,
   unplacedIn,
   type UnplacedPick,
@@ -67,25 +68,42 @@ import { publishPlantings } from './publish-planting';
 export interface AddPlantingHandle {
   /** The narrowing, computed for this bed on this day. */
   readonly shortlist: Shortlist;
-  /** What the gardener has ticked, in the order they ticked it. */
+  /** What the gardener has added, in the order they added them. */
   readonly picks: readonly string[];
   /**
-   * The ticks this bed has nowhere to put, in the order they were ticked.
+   * The crops this bed has nowhere to put, in the order they were added.
    *
    * Read while the gardener is still choosing rather than after they press, so
-   * the count on the control and the card above it are true before the act. A
-   * tick can only get here through the escape route behind the shortlist, which
-   * is the one door that draws a crop no container in this bed suits and offers
-   * to grow it anyway.
+   * the control and the card above it are true before the act. A crop can only
+   * get here through the escape route behind the shortlist, which is the one
+   * door that draws a crop no container in this bed suits and offers to grow it
+   * anyway.
    */
   readonly cannotPlace: readonly UnplacedPick[];
+  /**
+   * How much room the container has for each crop, keyed on slug, as a row says it.
+   *
+   * The captain's last ask of 11 September 2026: "we need a way for them to add
+   * it to a container, and know how many they can plant based on the container
+   * restrictions and the plant guide." A finished sentence rather than a figure,
+   * because a bare number says how many and never why, and which of the two
+   * facts decided it is the half a gardener cannot work out for themselves; see
+   * `CAPACITY_BASES` in `packages/task-engine/src/capacity.ts`.
+   *
+   * Every row the space can place carries one, whether or not the crop is on
+   * the list already, and the figure a row states before it is added is the
+   * figure it states after, because the crop is counted into its own share
+   * either way. A crop the space has nowhere to put carries none, which is
+   * `cannotPlace`'s own answer.
+   */
+  readonly room: ReadonlyMap<string, string>;
   /** Whether the escape route behind the shortlist is open. */
   readonly plantsOpen: boolean;
   /** What the flow is doing, which is what the control at its foot draws. */
   readonly phase: Phase;
   /** The day the phone thinks it is, as its own calendar states it. */
   readonly today: string;
-  /** Ticks or unticks one crop, unless the plan has no room for another. */
+  /** Adds or removes one crop, unless the plan has no room for another. */
   readonly toggle: (slug: string) => void;
   /**
    * Says yes to a crop off the catalogue, and answers what the press did.
@@ -122,9 +140,9 @@ export interface AddPlantingHandle {
    * than in each handler before the next attempt; `onGone` in `ui/statements.tsx`
    * is where that rule is argued for. This flow keeps one, and what it costs to
    * keep a spent one is not a card nobody can see: a failed phase outranks the
-   * bed's own sentence about the ticks it has nowhere to put, so leaving it
-   * standing after the message had gone would leave a shut control, or a count
-   * shorter than the gardener's own ticks, explained by nothing at all.
+   * bed's own sentence about the crops it has nowhere to put, so leaving it
+   * standing after the message had gone would leave a shut control, or fewer
+   * plants than the gardener added, explained by nothing at all.
    */
   readonly failureGone: () => void;
 }
@@ -295,15 +313,15 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   };
 
   /**
-   * Whichever crops are ticked afterwards, with any stale failure cleared.
+   * Whichever crops are on the list afterwards, with any stale failure cleared.
    *
    * The routes are settled here rather than when the question is reached, so a
-   * crop unticked and ticked again keeps the answer the gardener already gave
-   * and a crop with one plannable route is never asked about at all.
+   * crop removed and added again keeps the answer the gardener already gave and
+   * a crop with one plannable route is never asked about at all.
    *
-   * @param next - What is ticked now.
+   * @param next - What is on the list now.
    */
-  const ticked = (next: readonly string[]): void => {
+  const added = (next: readonly string[]): void => {
     setPicks(next);
     setPhase({ kind: 'asking' });
     setRoutes(routesAfterPicks({ held: routes, picks: next, catalogue: CATALOGUE, judgement }));
@@ -338,19 +356,25 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   return {
     shortlist,
     picks,
+    room: new Map(
+      [...roomForPicks({ space, picks, shortlist, container })].map(([slug, held]) => [
+        slug,
+        roomOnTheRowLine(held.count, held.basis),
+      ]),
+    ),
     cannotPlace: unplacedIn(space, picks, shortlist, container),
     plantsOpen,
     phase,
     today,
     toggle: (slug) => {
       if (refusesPick(picks, slug, roomLeft)) return;
-      ticked(togglePick(picks, slug));
+      added(togglePick(picks, slug));
     },
     grow: (asked) => {
       if (refusesGrowAnyway(asked.struggle)) return 'no_route';
       const slug = asked.crop.slug;
       if (refusesPick(picks, slug, roomLeft)) return 'no_room';
-      ticked(withPick(picks, slug));
+      added(withPick(picks, slug));
       setPlantsOpen(false);
       return 'picked';
     },

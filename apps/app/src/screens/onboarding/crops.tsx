@@ -15,7 +15,7 @@ import { plantingRoomIsSpent } from '../../entitlement/caps';
 import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import { useContainerWidth } from '../../layout/use-width';
 import {
-  ALREADY_TICKED,
+  ALREADY_ADDED,
   CANNOT_PLAN_THIS_ONE,
   CONDITION_LABEL,
   EVERY_PLANT_THERE_IS,
@@ -62,7 +62,7 @@ import {
   type CatalogueArrangement,
   type CatalogueFilter,
 } from '../../onboarding/catalogue';
-import { carriedTicks, plantListGroups } from '../../onboarding/chosen';
+import { plantListGroups, shortlistRows } from '../../onboarding/chosen';
 import {
   CONDITION_INK,
   CONDITION_MARK_GAP,
@@ -236,9 +236,9 @@ function createStyles(scheme: ColorScheme) {
     markLabel: {
       ...textStyle('counted'),
     },
-    // What a card says where the crop is already ticked, in place of the control
-    // it would otherwise carry.
-    ticked: {
+    // What a card says where the crop has already been added, in place of the
+    // control it would otherwise carry.
+    added: {
       ...textStyle('counted'),
       color: color('text.muted', scheme),
       marginTop: tokens.space.sm,
@@ -347,6 +347,24 @@ export interface NarrowingProps {
    * no garden behind it and passes nothing.
    */
   readonly growing?: React.ReactNode;
+  /**
+   * How much room the container has for each crop, keyed on slug, or nothing.
+   *
+   * The captain's last ask of 11 September 2026: "we need a way for them to add
+   * it to a container, and know how many they can plant based on the container
+   * restrictions and the plant guide." Only the flow that adds a plant to a bed
+   * the gardener already has can answer it, because only there is a real
+   * `Container` in hand; setting up holds `ContainerFacts`, which carries the
+   * kind, the depth and the medium and no measured ground at all. That is the
+   * captain's own wording as well, which says "when we add a plant to a
+   * container", so the two onboarding flows pass nothing and the row draws no
+   * line.
+   *
+   * A crop the space has nowhere to put carries no entry rather than a nought,
+   * because there is no container for a figure to be about; `unplacedIn` is what
+   * says so on the control at the foot of the screen.
+   */
+  readonly room?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -386,14 +404,8 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
           climate={props.climate}
           onToggle={props.onToggle}
           picks={props.picks}
-          rows={props.shortlist.offered}
-        />
-        <CarriedTicks
-          at={at}
-          climate={props.climate}
-          onToggle={props.onToggle}
-          picks={props.picks}
-          rows={carriedTicks(props.shortlist, props.picks)}
+          room={props.room}
+          rows={shortlistRows(props.shortlist, props.picks)}
         />
       </View>
       <EscapeRoute onSeeEverything={props.onSeeEverything} />
@@ -467,9 +479,17 @@ function Narrowing({
 }
 
 /**
- * A list of crops to tick, or nothing where there are none.
+ * Every crop the shortlist draws, or nothing where there are none.
  *
- * @param props - The crops, what is ticked, and what a press does.
+ * **One list rather than two, since the captain's playtest of 11 September
+ * 2026**: "Remove the 'Already ticked', instead on the list item, show a remove
+ * icon, we will assume anything on that list is what they want to plant." The
+ * crops taken off the whole catalogue used to stand under a heading of their
+ * own, saying in words what each row now says for itself by carrying the
+ * control that takes it off. `shortlistRows` is the order, so which crops the
+ * screen draws is decided in the pure half rather than by an array spread here.
+ *
+ * @param props - The crops, what is chosen, and what a press does.
  */
 function PickList(props: PickListProps): React.JSX.Element | null {
   if (props.rows.length === 0) return null;
@@ -486,46 +506,16 @@ function PickList(props: PickListProps): React.JSX.Element | null {
 interface PickListProps {
   /** The crops, in the order they are drawn. */
   readonly rows: readonly ShortlistRow[];
-  /** What is ticked. */
+  /** What the gardener has added. */
   readonly picks: readonly string[];
-  /** What ticking or unticking one does. */
+  /** What adding or removing one does. */
   readonly onToggle: (slug: string) => void;
   /** The cell each season bar is drawn against. */
   readonly climate: ClimateCell;
   /** The day the season bars are drawn against. */
   readonly at: Date;
-}
-
-/**
- * The crops the gardener ticked off the whole catalogue, carried onto the
- * shortlist.
- *
- * **An extension to the design system, marked as one.** The plant-list card
- * carries the shortlist into its own first group "so the gardener never loses
- * what they already ticked", and this is that rule read in the other direction:
- * a crop chosen with "Grow it anyway" is the gardener's choice, and the screen
- * that counts those choices on its own button has to be able to show them. It is
- * staged for hand-back in
- * `docs/design-requests/2026-08-14-a-pick-made-behind-the-escape-route.md`.
- *
- * Nothing new is drawn and nothing new is written: the rows are the shortlist's
- * own `CropPick`, the heading is `ALREADY_TICKED`, which the plant-list card
- * publishes over the same crops, and both come from vocabulary the system
- * already publishes. Unticking works here, which is the whole reason the rows
- * are controls rather than statements.
- *
- * @param props - The ticked crops the shortlist did not offer, and the rest of
- *        what a list of them is drawn from.
- */
-function CarriedTicks(props: PickListProps): React.JSX.Element | null {
-  const styles = useThemed(THEMES);
-  if (props.rows.length === 0) return null;
-  return (
-    <>
-      <Text style={styles.group}>{groupHeading(ALREADY_TICKED, props.rows.length)}</Text>
-      <PickList {...props} />
-    </>
-  );
+  /** How much room the container has for each crop, keyed on slug, or nothing. */
+  readonly room?: ReadonlyMap<string, string> | undefined;
 }
 
 /**
@@ -656,13 +646,38 @@ function shortlistLine(
   );
 }
 
-/** One row of the shortlist, which is the only place a crop is ticked. */
+/**
+ * One row of the shortlist, which is the only place a crop is added or removed.
+ *
+ * **The conditions stand where the sentence stood, since the captain's playtest
+ * of 11 September 2026**: "Remove the description, and show the list of
+ * conditions instead". It is the catalogue's own `ConditionMarks` rather than a
+ * second drawing of the same report, because two displays of one fact drift and
+ * a gardener comparing the shortlist against the catalogue behind it would be
+ * reading two answers about one crop.
+ *
+ * **What that costs is the two sowing days, and it is named rather than
+ * hidden.** The row's own sentence carried "I will not sow it until 14 August,
+ * and I will take no sowing after 4 September", which is the captain's decision
+ * of 24 August 2026 that a row a crop can be taken from carries those two days.
+ * The sowing-time condition still says whether the timing is met, so the fact
+ * survives and the dates do not; it is staged for hand-back in
+ * `docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md`.
+ *
+ * @param props.row - The crop, its report and its season.
+ * @param props.picks - What the gardener has added.
+ * @param props.onToggle - What adding or removing this crop does.
+ * @param props.climate - The cell the season bar is drawn against.
+ * @param props.at - The day the season bar is drawn against.
+ * @param props.room - How much room each container has, or nothing on the onboarding flows.
+ */
 function Pick({
   row,
   picks,
   onToggle,
   climate,
   at,
+  room,
 }: PickListProps & { readonly row: ShortlistRow }): React.JSX.Element {
   return (
     <CropPick
@@ -671,9 +686,11 @@ function Pick({
       onToggle={() => {
         onToggle(row.crop.slug);
       }}
-      reason={row.reason}
+      room={room?.get(row.crop.slug) ?? null}
       span={seasonSpanFor(row.crop, climate, at)}
-    />
+    >
+      <ConditionMarks verdicts={row.report.verdicts} />
+    </CropPick>
   );
 }
 
@@ -1050,7 +1067,7 @@ function CatalogueRows({
               <View key={`gap-${String(index)}`} style={styles.cell} />
             ) : (
               <View key={row.crop.slug} style={styles.cell}>
-                <CatalogueCard onGrow={onGrow} row={row} ticked={picks.includes(row.crop.slug)} />
+                <CatalogueCard added={picks.includes(row.crop.slug)} onGrow={onGrow} row={row} />
               </View>
             ),
           )}
@@ -1074,24 +1091,37 @@ function CatalogueRows({
  * The status is the card's `body`, which keeps the crop's name at the heading
  * step rather than promoting it to the answer step a card with no body draws.
  *
+ * **A crop already added is greyed out and stays where it is**, which is the
+ * captain's playtest of 11 September 2026: "if we go to add more plants, the
+ * plants we already added should be disabled or highlighted in some way to show
+ * we already added it. Or we can just grey it out and show a watermark saying
+ * already added." Filtering it out instead would make a list the gardener is
+ * scanning shorter every time they add something, so the card keeps its place,
+ * takes the sunken ground, and says `ALREADY_ADDED` where its control stood.
+ *
  * @param props.row - The crop and every condition answered against this garden.
- * @param props.ticked - Whether the gardener has already taken this crop.
+ * @param props.added - Whether the gardener has already taken this crop.
  * @param props.onGrow - What taking it does.
  */
 function CatalogueCard({
   row,
-  ticked,
+  added,
   onGrow,
 }: {
   readonly row: CatalogueRow;
-  readonly ticked: boolean;
+  readonly added: boolean;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
 }): React.JSX.Element {
   const { status } = row.report;
   return (
-    <Card body={STATUS_LABEL[status]} heading={row.crop.common_name} rule={STATUS_RULE[status]}>
+    <Card
+      body={STATUS_LABEL[status]}
+      heading={row.crop.common_name}
+      rule={STATUS_RULE[status]}
+      taken={added}
+    >
       <ConditionMarks verdicts={row.report.verdicts} />
-      <CatalogueFoot onGrow={onGrow} row={row} ticked={ticked} />
+      <CatalogueFoot added={added} onGrow={onGrow} row={row} />
     </Card>
   );
 }
@@ -1099,25 +1129,25 @@ function CatalogueCard({
 /**
  * What stands at the foot of a card, which is a control or a statement.
  *
- * A crop the gardener has already taken says so and carries no control, for the
- * reason the ticked group carried none: the press it would offer has already
- * been made, and the tick is taken back on the shortlist behind this screen.
+ * A crop the gardener has already added says so and carries no control: the
+ * press it would offer has already been made, and the way to take it back is
+ * the control on that crop's own row of the shortlist behind this screen.
  *
  * @param props.row - The crop and its report.
- * @param props.ticked - Whether the gardener has already taken it.
+ * @param props.added - Whether the gardener has already taken it.
  * @param props.onGrow - What taking it does.
  */
 function CatalogueFoot({
   row,
-  ticked,
+  added,
   onGrow,
 }: {
   readonly row: CatalogueRow;
-  readonly ticked: boolean;
+  readonly added: boolean;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  if (ticked) return <Text style={styles.ticked}>{ALREADY_TICKED}</Text>;
+  if (added) return <Text style={styles.added}>{ALREADY_ADDED}</Text>;
   return <CataloguePress onGrow={onGrow} row={row} />;
 }
 

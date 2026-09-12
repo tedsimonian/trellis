@@ -172,9 +172,9 @@ export function growingList(input: GrowingListInput): Shortlist {
       // The crop's own maturity clause, which is what every list in this flow
       // opens a row with. Never a reason the crop is on the list, because the
       // product did not put it there.
-      fits.push({ crop, reason: `${maturityOf(crop)}.`, struggle: null });
+      fits.push({ crop, reason: `${maturityOf(crop)}.`, report, struggle: null });
     } else {
-      struggles.push({ crop, reason: struggle.reason, struggle });
+      struggles.push({ crop, reason: struggle.reason, report, struggle });
     }
   }
   return {

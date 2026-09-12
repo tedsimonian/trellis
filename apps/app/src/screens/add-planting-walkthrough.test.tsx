@@ -19,6 +19,7 @@ import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantGroups } from '../garden/group';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import {
+  addPlantLabel,
   howShouldIStartIt,
   INCLUDING_THE_ONES_I_LEFT_OFF,
   NOTHING_SUITS_BODY,
@@ -254,21 +255,21 @@ function offeredToday(plantings: number): readonly ShortlistRow[] {
 }
 
 /**
- * Tick one crop on the shortlist.
+ * Add one crop to the shortlist, through the one control on its row.
  *
- * By the role and never by the words, because a plant already growing in this
- * bed is drawn as a card carrying that crop's own name from 11 September 2026,
- * so a crop the bed already holds is written twice on this screen. The row a
- * gardener ticks is the one drawn as a checkbox, and `CropPick` names it with
- * the crop and then the reason the narrowing gave it, which is what this asks
- * for.
+ * The row itself stopped being pressable on 11 September 2026, on the captain's
+ * own instruction that the whole list item must not add or remove a crop, so a
+ * walk presses the control on the row rather than the row.
+ *
+ * By its label and never by the words, because a plant already growing in this
+ * bed is drawn as a card carrying that crop's own name from that same day, so a
+ * crop the bed already holds is written twice on this screen and the control is
+ * the one thing on it that names what pressing it does.
  *
  * @param row - The narrowing's own row for that crop.
  */
-async function tick(row: ShortlistRow): Promise<void> {
-  await userEvent.press(
-    screen.getByRole('checkbox', { name: `${row.crop.common_name}. ${row.reason}` }),
-  );
+async function addCrop(row: ShortlistRow): Promise<void> {
+  await userEvent.press(screen.getByLabelText(addPlantLabel(row.crop.common_name)));
 }
 
 /**
@@ -364,7 +365,7 @@ describe('the one question that control opens', () => {
     if (first === undefined) throw new Error('The narrowing offered nothing to tick.');
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await tick(first);
+    await addCrop(first);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
 
     await waitFor(() => {
@@ -519,7 +520,7 @@ describe('how a crop that can be started more than one way is started', () => {
     const row = twoRoutesToday();
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await tick(row);
+    await addCrop(row);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
 
     expect(screen.getByText(howShouldIStartIt(row.crop.common_name.toLowerCase()))).toBeTruthy();
@@ -535,7 +536,7 @@ describe('how a crop that can be started more than one way is started', () => {
     const row = twoRoutesToday();
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await tick(row);
+    await addCrop(row);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
     // Against the recommendation, which is the half that proves the answer is
     // the gardener's rather than the product's.
@@ -554,7 +555,7 @@ describe('how a crop that can be started more than one way is started', () => {
     const row = twoRoutesToday();
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await tick(row);
+    await addCrop(row);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
     await userEvent.press(screen.getByRole('button', { name: BACK }));
 
@@ -577,7 +578,7 @@ describe('how a crop that can be started more than one way is started', () => {
     if (single === undefined) throw new Error('Everything offered today has a choice behind it.');
 
     await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
-    await tick(single);
+    await addCrop(single);
     await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
 
     // Straight to the plants, because putting a question in front of an answer

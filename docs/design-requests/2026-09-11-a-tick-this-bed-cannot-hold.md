@@ -11,7 +11,7 @@ A tick with nowhere to go was dropped where it was made, with no record of it an
 Where it was the only tick, the screen said `I could not plant that` over `Nothing has been lost. Try again when you have signal.`, which is the sentence for a request the network did not carry and nothing here had touched the network at all.
 
 The answer is said before the press rather than after it, which is the rule `entitlement/caps.ts` already keeps about a plan that holds no more: "a refusal at the door is honest and a refusal after the questions have been answered is not".
-So the card is drawn from the ticks that stand, the control counts only what the bed can really hold, and the press does exactly what the control says it will.
+So the card is drawn from the ticks that stand, the control speaks for what the bed can really hold, and the press does exactly what the control says it will.
 Nothing new is drawn: the card is `component-states.html`'s own ruled card and the control is the primary the flow already ends on.
 No token moves.
 
@@ -43,6 +43,10 @@ And the way out, which is a container, because that really is the whole of what 
 The clause about leaving it out is dropped, because nothing is going in and saying so would be untrue.
 The second way out is offered here and not above, because a gardener with three plants going does not need to be told to tick something else.
 
+**The second clause was reworded on 12 September 2026** and reads `or add a plant this bed can hold.`, because the screen draws an Add control on every row and no longer draws a tick anywhere.
+`docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md` owns that rename.
+What is asked here is unchanged by it, because it is the second way out rather than the verb naming it.
+
 **What is asked:** the sentence, or confirmation of this one.
 
 ## 4. The card is drawn in the resting rule rather than the failure's
@@ -53,18 +57,25 @@ That is a fact about the garden rather than something that went wrong, so the ca
 
 **What is asked:** confirmation that the resting rule is right for a card stating a standing fact about the garden.
 
-## 5. The control reads `Tick one this bed can hold`
+## 5. The control reads `Add one this bed can hold`
 
-The flow's control reads `Tick at least one to carry on` where nothing is ticked, and that sentence is untrue of a gardener who has ticked three crops the bed cannot hold.
+The flow's control reads `Add at least one to carry on` where nothing has been added, and that sentence is untrue of a gardener who has added three crops the bed cannot hold.
 So the two facts are told apart, and the second gets a label of its own.
 
 It is the same shut control either way, in the same place, and neither is a new drawing.
 
+**Both labels were renamed on 12 September 2026** and read `Tick one this bed can hold` and `Tick at least one to carry on` when this was raised.
+`docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md` owns that rename and carries the whole table.
+What is asked here is unchanged by it, because it is the second label rather than the verb in either of them.
+
 **What is asked:** the label, or confirmation of this one.
 
-## 6. The control counts what will really be planted
+## 6. The control speaks for what will really be planted
 
-`plantLabel` counts the ticks.
-Where two of five ticks have nowhere to go, the control now reads three rather than five, so the number the gardener is promised and the number that lands are one answer.
+`plantLabel` counted the ticks, so where two of five ticks had nowhere to go the control read three rather than five, and the number the gardener was promised and the number that landed were one answer.
 
-**What is asked:** confirmation that the count on that control is what the act will do rather than what was ticked.
+**The figure came off that control on 12 September 2026**, because what the press will really plant is the list standing above it and a figure there was a second statement of something already on the screen.
+`docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md` owns that.
+What the figure was carrying is still carried: the label reads `Add plant` or `Add plants` off what the bed can hold rather than off the ticks, and the control is shut where it can hold none of them.
+
+**What is asked:** confirmation that the control speaks for what the act will do rather than for what was ticked.

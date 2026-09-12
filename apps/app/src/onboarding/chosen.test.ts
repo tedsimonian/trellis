@@ -10,7 +10,7 @@ import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
-import { carriedTicks, plantListGroups, tickedRows } from './chosen';
+import { plantListGroups, shortlistRows, tickedRows } from './chosen';
 import { shortlistFrom } from './facts';
 import type { Shortlist } from './shortlist';
 
@@ -117,7 +117,7 @@ describe('late in the season, when every crop has run out of year', () => {
     // The second half of the sentence: "it just shows plant the ticked". The
     // count on the button was the only trace of the choice, because the
     // shortlist drew the offered rows and nothing else.
-    expect(slugsOf(carriedTicks(shortlist, [grown]))).toEqual([grown]);
+    expect(slugsOf(shortlistRows(shortlist, [grown]))).toEqual([grown]);
   });
 });
 
@@ -170,8 +170,9 @@ describe('the three groups the plant list draws', () => {
     expect(slugsOf(tickedRows(shortlist, [...offered].reverse()))).toEqual(offered);
   });
 
-  it('carries nothing onto the shortlist while every tick came off it', () => {
+  it('carries nothing extra onto the shortlist while every tick came off it', () => {
     const shortlist = narrowingOn(IN_SEASON);
-    expect(carriedTicks(shortlist, slugsOf(shortlist.offered))).toEqual([]);
+    const offered = slugsOf(shortlist.offered);
+    expect(slugsOf(shortlistRows(shortlist, offered))).toEqual(offered);
   });
 });

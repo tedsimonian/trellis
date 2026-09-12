@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Container } from '@trellis/domain';
 
 import {
+  CAPACITY_BASES,
   CAPACITY_CONDITIONS,
   capacityFor,
   containerFactsOf,
@@ -197,6 +198,54 @@ describe('the room', () => {
     expect(capacityFor({ container: SEEDED_BAGS, crop, sharing: 1 }).count).toBe(3);
     expect(capacityFor({ container: SEEDED_BAGS, crop, sharing: 3 }).count).toBe(1);
     expect(capacityFor({ container: A_POT, crop, sharing: 3 }).count).toBe(0);
+  });
+});
+
+describe('the basis', () => {
+  it('names the ground at the crop\u2019s own spacing where the container states an area', async () => {
+    const crop = (await realCrops()).get('radish');
+
+    expect(capacityFor({ container: SEEDED_BED, crop, sharing: 1 }).basis).toBe(
+      'the_ground_at_its_spacing',
+    );
+  });
+
+  it('names one for each container where no area divides out of it', async () => {
+    const crop = (await realCrops()).get('cherry-tomato');
+
+    // A bag and a pot each state a volume that is not a box, so the crop’s own
+    // square has nothing to divide into and the container itself is the answer.
+    expect(capacityFor({ container: SEEDED_BAGS, crop, sharing: 1 }).basis).toBe(
+      'one_for_each_container',
+    );
+    expect(capacityFor({ container: A_POT, crop, sharing: 1 }).basis).toBe(
+      'one_for_each_container',
+    );
+  });
+
+  it('names one for each container where the crop publishes no spacing to divide by', () => {
+    // A slug the catalogue in hand no longer holds. The bed states its area
+    // perfectly well and there is no square to divide it into, so the basis is
+    // the container rather than a ground figure nothing was read against.
+    expect(capacityFor({ container: SEEDED_BED, crop: undefined, sharing: 1 }).basis).toBe(
+      'one_for_each_container',
+    );
+  });
+
+  it('is a figure the count really was read off, over the whole catalogue', async () => {
+    const crops = await realCrops();
+    for (const container of [SEEDED_BED, SEEDED_BAGS, A_DEEP_TRAY, A_POT, A_WIDE_SHALLOW_BED]) {
+      for (const crop of crops.values()) {
+        const capacity = capacityFor({ container, crop, sharing: 1 });
+
+        expect(CAPACITY_BASES).toContain(capacity.basis);
+        // The bag arm is the container’s own quantity and nothing else, so a
+        // count that is not that quantity cannot have come off it.
+        if (capacity.basis === 'one_for_each_container') {
+          expect(capacity.count).toBe(container.quantity);
+        }
+      }
+    }
   });
 });
 

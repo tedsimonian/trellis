@@ -99,15 +99,16 @@ const ANSWERED: OnboardingAnswers = {
  * How many of the shortlist are ticked when the shutter opens, at most.
  *
  * Three, because both cards draw the flow that way: `scenario-onboarding.html`
- * shows step 7 with three of its four ticked and one not, and
+ * shows step 7 with three of its four chosen and one not, and
  * `scenario-plant-list.html` heads its first group "Already ticked &middot; 3".
- * A picture with none ticked shows neither the chosen row nor that whole group,
- * so two surfaces would be photographs of a state no card draws.
+ * That heading went with the group on 11 September 2026 and the figure is kept,
+ * because a picture with nothing chosen shows neither a row carrying the control
+ * that takes a crop off nor a greyed card saying the crop is already added, so
+ * two surfaces would be photographs of a state no card draws.
  *
  * It is a ceiling rather than a count, because the shortlist is derived: the
- * seeded bed offers one crop on the day these are picked against, so the
- * picture shows one tick and the group heads itself with the figure it really
- * holds.
+ * seeded bed offers one crop on the day these are picked against, so the picture
+ * shows one crop chosen.
  */
 export const SEEDED_PICKS = 3;
 

@@ -6,9 +6,15 @@ import {
   type Container,
   type GardenSpace,
 } from '@trellis/domain';
+import { capacityFor } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import {
+  GROWING_CONDITIONS,
+  type ConditionReport,
+  type GrowingCondition,
+} from '../onboarding/conditions';
 import type { Shortlist, Struggle, StruggleKind } from '../onboarding/shortlist';
 import {
   containerForCrop,
@@ -16,6 +22,7 @@ import {
   plantingFor,
   namesOf,
   plantingsFor,
+  roomForPicks,
   shortlistForSpace,
   unplacedIn,
 } from './add-planting';
@@ -81,6 +88,35 @@ const CELL: ClimateCell = {
 /** One way a crop does not fit, as a row carries it. */
 function struggleOf(kind: StruggleKind): Struggle {
   return { kind, reason: 'Inline test fixture.' };
+}
+
+/** The one condition a stated row crosses, and how it crosses it. */
+interface CrossedCondition {
+  readonly condition: GrowingCondition;
+  readonly struggle: Struggle;
+}
+
+/**
+ * Every condition answered, for a row this file states rather than compares.
+ *
+ * A report is always the whole `GROWING_CONDITIONS` set, so a fixture states all
+ * of them: met throughout for a crop the bed suits, and one named row crossed
+ * under the struggle the caller gave for a crop it does not. Which condition
+ * reports which kind of struggle is `conditionsFor`'s own business, so the
+ * crossed row is named by the caller rather than derived here; a table of that
+ * mapping in a test fixture would be a second answer to a question the narrowing
+ * already answers.
+ *
+ * @param crossed - The condition this row crosses, or null where it crosses none.
+ * @returns One verdict per condition, and the status they add up to.
+ */
+function reportOf(crossed: CrossedCondition | null): ConditionReport {
+  const verdicts = GROWING_CONDITIONS.map((condition) =>
+    crossed !== null && crossed.condition === condition
+      ? { condition, mark: 'unmet' as const, struggle: crossed.struggle }
+      : { condition, mark: 'met' as const, struggle: null },
+  );
+  return { verdicts, status: crossed === null ? 'fits_here' : 'will_struggle' };
 }
 
 describe('which container a crop goes in', () => {
@@ -330,10 +366,16 @@ describe('everything the gardener ticked', () => {
     const space = tooShallow();
     const deep = deepRooted();
     const shallow = shallowRooted();
+    const tooShallowForIt = struggleOf('not_deep_enough');
     const shortlist: Shortlist = {
       ...shortlistOf([shallow]),
       struggles: [
-        { crop: deep, reason: 'Inline test fixture.', struggle: struggleOf('not_deep_enough') },
+        {
+          crop: deep,
+          reason: tooShallowForIt.reason,
+          struggle: tooShallowForIt,
+          report: reportOf({ condition: 'rooting_depth', struggle: tooShallowForIt }),
+        },
       ],
     };
     const picks = [deep.slug, shallow.slug];
@@ -442,6 +484,119 @@ describe('the container the gardener chose', () => {
   });
 });
 
+describe('how much room the bed has for each crop', () => {
+  it('states the figure the press will really write, so the row and the planting agree', () => {
+    // The one claim that matters: a gardener reads a number on the row, presses
+    // the control beside it, and gets that many plants. Two derivations of one
+    // figure is two numbers free to disagree, so this measures the row against
+    // what `plantingsFor` writes rather than against arithmetic restated here.
+    const space = oneBed();
+    const shortlist = shortlistOf([RADISH]);
+    const room = roomForPicks({ space, picks: ['radish'], shortlist });
+    const chosen = plantingsFor({ space, picks: ['radish'], shortlist, today: TODAY });
+
+    expect(room.get('radish')?.count).toBe(54);
+    expect(chosen.plantings[0]?.quantity).toBe(54);
+  });
+
+  it('reads the same before the tick as after it, because the crop is counted either way', () => {
+    // The share is the crops standing in the container plus this act's own
+    // arrivals plus this crop itself, so ticking the crop the figure is about
+    // cannot move it. A figure that fell the moment it was pressed would read as
+    // the product taking room away for the act of choosing.
+    const space = oneBed();
+    const shortlist = shortlistOf([RADISH]);
+
+    expect(roomForPicks({ space, picks: [], shortlist }).get('radish')?.count).toBe(
+      roomForPicks({ space, picks: ['radish'], shortlist }).get('radish')?.count,
+    );
+  });
+
+  it('falls as other crops are ticked into the same container, which is the bed being shared', () => {
+    const space = oneBed();
+    const basil = cropOf('basil', 'Basil', 'herb');
+    const cress = shallowRooted();
+    const shortlist = shortlistOf([RADISH, basil, cress]);
+
+    expect(roomForPicks({ space, picks: ['radish'], shortlist }).get('radish')?.count).toBe(54);
+    expect(
+      roomForPicks({ space, picks: ['radish', 'basil', cress.slug], shortlist }).get('radish')
+        ?.count,
+    ).toBe(18);
+  });
+
+  it('names the ground it divided where the container states one, which is a bed', () => {
+    const space = oneBed();
+    expect(
+      roomForPicks({ space, picks: [], shortlist: shortlistOf([RADISH]) }).get('radish'),
+    ).toMatchObject({ basis: 'the_ground_at_its_spacing' });
+  });
+
+  it('names the containers themselves where none of them states ground to divide', () => {
+    // A pot is round and a bag slumps, so neither is a box a volume divides out
+    // of and the crop's own spacing has nothing to divide into. The answer is
+    // then the container's own count, which is three bags holding one each.
+    const space = gardenSpaceOf({
+      id: 'space',
+      containers: [{ id: 'bags', kind: 'grow_bag', quantity: 3, depthCm: 35 }],
+    });
+    const room = roomForPicks({ space, picks: [], shortlist: shortlistOf([RADISH]) });
+
+    expect(room.get('radish')?.basis).toBe('one_for_each_container');
+    expect(room.get('radish')?.count).toBe(3);
+  });
+
+  it('says nothing at all about a crop the space has nowhere to put', () => {
+    // `unplacedIn` is what says that tick came to nothing, in the gardener's own
+    // words and once. A figure here would be a claim about a container that was
+    // never found.
+    const deep = deepRooted();
+    const room = roomForPicks({
+      space: tooShallow(),
+      picks: [deep.slug],
+      shortlist: shortlistOf([deep]),
+    });
+
+    expect(room.has(deep.slug)).toBe(false);
+  });
+
+  it('counts against the container the gardener chose, whatever the bed would have chosen', () => {
+    // The flow opened from one container's own screen never refuses a crop, so
+    // the figure has to be about that container rather than about the one the
+    // bed would have reached for. The crop is one both of them hold, so what
+    // this measures is which container was counted rather than whether one was.
+    const space = twoContainers();
+    const cress = shallowRooted();
+    const shortlist = shortlistOf([cress]);
+
+    expect(roomForPicks({ space, picks: [], shortlist }).get(cress.slug)?.container.id).toBe(
+      'deep',
+    );
+    expect(
+      roomForPicks({ space, picks: [], shortlist, container: containerOf(space, 'shallow') }).get(
+        cress.slug,
+      )?.container.id,
+    ).toBe('shallow');
+  });
+
+  it('says nothing at all where the container will not hold the crop', () => {
+    // `capacityFor`'s own rule about its count, said on the row: the arithmetic
+    // answers for a container of any area, so a figure here would say how many
+    // of something fit somewhere the product has just said the crop will not
+    // grow. The marks already on that row name the unmet condition, so the row
+    // says it without borrowing a sentence.
+    const space = twoContainers();
+    const deep = deepRooted();
+    const shortlist = shortlistOf([deep]);
+    const chosen = containerOf(space, 'shallow');
+
+    expect(capacityFor({ container: chosen, crop: deep, sharing: 1 }).holdsTheCrop).toBe(false);
+    expect(roomForPicks({ space, picks: [], shortlist, container: chosen }).has(deep.slug)).toBe(
+      false,
+    );
+  });
+});
+
 describe('the space as the narrowing sees it', () => {
   /**
    * The bed's own stored answer reaches nothing, and the place is the whole of
@@ -546,7 +701,12 @@ function shallowRooted(): CropRecord {
  * claiming a comparison nobody made.
  */
 function shortlistOf(crops: readonly CropRecord[]): Shortlist {
-  const rows = crops.map((crop) => ({ crop, reason: 'Inline test fixture.', struggle: null }));
+  const rows = crops.map((crop) => ({
+    crop,
+    reason: 'Inline test fixture.',
+    struggle: null,
+    report: reportOf(null),
+  }));
   return {
     offered: rows,
     offeredNothingBecause: null,
