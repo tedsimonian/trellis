@@ -624,9 +624,9 @@ That is true of the shortlist as it then stood and false of this list: purpose n
 Nothing is offered here at all, because the gardener is stating a fact about their own bed rather than being recommended a crop, and a bed answered as being for food can perfectly well have a marigold standing in it: narrowing by purpose would make that fact unstateable.
 So every fact the list reads is answered by the time the question is asked, and no step is renumbered.
 **Setting up stopped asking it on 5 September 2026**, when the captain's playtest took both this question and the purpose question out of the flow, so the Garden tab is the one way in to it now and a bed described from then on is written with nothing standing in it; that is one row of the table in `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md`, and what it costs is that a plant already in the ground is written `planned` rather than `active` until the gardener says otherwise.
-`apps/app/src/garden/already-growing.ts` is the one module both surfaces read, and it departs from the plant list in two places, both because the plant is already in the ground.
+`apps/app/src/garden/already-growing.ts` is the one module both surfaces read, and it departs from setting up's own narrowing in two places, both because the plant is already in the ground.
 It reads the whole curated catalogue, where `speakableIn` drops a crop the product could build no sowing job for, because a plant already growing needs no sowing job and refusing to let a gardener name a plant they are looking at would be the product hiding something it can see.
-And `SETTLED_BY_BEING_IN_THE_GROUND` sets four of the nine struggles aside, as a total record so a struggle added to `StruggleKind` fails to compile until somebody has said which side it falls on: the four are about a route in rather than about the place.
+And `SETTLED_BY_BEING_IN_THE_GROUND` sets some of the struggles aside, as a total record so a struggle added to `StruggleKind` fails to compile until somebody has said which side it falls on: the ones it sets aside are about a route in rather than about the place.
 **What the gardener names is written `active`, `seedling` and started today**, because they are describing a plant standing in front of them rather than choosing one to sow, and the engine's own `observe.confirm` job is what learns the real stage.
 The container is divided between what is standing and what was chosen alike, so three crops in one bed are three thirds of it whether they are growing or are still a packet of seed.
 It is an ordinary planting on the paths that already exist: `create_garden` writes it whole at setting up, and adding a container writes the container and then its plants through `add_container` and `add_planting`, in that order, because `plantingTarget` reads the container identity out of the ledger the container write records it in.
@@ -2387,13 +2387,13 @@ What the bed is for is not one of the five questions the captain asked for on th
 **Setting up's own shipped list does not move at all**, because `trying_it` excludes no category and orders the easiest crop first, which is exactly the list setting up already offered a gardener who gave that answer.
 The step the playtest asked for in front of the shortlist is what answers the loss: a gardener who wants food chooses it themselves off the whole catalogue rather than being narrowed towards it, and `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` carries the whole reading.
 The Garden tab still passes the bed's own stored answer, through `shortlistForSpace` in `apps/app/src/garden/add-planting.ts`, so a bed answered `flowers` is offered flowers when its owner adds a plant to it and `garden/a-bed-answered-on-its-own-settings.test.ts` measures that over the real curated catalogue.
-A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then whether this space could start it at all, then container, then depth, then sun.
-A crop the product could build no sowing job for is on no list at all, and that check runs before every one of those; see the confidence entry under "Things that are load bearing".
+A crop the place cannot grow is never on either list: `struggleFor` is the first unmet condition of the matrix, which asks season, then this space, then whether this space could start it at all, then container, then depth, then fill, then sun, then sowing time.
+A crop the product could build no sowing job for crosses the last of those conditions rather than being checked ahead of them, and since 11 September 2026 it is a crossed row on the catalogue rather than a crop on no list at all; see "The catalogue is every plant there is" below and the confidence entry under "Things that are load bearing".
 
 **The gardener chooses their own plants before the product suggests any, which is the captain's sixth ask of 5 September 2026.**
 `Plants` is the whole curated catalogue, and it is the step in front of `Shortlist` rather than an overlay opened from it, so what the gardener chose is what the shortlist is drawn beside rather than a correction to it.
 It is one step with the shortlist rather than a seventh, because the number a progress bar promises is a number of questions and choosing plants and reading what is suggested are two screens of one question; `steps.test.ts` holds both halves of that, and `'Route'` sits in the same row for the same reason.
-**A crop that will not grow where the gardener is is still theirs to take**, which is the rule `grow-anyway.ts` already keeps, and it is why the step needed nothing invented for it: every row of the struggling group carries `GROW_IT_ANYWAY`, `never_reaches_the_ground` is the one refusal a press cannot overrule, and a crop the product could build no sowing job for is on no list at all.
+**A crop that will not grow where the gardener is is still theirs to take**, which is the rule `grow-anyway.ts` already keeps, and it is why the step needed nothing invented for it: every card that does not fit carries `GROW_IT_ANYWAY`, and the refusals a press cannot overrule state their own reason in its place; see "Grow it anyway" below.
 So somebody picking something that will not grow here is answered the way the product already answers it, which is to say what will happen on the row and let them choose anyway.
 
 **There is no read-back, and the depth verdict went with it.**
@@ -2402,11 +2402,33 @@ What it verified is not lost, because the shortlist itself is the surface that s
 The captain's decision of 24 August 2026 that the verdict be measured against the crops this space would really be offered is therefore satisfied by there being one measurement rather than two.
 `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` stages the cut, because `scenario-onboarding.html` still draws the read-back as step 3 of seven.
 
-**"Grow it anyway" overrules eight of those nine refusals and is refused on the ninth.**
-`apps/app/src/onboarding/grow-anyway.ts` is the whole rule, and both flows call it, so setting a garden up and adding to one later answer a press the same way.
-Eight of the struggles are the app's judgement about a garden it has never seen and the gardener is entitled to a different one.
-`never_reaches_the_ground` is the app saying it has no curated route out of the tray, so there is nothing there to overrule, and honouring the press built a plan that cannot exist: a sweet pepper grown anyway in an open Minneapolis bed drew two jobs telling the gardener to buy seed and mix, then nothing at all for the remaining two hundred days.
+**The catalogue is every plant there is, and one condition matrix decides everything drawn on it.**
+The captain's playtest of 11 September 2026 refused the old screen in those terms: the cards were cramped and their prose was "incorrect most of the time and do not make sense", and what they asked for instead is "a list of conditions and show a checkmark, and a x mark based on which conditions your garden and environment meet with the plant".
+`apps/app/src/onboarding/conditions.ts` is that matrix, and it is the centre of the view rather than the layout: eight conditions, the same eight on every card, in one order, and the status, the grouping, the colour down the card's edge and the marks on it are four readings of one report.
+The set is closed and every table over it is a total `Record`, which is `missing-answer.ts`'s own shape, so a ninth condition fails to typecheck until somebody has said how it is checked, and a crop cannot invent one because a condition is a question this module asks rather than a field a record offers.
+`struggleFor` is the first unmet verdict of that report rather than a ladder of its own, so the shortlist and the two flows that add a plant all read a view of the matrix and can never disagree with it.
+**Four of the conditions the captain named are not in the set and each is a curation question rather than a comparison this could make honestly**: no curated record publishes a wind tolerance, none publishes a moisture a garden could be compared against, `shade_level` is what stands around a bed rather than a figure a crop states, and a climate row would restate the season, the sowing window and what a space can hold.
+**Three marks rather than two**, because a fact nobody has stated is not a fact that is false: `not_said` is the dashed box the have-or-need mark already publishes, exactly one condition can reach it, and it never moves a status.
+`apps/app/src/onboarding/condition-appearance.ts` holds the shape and the ink apart from whatever draws them, which is `garden/mark-appearance.ts`'s own rule that a table of three states can be proved distinct and a component cannot.
+`docs/design-requests/2026-09-11-a-catalogue-of-every-plant.md` stages every string, the cross glyph, the third card rule and every departure this view makes, because the design system draws no catalogue at all.
+
+**The grid is derived from what a card has to hold, and never from a width band.**
+`CARD_MIN_WIDTH` in `apps/app/src/onboarding/catalogue.ts` is a card's own chrome plus two of the widest condition mark plus the gap between them, every term a token or a width measured through `layout/text-advance.ts`.
+Two marks on one row is the whole of the constraint: a column narrower than that wraps the marks to eight rows and the card becomes the tall card the playtest asked to have made shorter, so a column that cannot hold two marks is not a column and there is deliberately no ceiling on how many do fit.
+It reads the container width, which is what a surface really has, and **`bandFor` is deliberately not asked**: that function takes the window width, so feeding it a container width read `narrow` on the captain's unfolded panel, where a 707dp window holds a 587dp container, and the panel drew a list where the playtest asked for a grid.
+A gardener who presses grid on a phone gets two columns, because one column is the list they could have chosen instead, and honouring the press with a single column would be refusing it quietly.
+`gridLines` pads the last line with `null` so one card never stretches to the width of three, and the grouping is the filter row rather than headings, because a heading per status over every plant there is puts most of the screen under one heading nobody can scroll past.
+
+**"Grow it anyway" overrules nine of the eleven refusals and is refused on the other two.**
+`CAN_BE_OVERRULED` in `apps/app/src/onboarding/conditions.ts` is the rule and `grow-anyway.ts` re-exports `refusesGrowAnyway`, its one reader, because the matrix reads that table to decide a status and the press reads it to decide whether it stands, and two tables saying which refusals are the gardener's is two places for them to disagree about one crop.
+Both flows call it, so setting a garden up and adding to one later answer a press the same way.
+Nine of the struggles are the app's judgement about a garden it has never seen and the gardener is entitled to a different one.
+**The other two are statements about the product rather than about the garden**, and neither leaves the gardener anything to disagree with.
+`never_reaches_the_ground` is the app saying it has no curated route out of the tray, and `no_sowing_to_stand_behind` is the app saying the crop's own sowing figures are curated low confidence, which blocks every task built from them.
+Honouring either press builds a plan that cannot exist: a sweet pepper grown anyway in an open Minneapolis bed drew two jobs telling the gardener to buy seed and mix, then nothing at all for the remaining two hundred days.
 The refused press states the row's own reason under `CANNOT_PLAN_THIS_ONE` and replaces the control, because a refusal offers no retry.
+**The struggle handed to the press is the refusing one and never the first crossed row**, which is `refusingCondition` beside `firstUnmet`: a card is coloured by its status, so the press has to read the row the status was decided on.
+Measured on 10 May 2027: a nasturtium in a 4 cm windowsill tray at two hours of sun crosses container, depth, sun and sowing time, its first crossed row is an overrulable `wrong_container`, and the row its `cannot_grow_here` was decided on is `no_sowing_to_stand_behind`, so handing the first one over would let a gardener through on a card drawn `Cannot grow here` into a planting no rule could release a job for.
 There is deliberately no second guard over the `acquire` family: the crop never enters the picks, so no planting exists for the engine to be asked about, and two rules for one decision is a place for them to disagree later.
 
 **A press that is honoured has to produce a plan, and until 25 August 2026 it produced nothing.**
@@ -2434,16 +2456,18 @@ It speaks only for a planting that is still `planned`, because `stage_entered_on
 Three sentences the design system does not publish are marked as extensions and staged in `docs/design-requests/2026-08-25-a-crop-taken-anyway.md`.
 
 **Two hard gates are left and both are curation rather than product.**
-`never_reaches_the_ground` is the one struggle the control does not overrule, above, and the way out of it is curating `sowing.hardening_off_days` on the four records that mark it low.
-`speakableIn` is the other and the larger: a crop whose sowing figures are marked low confidence is on none of the three lists, so it is unreachable from the plant list entirely and nothing anywhere says why.
-That silence is the same one `sowing.field_confidence` asks for everywhere else and every sentence the list could write instead would be false, so the way out is curating the field rather than adding a control.
+`never_reaches_the_ground` is one of the two struggles the control does not overrule, above, and the way out of it is curating `sowing.hardening_off_days` on the four records that mark it low.
+`speakableIn` is the other and the larger: a crop whose sowing figures are marked low confidence is on none of the three lists, because every sentence a shortlist row could write about it would be false.
+**It is no longer unreachable and no longer silent**, since the captain's playtest of 11 September 2026: the catalogue lists every plant there is, so such a crop stands there with its sowing row crossed under a status saying the product has no plan it could build, which is what the gardener was owed and never told.
+The way out is still curating the field rather than adding a control, because what the product can do about the crop has not changed.
 
-**Both of the plant list's groups carry a control, and the word on it is the only difference between them.**
-`GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on one that will struggle, drawn by `PlantCard` in `apps/app/src/screens/onboarding/crops.tsx`, which records the captain's decision of 21 August 2026 and the counter-argument it answers.
-Until then only the struggling group had one, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.
-One act behind both, `flow.grow(row)`, because the refusal is a property of the row rather than of the group and a crop that fits has no struggle to refuse.
-The list is still not a tick box: a crop is taken one row at a time by a named control under the line, and the shortlist is the screen after it.
-The presentation is a design audit's; `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` stages it, along with two things the reach exposed rather than caused.
+**Every card carries the control, at every status, and the word on it is the only difference between them.**
+`GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on every other, drawn by `CataloguePress` under every card of the catalogue, in `apps/app/src/screens/onboarding/crops.tsx`.
+Only the struggling group had one until 21 August 2026, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.
+It is every card at every status since 11 September 2026, on the captain's own ruling that "If they decide to plant something that is clearly impossible to grow, we provide the necessary information, but it is ultimately there decision to go forward with it", and the crosses on the card are that information.
+One act behind every one of them, `flow.grow(row)`, because the refusal is a property of the row rather than of the status and a crop that fits has no struggle to refuse.
+The list is still not a tick box: a crop is taken one card at a time by a named control at the foot of it, and the shortlist is the screen after it.
+`docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` stages the first half and `docs/design-requests/2026-09-11-a-catalogue-of-every-plant.md` the second.
 
 **The photo route is not built.**
 The prototype draws a camera and a screen that reads three facts off the picture, and the app has no image understanding, so those read-outs could only be synthesised.
@@ -2797,7 +2821,7 @@ Captain's decision, 17 August 2026, on `scenario-add-planting.html`: only the cr
 A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window`, `Too late to start this year` or `Sown outdoors only` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
 A wrong inference is accepted, since asking would cost a question to settle a field the gardener can already see.
 **A crop no container in the space suits is left out by `plantingsFor` rather than planted somewhere it does not fit, and it is named rather than dropped in silence.**
-Every row of its `will struggle here` group carries `Grow it anyway`, and `containerNameFor` names the container in the very refusal such a row draws, so a tick the bed has nowhere to put is a tick a gardener really can make.
+Every card of the catalogue carries `Grow it anyway`, and `containerNameFor` names the container in the very refusal such a crop's row draws, so a tick the bed has nowhere to put is a tick a gardener really can make.
 **The answer is said before the press rather than after it**, which is `entitlement/caps.ts`'s own rule that a refusal at the door is honest and a refusal after the questions have been answered is not: `unplacedIn` asks while the gardener is still choosing, `endingControl` in `onboarding/ending.ts` decides the card that names each crop over the control, and the count on that control is what will really be planted rather than what was ticked.
 So a partial run lands rather than the whole press failing, which is what the captain asked for when they reported it: three of five ticks placed plants the three and names the other two.
 The card takes the slate of the resting hue rather than the rust of a failure, because a bed that cannot hold what was ticked is a standing fact about the garden rather than something that went wrong, and `PLANT_NONE_OF_THESE` is the shut control's own label, because `PLANT_NOTHING_YET` asks for a tick and is untrue of a gardener who has made several.
@@ -2810,15 +2834,17 @@ Finishing re-plans from today across every space under the one shared weekly bud
 
 **That screen is three blocks in one reading order, and what is already growing is the first of them.**
 The captain played it on 11 September 2026: "The UI is cramped and hard to navigate", "The UX of this page is aweful, it needs a full refactor and rethink, keeping intact the design style", and of the roll call under the line, "Highlight the section more with what is currently growing more, right now it is hard to read and even recognize it is what is currently growing. Also make the items clickable and have them bring you to the correct plant view."
-So both bodies in `crops.tsx` are what is here, what I suggest, and everything else, at the step `space-view.tsx` already puts between the blocks of a screen, and every ad-hoc `marginTop` those blocks replace comes off.
+So `ShortlistBody` in `crops.tsx` is what is here, what I suggest, and everything else, at the step `space-view.tsx` already puts between the blocks of a screen, and every ad-hoc `marginTop` those blocks replace comes off.
 Nothing was invented for the first block: the Garden tab already draws what is growing in a bed as a heading with a rule and one `GardenRow` per plant, so that drawing is `apps/app/src/ui/garden/plants-list.tsx` and both surfaces read it, `apps/app/src/garden/growing-here.ts` is the one place a bed's plant groups become those rows, and `AddPlantingScreenProps.onOpenPlant` is the press, wired in `AddPlantingRoute` because `AddPlanting` and `Plant` are both on the Garden stack.
 **Neither trailing slot is filled there**, which is a fact about the screen rather than a figure that was unavailable: a gardener on the Garden tab is deciding where to walk and a gardener here is choosing what else to plant, and `GardenRow` already draws nothing on the right for that pair.
 `ui/garden/group-chips.tsx` drew the last chip row in the product and is deleted with it, along with `PlantingSiteIcon`, which had no other reader.
 `docs/design-requests/2026-09-11-an-add-plant-view-that-reads.md` stages every departure and names the cards that still draw the chips.
 
-**The shortlist and the whole catalogue are one drawing, and both flows read it in their own arrangement.**
-`ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named.
-Adding a plant hands the same props from its own hook, so setting up's own list and the space screen cannot come to offer two different lists of the same catalogue; what differs is the arrangement, because setting up walks the catalogue as the screen in front of the shortlist and adding a plant opens it as an overlay behind.
+**The shortlist and the whole catalogue are one narrowing drawn two ways, and both flows read it.**
+`ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named, and `screens/add-planting-screen.tsx` hands the same props from its own hook.
+So setting up's own list and the space screen cannot come to offer two different lists of the same catalogue.
+**What differs between the two bodies is the whole drawing rather than an ordering**, since 11 September 2026: the shortlist is a few named rows with a sentence each, and the catalogue is every plant there is, searched, filtered, coded by status and ticked and crossed against this garden, which is the condition matrix above.
+The roll call of what already grows here stays on the shortlist and is drawn nowhere else, on the captain's own reading that a screen repeating the screen before it is redundant.
 
 **How many plants a container holds is derived, and `plantCountFor` in `packages/task-engine/src/plant-count.ts` is the one derivation.**
 It was the constant 1 on both flows that create a planting until 24 August 2026, so a raised bed with room for a hundred radishes was handed a seed card reading "Enough for 1 plant"; the captain settled it that day, in the list of what a garden space carries: "It is computed from the container's own dimensions and the crop's published spacing. Nothing here is typed in by hand."
@@ -2894,7 +2920,8 @@ Both dates are `SowWindow`'s own, which is what `sowDirectHold` and `sowingIsOve
 It named the near end alone until 21 August 2026, on the reading that a window is a fortnight or more wide, and cantaloupe and watermelon in Minneapolis have three days: both are `very_tender`, so the safety anchor holds their opening to the ninth-in-ten frost on 3 May, their curated band of nought to two weeks after the average frost closes on 5 May, and `late_sowing_habit: none` means nothing follows it.
 That is finding 3 of MVP walkthrough 8, and the other half of it is that the sentence was written onto shortlist rows alone: both melons sit on the long list, where the courgette covers their category, and `leftOffReason` said nothing about the calendar at all.
 **The sentence is said on every row a crop can be chosen from, and there is one source of it.**
-That is the shortlist, the ticked group of the long list, which `everyRow` fills from the shortlist's own rows word for word, and the fitting group of the long list.
+That is the shortlist and the `Already ticked` group beside it, which `carriedTicks` fills from the shortlist's own rows word for word and from the rows the shortlist left off.
+The catalogue in front of them draws no sentence at all since 11 September 2026, because a card there carries the conditions themselves; see "The catalogue is every plant there is" above.
 The fitting group had it for a day: the change of 21 August 2026 put it on every row of the long list and finding 2 of MVP walkthrough 9 took it back off the next day, because a row there carried no tick and neither melon is offered on any shortlist those answers produce, so the product was naming a plan nothing could take up.
 The captain gave that group a control of its own later the same day, which left half that argument standing on nothing, and settled the rest on 24 August 2026: a row a crop can be taken from is a row a choice is made on, so it carries the same two days the shortlist row carries.
 `sowingWindowFor` is the one function that writes it, so `reasonsFor` builds one wording rather than two and a crop on both lists reads alike on both.
@@ -2903,7 +2930,8 @@ A fitting row can never carry a day that has gone, because `struggleFor` reads t
 Neither date is a promise that a job will be released, because the soil gate can hold a sowing inside its own window, which is exactly what happens to those two: the archived soil sits near 10 C on all three days against the 18.3 C both records publish.
 Refusing them instead would refuse a crop that can finish, because a 3 May sowing of either matures more than seven weeks before the frost, and the cell publishes one soil date only, the day it reaches 10 C.
 `apps/app/src/onboarding/narrow-window.test.ts` is where a claim about a row's two dates belongs.
-`silenced` is no row at all, which `speakableIn` does: not offered, not on what fits, not on what struggles.
+`silenced` is off the three narrowed lists, which `speakableIn` does: not offered, not on what fits, not on what struggles.
+The catalogue lists it all the same, with its sowing row crossed and its status saying the product has no plan it could build; see "The catalogue is every plant there is" above.
 `shut` is a row among the struggles carrying the date the last real sowing closed, which `sowingIsShutFor` turns into "Past its sowing window" where the record's own `late_sowing_habit` says there is no second sowing and leaves to the countback where it does not.
 `needs_outdoors` is a row among the struggles too, and it is the only one of the four that reads the same on every day of every year.
 Five things follow and each is load bearing.
@@ -3247,7 +3275,7 @@ A second one from the rebuild would be the product explaining itself twice, whic
 `apps/app/src/season/rebuild-past-the-forecast.test.ts` holds all of it, including the two zones.
 
 **The crop shortlist offers only what can still be sown this year, says when each row can next be sown, and the bar agrees with both.**
-`outOfYearFor` in `apps/app/src/onboarding/shortlist.ts` is the last check `struggleFor` makes, deliberately: every check above it is a fact about the place and stays true tomorrow, and this one is a fact about today.
+`sowingWindowMet` in `apps/app/src/onboarding/conditions.ts` is the last condition `struggleFor` reads, deliberately: every condition above it is a fact about the place and stays true tomorrow, and this one is a fact about today.
 A row still ahead of its window is not narrowed out, per the captain's decision of 20 August 2026 against finding 5 of the fifth walkthrough: hiding it would take away a crop somebody may want to plan for and would make the shortlist quieter the later in the year a gardener joins, so the row says the day instead.
 `shortlistOpensOn` and `seasonSpanFor` in `apps/app/src/onboarding/span.ts` both take the day rather than the year, so the month the sentence names and the place each bar sits are the same answer.
 A shortlist emptied by the calendar says a different sentence from one emptied by the catalogue: `offeredNothingBecause` is what tells them apart, and both sentences are extensions staged in the design request above.
@@ -3487,7 +3515,7 @@ Eleven records were in the first state and one in the second until 21 August 202
 
 **A sowing under cover is a promise to plant out, and the product does not make one it cannot keep.**
 `reachesTheGround(crop, exposure)` in `packages/task-engine/src/planting-out.ts` is the one judgement, and it holds the citation lists the planting-out job rests on, exactly as `sowing-confidence.ts` does for the sowing at the other end.
-A record marking `sowing.hardening_off_days` low can be raised and planted out under glass, where no day of the run is asked for, and cannot be raised in an open bed at all: `ruleSowIndoor` withholds the sowing and `sowingOutlookFor` answers `never_reaches_the_ground`, which the plant list draws as a refusal with a sentence rather than as silence.
+A record marking `sowing.hardening_off_days` low can be raised and planted out under glass, where no day of the run is asked for, and cannot be raised in an open bed at all: `ruleSowIndoor` withholds the sowing and `sowingOutlookFor` answers `never_reaches_the_ground`, which the catalogue draws as a refusal with a sentence in place of the control rather than as silence.
 Four records are in that state; three publish a direct sowing beside the tray and keep it, and sweet pepper does not and is refused an open bed outright.
 
 **A planting-out card is offered from the plant's own position as well as from the frost date.**
@@ -4212,6 +4240,11 @@ Each of those four is stale in both palettes and nothing else is.
 `you-hour` is the one surface that kept its name and changed what it stands on: the hours are reached through the tab's own row now, so its steps press twice.
 `you-notifications`, `you-notifications-message-off`, `you-notifications-frost-off`, `you-notifications-refused` and `you-none-delivered` are the five the branch adds and none of them has a frozen picture at all, so the refreeze takes each for the first time.
 `you-notifications-frost-off` is the one worth looking at first, because it is the picture of the defect the captain reported: a frost warning switched off.
+
+**The catalogue branch of 11 September 2026 leaves one surface stale, and it is the one the whole change is drawn on.**
+`onboarding-plants`, in both palettes, because the three-group list it holds is what that screen stopped being: the app draws a searchable, filterable catalogue of every plant there is, each card coded by its status and ticked and crossed against this garden.
+The search field's own drawn label is part of that staleness rather than a second one, because it costs 29dp of chrome at every width, so the frozen picture shows an unlabelled box with everything under it 29dp higher than the app now draws it.
+No other surface moves, because `onboarding-shortlist` and the two flows that add a plant all draw `ShortlistBody`, which this branch leaves where it was.
 
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
