@@ -388,34 +388,6 @@ export function bearingFromDegrees(degrees: number | undefined): Bearing | null 
 }
 
 /**
- * How many hours of sun a day the space is reckoned to get, where nobody has
- * watched it.
- *
- * Six, which is the one figure the design system states for this question and
- * it states it twice: `scenario-onboarding.html` draws "I will assume six hours
- * of sun and correct it as things grow" against the south bearing, and its own
- * table says "I am not sure" "assumes six hours and corrects itself from how
- * things actually grow".
- *
- * **It is what the vague answer means and no longer what every space gets.**
- * The captain settled it on 25 August 2026: the gardener is asked how much sun
- * the bed gets and the product plans against their answer. Until then this
- * constant was written onto every space on every route and nothing anywhere
- * changed it, so the sentence the compass printed was a promise the product had
- * never kept. It stays because somebody who has not watched the bed for a day
- * still has to be planned for, and this is the figure they are planned against:
- * thirty-two of the thirty-five curated records ask for exactly six hours, so it
- * is the answer that leaves the catalogue open rather than a round number.
- *
- * It does not vary by bearing, and that is the enumeration's own division of
- * labour rather than an omission: `shade_level` is defined as "how much the
- * space is shaded by things the sun-hours estimate does not already capture",
- * so what is beside and above the bed carries the rest and this figure carries
- * the open-sky case.
- */
-export const ASSUMED_SUN_HOURS = 6;
-
-/**
  * The three figures the curated catalogue decides something at.
  *
  * Every crop record states `suitability.sun_hours_min`, and across the whole
@@ -454,8 +426,8 @@ const NO_SUN_AT_ALL = 0;
  *
  * **Nothing here goes through `formatMeasurement`.** An hour is an hour in both
  * unit systems, so a sun band is one table rather than two and carries no
- * `Measurement`, which is the same reading the sun row on a bed's own settings
- * already takes of the same figure through `hoursPhrase`.
+ * `Measurement`, and the sun row on a bed's own settings states one of these
+ * labels rather than counting hours of its own.
  *
  * `not_sure` is last, where every other vocabulary in this flow puts it, and it
  * is a real answer rather than a skip: see `SUN_HOURS`.
@@ -493,26 +465,31 @@ export type SunHoursAnswer = (typeof SUN_HOURS_ANSWERS)[number];
  * a crop that will fail in the ground, and understating it moves the crop onto
  * the list that struggles, where `Grow it anyway` is on every row.
  *
- * `not_sure` takes `ASSUMED_SUN_HOURS`, which is what every space in this
- * product was planned against before the question existed. So the gardener who
- * has not watched the bed is planned for exactly as every gardener already was,
- * and thirty-four of the thirty-five curated crops are still on offer to them.
+ * **`not_sure` takes no figure at all.** It used to take six, which is what
+ * every space in this product was planned against before the question existed,
+ * and the figure then travelled as though the gardener had watched the bed and
+ * counted: it was stated back on the bed's own settings screen and it put a tick
+ * against Sunlight on thirty-two of the thirty-five curated crops. Six is a
+ * reasonable thing to plan against and it is not a fact about anybody's garden,
+ * so the band that says nobody watched the bed now writes nothing and every
+ * reader downstream can tell that answer from a counted six.
  */
-const SUN_HOURS: Readonly<Record<SunHoursAnswer, number>> = {
+const SUN_HOURS: Readonly<Record<SunHoursAnswer, number | undefined>> = {
   under_4h: middleOf(NO_SUN_AT_ALL, SUN_BOUNDARY.few),
   '4h_to_6h': middleOf(SUN_BOUNDARY.few, SUN_BOUNDARY.most),
   '6h_to_8h': middleOf(SUN_BOUNDARY.most, SUN_BOUNDARY.all),
   over_8h: SUN_BOUNDARY.all,
-  not_sure: ASSUMED_SUN_HOURS,
+  not_sure: undefined,
 };
 
 /**
- * The figure a band plans with.
+ * The figure a band states, or nothing where the band states none.
  *
  * @param answer - The band the gardener pressed.
- * @returns The hours, which is what `garden_spaces.sun_hours_estimate` holds.
+ * @returns The hours, which is what `garden_spaces.sun_hours_estimate` holds,
+ *          or undefined where the gardener said they had not watched the bed.
  */
-export function sunHoursFrom(answer: SunHoursAnswer): number {
+export function sunHoursFrom(answer: SunHoursAnswer): number | undefined {
   return SUN_HOURS[answer];
 }
 
@@ -530,20 +507,20 @@ const SUN_BAND_CEILINGS: readonly (readonly [SunHoursAnswer, number])[] = [
  * can mark the answer that stands: the row has to mark what the gardener
  * pressed, and what they pressed is a band rather than a figure.
  *
- * A figure this product wrote is one of the five above, so the exact match is
- * what answers every space the app can produce, and it is asked first for the
- * one figure two bands could otherwise claim: six is the vague answer's own
- * figure and it is also inside `6h_to_8h`, so a garden written before this
- * question existed reads back as the vague answer it really was rather than as
- * an observation nobody made.
+ * **A space carrying no figure is the vague answer and nothing else**, which is
+ * the whole of why this reads back honestly: `not_sure` is the one band that
+ * states no hours, so the absence names it and no figure has to stand in for it.
  *
- * Anything else is read against the bands' own ranges, which is what a fixture
- * or a hand-written row can produce.
+ * A figure this product wrote is one of the four the bands state, so the exact
+ * match is what answers every space the app can produce. Anything else is read
+ * against the bands' own ranges, which is what a fixture or a hand-written row
+ * can produce.
  *
- * @param hours - The figure the space carries.
+ * @param hours - The figure the space carries, or undefined where it carries none.
  * @returns The band that holds it.
  */
-export function sunHoursAnswerFor(hours: number): SunHoursAnswer {
+export function sunHoursAnswerFor(hours: number | undefined): SunHoursAnswer {
+  if (hours === undefined) return 'not_sure';
   const exact = SUN_HOURS_ANSWERS.find((answer) => SUN_HOURS[answer] === hours);
   if (exact !== undefined) return exact;
   const held = SUN_BAND_CEILINGS.find(([, ceiling]) => hours < ceiling);

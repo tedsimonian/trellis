@@ -156,7 +156,7 @@ interface Run {
   /** Every thing whose older name the ledger has been told to drop. */
   readonly forgotten: string[];
   /** Every bed the account was told how much sun it gets, in that order. */
-  readonly suns: [string, number, ShadeLevel][];
+  readonly suns: [string, number | null, ShadeLevel][];
   /** Every group the account was told about, in the order it was told. */
   readonly counts: [string, number][];
   /** Every move, as the plant and the container it went into. */
@@ -204,7 +204,7 @@ function runOver(answers: Answers): Run {
   const labels: [string, string][] = [];
   const fills: [string, boolean][] = [];
   const forgotten: string[] = [];
-  const suns: [string, number, ShadeLevel][] = [];
+  const suns: [string, number | null, ShadeLevel][] = [];
   const counts: [string, number][] = [];
   const moves: [string, string][] = [];
   const sowings: [string, string][] = [];

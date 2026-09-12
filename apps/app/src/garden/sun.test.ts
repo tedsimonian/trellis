@@ -115,7 +115,7 @@ describe('sunScreen', () => {
     const space = gardenSpaceOf({
       id: 'space-1',
       containers: [{ id: 'space-1-bed' }],
-      sunHours: sunHoursFrom('4h_to_6h'),
+      sunHours: sunHoursFrom('4h_to_6h') ?? null,
     });
 
     expect(standingOn(sunScreen(space, 'sunHours'))).toBe('4h_to_6h');

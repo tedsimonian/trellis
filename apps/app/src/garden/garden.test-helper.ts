@@ -12,7 +12,6 @@ import {
   type StageKey,
 } from '@trellis/domain';
 
-import { ASSUMED_SUN_HOURS } from '../onboarding/answers';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 
@@ -171,13 +170,22 @@ export interface SpaceFixture {
   /**
    * How much sun it gets, where a test is about what will grow there.
    *
-   * Left off, it is `ASSUMED_SUN_HOURS`, which is what every space written
-   * before the question existed carries and what `garden-plot.html` draws on
-   * its own space. It was a bare 7 until 3 September 2026, which is a figure no
-   * band plans at and no card states.
+   * Left off, it is `CARD_SUN_HOURS`. Null is a bed nobody has watched, which is
+   * what `not_sure` writes, and it is spelled out rather than defaulted to,
+   * because a fixture garden states its own facts.
    */
-  readonly sunHours?: number;
+  readonly sunHours?: number | null;
 }
+
+/**
+ * The hours a fixture space gets where the test says nothing about the sun.
+ *
+ * Six, which is what `garden-plot.html` draws on its own space. It is a figure
+ * a bed was watched for, unlike the absence `not_sure` writes, so a fixture that
+ * says nothing about the sun still states something rather than leaving the
+ * sunlight row unanswered on every crop in the catalogue.
+ */
+const CARD_SUN_HOURS = 6;
 
 /** Which placement each exposure implies, so a test never has to name one. */
 const PLACEMENT = {
@@ -239,7 +247,7 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
     aspect_degrees: spec.aspect,
     purpose: spec.purpose,
     greenhouse: spec.exposure === 'greenhouse' ? UNHEATED : undefined,
-    sun_hours_estimate: spec.sunHours ?? ASSUMED_SUN_HOURS,
+    ...(spec.sunHours === null ? {} : { sun_hours_estimate: spec.sunHours ?? CARD_SUN_HOURS }),
     shade_level: 'light',
     grow_light: 'none',
     containers: spec.containers.map((container) => ({

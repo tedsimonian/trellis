@@ -506,6 +506,16 @@ const SUN_UNIT = 'h sun';
  * is, which way it faces and how much sun it gets. Sun is stated in hours, in
  * the card's own short form; see `SUN_UNIT`.
  *
+ * **A fact nobody gave is left off rather than guessed at**, which is already
+ * true of the bearing and is true of the sun since 12 September 2026: a gardener
+ * who answered `not_sure` at question three has no figure stored, so this line
+ * names two facts rather than stating a third they never gave. The bed's own
+ * settings row is where that answer is read back in the words it was pressed in.
+ *
+ * The figure and not the band, because the card publishes the short form and the
+ * bar this line sits in shares 98dp with a back control; the band's own words
+ * belong on the settings row, which has a line to itself.
+ *
  * **Three and not four, because the drawing carries three.** `garden-plot.html`
  * writes `Outdoors · two raised beds · south · 6 h sun` in prose and draws it
  * in a bar with no back control in it; the prototype's own drawing of the screen
@@ -531,11 +541,17 @@ const SUN_UNIT = 'h sun';
  * @param exposure - Outdoors, in a greenhouse, or indoors, in the gardener's words.
  * @param aspect - Which way it faces, in one word, or null where the gardener
  *        said they were not sure. A space that answered nothing says nothing.
- * @param sunHours - The estimate the gardener gave.
+ * @param sunHours - The hours somebody counted, or undefined where nobody has
+ *        watched the bed. The same rule as the bearing beside it.
  * @returns The line under the space's name.
  */
-export function spaceMeta(exposure: string, aspect: string | null, sunHours: number): string {
-  const parts = [exposure, aspect, `${String(sunHours)} ${SUN_UNIT}`];
+export function spaceMeta(
+  exposure: string,
+  aspect: string | null,
+  sunHours: number | undefined,
+): string {
+  const sun = sunHours === undefined ? null : `${String(sunHours)} ${SUN_UNIT}`;
+  const parts = [exposure, aspect, sun];
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
 

@@ -50,6 +50,14 @@ function recordFor(slug: string): CropRecord {
 /** A day inside the spring band of most of the catalogue here. */
 const MAY = new Date('2027-05-10T00:00:00.000Z');
 
+/**
+ * The sun floor thirty-two of the thirty-five curated records state.
+ *
+ * The catalogue's own middle, and the figure a bed nobody had watched used to
+ * be stored at, which is why a tick there reached almost every card.
+ */
+const SIX_HOURS = 6;
+
 /** A garden made of whatever containers are named, sunny and outdoors. */
 function gardenOf(containers: readonly ContainerFacts[], sunHours = 8): SpaceFacts {
   return {
@@ -59,6 +67,11 @@ function gardenOf(containers: readonly ContainerFacts[], sunHours = 8): SpaceFac
     climate: MINNEAPOLIS,
     today: MAY,
   };
+}
+
+/** The same garden with nobody having watched the sun, which is what `not_sure` writes. */
+function unwatched(facts: SpaceFacts): SpaceFacts {
+  return { ...facts, sunHours: undefined };
 }
 
 /** Everything the comparison needs beside the crop and the garden. */
@@ -224,6 +237,48 @@ describe('what the verdicts add up to', () => {
     expect(crossedIn(report)).toStrictEqual(['sowing_window']);
     expect(report.status).toBe('cannot_grow_here');
     expect(refusesGrowAnyway(firstUnmet(report))).toBe(true);
+  });
+});
+
+describe('a bed nobody has watched', () => {
+  /** The bed with no figure on it at all, which is what `not_sure` writes. */
+  const UNWATCHED = (): SpaceFacts => unwatched(gardenOf([{ kind: 'raised_bed', depthCm: 30 }]));
+
+  it('answers the sunlight row not said rather than ticking it', () => {
+    // Until 12 September 2026 the vague answer was stored as six hours, and six
+    // clears the floor of thirty-two of the thirty-five curated records, so the
+    // gardener who had told the product they did not know read a tick against
+    // Sunlight on almost every card in the catalogue.
+    const wanting = Object.values(CROP_CATALOGUE).filter(
+      (crop) => crop.suitability.sun_hours_min === SIX_HOURS,
+    );
+    expect(wanting.length).toBeGreaterThan(Object.values(CROP_CATALOGUE).length / 2);
+
+    for (const crop of wanting) {
+      expect(markOf(reportFor(crop, UNWATCHED()), 'sunlight')).toBe('not_said');
+    }
+  });
+
+  it('crosses nothing on the sun either, because nothing measured it', () => {
+    // The other half of the same rule. A cross claims the bed does not get the
+    // sun, and no source supplies that about an unwatched bed any more than it
+    // supplies the tick. Celosia is the one curated record that asks for more
+    // than six hours, so it is the case a figure of six used to cross.
+    const report = reportFor(recordFor('celosia'), UNWATCHED());
+
+    expect(markOf(report, 'sunlight')).toBe('not_said');
+    expect(crossedIn(report)).not.toContain('sunlight');
+  });
+
+  it('still answers every other row off the facts the gardener did give', () => {
+    // `not_said` never moves the status, so the bed is judged on its depth, its
+    // container and its calendar exactly as a watched bed of the same shape is.
+    const shallow = reportFor(
+      recordFor('carrot'),
+      unwatched(gardenOf([{ kind: 'pot', depthCm: 8 }])),
+    );
+
+    expect(crossedIn(shallow)).toContain('rooting_depth');
   });
 });
 

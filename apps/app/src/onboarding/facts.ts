@@ -53,10 +53,12 @@ function spaceFactsFrom(
         depthCm: figureOf(bandById(depthBands(units.length), given.depthBandId)),
       },
     ],
-    // The gardener's own answer, from the bands at question three. It was
-    // `ASSUMED_SUN_HOURS` for every garden in the product until 25 August 2026,
-    // which meant the shortlist narrowed a north-facing yard and a roof terrace
-    // against the same six hours.
+    // The gardener's own answer, from the bands at question three, and nothing
+    // where they said they had not watched the bed. It was one assumed figure
+    // for every garden in the product until 25 August 2026, which meant the
+    // shortlist narrowed a north-facing yard and a roof terrace against the same
+    // six hours, and it stayed that figure for the vague answer until 12
+    // September 2026.
     sunHours: sunHoursFrom(given.sunHours),
     climate: given.place.climate,
     today,

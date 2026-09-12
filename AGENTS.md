@@ -452,6 +452,7 @@ The shortlist row states that figure before the press through one vocabulary bot
 **Whether a container is already filled is a fact on the container and not a constant**, and it is a different question from `growing_medium`; null is nobody having said and is not false.
 **Never invent a number.**
 **Absent is not zero either, and a slot left out is the way to say so.**
+**A bed nobody has watched carries no sun figure**: `not_sure` at question three writes no `sun_hours_estimate`, the catalogue's sunlight row answers `not_said`, and the bed's settings row states the band that was pressed.
 **A template's identifier may not depend on anything that varies day to day.**
 **A template is how a job is written and a work group is the job itself**, and `work_group` is a required field on every template, so a split template cannot get a group by omission; `familyOf` is too coarse to stand in for it.
 `isTheSameJob` and `jobKey` are the two readers and there is deliberately no third spelling of the question; the app folds on the plant and the engine on the family's own subject grain, and that difference is stated rather than closed.

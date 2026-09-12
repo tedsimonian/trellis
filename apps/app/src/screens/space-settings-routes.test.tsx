@@ -173,7 +173,11 @@ let rested: { readonly spaceId: string; readonly since: string | null }[] = [];
 let left: string[] = [];
 
 /** Every bed the store was asked to write the sun onto, and what it was asked to write. */
-let sunned: { readonly spaceId: string; readonly hours: number; readonly shade: string }[] = [];
+let sunned: {
+  readonly spaceId: string;
+  readonly hours: number | undefined;
+  readonly shade: string;
+}[] = [];
 
 beforeEach(() => {
   wentUp = [];
@@ -232,7 +236,7 @@ function storeOf(season: Season): SeasonHandle {
     restWhileAway: () => undefined,
     sayRestOffered: () => undefined,
     sayStillTending: () => undefined,
-    setSun: (spaceId: string, hours: number, shade: string) => {
+    setSun: (spaceId: string, hours: number | undefined, shade: string) => {
       sunned.push({ spaceId, hours, shade });
     },
     setFitting: () => undefined,

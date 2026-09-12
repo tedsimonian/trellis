@@ -1036,7 +1036,21 @@ const spaceShapeSchema = z.strictObject({
   location: locationSchema,
   /** Compass bearing the space faces, in degrees clockwise from north. */
   aspect_degrees: z.number().min(0).max(DEGREES_IN_A_TURN).optional(),
-  sun_hours_estimate: z.number().min(0).max(MAX_PLAUSIBLE_SUN_HOURS),
+  /**
+   * Hours of direct sun a day somebody counted, or absent where nobody has.
+   *
+   * Optional for the reason `aspect_degrees` above it is: `not_sure` is one of
+   * the answers question three offers, it means the gardener has not watched the
+   * bed, and a column holding a figure for that gardener is the product stating
+   * an observation nobody made. It held the assumed six until 12 September 2026,
+   * and six clears the floor of thirty-two of the thirty-five curated records,
+   * so the catalogue ticked Sunlight for exactly the gardener who had said they
+   * did not know.
+   *
+   * Absent narrows nothing and claims nothing: the sunlight row on a card reads
+   * `not_said`, and the bed's own settings state the band that was pressed.
+   */
+  sun_hours_estimate: z.number().min(0).max(MAX_PLAUSIBLE_SUN_HOURS).optional(),
   shade_level: shadeLevelSchema,
   grow_light: growLightSchema,
   greenhouse: greenhouseProfileSchema.optional(),

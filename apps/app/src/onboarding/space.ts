@@ -470,6 +470,27 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
 }
 
 /**
+ * The hours a bed gets, as the space carries them, or no key at all.
+ *
+ * `not_sure` states no figure, so the key is left off rather than written with
+ * one: `sun_hours_estimate` is the hours somebody counted, and a gardener who
+ * has told the product they have not watched the bed has counted none. Writing a
+ * figure there put a tick against Sunlight on thirty-two of the thirty-five
+ * curated crops for exactly the gardener who said they did not know.
+ *
+ * A spread rather than the key set to undefined, which is what every other
+ * absent column on this literal already does: an absent key and a key holding
+ * undefined are the same fact and only one of them survives being stored.
+ *
+ * @param answer - The band the gardener pressed at question three.
+ * @returns The one key, or nothing.
+ */
+function sunAnswered(answer: SunHoursAnswer): { readonly sun_hours_estimate?: number } {
+  const hours = sunHoursFrom(answer);
+  return hours === undefined ? {} : { sun_hours_estimate: hours };
+}
+
+/**
  * The garden space, validated.
  *
  * **Two columns the schema names are left absent, because the captain's
@@ -541,11 +562,12 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     exposure: answers.exposure,
     placement: PLACEMENT_BY_EXPOSURE[answers.exposure],
     location: answers.place.location,
-    // Question three, which the gardener answered from bands. It was
-    // `ASSUMED_SUN_HOURS` on every space in the product until 25 August 2026,
-    // beside a facing screen promising to correct it as things grew and
-    // nothing anywhere that could.
-    sun_hours_estimate: sunHoursFrom(answers.sunHours),
+    // Question three, which the gardener answered from bands. It was one
+    // assumed figure on every space in the product until 25 August 2026, beside
+    // a facing screen promising to correct it as things grew and nothing
+    // anywhere that could. The band that says nobody has watched the bed writes
+    // no figure at all, so the key is left off rather than filled in.
+    ...sunAnswered(answers.sunHours),
     // What stands around the bed was two questions until 5 September 2026 and
     // is none now. The column is NOT NULL, so it takes the value that claims
     // nothing rather than being left out: `none` says the sun-hours estimate

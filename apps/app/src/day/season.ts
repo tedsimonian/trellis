@@ -299,12 +299,36 @@ export function seasonFromWire(wire: WireSeededSeason): Season {
 }
 
 /**
+ * The stored season with one space written again.
+ *
+ * Every writer below differs only in what it does to the one space, so the rule
+ * they share lives here: a space the identifier does not name leaves the season
+ * exactly as it was, and handing back the same object is what stops the write
+ * effect firing on a change that did not happen.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - Which space the gardener was looking at.
+ * @param remake - What that space becomes.
+ * @returns The season, with that space rewritten.
+ */
+function withSpaceRemade(
+  wire: WireSeededSeason,
+  spaceId: string,
+  remake: (space: GardenSpace) => GardenSpace,
+): WireSeededSeason {
+  if (!wire.spaces.some((space) => space.id === spaceId)) return wire;
+  return {
+    ...wire,
+    spaces: wire.spaces.map((space) => (space.id === spaceId ? remake(space) : space)),
+  };
+}
+
+/**
  * The stored season with one answer changed on one space.
  *
- * The two below differ only in which field they name, so the rule they share
- * lives here: a space the identifier does not name leaves the season exactly as
- * it was, and handing back the same object is what stops the write effect firing
- * on a change that did not happen.
+ * A field folded over the space, which is every answer on this road but the sun:
+ * a fold can add a field and can never take one away, and the sun is the one
+ * answer that has to be able to. See `withSpaceSun`.
  *
  * @param wire - The season as it is stored.
  * @param spaceId - Which space the gardener was looking at.
@@ -316,11 +340,7 @@ function withSpaceAnswer(
   spaceId: string,
   answer: Partial<GardenSpace>,
 ): WireSeededSeason {
-  if (!wire.spaces.some((space) => space.id === spaceId)) return wire;
-  return {
-    ...wire,
-    spaces: wire.spaces.map((space) => (space.id === spaceId ? { ...space, ...answer } : space)),
-  };
+  return withSpaceRemade(wire, spaceId, (space) => ({ ...space, ...answer }));
 }
 
 /**
@@ -685,19 +705,44 @@ export function withStillTending(
  * used, which is what the screen opens on. Writing one without the other would
  * leave a bed holding a figure and a word that disagree.
  *
+ * **A bed nobody has watched loses the figure rather than keeping the old one**,
+ * which is why this rebuilds the space instead of folding one field over it:
+ * `not_sure` states no hours, so the key has to go, and a merge can only add.
+ *
  * @param wire - The season as it is stored.
  * @param spaceId - Which space the gardener was looking at.
- * @param hours - How many hours of sun it gets.
+ * @param hours - How many hours of sun it gets, or undefined where they said
+ *        they have not watched it.
  * @param shade - What they called that.
  * @returns The season, with both answers on that space.
  */
 export function withSpaceSun(
   wire: WireSeededSeason,
   spaceId: string,
-  hours: number,
+  hours: number | undefined,
   shade: ShadeLevel,
 ): WireSeededSeason {
-  return withSpaceAnswer(wire, spaceId, { sun_hours_estimate: hours, shade_level: shade });
+  return withSpaceRemade(wire, spaceId, (space) => withSun(space, hours, shade));
+}
+
+/**
+ * One space with the sun answered, and no figure where none was given.
+ *
+ * The key is taken off rather than written as undefined, because an absent key
+ * and a key holding undefined are not the same stored fact: the season is
+ * written to the device as JSON, which drops the second and keeps neither the
+ * old figure nor a record that there is none.
+ *
+ * @param space - The space as it stands.
+ * @param hours - The hours, or undefined where nobody has watched the bed.
+ * @param shade - The word the answer came with.
+ * @returns The space.
+ */
+function withSun(space: GardenSpace, hours: number | undefined, shade: ShadeLevel): GardenSpace {
+  const said: GardenSpace = { ...space, shade_level: shade };
+  if (hours !== undefined) return { ...said, sun_hours_estimate: hours };
+  delete said.sun_hours_estimate;
+  return said;
 }
 
 /**

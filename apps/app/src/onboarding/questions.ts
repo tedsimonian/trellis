@@ -53,10 +53,10 @@ import {
  * fill the bed before anything is sown.
  *
  * **The captain overruled it again on 25 August 2026** for question three, how
- * much sun the bed gets. Every space was written `ASSUMED_SUN_HOURS` and the
- * facing screen printed a promise to correct that as things grew; nothing
- * anywhere could, and the shortlist narrowed every garden in the product
- * against the same six hours.
+ * much sun the bed gets. Every space was written a flat six hours and the facing
+ * screen printed a promise to correct that as things grew; nothing anywhere
+ * could, and the shortlist narrowed every garden in the product against the same
+ * six hours.
  *
  * **The captain overruled it in the other direction on 5 September 2026**, after
  * playing the app: "it is way too many questions and too many words and too much
@@ -268,8 +268,9 @@ const SUN_OPTIONS: readonly ChoiceOption[] = SUN_HOURS_ANSWERS.map((value) => ({
  *
  * The captain settled it on 25 August 2026. Until then the product assumed six
  * hours on every route, printed a promise to correct that as things grew, and
- * had nothing anywhere that could: `ASSUMED_SUN_HOURS` was written onto every
- * space and read back by nobody.
+ * had nothing anywhere that could: the figure was written onto every space and
+ * read back by nobody. The vague answer went on carrying it until 12 September
+ * 2026, when it stopped carrying a figure at all; see `sunHoursFrom`.
  *
  * It is asked of every place and every container, for the reason question six
  * is: a windowsill gets a share of the day exactly as a bed does, and
@@ -288,7 +289,8 @@ const SUN_OPTIONS: readonly ChoiceOption[] = SUN_HOURS_ANSWERS.map((value) => ({
  * `data/enums/shade_level.yaml` defines as "how much the space is shaded by
  * things the sun-hours estimate does not already capture". That definition was
  * aspirational while the hours were a constant and is true now that they are an
- * answer.
+ * answer. A bed nobody has watched carries no hours, so the pair is the whole of
+ * what is known about its light.
  */
 export const SUN_QUESTION: Question = {
   id: 'sunHours',

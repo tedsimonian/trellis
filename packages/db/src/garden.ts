@@ -323,7 +323,7 @@ export interface SpaceColumns {
   readonly placement: string;
   readonly purpose: string | null;
   readonly aspect_degrees: number | null;
-  readonly sun_hours_estimate: number;
+  readonly sun_hours_estimate: number | null;
   readonly shade_level: string;
   readonly grow_light: string;
 }
@@ -341,7 +341,7 @@ export function spaceColumns(space: GardenSpace): SpaceColumns {
     placement: space.placement,
     purpose: space.purpose ?? null,
     aspect_degrees: space.aspect_degrees ?? null,
-    sun_hours_estimate: space.sun_hours_estimate,
+    sun_hours_estimate: space.sun_hours_estimate ?? null,
     shade_level: space.shade_level,
     grow_light: space.grow_light,
   };
@@ -828,7 +828,7 @@ export const heldSpaceIdentitySchema = z.object({
 export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
   purpose: z.string().nullable(),
   aspect_degrees: z.number().nullable(),
-  sun_hours_estimate: z.number(),
+  sun_hours_estimate: z.number().nullable(),
   shade_level: z.string().min(1),
   grow_light: z.string().min(1),
   /** When the space was written, which is the order a garden's spaces are in. */
@@ -1075,7 +1075,7 @@ export function gardenSpaceFrom(space: HeldSpace, greenhouse: HeldGreenhouse | n
       source: space.locations.source,
       ...optional('admin1', space.locations.admin1),
     },
-    sun_hours_estimate: space.sun_hours_estimate,
+    ...optional('sun_hours_estimate', space.sun_hours_estimate),
     shade_level: space.shade_level,
     grow_light: space.grow_light,
     containers: [...space.containers].sort(byId).map(containerFrom),

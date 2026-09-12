@@ -444,7 +444,7 @@ export interface SeasonHandle {
    * figure and a word that disagree is a bed neither surface can state. See
    * `withSpaceSun`.
    */
-  readonly setSun: (spaceId: string, hours: number, shade: ShadeLevel) => void;
+  readonly setSun: (spaceId: string, hours: number | undefined, shade: ShadeLevel) => void;
   /**
    * Records what the gardener has fitted in one of their greenhouses.
    *
@@ -840,7 +840,7 @@ export function SeasonProvider({
   // No rebuild either, and for a different reason: no rule in the engine reads
   // the sun, and the one surface that does reads it off the season each time it
   // is drawn.
-  const setSun = (spaceId: string, hours: number, shade: ShadeLevel): void => {
+  const setSun = (spaceId: string, hours: number | undefined, shade: ShadeLevel): void => {
     setWire((current) =>
       current === null ? current : withSpaceSun(current, spaceId, hours, shade),
     );
