@@ -22,6 +22,11 @@ import { HELD_SENTENCE } from '../held/spoken';
  * engine writes the fact down when it decides to hold, the wire carries it, and
  * this module only chooses words. See `packages/domain/src/held.ts`.
  *
+ * **Which of the two sowings a plant is on is the engine's answer as well**, and
+ * for the same reason: `sowingRouteFor` reads the planting's own
+ * `raised_under_cover` and one planting reaches one sowing rule, so a day holds
+ * one window for a plant rather than two. See `sowingFactFor` below.
+ *
  * **Both dates or neither**, which the engine has already settled: a note with
  * only half of the sentence in it is never written. See `notSownUntilLine`.
  *
@@ -85,32 +90,26 @@ function sowingFactsFor(
 /**
  * The sowing one planting is waiting on, or null where the day held none for it.
  *
- * **One fact or silence, and never a pick between two.** A day can hold more
- * than one `sowing_opens` note for one planting: a crop publishing both ways of
- * starting reaches both sowing rules, each of them holds for its own window and
- * each writes its own note. So a plant can be waiting on two days at once, and
- * the wire says which planting each note is about and never which window.
+ * **The engine owns which sowing a planting is on, and this reads the one note
+ * that follows from it.** Until 12 September 2026 it did not: a crop publishing
+ * both ways of starting reached both sowing rules, each held for its own window
+ * and each wrote its own note, so a plant could be waiting on two days at once
+ * and the wire said which planting each note was about and never which window.
+ * This module answered that with silence, and said so as its own policy.
  *
- * **`raised_under_cover` is deliberately not read for it.** It says which way
- * this plant is being started, which is the half that would matter, and it
- * still leaves no way to match a note to a window: the note carries `opens_on`
- * and `last_sowing_on` and nothing naming the rule behind it. Reading the route
- * would license a guess rather than settle one. Taking the earlier of the two
- * days is the same guess in another coat, because which window opens first is a
- * consequence of the order the rules run in rather than a fact the curated
- * catalogue states.
+ * `sowingRouteFor` in `packages/task-engine/src/generate.ts` is where it is
+ * settled now, off the planting's own `raised_under_cover`, and one planting
+ * reaches one sowing rule. So a day holds at most one `sowing_opens` note per
+ * planting, and there is nothing here to choose between.
  *
- * So a planting carrying two facts is answered with silence, whatever the route
- * says, which is the refusal this module already makes for a crop the catalogue
- * has no record of: the screen states a day it can stand behind, or it states
- * none. Speaking one of the two would be the finding this seam was narrowed to
- * fix said one level down, which is a date on the screen for a reason that is
- * not about the plant in front of the gardener.
- *
- * **Whether the engine should write two notes for one planting is filed on its
- * own.** It is a question about what the generator raises for every gardener
- * rather than about what one screen says, so it is not answered here and this
- * silence is not a repair of it.
+ * **The refusal is kept, and what it means has changed.** It was the policy and
+ * it is now what a total function does with a wire that contradicts itself: two
+ * notes for one planting is a day no pass can build, so the screen states a day
+ * it can stand behind or it states none. It is deliberately not a pick between
+ * the two. `raised_under_cover` is still not read here and could not settle it
+ * if it were, because a note carries `opens_on` and `last_sowing_on` and nothing
+ * naming the rule behind it; reading the route would license a guess rather than
+ * settle one, and so would taking the earlier of the two days.
  *
  * @param notes - What the day held back, from the season wire.
  * @param plantingId - Which plant is being asked about.
