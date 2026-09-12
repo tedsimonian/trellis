@@ -14,7 +14,7 @@ Until this branch the model wrote it as free prose, and every gate on it was a g
 None of those read the forecast back and asked whether the sentence was true of it, so "the ground has stayed dry for a week" passed all five on a week that recorded rain.
 
 So the model no longer writes it.
-`packages/task-engine/src/weather-clauses.ts` now holds a numbered catalogue, the engine proves each sentence against the forecast days the job's own window covers, the template's own curated clause leads the list, and the model answers with a number.
+`packages/task-engine/src/weather-clauses.ts` now holds a numbered catalogue, the engine proves each sentence against the forecast days between the day the pass stands on and the last day the job can be done on, the template's own curated clause leads the list, and the model answers with a number.
 A false sentence is inexpressible rather than refused.
 
 That closed the truth question and opened a voice one.

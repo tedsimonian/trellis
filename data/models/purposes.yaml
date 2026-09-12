@@ -188,9 +188,14 @@ purposes:
       one.
   - id: synthesis.weather_clause
     tier: reduced
-    # A headline, at most a handful of slots and at most a handful of forecast
-    # facts, under a system prompt of about 230 tokens. Roughly ten times the
-    # widest request the template catalogue can produce.
+    # A headline, at most a handful of slots and at most three sentences to
+    # choose between, under a system prompt of about 230 tokens. The request
+    # states no forecast fact at all: the days were read where the catalogue
+    # proved its statements, and what travels is the sentences that survived.
+    # Three is the whole of what any template can be offered, because it is the
+    # template's own curated clause and the two catalogue statements that is the
+    # most `argues_for` names one template in. Roughly ten times the widest
+    # request the template catalogue can produce.
     max_prompt_tokens: 4000
     # No bar. The judgement cases score review verdicts, and scoring a clause
     # chooser against them would be measuring a job it does not do. What stands

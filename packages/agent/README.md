@@ -593,7 +593,7 @@ The `openai/gpt-4.1-nano` result is the one to keep, and it is why the job chang
 It passed every one of the five checks and still told a gardener something the forecast contradicted: on the frost job it wrote that clear skies and mild temperatures made it a good time to cover the plant.
 The checks bound the **form** of a clause and never its truth, and no sixth check of that kind would have helped, because judging whether free prose is true of a forecast is a harder thing to get right than the thing it is guarding.
 So the model stopped writing.
-The sentences are the engine's, their truth is arithmetic over the forecast days the window covers, and the model's whole freedom is choosing between them.
+The sentences are the engine's, their truth is arithmetic over the forecast days between the pass's own day and the last day the job can be done on, and the model's whole freedom is choosing between them.
 
 ## The one model in the registry that nothing can route to
 
