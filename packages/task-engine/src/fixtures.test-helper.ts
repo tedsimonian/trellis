@@ -130,9 +130,11 @@ export function day(date: string, overrides: Partial<ForecastDay> = {}): Forecas
     // can be derived from recordings, and deriving one is a design decision.
     wind_speed_max_kmh: null,
     reference_evapotranspiration_mm: null,
-    // The median of the national models, which is what every live day and every
-    // committed recording the engine reads is built from.
-    temperature_source: 'multi_model_median',
+    // The median of the national models on both temperatures, which is what
+    // every live day and every committed recording the engine reads is built
+    // from.
+    temperature_min_source: 'multi_model_median',
+    temperature_max_source: 'multi_model_median',
     frost_probability: 0,
     frost_band: 'none',
     frost_probability_resolution: 'multi_model',

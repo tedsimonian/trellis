@@ -162,9 +162,13 @@ export function toObservedDays(
       sunshine_fraction: sunshineFraction(sunshine, daylight),
       wind_speed_max_kmh: firstAvailable(daily, WIND_VARIABLE, index),
       reference_evapotranspiration_mm: firstAvailable(daily, EVAPOTRANSPIRATION_VARIABLE, index),
-      // Measured rather than forecast, so neither the median of the national
-      // models nor the aggregate they are read against comes into it.
-      temperature_source: 'reanalysis',
+      // Both measured rather than forecast, so neither the median of the
+      // national models nor the aggregate they are read against comes into
+      // either of them. The two are still stated apart, because the field is a
+      // property of one temperature and a reader of the minimum may not have to
+      // reason about the maximum to trust it.
+      temperature_min_source: 'reanalysis',
+      temperature_max_source: 'reanalysis',
       frost_probability: probability,
       frost_band: frostBandFor(probability, 'observed'),
       frost_probability_resolution: 'observed',

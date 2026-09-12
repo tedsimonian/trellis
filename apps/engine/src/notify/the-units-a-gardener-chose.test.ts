@@ -95,7 +95,8 @@ function frostNight(): ForecastDay {
     reference_evapotranspiration_mm: null,
     frost_probability: 0.7,
     frost_band: 'high',
-    temperature_source: 'multi_model_median',
+    temperature_min_source: 'multi_model_median',
+    temperature_max_source: 'multi_model_median',
     frost_probability_resolution: 'ensemble',
     frost_member_count: 30,
   };

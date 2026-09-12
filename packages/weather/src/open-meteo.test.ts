@@ -146,15 +146,16 @@ describe('the forecast mapper', () => {
     expect(stored?.frost_band).toBe('high');
     // The one model that answered, and never the aggregate's own -0.6.
     expect(stored?.temperature_min_c).toBe(-1.1);
-    expect(stored?.temperature_source).toBe('multi_model_median');
+    expect(stored?.temperature_min_source).toBe('multi_model_median');
   });
 
-  it('records that a stated temperature is the aggregate rather than a median of the models', () => {
+  it('says the maximum fell back to the aggregate without saying it of the minimum', () => {
     // Every model answered with a minimum and none with a maximum, so the day
-    // keeps its frost figure and its maximum falls back to `best_match`. The
-    // stored row says so, because `best_match` picks one national model per
-    // location and a reader treating it as the median of four would be reading
-    // one model as four.
+    // keeps its frost figure and its maximum alone falls back to `best_match`.
+    // The stored row says that of the maximum and only of the maximum: the
+    // minimum is a genuine median of four, it is the figure the frost warning
+    // turns on, and one label over the pair would have marked it a fallback and
+    // taught the next reader to discount it.
     const days = toForecastDays(
       aggregate(),
       members({
@@ -167,9 +168,12 @@ describe('the forecast mapper', () => {
     );
 
     expect(days[0]?.temperature_max_c).toBe(18);
-    expect(days[0]?.temperature_source).toBe('aggregate');
-    // The day the models did answer for states the median and says so.
-    expect(days[1]?.temperature_source).toBe('multi_model_median');
+    expect(days[0]?.temperature_max_source).toBe('aggregate');
+    expect(days[0]?.temperature_min_c).toBe(7.1);
+    expect(days[0]?.temperature_min_source).toBe('multi_model_median');
+    // The day the models did answer for states both medians and says so twice.
+    expect(days[1]?.temperature_max_source).toBe('multi_model_median');
+    expect(days[1]?.temperature_min_source).toBe('multi_model_median');
   });
 
   it('turns a percentage of rain into a fraction, because that is what the engine reads', () => {
@@ -387,8 +391,64 @@ describe('the forecast read', () => {
     expect(forecast.days.map((day) => day.date)).toStrictEqual(['2027-04-16', '2027-04-17']);
     for (const day of forecast.days) {
       expect(day.frost_member_count).toBeGreaterThan(0);
-      expect(day.temperature_source).toBe('multi_model_median');
+      expect(day.temperature_min_source).toBe('multi_model_median');
+      expect(day.temperature_max_source).toBe('multi_model_median');
     }
+  });
+
+  it('refuses a forecast the models emptied, rather than handing back no days at all', async () => {
+    // Every national model silent for every day the aggregate answered in full,
+    // which is what one renamed model id upstream would look like. Dropping a
+    // day at a time is right; dropping the whole week leaves an empty day list
+    // that reads as a valid forecast the whole way down, and a gardener
+    // finishing onboarding with a season covering nothing and no sentence
+    // saying why. The read fails instead, so the callers that already state a
+    // failed forecast state this one.
+    const silentThroughout = members({
+      temperature_2m_min_gfs_seamless: [null, null, null],
+      temperature_2m_min_ecmwf_ifs025: [null, null, null],
+      temperature_2m_min_icon_seamless: [null, null, null],
+      temperature_2m_min_gem_seamless: [null, null, null],
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<(url: URL) => Response>((url) => {
+        const body = url.searchParams.has(MEMBER_PARAMETER) ? silentThroughout : aggregate();
+        return new Response(JSON.stringify(body), { status: 200 });
+      }),
+    );
+
+    await expect(fetchForecast(FORECAST_REQUEST, ISSUED_AT)).rejects.toThrow(
+      /gave a minimum temperature for any day of it/,
+    );
+  });
+
+  it('hands back the short answer where the aggregate itself carried no complete day', async () => {
+    // Not the same failure, and it may not be reported as one. The models are
+    // as silent as the case above, and here the aggregate published nothing to
+    // drop: there is no forecast to lose, so the read answers with the days it
+    // has, which is none of them.
+    const empty = aggregate({
+      time: [],
+      temperature_2m_min: [],
+      temperature_2m_max: [],
+      precipitation_sum: [],
+      precipitation_probability_max: [],
+      wind_speed_10m_max: [],
+      et0_fao_evapotranspiration: [],
+      soil_temperature_0_to_7cm_mean: [],
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<(url: URL) => Response>((url) => {
+        const body = url.searchParams.has(MEMBER_PARAMETER) ? members() : empty;
+        return new Response(JSON.stringify(body), { status: 200 });
+      }),
+    );
+
+    const forecast = await fetchForecast(FORECAST_REQUEST, ISSUED_AT);
+
+    expect(forecast.days).toHaveLength(0);
   });
 
   it('gives up after three attempts, so a host that stays dark is a failure and not a hang', async () => {

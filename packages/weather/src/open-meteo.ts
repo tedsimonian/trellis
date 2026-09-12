@@ -3,6 +3,7 @@ import {
   forecastSchema,
   type Forecast,
   type ForecastDay,
+  type TemperatureSource,
 } from '@trellis/domain';
 import { readOpenMeteo } from '@trellis/open-meteo';
 import { z } from 'zod';
@@ -243,6 +244,54 @@ export function median(values: readonly number[]): number | null {
 }
 
 /**
+ * How many days the aggregate response gave a complete reading for.
+ *
+ * The count before the member models are consulted at all, which is what tells
+ * a forecast the members emptied apart from a forecast the aggregate never
+ * filled. The first is a fault worth stopping on and the second is the ordinary
+ * short answer a host gives at the edge of its own horizon.
+ *
+ * @param aggregate - The multi-model aggregate response.
+ * @returns How many of its days carry a minimum, a maximum and a rainfall.
+ */
+function completeAggregateDays(aggregate: z.infer<typeof forecastResponseSchema>): number {
+  return aggregate.daily.time.filter((_, index) => completeReadingAt(aggregate, index) !== null)
+    .length;
+}
+
+/** One stated temperature, and the reading it was taken from. */
+interface StatedTemperature {
+  readonly celsius: number;
+  readonly source: TemperatureSource;
+}
+
+/**
+ * One of a day's two stated temperatures, with where it came from beside it.
+ *
+ * The median across the national models that answered, falling back to the
+ * aggregate series only where none of them did. The aggregate is Open-Meteo's
+ * `best_match`, which picks a different national model per location and was
+ * measured 6 C cold at Seoul, so it is the last resort rather than the reading.
+ *
+ * The figure and its label are decided here together rather than in two
+ * expressions, because a label worked out separately from the value it
+ * describes is free to disagree with it, and a row a later reader cannot trust
+ * the provenance of is no better than a row that carries none.
+ *
+ * @param memberReadings - This day's reading of one variable, per model that answered.
+ * @param aggregateReading - The aggregate series' own reading for the same day.
+ * @returns The temperature to state, and which of the two it is.
+ */
+function statedTemperature(
+  memberReadings: readonly number[],
+  aggregateReading: number,
+): StatedTemperature {
+  const middle = median(memberReadings);
+  if (middle === null) return { celsius: aggregateReading, source: 'aggregate' };
+  return { celsius: middle, source: 'multi_model_median' };
+}
+
+/**
  * Turns two Open-Meteo responses into the day rows the engine reads.
  *
  * Split out of the fetch so it can be tested against a recorded response: the
@@ -279,20 +328,16 @@ export function toForecastDays(
     // of tender plants with it.
     if (frost === null) return;
 
-    // The median across the models. Both fall back to the aggregate series only
-    // where no model answered for that temperature, which the minimum can no
-    // longer reach because the day is already gone by here. The aggregate is
-    // Open-Meteo's `best_match`, which picks a different national model per
-    // location and was measured 6 C cold at Seoul, so it is the last resort
-    // rather than the reading, and the row below records which of the two it
-    // holds rather than leaving a later reader to assume.
-    const medianMinimum = median(memberMinima);
-    const medianMaximum = median(memberReadingsAt(members, MEMBER_VARIABLES[1], index));
+    const statedMinimum = statedTemperature(memberMinima, minimum);
+    const statedMaximum = statedTemperature(
+      memberReadingsAt(members, MEMBER_VARIABLES[1], index),
+      maximum,
+    );
     const rainProbability = optionalReadingAt(daily.precipitation_probability_max, index);
     days.push({
       date,
-      temperature_min_c: medianMinimum ?? minimum,
-      temperature_max_c: medianMaximum ?? maximum,
+      temperature_min_c: statedMinimum.celsius,
+      temperature_max_c: statedMaximum.celsius,
       precipitation_mm: precipitation,
       precipitation_probability:
         rainProbability === null ? null : rainProbability / PERCENT_TO_FRACTION,
@@ -303,8 +348,8 @@ export function toForecastDays(
       ),
       wind_speed_max_kmh: optionalReadingAt(daily[WIND_VARIABLE], index),
       reference_evapotranspiration_mm: optionalReadingAt(daily[EVAPOTRANSPIRATION_VARIABLE], index),
-      temperature_source:
-        medianMinimum === null || medianMaximum === null ? 'aggregate' : 'multi_model_median',
+      temperature_min_source: statedMinimum.source,
+      temperature_max_source: statedMaximum.source,
       frost_probability: frost.probability,
       frost_band: frost.band,
       frost_probability_resolution: frost.resolution,
@@ -338,7 +383,7 @@ export function toForecastDays(
  * @param request - Host, coordinate, timeout and the frost provider to use.
  * @param issuedAt - When the forecast was retrieved, injected rather than read.
  * @returns The forecast, truncated to the trustworthy horizon.
- * @throws {Error} When every attempt blinked, on a status no attempt would clear, or on a response the schema rejects.
+ * @throws {Error} When every attempt blinked, on a status no attempt would clear, on a response the schema rejects, or when no national model answered for any day the aggregate gave a complete reading for.
  */
 export async function fetchForecast(request: ForecastRequest, issuedAt: Date): Promise<Forecast> {
   const aggregateUrl = buildUrl(request, '/v1/forecast', {
@@ -360,6 +405,21 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
   const aggregate = forecastResponseSchema.parse(aggregateRaw);
   const members = memberResponseSchema.parse(memberRaw);
   const days = toForecastDays(aggregate, members, request.provider);
+
+  // The floor under the drop rule above. Dropping a day no national model
+  // answered for is right one day at a time, and a member response that is
+  // unusable for every day of the week turns the same rule into a forecast of
+  // nothing at all: an empty day list every layer below here accepts in
+  // silence, a first season planned over no weather, and no sentence saying
+  // why. That is the same fault the drop rule exists to stop, which is silence
+  // read as a benign answer, so it is stated as a failure instead. An aggregate
+  // that carried no complete day of its own is not this failure and is handed
+  // back as the short forecast it is.
+  if (days.length === 0 && completeAggregateDays(aggregate) > 0) {
+    throw new Error(
+      `Open-Meteo answered with a forecast for ${request.cellKey} and none of the ${String(MULTI_MODEL_MEMBERS.length)} national models gave a minimum temperature for any day of it, so every day was dropped. A forecast of no days is not a forecast, and planning a season against one would leave a gardener holding a plan that covers nothing.`,
+    );
+  }
 
   return forecastSchema.parse({
     cell_key: request.cellKey,

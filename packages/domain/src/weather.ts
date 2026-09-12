@@ -86,20 +86,43 @@ export const forecastDaySchema = z.strictObject({
    */
   reference_evapotranspiration_mm: z.number().min(0).nullable().default(null),
   /**
-   * Where the two stated temperatures came from.
+   * Where the day's stated minimum came from.
    *
    * The live path states the median of the national models that answered, and
    * falls back to Open-Meteo's own `best_match` aggregate only where none of
-   * them answered for one of the two. Those are different numbers: `best_match`
-   * picks a different national model per location and was measured 6 C under
-   * the other four at Seoul on 14 August 2026, which is why the median is the
-   * reading and the aggregate is the last resort. A row that does not say which
-   * one it holds is a row a later reader has to guess about, so it says.
+   * them answered. Those are different numbers: `best_match` picks a different
+   * national model per location and was measured 6 C under the other four at
+   * Seoul on 14 August 2026, which is why the median is the reading and the
+   * aggregate is the last resort. A row that does not say which one it holds is
+   * a row a later reader has to guess about, so it says.
+   *
+   * One source per stated temperature, because the two fall back on their own
+   * and the minimum is the figure the frost warning turns on. A single label
+   * over both would let a maximum that fell back mark a minimum that is a
+   * genuine median, and a reader checking whether to trust the frost figure
+   * would be reading the wrong temperature's provenance.
+   *
+   * The live forecast path can no longer state an aggregate minimum at all: a
+   * day no national model gave a minimum for is dropped rather than stored. The
+   * label stays a label rather than a constant because the archive path states
+   * a third answer and a recording may predate the field.
    *
    * Null on a recording made before this field existed, which is an absence and
-   * not a claim that the figures are medians.
+   * not a claim that the figure is a median.
    */
-  temperature_source: temperatureSourceSchema.nullable().default(null),
+  temperature_min_source: temperatureSourceSchema.nullable().default(null),
+  /**
+   * Where the day's stated maximum came from.
+   *
+   * The same rule as the minimum above, read on the other temperature. This one
+   * really can be the aggregate on the live path, because a day the models gave
+   * a minimum for but no maximum for is kept: the frost figure it was kept for
+   * is intact, and the maximum says where it came from instead of pretending.
+   *
+   * Null on a recording made before this field existed, which is an absence and
+   * not a claim that the figure is a median.
+   */
+  temperature_max_source: temperatureSourceSchema.nullable().default(null),
   /**
    * Share of ensemble members or models below the frost threshold, 0 to 1.
    *

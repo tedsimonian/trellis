@@ -3220,7 +3220,13 @@ function ruleGreenhouseVent(builder: Builder, items: readonly ResolvedPlanting[]
   const { context } = builder;
   const profile = greenhouseProfileOf(context.space);
   if (profile === null || !ventingIsManual(profile)) return;
-  const today = context.forecast.days[0];
+  // The garden's own day rather than the first row the forecast happens to
+  // carry. The two part wherever today's row is absent and a later one is not,
+  // which a forecast host answering for tomorrow but not for this morning is
+  // enough to do: the window this rule pushes is today's, so reading tomorrow's
+  // outdoor high would ask somebody to open the vents for a day that is not the
+  // one they are standing in.
+  const today = todaysForecast(context);
   if (today === undefined) return;
 
   const lowest = firstToSuffer(ventCeilings(items));
