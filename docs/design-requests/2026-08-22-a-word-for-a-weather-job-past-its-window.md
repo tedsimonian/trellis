@@ -176,7 +176,7 @@ Whether the ordering table itself grows a fifth rank is a question about that ca
 ---
 
 **Both parts of the section above landed**, the hue ladder in the wording `apps/app/src/day/card.ts` quotes with the day it was read off each card, and the ordering table on a card held in this repository.
-`timeline-task-card.html` was corrected after this was written, so neither it nor `component-status-line.html` calls the slate "a deliberate hold" any more: both name it "a card under no pressure at all".
+`timeline-task-card.html` was corrected after this was written, and both it and `component-status-line.html` name the slate "a card under no pressure at all".
 `statusRole` in `apps/app/src/day/card.ts` quotes that wording with the day it was read off each card, which is 12 September 2026, and it is where the answer lives now.
 So the one-clause edit this file says was not staged is done, and the paragraph saying it was not is the ask rather than the state of the card.
 
