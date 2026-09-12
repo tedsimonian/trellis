@@ -4,7 +4,7 @@
 It is never a statement of how the app or the design system behaves now.**
 
 The design system is the source of truth for anything a gardener sees, and this directory is where an extension or a departure from it is staged for hand-back.
-Firstmate owns every write to the design project, so nothing here has been written into it.
+Firstmate owns every write to the design project.
 
 ## Why the rule is worth a file of its own
 
@@ -18,7 +18,7 @@ The header block and the dated answer are what make a body safe to read without 
 
 ## The header block
 
-Every file in this directory opens with one, immediately under its title, in these four lines:
+Every request in this directory opens with one, immediately under its title, in these four lines:
 
 ```
 **A record of what was asked on 22 August 2026, and not a statement of how the product behaves now.**
