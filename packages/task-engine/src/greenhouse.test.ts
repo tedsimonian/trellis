@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type {
-  ForecastDay,
+  FrostAnsweredDay,
   GardenSpace,
   GreenhouseProfile,
   GreenhouseReading,
@@ -107,7 +107,7 @@ async function greenhouseAt(
 }
 
 /** A week whose first day carries the sun and the outdoor high a case needs. */
-function weekOpeningWith(overrides: Partial<ForecastDay>): GenerationContext['forecast'] {
+function weekOpeningWith(overrides: Partial<FrostAnsweredDay>): GenerationContext['forecast'] {
   return forecastFrom(APRIL_DATES, [overrides]);
 }
 

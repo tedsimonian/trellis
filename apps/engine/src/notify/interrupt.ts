@@ -1,6 +1,7 @@
 import {
   NOTIFICATION_POLICY,
   differenceInDays,
+  frostWasAnswered,
   lastUsableDate,
   parseIsoDate,
   type Forecast,
@@ -105,6 +106,13 @@ function frostJobsStillToCome(tasks: readonly Task[], today: string): readonly T
  * @returns True where that night's band raises an interrupting urgency.
  */
 function bandBreaksThrough(night: ForecastDay): boolean {
+  // A night no national model answered for has no band, so nothing says this
+  // frost is the hard kind. The answer is silence rather than a guess either
+  // way, which is the answer the row-less case above already gives and for the
+  // same reason: the one channel that breaks through quiet hours is spent on a
+  // claim about a night's weather, and there is no claim to make. The card
+  // itself is untouched and the gardener still meets it on the day.
+  if (!frostWasAnswered(night)) return false;
   const urgency = frostUrgencyForBand(night.frost_band);
   return urgency !== null && urgency >= NOTIFICATION_POLICY.interruptUrgency;
 }

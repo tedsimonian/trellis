@@ -1,7 +1,7 @@
 import { findFolkMeasure, findHardcodedUnit } from '@trellis/crop-schema/pure';
 import { tokens } from '@trellis/design-tokens';
 import { addDays, formatIsoDate, parseIsoDate } from '@trellis/domain';
-import type { ForecastDay } from '@trellis/domain';
+import type { ForecastDay, FrostAnsweredDay, FrostUnansweredDay } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { TEMPLATES_BY_ID } from './templates.js';
@@ -13,7 +13,7 @@ import {
 } from './weather-clauses.js';
 
 /** A day with nothing remarkable in it, which each case below moves one field of. */
-function day(overrides: Partial<ForecastDay> = {}): ForecastDay {
+function day(overrides: Partial<FrostAnsweredDay> = {}): FrostAnsweredDay {
   return {
     date: '2027-05-18',
     temperature_min_c: 8,
@@ -24,10 +24,33 @@ function day(overrides: Partial<ForecastDay> = {}): ForecastDay {
     sunshine_fraction: null,
     wind_speed_max_kmh: null,
     reference_evapotranspiration_mm: null,
+    temperature_min_source: 'multi_model_median',
+    temperature_max_source: 'multi_model_median',
     frost_probability: 0,
     frost_band: 'none',
     frost_probability_resolution: 'ensemble',
     frost_member_count: 50,
+    ...overrides,
+  };
+}
+
+/**
+ * The same day with no member or model behind its night.
+ *
+ * Every measured figure stands, the two temperatures included, because they
+ * fall back to the source's own aggregate. What is gone is the frost answer.
+ *
+ * @param overrides - Anything the case states for itself.
+ * @returns The day.
+ */
+function dayNobodyAnsweredFor(overrides: Partial<FrostUnansweredDay> = {}): FrostUnansweredDay {
+  return {
+    ...day(),
+    temperature_min_source: 'aggregate',
+    temperature_max_source: 'aggregate',
+    frost_probability: null,
+    frost_band: null,
+    frost_member_count: 0,
     ...overrides,
   };
 }
@@ -150,6 +173,18 @@ describe('what the forecast bears out over a job window', () => {
       establishedWeatherClauses(
         windowOf('transplant.plant_out', [day(), day({ frost_band: 'watch' })]),
       ),
+    ).not.toContain(clause);
+  });
+
+  it('says no frost is coming only where every night in the window was answered', () => {
+    // A night none of the national models gave a minimum temperature for is not
+    // a night with no frost. The row keeps its place in the series, so the
+    // sentence is read over it rather than over a shorter run, and reading the
+    // band alone would have taken the absence of an answer for an answer of
+    // none. The job keeps the template's own curated sentence instead.
+    const clause = clauseOf('no_frost_in_the_window');
+    expect(
+      establishedWeatherClauses(windowOf('transplant.plant_out', [day(), dayNobodyAnsweredFor()])),
     ).not.toContain(clause);
   });
 

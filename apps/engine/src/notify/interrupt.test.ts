@@ -1,4 +1,4 @@
-import type { Forecast, ForecastDay, UnitPreferences } from '@trellis/domain';
+import type { Forecast, ForecastDay, FrostAnsweredDay, UnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { task } from '../pipeline/fixtures.test-helper.js';
@@ -31,7 +31,7 @@ const CELSIUS: UnitPreferences = { length: 'metric', temperature: 'celsius' };
 const FAHRENHEIT: UnitPreferences = { length: 'imperial', temperature: 'fahrenheit' };
 
 /** One forecast day, with only the fields the interrupt reads worth setting. */
-function day(overrides: Partial<ForecastDay> = {}): ForecastDay {
+function day(overrides: Partial<FrostAnsweredDay> = {}): FrostAnsweredDay {
   return {
     date: '2027-04-16',
     temperature_min_c: -1,

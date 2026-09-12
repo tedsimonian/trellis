@@ -1,0 +1,232 @@
+import {
+  type Forecast,
+  type FrostAnsweredDay,
+  type GardenSpace,
+  type Planting,
+  type Task,
+} from '@trellis/domain';
+import { describe, expect, it } from 'vitest';
+
+import {
+  APRIL_DATES,
+  contextAt,
+  dayNobodyAnsweredFor,
+  forecastFrom,
+  outdoorSpaceNamed,
+  planting,
+} from './fixtures.test-helper.js';
+import { generateCandidates } from './generate.js';
+import { unjustifiedWeatherTasks } from './withdrawal.js';
+
+/**
+ * A night none of the four national models gave a minimum temperature for.
+ *
+ * The row is kept and says nobody answered, rather than being written down as a
+ * night with no frost or taken out of the series altogether. Both of the things
+ * it is not are faults this product has already paid for once: a probability of
+ * nought raises no warning on a night that kills a bed of tender plants, and a
+ * missing row makes every reader that walks the forecast by position state a
+ * span no source supplied.
+ *
+ * So each rule that meets such a night has to answer for it out loud, and these
+ * are those answers.
+ */
+
+/** The garden's own day every pass below runs on, and the first forecast row. */
+const PASS_DAY = '2027-04-15';
+
+/** The night in the middle of the week that nobody answered for. */
+const THE_SILENT_NIGHT = '2027-04-16';
+
+/** A daily maximum well over the 26.7 C a radish record states as its heat onset. */
+const HOT_C = 30;
+
+/** A daily maximum well under it, so the day counts towards no run. */
+const COOL_C = 15;
+
+/** A minimum cold enough that every model answering it would reach the high band. */
+const FROSTY_C = -2;
+
+/** One bed, named so a task and the space it belongs to can be matched up. */
+function oneBed(plantings: readonly Planting[]): GardenSpace {
+  return outdoorSpaceNamed('space-1', plantings);
+}
+
+/** One radish standing in that bed, at a stage its record puts at risk from heat. */
+function radish(): Planting {
+  return planting({
+    id: 'planting-1',
+    crop_slug: 'radish',
+    status: 'active',
+    current_stage_key: 'vegetative',
+  });
+}
+
+/** One basil, which is tender enough that a frosty night is a card. */
+function basil(): Planting {
+  return planting({
+    id: 'planting-1',
+    crop_slug: 'basil',
+    status: 'active',
+    current_stage_key: 'vegetative',
+  });
+}
+
+/**
+ * The week, with one night nobody answered for standing in its own place.
+ *
+ * Every other figure on that row is real: it is the two temperatures and the
+ * rain the aggregate published, and only the frost is unanswered.
+ */
+function weekWithASilentNight(rows: Partial<FrostAnsweredDay>[] = []): Forecast {
+  const week = forecastFrom(APRIL_DATES, rows);
+  return {
+    ...week,
+    days: week.days.map((row) =>
+      row.date === THE_SILENT_NIGHT
+        ? dayNobodyAnsweredFor(row.date, {
+            temperature_min_c: row.temperature_min_c,
+            temperature_max_c: row.temperature_max_c,
+            precipitation_mm: row.precipitation_mm,
+          })
+        : row,
+    ),
+  };
+}
+
+describe('the frost warning', () => {
+  it('raises no card for a night nobody answered for, and says so rather than passing it over', async () => {
+    // The aggregate says this night is well below freezing and not one national
+    // model answered for it. There is no probability to state, so there is no
+    // card to raise; what may not happen is the night going by in silence, as
+    // though the rule had looked at it and found nothing.
+    const context = await contextAt(PASS_DAY, [basil()], {
+      space: oneBed([basil()]),
+      forecast: weekWithASilentNight([{}, { temperature_min_c: FROSTY_C }]),
+    });
+
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.filter((one) => one.family === 'frost.protect')).toStrictEqual([]);
+    expect(held.find((one) => one.family === 'frost.protect')?.reason).toContain(
+      `no national model gave a minimum temperature for ${THE_SILENT_NIGHT}`,
+    );
+  });
+
+  it('still warns about a frosty night past the one nobody answered for', async () => {
+    // The walk does not stop at the silent night. A night further out that the
+    // models did answer for is a night the gardener is told to cover for, which
+    // is what stops the hold above turning into a week of silence.
+    const context = await contextAt(PASS_DAY, [basil()], {
+      space: oneBed([basil()]),
+      forecast: weekWithASilentNight([
+        {},
+        {},
+        { frost_probability: 1, frost_band: 'high', temperature_min_c: FROSTY_C },
+      ]),
+    });
+
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((one) => one.family === 'frost.protect');
+
+    expect(frost?.slot_values['frost_probability_percent']).toBe(100);
+    expect(frost?.justification.precondition).toContain('2027-04-17');
+  });
+});
+
+describe('a heat card standing over a night nobody answered for', () => {
+  /** The open card the gardener is already holding, about the run from the pass day. */
+  function openHeatCard(): Task {
+    return {
+      id: 'task-heat',
+      garden_space_id: 'space-1',
+      planting_id: 'planting-1',
+      subject_task_id: null,
+      candidate_id: 'candidate-1',
+      template_id: 'heat.protect.bolt',
+      slot_values: {},
+      crop_version: 1,
+      headline: 'Shade the radish',
+      card_body: 'Two days at or above 26.7C are forecast.',
+      instructions: 'Get shade cloth over the bed before the middle of the day.',
+      diary_headline: 'Shaded the radish',
+      diary_note: 'A hot spell was forecast, so the bed was shaded.',
+      success_criterion: 'The cloth is over the bed.',
+      urgency: 4,
+      weather_dependent: true,
+      window_start: new Date('2027-04-15T00:00:00.000Z'),
+      window_end: new Date('2027-04-18T00:00:00.000Z'),
+      status: 'released',
+      created_at: new Date('2027-04-15T00:00:00.000Z'),
+    };
+  }
+
+  it('is not taken back, because the day is still a day of the run', async () => {
+    // The spell runs 15 to 17 April and no national model answered for the 16th.
+    // The row is kept, so the run is still three days, the pass proposes the job
+    // again and the card stands. Dropping that row instead broke the run at the
+    // gap: the pass proposed nothing, the card was cancelled as
+    // `precondition_false`, and the gardener read "the weather that justified it
+    // has changed" on a morning when the weather had not changed and the hot day
+    // was still forecast.
+    const space = oneBed([radish()]);
+    const context = await contextAt(PASS_DAY, [radish()], {
+      space,
+      forecast: weekWithASilentNight([
+        { temperature_max_c: HOT_C },
+        { temperature_max_c: HOT_C },
+        { temperature_max_c: HOT_C },
+      ]),
+    });
+
+    const { candidates } = generateCandidates(context);
+
+    expect(candidates.find((one) => one.family === 'heat.protect')?.slot_values['run_days']).toBe(
+      3,
+    );
+    expect(unjustifiedWeatherTasks(space, [openHeatCard()], candidates, PASS_DAY)).toStrictEqual(
+      [],
+    );
+  });
+
+  it('would have gone if the silent night had been dropped instead of kept', async () => {
+    // The counterfactual, kept as a test because it is the whole reason the row
+    // is kept. The same hot spell with 16 April missing from the list rather
+    // than present and unanswered: 15 and 17 April are neighbours in the list
+    // and not in the calendar, so there is no run of two, nothing is proposed,
+    // and the card the gardener is holding is cancelled under a sentence saying
+    // the weather changed. The weather did not change.
+    const space = oneBed([radish()]);
+    const week = forecastFrom(APRIL_DATES, [
+      { temperature_max_c: HOT_C },
+      { temperature_max_c: COOL_C },
+      { temperature_max_c: HOT_C },
+    ]);
+    const context = await contextAt(PASS_DAY, [radish()], {
+      space,
+      forecast: { ...week, days: week.days.filter((row) => row.date !== THE_SILENT_NIGHT) },
+    });
+
+    const { candidates } = generateCandidates(context);
+    const card = openHeatCard();
+
+    expect(candidates.filter((one) => one.family === 'heat.protect')).toStrictEqual([]);
+    expect(unjustifiedWeatherTasks(space, [card], candidates, PASS_DAY)).toStrictEqual([card]);
+  });
+
+  it('is taken back where the heat really did go out of the forecast', async () => {
+    // The other half, so the claim above is not the withdrawal rule being blind.
+    // The same silent night, and a week that is no longer hot: the job is not
+    // proposed, and the card goes.
+    const space = oneBed([radish()]);
+    const context = await contextAt(PASS_DAY, [radish()], {
+      space,
+      forecast: weekWithASilentNight([{ temperature_max_c: COOL_C }]),
+    });
+
+    const { candidates } = generateCandidates(context);
+    const card = openHeatCard();
+
+    expect(unjustifiedWeatherTasks(space, [card], candidates, PASS_DAY)).toStrictEqual([card]);
+  });
+});

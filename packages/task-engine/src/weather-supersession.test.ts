@@ -1,6 +1,6 @@
 import type {
   Forecast,
-  ForecastDay,
+  FrostAnsweredDay,
   GardenSpace,
   Planting,
   StageKey,
@@ -271,7 +271,7 @@ describe('a frost card whose plant moved inside one bed', () => {
     band: 'elevated' | 'high',
     probability: number,
   ): Forecast {
-    const overrides: Partial<ForecastDay>[] = dates.map((date) =>
+    const overrides: Partial<FrostAnsweredDay>[] = dates.map((date) =>
       date === FROST_NIGHT
         ? { frost_probability: probability, frost_band: band, temperature_min_c: -1 }
         : {},
@@ -461,7 +461,7 @@ describe('a heat spell that broke earlier than the forecast said', () => {
 
   /** The same days, with a hot spell in them between two stated days. */
   function withHeat(dates: readonly string[], from: string, to: string): Forecast {
-    const overrides: Partial<ForecastDay>[] = dates.map((date) =>
+    const overrides: Partial<FrostAnsweredDay>[] = dates.map((date) =>
       date >= from && date <= to ? { temperature_max_c: HOT_C } : {},
     );
     return forecastFrom(dates, overrides);

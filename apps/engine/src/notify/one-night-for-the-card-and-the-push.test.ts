@@ -6,7 +6,7 @@ import {
   lastUsableDate,
   type ClimateCell,
   type Forecast,
-  type ForecastDay,
+  type FrostAnsweredDay,
   type Task,
   type TaskCandidate,
   type UnitPreferences,
@@ -76,7 +76,7 @@ function eveningPassAt(offsetHours: number): Date {
 }
 
 /** One forecast day, frostless unless a test says otherwise. */
-function day(date: string, overrides: Partial<ForecastDay> = {}): ForecastDay {
+function day(date: string, overrides: Partial<FrostAnsweredDay> = {}): FrostAnsweredDay {
   return {
     date,
     temperature_min_c: 7,
@@ -98,7 +98,7 @@ function day(date: string, overrides: Partial<ForecastDay> = {}): ForecastDay {
 }
 
 /** A hard frost, which is the band that earns the one breakthrough. */
-function hardFrost(minimumC: number): Partial<ForecastDay> {
+function hardFrost(minimumC: number): Partial<FrostAnsweredDay> {
   return { frost_probability: 0.75, frost_band: 'high', temperature_min_c: minimumC };
 }
 

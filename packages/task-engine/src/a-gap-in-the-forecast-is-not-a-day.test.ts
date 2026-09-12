@@ -1,4 +1,4 @@
-import type { ForecastDay, Planting } from '@trellis/domain';
+import type { FrostAnsweredDay, Planting } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { generateCandidates } from './generate.js';
@@ -7,16 +7,20 @@ import { contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
 /**
  * A day nothing forecast, and the two rules that used to count it anyway.
  *
- * A day no national model answered a minimum temperature for is dropped from the
- * forecast rather than stored as a day with no frost, so `forecast.days` can now
- * hold a gap in the middle of it. Both rules here walked that list by position
- * and read one row as one calendar day, which turns the gap into a day the
- * forecast never had: a hot one for the heat interrupt, and a day of counted
- * rain for the watering hold.
+ * A day the source gave an incomplete reading for is missing from the forecast
+ * rather than stored as a day with no weather, so `forecast.days` can hold a gap
+ * in the middle of it. Both rules here walked that list by position and read one
+ * row as one calendar day, which turns the gap into a day the forecast never
+ * had: a hot one for the heat interrupt, and a day of counted rain for the
+ * watering hold.
  *
  * Either way it is a figure no source supplies, said to a gardener as though one
- * did, which is the same reading of silence as data that the drop rule exists to
- * stop, only pointing the other way.
+ * did, which is the same reading of silence as data that the whole of this path
+ * exists to stop, only pointing the other way.
+ *
+ * A night no national model answered for is not one of these gaps. That day
+ * keeps its place and says nobody answered, which is `frostUnansweredDaySchema`
+ * and the file beside this one.
  */
 
 /** The garden's own day every pass below runs on, and the first forecast row. */
@@ -69,7 +73,7 @@ function thirstyRadish(): Planting {
 }
 
 /** What one pass over the gapped forecast produced, released and held. */
-async function passOverTheGap(plantings: readonly Planting[], rows: Partial<ForecastDay>[]) {
+async function passOverTheGap(plantings: readonly Planting[], rows: Partial<FrostAnsweredDay>[]) {
   const context = await contextAt(PASS_DAY, plantings, {
     forecast: forecastFrom(DATES_WITH_A_GAP, rows),
   });
@@ -145,6 +149,31 @@ describe('the rain a watering is weighed against', () => {
       weatherRow(PASS_DAY),
       weatherRow(THE_DAY_AFTER),
     ]);
+  });
+
+  it('tells the gardener the span the rain was counted over, not the rows it landed in', async () => {
+    // The finding's own case. The cadence is three days from 15 April, 16 April
+    // is missing from the forecast, and the downpour arrives on the 17th. The
+    // rain really does cover what the crop wants over those three days, so the
+    // watering is held; what may not happen is the sentence saying the rain is
+    // forecast over the next two days, because the rows counted are two and the
+    // days they span are three. The gardener would be told the rain arrives a
+    // day sooner than the forecast says, on a figure no source supplies.
+    const context = await contextAt(PASS_DAY, [thirstyRadish()], {
+      forecast: forecastFrom(
+        [PASS_DAY, '2027-04-17', '2027-04-18', '2027-04-19'],
+        [{}, { precipitation_mm: RAIN_THAT_COVERS_IT_MM }],
+      ),
+    });
+    const { held } = generateCandidates(context);
+    const water = held.find((one) => one.family === 'water.outdoor');
+
+    expect(water?.reason).toContain(
+      `${String(RAIN_THAT_COVERS_IT_MM)} mm of rain is forecast over the next 3 days`,
+    );
+    // The wire half of the same sentence, which is what the phone says out loud
+    // through `HELD_SENTENCE.rain_covers_watering`.
+    expect(water?.note).toStrictEqual({ kind: 'rain_covers_watering', forecast_days: 3 });
   });
 
   it('still lets rain inside the cadence satisfy the job, gap or no gap', async () => {

@@ -94,8 +94,12 @@ export interface FrostProbabilityProvider {
  * night is safe, and the frost warning is the one interrupt this product sends:
  * it is exempt from quiet hours and it is the only thing that wakes a gardener
  * at night, so the cost of that reading is a bed of tender plants lost on a
- * night the product recorded as fine. The caller drops the day instead, the way
- * it already drops a day the source gave an incomplete reading for.
+ * night the product recorded as fine.
+ *
+ * The caller keeps the day and writes the silence down as itself, which is
+ * `frostUnansweredDaySchema`. It does not drop the day: the rest of the row was
+ * measured, and taking it out of the series makes every positional reading of
+ * the forecast state something no source supplied.
  *
  * @param memberMinimaC - One minimum temperature per member that answered.
  * @param resolution - Which path produced the readings, which selects the bands.

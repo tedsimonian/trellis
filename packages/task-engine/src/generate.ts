@@ -17,6 +17,7 @@ import {
   facesTheOutdoorNight,
   formatIsoDate,
   formatMeasurement,
+  frostWasAnswered,
   isFinalPosition,
   isResting,
   lastDayHasPassed,
@@ -24,6 +25,7 @@ import {
   parseIsoDate,
   standsInTheOutdoorForecast,
   type ForecastDay,
+  type FrostAnsweredDay,
   type FrostBand,
   type FrostTolerance,
   type GardenSpace,
@@ -1380,6 +1382,14 @@ function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): 
   const today = todaysForecast(context);
   if (today === undefined) return null;
   if (step.phase === 'overnight') {
+    // A night no national model answered for is not a night this rule can call
+    // safe. The step is held rather than offered, which costs the run a day and
+    // is the same answer every other rule here gives a number nobody supplied;
+    // offering it would be reading silence as a promise that the night is mild,
+    // and a night out is the one step of the run that can undo the whole of it.
+    if (!frostWasAnswered(today)) {
+      return `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`;
+    }
     return PROTECTIVE_FROST_BANDS.includes(today.frost_band)
       ? `frost is ${String(Math.round(today.frost_probability * 100))} percent likely tonight, and a night out is the one thing that would undo the whole run`
       : null;
@@ -1807,19 +1817,47 @@ interface WaterFacts {
    * The forecast days that rain was really counted over.
    *
    * Shorter than the cadence where the forecast runs out first, and shorter
-   * again where a day inside the cadence is missing from it, which is why both
-   * halves of the rain hold state its length rather than the cadence.
+   * again where a day inside the cadence is missing from it, which is why
+   * neither half of the rain hold states the cadence.
    */
   readonly horizon: readonly ForecastDay[];
+  /**
+   * How many calendar days those rows span, counted inclusively from the pass's
+   * own day to the furthest row really counted.
+   *
+   * A span and never `horizon.length`, because the two part the moment a day
+   * inside the cadence is missing from the forecast: three days of calendar can
+   * come back as two rows, and "20 mm of rain is forecast over the next 2 days"
+   * then tells a gardener the rain arrives a day sooner than the forecast says.
+   * That is a figure no source supplies reaching a gardener, which is the one
+   * thing this whole path exists to stop.
+   */
+  readonly horizonDays: number;
+}
+
+/**
+ * How many calendar days a set of forecast rows spans.
+ *
+ * Inclusive of both ends, so a horizon that is only the pass's own day is one
+ * day, and nought where the forecast reached none of them at all.
+ *
+ * @param context - The assembled context, for the pass's own day.
+ * @param horizon - The rows rain was counted over.
+ * @returns The span in days.
+ */
+function horizonSpanDays(context: GenerationContext, horizon: readonly ForecastDay[]): number {
+  const last = horizon.at(-1);
+  if (last === undefined) return 0;
+  return differenceInDays(passDay(context), parseIsoDate(last.date)) + 1;
 }
 
 /**
  * The forecast rows standing inside one cadence of the pass's own day.
  *
- * A span of calendar days rather than a count of rows. A day no national model
- * answered for is dropped from the forecast rather than written down as a day
- * with no weather, so the first `cadence` rows can reach further into the
- * calendar than `cadence` days: rain falling past the cadence would then be
+ * A span of calendar days rather than a count of rows. A day the source gave an
+ * incomplete reading for is missing from the forecast rather than written down
+ * as a day with no weather, so the first `cadence` rows can reach further into
+ * the calendar than `cadence` days: rain falling past the cadence would then be
  * weighed against a need worked out over the cadence, and the two halves of the
  * comparison would be about different stretches of weather.
  *
@@ -1852,6 +1890,7 @@ function waterFacts(
     needOverCadence: (needMm * cadence) / DAYS_PER_WEEK,
     rainMm: horizon.reduce((total, day) => total + day.precipitation_mm, 0),
     horizon,
+    horizonDays: horizonSpanDays(context, horizon),
   };
 }
 
@@ -1903,13 +1942,13 @@ function waterOutdoorHold(
   }
   if (facts.rainMm >= facts.needOverCadence) {
     return {
-      reason: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizon.length)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
-      // The days the rain was really counted over, which is the cadence where the
-      // forecast reaches that far and the rest of the forecast where it does not.
-      // Both halves of this hold say that figure rather than the cadence: the
-      // phone says it out loud, and naming a day the forecast never covered is
-      // the same fault as claiming rain that has not fallen.
-      note: { kind: 'rain_covers_watering', forecast_days: facts.horizon.length },
+      reason: `${stated(context, facts.rainMm, 'mm')} of rain is forecast over the next ${String(facts.horizonDays)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
+      // The days the rain was really counted over, as a span of calendar days
+      // and never as a count of rows. Both halves of this hold say that figure
+      // rather than the cadence: the phone says it out loud, and naming a day
+      // the forecast never covered is the same fault as claiming rain that has
+      // not fallen.
+      note: { kind: 'rain_covers_watering', forecast_days: facts.horizonDays },
     };
   }
   return null;
@@ -2364,6 +2403,20 @@ function heldByHeater(builder: Builder, item: ResolvedPlanting, day: ForecastDay
  */
 function coverFirstFrostyNight(builder: Builder, item: ResolvedPlanting): void {
   for (const day of builder.context.forecast.days) {
+    // A night nobody answered for is neither a frosty night nor a safe one, and
+    // the card states a probability, so there is no card to raise. It is held
+    // rather than passed over in silence, so the pass's own record says the
+    // night was unanswered, and the walk goes on: a night further out that was
+    // answered still gets its card.
+    if (!frostWasAnswered(day)) {
+      hold(
+        builder,
+        'frost.protect',
+        item,
+        `no national model gave a minimum temperature for ${day.date}, so nothing says whether that night is frosty`,
+      );
+      continue;
+    }
     if (!PROTECTIVE_FROST_BANDS.includes(day.frost_band)) continue;
     if (heldByHeater(builder, item, day)) return;
     if (pushFrostProtect(builder, item, day)) return;
@@ -2542,7 +2595,11 @@ function frostWindow(start: Date, frostNight: Date): BandedWindow | null {
   return { start, end, clamped: hours < WINDOW_BOUNDS_BY_FAMILY['frost.protect'].minHours };
 }
 
-function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: ForecastDay): boolean {
+function pushFrostProtect(
+  builder: Builder,
+  item: ResolvedPlanting,
+  day: FrostAnsweredDay,
+): boolean {
   const { context } = builder;
   const { crop, planting } = item;
   const band = day.frost_band === 'high' ? 'high' : 'elevated';

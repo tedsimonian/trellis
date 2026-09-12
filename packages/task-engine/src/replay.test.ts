@@ -3,7 +3,7 @@ import {
   formatIsoDate,
   fromDayOfYear,
   type Forecast,
-  type ForecastDay,
+  type FrostAnsweredDay,
   type FrostBand,
   type GardenSpace,
 } from '@trellis/domain';
@@ -278,7 +278,7 @@ describe('a frost card the fresh forecast overtook', () => {
 
   /** The same days, with one frosty night in them at a stated band. */
   function withFrost(dates: readonly string[], band: FrostBand, probability: number): Forecast {
-    const overrides: Partial<ForecastDay>[] = dates.map((date) =>
+    const overrides: Partial<FrostAnsweredDay>[] = dates.map((date) =>
       date === FROST_NIGHT
         ? { frost_probability: probability, frost_band: band, temperature_min_c: -1 }
         : {},

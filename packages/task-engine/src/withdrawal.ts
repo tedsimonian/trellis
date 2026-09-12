@@ -183,10 +183,20 @@ export function aDayIsLeftAfterToday(task: Task, today: string): boolean {
  * is the fine form and needs a guard of its own, because the day really was
  * planned and really was handed the weather it had.
  *
- * The scheduled pass meets it too, and the guard is what stands between it and
- * the same loss. A live forecast fails the whole pass only where every day of it
- * was dropped, so a pass that lost today's row on its own runs right through
- * with no weather for the day it is planning.
+ * **Only the device replay asks it.** Both readers are in `replay.ts`, inside
+ * `runDay`, and the scheduled pass does not go through `runDay`: `runSpacePass`
+ * calls `generateCandidates` and then `revalidate` directly, and `revalidate`
+ * reaches `unjustifiedWeatherTasks` with no forecast to ask about. So the guard
+ * is the device's and the scheduled pass has none, which is an asymmetry this
+ * module's own header says the judgement was moved here to remove. It is
+ * recorded rather than closed, because closing it is a change to the engine
+ * pipeline rather than to this rule.
+ *
+ * What reaches it is narrow either way. A live forecast carries a row for every
+ * day the aggregate gave a complete reading for, today included, and a night no
+ * national model answered for keeps its place rather than being dropped, so the
+ * fine form is reached through a recording or an incomplete aggregate reading
+ * rather than through the ordinary silence of a model.
  *
  * @param forecast - The forecast the day is being planned against.
  * @param today - The garden's own calendar day, as `YYYY-MM-DD`.

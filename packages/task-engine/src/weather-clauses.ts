@@ -1,4 +1,8 @@
-import { facesTheOutdoorNight, standsInTheOutdoorForecast } from '@trellis/domain';
+import {
+  facesTheOutdoorNight,
+  frostWasAnswered,
+  standsInTheOutdoorForecast,
+} from '@trellis/domain';
 import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
 
 /**
@@ -240,7 +244,12 @@ export interface WeatherStatement {
 export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
   {
     id: 'no_frost_in_the_window',
-    holds: (days) => days.every((day) => day.frost_band === 'none'),
+    // A night no national model answered for is not a night with no frost, so
+    // it does not bear the sentence out. Asked before the band is read, because
+    // an unanswered night carries none at all, and the sentence promises the
+    // whole stretch: one silent night is enough to leave it unproven and the
+    // template's own curated line standing.
+    holds: (days) => days.every((day) => frostWasAnswered(day) && day.frost_band === 'none'),
     clause: 'No frost is in the forecast between now and the last day to do this.',
     proves_over: 'the_whole_window',
     reach: 'every_day_bears_on_it',

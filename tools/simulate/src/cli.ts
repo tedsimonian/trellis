@@ -96,7 +96,9 @@ function weatherParts(forecast: Forecast, units: UnitPreferences): readonly stri
   if (today === undefined) return [];
   return [
     `tmin ${formatMeasurement({ value: today.temperature_min_c, unit: 'C' }, units)}`,
-    `P(frost) ${String(Math.round(today.frost_probability * PERCENT))}%`,
+    // A day no national model answered for states no probability, and the run's
+    // own header says so rather than printing a figure nobody supplied.
+    `P(frost) ${today.frost_probability === null ? 'unanswered' : `${String(Math.round(today.frost_probability * PERCENT))}%`}`,
   ];
 }
 

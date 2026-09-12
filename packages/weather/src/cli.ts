@@ -82,7 +82,7 @@ if (days === undefined) {
         `rain ${day.precipitation_mm.toFixed(1)}mm  soil ${day.soil_temperature_c?.toFixed(1) ?? '-'}C  ` +
         `wind ${day.wind_speed_max_kmh?.toFixed(1) ?? '-'}km/h  ` +
         `et0 ${day.reference_evapotranspiration_mm?.toFixed(2) ?? '-'}mm  ` +
-        `P(frost) ${String(Math.round(day.frost_probability * 100))}% ${day.frost_band}`,
+        `P(frost) ${day.frost_band === null ? 'no model answered' : `${String(Math.round(day.frost_probability * 100))}% ${day.frost_band}`}`,
     );
   }
 }

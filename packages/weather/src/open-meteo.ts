@@ -246,10 +246,10 @@ export function median(values: readonly number[]): number | null {
 /**
  * How many days the aggregate response gave a complete reading for.
  *
- * The count before the member models are consulted at all, which is what tells
- * a forecast the members emptied apart from a forecast the aggregate never
- * filled. The first is a fault worth stopping on and the second is the ordinary
- * short answer a host gives at the edge of its own horizon.
+ * The count before the member models are consulted at all, which is what the
+ * mapping's own output is checked against: every one of these days is meant to
+ * come back as a row, so the two counts agreeing is the invariant and a short
+ * aggregate is the ordinary answer a host gives at the edge of its own horizon.
  *
  * @param aggregate - The multi-model aggregate response.
  * @returns How many of its days carry a minimum, a maximum and a rainfall.
@@ -302,8 +302,9 @@ function statedTemperature(
  * @param aggregate - The multi-model aggregate response.
  * @param members - The per-model minimum and maximum temperature response.
  * @param provider - The frost probability provider in force.
- * @returns One row per day the aggregate gave a complete reading for and at
- *          least one national model gave a minimum for.
+ * @returns One row per day the aggregate gave a complete reading for. A day no
+ *          national model answered for keeps its place and carries no frost
+ *          probability, band or member count rather than a nought.
  */
 export function toForecastDays(
   aggregate: z.infer<typeof forecastResponseSchema>,
@@ -320,14 +321,6 @@ export function toForecastDays(
 
     const memberMinima = memberReadingsAt(members, MEMBER_VARIABLES[0], index);
     const frost = provider.compute(memberMinima);
-    // A day no national model answered for is dropped, on exactly the rule the
-    // incomplete aggregate reading above is dropped on. The aggregate series
-    // alone cannot say how many models saw a frost, and a stored day is
-    // obliged to: writing nought over that silence would tell the engine every
-    // model agreed the night is safe, which raises no warning and takes a bed
-    // of tender plants with it.
-    if (frost === null) return;
-
     const statedMinimum = statedTemperature(memberMinima, minimum);
     const statedMaximum = statedTemperature(
       memberReadingsAt(members, MEMBER_VARIABLES[1], index),
@@ -350,10 +343,26 @@ export function toForecastDays(
       reference_evapotranspiration_mm: optionalReadingAt(daily[EVAPOTRANSPIRATION_VARIABLE], index),
       temperature_min_source: statedMinimum.source,
       temperature_max_source: statedMaximum.source,
-      frost_probability: frost.probability,
-      frost_band: frost.band,
-      frost_probability_resolution: frost.resolution,
-      frost_member_count: frost.memberCount,
+      // A day no national model answered for keeps its place and says that
+      // nobody answered. Writing nought over that silence would tell the engine
+      // every model agreed the night is safe, which raises no warning and takes
+      // a bed of tender plants with it; dropping the day instead would leave a
+      // gap in a series several readers walk by position, and each of those
+      // then states a span no source supplied. The resolution is the provider's
+      // own either way, because it says which path was asked.
+      ...(frost === null
+        ? {
+            frost_probability: null,
+            frost_band: null,
+            frost_probability_resolution: provider.resolution,
+            frost_member_count: 0,
+          }
+        : {
+            frost_probability: frost.probability,
+            frost_band: frost.band,
+            frost_probability_resolution: frost.resolution,
+            frost_member_count: frost.memberCount,
+          }),
     });
   });
 
@@ -383,7 +392,7 @@ export function toForecastDays(
  * @param request - Host, coordinate, timeout and the frost provider to use.
  * @param issuedAt - When the forecast was retrieved, injected rather than read.
  * @returns The forecast, truncated to the trustworthy horizon.
- * @throws {Error} When every attempt blinked, on a status no attempt would clear, on a response the schema rejects, or when no national model answered for any day the aggregate gave a complete reading for.
+ * @throws {Error} When every attempt blinked, on a status no attempt would clear, on a response the schema rejects, or when a day the aggregate gave a complete reading for did not survive the mapping.
  */
 export async function fetchForecast(request: ForecastRequest, issuedAt: Date): Promise<Forecast> {
   const aggregateUrl = buildUrl(request, '/v1/forecast', {
@@ -406,18 +415,17 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
   const members = memberResponseSchema.parse(memberRaw);
   const days = toForecastDays(aggregate, members, request.provider);
 
-  // The floor under the drop rule above. Dropping a day no national model
-  // answered for is right one day at a time, and a member response that is
-  // unusable for every day of the week turns the same rule into a forecast of
-  // nothing at all: an empty day list every layer below here accepts in
-  // silence, a first season planned over no weather, and no sentence saying
-  // why. That is the same fault the drop rule exists to stop, which is silence
-  // read as a benign answer, so it is stated as a failure instead. An aggregate
-  // that carried no complete day of its own is not this failure and is handed
-  // back as the short forecast it is.
-  if (days.length === 0 && completeAggregateDays(aggregate) > 0) {
+  // Every day the aggregate gave a complete reading for produces a row, whether
+  // or not a national model answered for it, so these two counts agree by
+  // construction and a disagreement is a fault in the mapping above rather than
+  // a short answer from the host. It is stated as a failure rather than left to
+  // be discovered downstream, because an empty day list is a thing every layer
+  // below here accepts in silence: a first season planned over no weather, and
+  // no sentence saying why. An aggregate that carried no complete day of its
+  // own is not this failure and is handed back as the short forecast it is.
+  if (days.length !== completeAggregateDays(aggregate)) {
     throw new Error(
-      `Open-Meteo answered with a forecast for ${request.cellKey} and none of the ${String(MULTI_MODEL_MEMBERS.length)} national models gave a minimum temperature for any day of it, so every day was dropped. A forecast of no days is not a forecast, and planning a season against one would leave a gardener holding a plan that covers nothing.`,
+      `Open-Meteo answered with a forecast for ${request.cellKey} carrying ${String(completeAggregateDays(aggregate))} complete days and only ${String(days.length)} of them survived the mapping. Every complete day is meant to survive it, so planning a season against what is left would leave a gardener holding a plan built on days this code dropped without saying so.`,
     );
   }
 

@@ -5491,6 +5491,55 @@ async function probeUnitPreferences(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * A stored weather row counts the models that answered, and states no frost
+ * figure where none of them did.
+ *
+ * The one column able to report a thin forecast used to report a model that
+ * does not exist: the free multi-model path raised the count to one on a night
+ * all four national models were silent for, and wrote a probability of nought
+ * beside it, which reads as every model agreeing the night is safe. The frost
+ * warning is the one interrupt this product sends, so the cost of that reading
+ * is a bed of tender plants lost on a night the product recorded as fine.
+ *
+ * The check is the half that cannot be talked past, and it binds in both
+ * directions: a count of nought is a night nobody answered for and carries no
+ * probability, and a positive count is a night somebody answered for and
+ * carries one.
+ */
+async function probeWeatherRows(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const answered = await probe(
+    db,
+    'weather_snapshots: four models answered, and the row states their share',
+    'allowed',
+    `INSERT INTO weather_snapshots (climate_cell_key, model, issued_at, valid_date, tmin_c, tmax_c, frost_probability, frost_resolution, member_count, tmin_source, tmax_source)
+       VALUES ('probe', 'multi_model', now(), '2027-04-16', -1.2, 8.4, 0.75, 'multi_model', 4, 'multi_model_median', 'multi_model_median');`,
+  );
+  const nobodyAnswered = await probe(
+    db,
+    'weather_snapshots: nobody answered, and the row says so',
+    'allowed',
+    `INSERT INTO weather_snapshots (climate_cell_key, model, issued_at, valid_date, tmin_c, tmax_c, frost_probability, frost_resolution, member_count, tmin_source, tmax_source)
+       VALUES ('probe', 'multi_model', now(), '2027-04-17', -1.2, 8.4, NULL, 'multi_model', 0, 'aggregate', 'aggregate');`,
+  );
+  const silenceAsNoFrost = await probe(
+    db,
+    'weather_snapshots: nobody answered and the row claims no frost',
+    'rejected',
+    `INSERT INTO weather_snapshots (climate_cell_key, model, issued_at, valid_date, tmin_c, tmax_c, frost_probability, frost_resolution, member_count, tmin_source, tmax_source)
+       VALUES ('probe', 'multi_model', now(), '2027-04-18', -1.2, 8.4, 0, 'multi_model', 0, 'aggregate', 'aggregate');`,
+  );
+  const countedNobody = await probe(
+    db,
+    'weather_snapshots: a share nobody was counted for',
+    'rejected',
+    `INSERT INTO weather_snapshots (climate_cell_key, model, issued_at, valid_date, tmin_c, tmax_c, frost_probability, frost_resolution, member_count, tmin_source, tmax_source)
+       VALUES ('probe', 'multi_model', now(), '2027-04-19', -1.2, 8.4, NULL, 'multi_model', 4, 'multi_model_median', 'multi_model_median');`,
+  );
+  return [answered, nobodyAnswered, silenceAsNoFrost, countedNobody];
+}
+
+/**
  * The metering table: the engine writes it, the gardener reads their own rows
  * and nothing else, and nobody amends it.
  *
@@ -6041,6 +6090,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeTimeInvestment(db)),
       ...(await probeUnitPreferences(db)),
       ...(await probeNotifications(db)),
+      ...(await probeWeatherRows(db)),
       ...(await probeAgentRuns(db)),
       ...(await probeTakingThingsOut(db)),
       ...(await probePurgeWithAgentRuns(db)),

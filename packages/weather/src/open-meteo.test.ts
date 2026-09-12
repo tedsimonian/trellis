@@ -92,15 +92,15 @@ describe('the forecast mapper', () => {
     expect(withGap[0]?.temperature_min_c).toBeCloseTo(7);
   });
 
-  it('drops a day no national model answered for, rather than storing it as a day with no frost', () => {
+  it('stores a day no national model answered for as a night nobody answered for', () => {
     // The aggregate answered for 15 April and every member model was silent.
     // Before this, the empty member list reached the provider, which read the
     // silence of all four as agreement: the row was stored with a probability
     // of nought, the `none` band and a member count of one that no model
     // supplied. Nothing downstream then proposes a `frost.protect` job, so the
     // gardener is never told to cover anything on a night the product recorded
-    // as safe. The day is dropped instead, on the same rule an incomplete
-    // aggregate reading is dropped on.
+    // as safe. The row is kept and says nobody answered instead, so no reader
+    // can mistake the silence for an answer and no reader loses the day.
     const days = toForecastDays(
       aggregate(),
       members({
@@ -116,12 +116,51 @@ describe('the forecast mapper', () => {
       multiModelProvider,
     );
 
-    expect(days.map((day) => day.date)).toStrictEqual(['2027-04-16', '2027-04-17']);
-    // Stated rather than implied: no stored row anywhere in the result says the
-    // silent day was a day with no frost, and none carries the aggregate's own
-    // minimum of 7.1 either.
-    expect(days.some((day) => day.date === '2027-04-15')).toBe(false);
-    for (const day of days) expect(day.frost_member_count).toBeGreaterThan(0);
+    // The day keeps its place, so nothing downstream that walks the series by
+    // position states a span the source never supplied.
+    expect(days.map((day) => day.date)).toStrictEqual(['2027-04-15', '2027-04-16', '2027-04-17']);
+    // What is stored, field by field. No share and no band, because nobody
+    // spoke; a count of the models that answered, which is nought; the
+    // resolution still naming the path that was asked, because it was asked;
+    // and both temperatures off the aggregate, each saying so on its own rather
+    // than letting a later reader take either for a median.
+    expect(days[0]).toMatchObject({
+      frost_probability: null,
+      frost_band: null,
+      frost_member_count: 0,
+      frost_probability_resolution: 'multi_model',
+      temperature_min_c: 7.1,
+      temperature_min_source: 'aggregate',
+      temperature_max_c: 18,
+      temperature_max_source: 'aggregate',
+    });
+    // The days the models did answer for are untouched by any of it.
+    expect(days.map((row) => row.frost_member_count)).toStrictEqual([0, 4, 4]);
+  });
+
+  it('never writes a member count, a share or a band that no model supplied', () => {
+    // The whole of the rule, over every combination the four models can leave:
+    // all silent, some silent, none silent. A count is what tells a confident
+    // forecast from a thin one, so a count raised to reach a floor silences the
+    // one field able to report the silence.
+    const days = toForecastDays(
+      aggregate(),
+      members({
+        temperature_2m_min_gfs_seamless: [null, 1.5, -0.2],
+        temperature_2m_min_ecmwf_ifs025: [null, 0.9, null],
+        temperature_2m_min_icon_seamless: [null, 1.1, null],
+        temperature_2m_min_gem_seamless: [null, 1.4, null],
+      }),
+      multiModelProvider,
+    );
+
+    expect(days.map((day) => day.frost_member_count)).toStrictEqual([0, 4, 1]);
+    // A count of nought carries no share and no band, and every count above it
+    // carries both. Neither half is ever the other.
+    for (const day of days) {
+      expect(day.frost_probability === null).toBe(day.frost_member_count === 0);
+      expect(day.frost_band === null).toBe(day.frost_member_count === 0);
+    }
   });
 
   it('stores a real count and a real share where only some of the models answered', () => {
@@ -368,10 +407,12 @@ describe('the forecast read', () => {
     expect(forecast.days[0]?.date).toBe('2027-04-15');
   });
 
-  it('never lands a day no model answered for in the forecast it hands back', async () => {
+  it('hands back a day no model answered for, marked as a night nobody answered for', async () => {
     // The whole way through rather than through the mapper alone: what matters
     // is what a caller stores and the engine later reads, and `fetchForecast`
-    // is what parses the rows against the schema they are stored under.
+    // is what parses the rows against the schema they are stored under. The
+    // union is strict, so a row carrying a band beside a null probability would
+    // not survive this parse at all.
     const silentOnTheFirstDay = members({
       temperature_2m_min_gfs_seamless: [null, 1.5, -0.2],
       temperature_2m_min_ecmwf_ifs025: [null, 0.9, -1.1],
@@ -388,22 +429,25 @@ describe('the forecast read', () => {
 
     const forecast = await fetchForecast(FORECAST_REQUEST, ISSUED_AT);
 
-    expect(forecast.days.map((day) => day.date)).toStrictEqual(['2027-04-16', '2027-04-17']);
-    for (const day of forecast.days) {
-      expect(day.frost_member_count).toBeGreaterThan(0);
-      expect(day.temperature_min_source).toBe('multi_model_median');
-      expect(day.temperature_max_source).toBe('multi_model_median');
-    }
+    expect(forecast.days.map((day) => day.date)).toStrictEqual([
+      '2027-04-15',
+      '2027-04-16',
+      '2027-04-17',
+    ]);
+    expect(forecast.days[0]?.frost_probability).toBeNull();
+    expect(forecast.days[0]?.frost_band).toBeNull();
+    expect(forecast.days[0]?.frost_member_count).toBe(0);
+    expect(forecast.days[0]?.temperature_min_source).toBe('aggregate');
   });
 
-  it('refuses a forecast the models emptied, rather than handing back no days at all', async () => {
+  it('keeps every complete day even where no model answered for any of them', async () => {
     // Every national model silent for every day the aggregate answered in full,
-    // which is what one renamed model id upstream would look like. Dropping a
-    // day at a time is right; dropping the whole week leaves an empty day list
-    // that reads as a valid forecast the whole way down, and a gardener
-    // finishing onboarding with a season covering nothing and no sentence
-    // saying why. The read fails instead, so the callers that already state a
-    // failed forecast state this one.
+    // which is what one renamed model id upstream would look like. The week is
+    // still a week: each day comes back saying nobody answered, rather than the
+    // forecast emptying into a day list that reads as valid the whole way down
+    // and leaves a gardener with a season covering nothing and no sentence
+    // saying why. `fetchForecast` states that emptying as a failure, and this
+    // is the case that no longer reaches it.
     const silentThroughout = members({
       temperature_2m_min_gfs_seamless: [null, null, null],
       temperature_2m_min_ecmwf_ifs025: [null, null, null],
@@ -418,15 +462,18 @@ describe('the forecast read', () => {
       }),
     );
 
-    await expect(fetchForecast(FORECAST_REQUEST, ISSUED_AT)).rejects.toThrow(
-      /gave a minimum temperature for any day of it/,
-    );
+    // Silence from every model for every day is not that failure any more: the
+    // three days come back, each saying nobody answered for it.
+    const forecast = await fetchForecast(FORECAST_REQUEST, ISSUED_AT);
+
+    expect(forecast.days).toHaveLength(3);
+    expect(forecast.days.map((day) => day.frost_member_count)).toStrictEqual([0, 0, 0]);
   });
 
   it('hands back the short answer where the aggregate itself carried no complete day', async () => {
     // Not the same failure, and it may not be reported as one. The models are
-    // as silent as the case above, and here the aggregate published nothing to
-    // drop: there is no forecast to lose, so the read answers with the days it
+    // as silent as the case above, and here the aggregate published nothing at
+    // all: there is no forecast to lose, so the read answers with the days it
     // has, which is none of them.
     const empty = aggregate({
       time: [],

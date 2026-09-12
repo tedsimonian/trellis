@@ -7,13 +7,17 @@ import {
 } from './generated/enums.js';
 
 /**
- * One day of forecast or archive, as the engine sees it.
+ * Everything one day states apart from what its night's frost came to.
  *
  * Every field is either measured or computed from measurements. Nothing here is
  * ever synthesised, and a day the source did not supply is absent rather than
  * filled in.
+ *
+ * Split out from the frost because the frost is the one thing a day can fail to
+ * carry. The two halves below extend this, so a field added here reaches both
+ * of them and neither can grow a fact the other lacks.
  */
-export const forecastDaySchema = z.strictObject({
+const forecastDayFactsSchema = z.strictObject({
   /** The calendar date in the location's own timezone. */
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   temperature_min_c: z.number(),
@@ -102,10 +106,11 @@ export const forecastDaySchema = z.strictObject({
    * genuine median, and a reader checking whether to trust the frost figure
    * would be reading the wrong temperature's provenance.
    *
-   * The live forecast path can no longer state an aggregate minimum at all: a
-   * day no national model gave a minimum for is dropped rather than stored. The
-   * label stays a label rather than a constant because the archive path states
-   * a third answer and a recording may predate the field.
+   * A live forecast row really can state an aggregate minimum: a day no national
+   * model gave a minimum for keeps its place in the series, and this is the
+   * field that stops the `best_match` figure it falls back to being read later
+   * as a median. That day's frost is written as unanswered rather than as no
+   * frost, which is the half below.
    *
    * Null on a recording made before this field existed, which is an absence and
    * not a claim that the figure is a median.
@@ -114,39 +119,104 @@ export const forecastDaySchema = z.strictObject({
   /**
    * Where the day's stated maximum came from.
    *
-   * The same rule as the minimum above, read on the other temperature. This one
-   * really can be the aggregate on the live path, because a day the models gave
-   * a minimum for but no maximum for is kept: the frost figure it was kept for
-   * is intact, and the maximum says where it came from instead of pretending.
+   * The same rule as the minimum above, read on the other temperature. The two
+   * fall back on their own: a day the models gave a maximum for but no minimum
+   * for states a median maximum beside an aggregate minimum, and a reader
+   * deciding whether to trust the frost figure has to be able to read that
+   * figure's own provenance rather than the other one's.
    *
    * Null on a recording made before this field existed, which is an absence and
    * not a claim that the figure is a median.
    */
   temperature_max_source: temperatureSourceSchema.nullable().default(null),
   /**
-   * Share of ensemble members or models below the frost threshold, 0 to 1.
+   * How the probability was computed, which is what selects the band thresholds.
    *
-   * Always counted over at least one member that really answered. A day no
-   * member answered for carries no share at all and is dropped at the edge
-   * rather than stored, because a probability of nought here would say every
-   * model agreed there is no frost when in fact none of them spoke.
+   * On both halves, because it says which path was asked rather than what the
+   * answer was: a night every national model was silent for was still a night
+   * the free multi-model path went and asked about.
    */
+  frost_probability_resolution: frostProbabilityResolutionSchema,
+});
+
+/**
+ * A day at least one member or model gave a minimum temperature for.
+ *
+ * The ordinary day. Every figure here is counted over members that really
+ * answered, which is what lets a reader tell a confident forecast from a thin
+ * one.
+ */
+export const frostAnsweredDaySchema = forecastDayFactsSchema.extend({
+  /** Share of ensemble members or models below the frost threshold, 0 to 1. */
   frost_probability: z.number().min(0).max(1),
   /** The band that probability falls in, derived in exactly one place. */
   frost_band: frostBandSchema,
-  /** How the probability was computed, which is what selects the band thresholds. */
-  frost_probability_resolution: frostProbabilityResolutionSchema,
   /**
    * How many members or models produced the probability.
    *
-   * Positive because it is a count of members that answered, and a row whose
-   * count is nought cannot exist: the edge drops that day instead of writing
-   * one. Nothing may raise a count to reach this floor; the floor is what
-   * says the day was really forecast by somebody.
+   * Positive because it is a count of members that answered. Nothing may raise
+   * a count to reach this floor; the floor is what says somebody answered, and
+   * the half below is what a night nobody answered for is written as instead.
    */
   frost_member_count: z.number().int().positive(),
 });
+export type FrostAnsweredDay = z.infer<typeof frostAnsweredDaySchema>;
+
+/**
+ * A day no member or model gave a minimum temperature for.
+ *
+ * **The day keeps its place in the series and says that nobody answered.** It
+ * is not dropped, because `days` is read positionally in several places and an
+ * absent day makes every one of those readings state something no source
+ * supplied: a heat run counted across a gap, a rainfall total spoken as a
+ * shorter span of days than it was summed over, and a real stored row spliced
+ * out of a season for good. It does not carry a probability of nought either,
+ * which would say every model agreed the night is safe when in fact none of
+ * them spoke, and the frost warning is the one interrupt this product sends.
+ *
+ * So the absence is the answer, the same way a bed nobody has watched carries
+ * no sun figure and `not_sure` is read off that absence rather than off a
+ * figure standing in for it. See `apps/app/src/garden/sun.ts`.
+ *
+ * The count is nought because nought models answered, which is the figure the
+ * source supplies. The two temperatures are still stated, off Open-Meteo's own
+ * `best_match` aggregate, and `temperature_min_source` is what says so.
+ */
+export const frostUnansweredDaySchema = forecastDayFactsSchema.extend({
+  /** No share to state, because there was nobody to take a share of. */
+  frost_probability: z.null(),
+  /** No band either: a band is a reading of a probability and there is none. */
+  frost_band: z.null(),
+  /** Nought, which is how many members answered. */
+  frost_member_count: z.literal(0),
+});
+export type FrostUnansweredDay = z.infer<typeof frostUnansweredDaySchema>;
+
+/**
+ * One day of forecast or archive, as the engine sees it.
+ *
+ * A union rather than three nullable fields, so the three cannot disagree: a
+ * row carrying a band and no probability is not a value this type can hold, and
+ * a reader that checks one of them has narrowed all three. Reading any of them
+ * without asking first does not compile, which is the point.
+ */
+export const forecastDaySchema = z.union([frostAnsweredDaySchema, frostUnansweredDaySchema]);
 export type ForecastDay = z.infer<typeof forecastDaySchema>;
+
+/**
+ * Whether any member or model answered for this day's night.
+ *
+ * The one place that question is asked, so no reader invents a second spelling
+ * of it, and a type predicate rather than a boolean so that asking it narrows
+ * the day for everything downstream.
+ *
+ * @param day - The forecast day.
+ * @returns True where the day carries a frost probability, its band and a count
+ *          of the members behind them.
+ */
+export function frostWasAnswered(day: ForecastDay): day is FrostAnsweredDay {
+  return day.frost_band !== null;
+}
 
 /**
  * A forecast for one cell, already truncated to the trustworthy horizon.
