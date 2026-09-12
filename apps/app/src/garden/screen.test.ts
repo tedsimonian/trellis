@@ -115,22 +115,26 @@ function screenOf(
 }
 
 describe('gardenScreen', () => {
-  it('gives one space no switcher, and the row under it holds the add card alone', () => {
+  it('takes a garden of one straight to its space, with the add row under it', () => {
     const screen = screenOf([planted('one')], CROPS);
     expect(screen.rung).toBe('single');
-    // An empty list is the row with nothing on it but the card that adds a
-    // space, which is what a garden of one space draws. Null would be no row at
-    // all, and a way in that begins at two spaces is no way in at all.
-    expect(screen.carousel).toStrictEqual([]);
+    // The row under the space, which on this rung is the control that adds one
+    // and nothing else. A way in that begins at two spaces is no way in at all.
+    expect(screen.addSpaceRow).toBe(true);
     expect(screen.index).toBeNull();
     expect(screen.space?.name).toBe('one');
   });
 
-  it('puts two or three spaces in the switcher under the open one', () => {
-    const screen = screenOf([planted('one'), planted('two'), planted('three')], CROPS);
-    expect(screen.rung).toBe('carousel');
-    expect(screen.carousel).toHaveLength(3);
-    expect(screen.carousel?.map((card) => card.current)).toStrictEqual([true, false, false]);
+  it('opens on the overview from two spaces, rather than on one of them', () => {
+    // The captain's playtest of 11 September 2026. Two spaces used to open on
+    // the first of them with a switcher row underneath; they open on a card per
+    // space now, and the space behind draws no add row, because the overview
+    // carries the card that adds one.
+    const screen = screenOf([planted('one'), planted('two')], CROPS);
+    expect(screen.rung).toBe('index');
+    expect(screen.space).toBeNull();
+    expect(screen.addSpaceRow).toBe(false);
+    expect(screen.index?.quiet).toHaveLength(2);
   });
 
   it('states three facts on the line under a space name, and never what is in it', () => {
@@ -171,7 +175,7 @@ describe('gardenScreen', () => {
     expect(screen.space?.nameRow.target).toStrictEqual({ thing: 'space', spaceId: 'one' });
   });
 
-  it('opens on the index from four spaces, where the switcher row would scroll', () => {
+  it('opens on the overview at four spaces too, which is the same rung', () => {
     const spaces = ['a', 'b', 'c', 'd'].map(planted);
     const screen = screenOf(spaces, CROPS);
     expect(screen.rung).toBe('index');
@@ -183,23 +187,23 @@ describe('gardenScreen', () => {
     'always opens on a shape that carries the way in to adding a space, at %i spaces',
     (count) => {
       // The defect this guards is what a garden of four spaces did until 22
-      // August 2026: the carousel row is replaced by the index at four, the add
+      // August 2026: the switcher row was replaced by the index at four, the add
       // card lived in that row and nowhere else, and the garden froze at
       // whatever size it had reached. The two shapes each carry their own way
       // in, so what has to hold here is that the tab always draws one of them.
       // Which control each shape carries is proved where it is drawn, in
-      // `ui/garden/space-carousel.test.tsx` and `ui/garden/space-index.test.tsx`.
+      // `ui/garden/add-space-row.test.tsx` and `ui/garden/space-index.test.tsx`.
       const spaces = Array.from({ length: count }, (_, at) => planted(`space-${String(at)}`));
       const screen = screenOf(spaces, CROPS);
-      expect(screen.carousel !== null || screen.index !== null).toBe(true);
+      expect(screen.addSpaceRow || screen.index !== null).toBe(true);
     },
   );
 
-  it('opens one space from the index, and steps back up to it again', () => {
+  it('opens one space from the overview, and steps back up to it again', () => {
     const spaces = ['a', 'b', 'c', 'd'].map(planted);
     const opened = screenOf(spaces, CROPS, { openSpaceId: 'c' });
     expect(opened.space?.name).toBe('c');
-    expect(opened.carousel).toBeNull();
+    expect(opened.addSpaceRow).toBe(false);
 
     const back = screenOf(spaces, CROPS, { openSpaceId: 'c', atIndex: true });
     expect(back.space).toBeNull();
@@ -214,7 +218,10 @@ describe('gardenScreen', () => {
 
   it('says a plant is asking only in the space being looked at', () => {
     const spaces = [SEEDED_SPACE, planted('other')];
-    const seeded = screenOf(spaces, SEEDED_CROPS);
+    // Both spaces are named, because a garden of two opens on the overview from
+    // 11 September 2026 and a space is only drawn once one of its cards is
+    // opened.
+    const seeded = screenOf(spaces, SEEDED_CROPS, { openSpaceId: SEEDED_SPACE.id });
     const other = screenOf(spaces, SEEDED_CROPS, { openSpaceId: 'other' });
 
     // Stated as a requirement rather than assumed: a seed that released nothing
@@ -342,7 +349,7 @@ describe('a space whose crops are all chosen and none of them in the ground', ()
         },
       ],
     });
-    const screen = screenOf([space, planted('other')], TWO_CROPS);
+    const screen = screenOf([space, planted('other')], TWO_CROPS, { openSpaceId: space.id });
 
     expect(screen.space?.empty).toBe(false);
     expect(screen.space?.plants.map((row) => row.plantingId)).toStrictEqual(['sown', 'waiting']);
@@ -439,15 +446,17 @@ describe('a bed the gardener has rested', () => {
     return withResting(planted(id), '2027-04-02');
   }
 
-  it('marks its card in the switcher, and leaves the bed beside it unmarked', () => {
+  it('gives it a group of its own on the overview, and leaves the bed beside it', () => {
     // `garden-paused-space.html` is emphatic that a resting bed is never greyed,
-    // emptied or drawn faintly, so the card is marked and nothing is dimmed. The
-    // count that used to give way to the word went with the drawing over it on 3
-    // September 2026, so the card carries the name and the mark alone.
+    // emptied or drawn faintly, so the card is marked and nothing is dimmed. It
+    // was a card in the switcher row until 11 September 2026 and is a card in
+    // the overview's own resting group now, which is where that group has put a
+    // rested bed since the overview existed.
     const screen = screenOf([rested('one'), planted('two')], CROPS);
 
-    expect(screen.carousel?.[0]?.resting).toBe(true);
-    expect(screen.carousel?.[1]?.resting).toBe(false);
+    expect(screen.index?.resting.map((row) => row.name)).toStrictEqual(['one']);
+    expect(screen.index?.quiet.map((row) => row.name)).toStrictEqual(['two']);
+    expect(screen.index?.resting[0]?.resting).toBe(true);
   });
 
   it('opens on a band naming the day it went to rest, and the way back', () => {

@@ -133,6 +133,7 @@ import { ChangeCityScreen } from './screens/change-city-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
 import { RemovalScreen } from './screens/removal-screen';
 import { NamingScreen } from './screens/naming-screen';
+import { NotificationSettingsScreen } from './screens/notification-settings-screen';
 import { AddContainerGrowingScreen, AddContainerScreen } from './screens/add-container-screen';
 import { AskScreen } from './screens/ask-screen';
 import { ContainerListScreen, ContainerScreen } from './screens/containers-screen';
@@ -287,12 +288,19 @@ const TasksStack = createNativeStackNavigator<TasksStackParamList>();
  * fewer presses, and a screen whose whole content is one question the row
  * behind it already states the answer to is a press spent reading what the
  * gardener has just read. So the city row opens `City` itself, and the weekly
- * band, the daily message and its hour are answered on the tab; see
- * `screens/you-screen.tsx`.
+ * band is answered on the tab; see `screens/you-screen.tsx`.
+ *
+ * **`Notifications` is the one that came back, on 11 September 2026**, and it
+ * is the opposite case rather than a reversal of that one: the captain asked
+ * for every kind of message to be adjustable and for the answers to have a view
+ * of their own, so what stands behind that row is a list of answers that grows
+ * with the catalogue rather than one question the row already states. The daily
+ * message and its hour are two rows of it.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
   City: undefined;
+  Notifications: undefined;
   Account: undefined;
 }
 
@@ -2081,7 +2089,7 @@ function DiaryTab(): React.JSX.Element {
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units, reach, timeBudget, city } = useAccount();
+  const { session, units, timeBudget, city } = useAccount();
   const season = useSeason();
   return (
     <YouScreen
@@ -2095,7 +2103,9 @@ function YouScreenRoute({
       onOpenCity={() => {
         navigation.navigate('City');
       }}
-      reach={reach}
+      onOpenNotifications={() => {
+        navigation.navigate('Notifications');
+      }}
       session={session}
       timeBudget={timeBudget}
       units={units}
@@ -2128,6 +2138,27 @@ function ChangeCityRoute({
       beds={season.spaces.length}
       flow={flow}
       standing={cityOf(season, city.stored)}
+    />
+  );
+}
+
+/**
+ * Every kind of message the product sends, over the tab it came off.
+ *
+ * The store is read from the account rather than from this screen, so the one
+ * row on the tab and every answer here are one copy of the account's own
+ * reading: see `account.tsx`.
+ */
+function NotificationSettingsRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Notifications'>): React.JSX.Element {
+  const { reach } = useAccount();
+  return (
+    <NotificationSettingsScreen
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+      reach={reach}
     />
   );
 }
@@ -2179,6 +2210,7 @@ function YouTab(): React.JSX.Element {
     <YouStack.Navigator screenOptions={{ headerShown: false }}>
       <YouStack.Screen component={YouScreenRoute} name="You" />
       <YouStack.Screen component={ChangeCityRoute} name="City" />
+      <YouStack.Screen component={NotificationSettingsRoute} name="Notifications" />
       <YouStack.Screen component={AccountRoute} name="Account" />
     </YouStack.Navigator>
   );

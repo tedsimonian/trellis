@@ -1,6 +1,7 @@
 import type { ClimateCell, GardenSpace, UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
 
 import { BACK } from '../day/copy';
+import { namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle } from '../garden/use-add-planting';
 import { growingHere } from '../garden/growing-here';
 import type { PlantGroup } from '../garden/group';
@@ -119,7 +120,12 @@ function footOf(flow: AddPlantingHandle): React.JSX.Element | null {
   return (
     <FlowFoot
       onFinish={flow.finish}
-      state={{ kind: 'a-plant-here', picks: flow.picks.length, phase: flow.phase }}
+      state={{
+        kind: 'a-plant-here',
+        picks: flow.picks.length,
+        cannotPlace: namesOf(flow.cannotPlace),
+        phase: flow.phase,
+      }}
     />
   );
 }

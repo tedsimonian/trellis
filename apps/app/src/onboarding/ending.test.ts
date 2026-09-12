@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { nowhereToPutAnyLine, nowhereToPutHeading, nowhereToPutSomeLine } from '../garden/copy';
 import {
   ADDING_THIS_SPACE,
   ADD_THIS_SPACE,
@@ -9,6 +10,7 @@ import {
   COULD_NOT_PLANT_YOUR_GARDEN,
   PLANTING_IT,
   PLANTING_YOUR_GARDEN,
+  PLANT_NONE_OF_THESE,
   PLANT_NOTHING_YET,
   plantLabel,
 } from './copy';
@@ -38,10 +40,16 @@ import type { Phase } from './use-onboarding';
  * @param kind - Which of the three acts.
  * @param picks - The slugs the gardener has ticked.
  * @param phase - Where the flow stands.
+ * @param cannotPlace - The ticked crops the bed has nowhere to put.
  * @returns The state.
  */
-function standing(kind: EndingKind, picks: readonly string[], phase: Phase): EndingState {
-  return { kind, picks: picks.length, phase };
+function standing(
+  kind: EndingKind,
+  picks: readonly string[],
+  phase: Phase,
+  cannotPlace: readonly string[] = [],
+): EndingState {
+  return { kind, picks: picks.length, phase, cannotPlace };
 }
 
 /** Nothing has happened yet, which is where every flow starts. */
@@ -79,6 +87,7 @@ describe('the control that plants a first garden', () => {
     expect(ending.problem).toEqual({
       heading: COULD_NOT_PLANT_YOUR_GARDEN,
       sentence: COULD_NOT_FINISH,
+      hue: 'late',
     });
     // Back at rest, so the same control is the retry the card offers.
     expect(ending.working).toBe(false);
@@ -135,6 +144,80 @@ describe('the control that adds one plant to a space that exists', () => {
     expect(ending.problem).toEqual({
       heading: COULD_NOT_PLANT_THAT,
       sentence: COULD_NOT_FINISH,
+      hue: 'late',
     });
+  });
+});
+
+/**
+ * A bed that cannot hold what the gardener ticked.
+ *
+ * The escape route behind the shortlist draws every crop in the catalogue and
+ * offers to grow each one anyway, so this flow really can be handed a tick no
+ * container in the bed suits. Until 11 September 2026 such a tick was dropped
+ * where it was made with nothing said, and where it was the only one the screen
+ * said `Nothing has been lost. Try again when you have signal.` over a press
+ * that had never touched the network.
+ */
+describe('a tick this bed has nowhere to put', () => {
+  it('plants the rest and says which one is being left out', () => {
+    const ending = endingControl(
+      standing('a-plant-here', ['radish', 'lettuce', 'cantaloupe'], ASKING, ['cantaloupe']),
+    );
+
+    expect(ending.label).toBe(plantLabel(2));
+    expect(ending.disabled).toBe(false);
+    expect(ending.problem).toEqual({
+      heading: nowhereToPutHeading(1),
+      sentence: nowhereToPutSomeLine(['cantaloupe']),
+      hue: 'rest',
+    });
+  });
+
+  it('is drawn in the resting rule, because nothing has gone wrong', () => {
+    const ending = endingControl(
+      standing('a-plant-here', ['radish', 'cantaloupe'], ASKING, ['cantaloupe']),
+    );
+
+    expect(ending.problem?.hue).toBe('rest');
+  });
+
+  it('asks for a different tick, and is shut, where the bed can hold none of them', () => {
+    const ending = endingControl(
+      standing('a-plant-here', ['cantaloupe', 'watermelon'], ASKING, ['cantaloupe', 'watermelon']),
+    );
+
+    // `PLANT_NOTHING_YET` asks for a tick, which is untrue of a gardener who
+    // has made two.
+    expect(ending.label).toBe(PLANT_NONE_OF_THESE);
+    expect(ending.disabled).toBe(true);
+    expect(ending.problem).toEqual({
+      heading: nowhereToPutHeading(2),
+      sentence: nowhereToPutAnyLine(['cantaloupe', 'watermelon']),
+      hue: 'rest',
+    });
+  });
+
+  it('says nothing at all where every tick has somewhere to go', () => {
+    expect(endingControl(standing('a-plant-here', ['radish'], ASKING)).problem).toBeNull();
+  });
+
+  it('lets the press outrank the bed, because it is newer and carries the retry', () => {
+    const failed: Phase = { kind: 'failed', message: COULD_NOT_FINISH };
+    const ending = endingControl(
+      standing('a-plant-here', ['radish', 'cantaloupe'], failed, ['cantaloupe']),
+    );
+
+    expect(ending.problem?.heading).toBe(COULD_NOT_PLANT_THAT);
+    expect(ending.problem?.hue).toBe('late');
+  });
+
+  it('draws nothing over a control that is mid-act', () => {
+    const ending = endingControl(
+      standing('a-plant-here', ['radish', 'cantaloupe'], { kind: 'working' }, ['cantaloupe']),
+    );
+
+    expect(ending.working).toBe(true);
+    expect(ending.label).toBe(PLANTING_IT);
   });
 });

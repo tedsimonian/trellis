@@ -169,22 +169,23 @@ export const FREE_HEALTHY_VERDICTS = 1;
 /**
  * How many garden spaces the free plan holds.
  *
- * **It is the last count at which the app still draws a way in to adding one.**
- * `garden/add-entry.ts` draws the "Add a space" card on the first two rungs of
- * `garden-scale.html`'s ladder and on no other: one space, where the card is
- * alone in the row under the plot, and two or three, where it is the last card
- * of the carousel. From four the tab opens on the garden index, which carries
- * no add control at all, so four is the count at which the way in disappears.
- * A plan that held four would therefore take the refusal off the screen along
- * with the flow, and the refusal has to stay reachable until a paid tier
+ * **It was the last count at which the app still drew a way in to adding one.**
+ * `garden/add-entry.ts` drew the "Add a space" card on the first two rungs of
+ * `garden-scale.html`'s ladder and on no other: one space, where the card was
+ * alone in the row under the plot, and two or three, where it was the last card
+ * of the switcher row. From four the tab opened on the garden index, which
+ * carried no add control at all, so four was the count at which the way in
+ * disappeared. A plan that held four would have taken the refusal off the screen
+ * along with the flow, and the refusal has to stay reachable until a paid tier
  * exists.
  *
- * That the ladder breaks where it does is `layout.spaceCarouselVisible`: three
- * space cards and the add card fill the carousel row exactly, so a free
- * garden's row never scrolls and the way in is never a card the gardener has to
- * scroll to find. It is the same reasoning the container figure below already
- * rests on, and the two are meant to agree: a free garden is always drawn in
- * the simplest form the design system has.
+ * **That premise is gone and the figure is kept.** The index gained a way in of
+ * its own on 22 August 2026, and the captain's playtest of 11 September 2026
+ * replaced the switcher with the overview, where the card that adds a space is
+ * among the cards that open one. So every shape of the tab now carries its own
+ * way in at every count, and `garden/screen.test.ts` holds that as the
+ * invariant. Nothing about the figure follows from the ladder any more, which
+ * is why the rest of this note is the reasoning that does not rest on it.
  *
  * It was one until 17 August 2026, and one made the add card a control that led
  * to a wall. The free tier is the only tier this product can put anybody on, so
@@ -198,10 +199,10 @@ export const FREE_HEALTHY_VERDICTS = 1;
  * counts; see `MVP_ALLOWANCES`. The figure and the reasoning are kept because
  * this is the number that comes back when plans do, and re-deriving it would
  * mean re-deriving the ladder it rests on. One thing it was holding up went
- * with it: three was chosen as the last count at which the add card is drawn,
- * so with no ceiling under it a garden of four spaces reaches the index rung
- * and the way in disappears. That gap is the design system's and is staged in
- * `docs/design-requests/2026-08-13-add-a-space.md`.
+ * with it, and it has since been closed at the other end: three was chosen as
+ * the last count at which the add card is drawn, and every count draws one now,
+ * so a garden of any size keeps the way in whether or not a ceiling stands
+ * under it.
  */
 export const FREE_GARDEN_SPACES = 3;
 

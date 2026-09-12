@@ -89,7 +89,7 @@ import { useClock } from '../../use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
 import { CheckIcon, CrossIcon } from '../../ui/icons';
 import { Card, CropPick, MissingAnswer, Note, Question, type CardRule } from '../../ui/onboarding';
-import { FailureCard } from '../../ui/statements';
+import { StandingFailure } from '../../ui/statements';
 import { TextField } from '../../ui/text-field';
 
 /**
@@ -756,7 +756,12 @@ function PlantCard({
           <View style={styles.control}>
             {refused ? (
               // The row's own sentence, not a second one written for this card.
-              <FailureCard heading={CANNOT_PLAN_THIS_ONE} sentence={row.reason} />
+              // Standing, because it has replaced the control rather than being
+              // raised over it: a refusal offers no retry, so the card is what
+              // this row now says and letting it go would put the refused
+              // control back where the gardener had just been told there is no
+              // route.
+              <StandingFailure heading={CANNOT_PLAN_THIS_ONE} sentence={row.reason} />
             ) : (
               <ChoiceButton
                 label={choice.label}
@@ -1161,7 +1166,11 @@ function CataloguePress({
           }}
         />
       ) : (
-        <FailureCard heading={CANNOT_PLAN_THIS_ONE} sentence={refusal.reason} />
+        // Standing, because it has replaced the control rather than being raised
+        // over it: a refusal offers no retry, so the card is what this row now
+        // says and letting it go would put the refused control back where the
+        // gardener had just been told there is no route.
+        <StandingFailure heading={CANNOT_PLAN_THIS_ONE} sentence={refusal.reason} />
       )}
     </View>
   );

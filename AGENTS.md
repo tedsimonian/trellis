@@ -340,8 +340,8 @@ Nothing reminds anybody to run it, which is the honest limit of it: it makes the
 **The standing answer as of 1 September 2026 is that the one database is level at all 49 migrations**, so it holds `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
 It took the last two of those on 1 September 2026, because `pnpm db:migrate` applies everything a project is missing in version order, so the run made for `0047` carried `0046` with it.
 `0048_a_view_obeys_the_policies_under_it.sql` is the forty-ninth and was applied later the same day, once `0047` reached `main`; "A view runs as its owner" below carries the reading either side of that run.
-**The repository carries fifty as of 5 September 2026, so the one database is a migration behind and that migration is `0049_enum_catchup.sql`.**
-It is the two `ALTER TYPE ... ADD VALUE` statements `pnpm enums:generate` wrote for the bands the captain approved that day; see "There are five bands" below.
+**The repository carries fifty-two as of 11 September 2026, so the one database is three migrations behind and they are `0049_enum_catchup.sql`, `0050_enum_catchup.sql` and `0051_every_notification_is_the_gardeners_to_answer.sql`.**
+`0049` is the two `ALTER TYPE ... ADD VALUE` statements `pnpm enums:generate` wrote for the bands the captain approved on 5 September 2026; see "There are five bands" below.
 Nothing here applies it: `pnpm db:migrate` against the one database is the captain's own command, nothing in this repository or in CI runs it, and `pnpm db:verify` cannot see the gap at all because it builds its own database from these same migrations.
 **Until it runs, two of the five bands cannot be saved on the database the product reaches**, and the two ways a gardener meets that are not the same size.
 `one_hour` and `two_hours` are labels that project's `weekly_time_budget` type does not hold, so Postgres refuses the value rather than storing something else in its place.
@@ -350,6 +350,10 @@ Setting up's weekly question loses more, because `create_garden` casts `time_bud
 The garden itself stands, because `apps/app/src/onboarding/publish.ts` writes the device copy first and the account second, so the gardener is looking at a garden that works and nothing on any screen says the account write did not land.
 `apps/app/src/garden/catch-up.ts` then hands that garden over again on every day turn and every foreground for the life of the install, and the same cast refuses every one of those attempts.
 So what these two bands really produce is a silent, self-repeating empty account: the phone works, the account holds nothing, and nothing anywhere says so.
+**`0050` and `0051` are the notification kinds and the table that answers them, and until they run the notifications view cannot store anything at all.**
+`0050` is the catch-up step for the `notification_kind` type, and `0051` creates `notification_preferences` and `set_notification_preferences`; see "The gardener's answer about being reached" below.
+A project holding neither answers the write with `PGRST202`, which is the account answering, so the view draws its failure card once and the press stays owed; the read falls back to every kind's own declared default, which is the pair of answers the product shipped with.
+Neither is a silent loss, which is where they part from the two bands: a press that did not land is said on the screen that made it.
 **The captain's decision of 31 August 2026 was to apply the first two to production, and the deferral that had held `0045` back expired with it.**
 That deferral was taken on 29 August 2026 and it rested on production being empty, so the privilege the migration takes back reached nobody.
 Holding those privileges with only row level security refusing the writes is a layer lost rather than an open door, which is why the deferral was survivable while the project was empty.
@@ -475,7 +479,7 @@ That is deliberate over-approximation, in the direction of naming a view too man
 The remedy for such a view is `security_invoker`, which is what its author should have written regardless, and there is deliberately no allowlist to except it.
 Asking which policies admit which role is the one narrowing on this road that could make the guard miss a real leak, and a guard that names an extra view is worth more than one that misses one.
 It is too narrow to be worth having on its own, because it reports an owner-rights view as safe wherever what withholds the table is the missing grant rather than a policy.
-Eight tables are in exactly that state on a database built from these migrations, where twenty-two of the thirty carry row level security: granted to neither role a client connects as and left with it off.
+Eight tables are in exactly that state on a database built from these migrations, where twenty-three of the thirty-one carry row level security: granted to neither role a client connects as and left with it off.
 They are not in that state on a hosted project, where the platform's own event trigger has switched it on for all thirty, so the grant arm is what covers those eight here and the policy arm already covers them there.
 `planting_stage_events` is the live path among them rather than a hypothetical one, because the diary's first-of-the-year badge is waiting on that table becoming readable and the natural way to publish it is a view.
 Every reading is taken off the catalogue, `has_table_privilege` rather than a grant list so a privilege held through role membership counts, asked once for the view and for the tables under it so the two sides of the comparison cannot be read two different ways, and the rewrite rule's own dependencies walked transitively so a view over a view is followed to the tables under both and a view over a function to the tables under that.
@@ -881,7 +885,7 @@ The cases are `unreachable`, `not_yet`, `disagrees` and `no_weather`, and the sp
 **A failure that is ours carries no retry, and that is settled.**
 It is the rule `apps/app/src/notice.ts` already keeps, where a refused answer carries no action at all because something else has already settled it, read across to a read: the database answered and the app cannot use the answer, so the gardener is not the one who can put it right and must not be asked to try.
 The control is absent rather than shut, because `text.disabled` means a control the gardener could open and this one could never work.
-Nothing new is drawn for any of it: `FailureCard` already takes a hue and already draws a card with no action, and `screens/garden-out-of-reach-screen.tsx` reads which sentence, which hue and whether there is a control off the case rather than deciding any of them.
+Nothing new is drawn for any of it: `StandingFailure` already takes a hue and already draws a card with no action, and `screens/garden-out-of-reach-screen.tsx` reads which sentence, which hue and whether there is a control off the case rather than deciding any of them.
 **Every fault reaches `logFailure` whichever case it is**, through `noteGardenNotRead`, including the ones that keep the control, because a fault that clears on its own is still a fault worth counting.
 Until 2 September 2026 one sentence stood for every one of them and it blamed the gardener's own location for faults that had nothing to do with where the gardener was standing: the captain met it on 1 September over a read that finished in 491 ms on a phone that had signed in seconds earlier, and the one control on the screen re-ran the same read against the same refusal for as long as anybody was willing to press it.
 The log was no better placed, because it carried the reason and never the fault, and a reason is prose written by whatever refused.
@@ -950,10 +954,20 @@ Three rules are worth knowing before touching any of it.
 A send is claimed through `record_notification` before the push goes out and never after, because a duplicate is the failure the daily cap exists to prevent and a missed message is followed by tomorrow's.
 The digest claims nothing and is capped by the day, because `task_notifications` is exactly once per task per threshold and a digest that claimed the job it names would go silent on the second morning that job was still open.
 The digest names one job and never a count: the plan says "counts not tasks" and the design system's first copy rule says the opposite, and the design system wins because it is the source of truth for anything a gardener sees.
+**Nothing is sent that the gardener did not ask for, and the gate is one call in `deliver`.**
+`isWantedBy` reads `NOTIFICATION_KIND_BY_CHANNEL`, which is total over the channels, so a channel added to the catalogue cannot be sent until somebody has said which kind it carries and the gardener has been given a way to refuse it.
+It is asked of every send rather than of the sweep that picks the audience, because the interrupt has no sweep: the digest's own read filters as well, and the two are one question asked where each path can ask it.
 
-**The gardener's answer about being reached lives on the account, in one place.**
-`profiles.daily_digest_enabled` and `profiles.digest_hour_local` are what the server reads to decide who to send to and when, so the phone cannot keep a copy: a preference held on the device would be a switch that turned nothing off.
-`set_digest_preference` in `0016` is the only write path, `apps/app/src/you/reach.ts` and `use-reach.ts` are the only readers, and both defaults come from `NOTIFICATION_POLICY` rather than being typed in, because that is the constant the migration wrote its own column defaults against.
+**The gardener's answer about being reached lives on the account, in one place, and it is an answer per kind of message.**
+The server is what sends, so the phone cannot keep a copy: a preference held on the device would be a switch that turned nothing off.
+`notification_preferences` in `0051_every_notification_is_the_gardeners_to_answer.sql` is that answer, keyed on the profile and the kind together, written only through `set_notification_preferences(p_answers jsonb, p_hour smallint)`, which carries every answer and the hour in one call because `account-writes.ts` requires a setting's write to carry the whole of that setting.
+**An absent row is the kind's own declared default and never a stored `false`**, which is why the question cannot be asked in SQL at all: a `WHERE` clause would restate what absence means, and the whole point of the table is that absence means what `NOTIFICATION_KINDS` in `@trellis/domain` says rather than what a query remembers.
+`notificationIsWanted` is the one reading of it, taken by the phone's own row and by the engine's gate alike.
+**It replaced `profiles.daily_digest_enabled`, which gated the two digest channels and gated the frost interrupt not at all.**
+`0016` wrote that down as deliberate and the captain's playtest of 11 September 2026 settled that it is not: every notification is the gardener's to answer.
+That column is read by nothing now and is left where it is, because every migration in this schema is additive and because it is what the carry-over was taken from; `0051` says so on the column itself.
+`profiles.digest_hour_local` is untouched by any of it and is still one hour for the account, governing the one kind the catalogue says it governs.
+`apps/app/src/you/reach.ts` and `use-reach.ts` are the phone's readers and `apps/engine/src/read/reach.ts` is the server's, and no default is typed in at either end: the hour comes from `NOTIFICATION_POLICY`, which is the constant the migration wrote its own column default against, and each kind's opening position comes from the catalogue.
 
 ## The AI layer
 
@@ -1277,10 +1291,12 @@ Two tests hold that heading and they say different things: `apps/app/src/you/cop
 **The whole tab was rebuilt as a settings list on 6 September 2026, and three screens went with the presses they cost.**
 Every row is a name and its answer, and no row carries a sentence explaining the row above it: the tab reads 28 words where it read 55 and where the card's own specimen reads 67, counted between the bar title and the tab bar.
 The city screen, the weekly-time screen and the daily-message screen each held one question the row on the tab had already stated the answer to, so the first press bought the gardener a second reading of what they had just read.
-The city row opens the question itself now, the weekly band opens the sheet that offers the bands, the daily message turns over in place, and the hour opens the sheet the message screen used to open, which takes changing the city from two presses to one, the band from three to two, the message from two to one and the hour from three to two, with a back press saved on each of the three.
+The city row opened the question itself, the weekly band opened the sheet that offers the bands, the daily message turned over in place, and the hour opened the sheet the message screen used to open, which took changing the city from two presses to one, the band from three to two, the message from two to one and the hour from three to two, with a back press saved on each of the three.
+The two notification rows and the hour moved again on 11 September 2026, onto a view of their own behind one row; see "Notifications are a view of their own" below, which is where the tab's `Notifications` group stands now.
 Nothing that was reachable stopped being reachable, no confirmation was taken off anything, and no token moved.
 The one warning that changed shape was reshaped rather than kept whole, and what it lost is named rather than claimed back.
-A phone refusing notifications earned a screen of a heading, two sentences and a control, and it earns a heading and a row: the `Notifications` group is headed `Notifications, none delivered`, and `Frost warnings` states `Not delivered` where it states `Always on` on a phone that is letting messages through.
+A phone refusing notifications earned a screen of a heading, two sentences and a control, and it earned a heading and a row: the `Notifications` group is headed `Notifications, none delivered`, and `Frost warnings` stated `Not delivered` where it stated `Always on` on a phone that was letting messages through.
+That heading is still the tab's, and the frost row is a row of the view now and states an answer the gardener can change.
 So the consequence is said in five words where that screen said it in nineteen, counting its heading and its first sentence, which are the two parts that said it.
 The screen's second sentence, `Your answers are kept and I will use them the moment they are on.`, is said nowhere in the product and is not replaced by a shorter one: the gardener's stored answers stay on the tab and stay pressable, which shows it rather than promising it.
 The way out is the row above rather than the deleted control, which is `Phone notifications` opening the phone's own list.
@@ -1350,6 +1366,19 @@ It was `screens/place-screen.tsx` that drew it until 6 September 2026, and that 
 **The first row under `Garden` is named `City` and states the city, and the zone is not on the tab at all.**
 It led with the zone until 24 August 2026, which is something the product worked out rather than something the gardener said, and it is why somebody who had moved could not find where to say so; the city led it with the zone and the frost date under it from that day until 6 September 2026, when `zoneAndFrostLine` went with every other line that explained the row above it.
 The city stands under the name rather than beside it, because a geocoder wrote that label and nothing here can measure text it did not write; `ui/every-settings-row-fits-one-line.test.ts` is where that rule is written down and where the name half of it is measured, `CITY` in `garden/copy.ts` is the one place the word is written, and `screens/you-screen.test.tsx` holds the row.
+
+**The screen that row opens is titled from that same constant, and a screen title is held to the rules a row name is.**
+The captain's playtest of 11 September 2026 met a header reading `Your city` over a row named `City` and asked for the word the row uses.
+It is `CITY` rather than a second literal, so the row and the screen it opens are one name and renaming the row renames the header; `PLACE_TITLE` in `you/copy.ts` is deleted rather than reworded.
+**What let it ship is that no title was in any list**: `apps/app/src/you/copy.test.ts` holds every row name and every group heading to three rules, which are no question mark, nobody's voice and at most two words, and `Your city` breaks the second of them and was in neither list.
+`EVERY_SCREEN_TITLE` in that file is the second list, holding `YOU_TITLE`, `CITY` and `ACCOUNT_TITLE` to the same three rules, and it asserts that the city screen's title is the row's own constant rather than a string that agrees with it.
+
+**A screen that hand-rolls its frame has nothing to check its own spacing against, and the city screen was the one surface spending neither figure.**
+`PushedScreen`'s `body` and `OnboardingFrame`'s `stage` already agree that a centred answer stands `layout.screenGutter` in and `tokens.space.lg` under the bar, and that a list stands under `tokens.space.md` instead through `bodyListed` and `stageList`.
+`screens/change-city-screen.tsx` draws its own bar, scroll and foot, so it agreed with neither: its question sat at `space.xs` with no top padding at all, and `ContentBlock` and `BackBar` add nothing under the bar, so the gap really was nought.
+It spends both figures since 11 September 2026 and its give-back takes the listed one.
+**It is deliberately not converted to `PushedScreen`**, because that frame sets the foot's own inset and top padding too, so the conversion is a change to the screen rather than to its spacing; that screen and `AccountScreen` are the two that hand-roll what the frame already states, and folding either in is its own piece of work.
+`docs/design-requests/2026-09-11-a-city-screen-named-after-the-row.md` stages both departures and names `city` as the baseline they make stale.
 
 **A bed says which city it is in on its own settings, and never offers to move.**
 `apps/app/src/garden/space-city.ts` is that row and `garden-space-settings.html` is why it is read-only: "a bed somewhere else is a new bed".
@@ -1424,29 +1453,38 @@ It is GitHub's own delete-repository shape, which writes the instruction, puts t
 Both inks clear the design system's own body floor of 7:1 against the canvas in both palettes, so what the captain met was hierarchy rather than a contrast failure; whether the system should publish a floor for one run of text against another is a question for the system rather than something this screen can answer.
 `docs/design-requests/2026-08-24-taking-something-out.md` stages every departure and names the two cards that are now wrong.
 
-**The daily message turns over on the row itself, and both answers live on the account.**
-`screens-daily-message.html` governs it, `apps/app/src/screens/you-screen.tsx` draws it, and `apps/app/src/you/copy.ts` holds every word.
-It had a screen of its own from 2026-08-18 until 6 September 2026, and that screen held two answers and the hour under them, so a gardener pressed once to read what the row on the tab had already told them and again to answer.
-Two answers is the whole vocabulary, so the press is itself the change and the row draws no chevron for it, which takes the message from two presses to one; the hour is a value out of fourteen, so it stays a row that opens the sheet `apps/app/src/ui/hour-picker.tsx` draws, which is the sheet that screen already opened.
-**The card refuses a bare switch and the row is not one**, which is the half worth keeping: its objection is that a toggle states one of the two answers and leaves the gardener to work out the other, and the other is the one that matters, because a frost warning comes either way.
-So the row states the answer that stands in words, `Frost warnings` and `Always on` is a stated row under it saying the other, and the group opens on the phone's own notification list where the phone is refusing everything above it.
-**That row is drawn in both states and only its answer moves**, reading `Not delivered` where the phone is refusing, which is the product's own promise withdrawn rather than a second statement about the phone; it carries no handler in either state, because the phone is what decides and the row above it is what opens the phone.
-**What a refusing phone costs is said once, on the group's own heading**, which reads `Notifications, none delivered` there where it reads `Notifications` otherwise.
-The two rows between are the gardener's own stored answers and are true as answers, so what would be false is reading them as live, and a heading is what a whole group is read under; the answers therefore stay where the account holds them and stay pressable, which shows they are kept.
-Writing the fact into `Daily message` instead is refused because that row carries the press that turns its own answer over, so an answer the phone had written would be a control that could not change what it states, which is the card's own objection pointed the other way.
-`docs/design-requests/2026-09-06-settings-that-read-like-settings.md` stages that departure, because the card argues for the screen in its own words.
+**Notifications are a view of their own, and every one of them is adjustable.**
+`apps/app/src/screens/notification-settings-screen.tsx` is that view, `apps/app/src/you/copy.ts` holds every word of it, and `Messages` is the one row of the You tab's `Notifications` group that opens it.
+**The view is titled `Messages` too**, which is the rule the city screen was corrected to on the same day: a screen takes the word on the row that opens it rather than the heading over that row, because a gardener who presses one word and arrives at another has been told the screen is somewhere else.
+`EVERY_SCREEN_TITLE` in `apps/app/src/you/copy.test.ts` is where that is held, and it is a check to satisfy rather than one to relax.
+The captain played the product on 11 September 2026 and asked for two things: notifications comprehensive and in a view of their own reached by a row on the You tab, because there will be more options later; and the defect under it, which is that "frost warnings cannot be changed, we should allow the user to change that. Every notification should be adjustable."
+**So the view is a list over a catalogue rather than a set of rows laid out by hand.**
+`NOTIFICATION_KIND_VALUES` is what it walks, `NOTIFICATION_KINDS` in `@trellis/domain` says each kind's own opening position and whether the chosen hour governs it, and `NOTIFICATION_KIND_LABEL` says what a gardener calls it.
+All three are total over the enumeration, so a kind added to `data/enums/notification_kind.yaml` is a typecheck failure until somebody has said those three things, and then it is a row here with no screen touched.
+A kind cannot be left off by omission, which is the only way the captain's instruction stays true as the product grows, and it is what the row on the tab was built to hold rather than a screen that has to be laid out again.
+**The frost row is a row like any other**, stating `On` or `Off` beside its name and carrying the press that turns it over, where it stated `Always on` and carried no handler at all.
+It had to be a fact rather than an answer because `0016` gated the two digest channels on one column and gated the interrupt on nothing; `notification_preferences` holds one row per kind, so the two are the same question asked twice.
+**The card refuses a bare switch and no row here is one**, which is the half of `screens-daily-message.html` worth keeping: its objection is that a toggle states one of the two answers and leaves the gardener to work out the other.
+Every row states its own answer in words instead, which is what makes a list of kinds readable at all.
+What the card argues beside that, which is that the other answer is the one that matters "because a frost warning comes either way", is what the captain reversed: it came either way only because nothing could turn it off.
+**The hour is drawn under the kind it governs and only while that kind is on**, and which kind that is comes off the catalogue rather than out of a condition written on the screen, because `profiles.digest_hour_local` is one hour for the account and a frost warning fires on the night the frost falls.
+**What a refusing phone costs is said on the group's own heading at both grains.**
+The view's group is headed `None delivered` and opens on `Phone notifications`, which opens the phone's own list; the tab's group is headed `Notifications, none delivered`, which is the whole of what the tab says about it now that the group under that heading is one row.
+Every row keeps the answer the account holds and keeps its press, because those answers are the gardener's own and are true as answers: what would be false is reading them as live, and a heading is what a group is read under.
+Writing the fact into a row's answer instead is refused because each of those rows carries the press that turns its own answer over, so an answer the phone had written would be a control that could not change what it states.
+`docs/design-requests/2026-09-11-every-notification-is-the-gardeners.md` stages every departure this makes and every string it adds, and `docs/design-requests/2026-09-06-settings-that-read-like-settings.md` is the one before it, which records the screen these answers came off.
 That file is the hours and their bound alone since 5 September 2026: `apps/app/src/ui/pick-sheet.tsx` is the drawing under it, lifted out whole the day the weekly time budget asked for the same shape, so the two questions are one arrangement rather than two and a third would add no chrome of its own.
 **The hours were fourteen rows on the screen itself until 3 September 2026**, when the captain's playtest called that list a waste of the screen and asked for a dropdown instead.
 The list inside the sheet is the card's own, unchanged, because the card's reasoning against fourteen buttons was never about where the list stood: it still opens on the hour that stands, and it still says where it stops rather than reading as a list that failed to load the rest.
 The card draws the list on the screen and argues for that arrangement in its own words, so the departure is staged in `docs/design-requests/2026-09-04-where-the-list-of-hours-belongs.md` rather than left silent.
 `CLOSE_AND_KEEP_THE_HOUR` is that sheet's scrim, marked as an extension where it is written; see "So every scrim carries a name".
-`set_digest_preference` is the write, through `apps/app/src/you/use-reach.ts`, which rolls the answer back when the account refuses it, because nothing is marked until it is stored and the answers are themselves the retry.
-So the failure card carries no control, which is what the card says.
+`set_notification_preferences` is the write, through `apps/app/src/you/use-reach.ts`, which rolls every answer back when the account refuses one, because nothing is marked until it is stored and the rows are themselves the retry.
+So the failure card carries no control, which is what the card says, and its sentence names no kind: one write carries them all, so naming one would be true about one row and silent about the others.
 
 **Whether the phone will let a message through is followed, not read once.**
 `apps/app/src/notify/permission-watch.ts` is the rule and `use-permission.ts` is the edge, in the same shape the clock and the reachability watch are: one module-scope store, asked again on every return to the foreground, because leaving for the phone's own settings and coming back is the whole of what the refused state asks for.
 Anything other than `granted` is the refused state and nothing branches on `canAskAgain`, which the card states outright.
-It changes three surfaces: the refused notice and the way out of it on the daily-message screen, the promise sentence over the hours, and a third thing for the You tab's row to say.
+It changes three surfaces: the group heading and the way out of it on the notifications view, the same heading said again on the You tab, and the promise sentence over the hours.
 
 **Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
 A `gardener` key holds something one person told the product and is cleared by the last step of `performSignOut`, and only where the session that reaches it was really released; see "One owner for the departure".
@@ -1456,10 +1494,31 @@ A store takes its key from that module rather than naming one, and `device-keys.
 A gardener key stays on the phone where the session that reaches it is still held, and what protects the next gardener then is `settleHandset` in `apps/app/src/garden/claim.ts`, which is keyed on the auth user id and clears a garden another gardener claimed.
 
 **A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled card: the agent's own heading, the reason under it, and at most one action.
-The rule down its side is a hue axis rather than a fixed colour, defaulting to the rust of a failure, because from 23 August 2026 one case it draws is not one; see "The fifth absence is the Tasks stack's".
+The rule down its side is a hue axis rather than a fixed colour, defaulting to the rust of a failure, because not every case it draws is one; see "The fifth absence is the Tasks stack's", and the bed that cannot hold a tick under "Adding a plant to a space that already exists".
 It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
 `apps/app/src/notice.ts` ranks the six things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
+
+**A message is not a card, and it goes away on its own or under a finger.**
+The captain's playtest of 11 September 2026 met both halves of it at once: "For all error messages and toast messages, they should be dismissed automatically after a small duration or when the user swipes on it. Also the UI of an error message or toast message looks exactly the same as our card or list item, make them visually distinct, a toast and error alert should not look the same as our cards."
+The drawing half was measurable rather than a matter of taste: `ds-shared.css` writes `.card.ruled` as `.card` plus a left rule, so a failure really was the task card's own surface, corner, boundary and shadow with one edge changed.
+It is drawn on the hue's own surface now, in `status.<hue>.line` at `radius.sm` with no shadow and the heading and the sentence both inked `status.<hue>.ink`, which is the band's own recipe said about a component that carries a heading and may carry a control; nothing was minted for it and no hue ramp moved.
+That is also what settles the two weights, because both were already two components and only one of them was on the status palette: `Band` is a row with a mark and one sentence for a fact nobody can act on, and the ruled message is a heading, a sentence and at most one control for something that went wrong.
+**The design system publishes no toast at all**, swept on 11 September 2026 over the vendored cards, `docs/` and the tokens: no transient surface, no duration for one standing, and no swipe anywhere but the phone's own system bars.
+So every figure the behaviour spends is named in `docs/design-requests/2026-09-11-a-message-that-is-not-a-card.md` rather than taken from a card.
+
+**How long a message stands is read off what it says, and `apps/app/src/message/dismiss.ts` is the whole rule.**
+`lingerFor` counts the heading and the sentence at `READING_CHARS_PER_SECOND`, which is 200 words a minute at 6.1 characters a word, and holds the answer between Material Design's own short and long snackbar figures.
+`LONGEST_MESSAGE_CHARS` is what the ceiling is sized against rather than a figure chosen beside it: a heading and a body are capped by `renderRule`, so the longest message this product can raise reads in 9.4 seconds and the ceiling is a bound rather than a cut.
+**A message carrying its own action does not take itself away**, which is `leavesOnItsOwn`: the captain asked for a duration or a swipe, and where the message holds the one control that would put the failure right, a duration would take the retry off the screen while the gardener was reaching for it.
+**A failure that is the whole of what a screen has to say is not a message at all and is `StandingFailure`**, which is the same card with no shell around it: `screens/missing-answer-screen.tsx` and `screens/garden-out-of-reach-screen.tsx`, where the card is the whole screen, `MissingAnswer` in `ui/onboarding.tsx`, which is the whole of three steps of setting up, and the refusal on the plant list in `screens/onboarding/crops.tsx`, where letting it go would put the refused control back.
+Which callers those are is deliberately not counted here or in `ui/statements.tsx`, because a counted sentence about a list that grows goes stale in silence: `apps/app/src/a-failure-that-is-the-whole-screen.test.tsx` measures it instead, by dragging one finger across every screen body of that shape and finding the heading and the reason still there.
+
+**The gesture is core `PanResponder` and the movement is core `Animated`, because a new native module moves the EAS fingerprint.**
+`apps/app/src/ui/message.tsx` is the shell and it decides nothing: how long the message stands and how far a finger has to push it are both the pure module above.
+The claim waits for more than Android's own 8dp touch slop across and more across than along, so a press on the one control a message can carry still reaches that control and a scroll that began on the message is not stolen; the message goes at `touch.min` of travel, in either direction, because the swipe says take this away rather than naming a side.
+Leaving spends `motion.duration.transition` on `LEAVING` and a push that did not go far enough comes back on `motion.duration.feedback` on `ARRIVING`, both through `motionDuration`, so a phone asking for reduced motion still has the message leave rather than slide.
+`apps/app/src/ui/message.test.tsx` drives the responder the way React Native dispatches one, with real touch-history events, because `PanResponder` builds its own gesture state and ignores anything a test hands it beside the event.
 
 **The reason behind a failure goes to the log, and `apps/app/src/log.ts` is the only place the app writes one.**
 `component-states.html` and `scenario-add-space.html` both say it: "No code on the surface; the code goes to the log", so the card carries the gardener's own words and the reason is read in `adb logcat`, in the Metro console, or in the browser console under the visual harness.
@@ -1615,21 +1674,26 @@ It states four forms of the one sentence a space says about what it holds, and o
 Both are the captain's to settle, and until then the row is not changed; that chip is no longer drawn at all, because the chip row went on 11 September 2026 and the mark went with it.
 
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
-`apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the switcher row, 4 to 11 open on the garden index, and 12 upward is `largeIndex`, which draws the same three groups with the field that finds one bed over them.
-That fourth rung was called `searchableIndex` until 22 August 2026 and was named for a search no surface drew; the field is built now, in `apps/app/src/garden/find.ts`, and the rung keeps the name of the index it draws because the search is one of the three things `garden-scale.html` asks for at that count and the other two are open.
+`apps/app/src/garden/scale.ts` holds all three: 1 space is the space itself, 2 to 11 open on the garden overview, and 12 upward is `largeIndex`, which draws the same three groups with the field that finds one bed over them.
+**There were four until the captain's playtest of 11 September 2026**, and the one that went is the switcher: a garden of two or three opened on one of its spaces with a row of controls under it for moving between them.
+That playtest asked for the Garden tab to open on "an overview or dashboard of all garden spaces, in card format, with a add space card in there as well", so the overview is what every garden of two or more opens on and there is nothing left for a row of two controls to do.
+The boundary between three spaces and four is gone with it, and `garden-scale.html` still publishes the four-rung ladder; `docs/design-requests/2026-09-11-a-garden-overview-of-cards.md` stages it.
+That last rung was called `searchableIndex` until 22 August 2026 and was named for a search no surface drew; the field is built now, in `apps/app/src/garden/find.ts`, and the rung keeps the name of the index it draws because the search is one of the three things `garden-scale.html` asks for at that count and the other two are open.
 **No rung is a ceiling**, per the captain's ruling of 25 August 2026: every one of them draws every space the gardener has, and the largest is the arrangement a garden of forty is read in rather than the point one stops being drawn.
 **There was a second rung set until 3 September 2026 and it was the containers of one space**, at full size to 6, scaled to 12, and a shortlist of what is asking above that.
 Every one of those three rungs was a statement about how a scene drew a container, so the playtest that took the scene off this tab left nothing for any of them to be an answer about; `garden-scale.html` still publishes that ladder.
-The switcher is a row of controls sized to their own names rather than of cards of a derived width, so what `layout.spaceCarouselVisible` bounds is how many the row is drawn to hold rather than how wide each one is, and `CARDS_PER_CAROUSEL_ROW` reads that token rather than restating the four.
+`layout.spaceCarouselVisible` and `layout.spaceCarouselPeek` are read by nothing since 11 September 2026, because the row they bounded was the switcher.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
 
 **Both shapes of the Garden tab carry the way in to adding a space, and neither may lean on the other for it.**
-The switcher row holds the add control on the two rungs that open on a space; the garden index holds the outlined control at the foot of its list on the two that open on the index.
-Reading the row as the only way in froze a garden at four spaces: the row is replaced by the index at four, the add control went with it, and the flow behind it went on working with nothing on the phone able to reach it.
+The row under a garden of one space holds the add control by itself; the overview holds the card that adds a space among the cards that open one.
+It was an outlined control at the foot of the overview's own list until 11 September 2026, and the captain asked for the card among the cards instead, which is what lets the space drop the row it drew for the same flow at every count above one.
+Reading the row as the only way in froze a garden at four spaces: the row was replaced by the index at four, the add control went with it, and the flow behind it went on working with nothing on the phone able to reach it.
 The invariant is in `garden/screen.test.ts`, which asserts at every space count that the tab opens on one of the two shapes; each shape's own control is proved where it is drawn.
 The index can be drawn on any rung, because a garden whose open space cannot be found falls to it, so the control is never gated on the count.
 
-**A garden index row names what fits whole and then counts the rest, and no crop name is ever cut in half.**
+**A space card on the overview names what fits whole and then counts the rest, and no crop name is ever cut in half.**
+It was a ruled row until 11 September 2026 and the line it writes is unchanged by the move to a card, so every figure below is a figure about that one line.
 The captain settled it on 21 August 2026, after a row read `4 containers · lettuce, radish, ch…`.
 Shortening a crop name would invent an abbreviation the curated catalogue does not hold, and dropping to a bare count throws the naming away, so `Back beds` reads `4 containers · lettuce and 2 more`.
 `tailFor` in `apps/app/src/garden/rows.ts` is that ladder and it steps down rather than truncating: every crop named, then a named list closed with `and n more`, then `3 plantings`, then the head on its own.
@@ -1639,10 +1703,10 @@ What fits is measured against the row's own track rather than against a characte
 Both figures are measured against the real face in `apps/app/src/garden/rows.test.ts` rather than counted.
 `numberOfLines={1}` stays on the row, because naming what fits is what stops the ellipsis and not a licence to take the guard off.
 
-**The switcher row is drawn from one space up, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
-The captain settled it on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add control by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
-Switching and adding are two jobs sharing one row, and only switching needs a second space to exist.
-`garden/screen.ts` reads the two rules and nothing else does: `carousel: null` means no row, and `carousel: []` means the add control alone.
+**The row under a space is drawn at one space and nowhere else, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
+The captain settled the count on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add control by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
+What moved on 11 September 2026 is everything else on that row, because switching and adding were two jobs sharing it and the overview took the switching half: a garden that draws this row has exactly one space, so there is nothing to switch to and the add control is the whole of it.
+`garden/screen.ts` reads the rule and nothing else does, as `addSpaceRow`, and `ui/garden/add-space-row.tsx` draws it.
 
 **A space's containers are named by their kind, and the category word is what a mixture is called.**
 `containersNamed` and `uniformContainerKind` in `packages/domain/src/garden.ts` are the whole rule, and the words come from the same enumeration `CONTAINER_KIND_NAMES` reads.
@@ -1865,11 +1929,14 @@ It never asks inside the window, because asking would make being on time cost mo
 Nothing draws anything: the platform raises its own dialog, the reason in front of it is the completed job, and a gardener who declines has simply declined.
 A phone with no permission, no network or no project id all end the same way, which is no address on file and nothing sent, and there is no screen anywhere that reports it.
 
-**The phone's own notification list is the only per-kind control there is, so the three channels are named in words.**
+**The phone's own notification list is a per-kind control too, so the three channels are named in words.**
 `scenario-notifications.html` gives the frost interrupt a channel of its own so it "can be kept while the digest is muted", and draws no in-app switch for it, because Android already draws one under this app's name.
 That delegation only works if those rows read as words, and every one of them carried the raw identifier until 22 August 2026: the choice on offer was between `digest.quiet`, `digest.active` and `frost.interrupt`.
 `apps/app/src/notify/copy.ts` is the name and the sentence under it for each, in the same gardener prose gate `you/copy.ts` sits in, and `channelsToCreate()` joins them to the behaviour the shared table in `@trellis/domain` holds.
-The two digest channels are named as a pair on purpose, because they are one message on two kinds of day, and the frost one repeats the promise the daily-message screen already makes rather than writing a second one.
+The two digest channels are named as a pair on purpose, because they are one message on two kinds of day, and the frost one repeats the promise the daily message already makes rather than writing a second one.
+**It stopped being the only one on 11 September 2026**, when the captain settled that every notification is the gardener's to answer, so the card's own reason for drawing no in-app switch no longer holds.
+The two controls are not a duplicate: the phone's list decides what a handset will show and the view decides what the product will send, so a gardener who wants nothing sent at all can now say so once for every handset they own rather than per phone.
+Where the phone is refusing, the view's first row is what opens that list, which is the one thing only the phone can answer.
 Nothing of this reaches an iPhone, which has no channels at all.
 
 **A surface held back is a named constant with a date and a reason on it, and there is one left.**
@@ -2301,7 +2368,7 @@ There is no `freezeOnBlur` in this app, so the Tasks tab goes on rebuilding its 
 Anything that must happen when a surface is _seen_, rather than when it renders, has to be told: `navigation.tsx` reads `useIsFocused` and hands `TasksScreen` a `showing` prop, because React Navigation is that file's alone and no screen in this app knows it is in a navigator.
 
 **Only the second flow asks for a name, and the field opens on the phrase the gardener already confirmed.**
-With one space a name is a label; with two it is how a gardener tells their spaces apart in the carousel and how a task says where to go.
+With one space a name is a label; with two it is how a gardener tells their spaces apart on the overview and how a task says where to go.
 `spaceLabelFor` in `space.ts` writes that phrase and is also what a cleared field falls back to, so pressing on without typing gives exactly what was on the screen.
 
 **The container step is a table, not a screen per answer.**
@@ -2613,7 +2680,7 @@ Every one of those reasons is written by the boundary below, so `you/use-reach.t
 Whether they should become one mechanism is a real question and is left open rather than answered in passing.
 
 **Every account-setting write goes through `apps/app/src/account-writes.ts`, and one is in the air at a time.**
-Three settings live on the account and there are exactly three write paths: `set_unit_preferences` behind `apps/app/src/use-unit-preferences.ts`, `set_digest_preference` behind `apps/app/src/you/use-reach.ts`, and `set_time_budget` behind `apps/app/src/you/use-time-budget.ts`.
+Three settings live on the account and there are exactly three write paths: `set_unit_preferences` behind `apps/app/src/use-unit-preferences.ts`, `set_notification_preferences` behind `apps/app/src/you/use-reach.ts`, and `set_time_budget` behind `apps/app/src/you/use-time-budget.ts`.
 Each store used to send the moment its own value moved, so two presses inside one round trip put two requests in the air at once: the account settled on whichever the server applied last rather than on the answer the gardener chose last, and a later write could fail while an earlier one landed, which put the rows back past an answer the account really took and then walked the device copy onto it.
 The boundary refuses an offer while a write is out rather than putting it in a line behind that write, and each store's own write effect offers again the moment the one in the air records what the account holds.
 So a chain of presses costs one write per round trip, the account is given each answer in the order the gardener gave it, and the last answer they chose is the one it ends on.
@@ -2674,9 +2741,11 @@ Every check takes the allowance table as an argument rather than looking it up, 
 Adding one would be the moment to decide whether an entitlement has become a fact about a person.
 
 **Taking the space ceiling out exposed the wall it was chosen to sit under.**
-`FREE_GARDEN_SPACES` is three because that was the last count at which the app drew a way in to adding one: `garden/add-entry.ts` draws the "Add a space" card on the ladder's first two rungs alone, and from four spaces the tab opens on the index, which had no add control at all until 22 August 2026.
-It has one now, at the foot of its own list, so the two shapes of the tab each carry their own way in and neither leans on the other; `garden/screen.test.ts` asserts at 0, 1, 2, 3, 4, 5, 11, 12, 13 and 40 spaces that the tab opens on one of the two, and `screens/add-space-walkthrough.test.tsx` presses the real control on a garden of 1, 4, 12 and 40.
-`entitlement/caps.test.ts` holds the count the way in ends at, and that walkthrough presses the card twice on one garden: once with nothing in force, which reaches the flow, and once with the free table mocked behind the route, which reaches the refusal.
+`FREE_GARDEN_SPACES` is three because that was the last count at which the app drew a way in to adding one: `garden/add-entry.ts` drew the "Add a space" card on the ladder's first two rungs alone, and from four spaces the tab opened on the index, which had no add control at all until 22 August 2026.
+**That premise is gone and the figure is kept**, because the index gained a way in of its own that day and the captain's playtest of 11 September 2026 made the overview the shape every garden of two or more opens on, with the card that adds a space among the cards that open one.
+So there is no count the way in ends at any more and the figure rests on the cost model alone; `packages/domain/src/entitlements.ts` carries the whole reading.
+The two shapes of the tab each carry their own way in and neither leans on the other; `garden/screen.test.ts` asserts at 0, 1, 2, 3, 4, 5, 11, 12, 13 and 40 spaces that the tab opens on one of the two, and `screens/add-space-walkthrough.test.tsx` presses the real control on a garden of 1, 2, 4, 12 and 40.
+`entitlement/caps.test.ts` holds the way in against every count up to the ceiling and one past it, and that walkthrough presses the card twice on one garden: once with nothing in force, which reaches the flow, and once with the free table mocked behind the route, which reaches the refusal.
 
 **The count question is the counting panel, and it can express any number a gardener owns.**
 It was four choice controls until 25 August 2026, one, two, three and `Four or more`, and the open-ended one was stored as the number it opens at, so a gardener with seven pots was planned for as having four.
@@ -2733,7 +2802,7 @@ The task detail view is pushed over the day, and the app's one clock rebuilds th
 It drew the same bare canvas until 23 August 2026, which is why the module moved out of `garden/`: two stacks have this shape and a near-copy in `day/` is how two readings of one rule come to disagree.
 `timeline-task-detail.html` settles both halves of what is said, and `day/copy.ts` carries them transcribed.
 It also settles the hue, and that is the reasoning worth keeping: the four garden absences are the app admitting it cannot show something, so they take the rust of a failure, while a day moving on is time passing rather than anything going wrong and takes the slate of the unconfirmed status.
-So `FailureCard` has one hue axis defaulting to the rust rather than a second card, `hueForMissing` is where the case decides it, and `screens/task-detail-moved-on.test.tsx` moves the day the way a phone moves it rather than by handing the screen a prop.
+So the ruled card has one hue axis defaulting to the rust rather than a second card, `hueForMissing` is where the case decides it, and `screens/task-detail-moved-on.test.tsx` moves the day the way a phone moves it rather than by handing the screen a prop.
 The frame device storage takes is still the canvas, because nothing is known yet and a card saying the day has moved on would be a claim about a day nobody has read.
 **The card makes a claim about the day, so the question behind it is a question about the day, and nothing narrower is available.**
 Two readings settle it and the repository already owns both: `jobsOn` in `day/day.ts` is what a day is still asking for, ordered and uncapped and with both readings of the answer log already taken, and `jobKey` beside it is what tells one job from another across days.
@@ -2751,9 +2820,15 @@ Captain's decision, 17 August 2026, on `scenario-add-planting.html`: only the cr
 `apps/app/src/garden/add-planting.ts` is the pure half: `shortlistForSpace` narrows the catalogue against the space's own facts, `containerForCrop` ranks the containers the crop suits by fewest plants standing and then by largest volume, and `sourceForPick` reads seed or bought plant off how the crop was reached.
 A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window`, `Too late to start this year` or `Sown outdoors only` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
 A wrong inference is accepted, since asking would cost a question to settle a field the gardener can already see.
-**A crop no container in the space suits is dropped by `plantingsFor` rather than planted somewhere it does not fit, and the escape route really can reach it.**
-Every card of the catalogue carries `Grow it anyway`, and `containerNameFor` exists to name the container in the very refusal such a crop's row draws, so a tick of one arrives at nothing.
-Where it was the only tick the screen says it could not finish; where it was one of several the plant silently does not appear, which is an open product decision rather than a defect to patch, because onboarding plants the same crop in the one container it is describing.
+**A crop no container in the space suits is left out by `plantingsFor` rather than planted somewhere it does not fit, and it is named rather than dropped in silence.**
+Every card of the catalogue carries `Grow it anyway`, and `containerNameFor` names the container in the very refusal such a crop's row draws, so a tick the bed has nowhere to put is a tick a gardener really can make.
+**The answer is said before the press rather than after it**, which is `entitlement/caps.ts`'s own rule that a refusal at the door is honest and a refusal after the questions have been answered is not: `unplacedIn` asks while the gardener is still choosing, `endingControl` in `onboarding/ending.ts` decides the card that names each crop over the control, and the count on that control is what will really be planted rather than what was ticked.
+So a partial run lands rather than the whole press failing, which is what the captain asked for when they reported it: three of five ticks placed plants the three and names the other two.
+The card takes the slate of the resting hue rather than the rust of a failure, because a bed that cannot hold what was ticked is a standing fact about the garden rather than something that went wrong, and `PLANT_NONE_OF_THESE` is the shut control's own label, because `PLANT_NOTHING_YET` asks for a tick and is untrue of a gardener who has made several.
+Until 11 September 2026 such a tick was dropped where it was made with no record of it anywhere, and where it was the only tick the screen said the gardener should try again when they had signal over a refusal read off the bed in front of them that never touched the network.
+The zero-plantings guard in `garden/use-add-planting.ts` is unreachable from the screen now, because the control is shut at that count, and it is kept as defence in depth saying the bed's own sentence rather than the network's; the network catch beside it keeps `COULD_NOT_FINISH`, because that one really is a connection.
+**It papers over nothing**, because what is really missing is the bed having a container that suits the crop and that is `trellis-containers-you-can-add` rather than this: what is settled here is that the path tells the truth whatever the state of the garden, and goes on telling it once containers land.
+`docs/design-requests/2026-09-11-a-tick-this-bed-cannot-hold.md` stages every sentence, the hue and the label, because the design system publishes none of them.
 `garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
 Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
 
@@ -4147,6 +4222,30 @@ The settings branch invalidated `you`, `account`, `account-working`, `account-fa
 The onboarding branch invalidates every frozen picture of both setting-up flows, in both palettes, because the counter over each of them now reads one step fewer and the question ordinal inside the container step is gone: `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
 `onboarding-question-3`, `onboarding-question-4`, `onboarding-question-5`, `onboarding-read-back`, `onboarding-facing`, `onboarding-purpose` and `onboarding-growing` left the catalogue with the screens they photographed, and `onboarding-sun` is the one surface that branch adds with no frozen picture at all, so the refreeze takes it for the first time rather than replacing one.
 
+**The message branch of 11 September 2026 invalidates five surfaces in both palettes, which is ten frozen pictures and the ten readings frozen beside them**, and it takes no refreeze of its own for the reason above.
+`signin-failed`, `account-failed`, `notice-failed`, `notice-refused` and `garden-out-of-reach` each draw a ruled message, and every one of them now draws it on the hue's own surface at `radius.sm` with no shadow where the frozen picture has it on `bg.raised` at `radius.md`.
+No word on any of the five moved, so each reading is stale only in the `picture sha256:` line it opens with, which is what `frozen-together.test.ts` reads.
+**Nothing in the five is a picture of a message that has left**, because `apps/app/src/message/use-linger.harness.ts` holds a message still under the browser route: the shutter opens well past the four seconds the shortest message stands for, so without it every one of those pictures would be a picture of the surface the failure had already gone from.
+
+**The overview of 11 September 2026 leaves four pairs stale and no more, and which four was measured rather than assumed.**
+`garden-index` and `garden-index-foot` hold the column of ruled rows the overview replaced with cards, and the outlined control at the foot of that list where the card that adds a space now stands.
+`garden-space` and `garden-plant` hold the switcher row under a space, which went with the rung it was the whole of; both stand on the three-space fixture, which opens on the overview now, so each is reached by pressing the back beds card rather than by the tab landing on the bed.
+Each of those four is stale in both palettes and nothing else is.
+`garden` and `garden-foot` are not, because the one-space garden still opens on its bed and the add control under it is drawn where the switcher's own add card was drawn: the row it replaces was a horizontal scroller centring its content on the cross axis and starting it at the leading edge, and the row that replaces it is a column starting at the same edge, so the control lands in the same place.
+`garden-allotment`, `garden-allotment-quiets`, `garden-waiting`, `garden-crowded` and `garden-setup` all stand on gardens of one space, so none of them ever drew the switcher or the index at all.
+
+**The notifications branch of 11 September 2026 names its own on the same rule.**
+`you` is stale in both palettes, because the tab's `Notifications` group is one row named `Messages` where it was two answers and an hour.
+`you-message-off` and `you-notifications-off` left the catalogue with the tab states they photographed, and neither had a frozen picture, so nothing is left behind by their going.
+`you-hour` is the one surface that kept its name and changed what it stands on: the hours are reached through the tab's own row now, so its steps press twice.
+`you-notifications`, `you-notifications-message-off`, `you-notifications-frost-off`, `you-notifications-refused` and `you-none-delivered` are the five the branch adds and none of them has a frozen picture at all, so the refreeze takes each for the first time.
+`you-notifications-frost-off` is the one worth looking at first, because it is the picture of the defect the captain reported: a frost warning switched off.
+
+**The catalogue branch of 11 September 2026 leaves one surface stale, and it is the one the whole change is drawn on.**
+`onboarding-plants`, in both palettes, because the three-group list it holds is what that screen stopped being: the app draws a searchable, filterable catalogue of every plant there is, each card coded by its status and ticked and crossed against this garden.
+The search field's own drawn label is part of that staleness rather than a second one, because it costs 29dp of chrome at every width, so the frozen picture shows an unlabelled box with everything under it 29dp higher than the app now draws it.
+No other surface moves, because `onboarding-shortlist` and the two flows that add a plant all draw `ShortlistBody`, which this branch leaves where it was.
+
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
 `.github/workflows/ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when it started, so a change that lands first makes that merge stale and only the merge run tests what is really on `main`.
@@ -4225,7 +4324,7 @@ Both changes move the EAS fingerprint, so the first shipping run after they land
 Only the Garden tab reaches that flow, and only from a garden a browser has never had.
 
 **A surface names which fixture garden it wants, and `harness-garden.ts` holds them all.**
-`prototype` is the eight-space garden the design system's garden cards are drawn on.
+`index`, `three-spaces` and `allotment` are the three gardens the design system's own garden cards draw, one per rung of its ladder: the seven spaces `garden-scale.html` sorts into an index, the three `garden-plot.html` draws, and the one space of fourteen containers `garden-scale.html` opens on rung three.
 `crowded` is one space of twelve beds and `garden-crowded` is its only surface: it is the count the plain list has to stay readable at, and until 3 September 2026 it was the one picture of what a drawing did when everything a space held had to fit one fixed box.
 Six `status-*` gardens each put one job under one status on the day, and `sowing` puts the one job the three surfaces behind a card are reached from.
 `waiting` is one bed holding one cantaloupe the calendar has not reached yet, and `garden-waiting` is its only surface: the seeded season is a week of August with everything already growing, so nothing in the app's own garden waits on a sowing and the sentence that says when one opens could not be photographed at all.
