@@ -136,13 +136,19 @@ A surface that withholds the season and names no answer draws the out-of-reach s
 `readsTheRealDatabase` in `src/surfaces.ts` is the check that stops it, and `src/surfaces.test.ts` runs it over the whole catalogue.
 
 Every surface also says which module the line it is recognised by is written in, through `writtenIn`, and a surface recognised on a phone by a different line says where that one is written too.
-A run refuses to start where the module no longer writes the line, because a wait on copy nothing draws any more does not fail: it spends its whole deadline, or it opens the shutter late on a half-drawn screen and files the picture under the name of the surface that never arrived.
+A browser run refuses to start where the module no longer writes the line, because a wait on copy nothing draws any more does not fail: it spends its whole deadline, or it opens the shutter late on a half-drawn screen and files the picture under the name of the surface that never arrived.
 The line has to be the whole of a piece of copy that module declares, so a longer sentence holding the same words cannot stand in for it, and a surface recognised by one sentence of a longer constant says so in its own entry and names the words the rest of it carries.
 
-**What that catches is a line that moved and a line that died with its own words, and it does not catch a line another screen still needs.**
-The fault of 12 September 2026 is the shape it does not catch: the plant screen's dead label was a shared constant in `apps/app/src/onboarding/copy.ts`, which still exports it for the `onboarding-how-many` specimen, so the module still writes the line and the check would have passed.
+**A phone run is never refused by it**, because it reads the working tree and a phone draws whatever build is installed on it, so on that route it would be answering about the wrong artefact.
+The device line is still swept by `src/surfaces.test.ts`, which runs the check over the whole catalogue on both routes, so a dead one fails `pnpm test` rather than a capture.
+
+**What that catches is a line that moved and a line that died with its own words, and three things it does not catch.**
+The first is a line another screen still needs.
+The fault of 12 September 2026 is that shape: the plant screen's dead label was a shared constant in `apps/app/src/onboarding/copy.ts`, which still exports it for the `onboarding-how-many` specimen, so the module still writes the line and the check would have passed.
 There is a live instance too, which is `READ_IT_ONCE` at `src/surfaces.ts:1088`, the readiness line for both `city` at `:1858` and `onboarding-live` at `:2026`, both naming that same module.
-`README.md` says what the check that preceded this one missed, why one module is the right question, and what closing that last shape would take.
+The second is a phone waiting on a line the installed build never carried, which goes green here and still spends its whole deadline, and which nothing reading source can close.
+The third is a longer sentence standing in for one of the nine surfaces that declare `recognisedByPartOfALine`, which still match by containment inside their own module.
+`README.md` says what the check that preceded this one missed, why one module is the right question, names those nine, and says what closing the first shape would take.
 
 The fixture garden stands the whole app on its own season rather than only the Garden tab.
 The season sheet says which space each row's job is in, and it says it only where a garden holds more than one, so the seeded season can never photograph that line.

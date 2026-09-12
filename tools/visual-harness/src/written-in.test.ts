@@ -6,7 +6,6 @@ import {
   moduleOnDisk,
   refuseCopyNobodyWrites,
   waitingOnCopyNobodyWrites,
-  writesTheLine,
   type ReadModule,
 } from './written-in.js';
 
@@ -86,7 +85,7 @@ function withTheDeclarationTakenOut(surface: AppSurface, declaration: string): R
 
 describe('linesWrittenIn', () => {
   it('reads the copy a module declares', () => {
-    expect(linesWrittenIn("export const ADD_MORE = 'Add more';")).toContain('Add more');
+    expect(linesWrittenIn("export const ADD_MORE = 'Add more';")).toEqual(['Add more']);
   });
 
   it('reads nothing out of a comment, which is what let a dead label look alive', () => {
@@ -96,19 +95,17 @@ describe('linesWrittenIn', () => {
       export const ROOM = 'Room for two more';
     `;
     expect(linesWrittenIn(source)).toEqual(['Room for two more']);
-    expect(writesTheLine(source, 'How many')).toBe(false);
   });
 
   it('reads a template as the pieces around its slots, so no line straddles one', () => {
     const source = 'const line = `I will not sow it until ${opensOn}, and no later.`;';
-    expect(linesWrittenIn(source)).toContain('I will not sow it until ');
-    expect(writesTheLine(source, 'until opensOn, and no later')).toBe(false);
+    expect(linesWrittenIn(source)).toEqual(['I will not sow it until ', ', and no later.']);
   });
 
   it('reads a template holding a template, because copy nests', () => {
     const source = 'const line = `A frost is coming. ${`Not ${when} the morning.`}`;';
-    expect(writesTheLine(source, 'A frost is coming.')).toBe(true);
-    expect(writesTheLine(source, 'the morning.')).toBe(true);
+    expect(linesWrittenIn(source)).toContain('A frost is coming. ');
+    expect(linesWrittenIn(source)).toContain(' the morning.');
   });
 
   it('resolves the escapes a piece of copy carries, rather than spelling them out', () => {
@@ -118,43 +115,26 @@ describe('linesWrittenIn', () => {
 
   it('is not led out of the code by a quote inside a pattern', () => {
     const source = "const bare = /['\"]/u; export const ROW = 'Resting';";
-    expect(writesTheLine(source, 'Resting')).toBe(true);
+    expect(linesWrittenIn(source)).toEqual(['Resting']);
   });
 
   it('is not led out of the code by a pattern after a keyword, which is not a division', () => {
     const source = "function q(s) { return /['\"]/u.test(s); } const ROW = 'Resting';";
-    expect(writesTheLine(source, 'Resting')).toBe(true);
+    expect(linesWrittenIn(source)).toEqual(['Resting']);
   });
 
   it('divides after a value, so a quote after one still opens a piece of copy', () => {
     const source = "const half = total / 2; const ROW = 'Resting';";
-    expect(writesTheLine(source, 'Resting')).toBe(true);
+    expect(linesWrittenIn(source)).toEqual(['Resting']);
   });
 
   it('is not led out of the code by a comment marker inside a piece of copy', () => {
     const source = "export const OPEN_METEO = 'https://open-meteo.com'; const ROW = 'City';";
-    expect(writesTheLine(source, 'City')).toBe(true);
+    expect(linesWrittenIn(source)).toEqual(['https://open-meteo.com', 'City']);
   });
 
-  it('folds case, the way the page is asked the same question', () => {
-    expect(writesTheLine("const ROW = 'Temperature';", 'TEMPERATURE')).toBe(true);
-  });
-
-  it('will not have a line vouched for by an identifier of the same name', () => {
-    expect(writesTheLine('export const Temperature = TEMPERATURE;', 'Temperature')).toBe(false);
-  });
-});
-
-describe('writesTheLine', () => {
-  it('wants the whole of a piece, so a longer sentence holding the words vouches for nothing', () => {
-    const source = "export const QUESTION_LABEL = ['what and how many'] as const;";
-    expect(linesWrittenIn(source)).toContain('what and how many');
-    expect(writesTheLine(source, 'How many')).toBe(false);
-  });
-
-  it('takes a piece beside a slot whole, because the space before the value is not a word', () => {
-    const source = 'const line = `I will not sow it until ${opensOn}.`;';
-    expect(writesTheLine(source, 'I will not sow it until')).toBe(true);
+  it('reads no identifier, because a constant named for a word is not the word', () => {
+    expect(linesWrittenIn('export const Temperature = TEMPERATURE;')).toEqual([]);
   });
 });
 
@@ -272,6 +252,25 @@ describe('waitingOnCopyNobodyWrites', () => {
 
     expect(waitingOnCopyNobodyWrites([surface], 'web', theClauseItIsAssembledFrom)).toEqual([]);
   });
+
+  // A design system name comes back off the page as its own copy while the label
+  // is drawn in capitals, so the catalogue states the copy and the fold is what
+  // lets the same sentence answer for both.
+  it('folds case, the way the page is asked the same question', () => {
+    const surface = surfaceNamed('onboarding-question-1');
+    const [line] = drawnSentencesOf(surface.drawnWhen);
+    const shouted = holding(surface.writtenIn, `const TITLE = '${line.toUpperCase()}';`);
+
+    expect(waitingOnCopyNobodyWrites([surface], 'web', shouted)).toEqual([]);
+  });
+
+  it('will not have a line vouched for by an identifier of the same name', () => {
+    const surface = surfaceNamed('onboarding-question-1');
+    const [line] = drawnSentencesOf(surface.drawnWhen);
+    const namedButNeverWritten = holding(surface.writtenIn, `export const ${line} = TITLE;`);
+
+    expect(waitingOnCopyNobodyWrites([surface], 'web', namedButNeverWritten)).toHaveLength(1);
+  });
 });
 
 describe('refuseCopyNobodyWrites', () => {
@@ -288,5 +287,33 @@ describe('refuseCopyNobodyWrites', () => {
     expect(() => {
       refuseCopyNobodyWrites([surface], 'web', withTheLineTakenOut(surface, line));
     }).toThrow(/garden-plant/u);
+  });
+
+  // The phone draws the build installed on it and this reads the working tree,
+  // so the same reading would refuse a run the handset would have completed. The
+  // claim is still answered, by `waitingOnCopyNobodyWrites` above and by the
+  // catalogue sweep, which is where a statement about the checkout belongs.
+  it('lets a phone run through, whatever the working tree says about the line', () => {
+    const surface = surfaceNamed('garden-plant');
+    const [line] = drawnSentencesOf(surface.drawnWhen);
+    const emptied = withTheLineTakenOut(surface, line);
+
+    expect(waitingOnCopyNobodyWrites([surface], 'device', emptied)).toHaveLength(1);
+    expect(() => {
+      refuseCopyNobodyWrites([surface], 'device', emptied);
+    }).not.toThrow();
+  });
+
+  it('lets a phone run through where the line a phone waits on has gone too', () => {
+    const surface = surfaceNamed('garden');
+    const onDevice = surface.drawnWhenOnDevice;
+    if (onDevice === undefined) throw new Error('garden no longer names a line for a phone.');
+    const withoutTheHeading = (asked: string): string | null =>
+      asked === onDevice.writtenIn ? '' : moduleOnDisk(asked);
+
+    expect(waitingOnCopyNobodyWrites([surface], 'device', withoutTheHeading)).toHaveLength(1);
+    expect(() => {
+      refuseCopyNobodyWrites([surface], 'device', withoutTheHeading);
+    }).not.toThrow();
   });
 });

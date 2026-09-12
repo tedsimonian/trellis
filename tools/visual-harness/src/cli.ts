@@ -367,12 +367,12 @@ async function runApp(
   refuseFrameOnDevice(route);
 
   const surfaces = appSurfacesFor(route, names);
-  // Before the browser is started or the phone is reached, because a surface
-  // waiting on copy nothing writes any more does not fail: the wait runs its
-  // whole deadline down, or the shutter opens late on a half-drawn screen and
-  // the picture is filed under the name of the surface that never arrived. The
-  // route is passed because the two wait on different lines where a surface
-  // names one for a phone. See `written-in.ts`.
+  // Before the browser is started, because a surface waiting on copy nothing
+  // writes any more does not fail: the wait runs its whole deadline down, or the
+  // shutter opens late on a half-drawn screen and the picture is filed under the
+  // name of the surface that never arrived. It reads the working tree, which is
+  // what a browser run bundles and not what a phone has installed, so a phone run
+  // passes through it untouched. See `written-in.ts`.
   refuseCopyNobodyWrites(surfaces, route);
   const themes = requestedThemes();
   const directory = into ?? (await outputDirectory());

@@ -39,6 +39,17 @@ import { recognisedOn, type AppRoute, type AppSurface, type RecognisedBy } from 
  * module, so either screen could stop drawing it and the run would still start.
  * Closing that needs the claim bound to the screen that draws the line rather
  * than to the module that writes it, and this is not that.
+ *
+ * **This reads the working tree, so only the browser route is refused by it.**
+ * A phone run photographs whatever build is installed on the handset, which is
+ * a different artefact: a copy constant reworked on the branch would refuse a
+ * run the phone would have completed, and an older build on the handset passes
+ * this check and still spends its whole deadline. A device window is the
+ * captain's own handset at a moment he chose, so a refusal that is not about the
+ * phone costs something that is hard to repeat. The device claim stays in the
+ * catalogue and stays under test, because `surfaces.test.ts` sweeps both routes
+ * and a test is a statement about the checkout, which is the artefact it can
+ * speak for.
  */
 
 /**
@@ -175,17 +186,6 @@ function holdsTheLine(pieces: readonly string[], line: string): boolean {
 }
 
 /**
- * Whether a module writes a line a surface is recognised by, whole.
- *
- * @param source - The module's own text.
- * @param line - What the surface is recognised by.
- * @returns Whether one piece of its copy is it.
- */
-export function writesTheLine(source: string, line: string): boolean {
-  return writtenWhole(linesWrittenIn(source), line);
-}
-
-/**
  * Whether a module still writes the line a route waits on.
  *
  * @param pieces - The copy the module declares.
@@ -286,29 +286,36 @@ export function waitingOnCopyNobodyWrites(
 }
 
 /**
- * Refuses a run whose surfaces wait on copy nothing writes any more.
+ * Refuses a browser run whose surfaces wait on copy nothing writes any more.
  *
  * Before the browser is started rather than after a wait has run out, because
  * the whole cost of this fault is that it is silent until a deadline has been
  * spent, and because a picture taken of a screen that never arrived is filed
  * under a name that says it did.
  *
- * It is the surfaces this run will drive rather than the whole catalogue, and
- * the route it will drive them through rather than both: a run of one surface is
- * refused for that surface's own copy and not for somebody else's. The whole
- * catalogue is held by `surfaces.test.ts`, on both routes, which runs in
- * `pnpm test` and therefore on every pull request.
+ * It is the surfaces this run will drive rather than the whole catalogue: a run
+ * of one surface is refused for that surface's own copy and not for somebody
+ * else's. The whole catalogue is held by `surfaces.test.ts`, on both routes,
+ * which runs in `pnpm test` and therefore on every pull request.
+ *
+ * **A phone run is never refused here**, and the route is taken rather than
+ * assumed so that this is the one place that decides it. The browser bundles the
+ * working tree, which is the artefact this reads; a phone draws whatever build
+ * is installed on it, so the same reading would refuse a run the handset would
+ * have completed and would pass one where the installed build is older than the
+ * line. The module head argues that in full.
  *
  * @param surfaces - The surfaces the run will drive.
  * @param route - Which route it will drive them through.
  * @param read - How a module is read, which a case hands over.
- * @throws {Error} When any of them waits on copy its module no longer writes.
+ * @throws {Error} When a browser run waits on copy its module no longer writes.
  */
 export function refuseCopyNobodyWrites(
   surfaces: readonly AppSurface[],
   route: AppRoute,
   read: ReadModule = moduleOnDisk,
 ): void {
+  if (route === 'device') return;
   const broken = waitingOnCopyNobodyWrites(surfaces, route, read);
   if (broken.length === 0) return;
   throw new Error(
