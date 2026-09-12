@@ -658,7 +658,7 @@ Commit every file `pnpm shots baseline` wrote and never a subset.
 **A signed-in surface either holds the seeded season or names what the read of the garden answered**, or it draws the garden-read failure screen where its own screen belongs; `readsTheRealDatabase` is the rule and `surfaces.test.ts` runs it over the catalogue.
 **Neither command belongs in `ci.yml`.**
 **Two versions stand between a commit and a picture and the workflow pins both**, the wrapper and the browser server underneath it, because a server the wrapper resolves per spawn made `screenshot` print a path, exit 0 and write no file.
-**A worktree the pool has handed out before carries a Metro cache from whoever had it last.**
+**A worktree the pool has handed out before carries a Metro cache from whoever had it last**, and clearing `node_modules/.cache/visual-harness-metro` is what stops it failing as a refused session.
 **Pass `--port` when another session in this pool may be capturing**, and a capture that needs a stand-in has to start its own dev server, so `refuseReusedServer` stops a run rather than photographing the app's own garden under a fixture's name.
 **`--via device` photographs the build installed on the handset and never the working tree.**
 

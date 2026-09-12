@@ -864,6 +864,16 @@ A neighbouring session that frees the port by pattern, which is the ordinary way
 A run killed like that also leaves its own dev server behind, because the harness never reaches the line that stops it.
 So give a run its own port whenever another session in the pool might be capturing, rather than finding out afterwards.
 
+**A worktree the pool has handed out before carries the last holder's bundler cache, and the run then fails as something else entirely.**
+The dev server this harness starts keeps Metro's store under `node_modules/.cache/visual-harness-metro` inside the checkout, which is `cacheDirectory` in `src/app-web.ts` and is deliberate: Metro's own store sits in the system temporary directory, every checkout on this machine shares that, and two of them bundling the same app from different sources read each other's entries.
+A directory of its own closes that between two checkouts running at the same time.
+It does not close it across time, because a pooled worktree is handed back and given out again with the previous holder's entries still in it, and nothing about a fresh branch clears them.
+
+Measured on 13 September 2026 in a treehouse worktree: the first capture failed at `you-time.light` after 22 seconds with "The app kept refusing the seeded session and drawing sign-in. Its bundle is built against a different Supabase address than the manifest reports."
+That sentence is true of the bundle it read and says nothing about the branch, which is what makes it expensive to read as a defect.
+`rm -rf node_modules/.cache/visual-harness-metro` before the first run in a worktree this session did not create is the whole of the cure, and it costs one cold bundle.
+The flag that message names is for a dev server somebody started by hand: the harness starts its own and passes no such flag, so removing the directory is what reaches it.
+
 ## What proves the app is ready
 
 A surface with steps is reached by pressing them, so the harness has to know the app is where those presses start from before it presses anything.
