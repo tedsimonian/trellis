@@ -9,7 +9,7 @@ The repository holds the whole chain the product runs on: the monorepo and its m
 The phone still replays a gardener's first season on the device the moment they finish onboarding, because the app does not read a server-planned season yet.
 
 **This file is the durable half of the contributor notes, and it is deliberately short**, because `CLAUDE.md` imports it with `@AGENTS.md` so every agent session that opens a file here carries the whole of it.
-The long form it was cut down from is `docs/agents-md-long-form-2026-09-12.md`, kept whole and byte for byte: every measurement, every dated incident and every piece of reasoning this file states without arguing for is there, under the same headings.
+The long form it was cut down from is `docs/agents-md-long-form-2026-09-12.md`, whose original text is preserved unchanged under a dated header marking that document frozen: every measurement, every dated incident and every piece of reasoning this file states without arguing for is there, under the same headings.
 Where the two disagree, this file is right and the long form is the record of how it got that way.
 
 ## Before you branch
