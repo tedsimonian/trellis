@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useThemed } from '../theme';
 import { BackBar } from './app-bar';
 import { ContentBlock } from './block';
+import { KeyboardClear } from './keyboard-clear';
 import { PUSHED_LISTED_BODY_INSET } from './pushed-listed-body-inset';
 import { useFootPadding } from './screen-edges';
 
@@ -19,6 +20,15 @@ import { useFootPadding } from './screen-edges';
  * The bar carries the way back and the name of what the screen is about, and
  * nothing else. The block under it is centred in whatever the bar left, and it
  * grows rather than fills, so a long answer scrolls instead of being clipped.
+ *
+ * **The page is the column a keyboard is answered on**, which is
+ * `ui/keyboard-clear.tsx` and not a plain `View`. Every field this frame draws
+ * has a control pinned under it, and a pinned control is exactly what an
+ * edge-to-edge window leaves behind the keyboard; the naming screen is the one
+ * a gardener meets. It is the page rather than the body, because what has to
+ * stay on the glass is the foot outside the scroll. Nothing about a screen with
+ * no field changes, because the page carries no bottom padding of its own and
+ * the lift is nought while the keyboard is down.
  *
  * A screen that is a list rather than an answer starts at the top instead, and
  * may pin one control under it, which is the same pair `OnboardingFrame` draws
@@ -82,6 +92,15 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export const PUSHED_SCREEN_BODY_ID = 'pushed-screen-body';
 
 /**
+ * How a test finds the column the keyboard is answered on.
+ *
+ * It is the page itself, which is what `ui/keyboard-clear.tsx` lifts: the room
+ * it gives up is read off this view and nowhere else, because a lift read off
+ * the field would say nothing about the control pinned under it.
+ */
+export const PUSHED_SCREEN_COLUMN_ID = 'pushed-screen-column';
+
+/**
  * A screen over a tab: the way back, what it is about, and one block.
  *
  * @param props.title - What the screen is about, in the bar beside the way back.
@@ -112,7 +131,7 @@ export function PushedScreen({
   // pinned, and the block's own 24 where the block itself is the last thing.
   const footPadding = useFootPadding(foot === null ? tokens.space.lg : tokens.space.md);
   return (
-    <View style={styles.page}>
+    <KeyboardClear style={styles.page} testID={PUSHED_SCREEN_COLUMN_ID}>
       <ContentBlock style={styles.block}>
         <BackBar backLabel={backLabel} onBack={onBack} title={title} />
         <ScrollView
@@ -128,6 +147,6 @@ export function PushedScreen({
           <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
         )}
       </ContentBlock>
-    </View>
+    </KeyboardClear>
   );
 }
