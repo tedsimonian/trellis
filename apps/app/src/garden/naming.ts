@@ -135,6 +135,31 @@ export function containerNameUnder(space: GardenSpace, containerId: string): str
 }
 
 /**
+ * The name of the container a plant stands in, whatever else the bed holds.
+ *
+ * `containerNameUnder` above elides at one record, and its two readers are
+ * lists: a bed's own plant list and the roll call on the screen that adds a
+ * plant, each drawn under a heading that has already named the bed. A plant's
+ * own screen is not a list and carries no such heading, so eliding there leaves
+ * the one question that screen exists to answer unanswered, which is the
+ * captain's playtest of 11 September 2026: "it is hard to read what container it
+ * is in and what garden space it is apart of".
+ *
+ * A container with no name of its own is not a case this has to answer for,
+ * because `containerSchema` requires a label of at least one character and
+ * setting up derives it from the kind and the count, so the label already reads
+ * `three grow bags` where the gardener typed nothing. Null means the bed does
+ * not hold this container at all, which `gardenSpaceSchema` refuses at the read.
+ *
+ * @param space - The bed the plant stands in.
+ * @param containerId - The container it stands in.
+ * @returns The name, or null where the bed does not hold it.
+ */
+export function containerStoodIn(space: GardenSpace, containerId: string): string | null {
+  return space.containers.find((container) => container.id === containerId)?.label ?? null;
+}
+
+/**
  * The row for one container, whose noun is the container's own kind.
  *
  * The kind word rather than a category word, because the naming card asks the

@@ -1,10 +1,12 @@
-import type { HeldNote, Task } from '@trellis/domain';
+import { defaultUnitPreferences, type HeldNote, type Task } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
 import { taskOf } from '../day/season.test-helper';
+import { containerRowFor } from './containers';
 import type { Garden } from './garden';
 import { cropOf, cropsOf, gardenSpaceOf, startedBy } from './garden.test-helper';
+import { containerNameUnder } from './naming';
 import { plantDetail } from './plant';
 
 /**
@@ -22,6 +24,9 @@ const SEASON = loadSeason();
 
 /** A day the seeded season can speak about, which is what dates every group. */
 const TODAY = SEASON.days[0]?.date ?? '2027-04-15';
+
+/** A gardener reading metres and Celsius, which is what every caption is sized in. */
+const METRIC = defaultUnitPreferences('DE');
 
 const CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('basil', 'Basil', 'herb')]);
 
@@ -50,7 +55,7 @@ const GARDEN: Garden = { spaces: [SPACE], crops: CROPS, climate: SEASON.climate 
  * @returns The screen, or null.
  */
 function detailOf(plantingId: string, tasks: readonly Task[] = [], held: readonly HeldNote[] = []) {
-  return plantDetail(SPACE, GARDEN, plantingId, tasks, { shown: TODAY, held });
+  return plantDetail(SPACE, GARDEN, plantingId, tasks, { shown: TODAY, held, units: METRIC });
 }
 
 describe('plantDetail', () => {
@@ -67,14 +72,28 @@ describe('plantDetail', () => {
   });
 
   it('names which thing in the bed it stands in', () => {
-    expect(detailOf('radishes')?.where).toBe('The first bed');
-    expect(detailOf('basil')?.where).toBe('The pot by the door');
+    expect(detailOf('radishes')?.container?.label).toBe('The first bed');
+    expect(detailOf('basil')?.container?.label).toBe('The pot by the door');
   });
 
-  it('leaves that unsaid in a bed with one thing to plant in', () => {
-    // The bed is the container there, so naming it would repeat the bar over the
-    // screen. `containerNameUnder` is the one place that is decided, and the
-    // bed's own list reads it too.
+  it("says what that container is in the words the bed's own list says", () => {
+    // The caption is the row `containerList` already writes, read rather than
+    // written again, so the row a gardener meets here and the row they meet one
+    // level up cannot come to disagree about one container.
+    const row = containerRowFor(SPACE, 'first', METRIC);
+
+    expect(detailOf('radishes')?.container).toStrictEqual({
+      containerId: 'first',
+      label: 'The first bed',
+      caption: row?.caption,
+    });
+  });
+
+  it('names it even in a bed with one thing to plant in', () => {
+    // `containerNameUnder` elides there, because its two readers are lists drawn
+    // under a heading that has already named the bed. This screen is not a list,
+    // and the captain's playtest of 11 September 2026 is that the gardener could
+    // not tell what the plant was in, so it is named whatever else the bed holds.
     const bed = gardenSpaceOf({
       id: 'one',
       name: 'One bed',
@@ -82,8 +101,10 @@ describe('plantDetail', () => {
       plantings: [{ id: 'radishes', container: 'bed', crop: 'radish', quantity: 4 }],
     });
     const garden: Garden = { ...GARDEN, spaces: [bed] };
+    const context = { shown: TODAY, held: [], units: METRIC };
 
-    expect(plantDetail(bed, garden, 'radishes', [], { shown: TODAY, held: [] })?.where).toBeNull();
+    expect(containerNameUnder(bed, 'bed')).toBeNull();
+    expect(plantDetail(bed, garden, 'radishes', [], context)?.container?.label).toBe('bed');
   });
 
   it("hands over every job open on this plant, and none of a neighbour's", () => {
@@ -162,10 +183,11 @@ describe('plantDetail', () => {
     ];
 
     expect(
-      plantDetail(bed, garden, 'sown-radishes', [], { shown: TODAY, held })?.waiting,
+      plantDetail(bed, garden, 'sown-radishes', [], { shown: TODAY, held, units: METRIC })?.waiting,
     ).toBeNull();
     expect(
-      plantDetail(bed, garden, 'later-radishes', [], { shown: TODAY, held })?.waiting?.plantingId,
+      plantDetail(bed, garden, 'later-radishes', [], { shown: TODAY, held, units: METRIC })?.waiting
+        ?.plantingId,
     ).toBe('later-radishes');
   });
 
@@ -201,9 +223,9 @@ describe('plantDetail', () => {
       });
       const garden: Garden = { ...GARDEN, spaces: [bed] };
 
-      const both = { shown: TODAY, held: [outdoors, underCover] };
-      const theOtherWayRound = { shown: TODAY, held: [underCover, outdoors] };
-      const one = { shown: TODAY, held: [outdoors] };
+      const both = { shown: TODAY, held: [outdoors, underCover], units: METRIC };
+      const theOtherWayRound = { shown: TODAY, held: [underCover, outdoors], units: METRIC };
+      const one = { shown: TODAY, held: [outdoors], units: METRIC };
 
       expect(plantDetail(bed, garden, 'radishes', [], both)?.waiting).toBeNull();
       expect(plantDetail(bed, garden, 'radishes', [], theOtherWayRound)?.waiting).toBeNull();
