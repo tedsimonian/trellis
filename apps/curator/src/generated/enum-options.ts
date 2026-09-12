@@ -1850,7 +1850,7 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
   },
   space_purpose: {
     summary:
-      'What the gardener says a space is for. Nothing in the product asks it now and nothing reads the stored answer: setting up dropped the question on 7 September 2026 and the Garden tab dropped the last reader on 12 September 2026, so a space written since is left with no purpose at all and `set_space_purpose` is a write path with no caller. The vocabulary is kept because the design system still publishes the rule that a purpose narrows and orders the crop shortlist alongside `crop_category`, and `shortlistFor` still takes one, with both callers passing `trying_it`, which excludes no category. Nothing else could derive it either: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants.',
+      'What the gardener says a space is for. Nothing in the product asks it now, and the stored answer decides nothing: setting up dropped the question on 7 September 2026, and on 12 September 2026 the Garden tab dropped the last surface that read it to decide anything, so a space written since is left with no purpose at all and no surface in the product calls `set_space_purpose`. The vocabulary is kept because the design system still publishes the rule that a purpose narrows and orders the crop shortlist alongside `crop_category`, and `shortlistFor` still takes one, with both callers passing `trying_it`, which excludes no category. Nothing else could derive it either: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants.',
     options: [
       {
         value: 'food',

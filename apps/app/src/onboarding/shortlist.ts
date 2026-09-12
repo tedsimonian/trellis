@@ -794,9 +794,9 @@ function emptyBecause(
  * list and merged the crops the gardener carried in into the one list.
  * `sowingWindowFor` above says where that leaves the pair of days.
  *
- * Nothing asks what a bed is for while it is being set up any more, so the
- * third clause is unreachable from there and is reached from the Garden tab
- * instead, where `shortlistForSpace` passes the bed's own stored answer.
+ * Nothing asks what a bed is for any more and both `shortlistFor` callers pass
+ * `trying_it`, so the third clause is unreachable from every surface in the
+ * product rather than from setting up alone.
  *
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.
