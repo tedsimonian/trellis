@@ -14,7 +14,7 @@ They are never corrected afterwards, because the body is the ask as it was made 
 So a sentence here is a claim about its own date and about nothing else.
 On 12 September 2026 an automated fix read one of them as a claim about that morning, believed it, and wrote a wording the design system had already corrected back into `apps/app/src/day/card.ts`, on the branch whose whole purpose was to take that wording out.
 
-The header block and the closing line are what make a body safe to read without being rewritten.
+The header block and the dated answer are what make a body safe to read without being rewritten.
 
 ## The header block
 
@@ -22,9 +22,9 @@ Every file in this directory opens with one, immediately under its title, in the
 
 ```
 **A record of what was asked on 22 August 2026, and not a statement of how the product behaves now.**
-Nothing below is corrected as the product moves, so read a present-tense sentence as the present tense of that day.
+The ask below is never corrected as the product moves, so read a present-tense sentence in it as the present tense of that day, and an answer that has landed since is added beside the ask rather than folded into it.
 Where this file and the design system or the code disagree, they are right, because they are what is maintained.
-`docs/design-requests/README.md` is the convention, and a closing line at the foot, where there is one, says what has landed since.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded dated, at the ask it answers or at the foot.
 ```
 
 The date is the one in the filename, written the way this repository writes a date in prose.
@@ -43,7 +43,9 @@ When an ask lands, the file gets a closing line at the foot, under a rule, sayin
 
 Where only part of an ask landed, the line says which part and names what is still without an answer; `2026-08-22-a-word-for-a-weather-job-past-its-window.md` is the worked example of that shape.
 
-**A file with no closing line has no answer recorded here**, which is not the same as its ask being unanswered: most of these are asks on the design project, so the absence of a line means this repository has not been told rather than that nothing happened.
+**An answer that has landed is recorded here dated, where the ask it answers is.**
+That is a block above the items where it answers the whole request, a block beside or under the item where it answers one, or a closing line at the foot where it answers the request as a whole, so read the whole file before concluding nothing has landed.
+**A file carrying no dated answer anywhere in it has no answer recorded here**, which is not the same as its ask being unanswered: most of these are asks on the design project, so the absence means this repository has not been told rather than that nothing happened.
 Part of that project is held here, though, and it is evidence: `tools/visual-harness/cards/` carries the cards the visual harness compares the app against, refreshed by `pnpm cards:pull`.
 So read the card an ask names before leaving that ask open, because the answer may already be sitting in this repository; the rest of the design project is not here, and for an ask against one of those cards the absence still means only that we have not been told.
 That is why a request is closed only on evidence and never on a guess.

@@ -1,9 +1,9 @@
 # A word for a weather job past its own window
 
 **A record of what was asked on 22 August 2026, and not a statement of how the product behaves now.**
-Nothing below is corrected as the product moves, so read a present-tense sentence as the present tense of that day.
+The ask below is never corrected as the product moves, so read a present-tense sentence in it as the present tense of that day, and an answer that has landed since is added beside the ask rather than folded into it.
 Where this file and the design system or the code disagree, they are right, because they are what is maintained.
-`docs/design-requests/README.md` is the convention, and a closing line at the foot, where there is one, says what has landed since.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded dated, at the ask it answers or at the foot.
 
 Staged for hand-back to the design project.
 Nothing here was written into the design system: firstmate owns every write to it.
@@ -175,7 +175,7 @@ Whether the ordering table itself grows a fifth rank is a question about that ca
 
 ---
 
-**Both parts of the section above landed, and each of them is answered on a card in this repository.**
+**Both parts of the section above landed**, the hue ladder in the wording `apps/app/src/day/card.ts` quotes with the day it was read off each card, and the ordering table on a card held in this repository.
 `timeline-task-card.html` was corrected after this was written, so neither it nor `component-status-line.html` calls the slate "a deliberate hold" any more: both name it "a card under no pressure at all".
 `statusRole` in `apps/app/src/day/card.ts` quotes that wording with the day it was read off each card, which is 12 September 2026, and it is where the answer lives now.
 So the one-clause edit this file says was not staged is done, and the paragraph saying it was not is the ask rather than the state of the card.

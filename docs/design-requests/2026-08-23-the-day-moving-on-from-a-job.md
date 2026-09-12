@@ -1,9 +1,9 @@
 # The day moving on from a job the detail view is open on
 
 **A record of what was asked on 23 August 2026, and not a statement of how the product behaves now.**
-Nothing below is corrected as the product moves, so read a present-tense sentence as the present tense of that day.
+The ask below is never corrected as the product moves, so read a present-tense sentence in it as the present tense of that day, and an answer that has landed since is added beside the ask rather than folded into it.
 Where this file and the design system or the code disagree, they are right, because they are what is maintained.
-`docs/design-requests/README.md` is the convention, and a closing line at the foot, where there is one, says what has landed since.
+`docs/design-requests/README.md` is the convention, and an answer that has landed is recorded dated, at the ask it answers or at the foot.
 
 Recorded 23 August 2026, after the design system settled the wording and the hue for a case the app was drawing nothing at all for.
 Unlike most files in this directory, this is not a request waiting on an answer: firstmate landed the section on the card first, and this records what was settled, what the app built from it, and what it still leaves open.
