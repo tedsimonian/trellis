@@ -1,4 +1,4 @@
-import { lastDayHasPassed, type ClimateCell, type Exposure } from '@trellis/domain';
+import { lastDayHasPassed, type ClimateCell, type Exposure, type Planting } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { canBeBoughtAsPlants } from './acquire.js';
@@ -83,6 +83,104 @@ export const STARTING_ROUTES: readonly StartingRoute[] = [
   'where_it_grows',
   'bought_plants',
 ];
+
+/** The two of the three that begin at a seed, which is where a sowing rule has a say. */
+export type SeedRoute = Extract<StartingRoute, 'under_cover' | 'where_it_grows'>;
+
+/**
+ * Both of them, in `STARTING_ROUTES` order.
+ *
+ * The one list, read by the judgement above and by the two sowing rules alike,
+ * so a third way of starting a seed could not reach one of them and not the
+ * other.
+ */
+export const SEED_ROUTES: readonly SeedRoute[] = ['under_cover', 'where_it_grows'];
+
+/**
+ * Whether one of the three is a way of starting a seed.
+ *
+ * A narrowing rather than a membership test, so a caller holding one of the
+ * three ends up holding one of the two rather than casting.
+ *
+ * @param route - One of the three.
+ * @returns True where the route begins at a seed.
+ */
+export function isSeedRoute(route: StartingRoute): route is SeedRoute {
+  return SEED_ROUTES.some((seed) => seed === route);
+}
+
+/** Where a planting of a crop begins, which is the two columns a route decides. */
+export interface PlantingBeginning {
+  readonly source: Planting['source'];
+  /** What `plantings.raised_under_cover` holds. */
+  readonly raisedUnderCover: boolean;
+}
+
+/**
+ * What each route means as a planting.
+ *
+ * A total record over the three, so a fourth route fails to compile here rather
+ * than falling through and being written as a seed. It needs no column of its
+ * own and no migration: `plantings.source` and `plantings.raised_under_cover`
+ * already carry every combination that describes a real beginning, both already
+ * reach the account, and there is no fourth pair to express.
+ *
+ * A bought plant is under cover because somebody else raised it there, which is
+ * `raisedUnderCoverFor`'s own answer for a seedling and is restated here rather
+ * than reached for, because this table is what a reader checks against.
+ *
+ * **It moved here from the app on 12 September 2026, to stand beside its own
+ * inverse.** The app writes a planting through `beginningFor` and the two sowing
+ * rules read one back through `seedRouteOf`, so the two directions have to agree
+ * about what a stored pair means. Two files spelling that out separately is how
+ * a planting comes to be written on one route and planned on the other.
+ */
+const BEGINNING_BY_ROUTE: Readonly<Record<StartingRoute, PlantingBeginning>> = {
+  under_cover: { source: 'seed', raisedUnderCover: true },
+  where_it_grows: { source: 'seed', raisedUnderCover: false },
+  bought_plants: { source: 'seedling', raisedUnderCover: true },
+};
+
+/**
+ * The two columns a chosen route writes.
+ *
+ * @param route - What the gardener settled on.
+ * @returns Where that planting begins.
+ */
+export function beginningFor(route: StartingRoute): PlantingBeginning {
+  return BEGINNING_BY_ROUTE[route];
+}
+
+/**
+ * Which way of starting a seed this planting records, or null where it records
+ * none.
+ *
+ * **The inverse of `beginningFor`, read off the same table**, so the route a
+ * screen wrote and the route a rule reads back cannot be two different routes.
+ * A planting somebody else raised matches neither of the two seed routes and
+ * answers null, which is the same answer a seed whose `raised_under_cover` is
+ * absent gets: null here means "this planting does not say", never "it says no".
+ *
+ * **Nothing is inferred.** `plantings.raised_under_cover` is the gardener's own
+ * answer, put there by the route question both flows that create a planting ask,
+ * and an absent one is a question nobody has answered rather than a false. What
+ * a rule may do with that silence is the rule's own judgement and is not made
+ * here; see `sowingRouteFor` in `generate.ts`.
+ *
+ * @param planting - The planting as it stands.
+ * @returns The route it records, or null.
+ */
+export function seedRouteOf(planting: Planting): SeedRoute | null {
+  return (
+    SEED_ROUTES.find((route) => {
+      const beginning = BEGINNING_BY_ROUTE[route];
+      return (
+        beginning.source === planting.source &&
+        beginning.raisedUnderCover === planting.raised_under_cover
+      );
+    }) ?? null
+  );
+}
 
 /**
  * Why the product could not plan one of the three.
@@ -225,8 +323,6 @@ export interface StartingInput {
   readonly soilTemperatureC: number | null;
 }
 
-/** The two ways that begin at a seed, which is where the record has a say. */
-const SEED_ROUTES: readonly StartingRoute[] = ['under_cover', 'where_it_grows'];
 
 /** One route's windows, gathered from the ways the record states for it. */
 interface RouteWindows {
@@ -399,7 +495,7 @@ function adviseOn(
   offers: readonly RouteOffer[],
 ): Pick<StartingRoutes, 'recommended' | 'because'> {
   const open = offers.filter((offer) => offer.blocked === null);
-  const seeds = open.filter((offer) => SEED_ROUTES.includes(offer.route));
+  const seeds = open.filter((offer) => isSeedRoute(offer.route));
 
   if (seeds.length === 0) {
     // Buying is the way in when the sowing is out of reach, which is the reading

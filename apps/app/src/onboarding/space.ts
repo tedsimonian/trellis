@@ -1,5 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { canBeBoughtAsPlants, plantCountFor, type StartingRoute } from '@trellis/task-engine';
+import {
+  beginningFor,
+  canBeBoughtAsPlants,
+  plantCountFor,
+  type StartingRoute,
+} from '@trellis/task-engine';
 import {
   gardenSpaceSchema,
   parseIsoDate,
@@ -31,7 +36,7 @@ import {
 } from './copy';
 import { struggleFrom } from './facts';
 import { isBed } from './questions';
-import { beginningFor, routeFor } from './route';
+import { routeFor } from './route';
 import type { Struggle, StruggleKind } from './shortlist';
 
 /**

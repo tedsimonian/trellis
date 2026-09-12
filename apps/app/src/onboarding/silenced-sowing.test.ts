@@ -5,16 +5,19 @@ import {
   formatIsoDate,
   minutesAWeekOf,
   type ClimateCell,
+  type Exposure,
   type Forecast,
   type ForecastDay,
 } from '@trellis/domain';
+import { isSeedRoute } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { NO_ANSWERS, type OnboardingAnswers } from './answers';
+import { NO_ANSWERS, type OnboardingAnswers, type StartingAnswer } from './answers';
 import { depthBands, lengthBands } from './bands';
 import { shortlistFrom } from './facts';
+import { routesAfterPicks } from './route';
 import { plannedSeason } from './season-for';
 import { shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
 import { isComplete, spaceFrom } from './space';
@@ -210,9 +213,54 @@ function sowingsReleasedFor(slug: string, at: string): readonly string[] {
   return familiesReleasedFor(slug, at).filter((family) => family.startsWith('sow.'));
 }
 
+/**
+ * The sowing route setting up would settle for one pick, or nothing at all where
+ * it would settle on buying the plants.
+ *
+ * **A planting carries the gardener's own answer about where the seed is
+ * started**, put there by the route question setting up asks, and from
+ * 12 September 2026 the two sowing rules read it: a crop whose record states
+ * both ways of starting raises neither sowing without it. So a pick walked
+ * through this gate is given the route `routesAfterPicks` would give it, which
+ * is the same call the flow itself makes.
+ *
+ * **A recommendation to buy the plants is dropped rather than carried**, because
+ * every claim in this file is about a sowing and `sourceForPick` already decides
+ * on its own which picks stop being seeds. Carrying it would make this gate ask
+ * a second question, about which picks become bought plants, and it would ask it
+ * of the crops the plant list has already refused.
+ *
+ * @param slug - The crop being planted alone.
+ * @param exposure - What the space is exposed to.
+ * @param at - The day the garden is being set up on.
+ * @returns The answer, or none.
+ */
+function sowingRouteFor(
+  slug: string,
+  exposure: Exposure,
+  at: string,
+): readonly StartingAnswer[] {
+  return routesAfterPicks({
+    held: [],
+    picks: [slug],
+    catalogue: Object.values(CATALOGUE),
+    judgement: {
+      climate: MINNEAPOLIS,
+      exposure,
+      at: new Date(`${at}T00:00:00.000Z`),
+      // What setting up has, which is no forecast until the garden is planted.
+      soilTemperatureC: null,
+    },
+  }).filter((answer) => isSeedRoute(answer.route));
+}
+
 /** Every task family the engine releases for one crop planted alone on a day. */
 function familiesReleasedFor(slug: string, at: string): readonly string[] {
-  const answers = { ...ANSWERED, picks: [slug] };
+  const answers = {
+    ...ANSWERED,
+    picks: [slug],
+    routes: sowingRouteFor(slug, ANSWERED.exposure, at),
+  };
   if (!isComplete(answers)) throw new Error('The seeded answers are not complete.');
   const space = spaceFrom({
     id: 'space-silenced',

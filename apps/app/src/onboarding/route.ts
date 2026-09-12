@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, Exposure, Planting } from '@trellis/domain';
+import type { ClimateCell, Exposure } from '@trellis/domain';
 import {
   offerFor,
   plannableRouteCount,
@@ -59,42 +59,6 @@ import {
  * has already given. `asked` is that test and `flow.ts` reads it to decide how
  * many screens the shortlist's own step has.
  */
-
-/** Where a planting of a crop begins, which is the two columns a route decides. */
-export interface PlantingBeginning {
-  readonly source: Planting['source'];
-  /** What `plantings.raised_under_cover` holds. */
-  readonly raisedUnderCover: boolean;
-}
-
-/**
- * What each route means as a planting.
- *
- * A total record over the three, so a fourth route fails to compile here rather
- * than falling through and being written as a seed. It needs no column of its
- * own and no migration: `plantings.source` and `plantings.raised_under_cover`
- * already carry every combination that describes a real beginning, both already
- * reach the account, and there is no fourth pair to express.
- *
- * A bought plant is under cover because somebody else raised it there, which is
- * `raisedUnderCoverFor`'s own answer for a seedling and is restated here rather
- * than reached for, because this table is what a reader checks against.
- */
-const BEGINNING_BY_ROUTE: Readonly<Record<StartingRoute, PlantingBeginning>> = {
-  under_cover: { source: 'seed', raisedUnderCover: true },
-  where_it_grows: { source: 'seed', raisedUnderCover: false },
-  bought_plants: { source: 'seedling', raisedUnderCover: true },
-};
-
-/**
- * The two columns a chosen route writes.
- *
- * @param route - What the gardener settled on.
- * @returns Where that planting begins.
- */
-export function beginningFor(route: StartingRoute): PlantingBeginning {
-  return BEGINNING_BY_ROUTE[route];
-}
 
 /** What a run of the route judgement is made from, beyond the crop itself. */
 export interface RouteJudgement {

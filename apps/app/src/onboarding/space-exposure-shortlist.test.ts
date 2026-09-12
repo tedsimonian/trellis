@@ -10,13 +10,15 @@ import {
   type Forecast,
   type ForecastDay,
 } from '@trellis/domain';
+import { isSeedRoute } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
 import { sourceForPick } from './space';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { NO_ANSWERS, type OnboardingAnswers } from './answers';
+import { NO_ANSWERS, type OnboardingAnswers, type StartingAnswer } from './answers';
 import { depthBands, lengthBands } from './bands';
+import { routesAfterPicks } from './route';
 import { plannedSeason } from './season-for';
 import { shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
 import { isComplete, spaceFrom } from './space';
@@ -183,9 +185,52 @@ function struggleIn(exposure: Exposure, today: string, slug: string) {
   return listIn(exposure, today).struggles.find((row) => row.crop.slug === slug);
 }
 
+/**
+ * The sowing route setting up would settle for one pick, or nothing at all where
+ * it would settle on buying the plants.
+ *
+ * **A planting carries the gardener's own answer about where the seed is
+ * started**, put there by the route question setting up asks, and from
+ * 12 September 2026 the two sowing rules read it: a crop whose record states
+ * both ways of starting raises neither sowing without it. So a pick walked
+ * through this gate is given the route `routesAfterPicks` would give it, which
+ * is the same call the flow itself makes.
+ *
+ * **A recommendation to buy the plants is dropped rather than carried**, because
+ * every claim in this file is about a sowing and `sourceForPick` already decides
+ * on its own which picks stop being seeds.
+ *
+ * @param slug - The crop being planted alone.
+ * @param exposure - What the space is exposed to.
+ * @param at - The day the garden is being set up on.
+ * @returns The answer, or none.
+ */
+function sowingRouteFor(
+  slug: string,
+  exposure: Exposure,
+  at: string,
+): readonly StartingAnswer[] {
+  return routesAfterPicks({
+    held: [],
+    picks: [slug],
+    catalogue: Object.values(CATALOGUE),
+    judgement: {
+      climate: MINNEAPOLIS,
+      exposure,
+      at: new Date(`${at}T00:00:00.000Z`),
+      // What setting up has, which is no forecast until the garden is planted.
+      soilTemperatureC: null,
+    },
+  }).filter((answer) => isSeedRoute(answer.route));
+}
+
 /** Every task family the engine releases for one crop planted alone in one space. */
 function familiesReleasedFor(exposure: Exposure, slug: string, at: string): readonly string[] {
-  const answers = { ...answersFor(exposure), picks: [slug] };
+  const answers = {
+    ...answersFor(exposure),
+    picks: [slug],
+    routes: sowingRouteFor(slug, exposure, at),
+  };
   if (!isComplete(answers)) throw new Error('These answers do not make a space.');
   const space = spaceFrom({
     id: 'space-exposure',

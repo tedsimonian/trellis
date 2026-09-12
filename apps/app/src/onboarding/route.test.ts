@@ -17,7 +17,6 @@ import {
   THE_ONLY_SOWING_IT_TAKES,
 } from './copy';
 import {
-  beginningFor,
   routeAsk,
   routeChosen,
   routeFor,
@@ -278,22 +277,6 @@ describe('which crops the gardener is asked about', () => {
   it('draws no question for a crop no curated record answers to', () => {
     const answer: StartingAnswer = { slug: 'dragonfruit', route: 'under_cover', asked: true };
     expect(routeAsk(answer, CATALOGUE, JANUARY)).toBeNull();
-  });
-});
-
-describe('what a chosen route writes onto the planting', () => {
-  it('is the two columns that already exist, and no third thing', () => {
-    expect(beginningFor('under_cover')).toEqual({ source: 'seed', raisedUnderCover: true });
-    expect(beginningFor('where_it_grows')).toEqual({ source: 'seed', raisedUnderCover: false });
-    expect(beginningFor('bought_plants')).toEqual({ source: 'seedling', raisedUnderCover: true });
-  });
-
-  it('tells the two seed routes apart, which is the whole of what was missing', () => {
-    // Sixteen curated records name both sowing routes. Before this the two were
-    // one answer and whichever sowing job was answered first settled it.
-    expect(beginningFor('under_cover').raisedUnderCover).not.toBe(
-      beginningFor('where_it_grows').raisedUnderCover,
-    );
   });
 });
 
