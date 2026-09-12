@@ -131,14 +131,14 @@ One instance over 2,450 planned days is worth stating as one instance rather tha
 That is a gap in fixture coverage rather than a reading of the gates, and it is reported here rather than closed, because closing it is writing new fixtures and this round is about how statements are offered.
 
 **Two of the four statements now have no job left to argue for.**
-`no_rain_in_the_window` and `the_window_dries_the_ground` name the two watering templates and nothing else, every watering window is one day and opens on the pass's own day so the stretch is one day too, and both sentences are written as a run of days.
-`the_window_dries_the_ground` is out twice over, because it also says "before the last day to do this" and a one-day window holds no day before its last.
+`no_rain_in_the_stretch` and `the_stretch_dries_the_ground` name the two watering templates and nothing else, every watering window is one day and opens on the pass's own day so the stretch is one day too, and both sentences are written as a run of days.
+`the_stretch_dries_the_ground` is out twice over, because it also says "before the last day to do this" and a one-day window holds no day before its last.
 So neither can reach a gardener at all as it is worded.
 They are kept rather than deleted, because a wording a one-day stretch can keep would give them a job back and new copy is the design system's to write; `docs/design-requests/2026-09-12-the-four-sentences-a-model-chooses-between.md` is where that is asked for.
 
 ## The overnight hardening step, where a call could only lose information
 
-`harden_off.overnight` is the one hardening step `no_frost_in_the_window` argues for, and its offer was degenerate in a way no share in either table shows.
+`harden_off.overnight` is the one hardening step `no_frost_in_the_stretch` argues for, and its offer was degenerate in a way no share in either table shows.
 `WINDOW_BOUNDS_BY_FAMILY.harden_off` is exactly 24 hours at both ends and the day's card is released on the day itself, so the window and the stretch are both one day, the forecast reaches them whenever it reaches anything, and the statement covered precisely tonight.
 The template's own curated fallback already says that, with more in it: "Day {hardening_day}, and no frost is forecast tonight."
 
