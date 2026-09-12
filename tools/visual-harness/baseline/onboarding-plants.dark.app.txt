@@ -1,112 +1,396 @@
-picture sha256:8dce466bf16628a09b513d1f6f860d081407b6d63e0a25836a3038250e121a9b
+picture sha256:e8b06b97bc70ff5c1204c47c81ed025e99b6e72d15db0a69b4cf3ac3b3f067a5
 
-7 of 7
-Everything that grows here
-Three crops suit a south-facing bed in zone 5a. Here they all are.
-Already ticked · 1
-Radish
-Ready in 25 to 45 days, and it will take a cold night without minding.
-Fits your season · 2
-Calendula
-Ready in 30 to 50 days. Left off because you said this bed is for something to eat.
-Grow it
-Sweet pea
-Ready in 120 days. Left off because you said this bed is for something to eat. I will not sow it until 2 September, and I will take no sowing after 23 September.
-Grow it
-Will struggle here · 32
+6 of 6
+Every plant
+Search plants
+All · 35
+Fits here · 3
+Will struggle · 31
+Cannot grow here · 1
+Grid
 Aubergine
-Not deep enough. It wants 12 in of soil and this one is 10 in.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Basil
-Too late to start this year. It needs 84 days from sowing and you have 36 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Beetroot
-Too late to start this year. It needs 80 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Broccoli
-Too late to start this year. It needs 139 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Bush bean
-Too late to start this year. It needs 60 days from sowing and you have 36 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Cabbage
-Too late to start this year. It needs 129 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
+Calendula
+Fits here
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
+Already added
 Cantaloupe
-Not deep enough. It wants 24 in of soil and this one is 10 in.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Carrot
-Too late to start this year. It needs 100 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Cauliflower
-Too late to start this year. It needs 129 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Celosia
-Wrong container. It cannot be grown in a raised bed.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Cherry tomato
-Not deep enough. It wants 12 in of soil and this one is 10 in.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Cosmos
-Too late to start this year. It needs 70 days from sowing and you have 36 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Courgette
-Not deep enough. It wants 12 in of soil and this one is 10 in.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Cucumber
-Too late to start this year. It needs 70 days from sowing and you have 36 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 French marigold
-Too late to start this year. It needs 60 days from sowing and you have 36 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Kale
-Past its sowing window. It shut 184 days ago and this crop has no second sowing.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Kohlrabi
-Too late to start this year. It needs 60 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Lettuce
-Too late to start this year. It needs 80 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Mustard
-Too late to start this year. It needs 60 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Nasturtium
-Too late to start this year. It needs 120 days from sowing and you have 36 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Parsnip
-Runs past your season. It needs 180 days of warmth and you have 176 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Pea
-Not deep enough. It wants 12 in of soil and this one is 10 in.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
+Radish
+Fits here
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
+Already added
 Spinach
-Too late to start this year. It needs 60 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Spring onion
-Too late to start this year. It needs 70 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Sunflower
-Too late to start this year. It needs 120 days from sowing and you have 36 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Sweet corn
-Too late to start this year. It needs 95 days from sowing and you have 36 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
+Sweet pea
+Fits here
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
+Already added
 Sweet pepper
-No way to plant it out. It has to be started under cover and moved outside, and I have nothing I would stand behind on how to make that move.
+Cannot grow here
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Swiss chard
-Too late to start this year. It needs 70 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Turnip
-Too late to start this year. It needs 70 days from sowing and you have 55 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Watermelon
-Not deep enough. It wants 24 in of soil and this one is 10 in.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Winter squash
-Not deep enough. It wants 12 in of soil and this one is 10 in.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
 Zinnia
-Too late to start this year. It needs 84 days from sowing and you have 36 before the first frost.
+Will struggle
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
 Grow it anyway
+Next

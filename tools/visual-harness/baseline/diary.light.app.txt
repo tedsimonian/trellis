@@ -1,7 +1,7 @@
-picture sha256:a0546713a64f7254f7e47e19bba9d06d18266b770849544688cab39aceabd635
+picture sha256:5f6b9785b95ffd698cc3fe2cb5fff778741c06c91a329d13a664eac715c13979
 
 The diary
-18 weeks in. Everything, everywhere.
+Seven more growing weeks.
 Aug
 Sep
 Oct
@@ -10,6 +10,10 @@ August
 Today
 Thu 20 August
 Nothing is filed yet. The season files itself here as it happens.
+September
+Nothing yet
+October
+Nothing yet
 Tasks
 Garden
 Diary

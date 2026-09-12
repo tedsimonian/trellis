@@ -1,23 +1,21 @@
-picture sha256:1a8d2f8752dbfe08b7340e5c2e92da31579e6a73c13477521eff66b474993eed
+picture sha256:6ac8538b2887aa62af41f568e01be0d467716ed617ddb2322c46aea8c9b105b0
 
 Back yard raised bed
-What I plan this bed against
-7 hours of sun
-How much sun you told me it gets
+Environment
+Sun
+6 to 8 hours
+City
 Minneapolis, MN
-Where this bed is. The whole season is planned against the weather here.
+Cover
 Under the open sky
-Frost reaches a bed and a greenhouse in different ways, so I plan them apart.
-South facing
-Which way it faces. It tells me when the light arrives, and how much of it there is is the row above.
-Those last three stay as they are for as long as this bed does. A bed somewhere else is a new bed.
-What is in it
-Four containers
-Add one, take one out, or change its size
-What the plants are standing in
-Read the spacing and the fill, or mark off what you have
+Facing
+South
+Contents
+Containers
+4
+Setup
 Resting and removing
-Being tended
-Whether I plan anything for this bed
+Resting
+No
 Delete this space
 This is your only garden space. Add another and this one can go.

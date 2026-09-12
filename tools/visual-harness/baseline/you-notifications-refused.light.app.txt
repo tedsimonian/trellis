@@ -1,0 +1,12 @@
+picture sha256:a25270212dc3ac365dc471118b70a347617e59e48cdc3b0085c4341b223710e5
+
+Messages
+None delivered
+Phone notifications
+Off
+Daily message
+On
+Delivery time
+7:00
+Frost warnings
+On

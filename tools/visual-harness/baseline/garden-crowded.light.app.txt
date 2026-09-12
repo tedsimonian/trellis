@@ -1,42 +1,49 @@
-picture sha256:0c4d607eafd41cadeb9848f958ce12ec7e0507a2f424714d20ecc1901d7bdc18
+picture sha256:c74bf9dc0ad26381b3d44438d850ea1934c9360ae06832ae0c8b24e8e83a5ba7
 
+Garden
 Twelve beds
 Outdoors · south · 6 h sun
 What is growing here
-Radish 6
+Radish
+6
 Bed 1
-Basil 6
+Basil
+6
 Bed 2
-Cherry tomato 6
+Cherry tomato
+6
 Bed 3
-Radish 6
+Radish
+6
 Bed 4
-Basil 6
+Basil
+6
 Bed 5
-Cherry tomato 6
+Cherry tomato
+6
 Bed 6
-Radish 6
+Radish
+6
 Bed 7
-Basil 6
+Basil
+6
 Bed 8
-Cherry tomato 6
+Cherry tomato
+6
 Bed 9
-Radish 6
+Radish
+6
 Bed 10
-Basil 6
+Basil
+6
 Bed 11
-Cherry tomato 6
+Cherry tomato
+6
 Bed 12
-Add a plant
 Let's go to setup
 Setting this bed up is not finished.
-This space
-12 beds
-Twelve beds
-What you call this space
-Outdoors · south · 6 h sun
-What I plan this bed against
-Add a space
+Add a plant
+Add a container
 Tasks
 Garden
 Diary

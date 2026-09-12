@@ -1,8 +1,14 @@
-picture sha256:04e7ecfad88705d0c53aeb6786f0b6653218aed8a65cadf6ad82e58c7d9a749f
+picture sha256:29ab5478d9c5c2bba83e3836121e54de73017c8607539e66286a6515c9d74d1a
 
 The diary
-Your first week. Everything, everywhere.
+25 more growing weeks.
 Apr
+May
+Jun
+Jul
+Aug
+Sep
+Oct
 April
 1 so far
 Today
@@ -12,6 +18,18 @@ Thu
 Sowed the radish outdoors
 Sown thinly in the seed bed, about 1/2 in deep.
 The seed bed
+May
+Nothing yet
+June
+Nothing yet
+July
+Nothing yet
+August
+Nothing yet
+September
+Nothing yet
+October
+Nothing yet
 Tasks
 Garden
 Diary

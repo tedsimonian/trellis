@@ -1,60 +1,68 @@
-picture sha256:7f3f18f44f5f33861b0ba9e584a69eb53f2a1b1a29444f567404c1e0966b4fde
+picture sha256:0294e77fd3040d1b92e12e2c0e5ccf09c1efb6adad6dbc4e89f2d85da9a4e37b
 
+Garden
 Allotment
 Outdoors · south · 6 h sun
 What is growing here
-Spring onion 4
+Spring onion
+4
+Next 20 Apr
 Bed one
+Spring onion
+4
 Next 20 Apr
-Spring onion 4
 Bed two
-Next 20 Apr
-Carrot 4
-Bed three
+Carrot
+4
 Next 27 Apr
-Lettuce 2
-Bed four
+Bed three
+Lettuce
+2
 By Sun
-Cabbage 4
+Bed four
+Cabbage
+4
+Next 4 May
 Bed five
+Spring onion
+4
 Next 4 May
-Spring onion 4
 Bed six
-Next 4 May
-Radish 2
-Bed seven
+Radish
+2
 By Sat
+Bed seven
 Winter squash sown
-Seed trays, cold frame
 Frost
-Spinach 4
+Seed trays, cold frame
+Spinach
+4
+Next 11 May
 The strawberry row
+Cherry tomato
+4
 Next 11 May
-Cherry tomato 4
 Pot by the shed
-Next 11 May
-Swiss chard 4
+Swiss chard
+4
+Next 18 May
 Rhubarb pot
+Basil
+4
 Next 18 May
-Basil 4
 Herb pot, by the gate
-Next 18 May
-Cherry tomato 4
+Cherry tomato
+4
+Next 25 May
 Spare tray
+Bush bean
+4
 Next 25 May
-Bush bean 4
 The bean trench
-Next 25 May
-Add a plant
 Let's go to setup
 Setting this bed up is not finished.
-This space
-14 containers
-Allotment
-What you call this space
-Outdoors · south · 6 h sun
-What I plan this bed against
-Add a space
+Add a plant
+Add a container
 Tasks
 Garden
 Diary

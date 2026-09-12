@@ -1,10 +1,14 @@
-picture sha256:7022263ff9a144f1e340890353ed7f8837b4ad7028bf86bf1e38f781b997e3e3
+picture sha256:ee81b42544265e2cb17b37be8da0c41a3cd5b99b4cb9508fd1ba5e7cb26dc362
 
 Cantaloupe to plant
-The melon bed
-Asking today
+The melon bed · the melon bed
+Tasks
 Nothing is asking for this one today.
 I will not sow it until 3 May, and I will take no sowing after 5 May.
-How many of them?
-1
+Plants
 Cantaloupe
+1
+Add more
+Container
+the melon bed
+12 in of soil

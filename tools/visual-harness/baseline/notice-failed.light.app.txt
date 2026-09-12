@@ -1,4 +1,4 @@
-picture sha256:872fd47341f4d1b99a502939a70b7e2664bfd1a1fcf55da5ed5010f15ceda000
+picture sha256:c4d570b030d760eeecd1aa14be57d213c97eb49ed7c839cbb5c650fba89b37b1
 
 Thu 20 August
 82°F, rain

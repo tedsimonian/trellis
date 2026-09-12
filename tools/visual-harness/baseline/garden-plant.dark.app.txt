@@ -1,9 +1,13 @@
-picture sha256:faa600a8f4e6501e3a951c195c62c0c52fd843b0476e90ab1fada58bf8b2e3ec
+picture sha256:6ffa41ffe704227eae092dfee0036b11c982080d229a9a9c215b1eb1d8dbfbcd
 
-Lettuce 2
-Back beds · Bed one
-Asking today
-Nothing is asking for this one today.
-How many of them?
-2
 Lettuce
+Back beds · Bed one
+Tasks
+Nothing is asking for this one today.
+Plants
+Lettuce
+2
+Add more
+Container
+Bed one
+12 in of soil

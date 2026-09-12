@@ -1,32 +1,28 @@
-picture sha256:b90ea86fd761c903993c4a5a1f49aae0ae0b38c5d64a6da55863446c23a13061
+picture sha256:592ebca5156259f6b84b7796f4cb50d971494fa718cd34bb1b3fe72a0d7cdcff
 
+Garden
 Back yard raised bed
 Outdoors · south · 7 h sun
 What is growing here
-Cherry tomato 3
-grow bags by the fence
+Cherry tomato
+3
 By Thu
-Basil 4
-back raised bed
+grow bags by the fence
+Basil
+4
 Next 23 Aug
-Radish 40, sown 4 Aug
 back raised bed
+Radish, sown 4 Aug
+40
 Heat
-Radish to plant, batch 2
 back raised bed
+Radish to plant, batch 2
 By Sat
-Add a plant
+back raised bed
 Let's go to setup
 Setting this bed up is not finished.
-This space
-4 containers
-Back yard raised bed
-What you call this space
-Something to eat
-What this bed is for
-Outdoors · south · 7 h sun
-What I plan this bed against
-Add a space
+Add a plant
+Add a container
 Tasks
 Garden
 Diary

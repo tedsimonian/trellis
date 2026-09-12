@@ -1,28 +1,22 @@
-picture sha256:088dc696c520c9bf494692f96796ffbae2c295cb9c77b8282219333b73bf95bc
+picture sha256:0249c88b05bb583bb8f7d102e21b464c710bb5ba38ee88be184f1b09425cc566
 
+Garden
 Back beds
 Outdoors · south · 6 h sun
 What is growing here
-Lettuce 2
+Lettuce
+2
 Bed one
 Radish sown
 Bed two
-Cherry tomato 2
-Porch step
+Cherry tomato
+2
 Frost
-Add a plant
+Porch step
 Let's go to setup
 Setting this bed up is not finished.
-This space
-4 containers
-Back beds
-What you call this space
-Outdoors · south · 6 h sun
-What I plan this bed against
-Back beds
-Porch step
-Kitchen sill
-Add a space
+Add a plant
+Add a container
 Tasks
 Garden
 Diary

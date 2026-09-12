@@ -1,10 +1,41 @@
-picture sha256:2ad19b9bd044204c1b9a903bbf65a768d1715fadd871de2f886fd098649ce426
+picture sha256:c8e2b6ebac729fce30c5be1b81783578d2be6305f6359e1efca72a75c7837af7
 
-7 of 7
-One that suits this bed
-Tick the ones you want. Picked for a south-facing bed in zone 5a that you want food from, starting in August, and every bar fits inside your season.
+6 of 6
+Three that suit this bed
+Add the ones you want. Picked for zone 5a, starting in August.
 Radish
-Ready in 25 to 45 days, and it will take a cold night without minding.
-See everything else that grows here
-Including the ones I left off, and why.
-Plant the one I ticked
+Time to grow
+Your season
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
+Calendula
+Time to grow
+Your season
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
+Sweet pea
+Time to grow
+Your season
+Season
+This space
+Starting
+Container
+Depth
+Fill
+Sun
+Sowing time
+See every crop
+Including the ones I left off.
+Next

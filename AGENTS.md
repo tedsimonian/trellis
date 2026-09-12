@@ -632,7 +632,8 @@ Commit every file `pnpm shots baseline` wrote and never a subset.
 **Every difference is accounted for before a refreeze.**
 `pnpm shots compare` reports and does not gate, so reading every difference is the whole of what stands between a refreeze and a defect recorded as correct.
 **A wave of branches refreezes once, on `main`, after the whole wave has landed.**
-**What the captain's playtests of 5 to 12 September 2026 left stale is named rather than counted.**
+**The set was refrozen whole on 13 September 2026 and nothing is stale**, and `docs/visual-refreeze-2026-09-13.md` names every one of the 74 differences it blessed against the merge it came from.
+**A commit that touches `baseline/` is not necessarily a refreeze**, so read the last full one rather than the last commit: three commits after #357 looked like refreezes and were two sets of deletions and one two-surface partial, which is what left the 5 to 7 September wave stale under the 11 to 12 September one.
 **Nothing under the harness reads the wall clock, and both pinned clocks are local rather than UTC.**
 **`--capture` never refreshes a picture that is already on disk.** unless it is `all`, so `--capture missing` after a code change judges the picture from before it.
 **`--via device` drives the captain's own phone rather than photographing whatever is open**, and it is the only route that sees more than one width; the shutter opens only after the tab bar proves which surface is on screen and `dumpsys window` proves the app is the focused window.
