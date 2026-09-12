@@ -3,6 +3,7 @@ import {
   mediaForContainer,
   type Container,
   type ContainerKind,
+  type GrowingMedium,
 } from '@trellis/domain';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -75,22 +76,54 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
  * which is the two hard gates and nothing else.
  */
 
-/** How deep a container is, and what kind of thing it is. */
+/**
+ * One container, as every condition asked about it is answered from.
+ *
+ * Three facts rather than the two hard gates' own two, because the fill is a
+ * condition in its own right and it is a fact about the same container. Keeping
+ * the medium out would leave a second shape carrying it, and two shapes for one
+ * container is two places for them to disagree about a bed the gardener can
+ * see; `apps/app/src/onboarding/conditions.ts` reads all three off this one.
+ */
 export interface ContainerFacts {
   /** What the container is, which is what the crop's own record names or does not. */
   readonly kind: ContainerKind;
   /** Usable rooting depth, in centimetres, which is the unit the schema holds. */
   readonly depthCm: number;
+  /**
+   * What the gardener said is in it, or absent where nobody has said.
+   *
+   * Optional for the reason `containers.growing_medium` is optional on the
+   * account: absent means the question was not asked, and setting up does not
+   * ask it at all, so filling it in would be the product inventing the one
+   * container field where a wrong assumption costs the crop. `fillVerdict`
+   * reads that silence as silence rather than as the wrong fill.
+   *
+   * Written `| undefined` beside the `?` because this workspace sets
+   * `exactOptionalPropertyTypes`, so a caller holding an optional field of its
+   * own hands it straight over rather than spreading it in conditionally.
+   */
+  readonly growingMedium?: GrowingMedium | undefined;
 }
 
 /**
- * One container as the two hard gates see it.
+ * One container as the conditions see it.
+ *
+ * One mapping rather than one per surface. It was written out at each of the
+ * places a stored container meets a condition, which is adding a plant to a
+ * bed, moving one between containers and naming what is already growing in one,
+ * so the day the comparison learned to read a container's fill was a day three
+ * copies had to learn it and two of them would have been missed.
  *
  * @param container - The container record.
- * @returns Its kind and its depth.
+ * @returns Its kind, its depth, and whatever it is filled with.
  */
 export function containerFactsOf(container: Container): ContainerFacts {
-  return { kind: container.kind, depthCm: container.depth_cm };
+  return {
+    kind: container.kind,
+    depthCm: container.depth_cm,
+    growingMedium: container.growing_medium,
+  };
 }
 
 /**
@@ -244,10 +277,10 @@ function depthVerdict(crop: CropRecord | undefined, facts: ContainerFacts): Cond
 }
 
 /** Whether what is in the container is something this crop grows in. */
-function fillVerdict(crop: CropRecord | undefined, container: Container): ConditionVerdict {
-  const held = container.growing_medium;
+function fillVerdict(crop: CropRecord | undefined, facts: ContainerFacts): ConditionVerdict {
+  const held = facts.growingMedium;
   if (crop === undefined || held === undefined) return 'not_known';
-  return mediaForContainer(container.kind, crop.medium.media).includes(held) ? 'met' : 'unmet';
+  return mediaForContainer(facts.kind, crop.medium.media).includes(held) ? 'met' : 'unmet';
 }
 
 /** Whether the count leaves room for a plant. */
@@ -351,7 +384,8 @@ export function containerSuitsCrop(crop: CropRecord, container: ContainerFacts):
  */
 export function capacityFor(input: CapacityInput): Capacity {
   const { container, crop, sharing } = input;
-  const gates = gatesFor(crop, containerFactsOf(container));
+  const facts = containerFactsOf(container);
+  const gates = gatesFor(crop, facts);
   const shares = Math.max(1, Math.trunc(sharing));
   const count = roomFor(container, crop, shares);
   return {
@@ -361,7 +395,7 @@ export function capacityFor(input: CapacityInput): Capacity {
       material: gates.material,
       depth: gates.depth,
       room: roomVerdict(count),
-      fill: fillVerdict(crop, container),
+      fill: fillVerdict(crop, facts),
     },
   };
 }

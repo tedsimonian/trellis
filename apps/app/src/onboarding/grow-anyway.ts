@@ -1,64 +1,62 @@
-import type { Struggle, StruggleKind } from './shortlist';
-
 /**
  * What pressing "Grow it anyway" on a struggling crop does.
  *
- * The control exists so a gardener can overrule the app's judgement about their
- * own garden. Too shallow, wrong time of year, a pot of the wrong kind: every
- * one of those is the app's opinion about a place it has never seen, and the
- * gardener standing in front of the bed is entitled to a different one.
+ * The rule itself moved into `conditions.ts` on 11 September 2026 and is
+ * re-exported from here, because that is where `CAN_BE_OVERRULED` now lives: the
+ * matrix reads it to decide a status and this press reads it to decide whether
+ * it stands, and two tables saying which refusals are the gardener's to overrule
+ * is two places for them to disagree about the same crop. The docblock on it
+ * there carries the whole reasoning, including the two refusals that are
+ * statements about the product rather than about the garden.
  *
- * **One of the nine is not an opinion.** `never_reaches_the_ground` is raised by
- * `sowingOutlook` when a crop has to be started under cover and there is no
- * curated route from the tray into the ground, so it is the app saying it has no
- * instructions for the move rather than saying the garden is wrong. There is
- * nothing there for a gardener to overrule, and honouring the press builds a
- * plan that cannot exist: before 2026-08-21 a sweet pepper grown anyway in an
- * open bed drew two cards telling the gardener to buy seed and raised-bed mix,
- * and then said nothing at all for the remaining two hundred days, because no
- * sowing task could ever be generated for it.
+ * What is left here is the outcome type, which is the wider of the two things
+ * this file held: since 21 August 2026 the fitting group carries a control too,
+ * and both presses answer it. Only the refusal above can produce `no_route`,
+ * which is why the type sits beside the re-export of it, and a crop that fits
+ * has no struggle for it to read.
  *
- * So the press is refused for that one reason and honoured for the other eight,
- * and the screen says so with the sentence the row already carries. The table
- * below is a `Record` over every kind rather than one comparison, so a tenth
- * struggle cannot be added without somebody deciding which of the two it is.
- *
- * The outcome type is here as well and is the wider of the two things this file
- * holds: since 21 August 2026 the fitting group carries a control too, and both
- * presses answer it. Only this rule can produce `no_route`, which is why the
- * type sits beside it, and a crop that fits has no struggle for it to read.
+ * What a press hands over is here too, for the same reason: three surfaces make
+ * it and two hooks take it, so the shape belongs beside the outcome rather than
+ * in whichever of them was written first.
  */
 
-/** Whether the gardener may overrule this refusal, one answer per kind. */
-const CAN_BE_OVERRULED: Readonly<Record<StruggleKind, boolean>> = {
-  // Eight judgements about this garden, every one of them the gardener's to
-  // disagree with. Their bed may be deeper than the band they picked, their
-  // autumn milder than the frost date, their windowsill brighter than the
-  // bearing they gave.
-  runs_past_your_season: true,
-  too_late_this_year: true,
-  no_sowing_left: true,
-  needs_to_be_outside: true,
-  sown_outdoors_only: true,
-  wrong_container: true,
-  not_deep_enough: true,
-  not_enough_sun: true,
-  // The one statement about the product rather than about the garden.
-  never_reaches_the_ground: false,
-};
+import type { CropRecord } from '@trellis/crop-schema/pure';
+
+import type { Struggle } from './conditions';
+
+export { refusesGrowAnyway } from './conditions';
 
 /**
- * What a press on the plant list did, which is one of three and only one a pick.
+ * What a press hands over, which is the crop and the way it does not fit.
  *
- * Shared by both of the list's groups since 21 August 2026, because both draw
- * one act: the gardener saying they want this crop. Only a struggling row can
- * ever answer `no_route`, because only a struggling row has a struggle to
- * refuse.
+ * Two fields rather than a whole row, because those are the two a press really
+ * reads: the slug is what enters the picks and the struggle is what
+ * `refusesGrowAnyway` answers. A `ShortlistRow` satisfies it as it stands, so
+ * the groups of the list of what is already growing are untouched by it.
+ *
+ * The catalogue is what asked for it. Its cards carry no sentence at all, which
+ * is the whole of what the playtest of 11 September 2026 changed, so a row of it
+ * has no `reason` to hand over and writing one for the press would be inventing
+ * the prose the change removed.
+ */
+export interface GrowRequest {
+  readonly crop: CropRecord;
+  /** How it does not fit, on a crop that does not, and null on one that does. */
+  readonly struggle: Struggle | null;
+}
+
+/**
+ * What a press that takes a crop did, which is one of three and only one a pick.
+ *
+ * Shared by every group and every status since 21 August 2026, because all of
+ * them draw one act: the gardener saying they want this crop. Only a struggling
+ * row can ever answer `no_route`, because only a struggling row has a struggle
+ * to refuse.
  */
 export type GrowOutcome =
   /** The crop is in the picks now. */
   | 'picked'
-  /** Refused: there is no route from the tray to the ground to plan. */
+  /** Refused: the app has no plan it could build, so the press cannot stand. */
   | 'no_route'
   /**
    * Refused: the plan holds no more plantings.
@@ -68,13 +66,3 @@ export type GrowOutcome =
    * press that did not pick must not answer that it did.
    */
   | 'no_room';
-
-/**
- * Whether the press has to be refused, whatever the plan's room says.
- *
- * @param struggle - How the crop does not fit, or null on a crop that fits.
- * @returns True where the app has no route to plan and the press cannot stand.
- */
-export function refusesGrowAnyway(struggle: Struggle | null): boolean {
-  return struggle !== null && !CAN_BE_OVERRULED[struggle.kind];
-}

@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { plantCountFor } from '@trellis/task-engine';
+import { containerFactsOf, plantCountFor } from '@trellis/task-engine';
 import {
   canHoldAFinalPosition,
   isFinalPosition,
@@ -11,10 +11,11 @@ import {
 } from '@trellis/domain';
 
 import { SOMETHING_IS_ALREADY_GROWING } from '../onboarding/answers';
+import { conditionsFor, firstUnmet } from '../onboarding/conditions';
 import type { QuestionId } from '../onboarding/questions';
 import {
   maturityOf,
-  struggleFor,
+  type CatalogueRow,
   type Shortlist,
   type ShortlistRow,
   type SpaceFacts,
@@ -35,8 +36,8 @@ import {
  * One module for both surfaces, because setting up and adding a container to a
  * bed the gardener already has are the same question about the same kind of
  * thing. Nothing here draws anything and nothing here writes a sentence: the
- * narrowing is `onboarding/shortlist.ts`'s own `struggleFor` and every reason on
- * a row is a sentence that module already wrote.
+ * narrowing is `onboarding/conditions.ts`'s own comparison and every reason on a
+ * row is a sentence that module already wrote.
  *
  * ## Why this list is not the shortlist
  *
@@ -59,21 +60,22 @@ import {
  * are questions one and two, how much sun it gets is question three, and the
  * climate cell comes off the place at step 1.
  *
- * ## Two things the plant list does that this one must not
+ * ## Two things setting up's own narrowing does that this one must not
  *
  * Both come from one fact, which is that the plant is already in the ground, so
  * nothing about getting it there applies to it.
  *
  * `speakableIn` drops a crop the product could build no sowing job for today,
- * and a crop marked low confidence on its sowing figures is dropped from every
- * list in the flow. A plant already growing needs no sowing job, and refusing to
- * let a gardener name a plant they are looking at would be the product hiding
- * something it can see. So this reads the whole curated catalogue.
+ * so a crop marked low confidence on its sowing figures is on none of the three
+ * lists it narrows, and the catalogue in front of them stands it with its
+ * sowing row crossed. A plant already growing needs no sowing job, and refusing
+ * to let a gardener name a plant they are looking at would be the product
+ * hiding something it can see. So this reads the whole curated catalogue.
  *
- * And four of the nine struggles are about a route in rather than about the
- * place. `SETTLED_BY_BEING_IN_THE_GROUND` below is that reading, written as a
- * total record so a struggle added to `StruggleKind` fails to compile until
- * somebody has said which side of it falls on.
+ * And some of the struggles are about a route in rather than about the place.
+ * `SETTLED_BY_BEING_IN_THE_GROUND` below is that reading, written as a total
+ * record so a struggle added to `StruggleKind` fails to compile until somebody
+ * has said which side it falls on.
  */
 
 /**
@@ -81,21 +83,26 @@ import {
  *
  * True where the struggle is about how the crop gets into the ground, which is
  * behind a plant that is standing in it: past its sowing window, too late to
- * start this year, sown outdoors only, and no curated route out of the tray are
- * all statements about a sowing nobody is going to make.
+ * start this year, sown outdoors only, no curated route out of the tray and no
+ * sowing figures the product would stand behind are all statements about a
+ * sowing nobody is going to make.
  *
  * False where it is a fact about the place, which stays true of a plant already
  * there and is worth saying: a carrot standing in a bed too shallow for it is
- * still in a bed too shallow for it, and the row says so.
+ * still in a bed too shallow for it, and the row says so. The fill is on that
+ * side too, because a plant in the wrong compost goes on being in the wrong
+ * compost long after it was put there.
  */
 const SETTLED_BY_BEING_IN_THE_GROUND: Readonly<Record<StruggleKind, boolean>> = {
   runs_past_your_season: false,
   needs_to_be_outside: false,
   wrong_container: false,
   not_deep_enough: false,
+  wrong_fill: false,
   not_enough_sun: false,
   too_late_this_year: true,
   no_sowing_left: true,
+  no_sowing_to_stand_behind: true,
   sown_outdoors_only: true,
   never_reaches_the_ground: true,
 };
@@ -129,27 +136,38 @@ export interface GrowingListInput {
 }
 
 /** A crop's name, for the one ordering this list has. */
-function byName(a: ShortlistRow, b: ShortlistRow): number {
+function byName(a: { readonly crop: CropRecord }, b: { readonly crop: CropRecord }): number {
   return a.crop.common_name.localeCompare(b.crop.common_name);
 }
 
 /**
  * The crops a gardener can name as already growing in this container.
  *
- * A `Shortlist` rather than a shape of its own, because the plant list is what
+ * A `Shortlist` rather than a shape of its own, because `PlantGroups` is what
  * draws it and two shapes for one drawing is how two lists of one catalogue come
  * to disagree. `offered` is empty and `size` is nought, which is the honest
  * reading of a list that offers nothing: nothing is being recommended, so no
- * band decides how long it is and no row is left off.
+ * band decides how long it is and no row is left off. `catalogue` is the whole
+ * of what was walked, answered condition by condition, because this list already
+ * reads every curated crop rather than a narrowing of them.
  *
  * @param input - The catalogue, the facts, the units and the container's name.
- * @returns Every curated crop, in the two groups the plant list draws.
+ * @returns Every curated crop, in the two groups the list draws.
  */
 export function growingList(input: GrowingListInput): Shortlist {
+  const { facts, depthOf, containerName } = input;
+  // One comparison per crop, read by both lists. The catalogue takes the whole
+  // report and the two groups below take its first crossed condition, which is
+  // what `struggleFor` answers, so this list and a card drawn from the same
+  // shortlist can never disagree about the same plant.
+  const everyCrop: readonly CatalogueRow[] = input.catalogue
+    .map((crop) => ({ crop, report: conditionsFor({ crop, facts, depthOf, containerName }) }))
+    .sort(byName);
+
   const fits: ShortlistRow[] = [];
   const struggles: ShortlistRow[] = [];
-  for (const crop of input.catalogue) {
-    const struggle = struggleFor(crop, input.facts, input.depthOf, input.containerName);
+  for (const { crop, report } of everyCrop) {
+    const struggle = firstUnmet(report);
     if (struggle === null || SETTLED_BY_BEING_IN_THE_GROUND[struggle.kind]) {
       // The crop's own maturity clause, which is what every list in this flow
       // opens a row with. Never a reason the crop is on the list, because the
@@ -163,6 +181,7 @@ export function growingList(input: GrowingListInput): Shortlist {
     offered: [],
     fits: fits.sort(byName),
     struggles: struggles.sort(byName),
+    catalogue: everyCrop,
     size: 0,
     offeredNothingBecause: null,
   };
@@ -194,14 +213,14 @@ export interface ContainerGrowingInput {
  * the space's, because the place is what the space already answered.
  *
  * @param input - The space, the container, the cell, the catalogue and the day.
- * @returns Every curated crop, in the two groups the plant list draws.
+ * @returns Every curated crop, in the two groups the list draws.
  */
 export function growingListForContainer(input: ContainerGrowingInput): Shortlist {
   return growingList({
     catalogue: input.catalogue,
     facts: {
       exposure: input.space.exposure,
-      containers: [{ kind: input.container.kind, depthCm: input.container.depth_cm }],
+      containers: [containerFactsOf(input.container)],
       sunHours: input.space.sun_hours_estimate,
       climate: input.climate,
       today: input.today,

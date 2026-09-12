@@ -37,7 +37,7 @@ So the app extends the system with two strings, marked as an extension where the
 It reads:
 
 > Nothing left to sow this year.
-> Sown today, nothing that suits this bed would be ready before your first frost around 14 October. Everything that grows here is still open to you.
+> Sown today, nothing that suits this bed would be ready before your first frost around 14 October. Every plant is still open to you.
 
 The escape route is drawn under it, which it was not under the old empty state.
 `voice-rules.html` states that as a rule of the product rather than of a screen: "A shortlist that cannot be escaped is a decision in disguise. Every narrowing screen carries a way through to the full curated set."

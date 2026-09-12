@@ -530,7 +530,14 @@ function shallowRooted(): CropRecord {
   };
 }
 
-/** A narrowing that offers exactly these crops and struggles none of them. */
+/**
+ * A narrowing that offers exactly these crops and struggles none of them.
+ *
+ * `catalogue` is empty because nothing here answered a condition: the rows are
+ * stated rather than compared, and every caller in this file reads the picks and
+ * the containers they land in. A fixture that claimed a catalogue would be
+ * claiming a comparison nobody made.
+ */
 function shortlistOf(crops: readonly CropRecord[]): Shortlist {
   const rows = crops.map((crop) => ({ crop, reason: 'Inline test fixture.', struggle: null }));
   return {
@@ -538,6 +545,7 @@ function shortlistOf(crops: readonly CropRecord[]): Shortlist {
     offeredNothingBecause: null,
     fits: rows,
     struggles: [],
+    catalogue: [],
     size: rows.length,
   };
 }

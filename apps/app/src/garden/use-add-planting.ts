@@ -13,7 +13,7 @@ import { dayStartOf, deviceDateOf } from '../day/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type StartingAnswer } from '../onboarding/answers';
-import { refusesGrowAnyway, type GrowOutcome } from '../onboarding/grow-anyway';
+import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../onboarding/grow-anyway';
 import { COULD_NOT_FINISH } from '../onboarding/copy';
 import { nowhereToPutAnyLine } from './copy';
 import {
@@ -25,7 +25,7 @@ import {
   type RouteAsk,
 } from '../onboarding/route';
 import { forecastFor } from '../onboarding/season-for';
-import type { Shortlist, ShortlistRow } from '../onboarding/shortlist';
+import type { Shortlist } from '../onboarding/shortlist';
 import type { Phase } from '../onboarding/use-onboarding';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
@@ -88,15 +88,16 @@ export interface AddPlantingHandle {
   /** Ticks or unticks one crop, unless the plan has no room for another. */
   readonly toggle: (slug: string) => void;
   /**
-   * Says yes to a crop off the plant list, and answers what the press did.
+   * Says yes to a crop off the catalogue, and answers what the press did.
    *
-   * One act for both of the list's groups, the same as setting up; see
-   * `PlantCard` in `screens/onboarding/crops.tsx`. The row rather than the slug,
-   * because one of the nine struggles cannot be overruled at all.
-   * `onboarding/grow-anyway.ts` holds that rule for both flows, so setting a
-   * garden up and adding to one later refuse the same press.
+   * One act at every status the catalogue draws, the same as setting up; see
+   * `PlantCard` in `screens/onboarding/crops.tsx`. The crop and its struggle
+   * rather than the slug, because two of the struggles cannot be overruled at
+   * all. `onboarding/grow-anyway.ts` holds that rule and the shape for both
+   * flows, so setting a garden up and adding to one later refuse the same
+   * press.
    */
-  readonly grow: (row: ShortlistRow) => GrowOutcome;
+  readonly grow: (asked: GrowRequest) => GrowOutcome;
   /** Opens or closes the screen behind the escape route. */
   readonly openPlants: (open: boolean) => void;
   /**
@@ -345,9 +346,9 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       if (refusesPick(picks, slug, roomLeft)) return;
       ticked(togglePick(picks, slug));
     },
-    grow: (row) => {
-      if (refusesGrowAnyway(row.struggle)) return 'no_route';
-      const slug = row.crop.slug;
+    grow: (asked) => {
+      if (refusesGrowAnyway(asked.struggle)) return 'no_route';
+      const slug = asked.crop.slug;
       if (refusesPick(picks, slug, roomLeft)) return 'no_room';
       ticked(withPick(picks, slug));
       setPlantsOpen(false);
