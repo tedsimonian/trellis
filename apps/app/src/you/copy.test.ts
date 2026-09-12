@@ -40,7 +40,6 @@ import {
   buildLine,
   changesItTo,
   commitLine,
-  couldNotSaveSentence,
   couldNotSaveTimeInvestment,
   couldNotSaveUnitsSentence,
   hourBoundLine,
@@ -434,7 +433,7 @@ describe('the words the Time investment view says', () => {
 
   it('states the answer the account still holds where it would not take a change', () => {
     // The card's own construction with this setting's answer in it, which is the
-    // shape `couldNotSaveSentence` beside it already draws.
+    // shape `couldNotSaveUnitsSentence` beside it already draws.
     expect(couldNotSaveTimeInvestment({ amount: 30, unit: 'minute', period: 'week' })).toBe(
       'You still have 30 minutes a week and nothing has changed. Try again.',
     );

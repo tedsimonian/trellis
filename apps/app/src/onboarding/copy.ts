@@ -675,39 +675,29 @@ export const TIME_BODY =
 /**
  * Every band in the fewest words that still say what it counts.
  *
- * A settings row states its name and its answer on one line, so the answer has
- * to be short enough to stand beside the name at the narrowest width a
- * container is drawn at. `About 30 minutes a week` is 187.46dp against a
- * 196.00dp track with nothing beside it, so the sentence the question is
- * answered in cannot also be the answer a row states.
+ * **The four bounded answers below are what this is built for**, so there is one
+ * figure per band and the two forms of it cannot drift: each is this phrase
+ * inside the question's own frame. `a week` is what that frame carries rather
+ * than the figure, because a figure that says nothing about what it counts is
+ * worse than no figure.
  *
- * **The four bounded answers below are what the long ones are built from**, so
- * there is one figure per band and the two forms of it cannot drift: each is
- * this phrase inside the question's own frame.
+ * The hour bands compose `hoursPhrase` for the reason the long ones do, which is
+ * that it is the one place in this app a count of hours meets its noun.
  *
- * `a week` is what the frame carries and the row's own name carries instead:
- * a figure that says nothing about what it counts is worse than no figure, and
- * on a row the name is where that is said.
+ * **It was exported for the You tab's own row until 11 September 2026.** That
+ * row stated a band's short form beside the name `Weekly time`, so it needed an
+ * answer shorter than the question's own sentence: `About 30 minutes a week` is
+ * 187.46dp against a 196.00dp track with nothing beside it. That row is
+ * `Time investment` now and states a figure of its own through
+ * `investmentPhrase`, so it reads no band at all and this table has no reader
+ * outside this file.
  *
- * The hour bands compose `hoursPhrase` for the reason the long ones do, which
- * is that it is the one place in this app a count of hours meets its noun.
- *
- * **The open band is the one whose two forms differ, and it is a measurement
- * rather than a taste.** `Weekly time` is 90.54dp at the row's own name step
- * and `More than 2 hours` is 122.80dp at its answer step, which is 213.34
- * against a 196.00 track, so the name would wrap and the list a gardener reads
- * down would grow a two-line row. `Over 2 hours` is 85.40 and the pair is
- * 175.94. It is the same argument the long answer's own wording was settled by
- * on 5 September 2026, said about the shorter form: the words that fit are the
- * words. `More than 2 hours a week` is untouched in the list the row opens,
- * because that sentence is onboarding step 4's as well and it fits the sheet it
- * is drawn in; `every-settings-row-fits-one-line.test.ts` is what holds this half and
- * `every-pick-sheet-label-fits-one-row.test.ts` the other.
- *
- * A `Record` over the vocabulary, so a sixth band cannot reach a row with no
+ * `hour_plus` is what that pair leaves behind: `Over 2 hours` is the short form
+ * the row stated and nothing composes it, and it stays because the record is
+ * total over the vocabulary, so a sixth band cannot reach the list below with no
  * words for it.
  */
-export const TIME_BUDGET_VALUE: Readonly<Record<WeeklyTimeBudget, string>> = {
+const TIME_BUDGET_VALUE: Readonly<Record<WeeklyTimeBudget, string>> = {
   ten_minutes: '10 minutes',
   thirty_minutes: '30 minutes',
   one_hour: hoursPhrase(1),
@@ -775,8 +765,10 @@ const MORE_THAN_TWO_HOURS = `More than ${hoursPhrase(2)} a week`;
  * 5 September 2026 is `ui/time-budget-picker.tsx`: both surfaces that ask the
  * question moved off a row of choice controls that day, so each states a single
  * band's words on its own row and the sheet behind that row is what offers them
- * all. The You tab's own row one step in front of them reads the same table for
- * the same reason. `component-surfaces.html` says the settings screen is step 6
+ * all. **That sheet has one reader from 11 September 2026**, which is setting
+ * up's own step in `screens/onboarding/plan.tsx`: the You tab asks for a figure
+ * rather than a band now, so nothing on that tab reads this table either.
+ * `component-surfaces.html` says the settings screen is step 6
  * "with the step counter taken off and the answer that stands today marked...
  * Nothing is written twice, and there is no second wording to keep in step."
  */
