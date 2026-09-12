@@ -109,14 +109,14 @@ const HARNESS_AUTH_KEY = 'trellis.harness.auth.v1';
 const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
 
 /**
- * Where `time-budget-account.harness.ts` reads the band it stands in for.
+ * Where `time-investment-account.harness.ts` reads the week it stands in for.
  *
  * The same stand-in and the same reason the reach one has: the account is a
  * stub session the real project would refuse, so a live read answers nothing at
- * all and the third row of `Your garden` would be missing from every picture of
- * the tab.
+ * all and the second row of `Garden` would be missing from every picture of the
+ * tab, along with the whole view that row opens.
  */
-const HARNESS_TIME_BUDGET_KEY = 'trellis.harness.time-budget.v1';
+const HARNESS_TIME_INVESTMENT_KEY = 'trellis.harness.time-investment.v1';
 
 /**
  * Where the app reads whether the phone will let anything through.
@@ -629,7 +629,7 @@ const NAMED_STAND_INS: readonly {
   { key: HARNESS_ONBOARDING_KEY, named: (surface) => surface.onboardingAt },
   { key: HARNESS_AUTH_KEY, named: (surface) => surface.authAt },
   { key: HARNESS_REACH_KEY, named: (surface) => surface.reachAt },
-  { key: HARNESS_TIME_BUDGET_KEY, named: (surface) => surface.timeBudgetAt },
+  { key: HARNESS_TIME_INVESTMENT_KEY, named: (surface) => surface.timeInvestmentAt },
   { key: HARNESS_NOTIFICATIONS_KEY, named: (surface) => surface.notificationsAt },
   { key: HARNESS_NOTICE_KEY, named: (surface) => surface.noticeAt },
   { key: HARNESS_GARDEN_READ_KEY, named: (surface) => surface.gardenReadAt },

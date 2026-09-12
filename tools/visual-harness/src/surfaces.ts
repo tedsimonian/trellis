@@ -8,7 +8,7 @@
  * this file is the one that is true.
  */
 
-import type { WeeklyTimeBudget } from '@trellis/domain';
+import type { TimePeriod, TimeUnit } from '@trellis/domain';
 
 import { STUB_USER } from './stub-user.js';
 
@@ -312,24 +312,26 @@ export interface AppSurface {
   readonly reachAt?: 'on' | 'off';
 
   /**
-   * What the account says the gardener's week holds, where this surface is
-   * about it.
+   * How much time the account says the gardener will give, where this surface
+   * is about it.
    *
-   * `WeeklyTimeBudget` itself, so a surface and the answer it stands on are one
-   * word rather than two kept in step by hand. It was a copy of the three values
-   * written out here until 5 September 2026, when the captain added two more and
-   * the copy went stale in silence: nothing compares it against the catalogue,
-   * so a surface asking for a band this list had not been told about is a type
-   * error nobody would have got.
-   * `apps/app/src/you/time-budget-account.harness.ts` answers the column, for
-   * the reason the reach stand-in answers its two: the session the harness seeds
-   * is a stub the real project would refuse, and a live read would leave the
-   * third row of `Your garden` off every picture of the tab.
+   * The amount, the unit and the period in that order, which is the mark
+   * `apps/app/src/you/time-investment-account.harness.ts` reads and the order
+   * the view draws them in. A week is three parts rather than a label since
+   * `0051`, so the three are stated rather than named out of a vocabulary, and
+   * the unit and the period are the catalogue's own types: a period added to
+   * `data/enums/time_period.yaml` is nameable here on the day it lands, and one
+   * that does not exist is a type error rather than a picture of a week the
+   * product cannot hold.
    *
-   * A surface that leaves it off gets the lowest band, which is what a fresh
-   * account holds.
+   * The stand-in is there for the reason the reach one is: the session the
+   * harness seeds is a stub the real project would refuse, and a live read
+   * would leave the second row of `Garden` off every picture of the tab.
+   *
+   * A surface that leaves it off gets the week an unanswered question falls to,
+   * which is what a fresh account holds.
    */
-  readonly timeBudgetAt?: WeeklyTimeBudget;
+  readonly timeInvestmentAt?: `${number} ${TimeUnit} ${TimePeriod}`;
 
   /**
    * Whether the phone will let anything through, where this surface is about
@@ -835,14 +837,15 @@ const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 export const ACCOUNT_ROW = STUB_USER.email;
 
 /**
- * The weekly time row on the You tab, which is what opens the bands.
+ * The time investment row on the You tab, which is what opens the view.
  *
- * The row is a name with the band beside it since 6 September 2026, where it
- * was the band itself before, so this names the row and `pickControl` matches
- * the answer after it. Which band that is, the surfaces below say through
- * `timeBudgetAt`.
+ * The row's own name. It states the week under it rather than beside it since
+ * 11 September 2026, because no week the view can produce fits beside the name,
+ * so this is the whole of what `pickControl` matches and the caption is left to
+ * the surfaces below to say through `timeInvestmentAt`. It was `Weekly time`
+ * with a band beside it until that day.
  */
-const TIME_BUDGET_ROW = 'Weekly time';
+const TIME_INVESTMENT_ROW = 'Time investment';
 
 /**
  * The first row under `Garden` on the You tab, which opens the city question.
@@ -882,9 +885,6 @@ const PHONE_NOTIFICATIONS_ROW = 'Phone notifications';
 /** The heading over the hours, which only that sheet draws. */
 const WHEN_IT_ARRIVES = 'When it arrives';
 
-/** The heading over the bands, which only that sheet draws. */
-const TIME_A_WEEK = 'Time a week';
-
 /**
  * The last row of the `Notifications` group, drawn in both of that group's states.
  *
@@ -922,6 +922,16 @@ const SIGNED_IN_WITH = 'Signed in with';
  * about finding a city is drawn twice".
  */
 const READ_IT_ONCE = 'I read it once, when you press the button.';
+
+/**
+ * What the Time investment view says the planner will really do with an answer.
+ *
+ * The one sentence in the product about a period the plan cannot honestly act
+ * on day by day or month by month, so nothing else draws it and a picture
+ * carrying it is a picture of that view.
+ */
+const PLANNED_A_WEEK_AT_A_TIME =
+  'I plan a week at a time, so your answer becomes a share of each week rather than being saved for the day or the month you named.';
 
 /** The heading over that row, which nothing else on a space draws. */
 const THIS_SPACE = 'This space';
@@ -1538,7 +1548,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'You',
     // One row per group that waits on a read of its own, because this tab's
     // groups arrive separately and no one line says the list is whole:
-    // `gardenRows` answers `[place]` alone until the account's weekly band is
+    // `gardenRows` answers `[place]` alone until the account's own week is
     // read, `NotificationsGroup` answers nothing until the account's reach is,
     // and `DisplayGroup` answers nothing until both handset answers are. The
     // `Account` group carries no read at all, since `accountRows` states the
@@ -1550,8 +1560,9 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // capture with no `Notifications` group at all is still possible. It was the
     // sentence under the weekly time row until 6 September 2026, when every
     // sentence under a row on this tab went and the rows became names with their
-    // answers beside them.
-    drawnWhen: [TIME_BUDGET_ROW, FROST_WARNINGS_ROW, TEMPERATURE_ROW],
+    // answers beside them; the time investment row took a caption of its own
+    // back on 11 September 2026, and the name is still what is matched here.
+    drawnWhen: [TIME_INVESTMENT_ROW, FROST_WARNINGS_ROW, TEMPERATURE_ROW],
     steps: ['You'],
   },
   {
@@ -1629,19 +1640,23 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'you-time',
-    summary: 'The bands the weekly time row opens, over the You tab.',
+    summary: 'The view the time investment row opens, one press behind the You tab.',
     signedIn: true,
-    timeBudgetAt: 'thirty_minutes',
-    // A sheet over the tab rather than a screen pushed onto the stack, so
-    // nothing is navigated and the title is still the tab's own. It was the
-    // screen `time-budget` until 6 September 2026, which was setting up's step
-    // 4 with the counter taken off, one press behind a row that already stated
-    // the band.
-    titledWhen: 'You',
-    // The heading, which setting up's step 4 asks in the same words, because it
-    // is the same sheet.
-    drawnWhen: TIME_A_WEEK,
-    steps: ['You', TIME_BUDGET_ROW],
+    // An hour a day, which is the captain's own example of a week no band could
+    // ever have named, so the picture is of the thing the view was asked for
+    // rather than of a band in a new frame. It also stands the dial in hours,
+    // which is the unit whose bounds differ from the one a fresh account holds.
+    timeInvestmentAt: '1 hour day',
+    // The view is registered as `Time` in the You stack and the browser title is
+    // the innermost focused route, so this is what tells a picture of it from a
+    // picture of the list beneath. It was a sheet over the tab until 11
+    // September 2026, and before that the screen `time-budget`, which was
+    // setting up's step 4 with the counter taken off.
+    titledWhen: 'Time',
+    // The one sentence the view says about what the planner can honestly do
+    // with an answer, which nothing else in the product draws.
+    drawnWhen: PLANNED_A_WEEK_AT_A_TIME,
+    steps: ['You', TIME_INVESTMENT_ROW],
   },
   {
     name: 'you-hour',
@@ -1676,7 +1691,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // whole `Notifications` group still absent. The device route is owed nothing
     // either way, because `reachAt` refuses this surface there whatever its gate
     // says.
-    drawnWhen: [TIME_BUDGET_ROW, DAILY_MESSAGE_ROW, TEMPERATURE_ROW],
+    drawnWhen: [TIME_INVESTMENT_ROW, DAILY_MESSAGE_ROW, TEMPERATURE_ROW],
     steps: ['You'],
   },
   {
@@ -1700,7 +1715,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // show and a heading is drawn over them rather than among them. The device
     // route is owed nothing either way here too, because `notificationsAt`
     // refuses this surface there whatever its gate says.
-    drawnWhen: [TIME_BUDGET_ROW, PHONE_NOTIFICATIONS_ROW, TEMPERATURE_ROW],
+    drawnWhen: [TIME_INVESTMENT_ROW, PHONE_NOTIFICATIONS_ROW, TEMPERATURE_ROW],
     steps: ['You'],
   },
   {

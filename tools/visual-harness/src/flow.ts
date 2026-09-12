@@ -798,8 +798,8 @@ const CANNOT_DRIVE: readonly {
     why: 'the account behind the daily-message row is answered by `reach-account.harness.ts` off a mark only the app itself can write on a phone, and without one that stand-in reads the real account',
   },
   {
-    holds: (surface) => surface.timeBudgetAt !== undefined,
-    why: 'the band behind the weekly time budget row is answered by `time-budget-account.harness.ts` off a mark only the app itself can write on a phone, and without one that stand-in reads the real account',
+    holds: (surface) => surface.timeInvestmentAt !== undefined,
+    why: 'the week behind the time investment row is answered by `time-investment-account.harness.ts` off a mark only the app itself can write on a phone, and without one that stand-in reads the real account',
   },
   {
     holds: (surface) => surface.diaryLoading === true,
