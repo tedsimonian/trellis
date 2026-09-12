@@ -2,15 +2,19 @@ import { defaultUnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { SUN_BOUNDARY, sunHoursFrom } from './answers';
 import {
   bandById,
+  bandHolding,
   bandLabel,
   bedVolumeLitres,
   depthBands,
   figureOf,
   lengthBands,
+  middleOf,
   type Band,
 } from './bands';
+import type { Measurement } from '@trellis/domain';
 import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER } from './copy';
 import { depthSuffices } from '@trellis/task-engine';
 
@@ -26,6 +30,36 @@ import { depthSuffices } from '@trellis/task-engine';
 const METRIC = defaultUnitPreferences('DE');
 const IMPERIAL = defaultUnitPreferences('US');
 
+/** Millimetres in an inch, exactly, for reading a boundary in the unit a band is held in. */
+const MM_PER_INCH = 25.4;
+
+/** Inches in a foot. */
+const INCHES_PER_FOOT = 12;
+
+/** Centimetres in a metre. */
+const CM_PER_M = 100;
+
+/** Millimetres in a centimetre. */
+const MM_PER_CM = 10;
+
+/** The bottom of the sun table's bottom band, because a day cannot give less sun than none. */
+const NO_SUN_AT_ALL = 0;
+
+/**
+ * A boundary in centimetres, worked out here rather than imported.
+ *
+ * The module's own converter is private, and a sweep that read the boundary
+ * through the same arithmetic it is checking would pass whatever that
+ * arithmetic did.
+ */
+function centimetresOf(measurement: Measurement): number {
+  if (measurement.unit === 'm') return measurement.value * CM_PER_M;
+  if (measurement.unit === 'ft')
+    return (measurement.value * MM_PER_INCH * INCHES_PER_FOOT) / MM_PER_CM;
+  if (measurement.unit === 'in') return (measurement.value * MM_PER_INCH) / MM_PER_CM;
+  return measurement.value;
+}
+
 /** One band of a table, by position, so a table that shrank fails loudly here. */
 function at(table: readonly Band[], index: number): Band {
   const band = table[index];
@@ -38,11 +72,15 @@ describe('the figure behind a band', () => {
     expect(figureOf(at(lengthBands('metric'), 1))).toBe(150);
   });
 
-  it('takes a band open at the bottom at its top, which understates it', () => {
-    expect(figureOf(at(lengthBands('metric'), 0))).toBe(100);
+  it('takes the bottom band at its middle, because it starts at nothing', () => {
+    // It was planned at 100, which is the most a bed under a metre can be and
+    // a figure no gardener stated. Under 1 m is nought to one metre and its
+    // middle is half of one.
+    expect(figureOf(at(lengthBands('metric'), 0))).toBe(50);
+    expect(figureOf(at(depthBands('metric'), 0))).toBe(5);
   });
 
-  it('takes a band open at the top at its boundary, which understates it too', () => {
+  it('takes the one band open at the top at its floor, which understates it', () => {
     expect(figureOf(at(lengthBands('metric'), 3))).toBe(400);
   });
 
@@ -64,8 +102,40 @@ describe('the figure behind a band', () => {
   });
 
   it('converts a foot exactly, because the inch is a defined length', () => {
-    expect(figureOf(at(lengthBands('imperial'), 0))).toBeCloseTo(91.44);
-    expect(figureOf(at(depthBands('imperial'), 0))).toBeCloseTo(10.16);
+    expect(figureOf(at(lengthBands('imperial'), 0))).toBeCloseTo(45.72);
+    expect(figureOf(at(depthBands('imperial'), 0))).toBeCloseTo(5.08);
+  });
+
+  it('never plans a band above what it says or below where it starts', () => {
+    // The rule this whole module rests on, swept rather than sampled: a figure
+    // outside its own band is a figure the gardener never gave. The bottom band
+    // is the one that broke it, planning `Under 4 in` at four inches, so a three
+    // centimetre seed tray was stored as 10.16 cm and five curated crops were
+    // ticked as rooting in it.
+    for (const system of ['metric', 'imperial'] as const) {
+      for (const table of [lengthBands(system), depthBands(system)]) {
+        for (const band of table) {
+          const figure = figureOf(band);
+          const low = centimetresOf(band.from);
+          expect(figure).toBeGreaterThanOrEqual(low);
+          if (band.to === null) continue;
+          expect(figure).toBeLessThanOrEqual(centimetresOf(band.to));
+        }
+      }
+    }
+  });
+
+  it('lands every figure back inside the band it came from', () => {
+    // `bandHolding` is the inverse the container's own settings screen reads, so
+    // a figure that read back as the band above it marked the wrong answer on
+    // that screen. Planning the bottom band at its top did exactly that.
+    for (const system of ['metric', 'imperial'] as const) {
+      for (const table of [lengthBands(system), depthBands(system)]) {
+        for (const band of table) {
+          expect(bandHolding(table, figureOf(band)).id).toBe(band.id);
+        }
+      }
+    }
   });
 });
 
@@ -76,6 +146,14 @@ describe('the two tables', () => {
       // Five since the deepest decision point the catalogue has, twenty-four
       // inches, became a boundary rather than something above the top band.
       expect(depthBands(system)).toHaveLength(5);
+    }
+  });
+
+  it('starts every table at nothing, so no band is open at the bottom', () => {
+    for (const system of ['metric', 'imperial'] as const) {
+      for (const table of [lengthBands(system), depthBands(system)]) {
+        expect(at(table, 0).from.value).toBe(0);
+      }
     }
   });
 
@@ -174,6 +252,18 @@ describe('finding the band an answer named', () => {
 
   it('refuses a table with no bands in it', () => {
     expect(() => bandById([], 'anything')).toThrow();
+  });
+});
+
+describe('the middle of a band', () => {
+  it('is the one rule the size bands and the sun bands both read', () => {
+    // Shared rather than written twice: the sun question asks a band of hours,
+    // which carries no unit and cannot go through `figureOf`, and a second
+    // halving beside its own table would be a second rule to keep in step. So
+    // the sun table's own bottom band is what is read here, rather than the
+    // helper held against itself.
+    expect(sunHoursFrom('under_4h')).toBe(middleOf(NO_SUN_AT_ALL, SUN_BOUNDARY.few));
+    expect(figureOf(at(depthBands('metric'), 1))).toBe(middleOf(10, 20));
   });
 });
 

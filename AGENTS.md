@@ -505,7 +505,7 @@ State the source's own number, never round finer than its precision, and never s
 **A diary entry quotes the stored headline rather than retelling it.**
 **Never write a calendar date into a sentence, and `dayAndShortMonth` is the one form.**
 **A comparison made in one unit and stated in another has to allow for both roundings**, which is `depthSuffices` and `DEPTH_ROUNDING_CM`; the sentence states the requirement once where both figures would read the same.
-**An open band is planned at its floor.**
+**An open band is planned at its floor, and only the top of a size band table is ever open**: `Under 10 cm` is nought to ten and is planned at its middle like any closed band, so no figure derived from a band exceeds what the gardener said.
 **Frost is named in words, and every figure below freezing is marked.**
 **A task carries four copy fields outside the diary and two of them are capped.**
 **A container label may be plural, so no template makes it the subject of a verb.**

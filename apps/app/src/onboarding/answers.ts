@@ -13,6 +13,8 @@ import {
 } from '@trellis/domain';
 import type { StartingRoute } from '@trellis/task-engine';
 
+import { middleOf } from './bands';
+
 /**
  * Everything the gardener has said so far, in one record.
  *
@@ -434,9 +436,6 @@ export const SUN_BOUNDARY = {
   all: 8,
 } as const;
 
-/** How a band's two ends are joined into the middle the product plans with. */
-const BAND_MIDPOINT_DIVISOR = 2;
-
 /** The bottom of the bottom band, because a day cannot give less sun than none. */
 const NO_SUN_AT_ALL = 0;
 
@@ -472,11 +471,6 @@ export const SUN_HOURS_ANSWERS = [
 /** One of `SUN_HOURS_ANSWERS`. */
 export type SunHoursAnswer = (typeof SUN_HOURS_ANSWERS)[number];
 
-/** The middle of a band, which is the figure a band with two ends plans with. */
-function middleOf(low: number, high: number): number {
-  return (low + high) / BAND_MIDPOINT_DIVISOR;
-}
-
 /**
  * The figure each band plans with.
  *
@@ -489,8 +483,10 @@ function middleOf(low: number, high: number): number {
  * **The bottom band has a middle because a day cannot give less sun than none.**
  * `Less than 4 hours` is nought to four whether or not the label spells the
  * nought out, so it is closed at both ends like the two above it. Reading it as
- * open at the bottom and taking its boundary, which is what `figureOf` does with
- * an open end, would plan a bed that gets an hour of sun as though it got four.
+ * open at the bottom and taking its boundary would plan a bed that gets an hour
+ * of sun as though it got four. The size bands in `bands.ts` state their own
+ * nought for the same reason, and `middleOf` is shared with them, so the two
+ * tables cannot come to different readings of the same shape of answer.
  *
  * `8 hours or more` is genuinely open at the top and takes its own boundary,
  * which understates. That is the safe direction here: overstating the sun offers
