@@ -9,8 +9,7 @@
 //
 // `extra.buildCommit` is exactly that. It is read from
 // `EAS_BUILD_GIT_COMMIT_HASH`, which EAS sets on its own workers and nowhere
-// else: eas-cli names that variable nowhere in its own source and hands the
-// config evaluation only the build profile's environment, so a developer's
+// else: eas-cli names that variable nowhere in its own source, so a developer's
 // machine hashed a config with no commit in it and the worker hashed one with
 // the commit in it. Two internal builds errored on that, and the reading is
 // `docs/eas-fingerprint-and-the-build-commit-2026-09-13.md`.

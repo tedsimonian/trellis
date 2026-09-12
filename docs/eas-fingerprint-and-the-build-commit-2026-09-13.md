@@ -14,7 +14,7 @@ The one that starts the build takes it and uploads it with the build, and the EA
 
 `extra.buildCommit` is `resolveBuildCommit()` in `apps/app/build-env.ts`, which reads `EAS_BUILD_GIT_COMMIT_HASH`.
 eas-cli never sets that name on the machine that starts a build.
-The string appears nowhere in eas-cli 23.0.0 at all, and the only environment the config evaluation is given is the build profile's own: `resolveRuntimeVersionAsync` hands `ctx.env` to `expoUpdatesCommandAsync`, which spawns `expo-updates runtimeversion:resolve` with `{ ...process.env, ...options.env }`, and `ctx.env` is the values from `eas.json` and the named EAS environment.
+The string appears nowhere in eas-cli 23.0.0 at all: `resolveRuntimeVersionAsync` hands `ctx.env` to `expoUpdatesCommandAsync`, which spawns `expo-updates runtimeversion:resolve` with `{ ...process.env, ...options.env }`, and `ctx.env` is the values from `eas.json` and the named EAS environment.
 What eas-cli does read locally is the commit itself, `git rev-parse HEAD` through `getCommitHashAsync` in `build/vcs/clients/git.js`, and it sends it as build metadata.
 That metadata is what the worker exports as `EAS_BUILD_GIT_COMMIT_HASH`.
 It stops reading it under `EAS_NO_VCS`, which selects a client whose `getCommitHashAsync` answers nothing, and where `git rev-parse HEAD` fails, which is caught and answered the same way.
