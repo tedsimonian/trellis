@@ -63,30 +63,29 @@ import {
  * full, no distinguishing clause is used twice on one list, and both long lists
  * are ordered so a gardener can find one specific crop by eye.
  *
- * **A row says when the crop can next be sown, and the offer is not narrowed for
- * it.** The captain settled that on 20 August 2026, against finding 5 of the
- * fifth walkthrough: in Seville on 1 March the shortlist offered basil first and
- * said nothing about the fact that nothing would be sown until 14 August, and a
+ * **The offer is not narrowed for a crop whose sowing is still ahead.** The
+ * captain settled that on 20 August 2026, against finding 5 of the fifth
+ * walkthrough: in Seville on 1 March the shortlist offered basil first and said
+ * nothing about the fact that nothing would be sown until 14 August, and a
  * hundred and ten days later it never had been. Narrowing the list instead would
  * hide a crop somebody may legitimately want to plan for and would make the
- * shortlist quieter the later in the year a gardener joins. `sowingWindowFor`
- * reads those dates off the engine's own judgement, so the row and the held
- * reason on the Tasks screen cannot name two different days.
+ * shortlist quieter the later in the year a gardener joins. The row said the two
+ * days off the engine's own judgement, so it and the held reason on the Tasks
+ * screen could never name two different days.
  *
- * **It says both ends of the window, and it says them on every row a crop can be
- * taken from.** Both ends as of 21 August 2026 and finding 3 of MVP walkthrough
- * 8: cantaloupe and watermelon have three days in a Minneapolis bed, and the
- * near end alone would have described a season they do not have. The same change
- * put the sentence on every row of the long list as well, and finding 2 of the
- * ninth walkthrough took it back off the fitting group the next day, because a
- * row there carried no tick and the shortlist offered neither melon, so the
- * product was naming a plan nothing could take up. The captain gave that group a
- * control of its own later the same day, which is what made the row takeable and
- * left half the argument standing on nothing, and settled the rest of it on
- * 24 August 2026: the sentence is back on every fitting row, in the shortlist's
- * own words off the shortlist's own judgement. `sowingWindowFor` is the one
- * source of it, so a crop offered on the shortlist and read again on the long
- * list cannot be given two different pairs of days.
+ * **It said both ends of the window, and no row a crop is chosen from says
+ * either of them any more.** Both ends as of 21 August 2026 and finding 3 of MVP
+ * walkthrough 8: cantaloupe and watermelon have three days in a Minneapolis bed,
+ * and the near end alone would have described a season they do not have. The
+ * captain's playtest of 11 September 2026 took the written description off the
+ * row and put the condition list in its place, so the sentence went with the
+ * description and the `Already ticked` group that carried it word for word went
+ * with its heading. `sowingWindowFor` is still the one source of the pair and
+ * nothing draws the string it writes it into. The sowing-time condition on the
+ * row still says whether the timing is met and never which days it is met
+ * between, so the fact survives and the two days do not; putting them back is a
+ * row on the condition list rather than a sentence returning, and
+ * `docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md` records it.
  *
  * The alternative was never a different sentence but a stronger one, saying that
  * the window would probably not open, and it stays refused: it would need the
@@ -373,14 +372,18 @@ function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
  * The shortlist row's sentence about when this crop is sown here, or null where
  * a sowing is open today.
  *
- * **One source, asked of every row a crop's own sentence is drawn on.** The
- * shortlist is one, and the `Already ticked` group beside it is the other,
- * because that group is the shortlist's own row carried across word for word and
- * a crop the shortlist left off arrives there on the reason `leftOffReason`
- * wrote, which has carried these dates since 24 August 2026. Both reach this
- * function rather than each working the dates out, which is what makes the
- * sentence identical wherever one crop appears twice; `plantListReason` carries
- * the captain's argument for the second of them.
+ * **One source, and nothing draws the string it writes any more.** The shortlist
+ * row drew it and the `Already ticked` group beside it drew it word for word,
+ * and the captain's playtest of 11 September 2026 took the written description
+ * off the row and put the condition list in its place, so the sentence went with
+ * the description and the group went with its heading. `PlantCard` in
+ * `screens/onboarding/crops.tsx` is the one drawing of a row's own reason left,
+ * the one list that reaches it is `GrowingBody`'s, and `growingList` in
+ * `garden/already-growing.ts` writes that list's reasons from `maturityOf`
+ * rather than from a window. This stays the one source of the pair for the day a
+ * surface asks for it again, and
+ * `docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md` records the
+ * loss.
  *
  * **The engine's own dates, never a second reading of them.** `sowingOutlookFor`
  * gives both: the day the next sowing opens and the last day one is taken here
@@ -764,7 +767,7 @@ function emptyBecause(
  * crop of a category nothing on the list shares simply ran off the end of a
  * list the gardener's own week set the length of.
  *
- * **And it says when the crop can be sown, off the shortlist's own judgement.**
+ * **And it said when the crop can be sown, off the shortlist's own judgement.**
  * The sentence was here for one day on 21 August 2026 and was taken back off by
  * finding 2 of the ninth walkthrough, because this row carried no tick and the
  * shortlist did not offer the crop, so a date on it was a plan with no way for
@@ -775,16 +778,19 @@ function emptyBecause(
  * gardener choosing off this list is owed the same two dates as one choosing off
  * the short one.
  *
- * The crop it matters most on is still the melon. Cantaloupe and watermelon are
+ * The crop it mattered most on is the melon. Cantaloupe and watermelon are
  * `very_tender`, so their one outdoor sowing opens on the ninth-in-ten frost and
  * shuts three days later, and a gardener who takes one gets two acquisition
- * cards and nothing else all season. The row now says where those three days
- * are, which is the whole of what a gardener needed to judge the press.
- * `plantListReason` carries the wording and item 2 of
- * `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` records
- * the answer. What a crop whose window will probably not open should be told is
+ * cards and nothing else all season. `plantListReason` carries the wording, and
+ * item 2 of `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md`
+ * records the answer. What a crop whose window will probably not open should be told is
  * item 3 of the same document and is a different question; nothing here answers
  * it, because no curated figure states the day the soil warms.
+ *
+ * **Nothing draws these words today**, since the captain's playtest of
+ * 11 September 2026 replaced the row's written description with the condition
+ * list and merged the crops the gardener carried in into the one list.
+ * `sowingWindowFor` above says where that leaves the pair of days.
  *
  * Nothing asks what a bed is for while it is being set up any more, so the
  * third clause is unreachable from there and is reached from the Garden tab
@@ -795,7 +801,7 @@ function emptyBecause(
  * @param size - How long the band allowed the list to be.
  * @param purpose - What the gardener said the bed is for.
  * @param facts - The space, its cell and the day being asked about.
- * @returns The row's reason, which a carried tick draws.
+ * @returns The row's reason, which no surface has drawn since 11 September 2026.
  */
 function leftOffReason(
   crop: CropRecord,

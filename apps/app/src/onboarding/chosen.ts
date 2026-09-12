@@ -58,9 +58,10 @@ export interface PlantListGroups {
  *
  * **A crop the shortlist never offered can be ticked too, since 21 August 2026**,
  * because the fitting group carries a control of its own. Such a crop arrives on
- * the fitting row's own words, and those now state when it will be sown as well;
- * see `leftOffReason` in `shortlist.ts`. Nothing is written here either way: a
- * sentence this module composed would be a second wording to keep true.
+ * the fitting row's own words; see `leftOffReason` in `shortlist.ts`, which also
+ * says why no surface has drawn those words since 11 September 2026. Nothing is
+ * written here either way: a sentence this module composed would be a second
+ * wording to keep true.
  *
  * @param shortlist - The narrowing.
  * @returns Every row, each crop once.

@@ -1330,24 +1330,26 @@ export const DISTINGUISHING_CLAUSE = {
  * Both are statements about when the product will take a sowing at all, and the
  * far end is the harder of the two, because after it there is nothing.
  *
- * **Every row that carries a sentence draws it where a choice is being made,
- * and one surface states it about a choice already made.** The shortlist is the
- * first, and the `Already ticked` group beside it is the second, because that
- * group carries the shortlist's own row across word for word: a crop the
- * shortlist left off arrives there on the words `plantListReason` wrote, which
- * have carried these two dates since 24 August 2026. The catalogue in front of
- * them draws no sentence at all, because a card there carries the conditions
- * themselves. The last is the Garden tab, from 22 August 2026: a crop the
- * gardener has already chosen reads `to plant` on its own row, and this is what
- * turns that promise into two dates.
+ * **No row a crop is chosen from draws this sentence, and one surface states it
+ * about a choice already made.** The shortlist drew it and the `Already ticked`
+ * group beside it drew it word for word, and the captain's playtest of
+ * 11 September 2026 took the written description off the row and put the
+ * condition list in its place, so both went together. The catalogue in front of
+ * them draws no sentence at all either, because a card there carries the
+ * conditions themselves. What is left is the plant's own screen, from
+ * 22 August 2026: a crop the gardener has already chosen reads `to plant` on its
+ * own row, and this is what turns that promise into two dates.
  *
  * The fitting group carried it for one day in August and lost it again on the
  * argument that a row there could not be ticked; `plantListReason` holds the
  * whole of how that argument stopped being true and what the captain settled.
  *
- * The Garden tab reads the engine's own held reason rather than working the
- * window out again, which is what keeps the sentence identical on both surfaces.
- * See `held/spoken.ts`, which is where every held sentence is written.
+ * That screen reads the engine's own held reason rather than working the window
+ * out again, which is what kept the sentence identical to the shortlist's while
+ * the shortlist still said it. See `held/spoken.ts`, which is where every held
+ * sentence is written, and
+ * `docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md`, which records
+ * what the row lost.
  *
  * @param opensOn - The day the sowing opens, already written as the day and month.
  * @param lastDay - The last day a sowing of it is taken this year, written the same way.
@@ -1424,10 +1426,13 @@ export function crowdedOutLine(taken: string): string {
  * Item 2 of `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md`
  * is where the question was filed and where the answer is recorded.
  *
- * **A catalogue card carries no sentence at all**, since that same playtest, so
- * this reason reaches the gardener one screen along: `shortlistRows` in
- * `chosen.ts` carries a crop the shortlist left off into its own `Already
- * ticked` group, on these words.
+ * **A catalogue card carries no sentence at all**, since that same playtest, and
+ * neither does the shortlist row this reason used to reach the gardener on:
+ * `shortlistRows` in `chosen.ts` carries a crop the shortlist left off into the
+ * one list, and every row of that list draws the condition marks rather than a
+ * written reason. So nothing draws these words today, and
+ * `docs/design-requests/2026-09-12-a-shortlist-row-that-reads.md` records the
+ * loss.
  *
  * So the reason answers all three of the questions the gardener had about the
  * crop: it grows here, here is why it is not on the short list, and here is when
