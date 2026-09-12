@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { ClimateCell, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
   dateOfDayOfYear,
@@ -13,10 +13,13 @@ import {
 } from '../../day/calendar';
 import { plantingRoomIsSpent } from '../../entitlement/caps';
 import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
+import { useContainerWidth } from '../../layout/use-width';
 import {
   ALREADY_TICKED,
   CANNOT_PLAN_THIS_ONE,
-  EVERYTHING_THAT_GROWS_HERE,
+  CONDITION_LABEL,
+  EVERY_PLANT_THERE_IS,
+  FILTER_LABEL,
   FITS_YOUR_SEASON,
   GROW_IT,
   GROW_IT_ANYWAY,
@@ -33,40 +36,76 @@ import {
   NOT_ENOUGH_YET_SENTENCE,
   NO_PLACE_HEADING,
   NO_PLACE_SENTENCE,
+  SEARCH_PLANTS,
+  SHOW_AS_GRID,
+  SHOW_AS_LIST,
+  STATUS_LABEL,
   TELL_ME_THE_TOWN,
   SEE_EVERYTHING_ELSE,
   WILL_STRUGGLE_HERE,
   CHANGE_SOMETHING,
-  everythingBody,
+  conditionRowLabel,
   groupHeading,
   nothingLeftToSowBody,
+  nothingMatchedLine,
   shortlistBody,
   shortlistTitle,
 } from '../../onboarding/copy';
+import {
+  CATALOGUE_COLUMN_GAP,
+  CATALOGUE_FILTERS,
+  catalogueArrangement,
+  catalogueColumns,
+  catalogueCounts,
+  gridLines,
+  narrowedCatalogue,
+  type CatalogueArrangement,
+  type CatalogueFilter,
+} from '../../onboarding/catalogue';
 import { carriedTicks, plantListGroups } from '../../onboarding/chosen';
-import type { GrowOutcome } from '../../onboarding/grow-anyway';
+import {
+  CONDITION_INK,
+  CONDITION_MARK_GAP,
+  CONDITION_SHAPE,
+  CONDITION_SHAPE_SIZE,
+  CONDITION_SHAPE_TO_WORD_GAP,
+  conditionBoxStyle,
+} from '../../onboarding/condition-appearance';
+import {
+  refusingCondition,
+  type ConditionMark,
+  type ConditionVerdict,
+  type CropStatus,
+  type GrowingCondition,
+  type Struggle,
+} from '../../onboarding/conditions';
+import type { GrowOutcome, GrowRequest } from '../../onboarding/grow-anyway';
 import { shortlistFrom } from '../../onboarding/facts';
-import type { Shortlist, ShortlistRow } from '../../onboarding/shortlist';
+import type { CatalogueRow, Shortlist, ShortlistRow } from '../../onboarding/shortlist';
 import { seasonSpanFor, shortlistOpensOn } from '../../onboarding/span';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
-import { textStyle, useThemed } from '../../theme';
+import { textStyle, useScheme, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
-import { Card, CropPick, MissingAnswer, Question, type CardRule } from '../../ui/onboarding';
+import { CheckIcon, CrossIcon } from '../../ui/icons';
+import { Card, CropPick, MissingAnswer, Note, Question, type CardRule } from '../../ui/onboarding';
 import { StandingFailure } from '../../ui/statements';
+import { TextField } from '../../ui/text-field';
 
 /**
- * One step and two screens: everything that grows here, and the shortlist
- * behind it.
+ * One step and two screens: the catalogue of every plant there is, and the
+ * shortlist behind it.
  *
  * The plant list moved in front of the shortlist on 5 September 2026, on the
  * captain's own ask for "a step before recommending plants and allowing the user
  * to select the plants they want", so the gardener chooses out of the whole
- * catalogue first and the recommendation answers what they chose.
+ * catalogue first and the recommendation answers what they chose. That screen
+ * became the catalogue on 11 September 2026, and `PlantsBody` below is where
+ * that is argued.
  *
- * The shortlist is four out of forty and the plant list is the other
- * thirty-six, and `scenario-plant-list.html` says plainly that the shortlist is
- * only defensible because the plant list exists: "Without this screen the
+ * The shortlist is a few of the curated set and the catalogue is the whole of
+ * it, and `scenario-plant-list.html` says plainly that the shortlist is only
+ * defensible because the screen in front of it exists: "Without this screen the
  * narrowing is a decision in disguise, and the gardener who came to this product
  * wanting to grow one specific thing has been told no by a screen that never
  * said the word." That argument is about the two screens both being there rather
@@ -77,6 +116,25 @@ import { StandingFailure } from '../../ui/statements';
  * draws three of four ticked because it is showing a filled-in state, not a
  * first paint.
  */
+
+/**
+ * What colour each status codes a card in.
+ *
+ * The captain asked for it in one line: "Each card can be color coded based on
+ * there status or grouping." So the colour is read off the status and nowhere
+ * else, which is what keeps the rule down a card's edge, the word under its
+ * heading and the filter that selected it saying one thing about one crop.
+ *
+ * A total `Record`, so a fourth status cannot reach the catalogue without
+ * somebody having chosen its hue. `due` is the middle one because a crop that
+ * will struggle is a warning rather than a refusal, and `ui/onboarding.tsx`
+ * carries the argument for that rule existing at all.
+ */
+const STATUS_RULE: Readonly<Record<CropStatus, CardRule>> = {
+  fits_here: 'growth',
+  will_struggle: 'due',
+  cannot_grow_here: 'late',
+};
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -115,13 +173,75 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.muted', scheme),
       marginBottom: tokens.space.xs,
     },
-    // The control a row on the plant list carries, held off the line above it.
+    // The control a row carries, held off the line above it.
     control: {
       marginTop: tokens.space.sm,
     },
-    // Each crop on the long list, spaced the way the card spaces them.
+    // Each crop on a headed list, spaced the way the card spaces them.
     plant: {
       marginBottom: tokens.space.xs,
+    },
+    // The catalogue's own chrome: the field, the filters and the one press that
+    // changes the arrangement, each held one step off the last.
+    chrome: {
+      gap: tokens.space.sm,
+      marginTop: tokens.space.md,
+    },
+    // The filters, which run off the trailing edge rather than stacking. Four
+    // controls stacked is four rows of chrome standing over a list the captain
+    // has already called cramped.
+    filters: {
+      columnGap: tokens.touch.gap,
+      flexDirection: 'row',
+    },
+    // Every plant the narrowing left, held off the chrome above it. It wraps
+    // the whole grid rather than one line, so the step between the chrome and
+    // the first card is stated once.
+    list: {
+      marginTop: tokens.space.md,
+    },
+    // One line of the grid. Its cards stretch to the tallest of them, so a line
+    // of three draws one boundary rather than three of different heights.
+    line: {
+      columnGap: CATALOGUE_COLUMN_GAP,
+      flexDirection: 'row',
+      marginBottom: tokens.space.xs,
+    },
+    // One card's share of its line, and the empty share a short last line ends
+    // on. Both take the same share, which is what stops a last card of one
+    // drawing three times the width of every card above it.
+    cell: {
+      flex: 1,
+    },
+    // The conditions, wrapped rather than stacked. Eight rows down a card's own
+    // length is the tall card the playtest asked to have made shorter, and the
+    // set is the same on every card, so a gardener reads the wrap once and scans
+    // the marks afterwards.
+    marks: {
+      columnGap: CONDITION_MARK_GAP,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      marginTop: tokens.space.xs,
+      rowGap: tokens.space['2xs'],
+    },
+    // One condition: its shape, then its name.
+    mark: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: CONDITION_SHAPE_TO_WORD_GAP,
+    },
+    // The one shape that is an outline rather than a glyph, which is the row
+    // nobody has answered.
+    markBox: conditionBoxStyle(scheme),
+    markLabel: {
+      ...textStyle('counted'),
+    },
+    // What a card says where the crop is already ticked, in place of the control
+    // it would otherwise carry.
+    ticked: {
+      ...textStyle('counted'),
+      color: color('text.muted', scheme),
+      marginTop: tokens.space.sm,
     },
   });
 }
@@ -202,14 +322,20 @@ export interface NarrowingProps {
    */
   readonly onSeeEverything: () => void;
   /**
-   * What taking a crop off the plant list does, and what that press did.
+   * What taking a crop off the catalogue does, and what that press did.
    *
-   * One handler for both of the list's groups, because both draw one act; the
-   * words on the control are the group's and the act is not. The row rather than
-   * the slug, because one of the nine struggles is refused; see
+   * One handler for every card, because every card draws one act; the words on
+   * the control are the status's and the act is not. The crop and its refusing
+   * condition rather than the slug, because one of the struggles is refused; see
    * `onboarding/grow-anyway.ts`. The card draws the refusal off the answer.
+   *
+   * A `GrowRequest` rather than a `ShortlistRow`, since 11 September 2026: a
+   * catalogue card holds a report rather than a row, and the struggle it hands
+   * over is the one its status was decided on. A `ShortlistRow` satisfies the
+   * shape as it stands, so the list of what is already growing still calls this
+   * with one.
    */
-  readonly onGrow: (row: ShortlistRow) => GrowOutcome;
+  readonly onGrow: (asked: GrowRequest) => GrowOutcome;
   /**
    * What is already growing here, drawn first of the three blocks, or nothing.
    *
@@ -383,9 +509,10 @@ interface PickListProps {
  * `docs/design-requests/2026-08-14-a-pick-made-behind-the-escape-route.md`.
  *
  * Nothing new is drawn and nothing new is written: the rows are the shortlist's
- * own `CropPick`, the heading is the plant list's own group heading, and both
- * come from vocabulary the system already publishes. Unticking works here, which
- * is the whole reason the rows are controls rather than statements.
+ * own `CropPick`, the heading is `ALREADY_TICKED`, which the plant-list card
+ * publishes over the same crops, and both come from vocabulary the system
+ * already publishes. Unticking works here, which is the whole reason the rows
+ * are controls rather than statements.
  *
  * @param props - The ticked crops the shortlist did not offer, and the rest of
  *        what a list of them is drawn from.
@@ -477,7 +604,7 @@ function NothingOffered({
  *
  * Above whichever list is up rather than under it, which is the placement rule
  * the failure card sets: the ticks are what the note is about. It is drawn on
- * the plant list as well as on the shortlist, because "grow it anyway" is
+ * the catalogue as well as on the shortlist, because "grow it anyway" is
  * refused by the same ceiling and a screen that refused silently would be a
  * control that does not behave.
  *
@@ -555,23 +682,30 @@ interface PlantChoice {
   /** What the control says, which is the group's own word and never the row's. */
   readonly label: string;
   /** What the press does, and what it did. */
-  readonly onChoose: (row: ShortlistRow) => GrowOutcome;
+  readonly onChoose: (asked: GrowRequest) => GrowOutcome;
 }
 
 /**
- * One crop on the plant list, which is a card and never a tick box.
+ * One crop of the list of what is already growing, which is a card and never a
+ * tick box.
  *
- * A tick box drawn on all forty rows would make the shortlist's narrowing look
- * like a suggestion, so a crop is taken one row at a time, by pressing a named
+ * A tick box drawn on every row would make the shortlist's narrowing look like
+ * a suggestion, so a crop is taken one row at a time, by pressing a named
  * control under the line.
  *
- * **The shortlist moved from in front of this list to behind it on 5 September
- * 2026**, on the captain's own ask for "a step before recommending plants and
- * allowing the user to select the plants they want". So the gardener chooses
- * from the whole catalogue first and the recommendation answers what they
- * chose, which is the argument for the named control rather than against it:
- * the shortlist is no longer the screen holding the authority a tick box would
- * dilute.
+ * **It drew the plant list's rows as well until 11 September 2026**, when that
+ * screen became the catalogue and `CatalogueCard` took its cards over, so
+ * `GrowingBody` is the one reader left. The decision below is recorded here
+ * because it was made here and because both cards keep it; `CataloguePress` is
+ * where the control it settled is drawn now.
+ *
+ * **The plant list stood in front of the shortlist rather than behind it from
+ * 5 September 2026**, on the captain's own ask for "a step before recommending
+ * plants and allowing the user to select the plants they want". So the gardener
+ * chooses from the whole catalogue first and the recommendation answers what
+ * they chose, which is the argument for the named control rather than against
+ * it: the shortlist is no longer the screen holding the authority a tick box
+ * would dilute.
  *
  * **What the captain settled on 21 August 2026 is which rows carry that
  * control.** Until then only the struggling group had one, so a gardener could
@@ -584,10 +718,13 @@ interface PlantChoice {
  * unreachable to protect the shortlist's authority costs more than it buys while
  * the failing ones stay reachable.
  *
- * So both groups carry a control and the words are the only difference between
- * them: `GROW_IT` where there is nothing to overrule, `GROW_IT_ANYWAY` where
- * there is. A design audit running beside this owns the presentation, so what is
- * drawn here is the plainest true thing rather than a shape argued for locally.
+ * So every row carries a control and the words are the only difference between
+ * them: `GROW_IT` where there is nothing to overrule and `GROW_IT_ANYWAY` where
+ * there is, which is the pair `CataloguePress` draws. The words here are the
+ * group's own instead, because naming a plant already standing in the bed is
+ * one act whichever group it falls in. A design audit running beside this owns
+ * the presentation, so what is drawn here is the plainest true thing rather
+ * than a shape argued for locally.
  *
  * A press the app cannot honour replaces that control rather than sitting above
  * it. A failure the app has to say normally goes over the control that failed,
@@ -641,11 +778,11 @@ function PlantCard({
 }
 
 /**
- * The screen in front of the shortlist: everything that grows here.
+ * The screen in front of the shortlist: every plant there is.
  *
- * Three groups, and the gardener's own ticks decide the first one rather than
- * what the shortlist offered. The card's own arithmetic says so: two ticked,
- * thirty-one fitting and seven struggling comes to forty.
+ * A thin adapter over `useNarrowing`, exactly as `ShortlistScreen` is. What the
+ * catalogue draws, and why the three headed groups became three statuses on the
+ * cards themselves, is `PlantsBody`'s own docblock.
  *
  * @param props.flow - The flow.
  * @param props.units - The gardener's own units.
@@ -662,7 +799,7 @@ export function PlantsScreen({
   return <PlantsBody {...narrowing} />;
 }
 
-/** One heading and the rows under it, which is how both lists are built. */
+/** One heading and the rows under it, which is how the list is built. */
 interface PlantGroup {
   readonly label: string;
   readonly rows: readonly ShortlistRow[];
@@ -671,13 +808,15 @@ interface PlantGroup {
 }
 
 /**
- * The groups of a plant list, drawn.
+ * The headed groups of a list of crops, drawn.
  *
- * One drawing for both lists, because the shortlist's escape route and the list
- * of what is already growing are the same cards under the same headings: what
- * separates them is which groups they build and what the control on a row says,
- * and both of those are the caller's. A second copy would be two places for one
- * list to come to look like two.
+ * One drawing for two lists until 11 September 2026, because the shortlist's
+ * escape route and the list of what is already growing were the same cards
+ * under the same headings: what separated them was which groups they built and
+ * what the control on a row said, and both of those are the caller's. The
+ * escape route became the catalogue that day and draws its own cards, so
+ * `GrowingBody` is the one caller left; the shape is kept as it is, because
+ * what it takes from a caller is what makes a second list cost no second copy.
  *
  * A group with nothing in it draws nothing at all, heading included, because a
  * heading over no rows is a claim about a garden that is not true.
@@ -703,51 +842,422 @@ function PlantGroups({ groups }: { readonly groups: readonly PlantGroup[] }): Re
 }
 
 /**
- * Everything that grows here, drawn.
+ * The catalogue of every plant there is, drawn.
+ *
+ * The captain played this view on 11 September 2026 and asked for the whole of
+ * it: "Clean up this view, the UI and UX is aweful and cramped. Make the item
+ * cards shorter and make it a grid format so we can see more at one time, but on
+ * smaller screens make it a list", then "Have a dynamic list / grid view option,
+ * and have it filterable and searchable", and "We want to list every plant there
+ * is, and allow the user to make the decision."
+ *
+ * So what is drawn is every plant the catalogue holds, narrowed by what the
+ * gardener typed and pressed and never by what the product thinks of their
+ * garden. `onboarding/catalogue.ts` holds every one of those decisions, because
+ * which plants a search leaves and how many cards stand across a band are claims
+ * a test can make without a renderer.
+ *
+ * **Three groups became three statuses on the cards themselves.** The headings
+ * went with the prose: the filter row carries the grouping now, each chip saying
+ * how many plants that status holds, and a card states and colours its own. That
+ * is what lets one list hold every plant at once, which is what the playtest
+ * asked for and what three headings over three lists could not do.
+ *
+ * **The description and the roll call of what already grows here are gone**, on
+ * the captain's own words: the description "can removed, and also the list of
+ * what currently grows here can be removed as well since it is redundant to have
+ * that information when the previous screen had it". So this body draws neither,
+ * and `ShortlistBody` still draws the roll call, which is the screen the captain
+ * meant by the previous one.
  *
  * @param props - The narrowing, the ticks, and what each control does.
  */
 export function PlantsBody(props: NarrowingProps): React.JSX.Element {
-  const { shortlist, climate } = props;
-  const styles = useThemed(THEMES);
-  const sorted = plantListGroups(shortlist, props.picks);
-  const groups: readonly PlantGroup[] = [
-    // A crop leaves the group it came from when it is ticked, whichever group
-    // that was. `chosen.ts` holds the rule and the card's own arithmetic behind
-    // it; before 2026-08-14 this group was built out of the fitting crops alone,
-    // so a crop grown anyway stayed where it was and still offered the control
-    // that had just been pressed. It is also why this group carries no control
-    // of its own: the press it would offer has already been made.
-    { label: ALREADY_TICKED, rows: sorted.ticked, rule: 'growth', choice: null },
-    // Two groups and one act. See `PlantCard` for the decision of 21 August 2026
-    // that gave the fitting group a control at all, and for why the word on it
-    // is the only thing that separates the two presses.
-    {
-      label: FITS_YOUR_SEASON,
-      rows: sorted.fits,
-      rule: null,
-      choice: { label: GROW_IT, onChoose: props.onGrow },
-    },
-    {
-      label: WILL_STRUGGLE_HERE,
-      rows: sorted.struggles,
-      rule: 'late',
-      choice: { label: GROW_IT_ANYWAY, onChoose: props.onGrow },
-    },
-  ];
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<CatalogueFilter>('everything');
+  const [arrangement, setArrangement] = useState<CatalogueArrangement | null>(null);
+  const width = useContainerWidth();
+  const catalogue = props.shortlist.catalogue;
   return (
-    <View style={styles.screen}>
-      {props.growing}
-      <View style={styles.suggestion}>
-        <Question
-          body={everythingBody(shortlist.fits.length, climate.hardiness_zone)}
-          title={EVERYTHING_THAT_GROWS_HERE}
-        />
-        <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
-        <PlantGroups groups={groups} />
-      </View>
+    <>
+      <Question title={EVERY_PLANT_THERE_IS} />
+      <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
+      <CatalogueChrome
+        arrangement={catalogueArrangement(arrangement, width)}
+        counts={catalogueCounts(catalogue, search)}
+        filter={filter}
+        onArrange={setArrangement}
+        onFilter={setFilter}
+        onSearch={setSearch}
+        search={search}
+      />
+      <CatalogueRows
+        columns={catalogueColumns(arrangement, width)}
+        onGrow={props.onGrow}
+        picks={props.picks}
+        rows={narrowedCatalogue(catalogue, { filter, search })}
+        search={search}
+      />
+    </>
+  );
+}
+
+/**
+ * The field, the filters and the one press that changes the arrangement.
+ *
+ * Three controls and no heading over any of them, because the captain met this
+ * view as cramped and each of the three says what it is on itself: the field
+ * draws its own label above itself, a filter says the status and how many plants
+ * are in it, and the arrangement control says what pressing it does rather than
+ * what is drawn now.
+ *
+ * **That label is drawn rather than announced alone**, which is the correction
+ * of 12 September 2026. The field passed `labelled={false}` until then, on the
+ * premise that it carried its own name, and that premise was false here: an
+ * unlabelled `TextField` draws no name above itself and states no placeholder
+ * inside itself, so `SEARCH_PLANTS` reached it as an accessibility label alone,
+ * and the screen's own heading is `Every plant`, which asks nothing. So a
+ * sighted gardener met an empty rounded box at every width in both palettes.
+ * The two other fields in the app that draw no label each stand under a heading
+ * asking that same question in those same words, which is the reason this one
+ * could not borrow.
+ *
+ * The filters run off the trailing edge rather than stacking, which is the
+ * carousel's own arrangement in `ui/garden/space-carousel.tsx`: four controls
+ * stacked is four rows of chrome standing over the list they narrow.
+ *
+ * @param props.search - Whatever is in the field.
+ * @param props.filter - Which status the gardener asked for.
+ * @param props.counts - How many plants each filter would leave.
+ * @param props.arrangement - Which arrangement is drawn.
+ * @param props.onSearch - What typing does.
+ * @param props.onFilter - What pressing a filter does.
+ * @param props.onArrange - What pressing the arrangement control does.
+ */
+function CatalogueChrome({
+  search,
+  filter,
+  counts,
+  arrangement,
+  onSearch,
+  onFilter,
+  onArrange,
+}: {
+  readonly search: string;
+  readonly filter: CatalogueFilter;
+  readonly counts: Readonly<Record<CatalogueFilter, number>>;
+  readonly arrangement: CatalogueArrangement;
+  readonly onSearch: (next: string) => void;
+  readonly onFilter: (next: CatalogueFilter) => void;
+  readonly onArrange: (next: CatalogueArrangement) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const grid = arrangement === 'grid';
+  return (
+    <View style={styles.chrome}>
+      <TextField
+        label={SEARCH_PLANTS}
+        onChange={onSearch}
+        onSubmit={() => {
+          // The list narrows as the gardener types, so the keyboard's own key
+          // has nothing left to run and puts itself away instead. That is
+          // `ui/garden/space-index.tsx`'s own reading of the same field.
+          Keyboard.dismiss();
+        }}
+        value={search}
+      />
+      <ScrollView
+        contentContainerStyle={styles.filters}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+      >
+        {CATALOGUE_FILTERS.map((each) => (
+          <ChoiceButton
+            key={each}
+            label={groupHeading(FILTER_LABEL[each], counts[each])}
+            onPress={() => {
+              onFilter(each);
+            }}
+            selected={each === filter}
+          />
+        ))}
+      </ScrollView>
+      <QuietButton
+        label={grid ? SHOW_AS_LIST : SHOW_AS_GRID}
+        onPress={() => {
+          onArrange(grid ? 'list' : 'grid');
+        }}
+      />
     </View>
   );
+}
+
+/**
+ * What a line of the grid is keyed on.
+ *
+ * The first card's own slug, which is unique across the catalogue and stable
+ * while the gardener narrows, so a line keeps its identity as cards leave it.
+ * `gridLines` never returns an empty line, so the second arm is unreachable; it
+ * is written rather than asserted, because a thrown error over a key would cost
+ * the gardener the whole screen.
+ *
+ * @param line - One line of the grid, padded to the column count.
+ * @returns The key.
+ */
+function lineKey(line: readonly (CatalogueRow | null)[]): string {
+  return line[0]?.crop.slug ?? '';
+}
+
+/**
+ * Every plant the gardener's own narrowing left, as lines of cards.
+ *
+ * A line is a row of cells that each take an equal share of it, which is what
+ * makes one drawing serve both arrangements: a list is that grid at one column.
+ * `gridLines` pads a short last line, so a last card of one is drawn the width
+ * of every card above it rather than three times it.
+ *
+ * A search that matched nothing draws its own line rather than an empty screen,
+ * because an empty screen under a field the gardener has just typed into reads
+ * as the product having failed.
+ *
+ * @param props.rows - The plants to draw, in the order they are drawn.
+ * @param props.columns - How many cards stand across.
+ * @param props.picks - What the gardener has ticked.
+ * @param props.search - Whatever is in the field.
+ * @param props.onGrow - What taking a crop does.
+ */
+function CatalogueRows({
+  rows,
+  columns,
+  picks,
+  search,
+  onGrow,
+}: {
+  readonly rows: readonly CatalogueRow[];
+  readonly columns: number;
+  readonly picks: readonly string[];
+  readonly search: string;
+  readonly onGrow: (asked: GrowRequest) => GrowOutcome;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  if (rows.length === 0) return <Note>{nothingMatchedLine(search)}</Note>;
+  return (
+    <View style={styles.list}>
+      {gridLines(rows, columns).map((line) => (
+        <View key={lineKey(line)} style={styles.line}>
+          {line.map((row, index) =>
+            row === null ? (
+              <View key={`gap-${String(index)}`} style={styles.cell} />
+            ) : (
+              <View key={row.crop.slug} style={styles.cell}>
+                <CatalogueCard onGrow={onGrow} row={row} ticked={picks.includes(row.crop.slug)} />
+              </View>
+            ),
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * One plant of the catalogue, which is a name, a status and the conditions.
+ *
+ * It carries no sentence at all, which is the whole of what the playtest asked
+ * for: "THe descriptions on each cards are incorrect most of the time and do not
+ * make sense. Instead of it being dynamic, have a list of conditions and show a
+ * checkmark, and a x mark based on which conditions your garden and environment
+ * meet with the plant."
+ *
+ * So the status under the heading, the colour down the edge and every mark in
+ * the card are three readings of one report, and none of them is written prose.
+ * The status is the card's `body`, which keeps the crop's name at the heading
+ * step rather than promoting it to the answer step a card with no body draws.
+ *
+ * @param props.row - The crop and every condition answered against this garden.
+ * @param props.ticked - Whether the gardener has already taken this crop.
+ * @param props.onGrow - What taking it does.
+ */
+function CatalogueCard({
+  row,
+  ticked,
+  onGrow,
+}: {
+  readonly row: CatalogueRow;
+  readonly ticked: boolean;
+  readonly onGrow: (asked: GrowRequest) => GrowOutcome;
+}): React.JSX.Element {
+  const { status } = row.report;
+  return (
+    <Card body={STATUS_LABEL[status]} heading={row.crop.common_name} rule={STATUS_RULE[status]}>
+      <ConditionMarks verdicts={row.report.verdicts} />
+      <CatalogueFoot onGrow={onGrow} row={row} ticked={ticked} />
+    </Card>
+  );
+}
+
+/**
+ * What stands at the foot of a card, which is a control or a statement.
+ *
+ * A crop the gardener has already taken says so and carries no control, for the
+ * reason the ticked group carried none: the press it would offer has already
+ * been made, and the tick is taken back on the shortlist behind this screen.
+ *
+ * @param props.row - The crop and its report.
+ * @param props.ticked - Whether the gardener has already taken it.
+ * @param props.onGrow - What taking it does.
+ */
+function CatalogueFoot({
+  row,
+  ticked,
+  onGrow,
+}: {
+  readonly row: CatalogueRow;
+  readonly ticked: boolean;
+  readonly onGrow: (asked: GrowRequest) => GrowOutcome;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  if (ticked) return <Text style={styles.ticked}>{ALREADY_TICKED}</Text>;
+  return <CataloguePress onGrow={onGrow} row={row} />;
+}
+
+/**
+ * The one control a card carries, and what it says when the press is refused.
+ *
+ * **Every card carries it, at every status**, which is the captain's own ruling:
+ * "If they decide to plant something that is clearly impossible to grow, we
+ * provide the necessary information, but it is ultimately there decision to go
+ * forward with it." So a crop this garden cannot grow is reached the same way a
+ * crop that fits is, and the crosses on the card are the information.
+ *
+ * Two of the refusals are the product saying it has no plan it could build
+ * rather than the garden being wrong, and those are the two the press cannot go
+ * through; `CAN_BE_OVERRULED` in `onboarding/conditions.ts` carries the whole
+ * argument, and the measured evidence behind it is in `AGENTS.md`. Where that
+ * happens the card says so in the refusing condition's own words and drops the
+ * control, because a refusal offers no retry and a second press would ask the
+ * same question and get the same answer.
+ *
+ * **The struggle handed over is the refusing one and never the first unmet
+ * one.** The card is coloured by its status, so the struggle the press reads has
+ * to be the one the status was decided on; `refusingCondition` is that reading.
+ *
+ * @param props.row - The crop and its report.
+ * @param props.onGrow - What taking it does.
+ */
+function CataloguePress({
+  row,
+  onGrow,
+}: {
+  readonly row: CatalogueRow;
+  readonly onGrow: (asked: GrowRequest) => GrowOutcome;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const [refusal, setRefusal] = useState<Struggle | null>(null);
+  const refusing = refusingCondition(row.report);
+  return (
+    <View style={styles.control}>
+      {refusal === null ? (
+        <ChoiceButton
+          label={row.report.status === 'fits_here' ? GROW_IT : GROW_IT_ANYWAY}
+          onPress={() => {
+            const outcome = onGrow({ crop: row.crop, struggle: refusing });
+            if (outcome === 'no_route') setRefusal(refusing);
+          }}
+        />
+      ) : (
+        // Standing, because it has replaced the control rather than being raised
+        // over it: a refusal offers no retry, so the card is what this row now
+        // says and letting it go would put the refused control back where the
+        // gardener had just been told there is no route.
+        <StandingFailure heading={CANNOT_PLAN_THIS_ONE} sentence={refusal.reason} />
+      )}
+    </View>
+  );
+}
+
+/**
+ * Every condition, ticked or crossed against this garden.
+ *
+ * The captain's own comparison is a pricing table: "Think of how we do pricing
+ * plants and we show what the plan comes with and what it doesn't. We can use
+ * something similar with growing conditions that every plant uses." The set is
+ * the same on every card and in the same order, so a gardener reads the rows
+ * once and scans the marks afterwards.
+ *
+ * They wrap rather than stacking, which is the departure from the aligned column
+ * a pricing table draws: eight rows down a card is the tall card the same
+ * playtest asked to have made shorter, and a wrapped row of eight marks is
+ * readable at a glance while a card three across is not tall enough to hold a
+ * column. That is staged in the design request rather than decided quietly.
+ *
+ * @param props.verdicts - Every condition, answered, in the catalogue's order.
+ */
+function ConditionMarks({
+  verdicts,
+}: {
+  readonly verdicts: readonly ConditionVerdict[];
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.marks}>
+      {verdicts.map((verdict) => (
+        <ConditionRow condition={verdict.condition} key={verdict.condition} mark={verdict.mark} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * One condition: its shape, then its name.
+ *
+ * The row is one accessible element carrying the answer in words, because a
+ * screen reader announcing eight names and no marks tells the gardener nothing
+ * at all; `conditionRowLabel` in `onboarding/copy.ts` writes it.
+ *
+ * The name takes the mark's own ink, which is the have-or-need mark's idiom in
+ * `ui/garden/container-spec-card.tsx` read across: the shape carries the answer
+ * and the colour agrees with it, so neither is left doing the job alone.
+ *
+ * @param props.condition - Which condition.
+ * @param props.mark - What this garden answered.
+ */
+function ConditionRow({
+  condition,
+  mark,
+}: {
+  readonly condition: GrowingCondition;
+  readonly mark: ConditionMark;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  return (
+    <View accessible accessibilityLabel={conditionRowLabel(condition, mark)} style={styles.mark}>
+      <ConditionGlyph mark={mark} />
+      <Text style={[styles.markLabel, { color: color(CONDITION_INK[mark], scheme) }]}>
+        {CONDITION_LABEL[condition]}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * The shape one condition is drawn as.
+ *
+ * Three shapes rather than two, and the third is the dashed box the have-or-need
+ * mark already publishes for a row nobody has answered. All three take the same
+ * side, so a row's words never move when its answer changes.
+ *
+ * @param props.mark - What this garden answered.
+ */
+function ConditionGlyph({ mark }: { readonly mark: ConditionMark }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  const ink = color(CONDITION_INK[mark], scheme);
+  const shape = CONDITION_SHAPE[mark];
+  if (shape === 'tick') return <CheckIcon color={ink} size={CONDITION_SHAPE_SIZE} />;
+  if (shape === 'cross') return <CrossIcon color={ink} size={CONDITION_SHAPE_SIZE} />;
+  return <View style={styles.markBox} />;
 }
 
 /** Everything the list of what is already growing is drawn from. */
@@ -769,23 +1279,24 @@ export interface GrowingProps {
 /**
  * The second screen of question six: what is already growing in the container.
  *
- * The plant list, drawn a second time from the same components, because
- * `garden-containers.html` says that is what is behind the question, which is
- * the plant list narrowed to this container. Three groups and one act, exactly
- * as the escape route draws them, and the two things that differ are both said
- * out loud rather than inferred.
+ * The curated set narrowed to this container, because `garden-containers.html`
+ * says that is what is behind the question. Three groups and one act, which is
+ * how the escape route drew every crop until 11 September 2026; it became the
+ * catalogue that day and this is the one caller of `PlantGroups` left. The two
+ * things that differ from that screen are both said out loud rather than
+ * inferred.
  *
- * **The words differ because the act does.** On the plant list a press says the
+ * **The words differ because the act does.** On the catalogue a press says the
  * gardener wants to grow something; here it states a fact about a bed they are
  * looking at. So the heading names what they are doing, the line under it says
- * the product will plan for those plants as they stand, and both groups carry
- * one word rather than the plant list's two: nothing here is being overruled,
+ * the product will plan for those plants as they stand, and every group carries
+ * one word rather than the catalogue's two: nothing here is being overruled,
  * because the plant is in the ground whatever the product thinks of the bed.
  *
- * **The named group carries a control and the ticked group does not.** On the
- * plant list a tick can be taken back on the shortlist; there is no screen
- * behind this one, so a crop named by a mis-press would be a planting the
- * gardener could not reach until the garden had been written.
+ * **The named group carries a control and a ticked card does not.** A crop
+ * ticked on the catalogue can be unticked on the shortlist that follows it;
+ * there is no screen behind this one, so a crop named by a mis-press would be a
+ * planting the gardener could not reach until the garden had been written.
  *
  * Every string here is an extension to the design system, marked as one where it
  * is written in `onboarding/copy.ts` and staged in

@@ -21,7 +21,7 @@ import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GardenTab } from '../navigation';
 import {
   ADD_THIS_SPACE,
-  EVERYTHING_THAT_GROWS_HERE,
+  EVERY_PLANT_THERE_IS,
   NEXT,
   OUTDOORS,
   SEE_EVERYTHING_ELSE,
@@ -378,7 +378,7 @@ const WALK_CEILING = 40;
  */
 async function answerUntilThePlants(): Promise<void> {
   for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
-    if (theFlow().queryByText(EVERYTHING_THAT_GROWS_HERE) !== null) return;
+    if (theFlow().queryByText(EVERY_PLANT_THERE_IS) !== null) return;
     await answerTheQuestion();
   }
   throw new Error('The flow never reached the plants.');

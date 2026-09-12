@@ -18,6 +18,11 @@ import type { Shortlist, ShortlistRow } from './shortlist';
  * so a ticked crop leaves the group it came from rather than being counted in
  * both.
  *
+ * The plant list read this until 11 September 2026, when it became the
+ * catalogue and took to grouping by the status on each card; the list of what is
+ * already growing in a container is the reader left, and `carriedTicks` beside
+ * it is the shortlist's.
+ *
  * Until 2026-08-14 the plant list built its first group out of the fitting
  * crops alone, so a crop chosen with "Grow it anyway" was never in it: the
  * press added the crop, closed the list, and left the gardener on a shortlist
@@ -26,7 +31,7 @@ import type { Shortlist, ShortlistRow } from './shortlist';
  * on the button at the foot of the screen.
  */
 
-/** The three groups the plant list draws, with every curated crop in exactly one. */
+/** The three groups, with every curated crop in exactly one. */
 export interface PlantListGroups {
   /** Whatever the gardener has ticked, from either of the other two groups. */
   readonly ticked: readonly ShortlistRow[];
@@ -90,7 +95,7 @@ export function tickedRows(
 }
 
 /**
- * The plant list's three groups.
+ * The three groups, as the list of what is already growing draws them.
  *
  * @param shortlist - The narrowing.
  * @param picks - The slugs the gardener has ticked.

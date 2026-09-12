@@ -1934,10 +1934,14 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'onboarding-plants',
-    summary: 'Onboarding, step six: everything that grows here, where the gardener chooses.',
+    summary:
+      'Onboarding, step six: the catalogue of every plant there is, where the gardener chooses.',
     signedIn: true,
     titledWhen: 'Trellis',
-    drawnWhen: 'Everything that grows here',
+    // The captain's playtest of 11 September 2026 replaced the heading along
+    // with the screen under it: the list was always every plant the catalogue
+    // holds, and "Everything that grows here" was the narrower claim of the two.
+    drawnWhen: 'Every plant',
     steps: [],
     gardenReadAt: 'no-garden',
     // The captain's sixth ask of 5 September 2026, which is a step before
