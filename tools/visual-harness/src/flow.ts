@@ -795,7 +795,7 @@ const CANNOT_DRIVE: readonly {
   },
   {
     holds: (surface) => surface.reachAt !== undefined,
-    why: 'the account behind the daily-message row is answered by `reach-account.harness.ts` off a mark only the app itself can write on a phone, and without one that stand-in reads the real account',
+    why: 'what the account says about being reached is answered by `reach-account.harness.ts` off a mark only the app itself can write on a phone, and without one that stand-in reads the real account',
   },
   {
     holds: (surface) => surface.timeBudgetAt !== undefined,

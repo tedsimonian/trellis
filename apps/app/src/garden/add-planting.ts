@@ -16,8 +16,8 @@ import type { StartingAnswer } from '../onboarding/answers';
 import { lengthIn } from '../onboarding/bands';
 import {
   containerSuitsCrop,
+  factContainer,
   shortlistFor,
-  type FactContainer,
   type Shortlist,
   type ShortlistRow,
   type SpaceFacts,
@@ -124,11 +124,6 @@ function heldBy(container: Container): number {
   return (container.volume_l ?? 0) * container.quantity;
 }
 
-/** One container as the narrowing sees it. */
-function factContainer(container: Container): FactContainer {
-  return { kind: container.kind, depthCm: container.depth_cm };
-}
-
 /**
  * What the containers in this space are called, in the gardener's own words.
  *
@@ -140,9 +135,9 @@ function factContainer(container: Container): FactContainer {
  * for. The design system publishes no phrase for "none of the containers you
  * have", and coining one here would be a one-off the system never wrote.
  *
- * **That sentence is drawn, which is what makes the crop behind it pickable.**
- * It is the reason on a `wrong_container` row, the escape route draws those
- * rows, and every row it draws there carries the control that says yes anyway.
+ * **The crop behind it is pickable, and this is the sentence that says why it
+ * will not fit.** It is the reason on a `wrong_container` row, and every card of
+ * the catalogue carries the control that says yes anyway, whatever its status.
  * `plantingsFor` at the foot of this file is where such a pick lands.
  *
  * @param space - The space.
@@ -448,12 +443,12 @@ export function unplacedIn(
  *
  * **The gardener can reach it, and this file said the opposite here until 20
  * August 2026.** `containerNameFor` above is the answer: it writes the name that
- * goes in the refusal drawn for exactly this crop, that refusal is a row of the
- * escape route's "will struggle here" group, and every row of that group carries
- * the control that says yes anyway. It is not confined to the two container
- * refusals either, because `struggleFor` answers with the first thing it finds,
- * so a crop that runs past the season and has no container suited to it is drawn
- * with the season sentence and is left out here all the same.
+ * goes in the refusal drawn for exactly this crop, that refusal is the reason on
+ * the crop's own row, and every card of the catalogue carries the control that
+ * says yes anyway. It is not confined to the two container refusals either,
+ * because `struggleFor` answers with the first thing it finds, so a crop that
+ * runs past the season and has no container suited to it is drawn with the
+ * season sentence and is left out here all the same.
  *
  * **Left out rather than thrown, and named rather than left out quietly.** A
  * control that greys out and says nothing is worse than a garden with one fewer

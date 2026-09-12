@@ -7,7 +7,7 @@ import {
   type MissingAnswerCase,
 } from '../missing-answer';
 import { PushedScreen } from '../ui/pushed-screen';
-import { FailureCard } from '../ui/statements';
+import { StandingFailure } from '../ui/statements';
 
 /**
  * What a screen pushed over a tab draws when it has nothing to draw.
@@ -63,7 +63,11 @@ export function MissingAnswerScreen({
   }, [missing]);
   return (
     <PushedScreen backLabel={backLabel} onBack={onBack} title={title}>
-      <FailureCard heading={heading} hue={hueForMissing(missing)} sentence={sentence} />
+      {/* Standing, because this card is the screen. Every pushed screen that
+          reaches this one has nothing else to draw, so a card that took itself
+          away after a few seconds would leave the bar, the way back and an empty
+          canvas under them, which is the blank page this module exists to end. */}
+      <StandingFailure heading={heading} hue={hueForMissing(missing)} sentence={sentence} />
     </PushedScreen>
   );
 }

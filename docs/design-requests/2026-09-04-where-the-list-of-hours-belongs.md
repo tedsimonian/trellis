@@ -12,6 +12,11 @@ The settings work of that day took the screen this row and this sheet stood on: 
 The sheet, the list inside it and every argument below are unchanged by that, so what follows is kept as it was raised and every sentence in it saying what the app draws on the screen is a record of what the app drew until that day.
 `docs/design-requests/2026-09-06-settings-that-read-like-settings.md` is the record of the shape that replaced it.
 
+**Amended again 11 September 2026, when the answers moved off the tab.**
+The captain's playtest of that day put every answer about being reached on a view of its own, so the row that states the hour and opens this sheet is a row of `apps/app/src/screens/notification-settings-screen.tsx` rather than of the You tab.
+The sheet and everything below are untouched by that as well, and the row is still drawn only while the kind the hour governs is on.
+`docs/design-requests/2026-09-11-every-notification-is-the-gardeners.md` is the record of that view.
+
 ## What moved
 
 The fourteen hours moved off the daily-message screen and onto a sheet.

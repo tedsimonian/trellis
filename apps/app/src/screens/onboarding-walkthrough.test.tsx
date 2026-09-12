@@ -16,7 +16,7 @@ import {
   CONTAINERS_TITLE,
   COULD_NOT_LOOK,
   COULD_NOT_PLACE_YOU,
-  EVERYTHING_THAT_GROWS_HERE,
+  EVERY_PLANT_THERE_IS,
   FIND_THIS_PLACE,
   FOUND_YOU,
   GROW_IT,
@@ -366,7 +366,7 @@ async function answerUntil(heading: string): Promise<void> {
 /** Answers whatever is asked until the plant list is the screen in front. */
 async function answerUntilThePlants(): Promise<void> {
   for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
-    if (screen.queryByText(EVERYTHING_THAT_GROWS_HERE) !== null) return;
+    if (screen.queryByText(EVERY_PLANT_THERE_IS) !== null) return;
     if (screen.queryByText(TIME_A_WEEK) !== null) {
       await answerTheTimeBudget();
       continue;
@@ -572,7 +572,7 @@ describe('what setting up asks before it shows a plant', () => {
     expect(screen.getByText(SUN)).toBeTruthy();
     await answerTheQuestion();
 
-    expect(screen.getByText(EVERYTHING_THAT_GROWS_HERE)).toBeTruthy();
+    expect(screen.getByText(EVERY_PLANT_THERE_IS)).toBeTruthy();
     expect(presses).toBe(PRESSES_TO_THE_PLANTS);
   });
 
@@ -638,7 +638,7 @@ describe('what setting up asks before it shows a plant', () => {
     await press(NEXT);
 
     await press(SEE_EVERYTHING_ELSE);
-    expect(screen.getByText(EVERYTHING_THAT_GROWS_HERE)).toBeTruthy();
+    expect(screen.getByText(EVERY_PLANT_THERE_IS)).toBeTruthy();
   });
 });
 

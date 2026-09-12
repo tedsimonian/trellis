@@ -31,11 +31,12 @@ import { Card, MissingAnswer, Note, Question } from '../../ui/onboarding';
  * mark the standing answer because it is knowable.
  *
  * **A route the product could not plan is a statement and never a control.**
- * `PlantCard` on the plant list already draws that shape, and the rule behind it
- * is the design system's own: a control that does nothing is its own defect, so
- * the route is named, said in one line, and given the reason it is not on offer.
- * The product suggests and never gates, and this is the honest edge of that:
- * there is nothing to overrule, because there is no plan behind it to take.
+ * `PlantCard` on the list of what is already growing draws that shape, and the
+ * rule behind it is the design system's own: a control that does nothing is its
+ * own defect, so the route is named, said in one line, and given the reason it
+ * is not on offer. The product suggests and never gates, and this is the honest
+ * edge of that: there is nothing to overrule, because there is no plan behind
+ * it to take.
  *
  * **Both flows draw it, and `RouteBody` is why there is one drawing.** Setting a
  * garden up asks it as a screen of its own inside the shortlist's own step, and

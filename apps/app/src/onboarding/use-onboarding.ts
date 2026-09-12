@@ -32,7 +32,7 @@ import {
 import { COULD_NOT_FINISH } from './copy';
 import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
-import { refusesGrowAnyway, type GrowOutcome } from './grow-anyway';
+import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { postGarden, postSpace } from './post-garden';
 import {
   finishGarden,
@@ -44,7 +44,6 @@ import {
 } from './publish';
 import { placeFinder } from './place-finder';
 import { forecastFor, plannedSeason } from './season-for';
-import type { ShortlistRow } from './shortlist';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind, OnboardingRoute } from './steps';
 import { stepOf } from './steps';
@@ -343,25 +342,30 @@ export interface OnboardingHandle {
    */
   readonly toggle: (slug: string) => void;
   /**
-   * Plants a crop taken off the plant list.
+   * Plants a crop taken off the catalogue.
    *
-   * One act for both of the list's groups, because it is one act: the gardener
-   * saying they want this crop. Only the words on the control differ, and the
-   * screen picks those; see `PlantCard` in `screens/onboarding/crops.tsx` for
-   * why the fitting group has a control at all as of 21 August 2026.
+   * One act at every status the catalogue draws, because it is one act: the
+   * gardener saying they want this crop. Only the words on the control differ,
+   * and the screen picks those; see `PlantCard` in
+   * `screens/onboarding/crops.tsx` for why a crop that fits has a control at all
+   * as of 21 August 2026.
    *
-   * Takes the row rather than the slug because the answer depends on how the
-   * crop does not fit: `grow-anyway.ts` refuses the one struggle the gardener
-   * has nothing to overrule, and a crop that fits has no struggle to refuse. It
-   * answers what the press did, so the screen can say so; a control that
-   * silently does nothing is its own defect.
+   * Takes the crop and its struggle rather than the slug because the answer
+   * depends on how the crop does not fit: `grow-anyway.ts` refuses the struggles
+   * the gardener has nothing to overrule, and a crop that fits has no struggle to
+   * refuse. It answers what the press did, so the screen can say so; a control
+   * that silently does nothing is its own defect.
+   *
+   * It is those two fields rather than a whole shortlist row, so the catalogue's
+   * own cards can make the press without a sentence they no longer carry; a
+   * `ShortlistRow` satisfies the shape, so the lists built on one are untouched.
    *
    * `scenario-plant-list.html` also has it file the reason in the diary on the
    * day it was chosen, "so when the frost takes it in October the diary already
    * says why". Onboarding writes no diary, so that half belongs to the diary and
    * is not invented here.
    */
-  readonly grow: (row: ShortlistRow) => GrowOutcome;
+  readonly grow: (asked: GrowRequest) => GrowOutcome;
   /**
    * The route question the flow is standing on, or null where there is none.
    *
@@ -473,7 +477,7 @@ export interface FlowOptions {
  *
  * Every screen either flow walks is part of a step from 5 September 2026, so
  * there is nothing to leave out: the two prefaces that asked nothing are gone
- * and the plant list is the last step's own first screen.
+ * and the catalogue is the last step's own first screen.
  *
  * @param kind - Which flow.
  * @param route - The screen the flow is on.
@@ -775,9 +779,9 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       if (refusesPick(state.answers.picks, slug, room.plantings)) return;
       dispatch({ type: 'toggle', slug, at: clock });
     },
-    grow: (row) => {
-      if (refusesGrowAnyway(row.struggle)) return 'no_route';
-      const slug = row.crop.slug;
+    grow: (asked) => {
+      if (refusesGrowAnyway(asked.struggle)) return 'no_route';
+      const slug = asked.crop.slug;
       if (refusesPick(state.answers.picks, slug, room.plantings)) return 'no_room';
       dispatch({ type: 'grow', slug, at: clock });
       return 'picked';

@@ -114,10 +114,13 @@ async function selectList(db: PGlite, request: Request): Promise<string> {
  * literal.
  *
  * A list is told from a scalar by `Array.isArray` rather than by "not a
- * string", because the readers in this directory compare against booleans and
- * numbers as well: `readDigestSubscribers` filters on `daily_digest_enabled`
- * with a real `true`. Reading a boolean as a list is what made this helper
- * throw `value.map is not a function` on the first reader that used one.
+ * string", because a reader in this directory may compare against a boolean or
+ * a number as well: `readDigestSubscribers` filtered on `daily_digest_enabled`
+ * with a real `true` until 11 September 2026, and reading that boolean as a
+ * list is what made this helper throw `value.map is not a function` on the
+ * first reader that used one. No reader compares against one today, and the
+ * rule stays because it is a fact about what a condition may carry rather than
+ * about which reader happens to carry one.
  *
  * Every scalar is quoted and left untyped, so Postgres coerces the literal to
  * whatever the column is. That is what makes `= 'true'` on a boolean column and

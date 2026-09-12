@@ -340,8 +340,8 @@ Nothing reminds anybody to run it, which is the honest limit of it: it makes the
 **The standing answer as of 1 September 2026 is that the one database is level at all 49 migrations**, so it holds `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
 It took the last two of those on 1 September 2026, because `pnpm db:migrate` applies everything a project is missing in version order, so the run made for `0047` carried `0046` with it.
 `0048_a_view_obeys_the_policies_under_it.sql` is the forty-ninth and was applied later the same day, once `0047` reached `main`; "A view runs as its owner" below carries the reading either side of that run.
-**The repository carries fifty as of 5 September 2026, so the one database is a migration behind and that migration is `0049_enum_catchup.sql`.**
-It is the two `ALTER TYPE ... ADD VALUE` statements `pnpm enums:generate` wrote for the bands the captain approved that day; see "There are five bands" below.
+**The repository carries fifty-two as of 11 September 2026, so the one database is three migrations behind and they are `0049_enum_catchup.sql`, `0050_enum_catchup.sql` and `0051_every_notification_is_the_gardeners_to_answer.sql`.**
+`0049` is the two `ALTER TYPE ... ADD VALUE` statements `pnpm enums:generate` wrote for the bands the captain approved on 5 September 2026; see "There are five bands" below.
 Nothing here applies it: `pnpm db:migrate` against the one database is the captain's own command, nothing in this repository or in CI runs it, and `pnpm db:verify` cannot see the gap at all because it builds its own database from these same migrations.
 **Until it runs, two of the five bands cannot be saved on the database the product reaches**, and the two ways a gardener meets that are not the same size.
 `one_hour` and `two_hours` are labels that project's `weekly_time_budget` type does not hold, so Postgres refuses the value rather than storing something else in its place.
@@ -350,6 +350,10 @@ Setting up's weekly question loses more, because `create_garden` casts `time_bud
 The garden itself stands, because `apps/app/src/onboarding/publish.ts` writes the device copy first and the account second, so the gardener is looking at a garden that works and nothing on any screen says the account write did not land.
 `apps/app/src/garden/catch-up.ts` then hands that garden over again on every day turn and every foreground for the life of the install, and the same cast refuses every one of those attempts.
 So what these two bands really produce is a silent, self-repeating empty account: the phone works, the account holds nothing, and nothing anywhere says so.
+**`0050` and `0051` are the notification kinds and the table that answers them, and until they run the notifications view cannot store anything at all.**
+`0050` is the catch-up step for the `notification_kind` type, and `0051` creates `notification_preferences` and `set_notification_preferences`; see "The gardener's answer about being reached" below.
+A project holding neither answers the write with `PGRST202`, which is the account answering, so the view draws its failure card once and the press stays owed; the read falls back to every kind's own declared default, which is the pair of answers the product shipped with.
+Neither is a silent loss, which is where they part from the two bands: a press that did not land is said on the screen that made it.
 **The captain's decision of 31 August 2026 was to apply the first two to production, and the deferral that had held `0045` back expired with it.**
 That deferral was taken on 29 August 2026 and it rested on production being empty, so the privilege the migration takes back reached nobody.
 Holding those privileges with only row level security refusing the writes is a layer lost rather than an open door, which is why the deferral was survivable while the project was empty.
@@ -475,7 +479,7 @@ That is deliberate over-approximation, in the direction of naming a view too man
 The remedy for such a view is `security_invoker`, which is what its author should have written regardless, and there is deliberately no allowlist to except it.
 Asking which policies admit which role is the one narrowing on this road that could make the guard miss a real leak, and a guard that names an extra view is worth more than one that misses one.
 It is too narrow to be worth having on its own, because it reports an owner-rights view as safe wherever what withholds the table is the missing grant rather than a policy.
-Eight tables are in exactly that state on a database built from these migrations, where twenty-two of the thirty carry row level security: granted to neither role a client connects as and left with it off.
+Eight tables are in exactly that state on a database built from these migrations, where twenty-three of the thirty-one carry row level security: granted to neither role a client connects as and left with it off.
 They are not in that state on a hosted project, where the platform's own event trigger has switched it on for all thirty, so the grant arm is what covers those eight here and the policy arm already covers them there.
 `planting_stage_events` is the live path among them rather than a hypothetical one, because the diary's first-of-the-year badge is waiting on that table becoming readable and the natural way to publish it is a view.
 Every reading is taken off the catalogue, `has_table_privilege` rather than a grant list so a privilege held through role membership counts, asked once for the view and for the tables under it so the two sides of the comparison cannot be read two different ways, and the rewrite rule's own dependencies walked transitively so a view over a view is followed to the tables under both and a view over a function to the tables under that.
@@ -613,9 +617,9 @@ The captain played the opened space that day and asked for the whole of it: "Rem
 The captain's instruction of 11 September 2026 was said about the one heading they met and meant for all of them: "The 'What I plan this bed against' is hard to read. Keep setting headers simple and concise for example 'Environment'. Do this for all settings headers going forward, even outside of the garden space."
 So it is a sweep rather than a correction, and two headings moved: the first group of a bed's own settings was headed `Conditions` and is headed `Environment`, which is the captain's own word, and the list of what a bed holds was titled `What is in this bed` and is titled `Containers`, which is the name of the row that opens it.
 `Contents`, `Greenhouse`, `Container` and `Size` were already one word and did not move, and neither did the four the You tab draws.
-**Two headings in the whole product are more than one word and each is exempt by name**, which are `Resting and removing` and `Notifications, none delivered`; see "Two headings in the whole product are more than one word" for what each of them earns it with.
+**Three headings in the whole product are more than one word and each is exempt by name**, which are `Resting and removing`, `Notifications, none delivered` and the `None delivered` the notifications view heads its own group with; see "Three headings in the whole product are more than one word" for what each of them earns it with.
 `EVERY_SETTINGS_HEADING` and `MORE_THAN_ONE_WORD` in `apps/app/src/you/copy.test.ts` are that list and that exemption, and the case beside them builds the real settings surfaces, both shapes of a bed's own and a container's, and refuses any heading the list does not hold, so a group added tomorrow fails on the day it lands rather than on the day somebody notices.
-`EVERY_SCREEN_TITLE` in the same file is the same three rules said about a title: it came from the city view of 11 September 2026 and it reaches outside the You tab now, holding `SETTINGS`, `CONTAINERS`, `SUN` and `RESTING` beside the tab's own three, because the captain's rule said so in as many words.
+`EVERY_SCREEN_TITLE` in the same file is the same three rules said about a title: it came from the city view of 11 September 2026 and it reaches outside the You tab now, holding `SETTINGS`, `CONTAINERS`, `SUN` and `RESTING` beside the tab's own four, because the captain's rule said so in as many words.
 
 **A space carries six questions, setting up asks three of them, the Garden tab reopens every one, and the number a gardener reads is a rank rather than the question's own ordinal.**
 `questionsFor` in `apps/app/src/onboarding/questions.ts` is that table and the captain's playtest of 5 September 2026 left the set of six exactly as it was: what the container is, how big it is, how much sun it gets, what is beside it, what is over it and what is in it.
@@ -638,9 +642,9 @@ That is true of the shortlist as it then stood and false of this list: purpose n
 Nothing is offered here at all, because the gardener is stating a fact about their own bed rather than being recommended a crop, and a bed answered as being for food can perfectly well have a marigold standing in it: narrowing by purpose would make that fact unstateable.
 So every fact the list reads is answered by the time the question is asked, and no step is renumbered.
 **Setting up stopped asking it on 5 September 2026**, when the captain's playtest took both this question and the purpose question out of the flow, so the Garden tab is the one way in to it now and a bed described from then on is written with nothing standing in it; that is one row of the table in `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md`, and what it costs is that a plant already in the ground is written `planned` rather than `active` until the gardener says otherwise.
-`apps/app/src/garden/already-growing.ts` is the one module both surfaces read, and it departs from the plant list in two places, both because the plant is already in the ground.
+`apps/app/src/garden/already-growing.ts` is the one module both surfaces read, and it departs from setting up's own narrowing in two places, both because the plant is already in the ground.
 It reads the whole curated catalogue, where `speakableIn` drops a crop the product could build no sowing job for, because a plant already growing needs no sowing job and refusing to let a gardener name a plant they are looking at would be the product hiding something it can see.
-And `SETTLED_BY_BEING_IN_THE_GROUND` sets four of the nine struggles aside, as a total record so a struggle added to `StruggleKind` fails to compile until somebody has said which side it falls on: the four are about a route in rather than about the place.
+And `SETTLED_BY_BEING_IN_THE_GROUND` sets some of the struggles aside, as a total record so a struggle added to `StruggleKind` fails to compile until somebody has said which side it falls on: the ones it sets aside are about a route in rather than about the place.
 **What the gardener names is written `active`, `seedling` and started today**, because they are describing a plant standing in front of them rather than choosing one to sow, and the engine's own `observe.confirm` job is what learns the real stage.
 The container is divided between what is standing and what was chosen alike, so three crops in one bed are three thirds of it whether they are growing or are still a packet of seed.
 It is an ordinary planting on the paths that already exist: `create_garden` writes it whole at setting up, and adding a container writes the container and then its plants through `add_container` and `add_planting`, in that order, because `plantingTarget` reads the container identity out of the ledger the container write records it in.
@@ -902,7 +906,7 @@ The cases are `unreachable`, `not_yet`, `disagrees` and `no_weather`, and the sp
 **A failure that is ours carries no retry, and that is settled.**
 It is the rule `apps/app/src/notice.ts` already keeps, where a refused answer carries no action at all because something else has already settled it, read across to a read: the database answered and the app cannot use the answer, so the gardener is not the one who can put it right and must not be asked to try.
 The control is absent rather than shut, because `text.disabled` means a control the gardener could open and this one could never work.
-Nothing new is drawn for any of it: `FailureCard` already takes a hue and already draws a card with no action, and `screens/garden-out-of-reach-screen.tsx` reads which sentence, which hue and whether there is a control off the case rather than deciding any of them.
+Nothing new is drawn for any of it: `StandingFailure` already takes a hue and already draws a card with no action, and `screens/garden-out-of-reach-screen.tsx` reads which sentence, which hue and whether there is a control off the case rather than deciding any of them.
 **Every fault reaches `logFailure` whichever case it is**, through `noteGardenNotRead`, including the ones that keep the control, because a fault that clears on its own is still a fault worth counting.
 Until 2 September 2026 one sentence stood for every one of them and it blamed the gardener's own location for faults that had nothing to do with where the gardener was standing: the captain met it on 1 September over a read that finished in 491 ms on a phone that had signed in seconds earlier, and the one control on the screen re-ran the same read against the same refusal for as long as anybody was willing to press it.
 The log was no better placed, because it carried the reason and never the fault, and a reason is prose written by whatever refused.
@@ -971,10 +975,20 @@ Three rules are worth knowing before touching any of it.
 A send is claimed through `record_notification` before the push goes out and never after, because a duplicate is the failure the daily cap exists to prevent and a missed message is followed by tomorrow's.
 The digest claims nothing and is capped by the day, because `task_notifications` is exactly once per task per threshold and a digest that claimed the job it names would go silent on the second morning that job was still open.
 The digest names one job and never a count: the plan says "counts not tasks" and the design system's first copy rule says the opposite, and the design system wins because it is the source of truth for anything a gardener sees.
+**Nothing is sent that the gardener did not ask for, and the gate is one call in `deliver`.**
+`isWantedBy` reads `NOTIFICATION_KIND_BY_CHANNEL`, which is total over the channels, so a channel added to the catalogue cannot be sent until somebody has said which kind it carries and the gardener has been given a way to refuse it.
+It is asked of every send rather than of the sweep that picks the audience, because the interrupt has no sweep: the digest's own read filters as well, and the two are one question asked where each path can ask it.
 
-**The gardener's answer about being reached lives on the account, in one place.**
-`profiles.daily_digest_enabled` and `profiles.digest_hour_local` are what the server reads to decide who to send to and when, so the phone cannot keep a copy: a preference held on the device would be a switch that turned nothing off.
-`set_digest_preference` in `0016` is the only write path, `apps/app/src/you/reach.ts` and `use-reach.ts` are the only readers, and both defaults come from `NOTIFICATION_POLICY` rather than being typed in, because that is the constant the migration wrote its own column defaults against.
+**The gardener's answer about being reached lives on the account, in one place, and it is an answer per kind of message.**
+The server is what sends, so the phone cannot keep a copy: a preference held on the device would be a switch that turned nothing off.
+`notification_preferences` in `0051_every_notification_is_the_gardeners_to_answer.sql` is that answer, keyed on the profile and the kind together, written only through `set_notification_preferences(p_answers jsonb, p_hour smallint)`, which carries every answer and the hour in one call because `account-writes.ts` requires a setting's write to carry the whole of that setting.
+**An absent row is the kind's own declared default and never a stored `false`**, which is why the question cannot be asked in SQL at all: a `WHERE` clause would restate what absence means, and the whole point of the table is that absence means what `NOTIFICATION_KINDS` in `@trellis/domain` says rather than what a query remembers.
+`notificationIsWanted` is the one reading of it, taken by the phone's own row and by the engine's gate alike.
+**It replaced `profiles.daily_digest_enabled`, which gated the two digest channels and gated the frost interrupt not at all.**
+`0016` wrote that down as deliberate and the captain's playtest of 11 September 2026 settled that it is not: every notification is the gardener's to answer.
+That column is read by nothing now and is left where it is, because every migration in this schema is additive and because it is what the carry-over was taken from; `0051` says so on the column itself.
+`profiles.digest_hour_local` is untouched by any of it and is still one hour for the account, governing the one kind the catalogue says it governs.
+`apps/app/src/you/reach.ts` and `use-reach.ts` are the phone's readers and `apps/engine/src/read/reach.ts` is the server's, and no default is typed in at either end: the hour comes from `NOTIFICATION_POLICY`, which is the constant the migration wrote its own column default against, and each kind's opening position comes from the catalogue.
 
 ## The AI layer
 
@@ -1291,21 +1305,25 @@ There were three until 22 August 2026 and the third was called `The app`, which 
 **Each heading is one word from 6 September 2026**, which is `Garden`, `Notifications`, `Display` and `Account` where the card writes `Your garden`, `How I reach you`, `How I show it` and `Your account`.
 Twelve words became four, and two of the four sentences that went were a claim about who is speaking rather than a name for what is under them; the captain played the tab on 5 September 2026 and asked for fewer words and for the settings list every other product draws.
 A group whose rows all wait on one read is drawn whole or not at all, because a heading over nothing reads as a screen that failed to load; `Garden` is the exception and says why in the code, since its first row comes off a season already on the device.
-**Two headings in the whole product are more than one word, and each is exempt by name rather than by the rule being loosened.**
+**Three headings in the whole product are more than one word, and each is exempt by name rather than by the rule being loosened.**
 The first is `Notifications` on a phone that will let nothing through, which reads `Notifications, none delivered` there, and the rule yields in that one place because the alternative is a group of rows that reads as untrue.
-The second is `Resting and removing` on a bed's and a container's own settings, which names two acts rather than one subject, and the two really are one group: they are what stops a bed being planned for, in the order of how much each takes.
-Two tests hold those headings and they say different things: `apps/app/src/you/copy.test.ts` counts words, holding every other heading to the rule and naming both exemptions in `MORE_THAN_ONE_WORD`, and `apps/app/src/ui/every-settings-row-fits-one-line.test.ts` measures every heading these surfaces draw against the heading's own track rather than counting its words, which is what really decides whether one fits.
+The second is `None delivered`, which is that same fact said again inside the view that row opens: the bar has already said the subject there, so what is left is the consequence on its own and there is no one-word form of it.
+The third is `Resting and removing` on a bed's and a container's own settings, which names two acts rather than one subject, and the two really are one group: they are what stops a bed being planned for, in the order of how much each takes.
+Two tests hold those headings and they say different things: `apps/app/src/you/copy.test.ts` counts words, holding every other heading to the rule and naming all three exemptions in `MORE_THAN_ONE_WORD`, and `apps/app/src/ui/every-settings-row-fits-one-line.test.ts` measures every heading these surfaces draw against the heading's own track rather than counting its words, which is what really decides whether one fits.
 **The rule reaches every settings heading in the product from 11 September 2026 rather than the You tab alone**, on the captain's own instruction: "Keep setting headers simple and concise for example 'Environment'. Do this for all settings headers going forward, even outside of the garden space."
-`EVERY_SETTINGS_HEADING` in `you/copy.test.ts` is that list and it holds a bed's and a container's own headings beside the tab's four, and the case beside it builds the real settings surfaces and refuses any heading the list does not hold; see "Every settings heading is one word" for what moved under the gear.
+`EVERY_SETTINGS_HEADING` in `you/copy.test.ts` is that list and it holds a bed's and a container's own headings beside the tab's four and the one the view behind `Messages` draws, and the case beside it builds the real settings surfaces and refuses any heading the list does not hold; see "Every settings heading is one word" for what moved under the gear.
+`None delivered` is the one entry that case cannot reach, because the notifications view chooses between a headed group and a bare one inside its own screen rather than in a module a pure test can build, and it is held to all three rules in the list all the same.
 **A group may also carry no heading at all**, which is the Account screen's first group, standing under a bar that has already said the word: `PickGroup` in `ui/pick-row.tsx` is where that is argued for, and it is a departure from a card that heads every group it draws.
 
 **The whole tab was rebuilt as a settings list on 6 September 2026, and three screens went with the presses they cost.**
 Every row is a name and its answer, and no row carries a sentence explaining the row above it: the tab reads 28 words where it read 55 and where the card's own specimen reads 67, counted between the bar title and the tab bar.
 The city screen, the weekly-time screen and the daily-message screen each held one question the row on the tab had already stated the answer to, so the first press bought the gardener a second reading of what they had just read.
-The city row opens the question itself now, the weekly band opens the sheet that offers the bands, the daily message turns over in place, and the hour opens the sheet the message screen used to open, which takes changing the city from two presses to one, the band from three to two, the message from two to one and the hour from three to two, with a back press saved on each of the three.
+The city row opened the question itself, the weekly band opened the sheet that offers the bands, the daily message turned over in place, and the hour opened the sheet the message screen used to open, which took changing the city from two presses to one, the band from three to two, the message from two to one and the hour from three to two, with a back press saved on each of the three.
+The two notification rows and the hour moved again on 11 September 2026, onto a view of their own behind one row; see "Notifications are a view of their own" below, which is where the tab's `Notifications` group stands now.
 Nothing that was reachable stopped being reachable, no confirmation was taken off anything, and no token moved.
 The one warning that changed shape was reshaped rather than kept whole, and what it lost is named rather than claimed back.
-A phone refusing notifications earned a screen of a heading, two sentences and a control, and it earns a heading and a row: the `Notifications` group is headed `Notifications, none delivered`, and `Frost warnings` states `Not delivered` where it states `Always on` on a phone that is letting messages through.
+A phone refusing notifications earned a screen of a heading, two sentences and a control, and it earned a heading and a row: the `Notifications` group is headed `Notifications, none delivered`, and `Frost warnings` stated `Not delivered` where it stated `Always on` on a phone that was letting messages through.
+That heading is still the tab's, and the frost row is a row of the view now and states an answer the gardener can change.
 So the consequence is said in five words where that screen said it in nineteen, counting its heading and its first sentence, which are the two parts that said it.
 The screen's second sentence, `Your answers are kept and I will use them the moment they are on.`, is said nowhere in the product and is not replaced by a shorter one: the gardener's stored answers stay on the tab and stay pressable, which shows it rather than promising it.
 The way out is the row above rather than the deleted control, which is `Phone notifications` opening the phone's own list.
@@ -1380,7 +1398,7 @@ The city stands under the name rather than beside it, because a geocoder wrote t
 The captain's playtest of 11 September 2026 met a header reading `Your city` over a row named `City` and asked for the word the row uses.
 It is `CITY` rather than a second literal, so the row and the screen it opens are one name and renaming the row renames the header; `PLACE_TITLE` in `you/copy.ts` is deleted rather than reworded.
 **What let it ship is that no title was in any list**: `apps/app/src/you/copy.test.ts` holds every row name and every group heading to three rules, which are no question mark, nobody's voice and at most two words, and `Your city` breaks the second of them and was in neither list.
-`EVERY_SCREEN_TITLE` in that file is the second list, holding `YOU_TITLE`, `CITY` and `ACCOUNT_TITLE` to the same three rules, and it asserts that the city screen's title is the row's own constant rather than a string that agrees with it.
+`EVERY_SCREEN_TITLE` in that file is the second list, holding every title the product writes down to those same three rules, and it asserts that the city screen's title is the row's own constant rather than a string that agrees with it.
 
 **A screen that hand-rolls its frame has nothing to check its own spacing against, and the city screen was the one surface spending neither figure.**
 `PushedScreen`'s `body` and `OnboardingFrame`'s `stage` already agree that a centred answer stands `layout.screenGutter` in and `tokens.space.lg` under the bar, and that a list stands under `tokens.space.md` instead through `bodyListed` and `stageList`.
@@ -1462,29 +1480,38 @@ It is GitHub's own delete-repository shape, which writes the instruction, puts t
 Both inks clear the design system's own body floor of 7:1 against the canvas in both palettes, so what the captain met was hierarchy rather than a contrast failure; whether the system should publish a floor for one run of text against another is a question for the system rather than something this screen can answer.
 `docs/design-requests/2026-08-24-taking-something-out.md` stages every departure and names the two cards that are now wrong.
 
-**The daily message turns over on the row itself, and both answers live on the account.**
-`screens-daily-message.html` governs it, `apps/app/src/screens/you-screen.tsx` draws it, and `apps/app/src/you/copy.ts` holds every word.
-It had a screen of its own from 2026-08-18 until 6 September 2026, and that screen held two answers and the hour under them, so a gardener pressed once to read what the row on the tab had already told them and again to answer.
-Two answers is the whole vocabulary, so the press is itself the change and the row draws no chevron for it, which takes the message from two presses to one; the hour is a value out of fourteen, so it stays a row that opens the sheet `apps/app/src/ui/hour-picker.tsx` draws, which is the sheet that screen already opened.
-**The card refuses a bare switch and the row is not one**, which is the half worth keeping: its objection is that a toggle states one of the two answers and leaves the gardener to work out the other, and the other is the one that matters, because a frost warning comes either way.
-So the row states the answer that stands in words, `Frost warnings` and `Always on` is a stated row under it saying the other, and the group opens on the phone's own notification list where the phone is refusing everything above it.
-**That row is drawn in both states and only its answer moves**, reading `Not delivered` where the phone is refusing, which is the product's own promise withdrawn rather than a second statement about the phone; it carries no handler in either state, because the phone is what decides and the row above it is what opens the phone.
-**What a refusing phone costs is said once, on the group's own heading**, which reads `Notifications, none delivered` there where it reads `Notifications` otherwise.
-The two rows between are the gardener's own stored answers and are true as answers, so what would be false is reading them as live, and a heading is what a whole group is read under; the answers therefore stay where the account holds them and stay pressable, which shows they are kept.
-Writing the fact into `Daily message` instead is refused because that row carries the press that turns its own answer over, so an answer the phone had written would be a control that could not change what it states, which is the card's own objection pointed the other way.
-`docs/design-requests/2026-09-06-settings-that-read-like-settings.md` stages that departure, because the card argues for the screen in its own words.
+**Notifications are a view of their own, and every one of them is adjustable.**
+`apps/app/src/screens/notification-settings-screen.tsx` is that view, `apps/app/src/you/copy.ts` holds every word of it, and `Messages` is the one row of the You tab's `Notifications` group that opens it.
+**The view is titled `Messages` too**, which is the rule the city screen was corrected to on the same day: a screen takes the word on the row that opens it rather than the heading over that row, because a gardener who presses one word and arrives at another has been told the screen is somewhere else.
+`EVERY_SCREEN_TITLE` in `apps/app/src/you/copy.test.ts` is where that is held, and it is a check to satisfy rather than one to relax.
+The captain played the product on 11 September 2026 and asked for two things: notifications comprehensive and in a view of their own reached by a row on the You tab, because there will be more options later; and the defect under it, which is that "frost warnings cannot be changed, we should allow the user to change that. Every notification should be adjustable."
+**So the view is a list over a catalogue rather than a set of rows laid out by hand.**
+`NOTIFICATION_KIND_VALUES` is what it walks, `NOTIFICATION_KINDS` in `@trellis/domain` says each kind's own opening position and whether the chosen hour governs it, and `NOTIFICATION_KIND_LABEL` says what a gardener calls it.
+All three are total over the enumeration, so a kind added to `data/enums/notification_kind.yaml` is a typecheck failure until somebody has said those three things, and then it is a row here with no screen touched.
+A kind cannot be left off by omission, which is the only way the captain's instruction stays true as the product grows, and it is what the row on the tab was built to hold rather than a screen that has to be laid out again.
+**The frost row is a row like any other**, stating `On` or `Off` beside its name and carrying the press that turns it over, where it stated `Always on` and carried no handler at all.
+It had to be a fact rather than an answer because `0016` gated the two digest channels on one column and gated the interrupt on nothing; `notification_preferences` holds one row per kind, so the two are the same question asked twice.
+**The card refuses a bare switch and no row here is one**, which is the half of `screens-daily-message.html` worth keeping: its objection is that a toggle states one of the two answers and leaves the gardener to work out the other.
+Every row states its own answer in words instead, which is what makes a list of kinds readable at all.
+What the card argues beside that, which is that the other answer is the one that matters "because a frost warning comes either way", is what the captain reversed: it came either way only because nothing could turn it off.
+**The hour is drawn under the kind it governs and only while that kind is on**, and which kind that is comes off the catalogue rather than out of a condition written on the screen, because `profiles.digest_hour_local` is one hour for the account and a frost warning fires on the night the frost falls.
+**What a refusing phone costs is said on the group's own heading at both grains.**
+The view's group is headed `None delivered` and opens on `Phone notifications`, which opens the phone's own list; the tab's group is headed `Notifications, none delivered`, which is the whole of what the tab says about it now that the group under that heading is one row.
+Every row keeps the answer the account holds and keeps its press, because those answers are the gardener's own and are true as answers: what would be false is reading them as live, and a heading is what a group is read under.
+Writing the fact into a row's answer instead is refused because each of those rows carries the press that turns its own answer over, so an answer the phone had written would be a control that could not change what it states.
+`docs/design-requests/2026-09-11-every-notification-is-the-gardeners.md` stages every departure this makes and every string it adds, and `docs/design-requests/2026-09-06-settings-that-read-like-settings.md` is the one before it, which records the screen these answers came off.
 That file is the hours and their bound alone since 5 September 2026: `apps/app/src/ui/pick-sheet.tsx` is the drawing under it, lifted out whole the day the weekly time budget asked for the same shape, so the two questions are one arrangement rather than two and a third would add no chrome of its own.
 **The hours were fourteen rows on the screen itself until 3 September 2026**, when the captain's playtest called that list a waste of the screen and asked for a dropdown instead.
 The list inside the sheet is the card's own, unchanged, because the card's reasoning against fourteen buttons was never about where the list stood: it still opens on the hour that stands, and it still says where it stops rather than reading as a list that failed to load the rest.
 The card draws the list on the screen and argues for that arrangement in its own words, so the departure is staged in `docs/design-requests/2026-09-04-where-the-list-of-hours-belongs.md` rather than left silent.
 `CLOSE_AND_KEEP_THE_HOUR` is that sheet's scrim, marked as an extension where it is written; see "So every scrim carries a name".
-`set_digest_preference` is the write, through `apps/app/src/you/use-reach.ts`, which rolls the answer back when the account refuses it, because nothing is marked until it is stored and the answers are themselves the retry.
-So the failure card carries no control, which is what the card says.
+`set_notification_preferences` is the write, through `apps/app/src/you/use-reach.ts`, which rolls every answer back when the account refuses one, because nothing is marked until it is stored and the rows are themselves the retry.
+So the failure card carries no control, which is what the card says, and its sentence names no kind: one write carries them all, so naming one would be true about one row and silent about the others.
 
 **Whether the phone will let a message through is followed, not read once.**
 `apps/app/src/notify/permission-watch.ts` is the rule and `use-permission.ts` is the edge, in the same shape the clock and the reachability watch are: one module-scope store, asked again on every return to the foreground, because leaving for the phone's own settings and coming back is the whole of what the refused state asks for.
 Anything other than `granted` is the refused state and nothing branches on `canAskAgain`, which the card states outright.
-It changes three surfaces: the refused notice and the way out of it on the daily-message screen, the promise sentence over the hours, and a third thing for the You tab's row to say.
+It changes three surfaces: the group heading and the way out of it on the notifications view, the same heading said again on the You tab, and the promise sentence over the hours.
 
 **Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
 A `gardener` key holds something one person told the product and is cleared by the last step of `performSignOut`, and only where the session that reaches it was really released; see "One owner for the departure".
@@ -1498,6 +1525,27 @@ The rule down its side is a hue axis rather than a fixed colour, defaulting to t
 It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
 `apps/app/src/notice.ts` ranks the six things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
+
+**A message is not a card, and it goes away on its own or under a finger.**
+The captain's playtest of 11 September 2026 met both halves of it at once: "For all error messages and toast messages, they should be dismissed automatically after a small duration or when the user swipes on it. Also the UI of an error message or toast message looks exactly the same as our card or list item, make them visually distinct, a toast and error alert should not look the same as our cards."
+The drawing half was measurable rather than a matter of taste: `ds-shared.css` writes `.card.ruled` as `.card` plus a left rule, so a failure really was the task card's own surface, corner, boundary and shadow with one edge changed.
+It is drawn on the hue's own surface now, in `status.<hue>.line` at `radius.sm` with no shadow and the heading and the sentence both inked `status.<hue>.ink`, which is the band's own recipe said about a component that carries a heading and may carry a control; nothing was minted for it and no hue ramp moved.
+That is also what settles the two weights, because both were already two components and only one of them was on the status palette: `Band` is a row with a mark and one sentence for a fact nobody can act on, and the ruled message is a heading, a sentence and at most one control for something that went wrong.
+**The design system publishes no toast at all**, swept on 11 September 2026 over the vendored cards, `docs/` and the tokens: no transient surface, no duration for one standing, and no swipe anywhere but the phone's own system bars.
+So every figure the behaviour spends is named in `docs/design-requests/2026-09-11-a-message-that-is-not-a-card.md` rather than taken from a card.
+
+**How long a message stands is read off what it says, and `apps/app/src/message/dismiss.ts` is the whole rule.**
+`lingerFor` counts the heading and the sentence at `READING_CHARS_PER_SECOND`, which is 200 words a minute at 6.1 characters a word, and holds the answer between Material Design's own short and long snackbar figures.
+`LONGEST_MESSAGE_CHARS` is what the ceiling is sized against rather than a figure chosen beside it: a heading and a body are capped by `renderRule`, so the longest message this product can raise reads in 9.4 seconds and the ceiling is a bound rather than a cut.
+**A message carrying its own action does not take itself away**, which is `leavesOnItsOwn`: the captain asked for a duration or a swipe, and where the message holds the one control that would put the failure right, a duration would take the retry off the screen while the gardener was reaching for it.
+**A failure that is the whole of what a screen has to say is not a message at all and is `StandingFailure`**, which is the same card with no shell around it: `screens/missing-answer-screen.tsx` and `screens/garden-out-of-reach-screen.tsx`, where the card is the whole screen, `MissingAnswer` in `ui/onboarding.tsx`, which is the whole of three steps of setting up, and the refusal on the plant list in `screens/onboarding/crops.tsx`, where letting it go would put the refused control back.
+Which callers those are is deliberately not counted here or in `ui/statements.tsx`, because a counted sentence about a list that grows goes stale in silence: `apps/app/src/a-failure-that-is-the-whole-screen.test.tsx` measures it instead, by dragging one finger across every screen body of that shape and finding the heading and the reason still there.
+
+**The gesture is core `PanResponder` and the movement is core `Animated`, because a new native module moves the EAS fingerprint.**
+`apps/app/src/ui/message.tsx` is the shell and it decides nothing: how long the message stands and how far a finger has to push it are both the pure module above.
+The claim waits for more than Android's own 8dp touch slop across and more across than along, so a press on the one control a message can carry still reaches that control and a scroll that began on the message is not stolen; the message goes at `touch.min` of travel, in either direction, because the swipe says take this away rather than naming a side.
+Leaving spends `motion.duration.transition` on `LEAVING` and a push that did not go far enough comes back on `motion.duration.feedback` on `ARRIVING`, both through `motionDuration`, so a phone asking for reduced motion still has the message leave rather than slide.
+`apps/app/src/ui/message.test.tsx` drives the responder the way React Native dispatches one, with real touch-history events, because `PanResponder` builds its own gesture state and ignores anything a test hands it beside the event.
 
 **The reason behind a failure goes to the log, and `apps/app/src/log.ts` is the only place the app writes one.**
 `component-states.html` and `scenario-add-space.html` both say it: "No code on the surface; the code goes to the log", so the card carries the gardener's own words and the reason is read in `adb logcat`, in the Metro console, or in the browser console under the visual harness.
@@ -1910,11 +1958,14 @@ It never asks inside the window, because asking would make being on time cost mo
 Nothing draws anything: the platform raises its own dialog, the reason in front of it is the completed job, and a gardener who declines has simply declined.
 A phone with no permission, no network or no project id all end the same way, which is no address on file and nothing sent, and there is no screen anywhere that reports it.
 
-**The phone's own notification list is the only per-kind control there is, so the three channels are named in words.**
+**The phone's own notification list is a per-kind control too, so the three channels are named in words.**
 `scenario-notifications.html` gives the frost interrupt a channel of its own so it "can be kept while the digest is muted", and draws no in-app switch for it, because Android already draws one under this app's name.
 That delegation only works if those rows read as words, and every one of them carried the raw identifier until 22 August 2026: the choice on offer was between `digest.quiet`, `digest.active` and `frost.interrupt`.
 `apps/app/src/notify/copy.ts` is the name and the sentence under it for each, in the same gardener prose gate `you/copy.ts` sits in, and `channelsToCreate()` joins them to the behaviour the shared table in `@trellis/domain` holds.
-The two digest channels are named as a pair on purpose, because they are one message on two kinds of day, and the frost one repeats the promise the daily-message screen already makes rather than writing a second one.
+The two digest channels are named as a pair on purpose, because they are one message on two kinds of day, and the frost one repeats the promise the daily message already makes rather than writing a second one.
+**It stopped being the only one on 11 September 2026**, when the captain settled that every notification is the gardener's to answer, so the card's own reason for drawing no in-app switch no longer holds.
+The two controls are not a duplicate: the phone's list decides what a handset will show and the view decides what the product will send, so a gardener who wants nothing sent at all can now say so once for every handset they own rather than per phone.
+Where the phone is refusing, the view's first row is what opens that list, which is the one thing only the phone can answer.
 Nothing of this reaches an iPhone, which has no channels at all.
 
 **A surface held back is a named constant with a date and a reason on it, and there is one left.**
@@ -2366,13 +2417,13 @@ What the bed is for is not one of the five questions the captain asked for on th
 **Setting up's own shipped list does not move at all**, because `trying_it` excludes no category and orders the easiest crop first, which is exactly the list setting up already offered a gardener who gave that answer.
 The step the playtest asked for in front of the shortlist is what answers the loss: a gardener who wants food chooses it themselves off the whole catalogue rather than being narrowed towards it, and `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` carries the whole reading.
 The Garden tab passed the bed's own stored answer through `shortlistForSpace` in `apps/app/src/garden/add-planting.ts` until the captain's playtest of 11 September 2026, and passes `SHORTLIST_IS_NOT_NARROWED` for every bed now, so a bed answered `flowers` is offered a radish when its owner adds a plant to it and `garden/a-stored-answer-no-longer-narrows-the-list.test.ts` measures that over the real curated catalogue; see "A garden space's purpose is a column nothing in the app fills or reads".
-A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then whether this space could start it at all, then container, then depth, then sun.
-A crop the product could build no sowing job for is on no list at all, and that check runs before every one of those; see the confidence entry under "Things that are load bearing".
+A crop the place cannot grow is never on either list: `struggleFor` is the first unmet condition of the matrix, which asks season, then this space, then whether this space could start it at all, then container, then depth, then fill, then sun, then sowing time.
+A crop the product could build no sowing job for crosses the last of those conditions rather than being checked ahead of them, and since 11 September 2026 it is a crossed row on the catalogue rather than a crop on no list at all; see "The catalogue is every plant there is" below and the confidence entry under "Things that are load bearing".
 
 **The gardener chooses their own plants before the product suggests any, which is the captain's sixth ask of 5 September 2026.**
 `Plants` is the whole curated catalogue, and it is the step in front of `Shortlist` rather than an overlay opened from it, so what the gardener chose is what the shortlist is drawn beside rather than a correction to it.
 It is one step with the shortlist rather than a seventh, because the number a progress bar promises is a number of questions and choosing plants and reading what is suggested are two screens of one question; `steps.test.ts` holds both halves of that, and `'Route'` sits in the same row for the same reason.
-**A crop that will not grow where the gardener is is still theirs to take**, which is the rule `grow-anyway.ts` already keeps, and it is why the step needed nothing invented for it: every row of the struggling group carries `GROW_IT_ANYWAY`, `never_reaches_the_ground` is the one refusal a press cannot overrule, and a crop the product could build no sowing job for is on no list at all.
+**A crop that will not grow where the gardener is is still theirs to take**, which is the rule `grow-anyway.ts` already keeps, and it is why the step needed nothing invented for it: every card that does not fit carries `GROW_IT_ANYWAY`, and the refusals a press cannot overrule state their own reason in its place; see "Grow it anyway" below.
 So somebody picking something that will not grow here is answered the way the product already answers it, which is to say what will happen on the row and let them choose anyway.
 
 **There is no read-back, and the depth verdict went with it.**
@@ -2381,11 +2432,33 @@ What it verified is not lost, because the shortlist itself is the surface that s
 The captain's decision of 24 August 2026 that the verdict be measured against the crops this space would really be offered is therefore satisfied by there being one measurement rather than two.
 `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` stages the cut, because `scenario-onboarding.html` still draws the read-back as step 3 of seven.
 
-**"Grow it anyway" overrules eight of those nine refusals and is refused on the ninth.**
-`apps/app/src/onboarding/grow-anyway.ts` is the whole rule, and both flows call it, so setting a garden up and adding to one later answer a press the same way.
-Eight of the struggles are the app's judgement about a garden it has never seen and the gardener is entitled to a different one.
-`never_reaches_the_ground` is the app saying it has no curated route out of the tray, so there is nothing there to overrule, and honouring the press built a plan that cannot exist: a sweet pepper grown anyway in an open Minneapolis bed drew two jobs telling the gardener to buy seed and mix, then nothing at all for the remaining two hundred days.
+**The catalogue is every plant there is, and one condition matrix decides everything drawn on it.**
+The captain's playtest of 11 September 2026 refused the old screen in those terms: the cards were cramped and their prose was "incorrect most of the time and do not make sense", and what they asked for instead is "a list of conditions and show a checkmark, and a x mark based on which conditions your garden and environment meet with the plant".
+`apps/app/src/onboarding/conditions.ts` is that matrix, and it is the centre of the view rather than the layout: eight conditions, the same eight on every card, in one order, and the status, the grouping, the colour down the card's edge and the marks on it are four readings of one report.
+The set is closed and every table over it is a total `Record`, which is `missing-answer.ts`'s own shape, so a ninth condition fails to typecheck until somebody has said how it is checked, and a crop cannot invent one because a condition is a question this module asks rather than a field a record offers.
+`struggleFor` is the first unmet verdict of that report rather than a ladder of its own, so the shortlist and the two flows that add a plant all read a view of the matrix and can never disagree with it.
+**Four of the conditions the captain named are not in the set and each is a curation question rather than a comparison this could make honestly**: no curated record publishes a wind tolerance, none publishes a moisture a garden could be compared against, `shade_level` is what stands around a bed rather than a figure a crop states, and a climate row would restate the season, the sowing window and what a space can hold.
+**Three marks rather than two**, because a fact nobody has stated is not a fact that is false: `not_said` is the dashed box the have-or-need mark already publishes, exactly one condition can reach it, and it never moves a status.
+`apps/app/src/onboarding/condition-appearance.ts` holds the shape and the ink apart from whatever draws them, which is `garden/mark-appearance.ts`'s own rule that a table of three states can be proved distinct and a component cannot.
+`docs/design-requests/2026-09-11-a-catalogue-of-every-plant.md` stages every string, the cross glyph, the third card rule and every departure this view makes, because the design system draws no catalogue at all.
+
+**The grid is derived from what a card has to hold, and never from a width band.**
+`CARD_MIN_WIDTH` in `apps/app/src/onboarding/catalogue.ts` is a card's own chrome plus two of the widest condition mark plus the gap between them, every term a token or a width measured through `layout/text-advance.ts`.
+Two marks on one row is the whole of the constraint: a column narrower than that wraps the marks to eight rows and the card becomes the tall card the playtest asked to have made shorter, so a column that cannot hold two marks is not a column and there is deliberately no ceiling on how many do fit.
+It reads the container width, which is what a surface really has, and **`bandFor` is deliberately not asked**: that function takes the window width, so feeding it a container width read `narrow` on the captain's unfolded panel, where a 707dp window holds a 587dp container, and the panel drew a list where the playtest asked for a grid.
+A gardener who presses grid on a phone gets two columns, because one column is the list they could have chosen instead, and honouring the press with a single column would be refusing it quietly.
+`gridLines` pads the last line with `null` so one card never stretches to the width of three, and the grouping is the filter row rather than headings, because a heading per status over every plant there is puts most of the screen under one heading nobody can scroll past.
+
+**"Grow it anyway" overrules nine of the eleven refusals and is refused on the other two.**
+`CAN_BE_OVERRULED` in `apps/app/src/onboarding/conditions.ts` is the rule and `grow-anyway.ts` re-exports `refusesGrowAnyway`, its one reader, because the matrix reads that table to decide a status and the press reads it to decide whether it stands, and two tables saying which refusals are the gardener's is two places for them to disagree about one crop.
+Both flows call it, so setting a garden up and adding to one later answer a press the same way.
+Nine of the struggles are the app's judgement about a garden it has never seen and the gardener is entitled to a different one.
+**The other two are statements about the product rather than about the garden**, and neither leaves the gardener anything to disagree with.
+`never_reaches_the_ground` is the app saying it has no curated route out of the tray, and `no_sowing_to_stand_behind` is the app saying the crop's own sowing figures are curated low confidence, which blocks every task built from them.
+Honouring either press builds a plan that cannot exist: a sweet pepper grown anyway in an open Minneapolis bed drew two jobs telling the gardener to buy seed and mix, then nothing at all for the remaining two hundred days.
 The refused press states the row's own reason under `CANNOT_PLAN_THIS_ONE` and replaces the control, because a refusal offers no retry.
+**The struggle handed to the press is the refusing one and never the first crossed row**, which is `refusingCondition` beside `firstUnmet`: a card is coloured by its status, so the press has to read the row the status was decided on.
+Measured on 10 May 2027: a nasturtium in a 4 cm windowsill tray at two hours of sun crosses container, depth, sun and sowing time, its first crossed row is an overrulable `wrong_container`, and the row its `cannot_grow_here` was decided on is `no_sowing_to_stand_behind`, so handing the first one over would let a gardener through on a card drawn `Cannot grow here` into a planting no rule could release a job for.
 There is deliberately no second guard over the `acquire` family: the crop never enters the picks, so no planting exists for the engine to be asked about, and two rules for one decision is a place for them to disagree later.
 
 **A press that is honoured has to produce a plan, and until 25 August 2026 it produced nothing.**
@@ -2413,16 +2486,18 @@ It speaks only for a planting that is still `planned`, because `stage_entered_on
 Three sentences the design system does not publish are marked as extensions and staged in `docs/design-requests/2026-08-25-a-crop-taken-anyway.md`.
 
 **Two hard gates are left and both are curation rather than product.**
-`never_reaches_the_ground` is the one struggle the control does not overrule, above, and the way out of it is curating `sowing.hardening_off_days` on the four records that mark it low.
-`speakableIn` is the other and the larger: a crop whose sowing figures are marked low confidence is on none of the three lists, so it is unreachable from the plant list entirely and nothing anywhere says why.
-That silence is the same one `sowing.field_confidence` asks for everywhere else and every sentence the list could write instead would be false, so the way out is curating the field rather than adding a control.
+`never_reaches_the_ground` is one of the two struggles the control does not overrule, above, and the way out of it is curating `sowing.hardening_off_days` on the four records that mark it low.
+`speakableIn` is the other and the larger: a crop whose sowing figures are marked low confidence is on none of the three lists, because every sentence a shortlist row could write about it would be false.
+**It is no longer unreachable and no longer silent**, since the captain's playtest of 11 September 2026: the catalogue lists every plant there is, so such a crop stands there with its sowing row crossed under a status saying the product has no plan it could build, which is what the gardener was owed and never told.
+The way out is still curating the field rather than adding a control, because what the product can do about the crop has not changed.
 
-**Both of the plant list's groups carry a control, and the word on it is the only difference between them.**
-`GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on one that will struggle, drawn by `PlantCard` in `apps/app/src/screens/onboarding/crops.tsx`, which records the captain's decision of 21 August 2026 and the counter-argument it answers.
-Until then only the struggling group had one, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.
-One act behind both, `flow.grow(row)`, because the refusal is a property of the row rather than of the group and a crop that fits has no struggle to refuse.
-The list is still not a tick box: a crop is taken one row at a time by a named control under the line, and the shortlist is the screen after it.
-The presentation is a design audit's; `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` stages it, along with two things the reach exposed rather than caused.
+**Every card carries the control, at every status, and the word on it is the only difference between them.**
+`GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on every other, drawn by `CataloguePress` under every card of the catalogue, in `apps/app/src/screens/onboarding/crops.tsx`.
+Only the struggling group had one until 21 August 2026, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.
+It is every card at every status since 11 September 2026, on the captain's own ruling that "If they decide to plant something that is clearly impossible to grow, we provide the necessary information, but it is ultimately there decision to go forward with it", and the crosses on the card are that information.
+One act behind every one of them, `flow.grow(row)`, because the refusal is a property of the row rather than of the status and a crop that fits has no struggle to refuse.
+The list is still not a tick box: a crop is taken one card at a time by a named control at the foot of it, and the shortlist is the screen after it.
+`docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` stages the first half and `docs/design-requests/2026-09-11-a-catalogue-of-every-plant.md` the second.
 
 **The photo route is not built.**
 The prototype draws a camera and a screen that reads three facts off the picture, and the app has no image understanding, so those read-outs could only be synthesised.
@@ -2635,7 +2710,7 @@ Every one of those reasons is written by the boundary below, so `you/use-reach.t
 Whether they should become one mechanism is a real question and is left open rather than answered in passing.
 
 **Every account-setting write goes through `apps/app/src/account-writes.ts`, and one is in the air at a time.**
-Three settings live on the account and there are exactly three write paths: `set_unit_preferences` behind `apps/app/src/use-unit-preferences.ts`, `set_digest_preference` behind `apps/app/src/you/use-reach.ts`, and `set_time_budget` behind `apps/app/src/you/use-time-budget.ts`.
+Three settings live on the account and there are exactly three write paths: `set_unit_preferences` behind `apps/app/src/use-unit-preferences.ts`, `set_notification_preferences` behind `apps/app/src/you/use-reach.ts`, and `set_time_budget` behind `apps/app/src/you/use-time-budget.ts`.
 Each store used to send the moment its own value moved, so two presses inside one round trip put two requests in the air at once: the account settled on whichever the server applied last rather than on the answer the gardener chose last, and a later write could fail while an earlier one landed, which put the rows back past an answer the account really took and then walked the device copy onto it.
 The boundary refuses an offer while a write is out rather than putting it in a line behind that write, and each store's own write effect offers again the moment the one in the air records what the account holds.
 So a chain of presses costs one write per round trip, the account is given each answer in the order the gardener gave it, and the last answer they chose is the one it ends on.
@@ -2756,7 +2831,7 @@ The task detail view is pushed over the day, and the app's one clock rebuilds th
 It drew the same bare canvas until 23 August 2026, which is why the module moved out of `garden/`: two stacks have this shape and a near-copy in `day/` is how two readings of one rule come to disagree.
 `timeline-task-detail.html` settles both halves of what is said, and `day/copy.ts` carries them transcribed.
 It also settles the hue, and that is the reasoning worth keeping: the four garden absences are the app admitting it cannot show something, so they take the rust of a failure, while a day moving on is time passing rather than anything going wrong and takes the slate of the unconfirmed status.
-So `FailureCard` has one hue axis defaulting to the rust rather than a second card, `hueForMissing` is where the case decides it, and `screens/task-detail-moved-on.test.tsx` moves the day the way a phone moves it rather than by handing the screen a prop.
+So the ruled card has one hue axis defaulting to the rust rather than a second card, `hueForMissing` is where the case decides it, and `screens/task-detail-moved-on.test.tsx` moves the day the way a phone moves it rather than by handing the screen a prop.
 The frame device storage takes is still the canvas, because nothing is known yet and a card saying the day has moved on would be a claim about a day nobody has read.
 **The card makes a claim about the day, so the question behind it is a question about the day, and nothing narrower is available.**
 Two readings settle it and the repository already owns both: `jobsOn` in `day/day.ts` is what a day is still asking for, ordered and uncapped and with both readings of the answer log already taken, and `jobKey` beside it is what tells one job from another across days.
@@ -2775,7 +2850,7 @@ Captain's decision, 17 August 2026, on `scenario-add-planting.html`: only the cr
 A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window`, `Too late to start this year` or `Sown outdoors only` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
 A wrong inference is accepted, since asking would cost a question to settle a field the gardener can already see.
 **A crop no container in the space suits is left out by `plantingsFor` rather than planted somewhere it does not fit, and it is named rather than dropped in silence.**
-Every row of its `will struggle here` group carries `Grow it anyway`, and `containerNameFor` names the container in the very refusal such a row draws, so a tick the bed has nowhere to put is a tick a gardener really can make.
+Every card of the catalogue carries `Grow it anyway`, and `containerNameFor` names the container in the very refusal such a crop's row draws, so a tick the bed has nowhere to put is a tick a gardener really can make.
 **The answer is said before the press rather than after it**, which is `entitlement/caps.ts`'s own rule that a refusal at the door is honest and a refusal after the questions have been answered is not: `unplacedIn` asks while the gardener is still choosing, `endingControl` in `onboarding/ending.ts` decides the card that names each crop over the control, and the count on that control is what will really be planted rather than what was ticked.
 So a partial run lands rather than the whole press failing, which is what the captain asked for when they reported it: three of five ticks placed plants the three and names the other two.
 The card takes the slate of the resting hue rather than the rust of a failure, because a bed that cannot hold what was ticked is a standing fact about the garden rather than something that went wrong, and `PLANT_NONE_OF_THESE` is the shut control's own label, because `PLANT_NOTHING_YET` asks for a tick and is untrue of a gardener who has made several.
@@ -2788,7 +2863,7 @@ Finishing re-plans from today across every space under the one shared weekly bud
 
 **That screen is three blocks in one reading order, and what is already growing is the first of them.**
 The captain played it on 11 September 2026: "The UI is cramped and hard to navigate", "The UX of this page is aweful, it needs a full refactor and rethink, keeping intact the design style", and of the roll call under the line, "Highlight the section more with what is currently growing more, right now it is hard to read and even recognize it is what is currently growing. Also make the items clickable and have them bring you to the correct plant view."
-So both bodies in `crops.tsx` are what is here, what I suggest, and everything else, at the step `space-view.tsx` already puts between the blocks of a screen, and every ad-hoc `marginTop` those blocks replace comes off.
+So `ShortlistBody` in `crops.tsx` is what is here, what I suggest, and everything else, at the step `space-view.tsx` already puts between the blocks of a screen, and every ad-hoc `marginTop` those blocks replace comes off.
 Nothing was invented for the first block: the Garden tab already draws what is growing in a bed as a heading with a rule and one card per plant, so that drawing is `apps/app/src/ui/garden/plants-list.tsx` and both surfaces read it, `apps/app/src/garden/growing-here.ts` is the one place a bed's plant groups become those cards, and `AddPlantingScreenProps.onOpenPlant` is the press, wired in `AddPlantingRoute` because `AddPlanting` and `Plant` are both on the Garden stack.
 It was one `GardenRow` per plant until later the same day, when the captain asked for the list to be cards: "Make them cards instead with basic information on the plant. And show that the card is clickable, because currently it is hard to tell that if it is a CTA or just text on the screen with the current UI and UX."
 `PlantCard` in `ui/garden/plant-card.tsx` is that drawing, both readers moved together, and the badge beside the name is the departure it makes; see "The plant list is cards" in that day's design request.
@@ -2796,9 +2871,11 @@ It was one `GardenRow` per plant until later the same day, when the captain aske
 `ui/garden/group-chips.tsx` drew the last chip row in the product and is deleted with it, along with `PlantingSiteIcon`, which had no other reader.
 `docs/design-requests/2026-09-11-an-add-plant-view-that-reads.md` stages every departure and names the cards that still draw the chips.
 
-**The shortlist and the whole catalogue are one drawing, and both flows read it in their own arrangement.**
-`ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named.
-Adding a plant hands the same props from its own hook, so setting up's own list and the space screen cannot come to offer two different lists of the same catalogue; what differs is the arrangement, because setting up walks the catalogue as the screen in front of the shortlist and adding a plant opens it as an overlay behind.
+**The shortlist and the whole catalogue are one narrowing drawn two ways, and both flows read it.**
+`ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named, and `screens/add-planting-screen.tsx` hands the same props from its own hook.
+So setting up's own list and the space screen cannot come to offer two different lists of the same catalogue.
+**What differs between the two bodies is the whole drawing rather than an ordering**, since 11 September 2026: the shortlist is a few named rows with a sentence each, and the catalogue is every plant there is, searched, filtered, coded by status and ticked and crossed against this garden, which is the condition matrix above.
+The roll call of what already grows here stays on the shortlist and is drawn nowhere else, on the captain's own reading that a screen repeating the screen before it is redundant.
 
 **How many plants a container holds is derived, and `plantCountFor` in `packages/task-engine/src/plant-count.ts` is the one derivation.**
 It was the constant 1 on both flows that create a planting until 24 August 2026, so a raised bed with room for a hundred radishes was handed a seed card reading "Enough for 1 plant"; the captain settled it that day, in the list of what a garden space carries: "It is computed from the container's own dimensions and the crop's published spacing. Nothing here is typed in by hand."
@@ -2874,7 +2951,8 @@ Both dates are `SowWindow`'s own, which is what `sowDirectHold` and `sowingIsOve
 It named the near end alone until 21 August 2026, on the reading that a window is a fortnight or more wide, and cantaloupe and watermelon in Minneapolis have three days: both are `very_tender`, so the safety anchor holds their opening to the ninth-in-ten frost on 3 May, their curated band of nought to two weeks after the average frost closes on 5 May, and `late_sowing_habit: none` means nothing follows it.
 That is finding 3 of MVP walkthrough 8, and the other half of it is that the sentence was written onto shortlist rows alone: both melons sit on the long list, where the courgette covers their category, and `leftOffReason` said nothing about the calendar at all.
 **The sentence is said on every row a crop can be chosen from, and there is one source of it.**
-That is the shortlist, the ticked group of the long list, which `everyRow` fills from the shortlist's own rows word for word, and the fitting group of the long list.
+That is the shortlist and the `Already ticked` group beside it, which `carriedTicks` fills from the shortlist's own rows word for word and from the rows the shortlist left off.
+The catalogue in front of them draws no sentence at all since 11 September 2026, because a card there carries the conditions themselves; see "The catalogue is every plant there is" above.
 The fitting group had it for a day: the change of 21 August 2026 put it on every row of the long list and finding 2 of MVP walkthrough 9 took it back off the next day, because a row there carried no tick and neither melon is offered on any shortlist those answers produce, so the product was naming a plan nothing could take up.
 The captain gave that group a control of its own later the same day, which left half that argument standing on nothing, and settled the rest on 24 August 2026: a row a crop can be taken from is a row a choice is made on, so it carries the same two days the shortlist row carries.
 `sowingWindowFor` is the one function that writes it, so `reasonsFor` builds one wording rather than two and a crop on both lists reads alike on both.
@@ -2883,7 +2961,8 @@ A fitting row can never carry a day that has gone, because `struggleFor` reads t
 Neither date is a promise that a job will be released, because the soil gate can hold a sowing inside its own window, which is exactly what happens to those two: the archived soil sits near 10 C on all three days against the 18.3 C both records publish.
 Refusing them instead would refuse a crop that can finish, because a 3 May sowing of either matures more than seven weeks before the frost, and the cell publishes one soil date only, the day it reaches 10 C.
 `apps/app/src/onboarding/narrow-window.test.ts` is where a claim about a row's two dates belongs.
-`silenced` is no row at all, which `speakableIn` does: not offered, not on what fits, not on what struggles.
+`silenced` is off the three narrowed lists, which `speakableIn` does: not offered, not on what fits, not on what struggles.
+The catalogue lists it all the same, with its sowing row crossed and its status saying the product has no plan it could build; see "The catalogue is every plant there is" above.
 `shut` is a row among the struggles carrying the date the last real sowing closed, which `sowingIsShutFor` turns into "Past its sowing window" where the record's own `late_sowing_habit` says there is no second sowing and leaves to the countback where it does not.
 `needs_outdoors` is a row among the struggles too, and it is the only one of the four that reads the same on every day of every year.
 Five things follow and each is load bearing.
@@ -3227,7 +3306,7 @@ A second one from the rebuild would be the product explaining itself twice, whic
 `apps/app/src/season/rebuild-past-the-forecast.test.ts` holds all of it, including the two zones.
 
 **The crop shortlist offers only what can still be sown this year, says when each row can next be sown, and the bar agrees with both.**
-`outOfYearFor` in `apps/app/src/onboarding/shortlist.ts` is the last check `struggleFor` makes, deliberately: every check above it is a fact about the place and stays true tomorrow, and this one is a fact about today.
+`sowingWindowMet` in `apps/app/src/onboarding/conditions.ts` is the last condition `struggleFor` reads, deliberately: every condition above it is a fact about the place and stays true tomorrow, and this one is a fact about today.
 A row still ahead of its window is not narrowed out, per the captain's decision of 20 August 2026 against finding 5 of the fifth walkthrough: hiding it would take away a crop somebody may want to plan for and would make the shortlist quieter the later in the year a gardener joins, so the row says the day instead.
 `shortlistOpensOn` and `seasonSpanFor` in `apps/app/src/onboarding/span.ts` both take the day rather than the year, so the month the sentence names and the place each bar sits are the same answer.
 A shortlist emptied by the calendar says a different sentence from one emptied by the catalogue: `offeredNothingBecause` is what tells them apart, and both sentences are extensions staged in the design request above.
@@ -3467,7 +3546,7 @@ Eleven records were in the first state and one in the second until 21 August 202
 
 **A sowing under cover is a promise to plant out, and the product does not make one it cannot keep.**
 `reachesTheGround(crop, exposure)` in `packages/task-engine/src/planting-out.ts` is the one judgement, and it holds the citation lists the planting-out job rests on, exactly as `sowing-confidence.ts` does for the sowing at the other end.
-A record marking `sowing.hardening_off_days` low can be raised and planted out under glass, where no day of the run is asked for, and cannot be raised in an open bed at all: `ruleSowIndoor` withholds the sowing and `sowingOutlookFor` answers `never_reaches_the_ground`, which the plant list draws as a refusal with a sentence rather than as silence.
+A record marking `sowing.hardening_off_days` low can be raised and planted out under glass, where no day of the run is asked for, and cannot be raised in an open bed at all: `ruleSowIndoor` withholds the sowing and `sowingOutlookFor` answers `never_reaches_the_ground`, which the catalogue draws as a refusal with a sentence in place of the control rather than as silence.
 Four records are in that state; three publish a direct sowing beside the tray and keep it, and sweet pepper does not and is refused an open bed outright.
 
 **A planting-out card is offered from the plant's own position as well as from the frost date.**
@@ -4175,6 +4254,11 @@ The settings branch invalidated `you`, `account`, `account-working`, `account-fa
 The onboarding branch invalidates every frozen picture of both setting-up flows, in both palettes, because the counter over each of them now reads one step fewer and the question ordinal inside the container step is gone: `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
 `onboarding-question-3`, `onboarding-question-4`, `onboarding-question-5`, `onboarding-read-back`, `onboarding-facing`, `onboarding-purpose` and `onboarding-growing` left the catalogue with the screens they photographed, and `onboarding-sun` is the one surface that branch adds with no frozen picture at all, so the refreeze takes it for the first time rather than replacing one.
 
+**The message branch of 11 September 2026 invalidates five surfaces in both palettes, which is ten frozen pictures and the ten readings frozen beside them**, and it takes no refreeze of its own for the reason above.
+`signin-failed`, `account-failed`, `notice-failed`, `notice-refused` and `garden-out-of-reach` each draw a ruled message, and every one of them now draws it on the hue's own surface at `radius.sm` with no shadow where the frozen picture has it on `bg.raised` at `radius.md`.
+No word on any of the five moved, so each reading is stale only in the `picture sha256:` line it opens with, which is what `frozen-together.test.ts` reads.
+**Nothing in the five is a picture of a message that has left**, because `apps/app/src/message/use-linger.harness.ts` holds a message still under the browser route: the shutter opens well past the four seconds the shortest message stands for, so without it every one of those pictures would be a picture of the surface the failure had already gone from.
+
 **The overview of 11 September 2026 leaves four pairs stale and no more, and which four was measured rather than assumed.**
 `garden-index` and `garden-index-foot` hold the column of ruled rows the overview replaced with cards, and the outlined control at the foot of that list where the card that adds a space now stands.
 `garden-space` and `garden-plant` hold the switcher row under a space, which went with the rung it was the whole of; both stand on the three-space fixture, which opens on the overview now, so each is reached by pressing the back beds card rather than by the tab landing on the bed.
@@ -4190,6 +4274,18 @@ Each of those six is stale in both palettes, and `garden-foot` is re-keyed as we
 `garden-purpose` is orphaned rather than stale: the screen it photographed left the product, so the entry left the catalogue and `onboarding-5` is an unreferenced card in `WITHOUT_REFERENCE` from that day.
 `garden-name`, `garden-resting`, `garden-plant`, `garden-waiting` and `garden-setup` are not stale, because each is a screen one press behind the space rather than the space itself and none of them moved.
 **No surface in the catalogue photographs the add-a-plant view at all**, so the redraw of that screen the same day invalidates nothing and is covered by its own tests alone.
+
+**The notifications branch of 11 September 2026 names its own on the same rule.**
+`you` is stale in both palettes, because the tab's `Notifications` group is one row named `Messages` where it was two answers and an hour.
+`you-message-off` and `you-notifications-off` left the catalogue with the tab states they photographed, and neither had a frozen picture, so nothing is left behind by their going.
+`you-hour` is the one surface that kept its name and changed what it stands on: the hours are reached through the tab's own row now, so its steps press twice.
+`you-notifications`, `you-notifications-message-off`, `you-notifications-frost-off`, `you-notifications-refused` and `you-none-delivered` are the five the branch adds and none of them has a frozen picture at all, so the refreeze takes each for the first time.
+`you-notifications-frost-off` is the one worth looking at first, because it is the picture of the defect the captain reported: a frost warning switched off.
+
+**The catalogue branch of 11 September 2026 leaves one surface stale, and it is the one the whole change is drawn on.**
+`onboarding-plants`, in both palettes, because the three-group list it holds is what that screen stopped being: the app draws a searchable, filterable catalogue of every plant there is, each card coded by its status and ticked and crossed against this garden.
+The search field's own drawn label is part of that staleness rather than a second one, because it costs 29dp of chrome at every width, so the frozen picture shows an unlabelled box with everything under it 29dp higher than the app now draws it.
+No other surface moves, because `onboarding-shortlist` and the two flows that add a plant all draw `ShortlistBody`, which this branch leaves where it was.
 
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.

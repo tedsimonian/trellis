@@ -291,6 +291,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['digest.quiet', 'digest.active', 'frost.interrupt'],
   },
+  notification_kind: {
+    description:
+      'A kind of message the product sends, as a gardener would name it, and the unit the gardener turns on and off. It is one level above `notification_channel`, which is how a message is posted rather than what it is about: the daily message is one kind on two channels, because a quiet day and a busy one are the same message posted at two importance levels. Ordered, because the order declared here is the order the rows are drawn in on the notification settings view. Closed because every kind has to declare its own label and its own default before it can be sent, so a fourth has to break the compile at both ends rather than arriving as a row nobody can answer.',
+    type: 'string',
+    enum: ['daily_message', 'frost_warning'],
+  },
   pinch_style: {
     description:
       'What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this says which job it is, because the two kinds are opposite instructions: one removes a shoot the gardener must learn to recognise and leaves the tip alone, and the other removes the tip itself. A record carrying neither is a crop that is never pinched, which is most of them.',

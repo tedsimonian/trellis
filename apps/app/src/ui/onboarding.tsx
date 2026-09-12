@@ -12,7 +12,7 @@ import { ContentBlock } from './block';
 import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
-import { FailureCard } from './statements';
+import { StandingFailure } from './statements';
 import { PROSE_MEASURE } from './prose';
 
 /**
@@ -151,9 +151,14 @@ function createStyles(scheme: ColorScheme) {
     },
     // The rule down its leading edge, which `.card.ruled` draws at the heavy
     // border step and colours by what the card is carrying: growth for a fact
-    // about the season, late for a crop that runs past the end of one.
+    // about the season, due for a crop this garden can grow and will have to
+    // work at, late for a crop that runs past the end of one.
     cardGrowth: {
       borderLeftColor: color('status.growth.base', scheme),
+      borderLeftWidth: tokens.border.heavy,
+    },
+    cardDue: {
+      borderLeftColor: color('status.due.base', scheme),
       borderLeftWidth: tokens.border.heavy,
     },
     cardLate: {
@@ -519,6 +524,15 @@ export function Question({
  * from absent, and both used to answer an empty fragment, which draws a blank
  * stage under a progress bar and a Next that both still work.
  *
+ * **Standing, because this card is the step.** Three steps return it as the
+ * whole of what they draw, which are the place that was never found, the
+ * narrowing with nothing to narrow, and the crop no curated record answers to,
+ * so letting it go would put back the blank stage under a working progress bar
+ * that it was written to end. It was the message card until 11 September 2026
+ * and nothing failed: the action on it means the message never leaves on its
+ * own, so only the swipe could reach it, and one finger across the screen took
+ * the heading, the reason and the way out together.
+ *
  * Drawing only. Every sentence arrives as a prop from `onboarding/copy.ts`, and
  * what the action does is the caller's.
  *
@@ -539,9 +553,9 @@ export function MissingAnswer({
   readonly onAction: () => void;
 }): React.JSX.Element {
   return (
-    <FailureCard heading={heading} sentence={sentence}>
+    <StandingFailure heading={heading} sentence={sentence}>
       <ChoiceButton label={action} onPress={onAction} />
-    </FailureCard>
+    </StandingFailure>
   );
 }
 
@@ -560,12 +574,24 @@ export function Note({ children }: { readonly children: string }): React.JSX.Ele
   return <Text style={styles.note}>{children}</Text>;
 }
 
-/** Which rule a card carries down its leading edge, or none. */
-export type CardRule = 'growth' | 'late';
+/**
+ * Which rule a card carries down its leading edge, or none.
+ *
+ * `due` is the third of them and it is an extension to what the design system
+ * publishes, staged in `docs/design-requests/2026-09-11-a-catalogue-of-every-plant.md`.
+ * The catalogue of every plant there is colours a card by its status and there
+ * are three statuses, so two rules could only draw the two ends of that and
+ * would have to leave the middle one, which is the crop a gardener really can
+ * grow here and will have to work at, reading as either a crop that fits or one
+ * that cannot. The hue is `status.due`, which is what the system already says
+ * about a thing that wants attention rather than a thing that has run out.
+ */
+export type CardRule = 'growth' | 'due' | 'late';
 
 /** Which style each rule is drawn with, so the lookup is a table and not a chain. */
-const RULE_STYLE: Readonly<Record<CardRule, 'cardGrowth' | 'cardLate'>> = {
+const RULE_STYLE: Readonly<Record<CardRule, 'cardGrowth' | 'cardDue' | 'cardLate'>> = {
   growth: 'cardGrowth',
+  due: 'cardDue',
   late: 'cardLate',
 };
 

@@ -396,17 +396,32 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   {
     side: 'app',
     surface: 'you-hour',
-    why: '`screens-daily-message.html` draws the list and draws it on a screen of its own, so no card draws it over the tab.',
+    why: '`screens-daily-message.html` draws the list and draws it on a screen of its own, so no card draws it over the view that replaced that screen.',
   },
   {
     side: 'app',
-    surface: 'you-message-off',
-    why: 'The same. It is the state the notification scenario writes no copy at all for, and the card writes all of it on a screen this tab replaced.',
+    surface: 'you-notifications',
+    why: 'The view itself, which the captain asked for on 11 September 2026. No card draws a list of every kind of message, because the system draws one screen about the daily message and nothing about the rest. `docs/design-requests/2026-09-11-every-notification-is-the-gardeners.md` is the request for one.',
   },
   {
     side: 'app',
-    surface: 'you-notifications-off',
-    why: "The same. The card adds this state itself, on the captain's decision of 15 August 2026, and draws it as a card on that screen rather than as a row on this tab.",
+    surface: 'you-notifications-message-off',
+    why: 'The same view with the daily message off. It is the state the notification scenario writes no copy at all for, and the card writes all of it on a screen this view replaced.',
+  },
+  {
+    side: 'app',
+    surface: 'you-notifications-frost-off',
+    why: "The same view with the frost warning off. No card draws it at all: `screens-daily-message.html` states that the frost warning comes either way, which is the defect the captain's playtest of 11 September 2026 asked to be rid of.",
+  },
+  {
+    side: 'app',
+    surface: 'you-notifications-refused',
+    why: "The same view on a refusing phone. The card adds that state itself, on the captain's decision of 15 August 2026, and draws it as a card on the screen this view replaced.",
+  },
+  {
+    side: 'app',
+    surface: 'you-none-delivered',
+    why: 'The same fact one screen out, said on the You tab own group heading. No card heads a group with it, because the system says it in a paragraph on a screen that no longer exists.',
   },
   {
     side: 'app',

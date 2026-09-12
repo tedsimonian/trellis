@@ -77,8 +77,10 @@ The chip row was its last reader.
 A plant's own row says where it has got to in words instead, which is what that row has done on the Garden tab since 3 September 2026.
 The table that chose which mark each state carried is deleted rather than left standing on its own test, on firstmate's ruling of 11 September 2026: a mark does not come back by being restored, and whatever visual status the product grows next is derived from the condition matrix being built on the catalogue branch, which is fit against a place rather than growth state.
 
-**The whole catalogue screen moved with this one.**
-`PlantsBody` is the other reader of the same drawing, so the three blocks and the reading order reach the screen behind the escape route as well, on both flows.
+**The screen the escape route reaches went its own way on the same day.**
+`PlantsBody` read this same drawing until 11 September 2026 and is the catalogue now, so the three blocks and the reading order are `ShortlistBody`'s alone, on both flows.
+The roll call of what already grows here is drawn here and on the shortlist step and nowhere else, which is the captain's own reading that a screen repeating the screen before it is redundant.
+`docs/design-requests/2026-09-11-a-catalogue-of-every-plant.md` is what that screen became.
 
 ## Baselines this invalidates
 

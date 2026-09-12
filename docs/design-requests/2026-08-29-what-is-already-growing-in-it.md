@@ -52,7 +52,7 @@ The line says both halves of what the list is: every curated crop is on it, and 
 
 `It is growing here`.
 
-The plant list separates `Grow it` from `Grow it anyway` because a struggling row has something to overrule and a fitting row has not.
+The catalogue separates `Grow it` from `Grow it anyway` because a struggling crop has something to overrule and a fitting one has not.
 Here neither group has anything to overrule, because the plant is in the ground whatever the product thinks of the bed, so the word is the same on both and states the fact the gardener is giving.
 
 **What is asked:** the word, or confirmation of it.
@@ -61,23 +61,23 @@ Here neither group has anything to overrule, because the plant is in the ground 
 
 The group is headed `Already named`, and each row in it carries `It is not in here`.
 
-It is deliberately not `Already ticked`, which the plant list draws over the same group: a tick is a choice to grow something and this is a report about a bed, so the two headings are the two acts said in the two voices the screens are already written in.
+It is deliberately not `Already ticked`, which the shortlist draws over the crops it carries in: a tick is a choice to grow something and this is a report about a bed, so the two headings are the two acts said in the two voices the screens are already written in.
 
 The control exists because there is no screen behind this one.
-The plant list can untick a crop on the shortlist it was opened from; a crop named here by a mis-press would otherwise be a planting the gardener could not reach until the whole garden had been written.
+A crop ticked on the catalogue can be unticked on the shortlist that follows it; a crop named here by a mis-press would otherwise be a planting the gardener could not reach until the whole garden had been written.
 
 **What is asked:** both, or confirmation of these.
 
-## 6. This list reads the whole catalogue, where the plant list does not
+## 6. This list reads the whole catalogue, where setting up's own narrowing does not
 
-Two things the plant list does are not done here, and both follow from one fact: the plant is already in the ground, so nothing about getting it there applies to it.
+Two things setting up's own narrowing does are not done here, and both follow from one fact: the plant is already in the ground, so nothing about getting it there applies to it.
 
-A crop the product could build no sowing job for today is dropped from every list in setting up, and a crop whose sowing figures are marked low confidence is dropped from all of them.
-A plant already growing needs no sowing job, and refusing to let a gardener name a plant they are looking at would be the product hiding something it can see.
+A crop whose sowing figures are marked low confidence is dropped from each of the three lists setting up narrows, and since 11 September 2026 it stands on the catalogue there with its sowing row crossed.
+A plant already growing needs no sowing job, and refusing to let a gardener name a plant they are looking at would be the product hiding something it can see, so this list reads the whole curated catalogue and drops none of it.
 
-And four of the nine refusals a row can carry are about a route in rather than about the place: past its sowing window, too late to start this year, sown outdoors only, and no curated route out of the tray.
-All four are statements about a sowing nobody is going to make, so a crop carrying one of them is on the fitting group here.
-The five that are facts about the place stay on the struggling group, because a carrot standing in a bed too shallow for it is still in a bed too shallow for it, and the row should say so.
+And some of the refusals a row can carry are about a route in rather than about the place: past its sowing window, too late to start this year, sown outdoors only, no curated route out of the tray, and no sowing figures the product would stand behind.
+Every one of those is a statement about a sowing nobody is going to make, so a crop carrying one of them is on the fitting group here.
+The ones that are facts about the place stay on the struggling group, because a carrot standing in a bed too shallow for it is still in a bed too shallow for it, and the row should say so.
 
 **What is asked:** confirmation that both departures are right.
 

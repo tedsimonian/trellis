@@ -96,7 +96,7 @@ export type FlowKind = (typeof FLOW_KINDS)[number];
  * way forward does cannot disagree.
  *
  * Every screen either flow walks is on it. There is no screen drawn over a step
- * any more and no screen that asks nothing: the plant list is the last step's
+ * any more and no screen that asks nothing: the catalogue is the last step's
  * own first screen, and the two prefaces the flow opened with are gone.
  */
 const STEPS: Readonly<Record<FlowKind, readonly (readonly OnboardingRoute[])[]>> = {

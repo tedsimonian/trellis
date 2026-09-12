@@ -222,6 +222,35 @@ export function CheckIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * The cross a condition this garden does not meet is marked with.
+ *
+ * The captain asked for it by name on 11 September 2026: "show a checkmark, and
+ * a x mark based on which conditions your garden and environment meet with the
+ * plant". So it is a real glyph rather than an absent tick, because a row drawn
+ * with nothing in it says the product forgot rather than that the garden fails.
+ *
+ * It is `CheckIcon`'s pair and is drawn as one: the same heavy stroke, the same
+ * round cap and join, and no box around it, so the two read as one answer given
+ * two ways at the size they are both drawn at. The two strokes span thirteen of
+ * the twenty-four units, which is the tick's own optical size in a shape that
+ * is as tall as it is wide.
+ */
+export function CrossIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M5.5 5.5l13 13M18.5 5.5l-13 13"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
  * The ringed check the finished state and the quiet day both open with.
  *
  * One component with two sentences, which is what the states card says it is.

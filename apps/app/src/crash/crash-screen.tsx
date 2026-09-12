@@ -135,16 +135,21 @@ export function CrashScreen({ crash, build }: CrashScreenProps): React.JSX.Eleme
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The design system's own block for something the app has to say went
-    // wrong: `.card.ruled.late` in `ds-shared.css`, which `FailureCard` in
+    // wrong: `.card.ruled.late` in `ds-shared.css`, which `RuledCard` in
     // `ui/statements.tsx` draws for every other failure in the product. It is
     // restated here rather than reused because that component reads the theme
     // through `useThemed`, and this screen has no theme above it.
+    //
+    // It is restated as that card stands today, which is on the late hue's own
+    // paper rather than on `bg.raised` at `radius.md`: a restatement that kept
+    // the box the card used to draw would be this one screen going on saying a
+    // failure looks like a job. See `RuledCard` for the whole of the reasoning.
     card: {
-      backgroundColor: color('bg.raised', scheme),
-      borderColor: color('border.hairline', scheme),
+      backgroundColor: color('status.late.surface', scheme),
+      borderColor: color('status.late.line', scheme),
       borderLeftColor: color('status.late.base', scheme),
       borderLeftWidth: tokens.border.heavy,
-      borderRadius: tokens.radius.md,
+      borderRadius: tokens.radius.sm,
       borderWidth: tokens.border.hairline,
       gap: tokens.space.sm,
       paddingBottom: tokens.space.md,
@@ -168,9 +173,12 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
     },
+    // The heading and the sentence inside the card are the hue's own ink, which
+    // is the other half of the card standing on the hue's own paper. Every other
+    // line on this screen is outside the card and is unmoved.
     heading: {
       ...textStyle('titleMedium'),
-      color: color('text.primary', scheme),
+      color: color('status.late.ink', scheme),
     },
     legend: {
       ...textStyle('labelSmall'),
@@ -187,7 +195,7 @@ function createStyles(scheme: ColorScheme) {
     sentence: {
       ...textStyle('bodyMedium'),
       ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
+      color: color('status.late.ink', scheme),
     },
   });
 }
