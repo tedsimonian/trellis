@@ -1,0 +1,350 @@
+<!-- @dsCard group="Timeline" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trellis - The task detail view</title>
+<link rel="stylesheet" href="ds-shared.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.2V12l3.2 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.4a4 4 0 010-8 5.6 5.6 0 0110.6 1.5 3.5 3.5 0 01-.6 6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.4 17.6l-1 3M12.4 17.6l-1 3M16.4 17.6l-1 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.6 4.6 0 010-9.2 6 6 0 0111.5 1.6A3.9 3.9 0 0117.6 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.4v2.6M12 19v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.8 1.8M16.3 16.3l1.8 1.8M18.1 5.9l-1.8 1.8M7.7 16.3l-1.8 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-frost" viewBox="0 0 24 24"><path d="M12 2.6v18.8M4 7.3l16 9.4M20 7.3L4 16.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M9.4 4.3L12 6.7l2.6-2.4M9.4 19.7L12 17.3l2.6 2.4M4.4 11.1L5 8l3.1.5M19.6 12.9L19 16l-3.1-.5M4.4 12.9L5 16l3.1-.5M19.6 11.1L19 8l-3.1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2s6.2 6.8 6.2 10.6a6.2 6.2 0 11-12.4 0C5.8 10 12 3.2 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.2 4.4 19.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 19.6C8 15.5 12 12.4 16.6 10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 21.4V10.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 12.4c-4.2 0-6.2-2.6-6.2-6.2 4.2 0 6.2 2.2 6.2 6.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.4c4.2 0 6.2-2.6 6.2-6.8-4.2 0-6.2 2.6-6.2 6.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><rect x="2.6" y="6.8" width="18.8" height="13.6" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13.6" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.8 6.8l1.5-2.6h3.4l1.5 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2l8.8 15.6H3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.8v4.4M12 17v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.4A2.6 2.6 0 016.6 2.8H20v15.4H6.6A2.6 2.6 0 004 20.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.8a2.6 2.6 0 012.6-2.6H20v3H6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 20h3.2v-6H3zM10.4 20h3.2V9h-3.2zM17.8 20H21V4h-3.2z" fill="currentColor"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0119 0M6 12.5a10 10 0 0112 0M9.5 16.5a5 5 0 015 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="9" width="11" height="6" rx="1" fill="currentColor"/><path d="M21 10.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-pot" viewBox="0 0 24 24"><path d="M4.6 8h14.8l-1.5 11.6a2.2 2.2 0 01-2.2 1.9H8.3a2.2 2.2 0 01-2.2-1.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="3" y="4.8" width="18" height="3.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><rect x="2.4" y="6.6" width="19.2" height="11.4" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.4 10.4h19.2M8.6 6.6V18M15.4 6.6V18" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="14.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.4v14.2M3.4 10.5h17.2M2 20.6h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.4a2.7 2.7 0 015.2.9c0 1.8-2.6 2.2-2.6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.2v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div class="themebar">
+  <span class="themebar-label">Theme</span>
+  <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+  <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+  <button type="button" data-theme-set="system" aria-pressed="false">System</button>
+</div>
+<main class="page">
+  <header class="page-head">
+    <p class="eyebrow">Trellis design system &middot; Timeline</p>
+    <h1 class="page-title">The task detail view</h1>
+    <p class="standfirst">Where a gardener goes when the card is not enough. The card says the one thing to do; this says exactly how to do it, with every figure the crop record holds, and every action a beginner has never performed one tap from its technique. It is the only screen in the product allowed to be long, and it is closed by default so it never reads that way.</p>
+  </header>
+
+<h2 class="section">Why this screen has to exist</h2>
+<p class="lede">The task card carries at most five things and its headline stops at 48 characters. That cap is right: somebody holding a trowel should not read a page. But the instructions the engine actually writes average 178 characters, and the crop records behind them carry depths, spacings and thinning distances that never fit on a card at all. Until this screen exists, every one of those figures is either dropped or crammed somewhere it does not belong.</p>
+
+<div class="scroller"><table class="data"><thead><tr><th>Lives on the card</th><th>Lives here</th></tr></thead><tbody>
+<tr><td>The headline, up to 48 characters</td><td>The same headline, unchanged. Never a second wording.</td></tr>
+<tr><td>One short body, up to 140 characters</td><td>The full instruction, however long it needs to be.</td></tr>
+<tr><td>The status rule and the window bar</td><td>The same window bar, plus what happens if the window closes.</td></tr>
+<tr><td>One action</td><td>The same action, plus the route for a gardener who is unsure.</td></tr>
+<tr><td>Nothing else</td><td>Every figure the crop record holds. The reason. What success looks like.</td></tr>
+</tbody></table></div>
+
+<h2 class="section">The screen, drawn</h2>
+<p class="lede">One job, opened. The gardener tapped a card that said <b>Sow the radish</b> and arrived here because they did not know how deep.</p>
+
+<div class="grid two">
+  <div class="panel"><p class="panel-title">The detail view</p>
+    <div class="card ruled growth">
+      <h5 class="t-titleLarge">Sow the radish</h5>
+      <div class="window">
+        <div class="ends"><span>Sat 11</span><span>Sat 25</span></div>
+        <div class="track">
+          <span class="fill spent" style="left:0;width:14%"></span>
+          <span class="fill growth" style="left:14%;width:86%"></span>
+          <span class="now" style="left:14%"></span>
+        </div>
+        <div class="legend"><span style="color:var(--status-growth-ink)">12 days left</span><span style="color:var(--status-growth-ink)">Sowing window</span></div>
+      </div>
+
+      <p style="margin-top:14px">Rake the top of the bed level, then draw a line 13 mm deep along it. Drop a seed every 2 cm along the line, cover them over, and water once with a fine spray so you do not wash them out of place.</p>
+
+      <p class="panel-title" style="margin-top:16px">The figures</p>
+      <div class="scroller"><table class="data"><tbody>
+        <tr><td>How deep</td><td class="num"><b>13 mm</b></td></tr>
+        <tr><td>How far apart</td><td class="num"><b>2 cm</b></td></tr>
+        <tr><td>Thin to</td><td class="num"><b>5 cm</b>, once the first true leaves open<br><span class="btn-disclose">How do I thin?</span></td></tr>
+        <tr><td>Ready in</td><td class="num"><b>25 to 30 days</b></td></tr>
+      </tbody></table></div>
+      <p class="caption">Opened, the thinning row reads: pull the weaker seedling of each close pair
+      and leave the stronger one standing, so what is left sits 5 cm apart. Do it when the soil is
+      damp, and pinch at ground level rather than tugging, so the root of the one you are keeping
+      stays where it is.</p>
+
+      <p style="margin-top:16px"><span class="btn-disclose">Why now?</span></p>
+      <p class="caption">The soil has been above 7 &deg;C for six days and no frost is forecast in your window. Radish sown warmer than 24 &deg;C goes woody instead of crisp. Your first 24 &deg;C day is around 8 June.</p>
+
+      <p class="panel-title" style="margin-top:16px">You will know it worked when</p>
+      <p class="caption">Seedlings break the surface in 4 to 7 days, in a recognisable line. A bare stretch longer than 10 cm means those seeds went too deep.</p>
+
+      <div style="margin-top:16px"><button class="btn-primary">I have sown them</button></div>
+      <p style="margin-top:10px"><span class="btn-disclose">I could not do this today</span></p>
+    </div>
+  </div>
+
+  <div class="panel"><p class="panel-title">The same job, on the card</p>
+    <div class="card ruled growth">
+      <h5>Sow the radish</h5>
+      <p>13 mm down, 2 cm apart, in the bed by the back fence.</p>
+      <div class="window">
+        <div class="ends"><span>Sat 11</span><span>Sat 25</span></div>
+        <div class="track">
+          <span class="fill spent" style="left:0;width:14%"></span>
+          <span class="fill growth" style="left:14%;width:86%"></span>
+          <span class="now" style="left:14%"></span>
+        </div>
+        <div class="legend"><span style="color:var(--status-growth-ink)">12 days left</span><span style="color:var(--status-growth-ink)">Sowing window</span></div>
+      </div>
+    </div>
+    <p class="caption" style="margin-top:12px">Five things and no more. The card is complete on its own: a gardener who already knows how to sow a radish never opens the detail view, and nothing is hidden from them that they need.</p>
+  </div>
+</div>
+
+<h2 class="section">The same screen, drawn on a phone</h2>
+<p class="lede">The panels above explain the screen and this draws it, at 412 by 812. Closed and open, because this system has no scripted disclosure and a card states the two as two specimens, which is what <a href="component-container-spec.html">the container spec</a> already does.</p>
+
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:24</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar">
+    <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
+  </div>
+  <div class="scroll" style="padding:0 20px 24px">
+    <h1 class="t-titleLarge" style="margin:0">Sow the radish</h1>
+    <div class="window">
+      <div class="ends"><span>Sat 11</span><span>Sat 25</span></div>
+      <div class="track">
+        <span class="fill spent" style="left:0;width:14%"></span>
+        <span class="fill growth" style="left:14%;width:86%"></span>
+        <span class="now" style="left:14%"></span>
+      </div>
+      <div class="legend"><span style="color:var(--status-growth-ink)">12 days left</span><span style="color:var(--status-growth-ink)">Sowing window</span></div>
+    </div>
+    <p class="t-bodyMedium" style="margin:16px 0 0">Rake the top of the bed level, then draw a line 13 mm deep along it. Drop a seed every 2 cm along the line, cover them over, and water once with a fine spray so you do not wash them out of place.</p>
+    <p class="t-labelSmall" style="margin:16px 0 8px;color:var(--text-muted)">The figures</p>
+    <table class="stated-figures answer-led"><tbody>
+      <tr><td>How deep</td><td><b>13 mm</b></td></tr>
+      <tr><td>How far apart</td><td><b>2 cm</b></td></tr>
+      <tr><td>Thin to</td><td><b>5 cm</b>, once the first true leaves open</td></tr>
+      <tr><td>Ready in</td><td><b>25 to 30 days</b></td></tr>
+    </tbody></table>
+    <div style="display:flex;flex-direction:column">
+      <button class="btn-disclose" type="button"><span>How do I thin?</span></button>
+    </div>
+    <div style="display:flex;flex-direction:column;margin-top:8px;padding-top:12px;border-top:1px solid var(--border-hairline)">
+      <button class="btn-disclose" type="button"><span>Why now?</span></button>
+    </div>
+    <p class="t-labelSmall" style="margin:16px 0 8px;color:var(--text-muted)">You will know it worked when</p>
+    <p class="t-bodyMedium" style="margin:0;color:var(--text-secondary)">Seedlings break the surface in 4 to 7 days, in a recognisable line. A bare stretch longer than 10 cm means those seeds went too deep.</p>
+    <div style="margin-top:24px"><button class="btn-primary" type="button">I have sown them</button></div>
+    <div style="display:flex;flex-direction:column;margin-top:8px">
+      <button class="btn-disclose" type="button"><span>I could not do this today</span></button>
+    </div>
+  </div><div class="homebar"><i></i></div></div></div></div>
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:25</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar">
+    <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
+  </div>
+  <div class="scroll" style="padding:0 20px 24px">
+    <h1 class="t-titleLarge" style="margin:0">Sow the radish</h1>
+    <div class="window">
+      <div class="ends"><span>Sat 11</span><span>Sat 25</span></div>
+      <div class="track">
+        <span class="fill spent" style="left:0;width:14%"></span>
+        <span class="fill growth" style="left:14%;width:86%"></span>
+        <span class="now" style="left:14%"></span>
+      </div>
+      <div class="legend"><span style="color:var(--status-growth-ink)">12 days left</span><span style="color:var(--status-growth-ink)">Sowing window</span></div>
+    </div>
+    <p class="t-bodyMedium" style="margin:16px 0 0">Rake the top of the bed level, then draw a line 13 mm deep along it. Drop a seed every 2 cm along the line, cover them over, and water once with a fine spray so you do not wash them out of place.</p>
+    <p class="t-labelSmall" style="margin:16px 0 8px;color:var(--text-muted)">The figures</p>
+    <table class="stated-figures answer-led"><tbody>
+      <tr><td>How deep</td><td><b>13 mm</b></td></tr>
+      <tr><td>How far apart</td><td><b>2 cm</b></td></tr>
+      <tr><td>Thin to</td><td><b>5 cm</b>, once the first true leaves open</td></tr>
+      <tr><td>Ready in</td><td><b>25 to 30 days</b></td></tr>
+    </tbody></table>
+    <div style="display:flex;flex-direction:column">
+      <button class="btn-disclose" type="button"><span>Hide how to thin</span></button>
+      <p style="margin:4px 0 0;padding-left:12px;border-left:2px solid var(--border-hairline);font-size:15px;line-height:22px;color:var(--text-secondary)">Pull the weaker seedling of each close pair and leave the stronger one standing, so what is left sits 5 cm apart. Do it when the soil is damp, and pinch at ground level rather than tugging, so the root of the one you are keeping stays where it is.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;margin-top:8px;padding-top:12px;border-top:1px solid var(--border-hairline)">
+      <button class="btn-disclose" type="button"><span>Hide the reason</span></button>
+      <p style="margin:4px 0 0;padding-left:12px;border-left:2px solid var(--border-hairline);font-size:15px;line-height:22px;color:var(--text-secondary)">The soil has been above 7 &deg;C for six days and no frost is forecast in your window. Radish sown warmer than 24 &deg;C goes woody instead of crisp. Your first 24 &deg;C day is around 8 June.</p>
+    </div>
+    <p class="t-labelSmall" style="margin:16px 0 8px;color:var(--text-muted)">You will know it worked when</p>
+    <p class="t-bodyMedium" style="margin:0;color:var(--text-secondary)">Seedlings break the surface in 4 to 7 days, in a recognisable line. A bare stretch longer than 10 cm means those seeds went too deep.</p>
+    <div style="margin-top:24px"><button class="btn-primary" type="button">I have sown them</button></div>
+    <div style="display:flex;flex-direction:column;margin-top:8px">
+      <button class="btn-disclose" type="button"><span>I could not do this today</span></button>
+    </div>
+  </div><div class="homebar"><i></i></div></div></div></div>
+</div>
+
+<div class="rule"><span class="rule-key">The panel states its figures in this page's chrome and the phone states them in the product's own table</span>Every figure on this page, the panel above included, is stated in <code class="inline">table.data</code>, which is documentation: 14px, an uppercase header row where there is one, and a measurement marked out in <b>weight</b>. The screen is not that. It draws <code class="inline">table.stated-figures</code>, which is the component the app really carries: <code class="inline">bodyMedium</code> in <code class="inline">text.secondary</code>, a hairline under every row, 8dp above and below and 12dp at each end belonging to the cell, and a measurement marked out in <code class="inline">text.primary</code> ink with the weight one throughout. Ink and never weight is the captain&rsquo;s decision of 24 August 2026, taken because following a drawing that marked in weight needs a semibold body step and the scale publishes none. So the two tables here are two different things and both are right: the panel is this page talking to a reader of the design system, and the phone is the product talking to a gardener.</div>
+<div class="rule"><span class="rule-key">The two explanations are controls on the phone and mentions in the prose</span>This card writes <code class="inline">btn-disclose</code> on three bare spans, which draw as plain text on purpose: a class cannot tell a mention from a control and the element can, so the shared rule names <code class="inline">button.btn-disclose</code>. Captain&rsquo;s decision, 13 August 2026. The specimen draws real buttons, each carrying the inner span that draws the 2dp rule, because a drawn screen has to draw the control. The open labels follow the disclosure&rsquo;s own published rule that the label states what the next press does: <em>Hide the reason</em> is the wording <a href="component-controls.html">the controls card</a> already draws, and <em>Hide how to thin</em> is that construction said about this one.</div>
+<div class="rule"><span class="rule-key">Both explanations stand under the table, not inside it</span>The panel puts <em>How do I thin?</em> in the <em>Thin to</em> row and glosses it in a caption underneath, which is a compression a documentation panel can make and a screen cannot: the figures are a table of four rows and the explanations are two blocks after it, with a hairline between them, because the how and the why are two questions from two gardeners. Nothing about the panel changes for it, and the order the section below fixes is the order the phone draws.</div>
+<div class="rule"><span class="rule-key">The bar carries the way back and no title</span>The panels draw no bar at all, so the specimen is the first thing on this card to state one. It is <code class="inline">.appbar</code> holding the icon control alone: the headline three lines under it is the title, and drawing it twice would say the job is two jobs.</div>
+
+<h2 class="section">The parts, in order</h2>
+<p class="lede">The order is fixed. A gardener who opened this screen has one question, and the answer to it is almost always a number, so the numbers come before the reasoning.</p>
+
+<div class="scroller"><table class="data"><thead><tr><th>#</th><th>Part</th><th>Rule</th></tr></thead><tbody>
+<tr><td class="num"><b>1</b></td><td>Headline</td><td>Byte for byte the headline on the card. If it reads differently here, the gardener has to work out whether it is the same job.</td></tr>
+<tr><td class="num"><b>2</b></td><td>Window bar</td><td>The same component, unchanged. Never a date range in words where the bar already says it.</td></tr>
+<tr><td class="num"><b>3</b></td><td>The instruction</td><td>Full length, no cap. Written as one continuous thing to do, not a numbered list: a list implies steps that can be done on separate days, and these cannot.</td></tr>
+<tr><td class="num"><b>4</b></td><td>The figures</td><td>Every dimension the crop record holds for this job, each a number with a unit, in the gardener&rsquo;s own units. Never a folk measure. Absent rather than guessed if the record does not carry it. Any figure with a technique behind it carries a closed disclosure control; see below.</td></tr>
+<tr><td class="num"><b>5</b></td><td>Why now</td><td>Behind the disclosure control. The gardener who is unsure how deep does not also want the weather reasoning; the gardener who is unsure whether to bother does.</td></tr>
+<tr><td class="num"><b>6</b></td><td>What success looks like</td><td>The one part no other surface carries. It is what lets a gardener tell a slow seed from a dead one a week later.</td></tr>
+<tr><td class="num"><b>7</b></td><td>The action</td><td>The same primary control as the card, and tapping it here does exactly what tapping it there does. The words on it are the job&rsquo;s own rather than the card&rsquo;s: <b>I have sown them</b> here where the card says <b>Done</b>. The rule below says why.</td></tr>
+<tr><td class="num"><b>8</b></td><td>The escape</td><td>A gardener who could not do it today says so, and the window bar is what absorbs that. Never an apology and never a failure state.</td></tr>
+</tbody></table></div>
+
+<div class="rule"><span class="rule-key">One action, and the words on it are not the card&rsquo;s</span>Settled 17 August 2026. The card says <b>Done</b> and this screen says the job&rsquo;s own words, which on a sowing job is <b>I have sown them</b>. Both are the same control filing the same answer, so what differs is the wording and never the behaviour, and it differs on purpose. <a href="screens-season-today.html">The day</a> hands over one job at a time and the same two controls are pressed all season, so a stack wants short words that do not change under it. This screen is a document about one job, its primary is the only full-width control on it, and the gardener arrived here by asking a question about that job in particular, so the answer is given in that job&rsquo;s own terms. The words are read from the job rather than written for this screen: they are the job&rsquo;s own phrase in the perfect, where <a href="scenario-late-completion.html">the question of which day</a> takes the same phrase bare. One kind of job carries one phrase, so a new kind of job carries its words here without anything being added.</div>
+
+<h2 class="section">What the reason has to say</h2>
+<p class="lede">Part 5 has one reader and the table above names them: the gardener who is unsure whether to bother. That reader is deciding, so the sentence has to end on a decision. A reason that raises a condition and then stops has told them what the crop wants and left them to work out whether they have it, on a card the product only ever raises once they do.</p>
+
+<div class="scroller"><table class="data"><thead><tr><th>Rule</th><th>Why</th></tr></thead><tbody>
+<tr><td class="need">It closes on the verdict, never on the requirement</td><td>The eye stops at the last clause, so the last clause is what the gardener acts on. A reason ending &ldquo;it wants the ground at 4&nbsp;&deg;C&rdquo; reads as a hold, and the card it sits on is the product asking for the job. No other reason in the catalogue raises a condition and leaves it hanging: <b>the frosts have finished, so these can go outside now</b>, <b>they have had enough gradual sun to stand a full day of it now</b>, <b>which is not enough for this crop</b>.</td></tr>
+<tr><td class="need">The verdict is the agent&rsquo;s own decision, never a reading</td><td>Written in the <b>I</b> voice, which <a href="voice-rules.html">the voice rules</a> give to what the agent decided or observed. A job raised on a morning the weather source served no soil reading cannot say the ground is warm enough, because a horticultural claim needs a source and on that morning there is none. It can always say it is not holding the job back, because that is a fact about its own plan rather than about the ground.</td></tr>
+<tr><td class="need">No word that is only true on the day it was written</td><td>The reason is written onto the task when it is released and read again on every later day of the window, and a sowing window runs 7 to 21 days. So <b>now</b>, <b>today</b> and a named weekday are claims the card cannot keep. A reason may still say <b>now</b> about a season, as the planting-out reason does, because a season does not turn under a window.</td></tr>
+<tr><td class="need">Eighteen words, then a full stop</td><td>The reason is the first line of the instruction, so <a href="voice-rules.html">the instruction cap</a> applies to it. Two sentences under the cap beat one over it, and this region is closed by default on the one screen allowed to be long.</td></tr>
+</tbody></table></div>
+
+<p class="lede">The two sowing reasons, which is where the rule was found. The first states the crop&rsquo;s own germination minimum. The second is the same job for a crop whose record publishes none, so it is the first with that one figure and the half-sentence stating it taken out, and nothing else.</p>
+
+<div class="scroller"><table class="data"><thead><tr><th>Where</th><th>The reason</th><th>Chars</th><th>Words</th></tr></thead><tbody>
+<tr><td>Sowing, a minimum published</td><td>This is the stretch of the year this crop goes in outdoors. It wants the ground at 4&nbsp;&deg;C, and I am not holding the sowing back.</td><td class="num">126</td><td class="num">12, 14</td></tr>
+<tr><td>Sowing, no minimum published</td><td>This is the stretch of the year this crop goes in outdoors. I am not holding the sowing back.</td><td class="num">93</td><td class="num">12, 7</td></tr>
+</tbody></table></div>
+<p class="caption">A figure is the count of characters in the line exactly as the surface draws it, including every space and every mark of punctuation, the trailing full stop included, and the words column counts each sentence separately against the 18-word rule. Measured in Roboto at <b>bodyMedium</b>, which is the step the disclosed region draws, in the 358dp of text width it gets on the 412dp reference phone and the 306dp it gets at the 360dp floor. The first sets three lines at both widths and the second two at the phone and three at the floor. A third line costs nothing here: the reason drawn above is 184 characters and takes five lines at the floor.</p>
+
+<div class="rule"><span class="rule-key">The reason names the crop&rsquo;s own figure and never the day&rsquo;s reading</span>Settled 31 August 2026. The sowing reason said &ldquo;the ground is warm enough now, at {soil_temp} against the {soil_temp_min} this crop needs&rdquo; until 23 August 2026, which is the better sentence and the one that cannot be kept. Today&rsquo;s soil reading is a figure the weather source omits whenever it likes, so the job went silent on every morning it was missing, and it is one morning&rsquo;s reading frozen onto a card that is read for up to twenty-one days. Both faults are the same fault: a figure that moves under a sentence that does not. So the reason states the crop record&rsquo;s own minimum, which is fixed for the life of the card, and the verdict is the agent&rsquo;s own rather than the soil&rsquo;s. What replaced it between 23 and 31 August named the requirement and stopped there, which is the reading fault this section exists to close. <b>What was lost is real and is not being argued away.</b> A gardener reading their own soil against the crop&rsquo;s minimum was being taught to judge next season for themselves, and the reason cannot carry that. Whether the crop&rsquo;s own minimum should join the figures table above, beside the depth and the spacing as one more dimension the record holds, is open.</div>
+
+<h2 class="section">Anything with a how can be opened</h2>
+<p class="lede">A beginner can be told to thin to 5 cm and still not know what thinning is, or which seedling to pull, or whether pulling one disturbs the next. The figure answers <i>how far</i> and leaves <i>how</i> unanswered. So every instruction and every figure with a real technique behind it carries a disclosure control, and what opens is the technique.</p>
+
+<div class="scroller"><table class="data"><thead><tr><th>Rule</th><th>Why</th></tr></thead><tbody>
+<tr><td class="need">Closed by default, always</td><td>The gardener who already knows how to thin must never scroll past an explanation of it. Overloading the screen is the failure this whole design avoids, and an expanded-by-default control is that failure with extra steps.</td></tr>
+<tr><td class="need">What opens is how, never why</td><td>Why has its own control higher up the screen and its own audience. A gardener asking how to thin has already decided to thin.</td></tr>
+<tr><td class="need">It expands in place</td><td>Nothing on this screen opens another screen. A gardener with wet hands reaches the technique in one tap and leaves it in one tap.</td></tr>
+<tr><td class="need">Only where there is a real technique</td><td>&ldquo;How deep&rdquo; needs no explanation once it says 13 mm. A control that opens onto a restatement of the figure teaches the gardener that these controls are not worth tapping.</td></tr>
+<tr><td class="need">Curated, never generated</td><td>The technique comes from the crop record or from the task family, like every other figure on this screen. The model does not write it.</td></tr>
+</tbody></table></div>
+
+<p class="lede">Thinning is the example rather than the scope. Transplanting, hardening off, pinching a side shoot, staking, and judging ripeness are all the same shape: a named action a beginner has never performed, stated in one line, with the technique one tap away.</p>
+
+<h2 class="section">Rules</h2>
+<div class="grid two">
+  <div class="panel"><p class="panel-title">The card is never a summary of this</p>
+    <p class="caption">The card is complete. This screen adds detail the card had no room for; it does not restate the card in fuller words. If a gardener has to open this to understand what the job is, the card is wrong and the fix belongs there.</p>
+  </div>
+  <div class="panel"><p class="panel-title">Every figure comes from the crop record</p>
+    <p class="caption">Nothing on this screen is written by the model. Depth, spacing, thinning and days to maturity are curated values read straight out of the record, displayed in the gardener&rsquo;s chosen units. A figure the record does not hold is left out, never estimated.</p>
+  </div>
+  <div class="panel"><p class="panel-title">One screen deep, and no further</p>
+    <p class="caption">Nothing on this screen opens another screen. The disclosure control expands in place. A gardener standing over a bed with wet hands can reach every part of a job in one tap and get back in one tap.</p>
+  </div>
+  <div class="panel"><p class="panel-title">It is reachable, never required</p>
+    <p class="caption">The product must work for somebody who never opens it once. That is the test of whether the card is carrying its five things well.</p>
+  </div>
+</div>
+
+<h2 class="section">When the day has moved on from the job</h2>
+<p class="lede">This screen is drawn from one job on one day, and the day the phone holds is a window that moves. A gardener can be standing here when the day turns over, or arrive from a notification hours after the job left the plan. The job is then not on the day any more and there is nothing here to draw. What the screen must never do is draw nothing: the bar belongs to the pushed screen, so a screen that renders nothing takes its own way back with it and hides the tab bar as well, and what is left is a blank page with no way off that anybody can see.</p>
+
+<div class="grid two">
+  <div class="panel"><p class="panel-title">What it draws instead</p>
+    <div class="card ruled rest">
+      <h5>The day has moved on from this job</h5>
+      <p>This job was on an earlier day, and the day I am holding now does not carry it. Anything you had already told me about it is written down, and the rest of your day is untouched.</p>
+    </div>
+    <p class="caption">One card inside the pushed screen, with the bar above it left standing. The bar is the way back, so the card offers no control of its own.</p>
+  </div>
+  <div class="panel"><p class="panel-title">The rules it keeps</p>
+    <p class="caption">It states a fact and never a blame, and it never uses the word error. It names no job, no identifier and no date: a gardener looking at this already knows which card they tapped, and a date only invites them to argue with it. It says what is still true, which is the part that stops the screen reading as loss. And it offers no action, because the way back is already drawn above it. The reason a maintainer needs goes to the log rather than onto the card.</p>
+  </div>
+</div>
+
+<div class="rule"><span class="rule-key">The rule takes its hue from the case, and this case is not a failure</span>The four absences the Garden stack already draws are the app admitting it cannot show you something: a week it never asked about, a space that has gone, a bed with no purpose, a plant no longer in it. Those take the rust of a failure the agent has to report. A day moving on is not one of those. Nothing broke, nobody is at fault and the product is working exactly as designed, so this one takes the slate of <a href="component-status-line.html">the unconfirmed status</a>, which is the hue this system already uses for a gap in the record rather than a job going wrong. The hue travels with the case, the same way it travels with the status.</div>
+
+<div class="rule"><span class="rule-key">A pushed screen never draws nothing</span>Every screen pushed over a tab is drawn from an answer, and every one of them can be reached with that answer absent. Whatever is missing, the screen draws its bar and one card saying which answer is not there. A pushed screen that renders nothing is worse than an empty area on a tab, because the bar goes with it.</div>
+
+<h2 class="section">What this screen does not do</h2>
+<p class="lede">Three things it would be easy to put here, and should not be.</p>
+<div class="scroller"><table class="data"><thead><tr><th>Not this</th><th>Because</th><th>Where instead</th></tr></thead><tbody>
+<tr><td>The plant&rsquo;s history</td><td>The diary is one book for the whole garden, filed by date. A per-plant log here would quietly create a second one.</td><td>The diary</td></tr>
+<tr><td>What to buy, or where</td><td>The product names what is needed and when, never a price and never a vendor.</td><td>The acquisition task</td></tr>
+<tr><td>A photograph of the finished job</td><td>A stock picture of somebody else&rsquo;s radish teaches a beginner to compare rather than to look. &ldquo;You will know it worked when&rdquo; tells them what to look for in their own bed.</td><td>Nowhere</td></tr>
+</tbody></table></div>
+
+</main>
+<script>
+/*
+ * The preview theme switch.
+ *
+ * Three states rather than two. "System" is the honest default for a browser,
+ * but the design system's reference theme is light, so a reviewer who has not
+ * chosen gets light and can reach the other two deliberately. The choice is
+ * held in localStorage so that flipping through the cards does not mean
+ * pressing the same button on every one.
+ *
+ * This is not how the app works. In React Native there is no data attribute and
+ * no media query: the resolved scheme is read once at the root and put on a
+ * context, and it is overridden by ambient light above theme.autoLightAboveLux.
+ * See the Sunlight legibility card.
+ */
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-theme-set]');
+  var KEY = 'trellis-ds-theme';
+  var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function resolve(choice) {
+    return choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
+  }
+
+  function apply(choice) {
+    root.setAttribute('data-theme', resolve(choice));
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.themeSet === choice));
+    });
+  }
+
+  var stored = null;
+  try { stored = window.localStorage.getItem(KEY); } catch (error) { stored = null; }
+  var current = stored === 'dark' || stored === 'system' ? stored : 'light';
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      current = button.dataset.themeSet;
+      try { window.localStorage.setItem(KEY, current); } catch (error) { /* private mode */ }
+      apply(current);
+    });
+  });
+  media.addEventListener('change', function () { if (current === 'system') apply(current); });
+  apply(current);
+}());
+</script>
+
+</body>
+</html>

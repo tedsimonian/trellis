@@ -1565,3 +1565,85 @@ button.mark:focus-visible { outline: var(--focus-ring-width) solid var(--focus-r
 .srow.today span { color: var(--text-primary); font-weight: 600; }
 .srow em { font-style: normal; margin-left: auto; flex: 0 0 auto; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); }
 .srow.dim span { color: var(--text-disabled); }
+
+/* The figures table the product draws, which is not table.data.
+
+   table.data is documentation chrome: 14px, an uppercase header row, a bold
+   key column, and it is what this page states its own measurements and
+   provenance in. Three surfaces in the product state a figure this way
+   instead, inside a phone, where the gardener is the reader: setting up's
+   read-back, the task detail view and the confirmation that takes something
+   out. Those three are one component and it is not that table.
+
+   scenario-four-questions.html and screens-your-city.html each kept a copy of
+   half of it, as two colour rules riding on table.data, and the four-questions
+   card's own note said the shared sheet cannot tell a table a card wrote from
+   a table the product draws, and that teaching it the difference is a change
+   to this file. This is that change.
+
+   It carries a name of its own rather than the `.figures` those two copies
+   use, because `.figures td` declared here would outrank a card-local
+   `.figures td` on specificity whatever the order, so it would repaint a card
+   this was not asked to move. A card still holding its own copy draws exactly
+   what it drew and moves onto this when its own change comes.
+
+   Every figure below is the app's own, read off apps/app/src/ui/figures-table.tsx:
+
+     the cell     bodyMedium, 15 on a 22 line height at weight 400 with no
+                  tracking, in text.secondary
+     the padding  space.xs above and below and space.sm at each end, all four
+                  belonging to the cell rather than to the row, so the 12 is
+                  spent twice between two neighbouring cells and once at each
+                  outer edge
+     the row      one border.hairline under it and nothing else, the last row
+                  included
+     a figure     marked out in text.primary ink and never in weight
+
+   The mark is `b` with its weight put back where the cell has it, because a
+   card author reaches for `b` and the one thing this component may not do is
+   draw a second weight: following the drawing that did needs a semibold body
+   step, and the scale publishes none. bodyMedium is 15 on 22 at weight 400 and
+   the nearest semibold is titleMedium at 17 on 23, which is a heading step and
+   would draw the figure larger than the row it stands in. Captain's decision,
+   24 August 2026.
+
+   Marking runs rather than the whole cell is what the two card copies could
+   not do, and it is not a refinement: an answer cell holds a measurement, the
+   words standing around one, or no measurement at all. `1.5 m by 1 m` marks
+   both figures and not the `by`; `Deeper than 60 cm` marks the planning figure
+   inside the words the gardener pressed; `open sky` marks nothing, because
+   nothing in it is a measurement. A rule that paints the cell states that
+   `open sky` is a figure.
+
+   There is no header row. A two column table whose left column names the thing
+   needs no word over it, and the app draws none.
+
+   The split between the two columns is stated rather than measured, and a
+   specimen names one of the three. React Native has no table layout, so the
+   app divides the row by fixed shares over a nought basis, and this draws the
+   same division with table-layout: fixed and the name column at its share of
+   the whole: answerLed is 2 against 3, even is 1 against 1, and nameLed is 3
+   against 2, which are 40, 50 and 60 per cent. There is deliberately no
+   default, because the app's own component takes the split as a required
+   argument and a default here would be a fourth answer this product does not
+   have. */
+table.stated-figures { width: 100%; border-collapse: collapse; }
+.stated-figures td {
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: 0px;
+  color: var(--text-secondary);
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.stated-figures td b { color: var(--text-primary); font-weight: inherit; }
+table.stated-figures.answer-led { table-layout: fixed; }
+table.stated-figures.answer-led td:first-child { width: 40%; }
+table.stated-figures.even { table-layout: fixed; }
+table.stated-figures.even td:first-child { width: 50%; }
+table.stated-figures.name-led { table-layout: fixed; }
+table.stated-figures.name-led td:first-child { width: 60%; }
