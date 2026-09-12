@@ -498,10 +498,12 @@ function sunAnswered(answer: SunHoursAnswer): { readonly sun_hours_estimate?: nu
  * optional, so each is left off the literal below rather than written with a
  * value nobody chose.
  *
- * `purpose` is what the bed is for. An absent one narrows what the shortlist
- * offers and nothing else, `garden/add-planting.ts` already reads it as
- * `trying_it`, and the bed's own settings are where a gardener says what it is
- * for.
+ * `purpose` is what the bed is for. An absent one costs nothing at all, because
+ * both `shortlistFor` callers pass `trying_it` whatever is stored: `facts.ts`
+ * passes the literal and `garden/add-planting.ts` passes
+ * `SHORTLIST_IS_NOT_NARROWED`. Nothing in the product asks the question either,
+ * because the purpose row went with the block the captain took off the space
+ * view on 11 September 2026.
  *
  * `aspect_degrees` is which way it faces. Absent already means "not sure which
  * way" on every reader there is: no engine rule reads it, and the four surfaces
