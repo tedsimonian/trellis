@@ -93,10 +93,19 @@ const INDOOR_WINDOW_SHUT = '2027-04-15';
  * `out-of-season.test.ts` measures against, so a claim about how many crops are
  * offered is a claim about the garden the pictures are taken of.
  */
+/**
+ * What the bed is exposed to, named once rather than read back off the answers.
+ *
+ * `OnboardingAnswers` carries it as an answer that may not have been given yet,
+ * and the route question takes one that has been, so one constant serves both
+ * and the two cannot be asked about different places.
+ */
+const EXPOSURE: Exposure = 'outdoor';
+
 const ANSWERED: OnboardingAnswers = {
   ...NO_ANSWERS,
   place: { location: loadSeason().spaces[0].location, climate: MINNEAPOLIS },
-  exposure: 'outdoor',
+  exposure: EXPOSURE,
   containerKind: 'raised_bed',
   count: 1,
   lengthBandId: lengthBands(UNITS.length)[1]?.id ?? '',
@@ -259,7 +268,7 @@ function familiesReleasedFor(slug: string, at: string): readonly string[] {
   const answers = {
     ...ANSWERED,
     picks: [slug],
-    routes: sowingRouteFor(slug, ANSWERED.exposure, at),
+    routes: sowingRouteFor(slug, EXPOSURE, at),
   };
   if (!isComplete(answers)) throw new Error('The seeded answers are not complete.');
   const space = spaceFrom({
