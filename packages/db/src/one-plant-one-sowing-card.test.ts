@@ -11,7 +11,7 @@ import { byMigrationOrder, loadAuthShim, loadMigrations } from './migrations.js'
  * takes back every card that answer contradicts. A file that worked out which
  * migration it was about could not say that about a particular one.
  */
-const CLEAN_UP = '0055_one_planting_reaches_one_sowing_rule.sql';
+const CLEAN_UP = '0057_one_planting_reaches_one_sowing_rule.sql';
 
 /** The rule behind a card asking for a sowing in the bed. */
 const IN_THE_BED = 'sow.direct.open_window';

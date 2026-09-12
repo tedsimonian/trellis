@@ -666,6 +666,12 @@ const ROUTE_STANDS_HERE: Readonly<
  * thing only the gardener knows, and neither the record, the place nor the order
  * of this file may stand in for them.
  *
+ * **Nothing the product writes reaches that silence**, and it is settled where
+ * the pick is made rather than guessed at here: `routesAfterPicks` records the
+ * recommendation where there is one and `insistedRouteFor` where there is none,
+ * so both flows that create a planting put an answer on it. The silence is a
+ * planting written before either did, or one written by hand into a fixture.
+ *
  * @param context - The generation context, for the space.
  * @param item - The planting and the curated record behind it.
  * @returns The route, or null where no sowing may be offered at all.
