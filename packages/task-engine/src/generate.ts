@@ -14,6 +14,7 @@ import {
   dayAndShortMonth,
   differenceInDays,
   endOfLastDay,
+  facesTheOutdoorNight,
   formatIsoDate,
   formatMeasurement,
   isFinalPosition,
@@ -21,6 +22,7 @@ import {
   lastDayHasPassed,
   lastUsableDate,
   parseIsoDate,
+  standsInTheOutdoorForecast,
   type ForecastDay,
   type FrostBand,
   type FrostTolerance,
@@ -800,11 +802,11 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
  * Open-Meteo serves `soil_temperature_0_to_7cm_mean` as null whenever it likes,
  * and the forecast covers a week where a plan covers a season, so a card built
  * on it is a card whose shape follows the vendor. It was built on it until 23
- * August 2026, first as `soil ?? 0`, which put nought degrees into a slot the
- * clause writer may state to a gardener, and then as a second template chosen
- * by the day, which is the shape above. The soil gate itself is unchanged
- * and still reads the day: `sowDirectHold` refuses a morning whose measured
- * reading is below the minimum.
+ * August 2026, first as `soil ?? 0`, which put nought degrees into a slot a
+ * gardener is shown on the card, and then as a second template chosen by the
+ * day, which is the shape above. The soil gate itself is unchanged and still
+ * reads the day: `sowDirectHold` refuses a morning whose measured reading is
+ * below the minimum.
  *
  * Eight of the thirty-five curated records publish no minimum, so those crops
  * are always on the unread template and the other twenty-seven always on the
@@ -2184,7 +2186,7 @@ function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting)
   const { crop, planting } = item;
   return (
     planting.status === 'active' &&
-    context.space.exposure === 'outdoor' &&
+    standsInTheOutdoorForecast(context.space.exposure) &&
     !isUnderCover(crop, planting)
   );
 }
@@ -2208,9 +2210,11 @@ function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting)
  * plant in a greenhouse space is already where it is.
  */
 function facesTheNight(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const { exposure } = context.space;
   if (item.planting.status !== 'active') return false;
-  if (context.space.exposure === 'greenhouse') return true;
-  return context.space.exposure === 'outdoor' && !isUnderCover(item.crop, item.planting);
+  if (!facesTheOutdoorNight(exposure)) return false;
+  if (exposure === 'greenhouse') return true;
+  return !isUnderCover(item.crop, item.planting);
 }
 
 /**
@@ -2761,7 +2765,7 @@ function runDays(context: GenerationContext, run: HeatRun): readonly string[] {
  *
  * Every number in the resulting task comes from a curated
  * `greenhouse.targets` row. There is no fallback, no offset applied to the
- * outdoor forecast, and no model-written sentence. A crop with no target row
+ * outdoor forecast, and no model-chosen sentence. A crop with no target row
  * for its stage produces silence, which is the safe outcome.
  */
 function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void {

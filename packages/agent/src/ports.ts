@@ -126,31 +126,50 @@ export interface ReviewContext {
   readonly recent_tasks: readonly ReviewTaskRecord[];
 }
 
-/** What a task template's one model-writable slot is written from. */
+/** What a task template's one model-writable slot is settled from. */
 export interface WeatherClauseRequest {
   readonly template_id: string;
   /** The headline the clause will sit above, so the sentence connects to it. */
   readonly headline: string;
   /**
-   * The slots the clause may name, each against the text it will read as.
+   * The slots an offered clause may name, each against the text it will read as.
    *
-   * The clause is written as a template rather than as a finished sentence, so
-   * a figure in it is a slot the engine already validated and the conversion
-   * layer writes the unit at the moment a person reads it. The rendered value
-   * is shown so the model knows what a slot means; it may never quote it.
+   * A clause is a line of the template catalogue rather than a finished
+   * sentence, so a figure in it is a slot the engine already validated and the
+   * conversion layer writes the unit at the moment a person reads it. The
+   * rendered value is shown so the model can tell what a clause carrying that
+   * slot will say once it is filled in.
    */
   readonly available_slots: Readonly<Record<string, string>>;
-  /** The forecast facts the clause may state, already written out. */
-  readonly forecast_facts: readonly string[];
-  /** The deterministic clause, so the model is asked to better a real sentence. */
-  readonly fallback_clause: string;
+  /**
+   * The sentences the clause may be, every one of them already proven true.
+   *
+   * The model chooses one of these and writes none of its own. The first is
+   * always the template's own curated fallback, which is the sentence that
+   * ships today and the safe answer where nothing else explains the job better;
+   * the rest are the statements `establishedWeatherClauses` proved against the
+   * forecast days between the pass's own day and the last day this job can be
+   * done on.
+   *
+   * This field is what closes the gap the five form checks never could. A model
+   * writing free prose could say the ground had stayed dry for a week on a week
+   * the forecast recorded rain, and pass every one of them, because that
+   * sentence carries no digit, no folk measure and no unit. Offering sentences
+   * instead of inviting them means a false one cannot be expressed.
+   */
+  readonly offered_clauses: readonly string[];
   /** The longest the filled clause may be, from the design system's own card-body cap. */
   readonly max_chars: number;
 }
 
 /** Why the layer could not answer. */
 export type AgentFailureKind =
-  /** The router found no conforming model at the tier the purpose needs. */
+  /**
+   * No model was called, so the row names none.
+   *
+   * Either the router found none conforming at the tier the purpose needs, or
+   * the request carried its own answer and a call was not worth making.
+   */
   | 'no_conforming_model'
   /** A model was chosen and the call did not come back with an answer. */
   | 'call_failed'
@@ -252,10 +271,12 @@ export interface TaskBatchReviewer {
 }
 
 /**
- * Writes the single connective weather sentence a task template exposes.
+ * Settles the single connective weather sentence a task template exposes.
  *
- * The model writes that slot and nothing else. A `safety_critical` template
- * exposes no writable slot at all, so this is never called for one.
+ * The model chooses that sentence from the ones the request offers and writes
+ * none of its own, and it has a say over nothing else on the task. A
+ * `safety_critical` template exposes no writable slot at all, so this is never
+ * called for one.
  *
  * Never throws for a model-side failure. The caller substitutes the template's
  * own deterministic fallback clause.

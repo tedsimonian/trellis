@@ -188,40 +188,55 @@ purposes:
       one.
   - id: synthesis.weather_clause
     tier: reduced
-    # A headline, at most a handful of slots and at most a handful of forecast
-    # facts, under a system prompt of about 230 tokens. Roughly ten times the
-    # widest request the template catalogue can produce.
+    # A headline, at most a handful of slots and at most three sentences to
+    # choose between, under a system prompt of about 230 tokens. The request
+    # states no forecast fact at all: the days were read where the catalogue
+    # proved its statements, and what travels is the sentences that survived.
+    # Three is the whole of what any template can be offered, because it is the
+    # template's own curated clause and the two catalogue statements that is the
+    # most `argues_for` names one template in. Roughly ten times the widest
+    # request the template catalogue can produce.
     max_prompt_tokens: 4000
     # No bar. The judgement cases score review verdicts, and scoring a clause
-    # writer against them would be measuring a job it does not do. What stands
-    # in for it is `clauseRejection`, which is five deterministic checks on every
-    # sentence rather than a sample of eighteen.
+    # chooser against them would be measuring a job it does not do. What stands
+    # in for it is the answer space: the model picks a numbered sentence off a
+    # list this engine wrote and proved against the forecast, so a wrong answer
+    # is a true sentence that fits the job less well and never a false one.
     min_judgement_score: null
     models:
       - amazon/nova-micro
       - alibaba/qwen3.7-flash
     reasoning: >-
-      Writes one connective sentence at the top of a job, as a template with slot
-      names in it rather than as finished prose. No reasoning depth, no tools, no
-      vision, a prompt under two thousand tokens, and a scheduled pass. More
-      frequent than the review, because it runs once per task that has a
-      model-writable slot rather than once per space. It reaches the model
-      through the text call and never asks for a schema, so it takes the reduced
-      tier: requiring the full tier would exclude cheaper models over a
-      capability this job does not use. The wrong answer is bounded by
-      construction. Five checks stand between the model and the gardener, and a
-      sentence that fails any of them falls back to the template's own curated
-      clause, which is the sentence that ships today, so the worst outcome is
-      flatter copy rather than a wrong one. That is why this job takes the
-      cheapest model that writes a usable sentence rather than the best one.
-      amazon/nova-micro at 0.035 and 0.14 per million is that model, and it was
-      chosen by running the shipped writer over three real requests against six
-      candidates on 2026-08-13. It used the slots it was given on all three and
-      claimed nothing the forecast had not said. openai/gpt-5-nano returned an
-      empty clause every time, because a reasoning model spends this output
-      budget before it writes anything, and openai/gpt-4.1-nano passed all five
-      checks while telling a gardener that mild temperatures made it a good time
-      to cover a plant against frost. alibaba/qwen3.7-flash at 0.03 and 0.13 is
-      the second rung and is fractionally cheaper still; it is second rather than
-      first because its three sentences read as translations rather than as this
-      product's voice, and the design system is the source of truth for that.
+      Chooses the connective sentence at the top of a job, from a numbered list
+      the engine wrote and proved against the forecast days between the pass's
+      own day and the last day the job can be done on. It writes nothing. No
+      reasoning depth, no tools, no vision, a prompt under two thousand tokens,
+      and a scheduled pass. Rarer than the review rather than more frequent:
+      most jobs that carry a model-writable slot are left one sentence to choose
+      from and are never routed at all, which is 40 calls over 1,243 raisings
+      across ten fixture gardens and 2,450 planned days, against one review per
+      space per pass. It reaches the model through the text call and
+      never asks for a schema, so it takes the reduced tier: requiring the full
+      tier would exclude cheaper models over a capability this job does not use.
+      The wrong answer is bounded by the answer space rather than by a gate. The
+      model can only name one of the sentences offered, so the worst it reaches
+      is a true sentence that fits the job less well, and an answer naming none
+      of them falls back to the template's own curated clause, which is the
+      sentence that ships today. The call pins the temperature at zero, as the
+      review call does, because two identical mornings over one garden owe a
+      gardener one answer. That is why this job takes the cheapest model that
+      reads a short list carefully rather than the best one. amazon/nova-micro at
+      0.035 and 0.14 per million is that model. The run that chose it, over three
+      real requests against six candidates on 2026-08-13, scored written
+      sentences rather than choices, so it is kept as a record rather than
+      quoted as evidence for the order: what still bears on the ladder is that
+      openai/gpt-5-nano returned an empty answer every time, because a reasoning
+      model spends this output budget before it writes anything, and that
+      openai/gpt-4.1-nano passed all five checks while telling a gardener that
+      mild temperatures made it a good time to cover a plant against frost,
+      which is the result the whole shape of this job changed for.
+      alibaba/qwen3.7-flash at 0.03 and 0.13 is the second rung and is
+      fractionally cheaper still; it was second rather than first because its
+      three sentences read as translations rather than as this product's voice,
+      and there is no voice in a digit, so whether the cheaper model should now
+      lead is a question for a run that measures choosing.

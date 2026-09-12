@@ -63,12 +63,48 @@ A model that answers about a different batch has misread the prompt, and taking 
 
 ### `synthesis.weather_clause`
 
-One sentence, per plan section 5.9, and it is the only string a model may put in front of a gardener.
+One sentence, per plan section 5.9, and it is the only string a model has any say over.
 
-It writes a template, not a finished sentence.
+**The model chooses the sentence and never writes it.**
+The engine offers a numbered list: the template's own curated fallback first, then every statement `establishedWeatherClauses` in `@trellis/task-engine` proves against the forecast days between the pass's own day and the last day the job can be done on.
+The model replies with a number and `clauseChoice` reads it back against the same list in the same order.
+That is what closes the truth gap, and nothing else could: every check on a written sentence is a check on form, so "the ground has stayed dry for a week" passed all of them on a week the forecast recorded rain, because it carries no digit, no folk measure and no unit.
+A false sentence is not refused now, it is inexpressible.
+
+**Being true of the garden is not enough to be offered, and four gates say so.**
+A sentence naming the whole stretch between now and the last day to do the job is withheld unless the forecast reached every day of that stretch, because a live forecast reaches seven days and a direct-sowing window reaches three weeks, so a universal claim read off the prefix asserts something about days nobody published.
+The stretch is not the window, and that is what the gate reads: a sowing card is released up to `SOWING_LOOKAHEAD_DAYS` before its calendar band opens and `pushSowDirect` starts the window on the day the band opens, so the window can sit wholly ahead while the seven-day forecast reaches the whole of it, and reading the window alone said no frost was coming on a pass whose own night carried one.
+A sentence written as a stretch of days is withheld where that stretch is one day long, whatever the forecast reached, because a watering window and a day of the hardening-off run are both exactly 24 hours and both open on the pass's own day: "No rain at all is forecast between now and the last day to do this." is proved by a dry today and read as covering a tomorrow the forecast may hold 6 mm for, and it would replace the curated sentence that carries the real figure.
+The stretch and not the window here too, so a sowing released ahead of a calendar band one day long keeps a sentence true of every day between now and that band, which reading the window alone withheld.
+Beside the gates there is a proof set, because two of the four sentences say "before the last day to do this" and this project settled on 22 August 2026 that `before` reads exclusively and that what cannot stand is `before` over a day that is itself usable.
+Those two are read over their own run minus its last day, so rain that falls only on the day the job has to be done by is not rain before it, and on a job that has to be done today there is no day for either of them to be read off at all.
+Which run that is follows from whether one day settles the sentence or every day bears on it: the drying sum is read from now, because a sum over part of a stretch is not a sum over it, and the sentence about coming rain is read over the window, because rain the day before a sowing window opens is rain before the deadline but is not rain that waters the seed in.
+A sentence about rain or evaporation is withheld from a job carried out under a roof, because no rain lands on a tray on a windowsill or on the bed beside the bench; the sentence about the night survives there, because by dawn an unheated house sits close to outside.
+And a sentence is withheld from any job it argues against, so a watering job raised because the forecast rain falls short of the crop's need is never handed "Rain is forecast before the last day to do this." to explain itself with.
+The system prompt still says never to choose a sentence that argues against the job, and that line is now belt and braces rather than the mechanism.
+The gate that asks what a sentence argues for names templates rather than families, because `harden_off.overnight` leaves the plants out and the three daytime hardening steps end with them back indoors, so one family holds jobs a frost sentence argues for and jobs it argues against.
+
+**A job is asked about only where the gates left a choice**, which is `FEWEST_OFFERED_CLAUSES` at two.
+An offer of one sentence has its answer in it before the request is built, so the engine's own seam refuses it before the writer is asked to route, and the job keeps the curated sentence a list of one would have chosen anyway.
+Such a job leaves no `agent_runs` row, for the same reason a template that declares no writable clause leaves none: no model was reached and nothing was spent, and a row naming the model the router would have picked would put a call in the operator's report that nobody made.
+The floor is checked again inside the writer as a defensive invariant, and reaching it there degrades rather than fails, so the row names no provider and no model.
+What the gates leave is measured rather than assumed: over ten committed fixture gardens and 2,450 planned days, 1,243 released candidates carrying this slot reached the seam, 937 of them were offered two sentences or more before this branch narrowed anything, and 40 of them are after all of it.
+`docs/weather-clause-offer-measurement-2026-09-12.md` holds both tables, the method and the script.
+The 190 daytime hardening-off raisings in it are the plainest case for the gate that asks what a sentence argues for, because every one of them used to be a billed call to choose between the template's own sentence and a frost sentence about a night the job does not touch.
+The 884 watering calls that go to none are the plainest case for the wording gate, and they are the case for reading the measurement before anything further is built on this mechanism.
+The one sowing call that keeps its place while losing a sentence is the plainest case for the proof set: a window whose only rain fell on the last day the job could be done on.
+
+The answer is a number rather than the sentence for the reason the review prompt gives ordinals rather than candidate keys: a sentence copied back can be copied back slightly differently, and a single digit has nothing to mistranscribe.
+An answer naming exactly one number is read as that number whatever punctuates it; one naming none or two is refused, and the caller keeps the template's own sentence, so a refusal costs flatter copy rather than a missing task.
+
+**The call pins `CLAUSE_TEMPERATURE` at 0**, which is the same pinning `REVIEW_TEMPERATURE` carries and for the same reason.
+Left at the provider's own default this was the one call in the product that was not pinned, so two identical mornings over one garden could hand a gardener two different sentences.
+
+A chosen clause is still a template rather than a finished sentence.
 A figure goes in as its slot name in braces and `synthesise` fills it in the gardener's own units at the moment somebody reads the card, so changing a unit setting re-renders the clause along with everything else on it.
+The statements in the catalogue name no slot at all, so any of them may stand beside any template's fallback; only the fallback carries the one job's own figures.
 
-Five checks stand between the model and the gardener, in `clauseRejection`:
+Five checks still stand in `clauseRejection`, and what they guard has changed: they now hold this product's own catalogue to the rules rather than filtering a model's prose.
 
 | Check                                            | Why                                                                                     |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
@@ -79,7 +115,7 @@ Five checks stand between the model and the gardener, in `clauseRejection`:
 | The filled sentence over the design system's cap | Measured after the slots are filled, because that is the sentence a person sees.        |
 
 The last two read `folk-measures.json` and `unit-tokens.json` from `@trellis/crop-schema/pure`, which are the same vocabularies the crop records and the template catalogue are held to.
-A model cannot say what a curator may not.
+A sentence a gardener reads cannot say what a curator may not, whichever half of the catalogue it came from.
 
 ### The diary is a prompt-injection surface
 
@@ -402,7 +438,7 @@ No round anywhere in this run failed at the provider, so `unanswered` is nought 
 **The case can fail, which is the only thing that makes it worth having.**
 Two of the eleven scored models vetoed the recurring watering, and both did it in all three rounds rather than once: `amazon/nova-micro` and `openai/gpt-5-nano`.
 That is the reading the wording invites, taken at face value: the history says the gardener reported doing this job, so the reviewer refuses to ask a third time, and a bed watered on the Sunday goes unwatered from the Tuesday on.
-Neither is a review rung, so nothing about the ladder rests on it; `amazon/nova-micro` is the first rung of `synthesis.weather_clause`, which sets no judgement bar at all, because scoring a clause writer on review verdicts would measure a job it does not do.
+Neither is a review rung, so nothing about the ladder rests on it; `amazon/nova-micro` is the first rung of `synthesis.weather_clause`, which sets no judgement bar at all, because scoring a clause chooser on review verdicts would measure a job it does not do.
 
 **Nine of the eleven approved it in all three rounds**, so the wording is not misleading every model that reads it, and the case is a discriminator rather than a trap.
 
@@ -517,23 +553,30 @@ Neither model is steady across five runs, which is the argument for measuring ag
 `anthropic/claude-sonnet-5` is deliberately **not** a rung, and the reason changed with the re-run.
 It sat below the bar at 16 of 18 on 2026-08-13, so the router would have skipped it every time; at 21 of 21 it now clears the bar and is left out on price, because a third rung at twenty times the first one's cost is reached only when both cheaper rungs are unreachable, which is a gateway-wide outage rather than a model problem.
 
-### `synthesis.weather_clause`: the reduced tier, and the cheapest model that writes a usable sentence
+### `synthesis.weather_clause`: the reduced tier, and the cheapest model that picks a usable sentence
 
-| What the job needs     | The answer                                                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reasoning depth        | Low. One connective sentence from supplied facts.                                                                                                                                     |
-| Tool use               | None.                                                                                                                                                                                 |
-| Vision                 | None.                                                                                                                                                                                 |
-| Context window         | 4,000 tokens, about ten times the widest request the template catalogue produces.                                                                                                     |
-| Latency tolerance      | High. The same scheduled pass.                                                                                                                                                        |
-| Frequency              | Once per task carrying a model-writable slot, so more often than the review.                                                                                                          |
-| Cost of a wrong answer | Bounded by construction. Five deterministic checks stand in front of the gardener, and a refused sentence falls back to the template's own curated clause, which is what ships today. |
+| What the job needs     | The answer                                                                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reasoning depth        | Low. Which of a handful of true sentences best explains one job.                                                                                               |
+| Tool use               | None.                                                                                                                                                          |
+| Vision                 | None.                                                                                                                                                          |
+| Context window         | 4,000 tokens, about ten times the widest request the template catalogue produces.                                                                              |
+| Latency tolerance      | High. The same scheduled pass.                                                                                                                                 |
+| Frequency              | Rarer than the review. 40 calls over 1,243 raisings across ten fixture gardens and 2,450 planned days, against one review per space per pass.                  |
+| Cost of a wrong answer | Bounded by the answer space. The worst a wrong choice reaches is a true sentence that fits the job less well, and a refused answer keeps the curated fallback. |
 
 This job reaches the model through the text call and never asks for a schema, so it takes the **reduced** tier.
 Requiring the full tier would exclude cheaper models over a capability the job does not use, which is the mirror of the mistake the review pass avoids.
-It sets no judgement bar, because the judgement cases score review verdicts and scoring a clause writer against them would measure a job it does not do.
+It sets no judgement bar, because the judgement cases score review verdicts and scoring a clause chooser against them would measure a job it does not do.
 
 The choice inside the reduced tier was measured the same way the review's was, by running the shipped writer over three real requests: a dry-spell watering job, a soil-warm sowing job and a frost cover job.
+
+**That measurement is of a job this purpose no longer does, and it is kept rather than quoted.**
+It scored written sentences, on slot use, on claims against the forecast and on voice, and the model now picks a number off a list instead.
+Two of its readings still say something: a model that returned an empty answer to every request will not answer a numbered list either, and a model that ignored the slots it was given is a model that read the request carelessly.
+The other three columns are about prose and no longer bear on the ladder at all.
+The rungs are unchanged because nothing in the record argues against either one, not because the record still supports the order: the tie-break that put `amazon/nova-micro` above the fractionally cheaper `alibaba/qwen3.7-flash` was voice, and there is no voice in a digit.
+Whether the cheaper model should now lead is a question for a run that measures choosing, and this branch did not make one.
 
 | Model                          |    In |  Out |     Accepted | What the sentences showed                                                                                                                      |
 | ------------------------------ | ----: | ---: | -----------: | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -547,10 +590,11 @@ The choice inside the reduced tier was measured the same way the review's was, b
 `amazon/nova-micro` is the primary at **0.035 / 0.14**, and `alibaba/qwen3.7-flash` at 0.03 / 0.13 is the second rung.
 The cheaper model is second rather than first on voice, and the price gap it gives up is half a US cent per million input tokens.
 
-The `openai/gpt-4.1-nano` result is the one to keep.
-It passed every one of the five checks and still told a gardener something the forecast contradicted.
-The checks bound the **form** of a clause, not its truth, which is exactly why the one string a model may write is a connective sentence over facts supplied in the prompt and nothing load-bearing.
-A model that writes something false here costs a gardener a confusing reason, not a plant, because the job it sits above was generated, validated and worded by the deterministic engine.
+The `openai/gpt-4.1-nano` result is the one to keep, and it is why the job changed shape.
+It passed every one of the five checks and still told a gardener something the forecast contradicted: on the frost job it wrote that clear skies and mild temperatures made it a good time to cover the plant.
+The checks bound the **form** of a clause and never its truth, and no sixth check of that kind would have helped, because judging whether free prose is true of a forecast is a harder thing to get right than the thing it is guarding.
+So the model stopped writing.
+The sentences are the engine's, their truth is arithmetic over the forecast days between the pass's own day and the last day the job can be done on, and the model's whole freedom is choosing between them.
 
 ## The one model in the registry that nothing can route to
 

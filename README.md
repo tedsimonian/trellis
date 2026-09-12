@@ -21,7 +21,7 @@ Today the growing brain works, and you can watch it think.
 Not yet:
 
 - Nothing has run on a schedule yet. The service that would wake every hour and plan each garden at five in its own morning is written and deployed, and it has produced nothing: no garden has been planned by it and no model call has been made through it.
-- So the model layer has not spoken to anybody either. It is written, and it may only strike out a job the growing rules proposed or add one connecting sentence about the weather, but it only ever runs inside that service.
+- So the model layer has not spoken to anybody either. It is written, and it may only strike out a job the growing rules proposed or pick which of Trellis's own sentences says why the weather makes a job worth doing now, and it writes no words of its own at all; it only ever runs inside that service.
 - The phone does not read what the service would plan. It works your first season out on the handset when you finish answering, and the two halves are joined by the slice that has the app read its tasks from the database.
 
 ## Running it

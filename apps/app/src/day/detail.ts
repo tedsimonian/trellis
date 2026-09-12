@@ -204,7 +204,7 @@ export function figuresFrom(
   return rows;
 }
 
-/** The slot the model may write, which is the one sentence explaining the timing. */
+/** The one slot a model has a say over, which is the sentence explaining the timing. */
 const WEATHER_CLAUSE_SLOT = 'connective_weather_clause';
 
 /**
@@ -212,8 +212,8 @@ const WEATHER_CLAUSE_SLOT = 'connective_weather_clause';
  * none.
  *
  * It is the task's own stored clause rather than a sentence built here. The
- * clause is the one slot a model is ever allowed to write, so it is also the one
- * piece of a task that has to be quotable back exactly as it was written.
+ * clause is the one slot a model is ever allowed to settle, so it is also the
+ * one piece of a task that has to be quotable back exactly as it was stored.
  */
 function whyNowFrom(task: Task): string | null {
   const clause = task.slot_values[WEATHER_CLAUSE_SLOT];

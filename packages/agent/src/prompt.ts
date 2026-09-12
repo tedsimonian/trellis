@@ -61,26 +61,32 @@ export const REVIEW_SYSTEM_PROMPT = [
 /**
  * The system prompt for the connective weather clause.
  *
- * The strictest part of it is the last block, and it is the whole reason a
- * model is allowed near gardener-facing copy at all: it writes a line of the
- * template catalogue rather than a finished sentence, so every figure in it is
- * a slot the engine already validated and every unit is written by the
- * conversion layer at the moment a person reads it.
+ * It is a choosing job rather than a writing job, and that is the whole of what
+ * keeps a model from stating something about a garden's weather that is not so.
+ * Every sentence on the list was written by this product and proven against the
+ * forecast days the sentence's own wording names, which run from the day the
+ * pass stands on to the last day the job can be done on, so the strongest thing
+ * the model can get wrong is picking a true sentence that fits the job less well
+ * than the one already there. The gates it used to pass were gates on form, and
+ * a false sentence carrying no digit, no folk measure and no unit passed all of
+ * them.
+ *
+ * The answer is a number rather than the sentence itself, for the reason the
+ * review prompt gives ordinals rather than candidate keys: a sentence copied
+ * back is a sentence that can be copied back slightly differently, and a single
+ * digit has nothing to mistranscribe.
  */
 export const WEATHER_CLAUSE_SYSTEM_PROMPT = [
-  'You write one connective sentence at the top of a gardening job, and nothing else.',
-  'It says why the weather makes this job worth doing now. It never says how to do the job.',
+  'One sentence goes at the top of a gardening job, saying why the weather makes the job worth doing now.',
+  'You choose which sentence that is, from a numbered list. You never write one.',
   '',
-  'Write it as a template, not as a finished sentence.',
-  'A figure goes in as its slot name in braces, exactly as given to you, such as {rain_depth}.',
-  'You may use only the slots listed. You may use none of them.',
+  'Every sentence on the list is one this product wrote and has already checked against the forecast, so every one of them is true of this garden today.',
+  'Choose the one that best explains why this job is worth doing now.',
+  'Never choose a sentence that argues against the job rather than for it.',
   '',
-  'Never write a number and never write a unit.',
-  'Not a temperature, not a depth, not a count of days, not a word like inches or millimetres or degrees.',
-  'The gardener chooses whether they read inches or millimetres and Celsius or Fahrenheit, and the slot is what carries their choice.',
-  'Never compare a size to a coin, a mug, a hand or any other object.',
+  'Sentence 1 is the one already in place. Choose it whenever no other sentence on the list explains this job better.',
   '',
-  'Reply with the sentence alone. No quotation marks, no preamble, no explanation.',
+  'Reply with the number alone. No sentence, no words, no punctuation, no explanation.',
   '',
   GARDENER_TEXT_RULE,
 ].join('\n');
@@ -281,10 +287,14 @@ export function reviewPrompt(candidates: readonly TaskCandidate[], context: Revi
  * because the same `container_label` reaches both: `renderedSlots` writes every
  * slot the candidate carries, so the gardener's own name for a bed is shown to
  * the model here too. The mark goes on the prompt and never on the request, so
- * `clauseRejection` still measures a written clause against the value the
+ * `clauseRejection` still measures a chosen clause against the value the
  * gardener will read.
  *
- * @param request - The template, the slots it may name and the facts it may state.
+ * The offered sentences are numbered from one, and `clauseChoice` reads the
+ * answer back against the same list in the same order, so nothing has to be
+ * carried between writing the prompt and reading the answer.
+ *
+ * @param request - The job, the slots its clauses may name and the sentences on offer.
  * @returns The prompt.
  */
 export function weatherClausePrompt(request: WeatherClauseRequest): string {
@@ -292,17 +302,32 @@ export function weatherClausePrompt(request: WeatherClauseRequest): string {
     ([name, value]) =>
       `  {${name}} which will read as "${GARDENER_TYPED_SLOTS.has(name) ? gardenerText(value) : value}"`,
   );
+  const offered = request.offered_clauses.map(
+    (clause, index) => `  ${clauseOrdinal(index)}. ${clause}`,
+  );
   return [
     `The job: ${request.headline}`,
     '',
-    'The slots you may use:',
+    'What a slot inside one of these sentences will read as:',
     slots.length === 0 ? '  none' : slots.join('\n'),
     '',
-    'What the forecast says, which is the whole of what you may claim:',
-    ...request.forecast_facts.map((fact) => `  ${fact}`),
+    'The sentences you may choose from:',
+    offered.join('\n'),
     '',
-    `The sentence already there, which you are replacing with a better one: ${request.fallback_clause}`,
-    '',
-    `It must read as at most ${String(request.max_chars)} characters once the slots are filled in.`,
+    'Reply with one of those numbers and nothing else.',
   ].join('\n');
+}
+
+/**
+ * The number one offered clause is listed under, and answered with.
+ *
+ * The same ordinal `candidateOrdinal` gives the reviewer, from the same first
+ * number, for the same reason: the caller holds the same array in the same
+ * order and maps the answer back by position.
+ *
+ * @param index - The clause's position in the offered list.
+ * @returns The number the prompt writes beside it.
+ */
+export function clauseOrdinal(index: number): string {
+  return String(index + FIRST_ORDINAL);
 }

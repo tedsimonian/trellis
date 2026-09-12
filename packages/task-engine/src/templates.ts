@@ -104,8 +104,9 @@ export type WorkGroup =
  *
  * The captain chose the hybrid: a template per plant and task type, with
  * validated data in named slots, plus at most one connective weather sentence
- * the model may write. Every other slot is a value from a crop record or a
- * forecast, and no model ever touches one.
+ * a model has any say over, and even that one it chooses rather than writes.
+ * Every other slot is a value from a crop record or a forecast, and no model
+ * ever touches one.
  *
  * **No template names a unit.** Design system amendment A6: the gardener chooses
  * whether they read millimetres or inches and Celsius or Fahrenheit, so a slot
@@ -231,20 +232,29 @@ export interface TaskTemplate {
    */
   readonly technique?: TaskTechnique;
   /**
-   * Slots a model may write, and only those.
+   * Slots a model may settle, and only those.
    *
-   * A `safety_critical` template has none, and the validator enforces it. No
-   * model-written text anywhere touches edibility, toxicity or chemical use,
+   * What it settles is which sentence of this product's own goes in the slot,
+   * from the offer `establishedWeatherClauses` and this template's own fallback
+   * make between them; it writes no text of its own anywhere. A
+   * `safety_critical` template declares none, and the validator enforces it, so
+   * no slot a model has a say over touches edibility, toxicity or chemical use,
    * and every greenhouse condition template is safety critical because a
    * temperature target is a number from a record, never a sentence from a model.
+   *
+   * Declaring none does not mean the template has no clause. A template may
+   * carry a curated clause in `fallback_clauses` and leave this empty, which is
+   * what `sow.indoor.open_window` does, and `clauseSlots` reads both.
    */
   readonly model_writable_slots: readonly string[];
   readonly safety_critical: boolean;
   /**
-   * The deterministic clause used in place of the model-written one.
+   * This product's own clause for the slot, which is also the one the offer
+   * leads with.
    *
-   * Every template has one, so a model failure produces flatter copy rather
-   * than no task. In this slice it is the only path, because there is no model.
+   * Every template carrying a clause slot has one, so a refused or unmade
+   * choice produces flatter copy rather than no task, and a template may keep
+   * one while declaring the slot unwritable.
    */
   readonly fallback_clauses: Readonly<Record<string, string>>;
 }
@@ -673,7 +683,14 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'About {sow_depth} deep in damp compost, somewhere warm and bright. Outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}.',
     success_criterion:
       'Green shows at the surface of the compost, evenly across the tray rather than in one corner. Compost that dried out at the top is the usual reason nothing comes up.',
-    model_writable_slots: ['connective_weather_clause'],
+    // The one template that carries a connective clause and lets no model near
+    // it. The act is a tray under a cover, so `jobWeather` answers that neither
+    // the day's weather nor the night's minimum is the weather this job happens
+    // in, and no statement in `weather-clauses.ts` can ever be true of it. The
+    // declaration bought a billed call whose only possible answer was the
+    // sentence below, on every indoor sowing of every daily pass. The sentence
+    // itself is unchanged, because it is what a gardener has always read here.
+    model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {
       connective_weather_clause: 'It is too cold outside for this one yet, so it starts indoors.',
@@ -724,6 +741,25 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   // A count of days, a count of hours and a date are the same figure in every
   // unit system, so none of them is a measurement and none goes through the
   // conversion layer.
+  //
+  // All four declare a connective weather clause and none of the four can be
+  // offered a sentence for it today, for two different reasons. No statement in
+  // `weather-clauses.ts` names the three daytime steps in `argues_for`, because
+  // the only weather statements written so far are about the night or about
+  // rain on the ground, and these three end with the plants coming back
+  // indoors. `harden_off.overnight` is named by the frost statement and is
+  // refused by its own stated stretch instead: a day of the run is exactly
+  // twenty-four hours and opens on the day the card is released, so the run of
+  // days it names is that one day, and that sentence is written as a stretch
+  // between now and the last day to do the job.
+  //
+  // The declaration is kept on all four as a hook, and that is deliberately not
+  // what was done to `sow.indoor.open_window`. There no statement could ever be
+  // true of a tray under a roof, so the slot was false as a declaration. Here a
+  // statement naming a daytime hardening step could be written, and a wording
+  // the overnight step's own one-day stretch could keep could be written too;
+  // until one of them is, the offer is the fallback alone, `clauseFor` asks
+  // nothing, and no model call and no `agent_runs` row are spent on it.
   {
     id: 'harden_off.first_day',
     family: 'harden_off',

@@ -5,7 +5,7 @@ import { synthesise } from './synthesise.js';
 import { IMPERIAL_UNITS, METRIC_UNITS } from './fixtures.test-helper.js';
 
 /**
- * The one slot a model may write, and what happens to it on the way to a card.
+ * The one slot a model has a say over, and what happens to it on the way to a card.
  *
  * A clause is a line of the template catalogue written for one task rather than
  * for every task, so it arrives as a sentence with slots in it. That is what
