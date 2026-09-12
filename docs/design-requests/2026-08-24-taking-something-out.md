@@ -263,5 +263,10 @@ A modal is in the same position rather than a way out of it: `ReactModalHostView
 
 So the keyboard really does cover a pinned control, which is exactly what the captain met, and it is the platform rather than this screen.
 
-**The naming screen still has the defect and is deliberately not corrected here**, because it is a different surface and outside what was asked for.
-It is a finding to act on rather than a note, so its own docblock no longer records the false premise as the reason it draws no keyboard handling and records the standing defect instead; what is left to move with the fix is the component and the card's own sentence.
+**The naming screen had the defect and was deliberately not corrected here**, because it is a different surface and outside what was asked for.
+It is a finding to act on rather than a note, so its own docblock stopped recording the false premise as the reason it draws no keyboard handling and recorded the standing defect instead.
+
+**That fix landed on 12 September 2026 and the card's own sentence is what is left.**
+The lift this step already spent was lifted out of `screens/removal-screen.tsx` into `apps/app/src/ui/keyboard-clear.tsx` rather than written a second time, and both shared frames are drawn in it: `PushedScreen`, which is the naming screen and the catalogue search on the screen that adds a plant, and `OnboardingFrame`, which is both onboarding screens that take a typed answer and setting up's own catalogue search.
+Nothing was invented for it, no token moved, and no sentence a gardener reads changed.
+So what is being asked of the system is unchanged and is the card's premise alone, which is still `component-naming.html`'s to correct.

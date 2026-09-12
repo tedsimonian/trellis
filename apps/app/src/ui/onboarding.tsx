@@ -389,6 +389,16 @@ function StepBar({
 export const ONBOARDING_PAGE_ID = 'onboarding-page';
 
 /**
+ * What the column inside that page is called on the rendered tree.
+ *
+ * Named apart from the page because the two answer different questions: the page
+ * is what keeps the phone's own strip, and this is what gives the keyboard its
+ * room, and the whole reason they are two views is that one must not spend the
+ * other's padding.
+ */
+export const ONBOARDING_COLUMN_ID = 'onboarding-column';
+
+/**
  * The frame: the way back, the progress, the stage and the foot.
  *
  * @param props.progress - How far along, from nought to one, or null on a
@@ -430,7 +440,7 @@ export function OnboardingFrame({
       style={[styles.page, foot === null && { paddingBottom: bottomInset }]}
       testID={ONBOARDING_PAGE_ID}
     >
-      <KeyboardClear style={styles.column}>
+      <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
         <ContentBlock style={styles.block}>
           <View style={styles.bar}>
             {onBack === null ? null : (

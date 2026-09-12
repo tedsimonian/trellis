@@ -92,6 +92,15 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export const PUSHED_SCREEN_BODY_ID = 'pushed-screen-body';
 
 /**
+ * How a test finds the column the keyboard is answered on.
+ *
+ * It is the page itself, which is what `ui/keyboard-clear.tsx` lifts: the room
+ * it gives up is read off this view and nowhere else, because a lift read off
+ * the field would say nothing about the control pinned under it.
+ */
+export const PUSHED_SCREEN_COLUMN_ID = 'pushed-screen-column';
+
+/**
  * A screen over a tab: the way back, what it is about, and one block.
  *
  * @param props.title - What the screen is about, in the bar beside the way back.
@@ -122,7 +131,7 @@ export function PushedScreen({
   // pinned, and the block's own 24 where the block itself is the last thing.
   const footPadding = useFootPadding(foot === null ? tokens.space.lg : tokens.space.md);
   return (
-    <KeyboardClear style={styles.page}>
+    <KeyboardClear style={styles.page} testID={PUSHED_SCREEN_COLUMN_ID}>
       <ContentBlock style={styles.block}>
         <BackBar backLabel={backLabel} onBack={onBack} title={title} />
         <ScrollView
