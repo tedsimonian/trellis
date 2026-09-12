@@ -127,8 +127,8 @@ export interface CandidateSpec {
    */
   readonly asksAbout?: string;
   /**
-   * The stage this job asks the gardener to look for, which makes it the
-   * engine's other question.
+   * The stage this job asks the gardener to look for, which makes it the other
+   * of the two questions in the `observe.confirm` family.
    *
    * The stage is what picks the template, through the engine's own table, for
    * the reason `asksAbout` picks the one above: the two are the same fact and a

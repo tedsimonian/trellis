@@ -38,10 +38,16 @@ import { candidatesById, type Season } from './season';
  * fact being recorded belongs to the missed job: that is what `subject_task_id`
  * names, and it is why a confirmation files no diary entry of its own.
  *
- * **The engine asks two different questions and this module decides both.**
- * The second arrived on 20 August 2026 and it is the one every crop record has
- * been waiting for: what does the plant look like now. It differs in what an
- * answer is about, and since 31 August 2026 in how it is drawn.
+ * **Two of the engine's questions are the `observe.confirm` family and this
+ * module decides both of them.** The second arrived on 20 August 2026 and it is
+ * the one every crop record has been waiting for: what does the plant look like
+ * now. It differs in what an answer is about, and since 31 August 2026 in how it
+ * is drawn. The question about whether a crop is finished is a third question
+ * and is not one of these: it is the `end_of_life` family, nothing here sees it,
+ * and it is drawn as ordinary work, which `voice-is-it-finished.html` states
+ * outright, that "it takes a real window, a real status line, a real window bar
+ * and a real place in the day's stack". So nothing this file says about the two
+ * may be read across to it.
  *
  * A confirmation asks about a job that is already over and files its answer
  * against that job, so it is the card `voice-confirmation.html` draws: a gap in
@@ -119,7 +125,7 @@ const OBSERVATION_DEGREES: readonly ConfirmationDegree[] = [
 ];
 
 /**
- * What one of the engine's two questions is about.
+ * What one of the two questions this module decides is about.
  *
  * `job` is a window that closed with nothing said, and the answer is filed
  * against the job underneath. `plant` is what the plant looks like now, and the
@@ -148,12 +154,22 @@ export interface Confirmation {
 }
 
 /**
- * Which of the engine's two questions a task is, or null on ordinary work.
+ * Which of this module's two questions a task is, or null on ordinary work.
  *
  * One reading rather than a family test and a template test taken apart,
  * because three surfaces ask it and each asks a different half of it. The card
- * draws no window bar for either question, whichever it is. The status ladder
- * calls only the question about a job a gap in the record, because an
+ * draws no window bar for either of these two, whichever it is, and the reason
+ * is different at each end: a confirmation is about a job that has already been
+ * and gone, so a bar counting down the question would be measuring the wrong
+ * thing, while the observation's bar is withheld on a measurement
+ * `voice-what-does-it-look-like.html` states in its own words, that "with the
+ * bar, the longest question on a frost day overflows the floor stage by 59dp and
+ * by 93 with a three-line headline. Without it, both fall to 13 and 47, and at
+ * 412 this arrangement overflows by nothing at all in all eight of its cases
+ * there, where six of the eight overflow with the bar." The same card refuses
+ * the reading that an urgency rung is what withholds it: "The task card was read
+ * as giving an urgency 3 card no bar, and it gives no such thing." The status
+ * ladder calls only the question about a job a gap in the record, because an
  * observation is a job with a real window that a gardener can be late for. And
  * the footer stands down only for the one whose answers are drawn inside the
  * card.
@@ -170,7 +186,10 @@ export function questionAbout(task: Task): QuestionAbout | null {
   return isStageObservation(task.template_id) ? 'plant' : 'job';
 }
 
-/** True when this job is one of the engine's two questions rather than work. */
+/**
+ * True when this job is one of the `observe.confirm` family's two questions
+ * rather than work.
+ */
 export function isConfirmation(task: Task): boolean {
   return questionAbout(task) !== null;
 }

@@ -298,7 +298,8 @@ interface AnswerControls {
    * photograph and is not built.
    *
    * It reads the question rather than the presence of degrees, because the other
-   * question the engine asks carries degrees too and draws them here.
+   * of the two questions in the `observe.confirm` family carries degrees too and
+   * draws them here.
    */
   readonly asksAboutAJob: boolean;
   /**

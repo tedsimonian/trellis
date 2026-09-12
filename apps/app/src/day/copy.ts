@@ -1318,10 +1318,10 @@ export const CONFIRMATION_LABELS = {
 /**
  * The two answers to what a plant looks like, most to least.
  *
- * The same rule as the pair above, applied to the other question the engine
- * asks. The card already carries the question in the crop record's own words, so
- * neither answer repeats it, and both are words a gardener would say standing
- * over the bed.
+ * The same rule as the pair above, applied to the other of the two questions in
+ * the `observe.confirm` family. The card already carries the question in the
+ * crop record's own words, so neither answer repeats it, and both are words a
+ * gardener would say standing over the bed.
  *
  * Neither of them is a "no". `voice-confirmation.html` bans "Yes / No / Not
  * sure" by name, and the ban is about what the middle one means rather than
