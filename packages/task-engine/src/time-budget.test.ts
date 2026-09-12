@@ -1,6 +1,7 @@
 import {
   TASK_VOLUME_CAPS,
-  WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
+  minutesAWeekForBand,
+  weeklyReleaseCap,
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,30 @@ import { APRIL_DATES, contextAt, forecastFrom, planting } from './fixtures.test-
  * last case here is the one that proves the second half of that sentence:
  * whatever the band, the candidates offered are the same candidates and only
  * the number released moves.
+ *
+ * The question is still put as a band here, because setting up still offers
+ * five of them and a gardener who has answered nothing else stands on one. What
+ * the engine reads is the figure that band comes to, so the crossing is made
+ * once, at the seam where a gardener's own words meet the planner.
  */
+
+/**
+ * How many jobs a week a band asks for.
+ *
+ * Composed rather than looked up, because there is no per-band table any more:
+ * `minutesAWeekForBand` is what a band comes to in the figure the planner
+ * reads, and `weeklyReleaseCap` reads that figure off one curve whose anchors
+ * are the retired table's own five counts. So every number this file states is
+ * the number it stated before the answer became a free one.
+ *
+ * @param band - One of the five the catalogue declares.
+ * @returns Jobs a week.
+ */
+function capFor(band: WeeklyTimeBudget): number {
+  const minutesAWeek = minutesAWeekForBand(band);
+  if (minutesAWeek === null) throw new Error(`${band} comes to no figure at all.`);
+  return weeklyReleaseCap(minutesAWeek);
+}
 
 /**
  * One radish bed with four growing plantings at four stages, which is the garden
@@ -64,7 +88,10 @@ async function releasedFrom(overrides: {
         current_stage_key: 'vegetative',
       }),
     ],
-    overrides,
+    {
+      minutesAWeek: minutesAWeekForBand(overrides.timeBudget),
+      releasedThisWeek: overrides.releasedThisWeek,
+    },
   );
   const { candidates } = generateCandidates(context);
   const { validated, judged } = validateCandidates(context, candidates);
@@ -80,7 +107,7 @@ describe('the weekly time budget', () => {
     const budgeted = await releasedFrom({ timeBudget: 'ten_minutes', releasedThisWeek: 0 });
     const unbudgeted = await releasedFrom({ timeBudget: null, releasedThisWeek: 0 });
 
-    expect(budgeted.released).toBe(WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes);
+    expect(budgeted.released).toBe(capFor('ten_minutes'));
     expect(unbudgeted.released).toBe(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
     expect(budgeted.released).toBeLessThan(unbudgeted.released);
   });
@@ -93,14 +120,14 @@ describe('the weekly time budget', () => {
     // already spent does to a band rather than what each band releases; that
     // second question is `every-weekly-band-binds.test.ts`, which sweeps all
     // five.
-    const spent = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.thirty_minutes - 1;
+    const spent = capFor('thirty_minutes') - 1;
 
     const low = await releasedFrom({ timeBudget: 'ten_minutes', releasedThisWeek: spent });
     const middle = await releasedFrom({ timeBudget: 'thirty_minutes', releasedThisWeek: spent });
     const high = await releasedFrom({ timeBudget: 'hour_plus', releasedThisWeek: spent });
 
     expect(low.released).toBe(0);
-    expect(middle.released).toBe(WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.thirty_minutes - spent);
+    expect(middle.released).toBe(capFor('thirty_minutes') - spent);
     expect(high.released).toBe(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
     expect(low.released).toBeLessThan(middle.released);
     expect(middle.released).toBeLessThan(high.released);
@@ -110,9 +137,7 @@ describe('the weekly time budget', () => {
     const { reasons } = await releasedFrom({ timeBudget: 'ten_minutes', releasedThisWeek: 0 });
     const budgetReason = reasons.find((reason) => reason.includes('jobs a week'));
 
-    expect(budgetReason).toContain(
-      `asked for ${String(WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes)} jobs a week`,
-    );
+    expect(budgetReason).toContain(`asked for ${String(capFor('ten_minutes'))} jobs a week`);
   });
 
   it('spends what is left on the most urgent job, not the first one generated', async () => {
@@ -144,8 +169,8 @@ describe('the weekly time budget', () => {
         forecast: forecastFrom(APRIL_DATES, [
           { frost_probability: 1, frost_band: 'high', temperature_min_c: -2 },
         ]),
-        timeBudget: 'ten_minutes',
-        releasedThisWeek: WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes - 1,
+        minutesAWeek: minutesAWeekForBand('ten_minutes'),
+        releasedThisWeek: capFor('ten_minutes') - 1,
       },
     );
     const { candidates } = generateCandidates(context);

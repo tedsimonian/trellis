@@ -49,7 +49,7 @@ export function wireOf(input: PlannedWire): WireSeededSeason {
     climate: planned.climate,
     climateWarning: planned.climateWarning,
     forecast: planned.forecast,
-    timeBudget: planned.timeBudget,
+    timeInvestment: planned.timeInvestment,
     // Built once and never rebuilt, so there is nothing to say about what moved.
     replan: null,
     days: planned.season.days.map((day) => ({

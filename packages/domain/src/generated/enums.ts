@@ -1029,6 +1029,32 @@ export type TemperatureUnit = (typeof TEMPERATURE_UNIT_VALUES)[number];
 export const temperatureUnitSchema = z.enum(TEMPERATURE_UNIT_VALUES);
 
 /**
+ * How often the amount of time a gardener stated comes round. It is the third part of a time
+ * investment, beside the amount and the unit, and it is what turns thirty minutes into a rate the
+ * planner can reason with rather than a quantity with no span under it. Ordered, shortest span
+ * first, because the set runs from a day to a year and every surface that offers it draws them in
+ * that order.
+ */
+export const TIME_PERIOD_VALUES = ['day', 'week', 'every_two_weeks', 'month', 'year'] as const;
+
+export type TimePeriod = (typeof TIME_PERIOD_VALUES)[number];
+
+export const timePeriodSchema = z.enum(TIME_PERIOD_VALUES);
+
+/**
+ * The unit an amount of gardening time is stated in. It is one third of what a gardener says about
+ * their time investment, the other two being the amount itself and the period it comes round on,
+ * and it decides what the number dial counts rather than how long the whole span is. Ordered,
+ * shortest first, because the two are one quantity at two scales and every surface that offers both
+ * draws them in that order.
+ */
+export const TIME_UNIT_VALUES = ['minute', 'hour'] as const;
+
+export type TimeUnit = (typeof TIME_UNIT_VALUES)[number];
+
+export const timeUnitSchema = z.enum(TIME_UNIT_VALUES);
+
+/**
  * Which system a length, an area or a volume is shown in. Storage is always metric; this decides
  * presentation only, which is why no curated record ever carries an imperial number. Temperature is
  * a separate setting, temperature_unit, because the two are chosen independently: a Canadian
@@ -3731,6 +3757,70 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'fahrenheit',
         rationale: 'What the United States and Canada expect to read, and the default there.',
+        reserved: null,
+      },
+    ],
+  },
+  time_period: {
+    name: 'time_period',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'time_period',
+    ordered: true,
+    summary:
+      'How often the amount of time a gardener stated comes round. It is the third part of a time investment, beside the amount and the unit, and it is what turns thirty minutes into a rate the planner can reason with rather than a quantity with no span under it. Ordered, shortest span first, because the set runs from a day to a year and every surface that offers it draws them in that order.',
+    values: [
+      {
+        value: 'day',
+        rationale:
+          'Every day, which is the shortest period offered and the one that makes even a small amount into a large week: ten minutes a day is more than an hour a week.',
+        reserved: null,
+      },
+      {
+        value: 'week',
+        rationale:
+          'Every week, which is the period the planner itself counts in and the one every band this vocabulary supersedes was stated in, so it is where a gardener who answered before this existed lands.',
+        reserved: null,
+      },
+      {
+        value: 'every_two_weeks',
+        rationale:
+          "Every two weeks, which is what the captain's own list of 11 September 2026 called bi-weekly. The label states which of that word's two readings is meant, because bi-weekly is read as twice a week just as often and the list it was given in ascends.",
+        reserved: null,
+      },
+      {
+        value: 'month',
+        rationale:
+          'Every month, counted as a twelfth of a mean Gregorian year rather than as four weeks, so a month and a year agree with each other about how many months there are in one.',
+        reserved: null,
+      },
+      {
+        value: 'year',
+        rationale:
+          'Every year, which is the longest period offered and is the gardener saying their whole investment is one afternoon, once.',
+        reserved: null,
+      },
+    ],
+  },
+  time_unit: {
+    name: 'time_unit',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'time_unit',
+    ordered: true,
+    summary:
+      'The unit an amount of gardening time is stated in. It is one third of what a gardener says about their time investment, the other two being the amount itself and the period it comes round on, and it decides what the number dial counts rather than how long the whole span is. Ordered, shortest first, because the two are one quantity at two scales and every surface that offers both draws them in that order.',
+    values: [
+      {
+        value: 'minute',
+        rationale:
+          'Minutes, which is how a gardener says a short answer. Ten minutes a week is the smallest investment this product has ever planned against, and it is the unit every band below an hour was stated in.',
+        reserved: null,
+      },
+      {
+        value: 'hour',
+        rationale:
+          'Hours, which is how a gardener says a long one. Sixty minutes is an hour, so the minute dial stops below sixty and this is the only way to say an hour or more without stating a figure that reads as another unit.',
         reserved: null,
       },
     ],

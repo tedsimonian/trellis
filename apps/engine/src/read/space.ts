@@ -234,7 +234,10 @@ export async function readSpaceState(
     () =>
       client
         .from('profiles')
-        .select('id,timezone,length_unit_system,temperature_unit,weekly_time_budget')
+        .select(
+          'id,timezone,length_unit_system,temperature_unit,' +
+            'time_investment_amount,time_investment_unit,time_investment_period',
+        )
         .eq('id', row.profile_id),
     profileRowSchema,
   );

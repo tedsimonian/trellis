@@ -11,5 +11,6 @@ export * from './held.js';
 export * from './identity.js';
 export * from './notifications.js';
 export * from './task.js';
+export * from './time-investment.js';
 export * from './units.js';
 export * from './weather.js';

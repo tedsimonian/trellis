@@ -1,4 +1,4 @@
-import { WEEKLY_RELEASE_CAP_BY_TIME_BUDGET } from '@trellis/domain';
+import { MOST_JOBS_A_WEEK } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { drawnTextWidth } from '../layout/text-advance';
@@ -60,15 +60,13 @@ const LONGEST_SEASON_DAYS = 366;
  * The most work the sheet can ever be asked to count, in jobs.
  *
  * `rejectForVolume` releases at most the gardener's own weekly cap however large
- * the garden is, the widest of the five bands is the ceiling on that, and a plan
- * reaches at most a year from the day it opens. It is the ceiling on the second
- * half of the line, and it is read off the band table rather than guessed so a
- * band added to `data/enums/weekly_time_budget.yaml` widens this sweep on the
- * day its cap is written.
+ * the garden is, `MOST_JOBS_A_WEEK` is the ceiling on that whatever time anybody
+ * asks for, and a plan reaches at most a year from the day it opens. It is the
+ * ceiling on the second half of the line, and it is read off the domain rather
+ * than guessed, so a curve retuned there widens this sweep on the same day.
  */
 const MOST_JOBS_A_SEASON_CAN_HOLD =
-  Math.max(...Object.values(WEEKLY_RELEASE_CAP_BY_TIME_BUDGET)) *
-  Math.ceil(LONGEST_SEASON_DAYS / DAYS_PER_WEEK);
+  MOST_JOBS_A_WEEK * Math.ceil(LONGEST_SEASON_DAYS / DAYS_PER_WEEK);
 
 /** Every line `seasonMeta` can be asked to write, over both of its figures. */
 function everyMetaLine(): readonly string[] {

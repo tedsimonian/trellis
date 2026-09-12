@@ -572,7 +572,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       crops: grown,
       forecast,
       climate: answers.place.climate,
-      timeBudget: answers.timeBudget,
+      timeInvestment: answers.timeInvestment,
     });
     store.plant(wireOf({ spaces: [space], crops: grown, planned: season }));
   };
@@ -671,10 +671,11 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       space,
       cell,
       crops: plantedCrops(space),
-      // The week the weekly question asked for, written with the garden it
-      // planned. It is the one answer a rebuild has to spend rather than guess,
-      // so a garden read back onto a new handset needs it to have travelled.
-      timeBudget: answers.timeBudget,
+      // The week setting up's own time question asked for, written with the
+      // garden it planned. It is the one answer a rebuild has to spend rather
+      // than guess, so a garden read back onto a new handset needs it to have
+      // travelled.
+      timeInvestment: answers.timeInvestment,
     });
   };
 

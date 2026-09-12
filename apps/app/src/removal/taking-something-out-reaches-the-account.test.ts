@@ -1,7 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { createProbeDatabase } from '@trellis/db';
 import type { MintedGarden } from '@trellis/db/garden';
-import type { ClimateCell, GardenSpace } from '@trellis/domain';
+import {
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  type ClimateCell,
+  type GardenSpace,
+  type TimeInvestment,
+} from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
@@ -201,14 +206,23 @@ function gardenOf(spaces: readonly GardenSpace[]): RemovalGarden {
   return { spaces, cellKey: CELL.cell_key };
 }
 
+/**
+ * The week every garden here was planned against.
+ *
+ * The band's own investment rather than three parts written out here, so a
+ * garden handed over states exactly the week setting up would have written for
+ * it.
+ */
+const INVESTMENT: TimeInvestment = TIME_INVESTMENT_BY_WEEKLY_BAND.thirty_minutes;
+
 /** The garden the catch-up is handed, which is the same one with its measurement. */
 function toCatchUp(spaces: readonly GardenSpace[]): {
   readonly spaces: readonly GardenSpace[];
   readonly cell: ClimateCell;
   readonly crops: ReadonlyMap<string, CropRecord>;
-  readonly timeBudget: 'thirty_minutes';
+  readonly timeInvestment: TimeInvestment;
 } {
-  return { spaces, cell: CELL, crops: CROPS, timeBudget: 'thirty_minutes' };
+  return { spaces, cell: CELL, crops: CROPS, timeInvestment: INVESTMENT };
 }
 
 /** Whether the account has put the bed of that name beyond reach. */
