@@ -1909,7 +1909,7 @@ Two rather than three because whether a job happened is a genuinely binary fact,
 Answering marks the question done and files the real answer against its subject, which is why a confirmation carries no diary lines of its own.
 Neither is reachable in the app today, because the seeded season is a replay with nobody in the garden and the engine raises a question only about a job somebody was actually offered.
 
-**The engine's other question is drawn as ordinary work, and only the question about a job is a gap in the record.**
+**The other of the two questions in the `observe.confirm` family is drawn as ordinary work, and only the question about a job is a gap in the record.**
 `voice-what-does-it-look-like.html` settled it on 31 August 2026 and `questionAbout` in `apps/app/src/day/confirmation.ts` is where the two are told apart, off `isStageObservation` rather than off the shape of a template identifier, so a template renamed in the catalogue moves both sides at once.
 Asking what a plant looks like is work with a real window that a gardener goes out and does, so nothing about it is a gap in the record and `Nothing written down` was false about it: the record holds everything it is going to hold until somebody looks.
 It takes the ordinary status ladder, where the kicker names the last day it can be answered, and it loses the dashed box along with the kicker.

@@ -125,7 +125,7 @@ const OBSERVATION_DEGREES: readonly ConfirmationDegree[] = [
 ];
 
 /**
- * What one of the engine's two questions is about.
+ * What one of the two questions this module decides is about.
  *
  * `job` is a window that closed with nothing said, and the answer is filed
  * against the job underneath. `plant` is what the plant looks like now, and the
@@ -154,7 +154,7 @@ export interface Confirmation {
 }
 
 /**
- * Which of the engine's two questions a task is, or null on ordinary work.
+ * Which of this module's two questions a task is, or null on ordinary work.
  *
  * One reading rather than a family test and a template test taken apart,
  * because three surfaces ask it and each asks a different half of it. The card
@@ -186,7 +186,10 @@ export function questionAbout(task: Task): QuestionAbout | null {
   return isStageObservation(task.template_id) ? 'plant' : 'job';
 }
 
-/** True when this job is one of the engine's two questions rather than work. */
+/**
+ * True when this job is one of the `observe.confirm` family's two questions
+ * rather than work.
+ */
 export function isConfirmation(task: Task): boolean {
   return questionAbout(task) !== null;
 }

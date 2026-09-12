@@ -108,11 +108,12 @@ function createStyles(scheme: ColorScheme) {
     // the card is stating that the record has a gap in it rather than that
     // something is due, and every other card in the product is solid.
     //
-    // The engine's other question does not take it. Asking what a plant looks
-    // like is work with a real window, so `voice-what-does-it-look-like.html`
-    // draws it as an ordinary card and puts its answers in the day's foot; the
-    // box follows the answers, because a dashed box with nothing in it would be
-    // the card promising a question it no longer holds.
+    // The other of the two in the `observe.confirm` family does not take it.
+    // Asking what a plant looks like is work with a real window, so
+    // `voice-what-does-it-look-like.html` draws it as an ordinary card and puts
+    // its answers in the day's foot; the box follows the answers, because a
+    // dashed box with nothing in it would be the card promising a question it no
+    // longer holds.
     questionRule: {
       borderColor: color('border.strong', scheme),
       borderLeftWidth: tokens.border.meaningful,
@@ -189,8 +190,8 @@ function CardAnswers({
  * What sits under the prose: the window bar, a closed window's sentence, or none.
  *
  * Three states rather than two, and the third became reachable on 31 August
- * 2026. The bar is withheld for the engine's two questions and the gate is the
- * family rather than the urgency: `isConfirmation` is true of the
+ * 2026. The bar is withheld for the two questions `isConfirmation` names and the
+ * gate is the family rather than the urgency: it is true of the
  * `observe.confirm` family and of nothing else, so the question about whether a
  * crop is finished, which is the `end_of_life` family, keeps its bar:
  * `voice-is-it-finished.html` says so outright, that "it takes a real window, a
