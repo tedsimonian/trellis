@@ -202,7 +202,8 @@ const HEAT_URGENCY_APPROACHING: Urgency = 4;
 const OBSERVATION_URGENCY: Urgency = 3;
 
 /**
- * What a gardener is told about a night nothing answered for, and the whole of it.
+ * What a gardener would be told about a night nothing answered for, and the
+ * whole of it.
  *
  * Two sentences rather than one because the two jobs are about two nights: the
  * frost warning walks the forecast and can be about any night in it, and a day
@@ -212,6 +213,15 @@ const OBSERVATION_URGENCY: Urgency = 3;
  *
  * They are the only sentences this file writes for a gardener. Everything else a
  * rule says when it declines is `HeldCandidate.reason`, which is for the log.
+ *
+ * **Neither of them reaches a gardener today, and that is a fact about the
+ * readers rather than about these words.** The one surface that draws a held
+ * sentence is a cancellation entry, and no withdrawal can select either of
+ * these: `unjustifiedWeatherTasks` keeps a card whose own night went unanswered
+ * rather than taking it back, and a hardening-off window is one day long, so
+ * such a card is never withdrawn at all. The wording is kept because a string
+ * that can reach a gardener has to be safe before it does, and both would
+ * otherwise be written in a hurry on the day some reader starts drawing one.
  */
 const NOTHING_SAID_ABOUT_THAT_NIGHT = 'nothing said whether that night would be frosty';
 
@@ -1485,6 +1495,10 @@ function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): 
     // is the same answer every other rule here gives a number nobody supplied;
     // offering it would be reading silence as a promise that the night is mild,
     // and a night out is the one step of the run that can undo the whole of it.
+    //
+    // The gardener's half of this hold reaches no surface today, because a
+    // hardening-off window is one day long, so `aDayIsLeftAfterToday` never
+    // holds for one of these cards and none is ever withdrawn.
     if (!frostWasAnswered(today)) {
       return {
         reason: `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
@@ -2514,6 +2528,12 @@ function coverFirstFrostyNight(builder: Builder, item: ResolvedPlanting): void {
     // rather than passed over in silence, so the pass's own record says the
     // night was unanswered, and the walk goes on: a night further out that was
     // answered still gets its card.
+    //
+    // Proposing nothing for such a night is not the frost having gone, and the
+    // withdrawal judgement is where that difference is kept: a card already out
+    // about this night keeps its warning rather than being taken back on the
+    // strength of this silence. See `theCardsDayWasAnswered` in
+    // `withdrawal.ts`, which is why the gardener's half below reaches no diary.
     if (!frostWasAnswered(day)) {
       hold(
         builder,

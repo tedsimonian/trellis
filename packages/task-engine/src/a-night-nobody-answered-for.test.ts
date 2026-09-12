@@ -1,4 +1,7 @@
 import {
+  addDays,
+  lastUsableDate,
+  parseIsoDate,
   type Forecast,
   type FrostAnsweredDay,
   type GardenSpace,
@@ -73,13 +76,25 @@ function basil(): Planting {
 }
 
 /**
+ * The two days a heat card raised on the pass day covers, and no more.
+ *
+ * The heat card below runs to the silent night, so a week under it would leave
+ * the run one hot day past that night and the card proposed again for a reason
+ * that is not the one being tested.
+ */
+const TWO_DAY_DATES: readonly string[] = [PASS_DAY, THE_SILENT_NIGHT];
+
+/**
  * The week, with one night nobody answered for standing in its own place.
  *
  * Every other figure on that row is real: it is the two temperatures and the
  * rain the aggregate published, and only the frost is unanswered.
  */
-function weekWithASilentNight(rows: Partial<FrostAnsweredDay>[] = []): Forecast {
-  const week = forecastFrom(APRIL_DATES, rows);
+function weekWithASilentNight(
+  rows: Partial<FrostAnsweredDay>[] = [],
+  dates: readonly string[] = APRIL_DATES,
+): Forecast {
+  const week = forecastFrom(dates, rows);
   return {
     ...week,
     days: week.days.map((row) =>
@@ -136,7 +151,7 @@ describe('the frost warning', () => {
 
 describe('a heat card standing over a night nobody answered for', () => {
   /** The open card the gardener is already holding, about the run from the pass day. */
-  function openHeatCard(): Task {
+  function openHeatCard(overrides: Partial<Task> = {}): Task {
     return {
       id: 'task-heat',
       garden_space_id: 'space-1',
@@ -158,6 +173,7 @@ describe('a heat card standing over a night nobody answered for', () => {
       window_end: new Date('2027-04-18T00:00:00.000Z'),
       status: 'released',
       created_at: new Date('2027-04-15T00:00:00.000Z'),
+      ...overrides,
     };
   }
 
@@ -170,23 +186,21 @@ describe('a heat card standing over a night nobody answered for', () => {
     // has changed" on a morning when the weather had not changed and the hot day
     // was still forecast.
     const space = oneBed([radish()]);
-    const context = await contextAt(PASS_DAY, [radish()], {
-      space,
-      forecast: weekWithASilentNight([
-        { temperature_max_c: HOT_C },
-        { temperature_max_c: HOT_C },
-        { temperature_max_c: HOT_C },
-      ]),
-    });
+    const forecast = weekWithASilentNight([
+      { temperature_max_c: HOT_C },
+      { temperature_max_c: HOT_C },
+      { temperature_max_c: HOT_C },
+    ]);
+    const context = await contextAt(PASS_DAY, [radish()], { space, forecast });
 
     const { candidates } = generateCandidates(context);
 
     expect(candidates.find((one) => one.family === 'heat.protect')?.slot_values['run_days']).toBe(
       3,
     );
-    expect(unjustifiedWeatherTasks(space, [openHeatCard()], candidates, PASS_DAY)).toStrictEqual(
-      [],
-    );
+    expect(
+      unjustifiedWeatherTasks(space, [openHeatCard()], candidates, forecast, PASS_DAY),
+    ).toStrictEqual([]);
   });
 
   it('would have gone if the silent night had been dropped instead of kept', async () => {
@@ -202,16 +216,16 @@ describe('a heat card standing over a night nobody answered for', () => {
       { temperature_max_c: COOL_C },
       { temperature_max_c: HOT_C },
     ]);
-    const context = await contextAt(PASS_DAY, [radish()], {
-      space,
-      forecast: { ...week, days: week.days.filter((row) => row.date !== THE_SILENT_NIGHT) },
-    });
+    const gapped = { ...week, days: week.days.filter((row) => row.date !== THE_SILENT_NIGHT) };
+    const context = await contextAt(PASS_DAY, [radish()], { space, forecast: gapped });
 
     const { candidates } = generateCandidates(context);
     const card = openHeatCard();
 
     expect(candidates.filter((one) => one.family === 'heat.protect')).toStrictEqual([]);
-    expect(unjustifiedWeatherTasks(space, [card], candidates, PASS_DAY)).toStrictEqual([card]);
+    expect(unjustifiedWeatherTasks(space, [card], candidates, gapped, PASS_DAY)).toStrictEqual([
+      card,
+    ]);
   });
 
   it('is taken back where the heat really did go out of the forecast', async () => {
@@ -219,14 +233,127 @@ describe('a heat card standing over a night nobody answered for', () => {
     // The same silent night, and a week that is no longer hot: the job is not
     // proposed, and the card goes.
     const space = oneBed([radish()]);
-    const context = await contextAt(PASS_DAY, [radish()], {
-      space,
-      forecast: weekWithASilentNight([{ temperature_max_c: COOL_C }]),
-    });
+    const forecast = weekWithASilentNight([{ temperature_max_c: COOL_C }]);
+    const context = await contextAt(PASS_DAY, [radish()], { space, forecast });
 
     const { candidates } = generateCandidates(context);
     const card = openHeatCard();
 
-    expect(unjustifiedWeatherTasks(space, [card], candidates, PASS_DAY)).toStrictEqual([card]);
+    expect(unjustifiedWeatherTasks(space, [card], candidates, forecast, PASS_DAY)).toStrictEqual([
+      card,
+    ]);
+  });
+
+  it('is taken back on the silent night itself, because the heat run turns on no frost figure', async () => {
+    // The other side of the guard below, and the reason it is keyed per family
+    // rather than on frost for everything. This card's own last day is the night
+    // nobody answered for, and a heat card does not turn on the frost figure at
+    // all: its own figure is the daily maximum, which the row states. So the
+    // silence says nothing about this job and the cooled week withdraws it
+    // exactly as it would on any other day.
+    const space = oneBed([radish()]);
+    const forecast = weekWithASilentNight([{ temperature_max_c: COOL_C }], TWO_DAY_DATES);
+    const context = await contextAt(PASS_DAY, [radish()], { space, forecast });
+
+    const { candidates } = generateCandidates(context);
+    // A heat window shuts at the UTC end of its last hot day, so a card whose
+    // own last day is the silent night ends at the midnight that opens the day
+    // after it.
+    const card = openHeatCard({ window_end: addDays(parseIsoDate(THE_SILENT_NIGHT), 1) });
+
+    expect(lastUsableDate(card)).toBe(THE_SILENT_NIGHT);
+    expect(unjustifiedWeatherTasks(space, [card], candidates, forecast, PASS_DAY)).toStrictEqual([
+      card,
+    ]);
+  });
+});
+
+describe('a frost card standing over the night nobody answered for', () => {
+  /**
+   * The card an earlier pass raised about that night, still open this morning.
+   *
+   * Raised on the pass day itself, when every model put the night in the high
+   * band, which is the trace this guard was reported against.
+   */
+  function openFrostCard(): Task {
+    return {
+      id: 'task-frost',
+      garden_space_id: 'space-1',
+      planting_id: 'planting-1',
+      subject_task_id: null,
+      candidate_id: 'candidate-1',
+      template_id: 'frost.protect.cover',
+      slot_values: {},
+      crop_version: 1,
+      headline: 'Cover the basil',
+      card_body: 'Frost is likely, at about 80 percent.',
+      instructions: 'Cover the plants before dark and take it off in the morning.',
+      diary_headline: 'Covered the basil',
+      diary_note: 'Frost was forecast, so the plants were covered before dark.',
+      success_criterion: 'The cover is over the plants and weighted at the edges.',
+      urgency: 4,
+      weather_dependent: true,
+      window_start: new Date(`${PASS_DAY}T00:00:00.000Z`),
+      // A frost window shuts at the UTC end of the frosty day, which is the
+      // midnight that opens the day after it, so the card's own last usable day
+      // is the silent night itself.
+      window_end: addDays(parseIsoDate(THE_SILENT_NIGHT), 1),
+      status: 'released',
+      created_at: new Date(`${PASS_DAY}T00:00:00.000Z`),
+    };
+  }
+
+  it('keeps its warning, because the pass has no answer about the night it names', async () => {
+    // The worst shape of this defect. The models put the night in the high band
+    // when the card was raised and have gone quiet about it since, so the frost
+    // walk proposes nothing for it, by design: there is no probability to raise
+    // a card from. Reading that absence as the frost having gone takes the one
+    // warning this product interrupts a gardener for off the plan, on a night
+    // that may still kill the bed, and there is no getting it back.
+    const space = oneBed([basil()]);
+    const forecast = weekWithASilentNight();
+    const context = await contextAt(PASS_DAY, [basil()], { space, forecast });
+
+    const { candidates } = generateCandidates(context);
+    const card = openFrostCard();
+
+    expect(lastUsableDate(card)).toBe(THE_SILENT_NIGHT);
+    expect(candidates.filter((one) => one.family === 'frost.protect')).toStrictEqual([]);
+    expect(unjustifiedWeatherTasks(space, [card], candidates, forecast, PASS_DAY)).toStrictEqual(
+      [],
+    );
+  });
+
+  it('is still taken back where the night was answered and the frost went', async () => {
+    // The control, so the claim above is the guard holding rather than the
+    // withdrawal rule having gone blind. The same card over a week every model
+    // answered for, and the night it names has thawed: the pass really did have
+    // something to judge the card on, and the card goes.
+    const space = oneBed([basil()]);
+    const forecast = forecastFrom(APRIL_DATES);
+    const context = await contextAt(PASS_DAY, [basil()], { space, forecast });
+
+    const { candidates } = generateCandidates(context);
+    const card = openFrostCard();
+
+    expect(unjustifiedWeatherTasks(space, [card], candidates, forecast, PASS_DAY)).toStrictEqual([
+      card,
+    ]);
+  });
+
+  it('keeps its warning where the night is missing from the series altogether', async () => {
+    // Silence of the other kind, and the same answer. A day the aggregate gave
+    // an incomplete reading for is absent from the series, so this pass knows
+    // nothing whatever about the night the card names. A card taken back on that
+    // is taken back on nothing.
+    const space = oneBed([basil()]);
+    const week = forecastFrom(APRIL_DATES);
+    const gapped = { ...week, days: week.days.filter((row) => row.date !== THE_SILENT_NIGHT) };
+    const context = await contextAt(PASS_DAY, [basil()], { space, forecast: gapped });
+
+    const { candidates } = generateCandidates(context);
+    const card = openFrostCard();
+
+    expect(unjustifiedWeatherTasks(space, [card], candidates, gapped, PASS_DAY)).toStrictEqual([]);
   });
 });

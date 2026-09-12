@@ -743,7 +743,7 @@ export function runDay(input: DayInput): DayOutcome {
   // holding on the morning the judgement is made, and `openIn` takes it out from
   // tomorrow onward.
   const withdrawn = theDayCanBeJudged(input.forecast, input.today)
-    ? unjustifiedWeatherTasks(input.space, unsettled, candidates, input.today)
+    ? unjustifiedWeatherTasks(input.space, unsettled, candidates, input.forecast, input.today)
     : [];
   const retired = new Set(proposed.map((task) => task.id));
   const context = {

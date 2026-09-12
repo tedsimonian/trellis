@@ -1,4 +1,14 @@
-import type { GardenSpace, Planting, Task, TaskCandidate } from '@trellis/domain';
+import {
+  addDays,
+  formatIsoDate,
+  parseIsoDate,
+  type Forecast,
+  type FrostAnsweredDay,
+  type GardenSpace,
+  type Planting,
+  type Task,
+  type TaskCandidate,
+} from '@trellis/domain';
 
 /**
  * The two shapes the pipeline tests are written against.
@@ -150,5 +160,60 @@ export function space(): GardenSpace {
       plant('planting-2', 'radish', BED_ID),
       plant('planting-3', 'lettuce', OTHER_BED_ID),
     ],
+  };
+}
+
+/** The cell every forecast fixture here is for, which is the fixture garden's own. */
+export const CELL_KEY = '44.98_-93.26';
+
+/**
+ * One ordinary April day, well clear of freezing, with every model answering.
+ *
+ * Answered on purpose. A day the models were silent about is a fact a reader has
+ * to narrow before it can read a band at all, so a fixture that carried one by
+ * default would quietly change what several judgements do.
+ *
+ * @param date - The calendar day, as `YYYY-MM-DD`.
+ * @returns The row.
+ */
+export function answeredDay(date: string): FrostAnsweredDay {
+  return {
+    date,
+    temperature_min_c: 7,
+    temperature_max_c: 15,
+    precipitation_mm: 0,
+    precipitation_probability: 0,
+    soil_temperature_c: 11,
+    sunshine_fraction: 0,
+    wind_speed_max_kmh: null,
+    reference_evapotranspiration_mm: null,
+    frost_probability: 0,
+    frost_band: 'none',
+    temperature_min_source: 'multi_model_median',
+    temperature_max_source: 'multi_model_median',
+    frost_probability_resolution: 'multi_model',
+    frost_member_count: 4,
+  };
+}
+
+/**
+ * A run of those days, from a first date.
+ *
+ * @param from - The first day, as `YYYY-MM-DD`.
+ * @param days - How many consecutive days to write.
+ * @returns The forecast.
+ */
+export function answeredForecast(from: string, days: number): Forecast {
+  const first = parseIsoDate(from);
+  return {
+    cell_key: CELL_KEY,
+    latitude: 44.98,
+    longitude: -93.26,
+    timezone: 'America/Chicago',
+    issued_at: `${from}T00:00:00.000Z`,
+    provenance: 'Test fixture.',
+    days: Array.from({ length: days }, (_, index) =>
+      answeredDay(formatIsoDate(addDays(first, index))),
+    ),
   };
 }

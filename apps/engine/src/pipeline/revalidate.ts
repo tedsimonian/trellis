@@ -1,5 +1,6 @@
 import {
   lastUsableDate,
+  type Forecast,
   type GardenSpace,
   type StatusReason,
   type Task,
@@ -193,10 +194,14 @@ function wordsFor(
  * even where its window has hours of UTC left on it, which is what `today` is
  * read for.
  *
+ * A card about a night this pass has no answer for is left alone too, and the
+ * forecast is passed through for that: see `theCardsDayWasAnswered`.
+ *
  * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - Every task still released in the space.
  * @param candidates - What the generator proposes today, before validation.
  * @param held - Every rule that declined to propose today, and why.
+ * @param forecast - The forecast the candidates above were generated against.
  * @param at - The instant the pass is running at.
  * @param today - The garden's own calendar day, as `YYYY-MM-DD`.
  * @returns The tasks to cancel, with the reason to file against each.
@@ -206,6 +211,7 @@ export function revalidate(
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
   held: readonly HeldCandidate[],
+  forecast: Forecast,
   at: Date,
   today: string,
 ): readonly Cancellation[] {
@@ -223,7 +229,7 @@ export function revalidate(
   const stillOpen = openTasks.filter(
     (task) => task.window_end.getTime() >= at.getTime() && !frostNightHasGone(task, today),
   );
-  const lost = unjustifiedWeatherTasks(space, stillOpen, candidates, today);
+  const lost = unjustifiedWeatherTasks(space, stillOpen, candidates, forecast, today);
   // Screened through this module's own lookup, which answers null rather than
   // raising. A stored task can name a template the catalogue no longer holds,
   // which is what that lookup exists to say, and this judgement is made before

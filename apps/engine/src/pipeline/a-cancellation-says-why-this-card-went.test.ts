@@ -9,7 +9,6 @@ import {
   type ClimateCell,
   type Forecast,
   type ForecastDay,
-  type FrostAnsweredDay,
   type FrostUnansweredDay,
   type GardenSpace,
   type Planting,
@@ -21,14 +20,18 @@ import { describe, expect, it } from 'vitest';
 
 import { cancelledLines } from '../copy.js';
 import { calendarDayIn } from '../timezone.js';
-import { space, task } from './fixtures.test-helper.js';
-import { revalidate } from './revalidate.js';
+import { CELL_KEY, answeredDay, space, task } from './fixtures.test-helper.js';
+import { cancellationsToFile, revalidate, type Cancellation } from './revalidate.js';
 
 /**
  * What the book says about a card the pass took back, which is a claim.
  *
  * A cancellation entry is the gardener's own record of why a job left their
- * plan, written once into an append-only diary. Two things have to hold of it.
+ * plan, written once into an append-only diary. Three things have to hold of it.
+ *
+ * There has to be a card to take back at all. A pass that has no answer about
+ * the night a card names has learned nothing about that card, and silence is
+ * never grounds for taking back a warning the gardener was already given.
  *
  * It has to be about this card. The generator files one hold per night its frost
  * walk passes over, so the reason is chosen by the night the card was about
@@ -43,7 +46,7 @@ import { revalidate } from './revalidate.js';
  *
  * Everything below runs the real rules: the real curated records, the real
  * climate cell, the generator itself, the withdrawal judgement, and the same
- * `cancelledLines` the pass writes with.
+ * `cancelledLines` and `cancellationsToFile` the pass writes with.
  */
 
 /** The garden's own day every pass below runs on, and the first forecast row. */
@@ -67,10 +70,7 @@ const CELSIUS: UnitPreferences = { length: 'metric', temperature: 'celsius' };
 /** What the diary says where the rule that declined wrote nothing of its own. */
 const UNSTATED_REASON = 'the weather that justified it has changed';
 
-/** What it says instead where the night itself went unanswered. */
-const NOTHING_SAID_ABOUT_THAT_NIGHT = 'nothing said whether that night would be frosty';
-
-/** The same about tonight, which is the only night a day of a run is about. */
+/** What a rule with something of its own for the gardener writes about a silent night. */
 const NOTHING_SAID_ABOUT_TONIGHT = 'nothing said whether tonight would be frosty';
 
 /**
@@ -94,29 +94,8 @@ const APRIL_DATES: readonly string[] = [
   '2027-04-21',
 ];
 
-/** One ordinary April day, well clear of freezing, with every model answering. */
-function mildDay(date: string): FrostAnsweredDay {
-  return {
-    date,
-    temperature_min_c: 7,
-    temperature_max_c: 15,
-    precipitation_mm: 0,
-    precipitation_probability: 0,
-    soil_temperature_c: 11,
-    sunshine_fraction: 0,
-    wind_speed_max_kmh: null,
-    reference_evapotranspiration_mm: null,
-    frost_probability: 0,
-    frost_band: 'none',
-    temperature_min_source: 'multi_model_median',
-    temperature_max_source: 'multi_model_median',
-    frost_probability_resolution: 'multi_model',
-    frost_member_count: 4,
-  };
-}
-
 /**
- * The same day with no national model behind its minimum.
+ * An ordinary April day with no national model behind its minimum.
  *
  * The row keeps its place and says nobody answered, which is what makes a rule
  * hold for it rather than pass over it: there is no probability to raise a card
@@ -124,7 +103,7 @@ function mildDay(date: string): FrostAnsweredDay {
  */
 function nightNobodyAnsweredFor(date: string): FrostUnansweredDay {
   return {
-    ...mildDay(date),
+    ...answeredDay(date),
     temperature_min_source: 'aggregate',
     temperature_max_source: 'aggregate',
     frost_probability: null,
@@ -136,10 +115,10 @@ function nightNobodyAnsweredFor(date: string): FrostUnansweredDay {
 /** The week, with the silent night standing wherever a test puts it. */
 function weekSilentOn(silent: string, from: readonly string[] = APRIL_DATES): Forecast {
   const days: ForecastDay[] = from.map((date) =>
-    date === silent ? nightNobodyAnsweredFor(date) : mildDay(date),
+    date === silent ? nightNobodyAnsweredFor(date) : answeredDay(date),
   );
   return {
-    cell_key: '44.98_-93.26',
+    cell_key: CELL_KEY,
     latitude: 44.98,
     longitude: -93.26,
     timezone: ZONE,
@@ -175,16 +154,15 @@ interface Filed {
   readonly detail: string;
 }
 
-/** One pass over one garden, with one open card in it, and what it filed. */
+/** One pass over one garden, run the way `runSpacePass` runs it. */
 async function passOver(
   garden: GardenSpace,
   forecast: Forecast,
-  card: Task,
   on: string,
   at: Date,
-): Promise<Filed> {
+): Promise<GeneratorOutput> {
   const { crops, climate } = await realWorld();
-  const { candidates, held } = generateCandidates({
+  return generateCandidates({
     at,
     today: on,
     units: CELSIUS,
@@ -198,9 +176,39 @@ async function passOver(
     releasedToday: 0,
     releasedThisWeek: 0,
   });
+}
 
-  const cancelled = revalidate(garden, [card], candidates, held, at, on);
-  const proposal = cancelled[0];
+/** What the generator hands the pass, which is what both judgements are made on. */
+type GeneratorOutput = ReturnType<typeof generateCandidates>;
+
+/**
+ * What the pass would really write against one open card, and nothing else.
+ *
+ * `cancellationsToFile` is the last gate before `cancelAll`, so an empty answer
+ * here is the whole claim that no diary entry is written: nothing downstream
+ * files one from anywhere else.
+ */
+async function filedAgainst(
+  garden: GardenSpace,
+  forecast: Forecast,
+  card: Task,
+  on: string,
+  at: Date,
+): Promise<readonly Cancellation[]> {
+  const { candidates, held } = await passOver(garden, forecast, on, at);
+  const proposed = revalidate(garden, [card], candidates, held, forecast, at, on);
+  return cancellationsToFile(garden, proposed, []);
+}
+
+/** The two sentences one withdrawal is filed under, where one really is filed. */
+async function withdrawalOf(
+  garden: GardenSpace,
+  forecast: Forecast,
+  card: Task,
+  on: string,
+  at: Date,
+): Promise<Filed> {
+  const proposal = (await filedAgainst(garden, forecast, card, on, at))[0];
   if (proposal === undefined) throw new Error('The pass did not take the card back.');
   expect(proposal.statusReason).toBe('precondition_false');
 
@@ -231,7 +239,7 @@ function frostCard(night: string): Task {
 
 /** The frost pass, over the fixture garden the engine's other tests use. */
 async function frostPass(silent: string, card: Task): Promise<Filed> {
-  return passOver(space(), weekSilentOn(silent), card, PASS_DAY, PASS_AT);
+  return withdrawalOf(space(), weekSilentOn(silent), card, PASS_DAY, PASS_AT);
 }
 
 describe('a frost card the pass takes back', () => {
@@ -249,29 +257,85 @@ describe('a frost card the pass takes back', () => {
     expect(filed.note).toBe(`${UNSTATED_REASON}.`);
   });
 
-  it('tells the gardener what the silence meant, in their own words', async () => {
-    // The second trace, and the one the sourcing rule is about: the card is
-    // about a night two out and that is the night nothing answered for. There is
-    // a true thing to say and the book says it, without telling the gardener
-    // which weather models this product reads.
-    const card = frostCard(TWO_NIGHTS_OUT);
-    expect(lastUsableDate(card)).toBe(TWO_NIGHTS_OUT);
+  it('keeps the log sentence about the wrong night out of the event too', async () => {
+    // The same trace read on the other half of the split. Choosing by the card's
+    // own night is one decision and it settles both sentences, so the event a
+    // person debugging this opens does not name the wrong night either.
+    const filed = await frostPass(PASS_DAY, frostCard(THE_CARD_NIGHT));
 
-    const filed = await frostPass(TWO_NIGHTS_OUT, card);
+    expect(filed.detail).toBe(UNSTATED_REASON);
+  });
+});
 
-    expect(filed.note).toBe(`${NOTHING_SAID_ABOUT_THAT_NIGHT}.`);
-    for (const word of SOURCING_WORDS) expect(filed.note).not.toContain(word);
-    expect(filed.note).not.toContain(TWO_NIGHTS_OUT);
+/** The night the reviewer's own trace is about, which is two days past its pass. */
+const THE_WARNED_NIGHT = '2027-04-18';
+
+/** The morning the models go quiet about that night, which is the day before it. */
+const THE_QUIET_MORNING = '2027-04-17';
+
+/** Five in the garden's own morning of that day. */
+const QUIET_MORNING_AT = new Date('2027-04-17T10:00:00Z');
+
+/** The week that morning reads, opening on its own day. */
+const QUIET_DATES: readonly string[] = [
+  THE_QUIET_MORNING,
+  THE_WARNED_NIGHT,
+  '2027-04-19',
+  '2027-04-20',
+  '2027-04-21',
+  '2027-04-22',
+  '2027-04-23',
+];
+
+describe('a frost card the pass has no answer about', () => {
+  it('keeps its warning, and nothing is filed or written about it', async () => {
+    // The reviewer's own trace. The card was raised on 16 April, when every
+    // national model put the night of the 18th in the high band. On the morning
+    // of the 17th those models say nothing about the 18th while Open-Meteo's own
+    // aggregate still answers, so the frost walk proposes nothing for that night,
+    // by design: there is no probability left to raise a card from.
+    //
+    // Reading that absence as the frost having gone withdraws the one warning
+    // this product interrupts a gardener for, on a night that may still kill the
+    // bed, and leaves a permanent diary line saying nothing was said about it.
+    // A night the pass has no answer about keeps its warning.
+    const card = frostCard(THE_WARNED_NIGHT);
+    expect(calendarDayIn(ZONE, QUIET_MORNING_AT)).toBe(THE_QUIET_MORNING);
+    expect(lastUsableDate(card)).toBe(THE_WARNED_NIGHT);
+
+    const { candidates } = await passOver(
+      space(),
+      weekSilentOn(THE_WARNED_NIGHT, QUIET_DATES),
+      THE_QUIET_MORNING,
+      QUIET_MORNING_AT,
+    );
+    const filed = await filedAgainst(
+      space(),
+      weekSilentOn(THE_WARNED_NIGHT, QUIET_DATES),
+      card,
+      THE_QUIET_MORNING,
+      QUIET_MORNING_AT,
+    );
+
+    expect(candidates.filter((one) => one.family === 'frost.protect')).toStrictEqual([]);
+    expect(filed).toStrictEqual([]);
   });
 
-  it('keeps the precise sentence where somebody debugging it can read it', async () => {
-    // The other half of the split. Nothing is lost: the reading that decided it,
-    // the night it was about and what answered for that night all stay on the
-    // event, which is where a person looking into a retirement goes.
-    const filed = await frostPass(TWO_NIGHTS_OUT, frostCard(TWO_NIGHTS_OUT));
+  it('goes where the night was answered and the frost really left the forecast', async () => {
+    // The control, so the claim above is the guard holding rather than the
+    // withdrawal judgement having gone blind. The same card over the same
+    // morning, with every model answering for the night it names: the pass really
+    // did have something to judge the card on, the night has thawed, and the card
+    // goes under the product's own sentence.
+    const filed = await withdrawalOf(
+      space(),
+      weekSilentOn('', QUIET_DATES),
+      frostCard(THE_WARNED_NIGHT),
+      THE_QUIET_MORNING,
+      QUIET_MORNING_AT,
+    );
 
-    expect(filed.detail).toContain(TWO_NIGHTS_OUT);
-    expect(filed.detail).toContain('no national model gave a minimum temperature');
+    expect(filed.note).toBe(`${UNSTATED_REASON}.`);
   });
 });
 
@@ -301,24 +365,6 @@ const HARDENING_DATES: readonly string[] = [
  * the whole run.
  */
 const DAYS_OF_THE_RUN_DONE = 12;
-
-/** The same week with a hard frost every model answered for, on one of its days. */
-function weekFrostyOn(frosty: string): Forecast {
-  const week = weekSilentOn('', HARDENING_DATES);
-  return {
-    ...week,
-    days: week.days.map((day) =>
-      day.date === frosty
-        ? {
-            ...mildDay(day.date),
-            frost_probability: 0.8,
-            frost_band: 'high',
-            temperature_min_c: -2,
-          }
-        : day,
-    ),
-  };
-}
 
 /** The plant part way through its run, raised under cover and bought as a seedling. */
 function halfHardened(containerId: string): Planting {
@@ -352,50 +398,77 @@ function hardeningGarden(): GardenSpace {
   return { ...base, plantings: [halfHardened(bed.id)] };
 }
 
-/** The card asking for last night out, raised by the pass before this one. */
-function overnightCard(): Task {
+/**
+ * The overnight card as the generator itself writes one, on a night it offers one.
+ *
+ * Taken from a real candidate rather than built here, because the window is the
+ * whole point of the claim below and a hand-written one can say anything. The
+ * generator asks `windowFor('harden_off', passDay, 1)` and the family's bounds
+ * are 24 hours at both ends, so the window it produces is exactly the pass day's
+ * own UTC day whatever the run has done so far.
+ */
+async function overnightCardAsRaised(): Promise<Task> {
+  const { candidates } = await passOver(
+    hardeningGarden(),
+    weekSilentOn('', HARDENING_DATES),
+    HARDENING_DAY,
+    HARDENING_AT,
+  );
+  const raised = candidates.find((one) => one.family === 'harden_off');
+  if (raised === undefined) throw new Error('The generator offered no day of the run.');
   return task({
     id: 'task-harden',
     planting_id: 'planting-hardening',
-    template_id: 'harden_off.overnight',
+    template_id: raised.template_id,
     headline: 'Leave the cherry tomato out overnight',
-    urgency: 3,
-    window_start: new Date(`${HARDENING_DAY}T00:00:00Z`),
-    window_end: new Date('2027-04-27T00:00:00Z'),
+    urgency: raised.urgency,
+    window_start: raised.window_start,
+    window_end: raised.window_end,
   });
 }
 
-describe('a hardening-off card the pass takes back', () => {
-  it('tells the gardener what the silence meant and names no model', async () => {
-    // The easier path of the two, because this hold names no day at all, so it
-    // is what any hardening card withdrawn on an unanswered night reads.
-    const filed = await passOver(
+describe('a hardening-off card on a night nobody answered for', () => {
+  it('is never taken back at all, because its window shuts on the day it was raised', async () => {
+    // The claim a round of this branch got wrong and this test now states
+    // properly. A day of a hardening-off run is one day, so the generator's own
+    // window is the pass day's own UTC day and `lastUsableDate` reads the day the
+    // card was raised on. `aDayIsLeftAfterToday` therefore never holds for one,
+    // so no hardening card is ever withdrawn and no sentence of this family can
+    // reach the book. An earlier version of this test built a card with a window
+    // twice as long as anything the generator can produce, and then proved what
+    // the diary would say about a state the product cannot enter.
+    const card = await overnightCardAsRaised();
+
+    expect(lastUsableDate(card)).toBe(HARDENING_DAY);
+
+    const filed = await filedAgainst(
       hardeningGarden(),
       weekSilentOn(HARDENING_DAY, HARDENING_DATES),
-      overnightCard(),
+      card,
       HARDENING_DAY,
       HARDENING_AT,
     );
 
-    expect(filed.note).toBe(`${NOTHING_SAID_ABOUT_TONIGHT}.`);
-    for (const word of SOURCING_WORDS) expect(filed.note).not.toContain(word);
-    expect(filed.detail).toContain('no national model gave a minimum temperature');
+    expect(filed).toStrictEqual([]);
   });
 
-  it('says only what the product publishes where the night was answered', async () => {
-    // The control, and it is the same rule holding for a different reason: a
-    // frost every model agreed on also stops the night out, and that hold's
-    // sentence is a log line stating a probability. The book gets the product's
-    // own sentence instead, because the rule wrote the gardener none.
-    const filed = await passOver(
+  it('holds the day, and the words it holds it with are split by audience', async () => {
+    // What really happens on that morning, and it is the split itself rather
+    // than anything the diary draws. The run stops for the night because nothing
+    // says a night out is safe; the sentence a gardener would be given says only
+    // that, and the one a person debugging it reads names what answered. The
+    // wording is kept whether or not today's code has a path to a gardener,
+    // because a string that can reach one has to be safe before it does.
+    const { held } = await passOver(
       hardeningGarden(),
-      weekFrostyOn(HARDENING_DAY),
-      overnightCard(),
+      weekSilentOn(HARDENING_DAY, HARDENING_DATES),
       HARDENING_DAY,
       HARDENING_AT,
     );
+    const heldDay = held.find((one) => one.family === 'harden_off');
 
-    expect(filed.note).toBe(`${UNSTATED_REASON}.`);
-    expect(filed.detail).toContain('percent likely tonight');
+    expect(heldDay?.said).toBe(NOTHING_SAID_ABOUT_TONIGHT);
+    for (const word of SOURCING_WORDS) expect(heldDay?.said).not.toContain(word);
+    expect(heldDay?.reason).toContain('no national model gave a minimum temperature');
   });
 });

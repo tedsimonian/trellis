@@ -208,6 +208,7 @@ export async function runSpacePass(
     context.openTasks,
     candidates,
     held,
+    context.forecast,
     at,
     context.today,
   );

@@ -230,10 +230,14 @@ export function gardenSummary(space: GardenSpace): string {
  * to the model as a day with no frost, which is the one reading this product
  * spends a warning to avoid. So the line says nobody answered.
  *
+ * Exported because the clause writer states the same fact to the same model,
+ * through the facts it sends rather than through this summary, and two spellings
+ * of one fact is one edit away from the model reading two vocabularies for it.
+ *
  * @param day - The forecast day.
  * @returns The band, or the sentence that stands in for a night nobody forecast.
  */
-function frostText(day: Forecast['days'][number]): string {
+export function frostText(day: Forecast['days'][number]): string {
   return day.frost_band ?? 'not answered by any model';
 }
 
