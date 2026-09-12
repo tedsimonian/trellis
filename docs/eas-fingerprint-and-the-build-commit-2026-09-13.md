@@ -34,7 +34,7 @@ Taken with `node apps/app/node_modules/expo-updates/bin/cli.js runtimeversion:re
 | 54    | `b83785ee` | `109d6914`               | `109d6914` with the variable unset    |
 | 55    | `b83785ee` | `308fe3c0`               | `308fe3c0` with it set to `b83785ee…` |
 
-Builds 48 and 54 are the two that errored, they are the two whose fingerprint is `109d6914`, and they are five weeks and two commits apart.
+Builds 48 and 54 are the two that errored, they are the two whose fingerprint is `109d6914`, and they are 42 commits apart, the one dated 4 September and the other 13 September.
 One hash at two different commits is the tell: with the commit absent the fingerprint stops depending on the commit, which is the shape of the config the starting machine hashed both times.
 The intermittency is the workaround being remembered or not.
 A build started with the commit exported by hand agrees with the worker and finishes; one started without it does not.
@@ -59,7 +59,7 @@ The hook rewrites the copy being hashed and nothing else, so the manifest `app.c
 ## What it was also costing
 
 The fingerprint depended on the commit, so every commit minted a runtime version no other build shared.
-That is visible in the table: five builds, five different fingerprints, and the only thing that moved between four of them was the commit.
+That is visible in the table: four distinct fingerprints across five builds, where the one repeat is the pair of runs the commit was absent from and every build that carried a commit took a fingerprint of its own.
 An installed build could therefore never be offered a JavaScript update, and the `get_android_build` step in `.eas/workflows/internal-android.yml` could only ever match a build made at the identical commit, which is the one case nobody runs it for.
 With the commit out of the hash the runtime version is one figure across commits that change no native input, which is what "updates, not rebuilds, for JavaScript" needs to be true.
 
