@@ -1,9 +1,0 @@
-picture sha256:d2bbbcefcc458b31dab6388a9edccacb8cd125f403bbd68a27df56ef458133af
-
-Messages
-Daily message
-On
-Delivery time
-7:00
-Frost warnings
-On

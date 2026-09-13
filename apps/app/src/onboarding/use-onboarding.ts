@@ -450,12 +450,7 @@ export interface FlowOptions {
    * the garden has not already spent.
    */
   readonly room: FlowRoom;
-  /**
-   * Where the flow opens, for the visual harness alone.
-   *
-   * It needs to photograph a screen without walking a device fix and two
-   * network lookups to reach it. See `use-onboarding.harness.ts`.
-   */
+  /** Where the flow opens, when a caller wants somewhere other than the start. */
   readonly start?: OnboardingState;
   /**
    * What stepping back off the first screen does.

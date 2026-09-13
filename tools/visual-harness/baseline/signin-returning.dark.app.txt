@@ -1,5 +1,0 @@
-picture sha256:6ab13d47b8fe2dd60acc14cfbc61381d7a27765e2ba84c47e2daaaf46dc70fa9
-
-Welcome back
-You signed in with Google last time.
-Continue with Google

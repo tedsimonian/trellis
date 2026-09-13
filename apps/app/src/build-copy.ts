@@ -39,8 +39,7 @@ export const VERSION = 'Version';
 /**
  * What the row states where no copy names a version at all.
  *
- * The web bundle the visual harness draws, and nothing a gardener ever holds.
- * Stated rather than left blank for the reason `NO_ADDRESS` in `you/copy.ts`
+ * Nothing a gardener ever holds. Stated rather than left blank for the reason `NO_ADDRESS` in `you/copy.ts`
  * is: a row whose answer simply goes empty reads as a screen that failed to
  * load. It read `no version on this copy` until 6 September 2026, which is a
  * sentence where the row now wants an answer.

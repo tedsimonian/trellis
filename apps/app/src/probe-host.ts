@@ -4,12 +4,9 @@ import type { Reachability } from './notice';
  * Asking one host whether it answers, which is the whole of what this app means
  * by having signal.
  *
- * Its own file because two edges ask it. `use-reachability.ts` asks the host the
- * app talks to, and `use-reachability.harness.ts` asks the host that served the
- * page, and neither of them is a decision: which host is asked is the only thing
- * that differs between a phone in a garden and a browser in front of the visual
- * harness. Keeping the request here is what stops the harness carrying a second
- * copy of the timeout and of what counts as an answer.
+ * Its own file so that `use-reachability.ts` stays the edge that decides which
+ * host is asked, and this stays the request: the timeout and what counts as an
+ * answer live here and nowhere else.
  *
  * Any answer at all is signal: a 404 proves the request got out and came back,
  * which is the whole question. Only a network failure or a timeout means there

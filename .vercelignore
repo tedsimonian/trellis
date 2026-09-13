@@ -26,6 +26,5 @@ dist
 coverage
 .turbo
 *.tsbuildinfo
-/shots
 supabase/.temp
 .DS_Store

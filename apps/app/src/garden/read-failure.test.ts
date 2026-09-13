@@ -4,8 +4,6 @@ import path from 'node:path';
 import { tokens } from '@trellis/design-tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { GARDEN_OUT_OF_REACH_HEADINGS } from '../../../../tools/visual-harness/src/surfaces';
-
 import {
   GARDEN_NOT_READ,
   GARDEN_READ_CASES,
@@ -226,27 +224,6 @@ describe('what a maintainer is left with', () => {
     noteGardenNotRead('refused', 'permission denied');
 
     expect(lines(warn)[0]).toContain(GARDEN_NOT_READ);
-  });
-});
-
-describe('the headings the visual harness watches for', () => {
-  it('are the headings this file states, in the order the cases are declared', () => {
-    // The harness restates these rather than importing them, because the app is
-    // bundled by Metro and the harness is run by Node, and nothing anywhere held
-    // the two lists in step. `ready.ts` gives up on a surface the moment one of
-    // them is on the screen, so a heading reworded on one side alone stops that
-    // signal recognising the very screen it exists to recognise, and the capture
-    // then runs its whole ten-minute deadline down and reports the bundler,
-    // which is the 18 August 2026 failure that signal was written for.
-    //
-    // The claim is made from this side rather than in the harness's own suite
-    // because `apps/app` carries no `"type": "module"`, so importing one of its
-    // modules into a `NodeNext` program fails to compile every file it reaches.
-    // `surfaces.ts` imports nothing at all, so reading it from here costs the
-    // app one dependency-free data file and costs the harness nothing.
-    expect(GARDEN_OUT_OF_REACH_HEADINGS).toStrictEqual(
-      CASES.map((one) => statementForReadFailure(one).heading),
-    );
   });
 });
 
