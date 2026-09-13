@@ -58,15 +58,25 @@
  * answers `reading` across the whole round trip, so that canvas stands for as
  * long as the reads take rather than for a frame.
  *
- * **What leaves both off this list is that the wait is bounded and settles into
- * a surface that carries a way off.** Every database read a garden is restored
- * from is sent under `AbortSignal.timeout(READ_TIMEOUT_MS)` in
- * `garden/read-garden.ts`, which is ten seconds each, so that leg ends on its
- * own answer or on that ceiling and never stands indefinitely. What it ends in
- * is one of the surfaces below or the four destinations, and every one of those
- * carries a way off. A wait states no problem and offers no answer to press, so
- * it is not the class this list closes, and putting a control on one would be a
- * new guarantee rather than a sentence made accurate.
+ * **What leaves the `Garden` canvas off this list is that the garden read is
+ * bounded and settles into a surface that carries a way off.** Every database
+ * read a garden is restored from is sent under
+ * `AbortSignal.timeout(READ_TIMEOUT_MS)` in `garden/read-garden.ts`, which is
+ * ten seconds each, so that leg ends on its own answer or on that ceiling and
+ * never stands indefinitely. What it ends in is one of the surfaces below or
+ * the four destinations, and every one of those carries a way off.
+ *
+ * **That reason reaches one of the two gates on the canvas and not the other.**
+ * `app.tsx` draws it while the garden read is still answering or while
+ * `units.ready` is false, and the second of those is this handset's own read of
+ * the unit answers stored on it, in `use-unit-preferences.ts`. That read is
+ * sent under no timeout, so a canvas standing on it is not bounded the way the
+ * garden reads are. What this list settles is what a gardener can do from a
+ * surface, and the units gate is not settled here.
+ *
+ * A wait states no problem and offers no answer to press, so it is not the
+ * class this list closes, and putting a control on one would be a new guarantee
+ * rather than a sentence made accurate.
  */
 export const STANDING_SURFACES = ['signing-in', 'setting-up', 'garden-out-of-reach'] as const;
 
