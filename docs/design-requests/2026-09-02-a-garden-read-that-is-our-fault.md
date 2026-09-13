@@ -105,7 +105,8 @@ The control is **absent** rather than shut.
 The captain met this screen on a fresh build and could do nothing at all from it, and the docblock this section is quoted in had gone from "this particular control cannot help" to "the gardener gets nothing", which are two different claims.
 Withholding the retry on `disagrees` stands and is unchanged: it is the control's own uselessness that is being argued, and the argument is sound.
 What did not follow is the screen offering nothing else, and it never did: the four destinations are not under this surface and nothing is pushed over it, so the absence of one control was the absence of every control.
-Signing out is the floor under this screen and the other two the app draws in place of itself from that day; `docs/design-requests/2026-09-13-a-failure-screen-is-never-a-dead-end.md` is where that is staged and `apps/app/src/way-out.ts` is the rule.
+Signing out is the floor under this screen from that day, and this screen is one of three the app draws in place of itself that each now name a way off, the other two naming their own controls rather than the floor.
+`docs/design-requests/2026-09-13-a-failure-screen-is-never-a-dead-end.md` is where that is staged and `apps/app/src/way-out.ts` is the rule.
 
 ## Departure 2: the hue, which is two open questions
 
