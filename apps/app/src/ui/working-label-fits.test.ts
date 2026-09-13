@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { drawnTextWidth, type TextStep } from '../layout/text-advance';
 import { FLOOR } from '../layout/widths.test-helper';
 import { containerWidth } from '../layout/width';
+import { TRYING_YOUR_GARDEN_AGAIN } from '../garden/copy';
 import {
   ADDING_THIS_SPACE,
   FINDING_YOU,
@@ -11,7 +12,6 @@ import {
   PLANTING_IT,
   PLANTING_YOUR_GARDEN,
 } from '../onboarding/copy';
-import { TRYING_YOUR_GARDEN_AGAIN } from '../garden/copy';
 import { WORDS_BY_KIND } from '../removal/copy';
 import { SIGNING_YOU_OUT } from '../you/copy';
 import { roomForAWorkingLabel } from './working-mark';
@@ -56,6 +56,18 @@ import { roomForAWorkingLabel } from './working-mark';
 function innerRoom(border: number): number {
   return containerWidth(FLOOR) - 2 * border - 2 * tokens.space.md;
 }
+
+/**
+ * What the ruled card spends across its own width before a control inside it
+ * starts, in dp.
+ *
+ * The sum of the three terms `failed` in `ui/statements.tsx` really states:
+ * `border.heavy` down the ruled side, `border.hairline` down the other, and
+ * `space.md` of padding at each end. Written as that sum rather than as a figure
+ * so the row below moves the day any of them does, and read off the card's own
+ * style object rather than off the drawing it was taken from.
+ */
+const RULED_CARD_SPEND = tokens.border.heavy + tokens.border.hairline + 2 * tokens.space.md;
 
 /** One working label, and the control the product draws it on. */
 interface WorkingLabel {
@@ -106,14 +118,13 @@ const WORKING_LABELS: readonly WorkingLabel[] = [
     room: roomForAWorkingLabel(innerRoom(tokens.border.meaningful)),
   })),
   // The same control on the garden that could not be read, asking again. It is
-  // drawn inside the ruled card rather than across the screen, so the room here
-  // is an upper bound on what it really has; the card's own gutters leave it
-  // less, and the label clears this figure by enough that both hold.
+  // drawn inside the ruled card rather than across the block, so the card's own
+  // boundaries and padding come off before its boundary and inset do.
   {
     label: TRYING_YOUR_GARDEN_AGAIN,
     control: 'ChoiceButton',
     step: 'titleMedium' as const,
-    room: roomForAWorkingLabel(innerRoom(tokens.border.meaningful)),
+    room: roomForAWorkingLabel(innerRoom(tokens.border.meaningful) - RULED_CARD_SPEND),
   },
   // The outlined control, which is the Account screen signing the gardener out.
   // The same boundary as the choice and a step smaller, which is what the scale

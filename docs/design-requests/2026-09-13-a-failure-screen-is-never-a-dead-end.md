@@ -36,7 +36,9 @@ Two of the three already carried a way on of their own and each now says so in t
 **Nothing new is drawn.**
 The foot is the Account screen's own foot, at the same spacing step, the same inset and inside the same container block, and the control in it is the same `OutlineButton` under the same three words that screen already says: **Sign out**, **Signing you out**, and the ruled card over it where a session refuses.
 The control and its three states are one component now, `WayOut` in `apps/app/src/ui/way-out.tsx`, drawn by both surfaces so neither can say something the other does not.
-No component, no token, no colour and no sentence is added.
+No component, no token and no colour is added, and one sentence is.
+The retry on the card says **Trying again...** while the read it started is still in the air, which is the system's own rule that a control mid-act swaps its label for a verb rather than being greyed out.
+The design system publishes no working label, so this is the twelfth the product writes and `apps/app/src/ui/working-label-fits.test.ts` is what measures it; the wording is the system's to change if it wants it different.
 
 **What holds the list up is a sweep over it.**
 `apps/app/src/a-standing-surface-is-never-a-dead-end.test.tsx` draws every surface on the list and reads what a finger could reach on it.

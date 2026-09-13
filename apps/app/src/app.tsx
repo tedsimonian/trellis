@@ -161,8 +161,15 @@ function SignIn(): React.JSX.Element {
  *
  * The blank canvas while both are read is the same one `Root` draws for the
  * same reason. See the note there.
+ *
+ * **Exported because the gate inside it is the claim.** `App` is the only thing
+ * that draws it, and `a-standing-surface-is-never-a-dead-end.test.tsx` drives it
+ * directly: the line below is what decides whether the surface or the shared
+ * canvas is on the screen, and a test that restated it would go on passing the
+ * day it changed. `APP_FRAME_ID` and `HEAD_STRIP_ID` above are named here for
+ * the same reason.
  */
-function Garden(): React.JSX.Element {
+export function Garden(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const store = useSeasonStore();
   const { units } = useAccount();

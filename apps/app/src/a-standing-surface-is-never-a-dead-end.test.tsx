@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ColorScheme } from '@trellis/design-tokens';
 import { defaultUnitPreferences } from '@trellis/domain';
-import { View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Garden } from './app';
 import { localMorningOf } from './day/season.test-helper';
 import { TRY_YOUR_GARDEN_AGAIN, TRYING_YOUR_GARDEN_AGAIN } from './garden/copy';
 import {
@@ -17,7 +17,6 @@ import {
   type GardenReadFault,
 } from './garden/read-failure';
 import type * as Restore from './garden/restore';
-import { useGardenRestore } from './garden/use-restore';
 import { USE_MY_LOCATION } from './onboarding/copy';
 import {
   GARDEN_OUT_OF_REACH_ID,
@@ -81,10 +80,21 @@ import { SIGN_OUT } from './you/copy';
 /** The palette every surface here is drawn in. Nothing under test depends on which. */
 const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
 
+/**
+ * A country, which decides the unit defaults and nothing else here.
+ *
+ * Hoisted rather than declared where it is read, because the account stand-in
+ * below is a `vi.mock` factory and a factory runs while the imports are still
+ * being evaluated: a plain `const` further down the file is not initialised by
+ * the time one reaches for it.
+ */
+const anyCountry = vi.hoisted(() => ({ code: 'GB' }));
+
 /** A phone that reserves nothing for itself, so nothing is drawn off screen. */
 const NO_INSETS: EdgeInsets = { top: 0, left: 0, right: 0, bottom: 0 };
 
 vi.mock('react-native-safe-area-context', () => ({
+  SafeAreaProvider: ({ children }: { readonly children: React.ReactNode }) => children,
   useSafeAreaInsets: () => NO_INSETS,
 }));
 
@@ -101,8 +111,6 @@ vi.mock('./use-theme', () => ({
   }),
 }));
 
-/** A country, which decides the unit defaults and nothing else here. */
-const ANY_COUNTRY = 'GB';
 
 /**
  * The day this is drawn on, built from local parts so nothing here turns on the
@@ -138,6 +146,82 @@ vi.mock('./onboarding/geocode', () => ({
 vi.mock('./onboarding/post-garden', () => ({
   postGarden: () => Promise.resolve({ error: null }),
 }));
+
+/**
+ * Everything `app.tsx` names at module scope that a test runner has none of.
+ *
+ * `head-strip.test.tsx` is the precedent and this is its set: the build's own
+ * environment, which is read out of the Expo manifest at import time; the
+ * Supabase client, which pulls a URL polyfill `vitest-native` cannot load; the
+ * stored session, which is read out of the phone's keystore; Play Services;
+ * the two notification modules, of which one cannot be loaded in this runner at
+ * all; the system bars, which are the platform rather than a surface; and the
+ * navigators, which `navigation.tsx` builds the moment it is imported. Nothing
+ * below is drawn by the component under test, which is why each of these
+ * answers the smallest shape its caller reads rather than a working one.
+ */
+vi.mock('./env', () => ({ env: {} }));
+
+vi.mock('./supabase', () => ({ supabase: {} }));
+
+vi.mock('./use-session', () => ({ useSession: () => ({ status: 'signed-out' }) }));
+
+vi.mock(import('./google-auth'), () => ({
+  hasSignedInBefore: () => false,
+  signInWithGoogle: () => Promise.resolve({ kind: 'signed-in' }),
+  signOutWithinTheBudget: () => Promise.resolve({ kind: 'signed-out', note: null }),
+}));
+
+vi.mock('./notify/use-push', () => ({ usePushRegistration: () => undefined }));
+
+vi.mock('./notify/use-permission', () => ({
+  useNotificationPermission: () => 'granted',
+  refreshNotificationPermission: () => undefined,
+}));
+
+vi.mock('./system-bars', () => ({ SystemBars: () => null }));
+
+vi.mock('@react-navigation/bottom-tabs', () => ({
+  createBottomTabNavigator: () => ({ Navigator: () => null, Screen: () => null }),
+}));
+
+vi.mock('@react-navigation/native', () => ({
+  NavigationContainer: ({ children }: { readonly children: React.ReactNode }) => children,
+  useIsFocused: () => true,
+  useNavigation: () => ({ navigate: () => undefined }),
+}));
+
+vi.mock('@react-navigation/native-stack', () => ({
+  createNativeStackNavigator: () => ({ Navigator: () => null, Screen: () => null }),
+}));
+
+/**
+ * The account, which is a live Supabase session and four settings read off the
+ * device and the database.
+ *
+ * Named as a path rather than as an `import` for the reason the four walkthrough
+ * tests name it that way: the session cannot be built without a client, so the
+ * shape this answers is the part the tree under test really reads rather than
+ * the whole of `Account`. Here that part is one field. `Garden` asks whether the
+ * units are ready, because a canvas over a half-read account would flash a
+ * stored choice, and the claim below is about the other half of that same gate.
+ */
+vi.mock('./account', async () => {
+  const { defaultUnitPreferences } = await import('@trellis/domain');
+  return {
+    AccountProvider: ({ children }: { readonly children: React.ReactNode }) => children,
+    useAccount: () => ({
+      session: null,
+      units: {
+        preferences: defaultUnitPreferences(anyCountry.code),
+        ready: true,
+        setLength: () => undefined,
+        setTemperature: () => undefined,
+        saveFailed: false,
+      },
+    }),
+  };
+});
 
 /**
  * The four reads and the sky, replaced whole, for the same reason
@@ -265,7 +349,7 @@ const DRAWN: Readonly<Record<StandingSurface, readonly Standing[]>> = {
 };
 
 /** The gardener's own units, which nothing on the first question states. */
-const UNITS = defaultUnitPreferences(ANY_COUNTRY);
+const UNITS = defaultUnitPreferences(anyCountry.code);
 
 /** What the surface offers a finger. */
 function controls(): readonly ReturnType<typeof screen.getByRole>[] {
@@ -332,37 +416,6 @@ describe('a surface the app draws in place of the four destinations', () => {
   }
 });
 
-/** Where the shared canvas would be found, which is what used to replace the surface. */
-const BLANK_CANVAS_ID = 'blank-canvas';
-
-/**
- * The gate `app.tsx` draws the garden behind, over the real hook.
- *
- * **The hook is the real one and the screen is the real one; the gate itself is
- * the one line restated here**, because `Garden` in `app.tsx` is not exported
- * and mounting it would drag the session, the account provider and the Play
- * Services wrapper in behind it. It is written to match that gate exactly: a
- * status other than out-of-reach draws a bare canvas and nothing else, which is
- * what `app.tsx` returns for `reading`. A reader who changes that gate has to
- * change this with it, and the claim below is worth that cost because the defect
- * it holds was never in the screen: drawn on its own the screen never unmounts,
- * so a test of it alone passes with the fault still in place.
- *
- * @returns The surface, or the canvas that stands where it was.
- */
-function GardenGate(): React.JSX.Element {
-  const garden = useGardenRestore();
-  if (garden.status !== 'out-of-reach') return <View testID={BLANK_CANVAS_ID} />;
-  return (
-    <GardenOutOfReachScreen
-      failure={garden.failure}
-      onRetry={garden.retry}
-      rereading={garden.rereading}
-      onSignOut={() => Promise.resolve({ kind: 'signed-out', note: null })}
-    />
-  );
-}
-
 /**
  * A fault the named case is what a gardener is told about.
  *
@@ -378,6 +431,17 @@ function faultReadingAs(failure: GardenReadCase): GardenReadFault {
   return fault;
 }
 
+/**
+ * The floor holding while the gardener asks again, over the real gate.
+ *
+ * **Every part of this is the app's own**: `Garden` is the component `App`
+ * draws, the hook inside it is the real `useGardenRestore`, and the surface it
+ * chooses is the real screen. Only the read underneath is stated, because the
+ * claim is about what a finger can reach on the render straight after the press
+ * rather than about what the read comes back with. It was a copy of the gate's
+ * one line until 13 September 2026, which held the hook and the screen honestly
+ * and left the line the fault would return through holding nothing at all.
+ */
 describe('the garden that could not be read, while it is asking again', () => {
   beforeEach(() => {
     read.outcome.mockReset();
@@ -407,7 +471,7 @@ describe('the garden that could not be read, while it is asking again', () => {
       await render(
         <ThemeProvider>
           <SeasonContextForTests.Provider value={emptyStore()}>
-            <GardenGate />
+            <Garden />
           </SeasonContextForTests.Provider>
         </ThemeProvider>,
       );
@@ -421,7 +485,11 @@ describe('the garden that could not be read, while it is asking again', () => {
       read.outcome.mockReturnValue(new Promise(() => undefined));
       fireEvent.press(screen.getByRole('button', { name: TRY_YOUR_GARDEN_AGAIN }));
 
-      expect(screen.queryAllByTestId(BLANK_CANVAS_ID)).toHaveLength(0);
+      // The surface itself rather than an absence, which is what tells the two
+      // branches of the gate apart: the canvas the fault drew is a bare view
+      // with nothing on it and no name, so the thing to assert is that this is
+      // still what `Garden` chose.
+      expect(screen.getByTestId(GARDEN_OUT_OF_REACH_ID)).toBeTruthy();
       expect(screen.getByText(statementForReadFailure(failure).heading)).toBeTruthy();
       expect(screen.getByRole('button', { name: SIGN_OUT })).toBeTruthy();
       // Mid-act rather than shut, which is the design system's rule: the label
