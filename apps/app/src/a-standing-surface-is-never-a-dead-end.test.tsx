@@ -4,6 +4,7 @@ import { defaultUnitPreferences } from '@trellis/domain';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { describe, expect, it, vi } from 'vitest';
 
+import { localMorningOf } from './day/season.test-helper';
 import { TRY_YOUR_GARDEN_AGAIN } from './garden/copy';
 import { GARDEN_READ_CASES } from './garden/read-failure';
 import { USE_MY_LOCATION } from './onboarding/copy';
@@ -89,8 +90,11 @@ vi.mock('./use-theme', () => ({
 /** A country, which decides the unit defaults and nothing else here. */
 const ANY_COUNTRY = 'GB';
 
-/** The day this is drawn on, so nothing here turns on the date the suite runs. */
-const TODAY = new Date('2026-08-09T09:00:00.000Z');
+/**
+ * The day this is drawn on, built from local parts so nothing here turns on the
+ * zone the suite runs in. See `localMorningOf`.
+ */
+const TODAY = localMorningOf('2026-08-09');
 
 vi.mock('./use-clock', () => ({ useClock: () => TODAY }));
 

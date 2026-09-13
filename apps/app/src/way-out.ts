@@ -49,10 +49,24 @@
  * Every surface the app draws in place of the four destinations.
  *
  * `app.tsx` is the one place that decides which of them is on the screen, and
- * `Root` and `Garden` there are the whole of that decision. The blank canvas
- * each of them draws while a local read is still answering is not one of these:
- * it says nothing, offers nothing and is over in a frame or two, and a surface
- * is what stands until somebody acts.
+ * `Root` and `Garden` there are the whole of that decision.
+ *
+ * **The blank canvas each of them draws while a read answers is not one of
+ * these, and the two canvases are not the same wait.** `Root` draws one over a
+ * stored session read, which really is a frame or two and says so where it is
+ * written. `Garden` draws one over the database as well: `useGardenRestore`
+ * answers `reading` across the whole round trip, so that canvas stands for as
+ * long as the reads take rather than for a frame.
+ *
+ * **What leaves both off this list is that the wait is bounded and settles into
+ * a surface that carries a way off.** Every database read a garden is restored
+ * from is sent under `AbortSignal.timeout(READ_TIMEOUT_MS)` in
+ * `garden/read-garden.ts`, which is ten seconds each, so that leg ends on its
+ * own answer or on that ceiling and never stands indefinitely. What it ends in
+ * is one of the surfaces below or the four destinations, and every one of those
+ * carries a way off. A wait states no problem and offers no answer to press, so
+ * it is not the class this list closes, and putting a control on one would be a
+ * new guarantee rather than a sentence made accurate.
  */
 export const STANDING_SURFACES = ['signing-in', 'setting-up', 'garden-out-of-reach'] as const;
 
