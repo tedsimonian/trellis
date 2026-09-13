@@ -72,9 +72,11 @@ export const COULD_NOT_OPEN_YOUR_GARDEN = 'I could not open your garden.';
 /**
  * The line under it: what is safe, and that waiting is not the answer.
  *
- * It says outright that trying again will not help, because the screen it is
- * drawn on carries no control at all and a gardener reading a bare statement has
- * to be told why there is nothing to press rather than left to work it out.
+ * It says outright that trying again will not help, because the card it is drawn
+ * on carries no control at all and a gardener reading a bare statement has to be
+ * told why there is nothing to ask again rather than left to work it out. It is
+ * a claim about the card and not about the screen, which carries the way off it:
+ * signing out is the floor under this surface, which is `way-out.ts`.
  */
 export const YOUR_GARDEN_IS_UNTOUCHED =
   'Your garden is safe and nothing in it has changed. Something is wrong at my end, and trying again today will not put it right.';

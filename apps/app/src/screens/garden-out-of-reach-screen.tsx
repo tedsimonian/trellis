@@ -26,8 +26,10 @@ import { StandingScreen, type EndTheSession } from '../ui/way-out';
  *
  * The action sits inside the card rather than under it, which is that card's own
  * rule read the other way round: a failure card carries no action where the
- * control that would retry is already on the screen, and here there is no other
- * control at all. The day's own failed notice is drawn exactly this way.
+ * control that would retry is already on the screen, and nothing else on this
+ * one would retry the read. The way out under the card is about the product
+ * rather than about the failure, so it is not that control. The day's own failed
+ * notice is drawn exactly this way.
  *
  * **It draws one statement of a closed set and decides none of it.** Which sentence,
  * which hue and whether the card carries the retry are all read off the case, in

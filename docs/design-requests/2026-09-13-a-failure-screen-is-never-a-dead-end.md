@@ -102,3 +102,9 @@ It is named here so that a reader sweeping for screens with no control finds the
 Making fewer reads fail, and the deployed database being behind the migrations.
 Both belong to the branch that owns them.
 This is about what a gardener can do while one of them is true.
+
+## Baselines this makes stale
+
+`garden-out-of-reach` in both palettes, which is the four frozen files counting the readings beside the pictures: the foot and the control in it are new on that screen, and the card above centres in what the foot leaves rather than in the whole glass.
+Nothing else moves, and that is read rather than assumed: the frame draws no foot at all where a row names the surface's own way on, so signing in and setting up are drawn as they were, and the Account screen's foot is the drawing it has always been with the control inside it lifted into a component of its own.
+No refreeze is taken here: the wave refreezes once on `main`, and `AGENTS.md` carries the standing list.
