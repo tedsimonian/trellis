@@ -58,21 +58,25 @@
  * answers `reading` across the whole round trip, so that canvas stands for as
  * long as the reads take rather than for a frame.
  *
- * **What leaves the `Garden` canvas off this list is that the garden read is
- * bounded and settles into a surface that carries a way off.** Every database
- * read a garden is restored from is sent under
- * `AbortSignal.timeout(READ_TIMEOUT_MS)` in `garden/read-garden.ts`, which is
- * ten seconds each, so that leg ends on its own answer or on that ceiling and
- * never stands indefinitely. What it ends in is one of the surfaces below or
- * the four destinations, and every one of those carries a way off.
- *
- * **That reason reaches one of the two gates on the canvas and not the other.**
+ * **What leaves the `Garden` canvas off this list is that every read behind it
+ * ends, and what it ends in carries a way off.** It has two gates, because
  * `app.tsx` draws it while the garden read is still answering or while
- * `units.ready` is false, and the second of those is this handset's own read of
- * the unit answers stored on it, in `use-unit-preferences.ts`. That read is
- * sent under no timeout, so a canvas standing on it is not bounded the way the
- * garden reads are. What this list settles is what a gardener can do from a
- * surface, and the units gate is not settled here.
+ * `units.ready` is false, and each of them ends for a reason of its own.
+ *
+ * The garden reads are sent, so a clock bounds them: every one of them carries
+ * `AbortSignal.timeout(READ_TIMEOUT_MS)` in `garden/read-garden.ts`, which is
+ * ten seconds each, so that leg ends on its own answer or on that ceiling. The
+ * units read is local, so no clock bounds it and nothing needs to: it ends
+ * because it answers a refusal instead of raising one, which is the rule
+ * `askAccount` states in `use-unit-preferences.ts` and which the two device
+ * reads beside it did not follow until 13 September 2026. A refused read left
+ * the effect rejected, `units.ready` false for the life of the mount, and this
+ * canvas standing for ever with nothing on it, which is the very screen this
+ * list exists to make impossible. `use-unit-preferences.test.tsx` is what holds
+ * it now.
+ *
+ * What either gate ends in is one of the surfaces below or the four
+ * destinations, and every one of those carries a way off.
  *
  * A wait states no problem and offers no answer to press, so it is not the
  * class this list closes, and putting a control on one would be a new guarantee
