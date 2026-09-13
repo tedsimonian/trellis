@@ -1,8 +1,12 @@
 import { parseArgs } from 'node:util';
 
 import { createAgentLayer } from '@trellis/agent';
-import { runCommandLine } from '@trellis/command-line';
-import { projectRefIn, refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
+import {
+  projectRefIn,
+  refuseAProjectThatIsGone,
+  REPOSITORY_ENV_FILE_NAMES,
+  runCommandLine,
+} from '@trellis/config';
 
 import { now } from './clock.js';
 import { loadEngineEnv } from './env.js';

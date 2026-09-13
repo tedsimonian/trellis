@@ -4,9 +4,8 @@
  * Plan section 16.2: nothing inside the engine may read a clock, because a
  * season that reads its own clock cannot be replayed and a seasonal product can
  * only be tested by replaying a season. The rule is enforced by ESLint, and the
- * carve-out is always the edge: `tools/simulate/src/cli.ts` is the command
- * line's edge, `apps/app/src/clock.ts` is the phone's, and this is the
- * scheduler's. Everything past it takes the instant as an argument.
+ * carve-out is always the edge: `apps/app/src/clock.ts` is the phone's, and
+ * this is the scheduler's. Everything past it takes the instant as an argument.
  *
  * An Inngest function is not one process, though, which is the part that makes
  * this different from the command line. Each `step.run` is a separate

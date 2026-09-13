@@ -10,7 +10,6 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@trellis/command-line": "workspace:*",
     "@trellis/config": "workspace:*",
     "@trellis/db-drift": "workspace:*"
   }

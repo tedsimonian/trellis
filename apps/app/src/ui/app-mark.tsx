@@ -28,10 +28,9 @@ import { useScheme } from '../theme';
  * set's leaf standing on it and said in its own comment that it was temporary.
  *
  * **Nothing here is a third drawing.** The paths, the transform, the crop and
- * the colour are the ones `@trellis/app-mark` publishes, which is the same
- * source `tools/brand` writes `apps/app/assets/brand/splash-mark.svg` from. So
- * this component and that file are one drawing, and a change to the geometry
- * moves both.
+ * the colour are the ones `@trellis/app-mark` publishes, which
+ * `apps/app/assets/brand/splash-mark.svg` was drawn from. So this component and
+ * that file are one drawing.
  */
 
 /** How a test finds the mark, which draws no words and so has nothing else to hold. */

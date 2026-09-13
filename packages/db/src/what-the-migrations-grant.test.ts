@@ -32,10 +32,8 @@ import {
  * cannot see fails rather than going quietly missing. The second kind is that
  * every list and every count in the document says the same.
  *
- * The shape is the one `tools/simulator-figures/src/arms.test.ts` already uses
- * for a quoted figure: the document is located by an anchor that has to resolve
- * exactly once, and the comparison names both sides rather than reporting that
- * they differ.
+ * The document is located by an anchor that has to resolve exactly once, and
+ * the comparison names both sides rather than reporting that they differ.
  */
 
 /** The document the lists are written into. */

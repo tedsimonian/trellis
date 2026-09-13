@@ -5,9 +5,8 @@
 # start part way along the same path rather than treat it as a different crop,
 # which is why the beginning is a property of the planting and not of the record.
 #
-# The file is a snapshot of one morning, and there is a committed recording for it:
-#
-#   pnpm simulate --space fixtures/minneapolis-bought-plants.yaml --date 2027-04-27
+# The file is a snapshot of one morning, 27 April 2027, and there is a committed
+# recording for it.
 #
 # Cherry tomato goes out two weeks after the average last frost, which in this
 # cell is 5 May, and its record states fourteen days of hardening off, so the run

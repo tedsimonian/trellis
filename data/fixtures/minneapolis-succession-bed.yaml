@@ -8,14 +8,10 @@
 # The back yard bed next door carries the other half of the picture. There the
 # gardener has already chosen the next batch, so the sowing task belongs to
 # sow.direct and succession stands aside rather than asking for the same row of
-# seed twice:
-#
-#   pnpm simulate --space fixtures/minneapolis-succession-bed.yaml --date 2027-04-15
-#   pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
+# seed twice.
 #
 # The radish went in on 5 April. Its record puts 5 to 10 days between sowings and
-# the scheduler takes the top of that, so the next one falls due on 15 April,
-# which is the date both runs above are simulating.
+# the scheduler takes the top of that, so the next one falls due on 15 April.
 
 id: space-minneapolis-succession-bed
 name: Side bed

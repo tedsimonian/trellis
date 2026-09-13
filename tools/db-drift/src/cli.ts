@@ -1,4 +1,4 @@
-import { runCommandLine } from '@trellis/command-line';
+import { runCommandLine } from '@trellis/config';
 
 import { run } from './run.js';
 

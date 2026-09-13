@@ -443,14 +443,10 @@ function disagreementAt(claim: DocumentedCount, mention: WrittenCount): readonly
  * earlier round of this branch found it by eye. So the sentence is read and its
  * number is compared against the list it counts.
  *
- * That is the shape this repository already uses for a figure quoted in prose.
- * `tools/simulator-figures` exists because nothing failed when the simulator and
- * the prose disagreed, `pnpm figures:check` fails when a quoted figure has moved
- * and names the sentence that has to change, and `arms.test.ts` reads each cited
- * file to prove the citation still points at a real sentence. `device-keys.ts`
- * has its own test read the app's source for the same reason. None of it is a
- * grep for a token: what is asserted is a number against a list, and the search
- * is only how the number is found.
+ * That is the shape this repository already uses for a figure quoted in prose:
+ * `device-keys.ts` has its own test read the app's source for the same reason.
+ * None of it is a grep for a token: what is asserted is a number against a
+ * list, and the search is only how the number is found.
  *
  * **It fails once, naming every sentence that has to change.** One that stopped
  * at the first would be answered one line at a time, and the line it had not

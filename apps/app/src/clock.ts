@@ -8,8 +8,8 @@ import { createBroadcast, type Unwatch } from './signals';
  * Plan section 16.2: nothing inside the engine may read a clock, because a
  * season that reads its own clock cannot be replayed and a seasonal product can
  * only be tested by replaying a season. The rule is enforced by ESLint, and the
- * carve-out is the edge: `tools/simulate/src/cli.ts` is the command line's edge
- * and this is the phone's. Everything past it takes the instant as an argument.
+ * carve-out is the edge, and this is the phone's. Everything past it takes the
+ * instant as an argument.
  *
  * `now()` is a function rather than a constant so that the edge decides when to
  * read it, and it returns an instant rather than a date so that the one

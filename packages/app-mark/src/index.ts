@@ -3,13 +3,10 @@
  * drawn with.
  *
  * `foundations-app-mark.html` is the card that states it. This package holds the
- * geometry alone, which is what lets the two things that draw the mark share one
- * source rather than two copies of it:
- *
- * - `tools/brand` writes the launcher icon, the three adaptive layers and the
- *   two splash marks from it, at build time, with a rasteriser.
- * - `apps/app/src/ui/app-mark.tsx` draws the leaf on the sign-in screen from it,
- *   on the device, with `react-native-svg`.
+ * geometry alone. `apps/app/src/ui/app-mark.tsx` draws the leaf on the sign-in
+ * screen from it, on the device, with `react-native-svg`, and the launcher icon,
+ * the three adaptive layers and the two splash marks committed under
+ * `apps/app/assets/brand/` were drawn from the same numbers.
  *
  * Nothing here reads a file or touches a raster, so Metro can bundle all of it.
  */
