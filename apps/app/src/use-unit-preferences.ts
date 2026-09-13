@@ -94,6 +94,15 @@ type AccountAnswer = UnitPreferences | typeof NOTHING_SAID | typeof OUT_OF_REACH
  * answer still overrides it where one lands, and a seed is written only onto an
  * account that has said nothing, which is what a fresh install already does.
  *
+ * **The press is the other path that writes, and that argument does not cover
+ * it.** A press on one row folds the other out of `stood`, and
+ * `writeUnitPreferences` sends both columns together, so where this handset
+ * holds nothing to believe the half nobody touched travels as the region
+ * default rather than as an answer the gardener gave. An absent key reaches
+ * that same fold, which is every fresh install and every sign-out, so this is
+ * the case a refusal is matched to rather than one it introduced. The row draws
+ * `owed ?? stood`, so what would be sent is what the gardener is looking at.
+ *
  * @returns What this handset last saw the account say, or the region default
  *   where it holds nothing or would not be read.
  */

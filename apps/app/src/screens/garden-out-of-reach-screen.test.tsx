@@ -360,6 +360,16 @@ function ancestryOf(element: Drawn): readonly Record<string, unknown>[] {
  * inside itself. Every element on both chains stretches, so each takes whatever
  * the one above it leaves.
  *
+ * **`minWidth`, `alignSelf: 'center'` and `paddingHorizontal` are the whole of
+ * what this understands**, and anything else Yoga would place an edge with is
+ * invisible to it: `margin` and its horizontal, left, right, start and end
+ * forms, the one-sided and logical paddings, a bare `padding` shorthand, an
+ * explicit `width`, and a row ancestor's `justifyContent`. A property outside
+ * that set added to either chain moves the real edge on a phone while both
+ * assertions below still pass, so the claim they hold would stop being held
+ * with nothing saying so; widening the fold belongs in the same commit as
+ * adding one.
+ *
  * @param element - The element to place.
  * @param glass - How wide the window is, in dp.
  * @returns Its box.
