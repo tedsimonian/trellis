@@ -20,16 +20,25 @@
 // config, which `@expo/fingerprint` spawns for itself, so the flag travels in
 // `NODE_OPTIONS` and reaches every child of the reading. Once loaded it puts a
 // `process.env` in place that answers **every** name this machine does not set,
-// which is what a build worker looks like from here: the same environment, plus
-// names nobody on this side can enumerate. Take the fingerprint with this in
-// place and take it without, and a name that moves the hash shows up without
-// having been declared first.
+// and reports every one of them present, which is what a build worker looks
+// like from here: the same environment, plus names nobody on this side can
+// enumerate. Take the fingerprint with this in place and take it without, and a
+// name that moves the hash shows up without having been declared first.
 //
 // The name of every value it supplies opens with the mark the reading hands it
 // in `TRELLIS_FINGERPRINT_PROBE_MARK`, so the test owns that literal and this
 // file cannot drift from it. A run that is given no mark refuses to load, which
 // drops the evaluated config out of the fingerprint, which is the one thing
 // `fingerprint-off-the-build-worker.test.ts` already asserts against.
+//
+// **Delivery is witnessed rather than argued.** A reading that names a file in
+// `TRELLIS_FINGERPRINT_PROBE_LOADING_RECORD` gets one line appended to it every
+// time this file loads, so the reading can say this arrived in the config child
+// rather than assume it did. Without that the whole arrangement has a silent
+// pass: with everything correct the stand-in moves no hash and reports no name,
+// which is exactly what a stand-in that never loaded leaves behind. A run that
+// names no file writes nothing anywhere, which is what keeps this a preload that
+// answers names rather than one carrying a side effect of its own.
 //
 // **Only where this repository's own code is the reader.** Answering everything
 // everywhere breaks the reading rather than testing it, and both halves of that
@@ -63,6 +72,24 @@ if (!MARK) {
     'TRELLIS_FINGERPRINT_PROBE_MARK is unset, so there is no way to tell a stood-in value from a real one.',
   );
 }
+
+/**
+ * Where a run that asked for one is told to record that this file loaded.
+ *
+ * Read before anything stands in for it, like the mark above. Absent for every
+ * run that did not ask, and absent is the whole of the answer: nothing is
+ * written and no module is loaded to write it.
+ */
+const A_RECORD_OF_LOADING = process.env.TRELLIS_FINGERPRINT_PROBE_LOADING_RECORD;
+
+/**
+ * What one load appends to that record.
+ *
+ * The mark and nothing else, so the reading searches for the one literal it
+ * already owns, and a newline so a record written by more than one child of a
+ * reading stays one line per load.
+ */
+const WHAT_ONE_LOAD_RECORDS = MARK + '\n';
 
 /**
  * One name reported as present that this machine does not have.
@@ -195,6 +222,32 @@ process.env = new Proxy(process.env, {
     }
     return Reflect.get(target, key);
   },
+  /**
+   * Reports every name the read above stands in for as present, on the read
+   * trap's own condition.
+   *
+   * Named rather than left to the default, because without it membership and
+   * value part company: `process.env.EAS_BUILD_ID` comes back stood in for while
+   * `'EAS_BUILD_ID' in process.env` comes back false, so a config that asked
+   * whether a name was there before reading it would take the developer
+   * machine's branch under both readings, the two hashes would agree, and the
+   * build would still be refused at `CONFIGURE_EXPO_UPDATES`. A worker that
+   * really sets the name answers both ways, so this does too.
+   *
+   * @param target - The real environment.
+   * @param key - The name being asked about.
+   * @returns Whether the environment holds that name, standing in where it does not.
+   */
+  has(target, key) {
+    if (
+      typeof key === 'string' &&
+      !setOnThisMachine.has(key) &&
+      theReaderIsThisRepositorysOwnCode()
+    ) {
+      return true;
+    }
+    return Reflect.has(target, key);
+  },
   getOwnPropertyDescriptor(target, key) {
     if (key === A_NAME_THIS_MACHINE_DOES_NOT_SET && theReaderIsThisRepositorysOwnCode()) {
       return {
@@ -214,6 +267,15 @@ process.env = new Proxy(process.env, {
   },
 });
 
+// Written after the stand-in is in place, so a record is this file having run
+// to the end rather than having merely started. A throw here is the right
+// answer: the path is one the reading chose, and a record that quietly failed
+// to be written is the silence this whole arrangement exists to remove.
+if (A_RECORD_OF_LOADING) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Node loads this file as a CommonJS preload, where `require` is the only way to reach a module, and it is loaded inside the branch so a run that asked for no record loads nothing.
+  require('node:fs').appendFileSync(A_RECORD_OF_LOADING, WHAT_ONE_LOAD_RECORDS);
+}
+
 /**
  * Which argument names the variable to answer for, when this runs as a program.
  *
@@ -222,10 +284,9 @@ process.env = new Proxy(process.env, {
 const ARGUMENT_WITH_THE_NAME = 2;
 
 // Run as a program rather than preloaded, this file is its own witness: it
-// writes back what it would supply for the name it is given, once as read by
-// this repository's own code and once as read by something that is not, and the
-// reading asks it both before believing anything the stand-in did or did not
-// find.
+// writes back what it answers for the name it is given, once as read by this
+// repository's own code and once as read by something that is not, and the
+// reading asks it before believing anything the stand-in did or did not find.
 //
 // Without that the one silent failure is left open. A stand-in that answered
 // nothing at all, because a path stopped comparing or a frame stopped being
@@ -235,16 +296,48 @@ const ARGUMENT_WITH_THE_NAME = 2;
 // a stand-in that answers everywhere, needs no witness because it is already
 // loud: `@expo/env` reads `EXPO_NO_DOTENV` through `getenv.boolish` and throws
 // on a value that is not a boolean, so the config stops evaluating and the
-// reading says so. Delivery through `NODE_OPTIONS` needs none either, because
-// Node refuses to start on a `--require` it cannot resolve.
+// reading says so. Delivery through `NODE_OPTIONS` is witnessed by the record
+// above instead, because Node refusing to start on a `--require` it cannot
+// resolve covers a bad path and says nothing about a child that never inherited
+// the flag.
 //
-// The first read below is made by this file, which is a file of this
-// repository. The second is made by a bound `Reflect.get` handed to `map`,
-// whose frame names no file at all, which is what a native caller looks like
-// from here and is the branch that keeps one out.
+// Three answers rather than one, because the proxy has three legs a reading
+// depends on and a leg nothing asks about is a leg that can stop guarding in
+// silence. The value is the read trap, the presence is the membership trap
+// beside it, and the wholesale copy is the `ownKeys` leg, which is the only one
+// that can carry a name nobody asked for.
+//
+// Each answer is made twice. The reads made as this repository are made by this
+// file, which is a file of this repository. The reads made as anybody else go
+// through a bound builtin handed to `map`, whose own frame names no file at all,
+// which is what a native caller looks like from here and is the branch that
+// keeps one out.
+//
+// The wholesale copy is written as a spread on this side, because that is the
+// shape `resolveBuildEnv` in `build-env.ts` really makes and the shape the
+// `ownKeys` leg exists for. It is deliberately not `Object.keys`: a builtin's
+// own frame names no file, so `Object.keys(process.env)` reads as a caller from
+// outside this repository however it is written, which is the same reason the
+// other side can ask with `Reflect.ownKeys`.
 if (require.main === module) {
   const asked = process.argv[ARGUMENT_WITH_THE_NAME] ?? '';
-  const toThisRepository = process.env[asked] ?? '';
-  const toAnybodyElse = [asked].map(Reflect.get.bind(null, process.env))[0] ?? '';
-  process.stdout.write(`${toThisRepository}\n${toAnybodyElse}`);
+  const copiedWholesale = { ...process.env };
+  const copiedByAnybodyElse = [process.env].map(Reflect.ownKeys.bind(null))[0];
+  process.stdout.write(
+    JSON.stringify({
+      toThisRepository: {
+        value: process.env[asked] ?? '',
+        present: asked in process.env,
+        aWholesaleCopyCarriesTheNameNoMachineSets:
+          A_NAME_THIS_MACHINE_DOES_NOT_SET in copiedWholesale,
+      },
+      toAnybodyElse: {
+        value: [asked].map(Reflect.get.bind(null, process.env))[0] ?? '',
+        present: [asked].map(Reflect.has.bind(null, process.env))[0],
+        aWholesaleCopyCarriesTheNameNoMachineSets: copiedByAnybodyElse.includes(
+          A_NAME_THIS_MACHINE_DOES_NOT_SET,
+        ),
+      },
+    }),
+  );
 }

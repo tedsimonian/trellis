@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { createFingerprintAsync } from 'expo/fingerprint';
 import type { Fingerprint, Options } from 'expo/fingerprint';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NAMES_ONLY_A_BUILD_WORKER_SETS } from './src/build-identity';
 
@@ -79,8 +81,63 @@ const PROBE_MARK = 'a-build-worker-set-';
 /** The environment name the mark travels to the stand-in under. */
 const PROBE_MARK_ENV_KEY = 'TRELLIS_FINGERPRINT_PROBE_MARK';
 
+/** The environment name the stand-in is told where to record its own loading under. */
+const LOADING_RECORD_ENV_KEY = 'TRELLIS_FINGERPRINT_PROBE_LOADING_RECORD';
+
 /** The environment name Node takes its own flags from, which is how the stand-in is loaded. */
 const NODE_OPTIONS_ENV_KEY = 'NODE_OPTIONS';
+
+/** Every record of loading this run named, so nothing it wrote outlives it. */
+const recordsOfLoading = new Set<string>();
+
+/**
+ * Where a reading tells the stand-in to record that it loaded.
+ *
+ * Under the system temporary directory because nothing of this may land in the
+ * repository, and named for the process because two suites running at once may
+ * not read each other's record.
+ *
+ * @param reading - Which reading's record this is.
+ * @returns A path nothing else writes, and one this suite removes.
+ */
+function aRecordOfLoadingFor(reading: string): string {
+  const where = path.join(os.tmpdir(), `trellis-stand-in-loaded-${reading}-${process.pid}.txt`);
+  recordsOfLoading.add(where);
+  return where;
+}
+
+/** Where the reading that delivers the stand-in tells it to record that it loaded. */
+const A_DELIVERED_STAND_IN_RECORDS_AT = aRecordOfLoadingFor('delivered');
+
+/** Where a reading that withholds the delivery names a record, which nothing then writes. */
+const A_WITHHELD_STAND_IN_RECORDS_AT = aRecordOfLoadingFor('withheld');
+
+/**
+ * What a reading says when the stand-in it asked for never loaded.
+ *
+ * One literal, thrown by the reading below and asserted by the test that
+ * withholds the delivery, so that test pins this failure rather than any
+ * failure at all.
+ */
+const NOTHING_RECORDED_IT_LOADING =
+  'the stand-in never loaded, so this reading was taken without it';
+
+/**
+ * What the stand-in recorded at a path a reading named.
+ *
+ * Nothing at all where no file was written, which is the answer a reading with
+ * the delivery withheld is meant to get.
+ *
+ * @param where - The path that reading named.
+ * @returns The record, or an empty string where there is none.
+ */
+function whatWasRecordedAt(where: string): string {
+  try {
+    return readFileSync(where, 'utf8');
+  } catch {
+    return '';
+  }
+}
 
 /**
  * A name nothing anywhere sets, asked of the stand-in to prove it stands in.
@@ -116,6 +173,20 @@ const FINGERPRINT_OPTIONS: Options = {
   silent: true,
 };
 
+/** How a build worker's whole environment is stood in for, where a reading does. */
+interface StandingInForABuildWorker {
+  /** Where the stand-in is told to record that it loaded. */
+  readonly recordingItLoadedAt: string;
+  /**
+   * Whether to leave out the `--require` that delivers it.
+   *
+   * This is what gives the record its meaning. With the delivery withheld
+   * nothing is written, so a record that is there is delivery having happened
+   * rather than an artefact of a reading having been taken at all.
+   */
+  readonly withholdingTheDelivery?: boolean;
+}
+
 /** How a reading is described, which is both what it sets and what it caches under. */
 interface Reading {
   /**
@@ -126,11 +197,19 @@ interface Reading {
   /** The public values the app config is evaluated against. */
   readonly publicEnv?: Readonly<Record<string, string>>;
   /**
-   * Whether to answer every name this machine does not set, the way a build
-   * worker's environment does.
+   * How to answer every name this machine does not set, the way a build
+   * worker's environment does. Absent is this machine as it stands.
    */
-  readonly asABuildWorker?: boolean;
+  readonly asABuildWorker?: StandingInForABuildWorker;
 }
+
+/**
+ * The reading taken with the stand-in delivered, shared by the two tests that
+ * compare it with this machine's so the fingerprint is taken once between them.
+ */
+const AS_A_BUILD_WORKER: Reading = {
+  asABuildWorker: { recordingItLoadedAt: A_DELIVERED_STAND_IN_RECORDS_AT },
+};
 
 /**
  * Takes the project fingerprint the way `eas build` takes it for this app.
@@ -141,19 +220,31 @@ interface Reading {
  * and no source carries the sentinel, which would pass the assertions below
  * while proving nothing.
  *
+ * A reading that asked for the stand-in has to have got it, for the same reason
+ * and with the same force. `NODE_OPTIONS` reaches the config child today and is
+ * the whole of how the stand-in arrives, but nothing about the two hashes
+ * agreeing says it arrived: a stand-in that never loaded leaves exactly what a
+ * correct one leaves. So the reading reads back what the stand-in recorded
+ * rather than assuming delivery, and throws where there is nothing.
+ *
  * @param reading - Which environment to take this one in.
  * @returns The fingerprint, sources and all.
+ * @throws {Error} When a reading that asked for the stand-in was taken without it.
  */
 async function takeTheFingerprint(reading: Reading): Promise<Fingerprint> {
   const workerEnv = reading.workerEnv ?? {};
+  const standingIn = reading.asABuildWorker;
   for (const [name, value] of Object.entries(reading.publicEnv ?? PUBLIC_ENV_FOR_THE_RUN)) {
     vi.stubEnv(name, value);
   }
   for (const name of NAMES_ONLY_A_BUILD_WORKER_SETS) {
     vi.stubEnv(name, workerEnv[name]);
   }
-  if (reading.asABuildWorker === true) {
+  if (standingIn !== undefined) {
     vi.stubEnv(PROBE_MARK_ENV_KEY, PROBE_MARK);
+    vi.stubEnv(LOADING_RECORD_ENV_KEY, standingIn.recordingItLoadedAt);
+  }
+  if (standingIn !== undefined && standingIn.withholdingTheDelivery !== true) {
     // Appended rather than set, because the runner has its own flags here and
     // this reading may not take them away. Bound to a record first for the
     // reason `resolveBuildCommit` binds one: a dynamic read of `process.env` is
@@ -171,6 +262,14 @@ async function takeTheFingerprint(reading: Reading): Promise<Fingerprint> {
   expect(fingerprint.sources).toContainEqual(
     expect.objectContaining({ type: 'contents', id: EXPO_CONFIG_SOURCE_ID }),
   );
+  if (
+    standingIn !== undefined &&
+    !whatWasRecordedAt(standingIn.recordingItLoadedAt).includes(PROBE_MARK)
+  ) {
+    throw new Error(
+      `${NOTHING_RECORDED_IT_LOADING}: nothing at ${standingIn.recordingItLoadedAt}.`,
+    );
+  }
   return fingerprint;
 }
 
@@ -193,7 +292,7 @@ function fingerprintFor(reading: Reading): Promise<Fingerprint> {
   const shape = JSON.stringify([
     reading.workerEnv ?? {},
     reading.publicEnv ?? PUBLIC_ENV_FOR_THE_RUN,
-    reading.asABuildWorker === true,
+    reading.asABuildWorker ?? null,
   ]);
   const alreadyTaken = readingsTaken.get(shape);
   if (alreadyTaken !== undefined) {
@@ -221,38 +320,66 @@ function namesThatReachedTheHash(fingerprint: Fingerprint): string[] {
   return [...new Set([...carried].map((match) => match[1] ?? ''))].sort();
 }
 
+/** What the stand-in answers one kind of reader, across the three legs of the proxy. */
+interface OneReadersAnswers {
+  /** What reading the name gives back, which is the read trap. */
+  readonly value: string;
+  /** Whether the name is reported present, which is the membership trap beside it. */
+  readonly present: boolean;
+  /**
+   * Whether a copy of the whole environment carries the one name no machine
+   * sets, which is the `ownKeys` leg and the only one that can supply a name
+   * nobody asked for.
+   */
+  readonly aWholesaleCopyCarriesTheNameNoMachineSets: boolean;
+}
+
 /** What the stand-in answers for one name, to each of the two kinds of reader. */
 interface TwoAnswers {
   /** What this repository's own code is given, which is where it stands in. */
-  readonly toThisRepository: string;
-  /** What a reader whose frame names no file is given, which is the real value. */
-  readonly toAnybodyElse: string;
+  readonly toThisRepository: OneReadersAnswers;
+  /** What a reader whose frame names no file is given, which is this machine as it stands. */
+  readonly toAnybodyElse: OneReadersAnswers;
 }
 
 /**
  * What the stand-in answers for one name, asked of it as a program.
  *
  * `a-build-workers-environment.js` run rather than preloaded is its own
- * witness: it installs itself and then reads the name it is given twice, once as
- * itself and once through a reader whose frame names no file, so both answers
- * come back through the same decision every read in a reading goes through.
+ * witness: it installs itself and then asks about the name it is given twice,
+ * once as itself and once through a reader whose frame names no file, so both
+ * answers come back through the same decision every read in a reading goes
+ * through. Its own foot is where the three legs are asked.
+ *
+ * It is asked with no record named, so this witness writes nothing anywhere:
+ * recording is something a reading asks for by name, and asking for none is how
+ * that is proved to be true.
  *
  * @param name - The environment name to ask about.
  * @returns What each kind of reader was given.
  */
 function whatTheStandInAnswersFor(name: string): TwoAnswers {
   const asked = spawnSync(process.execPath, [A_BUILD_WORKERS_ENVIRONMENT, name], {
-    env: { ...process.env, [PROBE_MARK_ENV_KEY]: PROBE_MARK },
+    env: {
+      ...process.env,
+      [PROBE_MARK_ENV_KEY]: PROBE_MARK,
+      [LOADING_RECORD_ENV_KEY]: undefined,
+    },
     encoding: 'utf8',
   });
 
   expect(asked.status).toBe(0);
-  const [toThisRepository = '', toAnybodyElse = ''] = asked.stdout.split('\n');
-  return { toThisRepository, toAnybodyElse };
+  return JSON.parse(asked.stdout) as TwoAnswers;
 }
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+afterAll(() => {
+  for (const where of recordsOfLoading) {
+    rmSync(where, { force: true });
+  }
 });
 
 describe('the fingerprint the runtime version is taken from', () => {
@@ -296,10 +423,10 @@ describe('the fingerprint the runtime version is taken from', () => {
  * invisible to it: put `EAS_BUILD_ID` into `extra` beside the commit and both
  * readings above are taken with that name at its ambient value, so the hashes
  * agree, the suite stays green, and the build fails the way it failed for three
- * weeks. These three tests are what that costs now.
+ * weeks. The tests below are what that costs now.
  *
- * Two of them take the fingerprint twice, once as this machine sees the world
- * and once with `a-build-workers-environment.js` answering every name this
+ * The middle two take the fingerprint twice, once as this machine sees the
+ * world and once with `a-build-workers-environment.js` answering every name this
  * machine does not set. That stand-in is the whole of the arrangement and it
  * enumerates nothing: a build worker is this machine's environment plus names
  * nobody here can list, so the way to stand in for it is to answer them all. A
@@ -307,12 +434,21 @@ describe('the fingerprint the runtime version is taken from', () => {
  * mark it carries says which name it was.
  *
  * A stand-in that quietly answered nothing would leave both readings agreeing
- * over nothing at all, so the first test asks it what it answers before either
- * of the other two believes what it found. The opposite fault, a stand-in that
- * answers everywhere, is already loud and needs no witness: `@expo/env` reads
- * `EXPO_NO_DOTENV` through `getenv.boolish`, which throws on a value that is
- * not a boolean, so the config stops evaluating and the reading says so.
- * Measured both ways on 2026-09-13.
+ * over nothing at all, so two things are witnessed before either hash is
+ * believed. The first test asks the stand-in what it answers, on all three legs
+ * of the proxy and to both kinds of reader, because a leg nothing asks about is
+ * a leg that can stop guarding in silence. And every reading that asks for the
+ * stand-in reads back the record it wrote of its own loading, because
+ * `NODE_OPTIONS` reaching the config child is delivery this suite would
+ * otherwise be arguing rather than witnessing: agreeing hashes and no reported
+ * name is what a stand-in that never arrived leaves behind too. The last test
+ * is what stops that record being a vacuity of its own, by withholding the one
+ * flag that delivers it and showing the reading goes red.
+ *
+ * The opposite fault, a stand-in that answers everywhere, is already loud and
+ * needs no witness: `@expo/env` reads `EXPO_NO_DOTENV` through `getenv.boolish`,
+ * which throws on a value that is not a boolean, so the config stops evaluating
+ * and the reading says so. Measured both ways on 2026-09-13.
  *
  * Three things this still cannot see, written down because a guard whose blind
  * spot is stated is worth more than one that reads as total:
@@ -328,30 +464,58 @@ describe('the fingerprint the runtime version is taken from', () => {
  * 3. A name read on this repository's behalf by somebody else's code. The frame
  *    that made the read is what the stand-in answers on, so an Expo config
  *    plugin that put `EAS_BUILD_PROFILE` into the config, or a helper in
- *    `node_modules` asked by name for a value, is outside it. That scoping is
- *    not a preference: answering everything everywhere stops the config
- *    evaluating, and the stand-in's own header holds the two measurements that
- *    say so.
+ *    `node_modules` asked by name for a value, is outside it. A builtin counts
+ *    as somebody else, because its own frame names no file: `{ ...process.env }`
+ *    in this repository's code is stood in for and `Object.keys(process.env)`
+ *    beside it is not. That scoping is not a preference: answering everything
+ *    everywhere stops the config evaluating, and the stand-in's own header holds
+ *    the two measurements that say so.
  */
 describe('the fingerprint, taken against the whole environment a build worker has', () => {
   it('stands in for what this machine lacks, where this repository is reading', () => {
     expect(whatTheStandInAnswersFor(A_NAME_NO_MACHINE_SETS)).toEqual({
-      toThisRepository: `${PROBE_MARK}${A_NAME_NO_MACHINE_SETS}`,
-      toAnybodyElse: '',
+      toThisRepository: {
+        value: `${PROBE_MARK}${A_NAME_NO_MACHINE_SETS}`,
+        present: true,
+        aWholesaleCopyCarriesTheNameNoMachineSets: true,
+      },
+      toAnybodyElse: {
+        value: '',
+        present: false,
+        aWholesaleCopyCarriesTheNameNoMachineSets: false,
+      },
     });
-    expect(whatTheStandInAnswersFor(PROBE_MARK_ENV_KEY).toThisRepository).toBe(PROBE_MARK);
+  });
+
+  it('leaves a name this machine really sets exactly as this machine has it', () => {
+    const aNameThisMachineSets = whatTheStandInAnswersFor(PROBE_MARK_ENV_KEY);
+
+    expect(aNameThisMachineSets.toThisRepository.value).toBe(PROBE_MARK);
+    expect(aNameThisMachineSets.toAnybodyElse.value).toBe(PROBE_MARK);
   });
 
   it('is the same one this machine takes, whatever else that worker sets', async () => {
     const onThisMachine = await fingerprintFor({});
-    const onABuildWorker = await fingerprintFor({ asABuildWorker: true });
+    const onABuildWorker = await fingerprintFor(AS_A_BUILD_WORKER);
 
     expect(onABuildWorker.hash).toBe(onThisMachine.hash);
   });
 
   it('carries no value only that worker could have supplied', async () => {
-    const onABuildWorker = await fingerprintFor({ asABuildWorker: true });
+    const onABuildWorker = await fingerprintFor(AS_A_BUILD_WORKER);
 
     expect(namesThatReachedTheHash(onABuildWorker)).toEqual([]);
+  });
+
+  it('goes red where the flag that delivers the stand-in is withheld', async () => {
+    await expect(
+      takeTheFingerprint({
+        asABuildWorker: {
+          recordingItLoadedAt: A_WITHHELD_STAND_IN_RECORDS_AT,
+          withholdingTheDelivery: true,
+        },
+      }),
+    ).rejects.toThrow(NOTHING_RECORDED_IT_LOADING);
+    expect(whatWasRecordedAt(A_WITHHELD_STAND_IN_RECORDS_AT)).toBe('');
   });
 });

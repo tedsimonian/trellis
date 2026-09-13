@@ -108,12 +108,18 @@ So the stand-in is a `node --require` preload, and the reading asks for it by ap
 Loaded, it puts a `process.env` in place that answers every name this machine does not set with the mark the reading handed it, followed by the name.
 Take the fingerprint with it and without it, and any name that reaches the hash moves it and carries the mark that says which name it was.
 
+It reports every one of those names present as well as answering it, through a `has` trap on the read trap's own condition.
+Without that the two part company: `process.env.EAS_BUILD_ID` comes back stood in for while `'EAS_BUILD_ID' in process.env` comes back false, so a config that asked whether a name was there before reading it would take the developer machine's branch under both readings, the two hashes would agree, and the build would still be refused.
+A worker that really sets the name answers both ways, so the stand-in does too.
+
 It answers only where the frame that made the read is a file of this repository outside `node_modules`, and both halves of why were measured the same day.
 Answering everything everywhere stops the reading rather than testing it: `@expo/config-plugins` reads `EXPO_DEBUG` through `getenv.boolish`, which throws `GetEnv.NoBoolean` on anything that is not a boolean and takes the whole config evaluation with it, and Node reads `WATCH_REPORT_DEPENDENCIES` on behalf of whatever is requiring a module, which turns the config loader's IPC channel into a flood of dependency reports so the parent parses `[object Object]` and reports no config at all.
 Neither name is one a build refuses itself over, and both are read by somebody else's code on its own account.
 
 One name is reported present that no machine sets, through the `ownKeys` trap, because a read trap can only answer a name somebody asks for and a config that copied the environment wholesale would ask for none.
 `readPublicEnv` strips it today, which is why that half stays green, and it is what goes red the day the strip goes.
+The wholesale copy that leg exists for is the spread in `resolveBuildEnv`, and the witness asks it as a spread for that reason.
+`Object.keys(process.env)` is deliberately not how it is asked: a builtin's own frame names no file, so that shape reads as a caller from outside this repository however it is written, which is the same reason the witness can ask the other side with `Reflect.ownKeys`.
 
 ### What it proves
 
@@ -123,11 +129,20 @@ On a clean worktree at this branch's base the two agree and no name is reported,
 Adding `EAS_BUILD_ID` to `extra` beside the commit, which is the reviewer's own example, is what the guard was written for.
 With that field in place the two new readings fail, the first because the hashes differ and the second reporting `['EAS_BUILD_ID']` by name, and the guard as it stood before this work passes all three of its tests over the same tree.
 
-### Both ways the stand-in could be wrong
+### Three ways the stand-in could be wrong
 
-A stand-in that answered nothing at all would leave the two readings agreeing over nothing, which is the one failure that would be silent, so the first of the three tests asks it what it answers before either of the others believes what it found.
+A stand-in that answered nothing at all would leave the two readings agreeing over nothing, which is the one failure that would be silent, so the first test asks it what it answers before any of the others believes what it found.
+It asks all three legs, the value, the presence and the wholesale copy, and asks each of them as this repository and as somebody else, because a leg nothing asks about is a leg that can stop guarding without anything going red.
 A stand-in that answered everywhere is already loud and needs no witness: `@expo/env` reads `EXPO_NO_DOTENV` through `getenv.boolish`, which throws on a value that is not a boolean, so the evaluated config drops out of the fingerprint and the reading says so.
 Both directions were measured on 2026-09-13 by breaking the scoping each way in turn.
+
+There is a third way, and it is the one the witness above cannot reach: the stand-in could be correct and never arrive.
+`NODE_OPTIONS` reaching the config child is the whole of how it is delivered, and nothing about the result says it happened, because agreeing hashes and no reported name are exactly what a reading taken without the stand-in leaves behind.
+So delivery is witnessed rather than argued.
+A reading names a file in `TRELLIS_FINGERPRINT_PROBE_LOADING_RECORD`, the stand-in appends one line to it every time it loads, and the reading throws where there is nothing to read back.
+The file is under the system temporary directory and the suite removes it, so nothing of it reaches the repository.
+A run that names no file writes nothing anywhere, which keeps the stand-in a preload that answers names rather than one carrying a side effect of its own.
+The last of the tests is what stops that record becoming a vacuity in its turn: it takes the same reading with the one flag that delivers the stand-in withheld, and asserts the reading goes red rather than asserting a sentence about it.
 
 The way to break it is narrower than it looks, and it was hit once while this was being written.
 `Error.captureStackTrace` cuts exactly the one function it is given, so the stack has to be taken in the function the trap calls directly: a helper standing between the two shifts every frame below it and leaves the stand-in's own file sitting where the reader should be, which answers true for every reader there is.
@@ -145,3 +160,4 @@ A value the worker knows that never came through the environment is outside it: 
 
 A name read on this repository's behalf by somebody else's code is outside it, which is the scoping above.
 An Expo config plugin that put `EAS_BUILD_PROFILE` into the config would be that, and so would a helper in `node_modules` asked by name for a value.
+A builtin counts as somebody else for the same reason, because its own frame names no file: `{ ...process.env }` written in this repository's code is stood in for and `Object.keys(process.env)` beside it is not.
