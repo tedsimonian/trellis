@@ -6,7 +6,7 @@
  * reads `data/crops`, and it is deliberately not re-exported here.
  *
  * The split exists because two module resolvers read this repository. Node
- * resolves the tools, the curator and the tests, and `node:fs/promises` is
+ * resolves the tools and the tests, and `node:fs/promises` is
  * ordinary there. Metro bundles the phone app, has no such module, and fails
  * the whole build rather than the one import. So anything the app may reach,
  * directly or through `@trellis/task-engine`, has to come through this entry
