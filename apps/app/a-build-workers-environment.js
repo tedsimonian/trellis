@@ -261,10 +261,39 @@ process.env = new Proxy(process.env, {
     }
     return Reflect.has(target, key);
   },
+  /**
+   * Describes every name the read above stands in for, on the read trap's own
+   * condition, as the ordinary writable and enumerable value a real one is.
+   *
+   * The condition is shared with the other two traps rather than naming the
+   * sentinel alone, so the three ways of asking the same question cannot answer
+   * differently for a reader that reaches all three. The sentinel keeps its
+   * answer by falling under that condition, because this machine does not set
+   * it either. Safe on an extensible target, which `process.env` is, and no
+   * reader learns a name from this that did not already ask, because `ownKeys`
+   * is left alone and the one name a wholesale copy carries is still the
+   * sentinel.
+   *
+   * It does not reach `Object.hasOwn` or `hasOwnProperty`, and no condition
+   * here can: both are builtins whose own frame names no file, so the reader
+   * check below sees a caller from outside this repository whoever wrote the
+   * call. That limit is stated with the rest of them above the tests in
+   * `fingerprint-off-the-build-worker.test.ts` rather than left to be
+   * discovered, and the witness at the foot of this file records it so it
+   * cannot quietly become false.
+   *
+   * @param target - The real environment.
+   * @param key - The name being asked about.
+   * @returns Its descriptor, stood in for where this machine has no such name.
+   */
   getOwnPropertyDescriptor(target, key) {
-    if (key === A_NAME_THIS_MACHINE_DOES_NOT_SET && theReaderIsThisRepositorysOwnCode()) {
+    if (
+      typeof key === 'string' &&
+      !setOnThisMachine.has(key) &&
+      theReaderIsThisRepositorysOwnCode()
+    ) {
       return {
-        value: MARK + A_NAME_THIS_MACHINE_DOES_NOT_SET,
+        value: MARK + key,
         writable: true,
         enumerable: true,
         configurable: true,
@@ -314,11 +343,19 @@ const ARGUMENT_WITH_THE_NAME = 2;
 // resolve covers a bad path and says nothing about a child that never inherited
 // the flag.
 //
-// Three answers rather than one, because the proxy has three legs a reading
+// Four answers rather than one, because the proxy has that many legs a reading
 // depends on and a leg nothing asks about is a leg that can stop guarding in
 // silence. The value is the read trap, the presence is the membership trap
-// beside it, and the wholesale copy is the `ownKeys` leg, which is the only one
-// that can carry a name nobody asked for.
+// beside it, the wholesale copy is the `ownKeys` leg, which is the only one
+// that can carry a name nobody asked for, and whether the name is held as the
+// environment's own is the descriptor trap.
+//
+// That fourth answer is false on both sides today and is recorded anyway,
+// because it is a stated limit rather than a defect: `Object.hasOwn` is a
+// builtin whose own frame names no file, so it reads as a caller from outside
+// this repository however it is written, exactly as `Object.keys` does. It is
+// recorded so the day that stops being true a test says so rather than a list
+// of blind spots quietly going stale.
 //
 // Each answer is made twice. The reads made as this repository are made by this
 // file, which is a file of this repository. The reads made as anybody else go
@@ -343,6 +380,7 @@ if (require.main === module) {
         present: asked in process.env,
         aWholesaleCopyCarriesTheNameNoMachineSets:
           A_NAME_THIS_MACHINE_DOES_NOT_SET in copiedWholesale,
+        heldAsTheEnvironmentsOwn: Object.hasOwn(process.env, asked),
       },
       toAnybodyElse: {
         value: [asked].map(Reflect.get.bind(null, process.env))[0] ?? '',
@@ -350,6 +388,7 @@ if (require.main === module) {
         aWholesaleCopyCarriesTheNameNoMachineSets: copiedByAnybodyElse.includes(
           A_NAME_THIS_MACHINE_DOES_NOT_SET,
         ),
+        heldAsTheEnvironmentsOwn: [asked].map(Object.hasOwn.bind(null, process.env))[0],
       },
     }),
   );

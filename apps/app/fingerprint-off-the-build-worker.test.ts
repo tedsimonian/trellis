@@ -7,7 +7,7 @@ import { createFingerprintAsync } from 'expo/fingerprint';
 import type { Fingerprint, Options } from 'expo/fingerprint';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NAMES_ONLY_A_BUILD_WORKER_SETS } from './src/build-identity';
+import { EAS_COMMIT_ENV_KEY, NAMES_ONLY_A_BUILD_WORKER_SETS } from './src/build-identity';
 
 /**
  * The gate on the one thing that can make a build refuse itself.
@@ -116,6 +116,9 @@ const A_DELIVERED_STAND_IN_RECORDS_AT = aRecordOfLoadingFor('delivered');
 /** Where a reading that withholds the delivery names a record, which nothing then writes. */
 const A_WITHHELD_STAND_IN_RECORDS_AT = aRecordOfLoadingFor('withheld');
 
+/** Where the reading taken without this repository's own removal records its loading. */
+const A_WHOLE_CONFIG_READING_RECORDS_AT = aRecordOfLoadingFor('whole-config');
+
 /**
  * The program `@expo/fingerprint` evaluates the app config in.
  *
@@ -214,6 +217,19 @@ const FINGERPRINT_OPTIONS: Options = {
   silent: true,
 };
 
+/**
+ * A source hook that removes nothing, which lifts this repository's own.
+ *
+ * `readOptionsAsync` in `@expo/fingerprint/build/Options.js` spreads the
+ * explicit options over the ones `fingerprint.config.js` supplied, so naming
+ * one here is how a reading sees the evaluated app config as the config itself
+ * wrote it. Every other reading in this file keeps the repository's own hook,
+ * which deletes `extra.buildCommit` before anything is hashed and before
+ * `fingerprint.sources` is handed back, so the one value a build worker's
+ * environment can put into the config is invisible in all of them.
+ */
+const NOTHING_IS_REMOVED: NonNullable<Options['fileHookTransform']> = (_source, chunk) => chunk;
+
 /** How a build worker's whole environment is stood in for, where a reading does. */
 interface StandingInForABuildWorker {
   /** Where the stand-in is told to record that it loaded. */
@@ -242,6 +258,12 @@ interface Reading {
    * worker's environment does. Absent is this machine as it stands.
    */
   readonly asABuildWorker?: StandingInForABuildWorker;
+  /**
+   * Whether to take this one with this repository's own removal of
+   * `extra.buildCommit` lifted, so the hashed sources show what the app config
+   * really said rather than what survives the hook.
+   */
+  readonly seeingWhatTheConfigSaid?: boolean;
 }
 
 /**
@@ -250,6 +272,18 @@ interface Reading {
  */
 const AS_A_BUILD_WORKER: Reading = {
   asABuildWorker: { recordingItLoadedAt: A_DELIVERED_STAND_IN_RECORDS_AT },
+};
+
+/**
+ * The same reading with this repository's own removal lifted.
+ *
+ * Its own record rather than the one above, so its delivery is witnessed on its
+ * own account: a record two readings append to would let one of them be vouched
+ * for by the other.
+ */
+const AS_A_BUILD_WORKER_SEEING_WHAT_THE_CONFIG_SAID: Reading = {
+  asABuildWorker: { recordingItLoadedAt: A_WHOLE_CONFIG_READING_RECORDS_AT },
+  seeingWhatTheConfigSaid: true,
 };
 
 /**
@@ -303,7 +337,12 @@ async function takeTheFingerprint(reading: Reading): Promise<Fingerprint> {
     );
   }
 
-  const fingerprint = await createFingerprintAsync(PROJECT_ROOT, FINGERPRINT_OPTIONS);
+  const fingerprint = await createFingerprintAsync(
+    PROJECT_ROOT,
+    reading.seeingWhatTheConfigSaid === true
+      ? { ...FINGERPRINT_OPTIONS, fileHookTransform: NOTHING_IS_REMOVED }
+      : FINGERPRINT_OPTIONS,
+  );
 
   expect(fingerprint.sources).toContainEqual(
     expect.objectContaining({ type: 'contents', id: EXPO_CONFIG_SOURCE_ID }),
@@ -336,6 +375,7 @@ function fingerprintFor(reading: Reading): Promise<Fingerprint> {
     reading.workerEnv ?? {},
     reading.publicEnv ?? PUBLIC_ENV_FOR_THE_RUN,
     reading.asABuildWorker ?? null,
+    reading.seeingWhatTheConfigSaid === true,
   ]);
   const alreadyTaken = readingsTaken.get(shape);
   if (alreadyTaken !== undefined) {
@@ -375,6 +415,17 @@ interface OneReadersAnswers {
    * nobody asked for.
    */
   readonly aWholesaleCopyCarriesTheNameNoMachineSets: boolean;
+  /**
+   * Whether `Object.hasOwn` says the environment holds the name, which is the
+   * descriptor trap.
+   *
+   * False to both readers for a name this machine lacks, and that is a stated
+   * limit rather than a defect: `Object.hasOwn` is a builtin whose own frame
+   * names no file, so it reads as a caller from outside this repository however
+   * it is written. Recorded so the day that stops being true a test says so
+   * rather than the blind spot below quietly going stale.
+   */
+  readonly heldAsTheEnvironmentsOwn: boolean;
 }
 
 /** What the stand-in answers for one name, to each of the two kinds of reader. */
@@ -466,17 +517,17 @@ describe('the fingerprint the runtime version is taken from', () => {
  * agree, the suite stays green, and the build fails the way it failed for three
  * weeks. The tests below are what that costs now.
  *
- * The middle two take the fingerprint twice, once as this machine sees the
- * world and once with `a-build-workers-environment.js` answering every name this
- * machine does not set. That stand-in is the whole of the arrangement and it
- * enumerates nothing: a build worker is this machine's environment plus names
+ * The two in the middle take the fingerprint twice, once as this machine sees
+ * the world and once with `a-build-workers-environment.js` answering every name
+ * this machine does not set. That stand-in is the whole of the arrangement and
+ * it enumerates nothing: a build worker is this machine's environment plus names
  * nobody here can list, so the way to stand in for it is to answer them all. A
  * name that moves the hash then shows up without having been declared, and the
  * mark it carries says which name it was.
  *
  * A stand-in that quietly answered nothing would leave both readings agreeing
- * over nothing at all, so two things are witnessed before either hash is
- * believed. The first test asks the stand-in what it answers, on all three legs
+ * over nothing at all, so three things are witnessed before either hash is
+ * believed. The first test asks the stand-in what it answers, on all four legs
  * of the proxy and to both kinds of reader, because a leg nothing asks about is
  * a leg that can stop guarding in silence. And every reading that asks for the
  * stand-in reads back the record it wrote of its own loading, because
@@ -490,12 +541,24 @@ describe('the fingerprint the runtime version is taken from', () => {
  * hashed. The last test is what stops the record being a vacuity of its own, by
  * withholding the one flag that delivers it and showing the reading goes red.
  *
+ * Neither of those says the stand-in answered the app config's own reads, and
+ * that composition is the whole guarantee: the traps could be right, the
+ * delivery could land, and every read inside the config child could still fall
+ * to the reader that is not this repository, for instance the day the config
+ * stops being compiled under its real path. Both hashes would agree and no name
+ * would be reported, which is what a correct reading looks like. So one reading
+ * is taken with this repository's own removal of `extra.buildCommit` lifted,
+ * and it names `EAS_BUILD_GIT_COMMIT_HASH` in the hashed sources. That is the
+ * stand-in answering `resolveBuildCommit` inside the config child, end to end,
+ * and it is what makes the empty list beside it a statement about the removal
+ * rather than about silence.
+ *
  * The opposite fault, a stand-in that answers everywhere, is already loud and
  * needs no witness: `@expo/env` reads `EXPO_NO_DOTENV` through `getenv.boolish`,
  * which throws on a value that is not a boolean, so the config stops evaluating
  * and the reading says so. Measured both ways on 2026-09-13.
  *
- * Three things this still cannot see, written down because a guard whose blind
+ * Four things this still cannot see, written down because a guard whose blind
  * spot is stated is worth more than one that reads as total:
  *
  * 1. A name **both** machines set, to different values. The stand-in supplies
@@ -509,12 +572,18 @@ describe('the fingerprint the runtime version is taken from', () => {
  * 3. A name read on this repository's behalf by somebody else's code. The frame
  *    that made the read is what the stand-in answers on, so an Expo config
  *    plugin that put `EAS_BUILD_PROFILE` into the config, or a helper in
- *    `node_modules` asked by name for a value, is outside it. A builtin counts
- *    as somebody else, because its own frame names no file: `{ ...process.env }`
- *    in this repository's code is stood in for and `Object.keys(process.env)`
- *    beside it is not. That scoping is not a preference: answering everything
- *    everywhere stops the config evaluating, and the stand-in's own header holds
- *    the two measurements that say so.
+ *    `node_modules` asked by name for a value, is outside it. That scoping is
+ *    not a preference: answering everything everywhere stops the config
+ *    evaluating, and the stand-in's own header holds the two measurements that
+ *    say so.
+ * 4. A read this repository makes through a builtin, because a builtin's own
+ *    frame names no file and so reads as somebody else however it is written.
+ *    `{ ...process.env }` is inline bytecode and is stood in for;
+ *    `Object.keys(process.env)`, `Object.hasOwn(process.env, name)` and
+ *    `hasOwnProperty` beside it are not. Nothing on the config's own path does
+ *    any of the three today, and the witness records the `Object.hasOwn` answer
+ *    so the day one of them starts being stood in for a test says so rather
+ *    than this entry going stale.
  */
 describe('the fingerprint, taken against the whole environment a build worker has', () => {
   it('stands in for what this machine lacks, where this repository is reading', () => {
@@ -523,11 +592,13 @@ describe('the fingerprint, taken against the whole environment a build worker ha
         value: `${PROBE_MARK}${A_NAME_NO_MACHINE_SETS}`,
         present: true,
         aWholesaleCopyCarriesTheNameNoMachineSets: true,
+        heldAsTheEnvironmentsOwn: false,
       },
       toAnybodyElse: {
         value: '',
         present: false,
         aWholesaleCopyCarriesTheNameNoMachineSets: false,
+        heldAsTheEnvironmentsOwn: false,
       },
     });
   });
@@ -537,6 +608,8 @@ describe('the fingerprint, taken against the whole environment a build worker ha
 
     expect(aNameThisMachineSets.toThisRepository.value).toBe(PROBE_MARK);
     expect(aNameThisMachineSets.toAnybodyElse.value).toBe(PROBE_MARK);
+    expect(aNameThisMachineSets.toThisRepository.heldAsTheEnvironmentsOwn).toBe(true);
+    expect(aNameThisMachineSets.toAnybodyElse.heldAsTheEnvironmentsOwn).toBe(true);
   });
 
   it('is the same one this machine takes, whatever else that worker sets', async () => {
@@ -550,6 +623,12 @@ describe('the fingerprint, taken against the whole environment a build worker ha
     const onABuildWorker = await fingerprintFor(AS_A_BUILD_WORKER);
 
     expect(namesThatReachedTheHash(onABuildWorker)).toEqual([]);
+  });
+
+  it('answered the app config itself, which is what the empty list above means', async () => {
+    const asTheConfigWroteIt = await fingerprintFor(AS_A_BUILD_WORKER_SEEING_WHAT_THE_CONFIG_SAID);
+
+    expect(namesThatReachedTheHash(asTheConfigWroteIt)).toEqual([EAS_COMMIT_ENV_KEY]);
   });
 
   it('goes red where the flag that delivers the stand-in is withheld', async () => {

@@ -108,9 +108,13 @@ So the stand-in is a `node --require` preload, and the reading asks for it by ap
 Loaded, it puts a `process.env` in place that answers every name this machine does not set with the mark the reading handed it, followed by the name.
 Take the fingerprint with it and without it, and any name that reaches the hash moves it and carries the mark that says which name it was.
 
-It reports every one of those names present as well as answering it, through a `has` trap on the read trap's own condition.
-Without that the two part company: `process.env.EAS_BUILD_ID` comes back stood in for while `'EAS_BUILD_ID' in process.env` comes back false, so a config that asked whether a name was there before reading it would take the developer machine's branch under both readings, the two hashes would agree, and the build would still be refused.
-A worker that really sets the name answers both ways, so the stand-in does too.
+It reports every one of those names present as well as answering it, through a `has` trap on the read trap's own condition, and describes them through a `getOwnPropertyDescriptor` trap on the same condition.
+Without that the answers part company: `process.env.EAS_BUILD_ID` comes back stood in for while `'EAS_BUILD_ID' in process.env` comes back false, so a config that asked whether a name was there before reading it would take the developer machine's branch under both readings, the two hashes would agree, and the build would still be refused.
+One condition across the three traps is what stops them disagreeing for a reader that reaches all three.
+
+That condition cannot reach `Object.hasOwn` or `hasOwnProperty`, and no condition there could.
+Both are builtins whose own frame names no file, so the reader check sees a caller from outside this repository whoever wrote the call, exactly as it does for `Object.keys`.
+Nothing on the config's own path asks either question today, and the witness records the `Object.hasOwn` answer so the day that changes a test says so rather than the blind-spot list going stale.
 
 It answers only where the frame that made the read is a file of this repository outside `node_modules`, and both halves of why were measured the same day.
 Answering everything everywhere stops the reading rather than testing it: `@expo/config-plugins` reads `EXPO_DEBUG` through `getenv.boolish`, which throws `GetEnv.NoBoolean` on anything that is not a boolean and takes the whole config evaluation with it, and Node reads `WATCH_REPORT_DEPENDENCIES` on behalf of whatever is requiring a module, which turns the config loader's IPC channel into a flood of dependency reports so the parent parses `[object Object]` and reports no config at all.
@@ -129,10 +133,12 @@ On a clean worktree at this branch's base the two agree and no name is reported,
 Adding `EAS_BUILD_ID` to `extra` beside the commit, which is the reviewer's own example, is what the guard was written for.
 With that field in place the two new readings fail, the first because the hashes differ and the second reporting `['EAS_BUILD_ID']` by name, and the guard as it stood before this work passes all three of its tests over the same tree.
 
-### Three ways the stand-in could be wrong
+### Four ways the stand-in could be wrong
 
-A stand-in that answered nothing at all would leave the two readings agreeing over nothing, which is the one failure that would be silent, so the first test asks it what it answers before any of the others believes what it found.
-It asks all three legs, the value, the presence and the wholesale copy, and asks each of them as this repository and as somebody else, because a leg nothing asks about is a leg that can stop guarding without anything going red.
+Every one of them is silent, which is why each has a witness of its own rather than a sentence.
+
+A stand-in that answered nothing at all would leave the two readings agreeing over nothing, so the first test asks it what it answers before any of the others believes what it found.
+It asks all four legs, the value, the presence, the wholesale copy and whether the name is held as the environment's own, and asks each of them as this repository and as somebody else, because a leg nothing asks about is a leg that can stop guarding without anything going red.
 A stand-in that answered everywhere is already loud and needs no witness: `@expo/env` reads `EXPO_NO_DOTENV` through `getenv.boolish`, which throws on a value that is not a boolean, so the evaluated config drops out of the fingerprint and the reading says so.
 Both directions were measured on 2026-09-13 by breaking the scoping each way in turn.
 
@@ -152,13 +158,21 @@ Made fresh rather than derived from anything, because a derived path is one a ki
 A run that names no file writes nothing anywhere, which keeps the stand-in a preload that answers names rather than one carrying a side effect of its own.
 The last of the tests is what stops the record becoming a vacuity in its turn: it takes the same reading with the one flag that delivers the stand-in withheld, and asserts the reading goes red rather than asserting a sentence about it.
 
+The fourth way is the composition of the other three, and none of their witnesses reaches it.
+The traps can be right, the delivery can land, and every read the app config makes inside that child can still fall to the reader that is not this repository, which is what would happen the day the config stopped being compiled under its real path.
+The two hashes would agree and no name would be reported, which is exactly what a correct reading looks like.
+The empty list is the problem: `fingerprint.config.js` deletes `extra.buildCommit` before anything is hashed, and `createContentsHashResultsAsync` in `build/hash/Hash.js` puts the transformed text back on the source before the sources are handed out, so the one value a build worker's environment can reach the config with is invisible whether the stand-in supplied it or not.
+So one reading is taken with that removal lifted, by naming a `fileHookTransform` that changes nothing in the options, which `readOptionsAsync` in `build/Options.js` spreads over the one the config file supplied.
+That reading names `EAS_BUILD_GIT_COMMIT_HASH` in the hashed sources, which is the stand-in answering `resolveBuildCommit` inside the config child, end to end.
+It is what makes the empty list in the reading beside it a statement about the removal rather than about silence.
+
 The way to break it is narrower than it looks, and it was hit once while this was being written.
 `Error.captureStackTrace` cuts exactly the one function it is given, so the stack has to be taken in the function the trap calls directly: a helper standing between the two shifts every frame below it and leaves the stand-in's own file sitting where the reader should be, which answers true for every reader there is.
 That is stated where the capture is made rather than left for the next person to rediscover.
 
 ### What it still cannot see
 
-Three things, and they are stated above the tests that read them rather than left for somebody to find out.
+Four things, and they are stated above the tests that read them rather than left for somebody to find out.
 
 A name **both** machines set to different values is outside it, because the stand-in supplies only what the machine taking the reading lacks.
 On a laptop `CI` is absent and is covered; on a forge runner it is set and is not.
@@ -168,4 +182,7 @@ A value the worker knows that never came through the environment is outside it: 
 
 A name read on this repository's behalf by somebody else's code is outside it, which is the scoping above.
 An Expo config plugin that put `EAS_BUILD_PROFILE` into the config would be that, and so would a helper in `node_modules` asked by name for a value.
-A builtin counts as somebody else for the same reason, because its own frame names no file: `{ ...process.env }` written in this repository's code is stood in for and `Object.keys(process.env)` beside it is not.
+
+A read this repository makes through a builtin is outside it for the same reason, because a builtin's own frame names no file and so reads as somebody else however the call is written.
+`{ ...process.env }` is inline bytecode and is stood in for; `Object.keys(process.env)`, `Object.hasOwn(process.env, name)` and `hasOwnProperty` beside it are not.
+Nothing on the config's own path does any of the three today, and the witness records the `Object.hasOwn` answer so a change there goes red rather than leaving this entry stale.
