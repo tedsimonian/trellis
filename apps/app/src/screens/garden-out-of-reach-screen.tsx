@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { TRY_YOUR_GARDEN_AGAIN } from '../garden/copy';
+import { TRY_YOUR_GARDEN_AGAIN, TRYING_YOUR_GARDEN_AGAIN } from '../garden/copy';
 import {
   hueForReadFailure,
   retryIsOffered,
@@ -86,6 +86,10 @@ export const GARDEN_OUT_OF_REACH_ID = 'garden-out-of-reach';
  *
  * @param props.failure - Which case the read met.
  * @param props.onRetry - Asks the database for the garden again.
+ * @param props.rereading - Whether the read that press started is still in the
+ *        air, which is what the control draws its working state from. The screen
+ *        stays up while it runs rather than giving way to the shared canvas; see
+ *        `garden/use-restore.ts`.
  * @param props.onSignOut - Ends the session, which is the way out of a screen a
  *        gardener cannot get past. Required rather than optional, because the
  *        frame it is handed to is what makes that impossible to forget.
@@ -94,10 +98,12 @@ export const GARDEN_OUT_OF_REACH_ID = 'garden-out-of-reach';
 export function GardenOutOfReachScreen({
   failure,
   onRetry,
+  rereading = false,
   onSignOut,
 }: {
   readonly failure: GardenReadCase;
   readonly onRetry: () => void;
+  readonly rereading?: boolean;
   readonly onSignOut: EndTheSession;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -116,7 +122,11 @@ export function GardenOutOfReachScreen({
             hue={hueForReadFailure(failure)}
           >
             {retryIsOffered(failure) ? (
-              <ChoiceButton label={TRY_YOUR_GARDEN_AGAIN} onPress={onRetry} />
+              <ChoiceButton
+                label={rereading ? TRYING_YOUR_GARDEN_AGAIN : TRY_YOUR_GARDEN_AGAIN}
+                onPress={onRetry}
+                working={rereading}
+              />
             ) : null}
           </StandingFailure>
         </ContentBlock>

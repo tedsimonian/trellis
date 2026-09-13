@@ -1,14 +1,28 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ColorScheme } from '@trellis/design-tokens';
 import { defaultUnitPreferences } from '@trellis/domain';
+import { View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { localMorningOf } from './day/season.test-helper';
-import { TRY_YOUR_GARDEN_AGAIN } from './garden/copy';
-import { GARDEN_READ_CASES } from './garden/read-failure';
+import { TRY_YOUR_GARDEN_AGAIN, TRYING_YOUR_GARDEN_AGAIN } from './garden/copy';
+import {
+  GARDEN_READ_CASES,
+  GARDEN_READ_FAULTS,
+  readFailureCaseOf,
+  retryIsOffered,
+  statementForReadFailure,
+  type GardenReadCase,
+  type GardenReadFault,
+} from './garden/read-failure';
+import type * as Restore from './garden/restore';
+import { useGardenRestore } from './garden/use-restore';
 import { USE_MY_LOCATION } from './onboarding/copy';
-import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
+import {
+  GARDEN_OUT_OF_REACH_ID,
+  GardenOutOfReachScreen,
+} from './screens/garden-out-of-reach-screen';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { CONTINUE_WITH_GOOGLE } from './sign-in/copy';
@@ -124,6 +138,23 @@ vi.mock('./onboarding/geocode', () => ({
 vi.mock('./onboarding/post-garden', () => ({
   postGarden: () => Promise.resolve({ error: null }),
 }));
+
+/**
+ * The four reads and the sky, replaced whole, for the same reason
+ * `garden/use-restore.test.tsx` replaces them: the real module reaches the
+ * Supabase client, which reads its address out of the build's own manifest and
+ * pulls in a polyfill only Metro can load, so a tree that imports it cannot be
+ * rendered here. Nothing below is about what is read.
+ */
+vi.mock('./garden/read-garden', () => ({ gardenReadSteps: {} }));
+
+/** What the read answered, named per test rather than arrived at. */
+const read = vi.hoisted(() => ({ outcome: vi.fn() }));
+
+vi.mock('./garden/restore', async (importOriginal) => {
+  const real = await importOriginal<typeof Restore>();
+  return { ...real, restoreGarden: () => Promise.resolve(read.outcome()) };
+});
 
 /**
  * A store holding no season, which is the state setting up is drawn in.
@@ -297,6 +328,106 @@ describe('a surface the app draws in place of the four destinations', () => {
       expect(screen.queryAllByText(TRY_YOUR_GARDEN_AGAIN)).toHaveLength(
         failure === 'disagrees' ? 0 : 1,
       );
+    });
+  }
+});
+
+/** Where the shared canvas would be found, which is what used to replace the surface. */
+const BLANK_CANVAS_ID = 'blank-canvas';
+
+/**
+ * The gate `app.tsx` draws the garden behind, over the real hook.
+ *
+ * **The hook is the real one and the screen is the real one; the gate itself is
+ * the one line restated here**, because `Garden` in `app.tsx` is not exported
+ * and mounting it would drag the session, the account provider and the Play
+ * Services wrapper in behind it. It is written to match that gate exactly: a
+ * status other than out-of-reach draws a bare canvas and nothing else, which is
+ * what `app.tsx` returns for `reading`. A reader who changes that gate has to
+ * change this with it, and the claim below is worth that cost because the defect
+ * it holds was never in the screen: drawn on its own the screen never unmounts,
+ * so a test of it alone passes with the fault still in place.
+ *
+ * @returns The surface, or the canvas that stands where it was.
+ */
+function GardenGate(): React.JSX.Element {
+  const garden = useGardenRestore();
+  if (garden.status !== 'out-of-reach') return <View testID={BLANK_CANVAS_ID} />;
+  return (
+    <GardenOutOfReachScreen
+      failure={garden.failure}
+      onRetry={garden.retry}
+      rereading={garden.rereading}
+      onSignOut={() => Promise.resolve({ kind: 'signed-out', note: null })}
+    />
+  );
+}
+
+/**
+ * A fault the named case is what a gardener is told about.
+ *
+ * Found through `readFailureCaseOf` rather than written down, so the fold from
+ * faults onto cases stays the one definition there is.
+ *
+ * @param failure - The case to reach.
+ * @returns A fault that reads as it.
+ */
+function faultReadingAs(failure: GardenReadCase): GardenReadFault {
+  const fault = GARDEN_READ_FAULTS.find((named) => readFailureCaseOf(named) === failure);
+  if (fault === undefined) throw new Error(`no fault reads as ${failure}`);
+  return fault;
+}
+
+describe('the garden that could not be read, while it is asking again', () => {
+  beforeEach(() => {
+    read.outcome.mockReset();
+    // The hook writes the fault to the log on its way past, which is
+    // `garden/use-restore.test.tsx`'s subject and not this one.
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  for (const failure of GARDEN_READ_CASES.filter(retryIsOffered)) {
+    it(`keeps the card and the way out while the read it asked for runs: ${failure}`, async () => {
+      // The floor this file exists for, taken away by the one control drawn
+      // beside it. Pressing the retry bumped the attempt, the hook threw the
+      // answer it already had away for `reading`, and the gate drew the shared
+      // blank canvas: no card, no way out, nothing to press, for as long as the
+      // read took. That is about half a minute at worst and worst on
+      // `unreachable`, which is the case a stalled link produces. So the cases
+      // that carry the control are all swept rather than one of them.
+      read.outcome.mockReturnValue({
+        kind: 'out-of-reach',
+        fault: faultReadingAs(failure),
+        reason: 'whatever refused the read said so in its own words',
+      });
+      await render(
+        <ThemeProvider>
+          <SeasonContextForTests.Provider value={emptyStore()}>
+            <GardenGate />
+          </SeasonContextForTests.Provider>
+        </ThemeProvider>,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId(GARDEN_OUT_OF_REACH_ID)).toBeTruthy();
+      });
+
+      // The read that press starts, which never answers: what is claimed is
+      // about the render straight after the press rather than about whatever
+      // the read comes back with.
+      read.outcome.mockReturnValue(new Promise(() => undefined));
+      fireEvent.press(screen.getByRole('button', { name: TRY_YOUR_GARDEN_AGAIN }));
+
+      expect(screen.queryAllByTestId(BLANK_CANVAS_ID)).toHaveLength(0);
+      expect(screen.getByText(statementForReadFailure(failure).heading)).toBeTruthy();
+      expect(screen.getByRole('button', { name: SIGN_OUT })).toBeTruthy();
+      // Mid-act rather than shut, which is the design system's rule: the label
+      // becomes the verb and the control draws its own mark.
+      expect(screen.getByText(TRYING_YOUR_GARDEN_AGAIN)).toBeTruthy();
+      expect(screen.queryAllByText(TRY_YOUR_GARDEN_AGAIN)).toHaveLength(0);
     });
   }
 });

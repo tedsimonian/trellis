@@ -10,13 +10,14 @@ import type { EndSessionCall } from './write';
  * sign-out is the one that takes none, so the same figure is spent here on the
  * only thing left to bound, which is how long the act stands still for it.
  *
- * **Both sign-outs spend it, and only one of them is a removal.**
+ * **Three sign-outs spend it, and only one of them is a removal.**
  * `google-auth.ts` builds the bounded call once beside the unbounded one, and
- * `post-removal.ts` and `navigation.tsx` both take that one export, because the
- * two native calls underneath are the same two and a control saying it is
- * working with no way off it is the same thing wherever it is drawn. So this module sits under
- * `removal/` and serves a path that is not one, which is a name that has
- * outgrown its directory rather than a rule about where the budget is spent.
+ * `post-removal.ts`, `navigation.tsx` and `app.tsx` all take that one export,
+ * because the two native calls underneath are the same two and a control saying
+ * it is working with no way off it is the same thing wherever it is drawn. So
+ * this module sits under `removal/` and serves two paths that are not one, which
+ * is a name that has outgrown its directory rather than a rule about where the
+ * budget is spent.
  *
  * It is a module of its own rather than a few lines of `post-removal.ts` because
  * the bound has to be reachable without the Supabase client and Play Services
@@ -82,12 +83,14 @@ export const SIGN_OUT_NOT_ANSWERED =
  * `apps/app/src/log.ts`, and the confirmation releases rather than standing at
  * *Deleting it...* over an account that is not there.
  *
- * **The Account screen spends the same budget on the same pair**, through that
- * same bounded call, so a native call that wedges releases the control there as
- * well. What differs is only what a wait that ran out costs: the removal's
- * confirmation closes over an account that has gone, and the Account screen
- * gives its control back to a gardener who still has one, where the next press
- * is the honest retry.
+ * **The Account screen and the garden that could not be read spend the same
+ * budget on the same pair**, through that same bounded call, so a native call
+ * that wedges releases the control on either of them as well. What differs is
+ * only what a wait that ran out costs: the removal's confirmation closes over an
+ * account that has gone, and the other two give the control back to a gardener
+ * who still has one, where the next press is the honest retry. On the garden
+ * that could not be read that release is the whole floor, because there is no
+ * bar over that route to survive the wedge instead.
  *
  * **What it cannot do is make the session end.** Where the sign-out never lands
  * at all the gardener is off the confirmation screen and this phone is still

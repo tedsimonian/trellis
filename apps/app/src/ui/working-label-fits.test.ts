@@ -11,6 +11,7 @@ import {
   PLANTING_IT,
   PLANTING_YOUR_GARDEN,
 } from '../onboarding/copy';
+import { TRYING_YOUR_GARDEN_AGAIN } from '../garden/copy';
 import { WORDS_BY_KIND } from '../removal/copy';
 import { SIGNING_YOU_OUT } from '../you/copy';
 import { roomForAWorkingLabel } from './working-mark';
@@ -104,6 +105,16 @@ const WORKING_LABELS: readonly WorkingLabel[] = [
     step: 'titleMedium' as const,
     room: roomForAWorkingLabel(innerRoom(tokens.border.meaningful)),
   })),
+  // The same control on the garden that could not be read, asking again. It is
+  // drawn inside the ruled card rather than across the screen, so the room here
+  // is an upper bound on what it really has; the card's own gutters leave it
+  // less, and the label clears this figure by enough that both hold.
+  {
+    label: TRYING_YOUR_GARDEN_AGAIN,
+    control: 'ChoiceButton',
+    step: 'titleMedium' as const,
+    room: roomForAWorkingLabel(innerRoom(tokens.border.meaningful)),
+  },
   // The outlined control, which is the Account screen signing the gardener out.
   // The same boundary as the choice and a step smaller, which is what the scale
   // names for a secondary control's label.

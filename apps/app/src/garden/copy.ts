@@ -130,6 +130,16 @@ export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
 export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
 
 /**
+ * What that control says while the read it started is still in the air.
+ *
+ * The verb form of the label beside it, which is how every working label in this
+ * product is written: the caller swaps the words and the control draws the mark.
+ * It is measured against the narrowest control it is drawn in by
+ * `ui/working-label-fits.test.ts`, like the rest of them.
+ */
+export const TRYING_YOUR_GARDEN_AGAIN = 'Trying again...';
+
+/**
  * The word in the pill at the right of the garden index's bar.
  *
  * The design system's own label, which is not the heading: the heading names the

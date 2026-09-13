@@ -45,6 +45,22 @@ export type GardenRestoreState =
       readonly status: 'out-of-reach';
       readonly failure: GardenReadCase;
       readonly retry: () => void;
+      /**
+       * Whether a read the gardener asked for is still in the air.
+       *
+       * **This is what keeps the floor on the screen while it runs.** The retry
+       * bumps the attempt, and until 13 September 2026 the older answer was
+       * thrown away for `reading` on that render, so `app.tsx` drew the shared
+       * blank canvas instead: no card, no way out and nothing to press, for as
+       * long as the read took. That is about half a minute at worst, and worst
+       * on `unreachable`, which is the case a stalled link produces and one of
+       * the ones that keeps the retry. So the answer already given stands, and
+       * this says a read is running rather than replacing what is drawn.
+       *
+       * The control draws its working state off it, which is the design
+       * system's rule that a control mid-act is never greyed out.
+       */
+      readonly rereading: boolean;
     };
 
 /** Where the read itself has got to, which only matters while one is wanted. */
@@ -154,7 +170,7 @@ export function useGardenRestore(): GardenRestoreState {
     setAttempt((current) => current + 1);
   };
   return wanted
-    ? afterRead(answer.attempt === attempt ? answer.phase : READING_PHASE, retry)
+    ? afterRead(answer.phase, retry, answer.attempt !== attempt)
     : withoutRead(store.reading);
 }
 
@@ -178,14 +194,21 @@ function withoutRead(reading: boolean): GardenRestoreState {
  * up is exactly where they belong, and it is the one answer that must never be
  * confused with a read that did not happen.
  *
- * @param phase - Where the read has got to.
+ * **An answer already given outlives the read that follows it.** Where the last
+ * thing known is that the garden was out of reach, a fresh attempt leaves that
+ * on the screen and is reported beside it rather than collapsing to `reading`:
+ * the shared canvas falls back to only where nothing has ever answered. See
+ * `rereading` above for what that was costing.
+ *
+ * @param phase - Where the last answered read got to.
  * @param retry - How to ask again.
+ * @param rereading - Whether a newer attempt is still in the air.
  * @returns The state.
  */
-function afterRead(phase: Phase, retry: () => void): GardenRestoreState {
+function afterRead(phase: Phase, retry: () => void, rereading: boolean): GardenRestoreState {
   if (phase.kind === 'out-of-reach')
-    return { status: 'out-of-reach', failure: phase.failure, retry };
-  return phase.kind === 'reading' ? READING : SETTLED;
+    return { status: 'out-of-reach', failure: phase.failure, retry, rereading };
+  return rereading || phase.kind === 'reading' ? READING : SETTLED;
 }
 
 /**

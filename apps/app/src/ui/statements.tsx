@@ -167,6 +167,14 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * report, and a hue axis nothing can read is a hue axis that goes wrong quietly.
  * The same reason `PUSHED_SCREEN_BODY_ID` exists: it names a box carrying a
  * figure, and it carries no label and no role of its own.
+ *
+ * **It is not unique on a screen that composes a way-out foot over a failure.**
+ * `ui/way-out.tsx` draws a `FailureCard` of its own where the session refuses,
+ * and that is this same id a second time on a surface that already carries one,
+ * which the garden that could not be read reaches on any case by pressing sign
+ * out and being refused. A test reaching for it there has to say which one it
+ * means rather than asking for the card, or it gets a multiple-match throw in
+ * place of the assertion it wrote.
  */
 export const FAILURE_CARD_ID = 'failure-card';
 

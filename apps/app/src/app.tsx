@@ -190,6 +190,7 @@ function Garden(): React.JSX.Element {
         <GardenOutOfReachScreen
           failure={garden.failure}
           onRetry={garden.retry}
+          rereading={garden.rereading}
           onSignOut={signOutWithinTheBudget}
         />
       </HeadStrip>

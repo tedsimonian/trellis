@@ -81,18 +81,36 @@
  * catches, and `forgetGardenerState` in `device-keys.ts` catches per key.
  *
  * `Garden` draws its canvas over the database rather than over the device
- * alone: `useGardenRestore` answers `reading` across the whole round trip, so
- * that canvas stands for as long as the reads take rather than for a frame.
+ * alone: `useGardenRestore` answers `reading` across the whole of the first
+ * round trip, so that canvas stands for as long as those reads take rather than
+ * for a frame.
  *
  * **What leaves the `Garden` canvas off this list is that every read behind it
  * ends, and what it ends in carries a way off.** It has two gates, because
  * `app.tsx` draws it while the garden read is still answering or while
  * `units.ready` is false, and each of them ends for a reason of its own.
  *
- * The garden reads are sent, so a clock bounds them: every one of them carries
- * `AbortSignal.timeout(READ_TIMEOUT_MS)` in `garden/read-garden.ts`, which is
- * ten seconds each, so that leg ends on its own answer or on that ceiling. The
- * units read is local, so no clock bounds it and nothing needs to: it ends
+ * The garden reads are sent, so a clock bounds them, but not all of them the
+ * same clock. `gardenReadSteps` has five members and the four that ask the
+ * database carry `AbortSignal.timeout(READ_TIMEOUT_MS)` in
+ * `garden/read-garden.ts`, which is ten seconds each; the fifth is
+ * `readForecast`, which takes no signal at all and is bounded instead by
+ * `FORECAST_ATTEMPT_CEILING_MS` of five seconds over Open-Meteo's three attempts
+ * with backoff. So the leg is the sum of those rather than one ceiling: the
+ * spaces read, then the parallel trio `heldGardenFrom` waits on, then the sky,
+ * which comes to about half a minute at worst. A reader who loosens the
+ * forecast ceiling is loosening this argument, which is why it is named here
+ * rather than left to the ten seconds that cover four reads of five.
+ *
+ * **That canvas stands only where nothing has ever answered.** A gardener who
+ * presses the retry on the garden that could not be read keeps that surface,
+ * with the control drawing its working state, rather than being handed back to
+ * this canvas for the length of the read above; `garden/use-restore.ts` is where
+ * that is held and `rereading` is the field. It was the other way until 13
+ * September 2026, which made the floor this list guarantees disappear for half a
+ * minute under the one control drawn beside it.
+ *
+ * The units read is local, so no clock bounds it and nothing needs to: it ends
  * because it answers a refusal instead of raising one, which is the rule
  * `askAccount` states in `use-unit-preferences.ts` and which the two device
  * reads beside it did not follow until 13 September 2026. A refused read left
