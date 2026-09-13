@@ -126,7 +126,12 @@ export const COULD_NOT_CHECK_YOUR_WEATHER = 'I could not check your weather.';
 export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
   'I have your garden. I could not reach the forecast, so there is no plan over it yet. I will try again when you are back in range.';
 
-/** The one control on that surface, where there is one at all. */
+/**
+ * The one control on that card, where there is one at all.
+ *
+ * The card's only one rather than the screen's: the way off the screen stands
+ * under the card on every case, and it is `way-out.ts`.
+ */
 export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
 
 /**

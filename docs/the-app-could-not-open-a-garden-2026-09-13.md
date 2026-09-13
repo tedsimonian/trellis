@@ -125,7 +125,7 @@ The bound is 300 s now, which is above the measurement with room for a machine b
 
 **The screen no longer strands the gardener, and it is the one item this list has lost.**
 A read that failed left nothing on the screen but the sentence: no way to sign out, no way to reach any other tab, which is what turned a repairable backend gap into a build the captain could do nothing with.
-The separate branch that owned it landed the same day, and the rule is `apps/app/src/way-out.ts`: signing out is the floor under every surface the app draws in place of the four destinations.
+That half was a separate branch's ground, and what it leaves is `apps/app/src/way-out.ts`: signing out is the floor under every surface the app draws in place of the four destinations.
 `docs/design-requests/2026-09-13-a-failure-screen-is-never-a-dead-end.md` is where it was asked.
 
 **Nothing reminds anybody to run `pnpm db:drift`**, which was already true when `docs/development-database-behind-2026-08-22.md` said it in one line, and is why the count of occurrences is three rather than one.
