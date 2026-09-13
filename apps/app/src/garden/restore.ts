@@ -233,6 +233,20 @@ function faultOf(thrown: unknown): { readonly fault: GardenReadFault; readonly r
  * token that has expired or has not been refreshed yet rather than a decision
  * about this gardener's rows, and this client refreshes a session on its own.
  *
+ * **`42703` is deliberately not here either, and 13 September 2026 is when that
+ * was asked.** The captain's build met a deployed project behind the
+ * repository's migrations, which answered 400 carrying Postgres's own
+ * `undefined_column` for a column `0056` adds. It reads as a definite no, and it
+ * is still not one of these, because of what the two entries above have in
+ * common: each is a request that is wrong in this build and therefore wrong on
+ * every attempt of it. This one is not of that kind. The request is what the
+ * build has always sent, and what is missing is on the server, which a
+ * deployment puts there. That is a press that cannot work until somebody else
+ * acts, and this list has no name for it; telling it apart from a press that can
+ * never work would take a reading of the deployment that no phone can make. So
+ * the rule above applies unchanged and the press is kept. What made that press
+ * honest is the way out beside it; see `apps/app/src/way-out.ts`.
+ *
  * https://docs.postgrest.org/en/v12/references/errors.html
  */
 const REFUSES_THIS_READ_FOR_GOOD = ['42501', 'PGRST1'];

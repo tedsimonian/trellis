@@ -123,9 +123,10 @@ The bound is 300 s now, which is above the measurement with room for a machine b
 
 ## What is still open
 
-**The screen strands the gardener**, which is a separate branch's ground and is named here only so the chain is complete.
-A read that failed leaves nothing on the screen but the sentence: no way to sign out, no way to reach any other tab.
-That is what the captain met, and it is what turned a repairable backend gap into a build he could do nothing with.
+**The screen no longer strands the gardener, and it is the one item this list has lost.**
+A read that failed left nothing on the screen but the sentence: no way to sign out, no way to reach any other tab, which is what turned a repairable backend gap into a build the captain could do nothing with.
+That half was a separate branch's ground, and what it leaves is `apps/app/src/way-out.ts`: signing out is the floor under every surface the app draws in place of the four destinations.
+`docs/design-requests/2026-09-13-a-failure-screen-is-never-a-dead-end.md` is where it was asked.
 
 **Nothing reminds anybody to run `pnpm db:drift`**, which was already true when `docs/development-database-behind-2026-08-22.md` said it in one line, and is why the count of occurrences is three rather than one.
 The cheapest thing that would change it is a scheduled run on this machine, which already holds the credential, reporting where somebody reads it, rather than a step in `ci.yml`, whose no-secret property is worth keeping.

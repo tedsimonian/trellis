@@ -45,6 +45,12 @@ const UNITS_NOT_READ = 'the account was not asked what units it holds';
 /** What the log calls a press this phone could not keep for the account. */
 const PRESS_NOT_KEPT = 'a unit press could not be kept on this phone';
 
+/** What the log calls a copy this phone would not give up. */
+const COPY_NOT_READ = 'this phone was not asked what units it holds';
+
+/** What the log calls a kept press this phone would not give up. */
+const KEPT_PRESS_NOT_READ = 'this phone was not asked what unit press it kept';
+
 /** Whatever was thrown, as one line worth keeping. */
 function reasonFrom(thrown: unknown): string {
   return thrown instanceof Error ? thrown.message : String(thrown);
@@ -74,20 +80,65 @@ type AccountAnswer = UnitPreferences | typeof NOTHING_SAID | typeof OUT_OF_REACH
 /**
  * The device's copy, or the region default where there is nothing to believe.
  *
- * @returns What this handset last saw the account say.
+ * **A refusal is answered rather than raised**, which is the rule `askAccount`
+ * states below and which this owes for a harder reason than the account does.
+ * Nothing is drawn at all until this has answered: `ready` is `opened !== null`
+ * and `app.tsx` draws a bare canvas while that is false, so a read that raised
+ * left the effect rejected, `opened` null for the life of the mount, and a
+ * screen with nothing on it, no timer behind it and nothing to press. That is
+ * the one screen this product does not draw; see `way-out.ts`.
+ *
+ * What a refusal answers is what an absent key already answers, and nothing is
+ * invented by it: a handset that could not read its own copy holds nothing to
+ * believe, which is the same thing an empty key means here. The account's own
+ * answer still overrides it where one lands, and a seed is written only onto an
+ * account that has said nothing, which is what a fresh install already does.
+ *
+ * **The press is the other path that writes, and that argument does not cover
+ * it.** A press on one row folds the other out of `stood`, and
+ * `writeUnitPreferences` sends both columns together, so where this handset
+ * holds nothing to believe the half nobody touched travels as the region
+ * default rather than as an answer the gardener gave. An absent key reaches
+ * that same fold, which is every fresh install and every sign-out, so this is
+ * the case a refusal is matched to rather than one it introduced. The row draws
+ * `owed ?? stood`, so what would be sent is what the gardener is looking at.
+ *
+ * @returns What this handset last saw the account say, or the region default
+ *   where it holds nothing or would not be read.
  */
 async function readCopy(): Promise<UnitPreferences> {
-  return unitPreferencesFrom(await AsyncStorage.getItem(UNIT_PREFERENCES_KEY));
+  try {
+    return unitPreferencesFrom(await AsyncStorage.getItem(UNIT_PREFERENCES_KEY));
+  } catch (thrown) {
+    // The only place the reason survives: nothing a gardener reads carries one.
+    logFailure(COPY_NOT_READ, reasonFrom(thrown));
+    return unitPreferencesFrom(null);
+  }
 }
 
 /**
  * The press the account has not taken, kept from a launch this phone had no
  * signal in.
  *
- * @returns The press still owed, or null where none is.
+ * **A refusal is answered rather than raised**, for the reason `readCopy` above
+ * gives: these two are awaited together, so either of them raising is the same
+ * blank canvas.
+ *
+ * Answering null is this launch offering no press rather than the press being
+ * given up. `keepPress` writes only where the queue has moved, and a refusal
+ * answering null never moves it, so nothing clears `UNIT_PRESS_KEY` and a press
+ * really kept there is read again the next launch the device answers in.
+ *
+ * @returns The press still owed, or null where none is or the device would not
+ *   be read.
  */
 async function readOwedPress(): Promise<UnitPreferences | null> {
-  return owedPressFrom(await AsyncStorage.getItem(UNIT_PRESS_KEY));
+  try {
+    return owedPressFrom(await AsyncStorage.getItem(UNIT_PRESS_KEY));
+  } catch (thrown) {
+    logFailure(KEPT_PRESS_NOT_READ, reasonFrom(thrown));
+    return null;
+  }
 }
 
 /**

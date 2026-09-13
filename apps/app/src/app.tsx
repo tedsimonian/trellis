@@ -12,7 +12,7 @@ import { useGardenEdits } from './garden/use-edits';
 import { useGardenRestore } from './garden/use-restore';
 import { useRestWhileAway } from './garden/use-rest-while-away';
 import { useHandsetSettled } from './garden/use-claim';
-import { hasSignedInBefore, signInWithGoogle } from './google-auth';
+import { hasSignedInBefore, signInWithGoogle, signOutWithinTheBudget } from './google-auth';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './record/provider';
@@ -161,8 +161,15 @@ function SignIn(): React.JSX.Element {
  *
  * The blank canvas while both are read is the same one `Root` draws for the
  * same reason. See the note there.
+ *
+ * **Exported because the gate inside it is the claim.** `App` is the only thing
+ * that draws it, and `a-standing-surface-is-never-a-dead-end.test.tsx` drives it
+ * directly: the line below is what decides whether the surface or the shared
+ * canvas is on the screen, and a test that restated it would go on passing the
+ * day it changed. `APP_FRAME_ID` and `HEAD_STRIP_ID` above are named here for
+ * the same reason.
  */
-function Garden(): React.JSX.Element {
+export function Garden(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const store = useSeasonStore();
   const { units } = useAccount();
@@ -171,7 +178,28 @@ function Garden(): React.JSX.Element {
   if (garden.status === 'out-of-reach') {
     return (
       <HeadStrip>
-        <GardenOutOfReachScreen failure={garden.failure} onRetry={garden.retry} />
+        {/* The way out of a screen a gardener cannot get past, handed over here
+            because this is the one place that holds a session and knows the app
+            is drawing a surface of its own. `way-out.ts` is the rule and
+            `ui/way-out.tsx` is what refuses to draw the screen without it.
+
+            **The bounded call rather than the raw one, and here that is the
+            difference between a floor and a floor with a hole in it.** Two
+            native calls on the way out take no signal, so one that wedges never
+            answers; the Account screen survives that because its back bar is
+            not gated on the press, and this screen has no bar and, on one case,
+            nothing else on it at all. `signOutWithinTheBudget` is the same
+            export `navigation.tsx` hands the Account screen, so the control
+            comes back after `WRITE_TIMEOUT_MS` and the next press is the honest
+            retry. The bound is a bound and never a cancellation. See
+            `removal/budget.ts`, and the wedge is drawn in
+            `screens/garden-out-of-reach-screen.test.tsx`. */}
+        <GardenOutOfReachScreen
+          failure={garden.failure}
+          onRetry={garden.retry}
+          rereading={garden.rereading}
+          onSignOut={signOutWithinTheBudget}
+        />
       </HeadStrip>
     );
   }

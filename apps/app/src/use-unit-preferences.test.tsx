@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from './theme';
 import { Pressable } from './ui/pressable';
 import { UNIT_PREFERENCES_KEY, UNIT_PRESS_KEY } from './device-keys';
-import type { UnitWriteOutcome } from './unit-preferences';
+import { deviceUnitPreferences, type UnitWriteOutcome } from './unit-preferences';
 import { useUnitPreferences } from './use-unit-preferences';
 
 /**
@@ -65,6 +65,12 @@ const BOTH = 'both';
 const LENGTH = 'length';
 const TEMPERATURE = 'temperature';
 const FAILED = 'failed';
+
+/**
+ * Whether the store has answered at all, which is what `app.tsx` draws a bare
+ * canvas while it waits for.
+ */
+const READY = 'ready';
 
 /** The two controls that move length alone, so one row can be pressed twice. */
 const TO_METRIC = 'to metric';
@@ -221,6 +227,7 @@ function Probe(): React.JSX.Element {
       <Text testID={LENGTH}>{units.preferences.length}</Text>
       <Text testID={TEMPERATURE}>{units.preferences.temperature}</Text>
       <Text testID={FAILED}>{units.saveFailed ? 'yes' : 'no'}</Text>
+      <Text testID={READY}>{units.ready ? 'yes' : 'no'}</Text>
       <Pressable
         testID={BOTH}
         onPress={() => {
@@ -909,5 +916,67 @@ describe('the retired launch probe', () => {
       expect(storage.setItem).toHaveBeenCalledWith(UNIT_PRESS_KEY, JSON.stringify(PRESSED));
     });
     expect(storage.setItem).not.toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, expect.anything());
+  });
+});
+
+/**
+ * A phone whose own storage will not answer, which is the state that used to
+ * have no end.
+ *
+ * **`app.tsx` draws a bare canvas while `units.ready` is false**, and until 13
+ * September 2026 both device reads awaited `AsyncStorage.getItem` bare under one
+ * `Promise.all` inside a `void` async call with no `catch`. So a handset whose
+ * storage refused a read never called `setOpened`, never retried, and stood on a
+ * screen with nothing on it, no timer behind it and nothing to press, for the
+ * life of the mount. That is worse than the failure screen the captain met on
+ * the same canvas, because that one at least said something; see `way-out.ts`.
+ *
+ * The account is refused here too, so nothing lands behind the device read to
+ * cover for it and what the rows draw is the store's own answer to the refusal.
+ * A store that never settles shows up as the `waitFor` below running out rather
+ * than as a quick assertion failure, which is a bounded failure rather than a
+ * file that hangs.
+ */
+describe('a phone whose own storage will not answer', () => {
+  beforeEach(() => {
+    storage.getItem.mockRejectedValue(new Error('the device would not answer'));
+    account.read.mockRejectedValue(new Error('no signal'));
+  });
+
+  it('settles, rather than standing on a canvas with nothing on it for ever', async () => {
+    await render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId(READY)).toHaveTextContent('yes');
+    });
+  });
+
+  it('settles on the region default, and writes nothing anywhere', async () => {
+    // Nothing is invented out of a refusal and nothing is sent on the strength
+    // of one: a handset that could not read its own copy holds nothing to
+    // believe, which is what an empty key already means here, and an account
+    // that has not answered is owed nothing. The press key is not cleared
+    // either, so a press kept from an earlier launch is read again the next
+    // launch the device answers in.
+    const region = deviceUnitPreferences();
+
+    await render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId(READY)).toHaveTextContent('yes');
+    });
+
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent(region.length);
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent(region.temperature);
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    expect(account.write).not.toHaveBeenCalled();
   });
 });

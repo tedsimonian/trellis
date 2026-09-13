@@ -115,7 +115,9 @@ export type GardenReadFault = (typeof GARDEN_READ_FAULTS)[number];
  *
  * The split is what they can do about it, because that is the only thing the
  * difference is worth their attention for. Every one of them but `disagrees` is
- * worth a second press, and that is the one with nothing on it to press.
+ * worth a second press, and that is the one the press is withheld on. The way
+ * off the screen is on every one of them and is not this list's to decide; see
+ * `way-out.ts`.
  *
  * `not_yet` is a case of its own rather than either of its neighbours widened,
  * because
@@ -206,13 +208,24 @@ const HUE_BY_CASE: Readonly<Record<GardenReadCase, FailureHue>> = {
 /**
  * Whether the card carries the control that asks again.
  *
+ * **This decides one control and says nothing about what else is on the
+ * screen.** The distinction is worth stating first because this docblock did not
+ * make it, and the next person to read it went on to cite the argument below as
+ * a reason a gardener may be left with nothing at all. It is not: whether a
+ * particular press could help and whether a gardener has anywhere to go are two
+ * questions, and `way-out.ts` is where the second is answered. Every surface the
+ * app draws in place of the four destinations carries a way off it, and on this
+ * one that is the control that ends the session, drawn by the frame in
+ * `ui/way-out.tsx` rather than by anything here.
+ *
  * **A failure that is ours carries no retry, and that is settled.** It is the
  * rule `notice.ts` already keeps, where a refused answer "carries no action at
  * all ... so there is nothing to try again", read across to a read: pressing a
  * control that re-runs the same read against the same refusal cannot ever clear
- * it, and offering one turns a dead end a gardener could walk away from into an
- * invitation to keep pressing. A control that cannot work is worse than no
- * control.
+ * it, and offering one is an invitation to keep pressing. A control that cannot
+ * work is worse than no control. What `notice.ts` says that is true there and
+ * was never true here is that the screen around it carries the way on: that
+ * notice is a card on the day, with the four destinations under it.
  *
  * **That reads on a reason we have named and never on one we have not**, which
  * is why `disagrees` is the only case without the control rather than the
@@ -225,6 +238,16 @@ const HUE_BY_CASE: Readonly<Record<GardenReadCase, FailureHue>> = {
  * indoors says so without closing the app; on `not_yet` the trouble is ours and
  * nothing here can say it will not have cleared, so the press is how they find
  * out.
+ *
+ * **Keeping it is not a promise that it works, and 13 September 2026 is the
+ * reading that proves it.** The captain's own build met a deployed database
+ * behind the repository's migrations, which answers `42703` for a column it does
+ * not have; that is not a named refusal, so it reaches `not_yet` and keeps the
+ * press, and every press met the same answer. The classification is unchanged,
+ * and `restore.ts` carries the reasoning: what a named refusal claims is that
+ * the request is wrong in this build, and this one is a column the server has
+ * not got yet, which a deployment puts there. What changed is that the press is
+ * no longer the only thing on the screen.
  */
 const RETRY_BY_CASE: Readonly<Record<GardenReadCase, boolean>> = {
   unreachable: true,

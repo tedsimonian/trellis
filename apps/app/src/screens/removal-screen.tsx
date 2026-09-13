@@ -137,9 +137,8 @@ function createStyles(scheme: ColorScheme) {
       marginTop: tokens.space.md,
     },
     // The card that says the thing is already gone, centred on the canvas rather
-    // than pinned to a foot, for the reason `GardenOutOfReachScreen` centres its
-    // own: there is one thing on the screen and nothing above it to be the
-    // subject.
+    // than pinned to a foot: there is one thing on the screen and nothing above
+    // it to be the subject.
     vanished: {
       flex: 1,
       justifyContent: 'center',

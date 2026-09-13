@@ -249,6 +249,11 @@ The auth flow splits the same way: `profile.ts` and `sign-out.ts` take their Sup
 `working` in `ui/controls.tsx` swaps the label for a verb, steps the surface one place along its own ramp and stands three static pips at the trailing edge, carrying `busy` as well as `disabled`.
 `disabled` means the control is shut, which a control mid-act is not, and a read-only row is the same row with the chevron and the press taken off rather than a greyed one.
 **A failure the app has to say is `FailureCard` in `ui/statements.tsx`.**
+**A gardener carried by one of the app's three frames is never left with nothing to press, and signing out is the floor.**
+Three frames carry a gardener and two already guaranteed a way off: the tab bar under the four destinations, and `onBack` as a required prop of `ui/pushed-screen.tsx`.
+The third is what `app.tsx` draws in place of the four destinations, and `apps/app/src/way-out.ts` is its guarantee: a closed list of those surfaces, a total `Record` saying what a gardener does from each, and props in `ui/way-out.tsx` derived from that table, so a surface whose answer is the floor cannot be drawn without the call that ends the session.
+Two things sit outside that rule rather than under it: the crash screen offers no control by a recorded departure, which is Departure 4 of `docs/design-requests/2026-09-01-the-app-could-not-start.md`, and a blank canvas standing over a read is a wait rather than a surface, with `way-out.ts` saying which of those waits are bounded and which is not.
+Withholding a control that cannot work is still right and is a claim about that control alone; it was read as a reason to leave a screen empty, and `garden/read-failure.ts` now says so where the argument is.
 **A message is not a card and it goes away on its own or under a finger**, drawn on the hue's own surface at `radius.sm` with no shadow; `message/dismiss.ts` reads how long it stands off what it says, and a message carrying its own action does not take itself away.
 **The reason behind a failure goes to the log, and `apps/app/src/log.ts` is the only place the app writes one**, read in `adb logcat`, in Metro, or in the browser console under the harness.
 **A launch that goes wrong says what went wrong, and it takes three layers**, in `crash/`: `rootComponent` in `boot.ts` wraps the load, `CrashBoundary` stands outside `ThemeProvider`, `SafeArea` and `BundledFontGate` alike, and `watchForFatalCrashes` takes the runtime's global handler for whatever reaches neither.
@@ -256,7 +261,7 @@ The auth flow splits the same way: `profile.ts` and `sign-out.ts` take their Sup
 **The You tab is a settings list sorted by what an answer changes, in four groups**, which are `Garden`, `Notifications`, `Display` and `Account`.
 **Every settings heading in the product is one word**, and `EVERY_SETTINGS_HEADING` and `MORE_THAN_ONE_WORD` in `you/copy.test.ts` are that list and its three exemptions by name, held against the real settings surfaces.
 **A mark promising a destination is drawn only where the destination exists**, so the mark follows the handler: `onOpen` draws the chevron, `onPress` draws none, and a row with neither is a bare stated row.
-**Signing out lives on the Account screen.**
+**Signing out lives on the Account screen, and on every surface `way-out.ts` names the floor for**; `WayOut` in `ui/way-out.tsx` is the one control that draws it, so no two surfaces can say different things about one act.
 **One owner for the departure and one rule about what may be forgotten**: ending the session, letting this handset go and the sentence about it are one act owned by `sign-out.ts`, and nothing of the gardener's is let go of while the session reaching it is still held.
 **The bound on waiting is a bound and never a cancellation**: `withinTheWaitBudget` in `removal/budget.ts` bounds how long an act stands still for two native calls that take no signal, so a wait that ran out has not released the session and the keys go when the sign-out really lands.
 **A sentence a departing act leaves is left before the session ends, and belongs to the run that left it.**
@@ -640,7 +645,8 @@ Commit every file `pnpm shots baseline` wrote and never a subset.
 **Every difference is accounted for before a refreeze.**
 `pnpm shots compare` reports and does not gate, so reading every difference is the whole of what stands between a refreeze and a defect recorded as correct.
 **A wave of branches refreezes once, on `main`, after the whole wave has landed.**
-**The set was refrozen whole on 13 September 2026 and nothing is stale**, and `docs/visual-refreeze-2026-09-13.md` names every one of the 74 differences it blessed against the merge it came from.
+**The set was refrozen whole on 13 September 2026**, and `docs/visual-refreeze-2026-09-13.md` names every one of the 74 differences it blessed against the merge it came from.
+**`garden-out-of-reach` is the one surface stale since that pass**, in both palettes, because the way out drawn under it the same day is in none of those pictures.
 **A commit that touches `baseline/` is not necessarily a refreeze**, so read the last full one rather than the last commit: three commits after #357 looked like refreezes and were two sets of deletions and one two-surface partial, which is what left the 5 to 7 September wave stale under the 11 to 12 September one.
 **Nothing under the harness reads the wall clock, and both pinned clocks are local rather than UTC.**
 **`--capture` never refreshes a picture that is already on disk.** unless it is `all`, so `--capture missing` after a code change judges the picture from before it.

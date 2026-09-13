@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { GardenOutOfReachScreen } from '../screens/garden-out-of-reach-screen';
+import type { SignOutOutcome } from '../sign-out';
 import { ThemeProvider } from '../theme';
+import { SIGN_OUT } from '../you/copy';
 
 import { TRY_YOUR_GARDEN_AGAIN } from './copy';
 import { readFailureCaseOf, type GardenReadCase } from './read-failure';
@@ -23,9 +25,15 @@ import { restoreGarden, type GardenReadSteps, type ReadAnswer } from './restore'
  * it.
  *
  * So this walks the whole chain over one reply at a time, and it asserts the one
- * thing a gardener could actually see: the count of controls on the rendered
- * screen. A case name proves nothing here, because the case name was never what
- * was drawn.
+ * thing a gardener could actually see: which controls are on the rendered
+ * screen, named rather than counted. A case name proves nothing here, because
+ * the case name was never what was drawn.
+ *
+ * **Every row now carries the way out as well**, which is 13 September 2026:
+ * the captain met this screen on a fresh build and could do nothing at all from
+ * it. The claim each row makes is therefore two claims, and the second is the
+ * same on every row: whatever the reply was, there is a control that ends the
+ * session, and it is never the retry. See `way-out.ts`.
  *
  * **The whole partition is enumerated here rather than the interesting row of
  * it**, because a boundary settled one reply at a time is a boundary that moves
@@ -118,7 +126,11 @@ async function drawWhatTheReplyReaches(reply: ReadAnswer): Promise<GardenReadCas
   const failure = readFailureCaseOf(outcome.fault);
   await render(
     <ThemeProvider>
-      <GardenOutOfReachScreen failure={failure} onRetry={() => undefined} />
+      <GardenOutOfReachScreen
+        failure={failure}
+        onRetry={() => undefined}
+        onSignOut={() => Promise.resolve<SignOutOutcome>({ kind: 'signed-out', note: null })}
+      />
     </ThemeProvider>,
   );
   return failure;
@@ -132,8 +144,8 @@ interface Row {
   readonly reply: ReadAnswer;
   /** Which case it reads as. */
   readonly failure: GardenReadCase;
-  /** How many things there are to press. */
-  readonly controls: number;
+  /** Whether the card carries the control that asks the same read again. */
+  readonly retries: boolean;
 }
 
 /**
@@ -157,7 +169,7 @@ const PARTITION: readonly Row[] = [
     named: 'a grant or a policy that will not let this gardener read the table',
     reply: REFUSED_BY_A_POLICY,
     failure: 'disagrees',
-    controls: 0,
+    retries: false,
   },
   {
     named: 'a request PostgREST will not take at all',
@@ -170,7 +182,7 @@ const PARTITION: readonly Row[] = [
       status: 400,
     },
     failure: 'disagrees',
-    controls: 0,
+    retries: false,
   },
   {
     named: 'a table the schema cache has not caught up with',
@@ -183,7 +195,7 @@ const PARTITION: readonly Row[] = [
       status: 404,
     },
     failure: 'not_yet',
-    controls: 1,
+    retries: true,
   },
   {
     named: 'a schema cache that has not loaded yet',
@@ -193,7 +205,7 @@ const PARTITION: readonly Row[] = [
       status: 503,
     },
     failure: 'not_yet',
-    controls: 1,
+    retries: true,
   },
   {
     named: 'a pooler with no connection to hand over',
@@ -203,7 +215,7 @@ const PARTITION: readonly Row[] = [
       status: 503,
     },
     failure: 'not_yet',
-    controls: 1,
+    retries: true,
   },
   {
     named: 'a session the database would not take',
@@ -213,13 +225,32 @@ const PARTITION: readonly Row[] = [
       status: 401,
     },
     failure: 'not_yet',
-    controls: 1,
+    retries: true,
+  },
+  {
+    named: 'a column the deployed database does not have yet',
+    // The reply the captain's own build met on 13 September 2026, recorded off
+    // the wire by the branch that owns the migrations. `42703` is Postgres's own
+    // `undefined_column`, answered at 400, and the column is one migration 0056
+    // adds. It is deliberately not on `REFUSES_THIS_READ_FOR_GOOD`: every entry
+    // on that list is a request wrong in this build and so wrong on every
+    // attempt of it, and this is the build's own request against a server that
+    // has not got the column yet. So it keeps the press, exactly as the
+    // boundary's own rule says, and what makes that safe is the way out beside
+    // it.
+    reply: {
+      data: null,
+      error: { message: 'column containers_1.depth_band does not exist', code: '42703' },
+      status: 400,
+    },
+    failure: 'not_yet',
+    retries: true,
   },
   {
     named: 'a request that reached no database at all',
     reply: { data: null, error: { message: 'Network request failed', code: '' }, status: 0 },
     failure: 'unreachable',
-    controls: 1,
+    retries: true,
   },
   {
     named: 'a status nobody here has modelled',
@@ -229,30 +260,35 @@ const PARTITION: readonly Row[] = [
       status: 418,
     },
     failure: 'not_yet',
-    controls: 1,
+    retries: true,
   },
 ];
 
 describe('what a read that answered leaves the gardener holding', () => {
   for (const row of PARTITION) {
-    it(`leaves ${row.named} on the ${row.failure} case, with ${row.controls} to press`, async () => {
-      // Counted off the rendered tree rather than read off a table, because a
-      // table that is right about a control the screen draws anyway is exactly
-      // the shape of this defect.
+    const asked = row.retries ? 'the retry and the way out' : 'the way out alone';
+    it(`leaves ${row.named} on the ${row.failure} case, with ${asked}`, async () => {
+      // Read off the rendered tree rather than off a table, because a table
+      // that is right about a control the screen draws anyway is exactly the
+      // shape of this defect.
       expect(await drawWhatTheReplyReaches(row.reply)).toBe(row.failure);
 
-      expect(screen.queryAllByRole('button')).toHaveLength(row.controls);
+      expect(screen.queryAllByText(TRY_YOUR_GARDEN_AGAIN)).toHaveLength(row.retries ? 1 : 0);
+      expect(screen.getByRole('button', { name: SIGN_OUT })).toBeTruthy();
     });
   }
 });
 
 describe('a read the database refused under its own policy', () => {
-  it('leaves the gardener nothing at all to press', async () => {
-    // The acceptance claim, said about the one reply the captain actually met.
+  it('offers the gardener no press that would meet the same refusal', async () => {
+    // The acceptance claim of 2 September 2026, said about the reply that road
+    // was built for. It is the retry that is refused rather than the screen:
+    // what is left is the way out, which is 13 September 2026.
     await drawWhatTheReplyReaches(REFUSED_BY_A_POLICY);
 
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.queryByText(TRY_YOUR_GARDEN_AGAIN)).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: SIGN_OUT })).toBeTruthy();
   });
 
   it('never tells the gardener it is about where they are standing', async () => {
@@ -275,7 +311,43 @@ describe('a read the database answered before it was ready', () => {
       status: 503,
     });
 
-    expect(screen.queryAllByRole('button')).toHaveLength(1);
+    expect(screen.queryAllByText(TRY_YOUR_GARDEN_AGAIN)).toHaveLength(1);
+    expect(screen.queryByText(/back in range/u)).toBeNull();
+  });
+});
+
+describe('the reply the captain met on 13 September 2026', () => {
+  /**
+   * What the deployed database answered while it was behind the repository's
+   * own migrations, recorded off the wire rather than composed here.
+   */
+  const COLUMN_NOT_THERE_YET: ReadAnswer = {
+    data: null,
+    error: { message: 'column containers_1.depth_band does not exist', code: '42703' },
+    status: 400,
+  };
+
+  it('keeps the press, because nothing this phone reads says it is wrong in this build', async () => {
+    // The classification is unchanged and that is deliberate. What a named
+    // refusal claims is that the request is wrong in this build; this one is
+    // the request the build has always sent, against a server a deployment has
+    // not reached. See `REFUSES_THIS_READ_FOR_GOOD` in `restore.ts`.
+    expect(await drawWhatTheReplyReaches(COLUMN_NOT_THERE_YET)).toBe('not_yet');
+
+    expect(screen.queryAllByText(TRY_YOUR_GARDEN_AGAIN)).toHaveLength(1);
+  });
+
+  it('leaves a way off the screen that is not that press', async () => {
+    // The whole of what the captain could not do. Every press of the retry met
+    // the same answer, and there was nothing else on the screen at all.
+    await drawWhatTheReplyReaches(COLUMN_NOT_THERE_YET);
+
+    expect(screen.getByRole('button', { name: SIGN_OUT })).toBeTruthy();
+  });
+
+  it('never tells the gardener it is about where they are standing', async () => {
+    await drawWhatTheReplyReaches(COLUMN_NOT_THERE_YET);
+
     expect(screen.queryByText(/back in range/u)).toBeNull();
   });
 });

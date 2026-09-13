@@ -13,6 +13,7 @@ import { useOnboarding, type OnboardingHandle } from '../onboarding/use-onboardi
 import { Band } from '../ui/band';
 import { PrimaryButton } from '../ui/controls';
 import { OnboardingFrame } from '../ui/onboarding';
+import { StandingScreen } from '../ui/way-out';
 import {
   FoundFoot,
   FoundScreen,
@@ -268,7 +269,19 @@ export function OnboardingScreen({
     gardenCell: null,
     room: roomForAFirstGarden(CURRENT_ALLOWANCES),
   });
-  return <FlowScreen flow={flow} units={units} />;
+  // Named as one of the surfaces the app draws in place of the four
+  // destinations, which is `way-out.ts`'s list. The way out it names there is
+  // the flow itself: every step draws its own controls, and a step that cannot
+  // ask what it was opened to ask draws the ruled card in `ui/onboarding.tsx`,
+  // which takes its action as a required prop. So the frame draws nothing here,
+  // and naming the surface is what puts setting up inside the guarantee rather
+  // than outside it. `AddSpaceScreen` below is not one of these: it is pushed
+  // over the Garden tab, so the bar over it is already the way off.
+  return (
+    <StandingScreen surface="setting-up">
+      <FlowScreen flow={flow} units={units} />
+    </StandingScreen>
+  );
 }
 
 /**

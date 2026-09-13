@@ -72,9 +72,11 @@ export const COULD_NOT_OPEN_YOUR_GARDEN = 'I could not open your garden.';
 /**
  * The line under it: what is safe, and that waiting is not the answer.
  *
- * It says outright that trying again will not help, because the screen it is
- * drawn on carries no control at all and a gardener reading a bare statement has
- * to be told why there is nothing to press rather than left to work it out.
+ * It says outright that trying again will not help, because the card it is drawn
+ * on carries no control at all and a gardener reading a bare statement has to be
+ * told why there is nothing to ask again rather than left to work it out. It is
+ * a claim about the card and not about the screen, which carries the way off it:
+ * signing out is the floor under this surface, which is `way-out.ts`.
  */
 export const YOUR_GARDEN_IS_UNTOUCHED =
   'Your garden is safe and nothing in it has changed. Something is wrong at my end, and trying again today will not put it right.';
@@ -124,8 +126,23 @@ export const COULD_NOT_CHECK_YOUR_WEATHER = 'I could not check your weather.';
 export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
   'I have your garden. I could not reach the forecast, so there is no plan over it yet. I will try again when you are back in range.';
 
-/** The one control on that surface, where there is one at all. */
+/**
+ * The one control on that card, where there is one at all.
+ *
+ * The card's only one rather than the screen's: the way off the screen stands
+ * under the card on every case, and it is `way-out.ts`.
+ */
 export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
+
+/**
+ * What that control says while the read it started is still in the air.
+ *
+ * The verb form of the label beside it, which is how every working label in this
+ * product is written: the caller swaps the words and the control draws the mark.
+ * It is measured against the narrowest control it is drawn in by
+ * `ui/working-label-fits.test.ts`, like the rest of them.
+ */
+export const TRYING_YOUR_GARDEN_AGAIN = 'Trying again...';
 
 /**
  * The word in the pill at the right of the garden index's bar.

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { drawnTextWidth, type TextStep } from '../layout/text-advance';
 import { FLOOR } from '../layout/widths.test-helper';
 import { containerWidth } from '../layout/width';
+import { TRYING_YOUR_GARDEN_AGAIN } from '../garden/copy';
 import {
   ADDING_THIS_SPACE,
   FINDING_YOU,
@@ -22,8 +23,8 @@ import { roomForAWorkingLabel } from './working-mark';
  * The captain played the working controls on 5 September 2026 and read the pips
  * as the label being cut short. Nothing is cut short and nothing ever was, which
  * is what this measures: a working label reads as an ellipsis rather than being
- * one, because nine of the eleven this product draws already end in three dots,
- * which are six of its eight distinct strings, and the pips stood hard against
+ * one, because ten of the twelve this product draws already end in three dots,
+ * which are seven of its nine distinct strings, and the pips stood hard against
  * them. `WORKING_MARK` in `./controls` is the answer, and the answer is only
  * safe while every label really does fit beside a mark standing at the far end
  * of the control.
@@ -55,6 +56,18 @@ import { roomForAWorkingLabel } from './working-mark';
 function innerRoom(border: number): number {
   return containerWidth(FLOOR) - 2 * border - 2 * tokens.space.md;
 }
+
+/**
+ * What the ruled card spends across its own width before a control inside it
+ * starts, in dp.
+ *
+ * The sum of the three terms `failed` in `ui/statements.tsx` really states:
+ * `border.heavy` down the ruled side, `border.hairline` down the other, and
+ * `space.md` of padding at each end. Written as that sum rather than as a figure
+ * so the row below moves the day any of them does, and read off the card's own
+ * style object rather than off the drawing it was taken from.
+ */
+const RULED_CARD_SPEND = tokens.border.heavy + tokens.border.hairline + 2 * tokens.space.md;
 
 /** One working label, and the control the product draws it on. */
 interface WorkingLabel {
@@ -104,9 +117,20 @@ const WORKING_LABELS: readonly WorkingLabel[] = [
     step: 'titleMedium' as const,
     room: roomForAWorkingLabel(innerRoom(tokens.border.meaningful)),
   })),
-  // The outlined control, which is the Account screen signing the gardener out.
-  // The same boundary as the choice and a step smaller, which is what the scale
-  // names for a secondary control's label.
+  // The same control on the garden that could not be read, asking again. It is
+  // drawn inside the ruled card rather than across the block, so the card's own
+  // boundaries and padding come off before its boundary and inset do.
+  {
+    label: TRYING_YOUR_GARDEN_AGAIN,
+    control: 'ChoiceButton',
+    step: 'titleMedium' as const,
+    room: roomForAWorkingLabel(innerRoom(tokens.border.meaningful) - RULED_CARD_SPEND),
+  },
+  // The outlined control, which is `WayOut` signing the gardener out. One room
+  // covers both surfaces that draw it: the Account screen and the garden that
+  // could not be read both stand its foot in a `ContentBlock`, so the control
+  // takes the same width on either. The same boundary as the choice and a step
+  // smaller, which is what the scale names for a secondary control's label.
   {
     label: SIGNING_YOU_OUT,
     control: 'OutlineButton',
@@ -115,28 +139,52 @@ const WORKING_LABELS: readonly WorkingLabel[] = [
   },
 ];
 
+/**
+ * How much of its own room a label spends, as a share of one.
+ *
+ * The figure that compares across rows, now that the rooms are not one number: a
+ * drawn width says nothing beside a width measured inside a different box, and
+ * the retry on the garden that could not be read is the first row with a room of
+ * its own.
+ *
+ * @param working - One row of the list above.
+ * @returns What it draws, over what its control leaves it.
+ */
+function shareOfItsRoom(working: WorkingLabel): number {
+  return drawnTextWidth(working.label, working.step) / working.room;
+}
+
 describe('a working label', () => {
   it.each(WORKING_LABELS)('fits its $control at the narrowest window: $label', (working) => {
     expect(drawnTextWidth(working.label, working.step)).toBeLessThanOrEqual(working.room);
   });
 
   /**
-   * The longest one, named so a reader does not have to work it out.
+   * The one nearest its own limit, named so a reader does not have to work it
+   * out.
    *
-   * `Taking it out...` on the confirmation's own act, which is the widest of the
-   * ten at 105.08dp against the 224dp its control leaves it, so it spends under
-   * half the room it has. `Signing you out` is 102.21dp and is the one behind
-   * it. Both figures are the drawn width in the pinned face at the 360dp floor,
-   * re-measured by this test rather than trusted.
+   * **Ranked by the share of its room rather than by how wide it draws.** Every
+   * row had the same room until the retry was measured inside the ruled card, so
+   * the widest label and the label closest to running out of room were one row
+   * and ranking by width happened to find it. They are two rows now:
+   * `Taking it out...` is still the widest of the set and is no longer the
+   * tightest, and a width compared across rooms of different sizes answers
+   * nothing at all.
+   *
+   * What is asserted is what every row above asserts one at a time, pointed at
+   * the row it holds by the least: the label fits, in room the mark's own width
+   * and the gap beside it have already been taken out of, so a label that fits
+   * clears the mark rather than closing on it. No share is asserted, because a
+   * bar on one would be a figure with nothing behind it. Naming the row is what
+   * a reword has to answer to, since a verb that moves the tightness to another
+   * control fails here and is read rather than merged.
    */
-  it('spends under half the room it is given, even at its longest', () => {
-    const widest = WORKING_LABELS.reduce((longest, working) =>
-      drawnTextWidth(working.label, working.step) > drawnTextWidth(longest.label, longest.step)
-        ? working
-        : longest,
+  it('still fits where it is tightest, which is the row the claim rests on', () => {
+    const tightest = WORKING_LABELS.reduce((nearest, working) =>
+      shareOfItsRoom(working) > shareOfItsRoom(nearest) ? working : nearest,
     );
-    expect(widest.label).toBe(WORDS_BY_KIND.container.working);
-    expect(drawnTextWidth(widest.label, widest.step)).toBeCloseTo(105.08, 2);
-    expect(widest.room).toBe(224);
+
+    expect(tightest.label).toBe(TRYING_YOUR_GARDEN_AGAIN);
+    expect(drawnTextWidth(tightest.label, tightest.step)).toBeLessThanOrEqual(tightest.room);
   });
 });

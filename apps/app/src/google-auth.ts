@@ -253,13 +253,14 @@ export async function signOut(): Promise<SignOutOutcome> {
 /**
  * The same sign-out, with the wait on it bounded.
  *
- * Both spenders of the budget take this one export rather than wrapping a call
- * of their own: `removal/post-removal.ts` hands it to the confirmation as the
- * `endSession` step, and `navigation.tsx` hands it to the Account screen. The
- * two native calls underneath are the same two either way, neither takes a
- * signal, and a control saying it is working with no way off it is the same
- * thing wherever it is drawn, so there is one ceiling and one place it is put
- * on. `removal/budget.ts` holds the figure and the whole of that reasoning.
+ * All three spenders of the budget take this one export rather than wrapping a
+ * call of their own: `removal/post-removal.ts` hands it to the confirmation as
+ * the `endSession` step, `navigation.tsx` hands it to the Account screen, and
+ * `app.tsx` hands it to the garden that could not be read. The two native calls
+ * underneath are the same two whichever of them asks, neither takes a signal,
+ * and a control saying it is working with no way off it is the same thing
+ * wherever it is drawn, so there is one ceiling and one place it is put on.
+ * `removal/budget.ts` holds the figure and the whole of that reasoning.
  *
  * **The bound belongs to this module rather than to either caller, and that is
  * what keeps a sign-out mid-flight photographable.** `metro.config.js` swaps
