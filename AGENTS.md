@@ -130,8 +130,10 @@ The hosted database is reached over PostgREST rather than over a Postgres connec
 **Version order is not filename order once a version has five digits**, and `byMigrationOrder` in `packages/db/src/migrations.ts` is the one comparator, so `db:verify`, `db:drift` and `db:migrate` cannot disagree with the Supabase CLI about which runs first.
 **`pnpm db:migrate --environment <name>` is how a hosted project gets that schema, and it is the only record of how.**
 **There is deliberately no `supabase/config.toml`.**
-**So the repository can be ahead of the live project, and what that costs is a degraded feature rather than a failed build.**
+**So the repository can be ahead of the live project, and what that costs is anything up to the whole app.**
+It was a degraded feature until 13 September 2026, when six unapplied migrations took the build down at open: a column `0056` adds that the project did not have answered the garden read `42703`, which `restore.ts` reads as `not_ready`, so the only thing on the screen was the sentence about not opening a garden just now, and the hourly pass died on the same three columns; see `docs/the-app-could-not-open-a-garden-2026-09-13.md`.
 **`pnpm db:drift` is what says whether a hosted project has the migrations that were merged, and it asks the schema as well as the ledger.**
+**Nothing applies a migration except a person running `pnpm db:migrate`, so a branch that adds one is not finished when it merges**: no workflow calls it and none may, because it reads the database password and `ci.yml` is built to need no credential; `pnpm db:verify` builds its own database from these same migrations and so can never see the gap; and `pnpm db:drift` is the only check that asks the hosted project, in neither `pnpm gate` nor `ci.yml`.
 **The crop catalogue is published by `pnpm crops:publish` and nothing else writes it.**
 **Which records need a version bump is a question only the database can answer**, and `--dry-run` asks it by reading each stored `document` back and comparing it key-sorted against disk; counting the files a branch touched answers a different question, because a record never published enters at version 1 however much it changed.
 **Everything else in the database is per-person and comes from somebody using the app.**

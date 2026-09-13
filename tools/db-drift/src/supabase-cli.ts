@@ -15,14 +15,28 @@ const SUPABASE = 'supabase';
  * How long a Supabase call may take, in milliseconds.
  *
  * A link and a migration list are each one round trip to Supabase and one to
- * the connection pooler, and the pair measured under a second on this machine.
- * Bounded well above that so a slow network still answers, and bounded at all
- * so a command run by hand can never sit there with nothing on the display.
+ * the connection pooler, and the network part of that still measures under a
+ * second: `curl https://api.supabase.com/v1/projects` answered in 1.0 s on
+ * 13 September 2026. The call around it does not. `supabase projects list`,
+ * which asks that one endpoint and nothing else, took 47.4 s of wall clock and
+ * 24.5 s of user CPU in the same minute, so what this bound has to cover is the
+ * CLI's own work on a four-core machine several agents are already using, and
+ * not a round trip at all.
+ *
+ * **The bound was 60 s and that is what it cost on 13 September 2026.** The
+ * reading calls died on `spawnSync supabase ETIMEDOUT`, so `pnpm db:migrate`
+ * could not reach the one database while the phone was being shown
+ * "I cannot open your garden just now" for six missing migrations, and the one
+ * command this repository records as how a hosted project gets its schema was
+ * the thing standing in the way of applying them. Five minutes is above the
+ * measurement with room for a machine busier still, and it is bounded, so a
+ * connection that stalls ends as a failure rather than as a command nobody can
+ * tell is stuck.
  *
  * A call that applies migrations is a different length of thing and states its
  * own, which is why this is a default rather than the only value.
  */
-const CALL_TIMEOUT_MS = 60_000;
+const CALL_TIMEOUT_MS = 300_000;
 
 /** The exit status a process returns on success. */
 const SUCCESS_STATUS = 0;
