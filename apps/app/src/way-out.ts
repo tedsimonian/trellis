@@ -51,12 +51,30 @@
  * `app.tsx` is the one place that decides which of them is on the screen, and
  * `Root` and `Garden` there are the whole of that decision.
  *
- * **The blank canvas each of them draws while a read answers is not one of
- * these, and the two canvases are not the same wait.** `Root` draws one over a
- * stored session read, which really is a frame or two and says so where it is
- * written. `Garden` draws one over the database as well: `useGardenRestore`
- * answers `reading` across the whole round trip, so that canvas stands for as
- * long as the reads take rather than for a frame.
+ * **Three blank canvases stand in that same place while a read answers, and
+ * none of them is one of these.** `Root` draws one over the stored session read,
+ * `SignedIn` draws one while the handset is settled as this gardener's, and
+ * `Garden` draws one over the season and the units. They are three waits rather
+ * than one with three call sites, and what bounds each of them is its own.
+ *
+ * **The `Root` canvas is not bounded at all.** `use-session.ts` runs
+ * `void supabase.auth.getSession().then(...)` with no `.catch`, and nothing
+ * under it catches either: `_useSession` in `@supabase/auth-js` is a `try` and a
+ * `finally` with no `catch`, `__loadSession` awaits `getItemAsync` inside a
+ * `try` with no `catch`, `session/store.ts` reads the keystore through a bare
+ * `await SecureStore.getItemAsync`, and `session/chunked.ts` awaits that read
+ * bare. So a keystore entry that will not decrypt leaves `state` at `loading`
+ * for the life of the mount, and that canvas stands for ever with nothing on it.
+ * This list does not close that, and this branch does not claim to.
+ *
+ * **The `SignedIn` canvas is bounded because the act behind it cannot reject.**
+ * `settleHandset` in `garden/claim.ts` is three steps and every one of them
+ * swallows: `readLedger` catches and answers `NO_LEDGER`, `write` beside it
+ * catches, and `forgetGardenerState` in `device-keys.ts` catches per key.
+ *
+ * `Garden` draws its canvas over the database rather than over the device
+ * alone: `useGardenRestore` answers `reading` across the whole round trip, so
+ * that canvas stands for as long as the reads take rather than for a frame.
  *
  * **What leaves the `Garden` canvas off this list is that every read behind it
  * ends, and what it ends in carries a way off.** It has two gates, because
@@ -80,7 +98,8 @@
  *
  * A wait states no problem and offers no answer to press, so it is not the
  * class this list closes, and putting a control on one would be a new guarantee
- * rather than a sentence made accurate.
+ * rather than a sentence made accurate. That is said of the two canvases above
+ * that end, and not of the `Root` one, which is not merely a wait.
  */
 export const STANDING_SURFACES = ['signing-in', 'setting-up', 'garden-out-of-reach'] as const;
 
