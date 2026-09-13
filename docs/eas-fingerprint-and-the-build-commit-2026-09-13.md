@@ -76,3 +76,72 @@ The work it proves is the commit on this branch whose subject is `fix(app): keep
 
 The commit still reaches the screen.
 `assets/app.config` inside that APK is the embedded copy `Constants.expoConfig` is read from on a launch that is running no update, and it carries `buildCommit: 039d084d6a69606c1dee50f5e5bf8ae2e059ddc5`, which is that commit in full.
+
+## The name nobody has declared yet
+
+Added 2026-09-13, after the fix above had landed.
+
+**Result: the guard no longer rests on a list of names, and `apps/app/a-build-workers-environment.js` is what replaced one.**
+
+The guard the fix shipped with holds `NAMES_ONLY_A_BUILD_WORKER_SETS` and nothing else.
+Both `it.each` blocks in `apps/app/fingerprint-off-the-build-worker.test.ts` are parameterised on it, so it holds the line for exactly the names somebody has already thought of.
+The next undeclared name falls straight through: put `EAS_BUILD_ID` into `extra` beside the commit, and both readings are taken with that variable at its ambient value, so the two hashes agree, the suite stays green, and the build is refused at `CONFIGURE_EXPO_UPDATES` the way it was refused for three weeks.
+
+### Two candidates, and the one that was built
+
+The first is to compare the reading against one taken with the build service's whole environment cleared away, so a name that moves the hash shows up without having been enumerated.
+Read literally that is vacuous, because a developer machine has none of those names set to begin with and clearing them changes nothing.
+Turned the other way up it is exactly right, and it is what was built: the way to stand in for a build worker without listing it is to make every name this machine does not set answer with a value, because that is what a worker is from here.
+
+The second is to derive the list from the build service's own published one.
+No such list is published in a form a check could read.
+`https://docs.expo.dev/eas/environment-variables/usage/` names `CI`, `EAS_BUILD`, `EAS_BUILD_PLATFORM`, `EAS_BUILD_RUNNER`, `EAS_BUILD_ID`, `EAS_BUILD_PROFILE`, `EAS_BUILD_PROJECT_ID`, `EAS_BUILD_GIT_COMMIT_HASH`, `EAS_BUILD_NPM_CACHE_URL`, `EAS_BUILD_MAVEN_CACHE_URL`, `EAS_BUILD_COCOAPODS_CACHE_URL`, `EAS_BUILD_USERNAME`, `EAS_BUILD_WORKINGDIR` and three `EAS_BUILD_DISABLE_*` switches, in prose, and claims no completeness.
+`https://docs.expo.dev/build-reference/variables/` names none of them at all, and neither page links a JSON, YAML, package export or endpoint enumerating them.
+So deriving from it would mean scraping a documentation page, and a check in `.github/workflows/ci.yml` reads committed data and calls no service.
+Transcribing the page into this repository instead is a hand-maintained list wearing a citation, it goes stale the day EAS adds a name, and it says nothing about the variables the worker's base image sets that are not named `EAS_*`.
+That is the deterministic-source rule saying no rather than yes.
+
+### What the stand-in does
+
+`@expo/fingerprint` evaluates the app config in a child process of its own, per `getExpoConfigAsync` in `build/ExpoConfig.js`, which inherits the environment and so inherits `NODE_OPTIONS`.
+So the stand-in is a `node --require` preload, and the reading asks for it by appending one flag.
+Loaded, it puts a `process.env` in place that answers every name this machine does not set with the mark the reading handed it, followed by the name.
+Take the fingerprint with it and without it, and any name that reaches the hash moves it and carries the mark that says which name it was.
+
+It answers only where the frame that made the read is a file of this repository outside `node_modules`, and both halves of why were measured the same day.
+Answering everything everywhere stops the reading rather than testing it: `@expo/config-plugins` reads `EXPO_DEBUG` through `getenv.boolish`, which throws `GetEnv.NoBoolean` on anything that is not a boolean and takes the whole config evaluation with it, and Node reads `WATCH_REPORT_DEPENDENCIES` on behalf of whatever is requiring a module, which turns the config loader's IPC channel into a flood of dependency reports so the parent parses `[object Object]` and reports no config at all.
+Neither name is one a build refuses itself over, and both are read by somebody else's code on its own account.
+
+One name is reported present that no machine sets, through the `ownKeys` trap, because a read trap can only answer a name somebody asks for and a config that copied the environment wholesale would ask for none.
+`readPublicEnv` strips it today, which is why that half stays green, and it is what goes red the day the strip goes.
+
+### What it proves
+
+The two readings are compared with each other and never with a figure written down here, because a fingerprint is a reading of one tree on one machine and a figure in prose would be stale the next time anything native moves.
+On a clean worktree at this branch's base the two agree and no name is reported, and `EAS_BUILD_GIT_COMMIT_HASH` is the reason that means something: the stand-in supplies it, it reaches the evaluated config as `extra.buildCommit`, and `fingerprint.config.js` removes it before it is hashed.
+
+Adding `EAS_BUILD_ID` to `extra` beside the commit, which is the reviewer's own example, is what the guard was written for.
+With that field in place the two new readings fail, the first because the hashes differ and the second reporting `['EAS_BUILD_ID']` by name, and the guard as it stood before this work passes all three of its tests over the same tree.
+
+### Both ways the stand-in could be wrong
+
+A stand-in that answered nothing at all would leave the two readings agreeing over nothing, which is the one failure that would be silent, so the first of the three tests asks it what it answers before either of the others believes what it found.
+A stand-in that answered everywhere is already loud and needs no witness: `@expo/env` reads `EXPO_NO_DOTENV` through `getenv.boolish`, which throws on a value that is not a boolean, so the evaluated config drops out of the fingerprint and the reading says so.
+Both directions were measured on 2026-09-13 by breaking the scoping each way in turn.
+
+The way to break it is narrower than it looks, and it was hit once while this was being written.
+`Error.captureStackTrace` cuts exactly the one function it is given, so the stack has to be taken in the function the trap calls directly: a helper standing between the two shifts every frame below it and leaves the stand-in's own file sitting where the reader should be, which answers true for every reader there is.
+That is stated where the capture is made rather than left for the next person to rediscover.
+
+### What it still cannot see
+
+Three things, and they are stated above the tests that read them rather than left for somebody to find out.
+
+A name **both** machines set to different values is outside it, because the stand-in supplies only what the machine taking the reading lacks.
+On a laptop `CI` is absent and is covered; on a forge runner it is set and is not.
+
+A value the worker knows that never came through the environment is outside it: the path the source is unpacked to, the git state, a file the worker writes.
+`process.cwd()` in the app config would be one of those.
+
+A name read on this repository's behalf by somebody else's code is outside it, which is the scoping above.
+An Expo config plugin that put `EAS_BUILD_PROFILE` into the config would be that, and so would a helper in `node_modules` asked by name for a value.

@@ -56,6 +56,15 @@ export const EAS_COMMIT_ENV_KEY = 'EAS_BUILD_GIT_COMMIT_HASH';
  * `apps/app/fingerprint-off-the-build-worker.test.ts` red until somebody keeps
  * that one out of the hash too. Going red is the point: declaring the name here
  * is what forces the work, instead of leaving a build to discover it.
+ *
+ * This list is no longer the whole guard, and was never able to be. It holds
+ * the line for the names somebody has already thought of, and an undeclared one
+ * is invisible to it; the general half of that test is what holds the rest, by
+ * standing a build worker's whole environment in place of this machine's rather
+ * than by naming anything. So a name belongs here when declaring it is worth
+ * more than the general half already gives: it is what states, in one place a
+ * reader can find, which names this app's build configuration reads that a
+ * developer machine never sets.
  */
 export const NAMES_ONLY_A_BUILD_WORKER_SETS: readonly string[] = [EAS_COMMIT_ENV_KEY];
 
