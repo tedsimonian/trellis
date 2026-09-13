@@ -127,11 +127,18 @@ export type WayOut = 'sign-in' | 'the-flow' | 'sign-out';
  * Which way out each surface carries.
  *
  * **The floor is signing out, and a row may say something else only where the
- * surface really draws a way on of its own.** Signing out is the one act that
- * always works and always changes the gardener's situation: it ends the session,
- * `useSession` answers null, and the sign-in screen stands where the surface
- * was, which is also the way back in for somebody who signed in as the wrong
- * person. Nothing about a garden, a database or a forecast can take it away.
+ * surface really draws a way on of its own.** What makes it a floor is that the
+ * control is always drawn and always pressable: `WayOut` draws it on every case,
+ * a refusal is said in a card above it that the gardener can clear, and
+ * `signOutWithinTheBudget` gives the control back where the call does not answer
+ * inside the budget. Where the act lands it ends the session, `useSession`
+ * answers null, and the sign-in screen stands where the surface was, which is
+ * also the way back in for somebody who signed in as the wrong person.
+ *
+ * **The act itself does not always land.** The session call fails where the
+ * phone cannot reach the auth host, which is the condition the `unreachable`
+ * case of this screen is drawn for, and that case is one of the three that keep
+ * the retry.
  *
  * `signing-in` has no session to end, so the floor cannot be drawn there at all
  * and the screen's own control is both the way on and the way in.
