@@ -33,12 +33,16 @@
 //
 // **Delivery is witnessed rather than argued.** A reading that names a file in
 // `TRELLIS_FINGERPRINT_PROBE_LOADING_RECORD` gets one line appended to it every
-// time this file loads, so the reading can say this arrived in the config child
-// rather than assume it did. Without that the whole arrangement has a silent
-// pass: with everything correct the stand-in moves no hash and reports no name,
-// which is exactly what a stand-in that never loaded leaves behind. A run that
-// names no file writes nothing anywhere, which is what keeps this a preload that
-// answers names rather than one carrying a side effect of its own.
+// time this file loads, naming the program it loaded into, so the reading can
+// say this arrived in the child that evaluates the app config rather than
+// assume it did. Both halves of that matter: without a record at all the whole
+// arrangement has a silent pass, because with everything correct the stand-in
+// moves no hash and reports no name, which is exactly what a stand-in that
+// never loaded leaves behind; and without the program a record proves only that
+// some child of the reading got it, because `NODE_OPTIONS` reaches every child
+// and an Android reading spawns three. A run that names no file writes nothing
+// anywhere, which is what keeps this a preload that answers names rather than
+// one carrying a side effect of its own.
 //
 // **Only where this repository's own code is the reader.** Answering everything
 // everywhere breaks the reading rather than testing it, and both halves of that
@@ -82,14 +86,23 @@ if (!MARK) {
  */
 const A_RECORD_OF_LOADING = process.env.TRELLIS_FINGERPRINT_PROBE_LOADING_RECORD;
 
+/** Which argument names the program Node was given, being Node and then the program. */
+const ARGUMENT_WITH_THE_PROGRAM = 1;
+
 /**
  * What one load appends to that record.
  *
- * The mark and nothing else, so the reading searches for the one literal it
- * already owns, and a newline so a record written by more than one child of a
- * reading stays one line per load.
+ * The mark the reading owns, then the program this load happened in, then a
+ * newline. One line per load and nothing overwritten, because a reading loads
+ * this file into every node child it spawns and not only into the one that
+ * evaluates the app config: on 2026-09-13 an ordinary Android reading loaded it
+ * three times. Which of those children got it is the whole of what a reading
+ * has to decide on, so the program is recorded rather than the bare fact of a
+ * load.
+ *
+ * Empty for a run Node was given no program, which no reading makes.
  */
-const WHAT_ONE_LOAD_RECORDS = MARK + '\n';
+const WHAT_ONE_LOAD_RECORDS = MARK + (process.argv[ARGUMENT_WITH_THE_PROGRAM] ?? '') + '\n';
 
 /**
  * One name reported as present that this machine does not have.

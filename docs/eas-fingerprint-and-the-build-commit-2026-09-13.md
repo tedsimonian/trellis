@@ -137,12 +137,20 @@ A stand-in that answered everywhere is already loud and needs no witness: `@expo
 Both directions were measured on 2026-09-13 by breaking the scoping each way in turn.
 
 There is a third way, and it is the one the witness above cannot reach: the stand-in could be correct and never arrive.
-`NODE_OPTIONS` reaching the config child is the whole of how it is delivered, and nothing about the result says it happened, because agreeing hashes and no reported name are exactly what a reading taken without the stand-in leaves behind.
+`NODE_OPTIONS` reaching the child the app config is evaluated in is the whole of how it is delivered, and nothing about the result says it happened, because agreeing hashes and no reported name are exactly what a reading taken without the stand-in leaves behind.
 So delivery is witnessed rather than argued.
-A reading names a file in `TRELLIS_FINGERPRINT_PROBE_LOADING_RECORD`, the stand-in appends one line to it every time it loads, and the reading throws where there is nothing to read back.
-The file is under the system temporary directory and the suite removes it, so nothing of it reaches the repository.
+A reading names a file in `TRELLIS_FINGERPRINT_PROBE_LOADING_RECORD`, the stand-in appends one line to it every time it loads, and the reading throws where it cannot read one back.
+
+What each line names is the program that load happened in, and the reading looks for one program rather than for a load at all.
+That is not decoration: `NODE_OPTIONS` reaches every node child of a reading, not only the one whose environment is hashed, and an ordinary Android reading measured on 2026-09-13 loaded the stand-in three times.
+`getExpoAutolinkingAndroidSourcesAsync` in `@expo/fingerprint`'s own `build/sourcer/Expo.js` is one of the others, and it spawns its child with a copy of the parent's environment, so a bare record of a load would have been written by children that never evaluate a config.
+The program the reading looks for is `ExpoConfigLoader.js`, which `build/ExpoConfig.js` spawns and reads the evaluated config back from.
+Naming a file inside a dependency couples the reading to `@expo/fingerprint`, and that is the right trade here: a rename upstream makes the reading go red rather than let it pass over a config child that never got the stand-in, which is the direction a guard should fail in.
+
+The records are written into a directory made fresh for each run, under the system temporary directory, and the suite removes the directory whole.
+Made fresh rather than derived from anything, because a derived path is one a killed run can leave a file at and a later run can read back as its own, and a record that says the stand-in loaded when nothing did is the silent pass this whole section exists to remove.
 A run that names no file writes nothing anywhere, which keeps the stand-in a preload that answers names rather than one carrying a side effect of its own.
-The last of the tests is what stops that record becoming a vacuity in its turn: it takes the same reading with the one flag that delivers the stand-in withheld, and asserts the reading goes red rather than asserting a sentence about it.
+The last of the tests is what stops the record becoming a vacuity in its turn: it takes the same reading with the one flag that delivers the stand-in withheld, and asserts the reading goes red rather than asserting a sentence about it.
 
 The way to break it is narrower than it looks, and it was hit once while this was being written.
 `Error.captureStackTrace` cuts exactly the one function it is given, so the stack has to be taken in the function the trap calls directly: a helper standing between the two shifts every frame below it and leaves the stand-in's own file sitting where the reader should be, which answers true for every reader there is.

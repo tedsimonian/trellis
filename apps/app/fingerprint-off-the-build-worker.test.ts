@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -87,23 +87,27 @@ const LOADING_RECORD_ENV_KEY = 'TRELLIS_FINGERPRINT_PROBE_LOADING_RECORD';
 /** The environment name Node takes its own flags from, which is how the stand-in is loaded. */
 const NODE_OPTIONS_ENV_KEY = 'NODE_OPTIONS';
 
-/** Every record of loading this run named, so nothing it wrote outlives it. */
-const recordsOfLoading = new Set<string>();
+/**
+ * The directory every record of loading this run is written into.
+ *
+ * Made fresh rather than derived, because a derived path is one a killed run
+ * can leave a file at and a later run can read back as its own: the record
+ * would say the stand-in loaded when nothing had, which is exactly the silent
+ * pass this file exists to remove. `mkdtempSync` creates the directory as it
+ * names it, so nothing in it can predate this run. Under the system temporary
+ * directory because nothing of this may land in the repository, and removed
+ * whole once the suite is done.
+ */
+const WHERE_LOADING_IS_RECORDED = mkdtempSync(path.join(os.tmpdir(), 'trellis-stand-in-loaded-'));
 
 /**
  * Where a reading tells the stand-in to record that it loaded.
  *
- * Under the system temporary directory because nothing of this may land in the
- * repository, and named for the process because two suites running at once may
- * not read each other's record.
- *
  * @param reading - Which reading's record this is.
- * @returns A path nothing else writes, and one this suite removes.
+ * @returns A path inside this run's own directory, which starts out absent.
  */
 function aRecordOfLoadingFor(reading: string): string {
-  const where = path.join(os.tmpdir(), `trellis-stand-in-loaded-${reading}-${process.pid}.txt`);
-  recordsOfLoading.add(where);
-  return where;
+  return path.join(WHERE_LOADING_IS_RECORDED, `${reading}.txt`);
 }
 
 /** Where the reading that delivers the stand-in tells it to record that it loaded. */
@@ -113,30 +117,67 @@ const A_DELIVERED_STAND_IN_RECORDS_AT = aRecordOfLoadingFor('delivered');
 const A_WITHHELD_STAND_IN_RECORDS_AT = aRecordOfLoadingFor('withheld');
 
 /**
- * What a reading says when the stand-in it asked for never loaded.
+ * The program `@expo/fingerprint` evaluates the app config in.
+ *
+ * `getExpoConfigLoaderPath` in its own `build/ExpoConfig.js` spawns `node` on
+ * this file and reads the evaluated config back over an IPC channel, so it is
+ * the one child whose reading of the environment is hashed. Every other child
+ * of a reading is beside the point: `NODE_OPTIONS` reaches all of them, and an
+ * Android reading measured on 2026-09-13 loaded the stand-in three times, so a
+ * record that only said a load had happened said nothing about the child that
+ * matters.
+ *
+ * Naming a file inside a dependency couples this reading to `@expo/fingerprint`
+ * and that is deliberate: a rename upstream makes this reading go red rather
+ * than let it pass over a config child that never got the stand-in, which is
+ * the direction a guard should fail in.
+ */
+const THE_PROGRAM_THE_CONFIG_IS_EVALUATED_IN = 'ExpoConfigLoader.js';
+
+/**
+ * What a reading says when the stand-in it asked for never reached the config.
  *
  * One literal, thrown by the reading below and asserted by the test that
  * withholds the delivery, so that test pins this failure rather than any
  * failure at all.
  */
 const NOTHING_RECORDED_IT_LOADING =
-  'the stand-in never loaded, so this reading was taken without it';
+  'the stand-in never loaded into the program the app config is evaluated in, so this reading was taken without it';
 
 /**
- * What the stand-in recorded at a path a reading named.
+ * Which programs the stand-in recorded loading into, at a path a reading named.
  *
- * Nothing at all where no file was written, which is the answer a reading with
- * the delivery withheld is meant to get.
+ * One entry per load and in the order they were appended, because a reading
+ * loads the stand-in into every node child it spawns and which of them got it
+ * is the whole question. No entries at all where no file was written, which is
+ * the answer a reading with the delivery withheld is meant to get.
  *
  * @param where - The path that reading named.
- * @returns The record, or an empty string where there is none.
+ * @returns The program of each recorded load.
  */
-function whatWasRecordedAt(where: string): string {
+function programsTheStandInLoadedInto(where: string): string[] {
+  let recorded = '';
   try {
-    return readFileSync(where, 'utf8');
+    recorded = readFileSync(where, 'utf8');
   } catch {
-    return '';
+    return [];
   }
+  return recorded
+    .split('\n')
+    .filter((line) => line.startsWith(PROBE_MARK))
+    .map((line) => line.slice(PROBE_MARK.length));
+}
+
+/**
+ * Whether the stand-in reached the child the app config is evaluated in.
+ *
+ * @param where - The path that reading named.
+ * @returns True where one of the recorded loads names that program.
+ */
+function itLoadedIntoTheConfigChild(where: string): boolean {
+  return programsTheStandInLoadedInto(where).some((program) =>
+    program.endsWith(THE_PROGRAM_THE_CONFIG_IS_EVALUATED_IN),
+  );
 }
 
 /**
@@ -220,16 +261,21 @@ const AS_A_BUILD_WORKER: Reading = {
  * and no source carries the sentinel, which would pass the assertions below
  * while proving nothing.
  *
- * A reading that asked for the stand-in has to have got it, for the same reason
- * and with the same force. `NODE_OPTIONS` reaches the config child today and is
- * the whole of how the stand-in arrives, but nothing about the two hashes
- * agreeing says it arrived: a stand-in that never loaded leaves exactly what a
- * correct one leaves. So the reading reads back what the stand-in recorded
- * rather than assuming delivery, and throws where there is nothing.
+ * A reading that asked for the stand-in has to have got it in the child that
+ * evaluates the app config, for the same reason and with the same force.
+ * `NODE_OPTIONS` reaches that child today and is the whole of how the stand-in
+ * arrives, but nothing about the two hashes agreeing says it arrived: a
+ * stand-in that never loaded leaves exactly what a correct one leaves. Nor does
+ * a bare record of a load, because `NODE_OPTIONS` reaches every child of a
+ * reading and an Android reading spawns three, so a config child that missed it
+ * would still be vouched for by the two that did not matter. So the reading
+ * reads back which programs the stand-in recorded loading into and throws where
+ * the one whose environment is hashed is not among them.
  *
  * @param reading - Which environment to take this one in.
  * @returns The fingerprint, sources and all.
- * @throws {Error} When a reading that asked for the stand-in was taken without it.
+ * @throws {Error} When a reading that asked for the stand-in evaluated its
+ *   config without it.
  */
 async function takeTheFingerprint(reading: Reading): Promise<Fingerprint> {
   const workerEnv = reading.workerEnv ?? {};
@@ -262,12 +308,9 @@ async function takeTheFingerprint(reading: Reading): Promise<Fingerprint> {
   expect(fingerprint.sources).toContainEqual(
     expect.objectContaining({ type: 'contents', id: EXPO_CONFIG_SOURCE_ID }),
   );
-  if (
-    standingIn !== undefined &&
-    !whatWasRecordedAt(standingIn.recordingItLoadedAt).includes(PROBE_MARK)
-  ) {
+  if (standingIn !== undefined && !itLoadedIntoTheConfigChild(standingIn.recordingItLoadedAt)) {
     throw new Error(
-      `${NOTHING_RECORDED_IT_LOADING}: nothing at ${standingIn.recordingItLoadedAt}.`,
+      `${NOTHING_RECORDED_IT_LOADING}: ${standingIn.recordingItLoadedAt} names ${JSON.stringify(programsTheStandInLoadedInto(standingIn.recordingItLoadedAt))}.`,
     );
   }
   return fingerprint;
@@ -377,9 +420,7 @@ afterEach(() => {
 });
 
 afterAll(() => {
-  for (const where of recordsOfLoading) {
-    rmSync(where, { force: true });
-  }
+  rmSync(WHERE_LOADING_IS_RECORDED, { recursive: true, force: true });
 });
 
 describe('the fingerprint the runtime version is taken from', () => {
@@ -439,11 +480,15 @@ describe('the fingerprint the runtime version is taken from', () => {
  * of the proxy and to both kinds of reader, because a leg nothing asks about is
  * a leg that can stop guarding in silence. And every reading that asks for the
  * stand-in reads back the record it wrote of its own loading, because
- * `NODE_OPTIONS` reaching the config child is delivery this suite would
- * otherwise be arguing rather than witnessing: agreeing hashes and no reported
- * name is what a stand-in that never arrived leaves behind too. The last test
- * is what stops that record being a vacuity of its own, by withholding the one
- * flag that delivers it and showing the reading goes red.
+ * `NODE_OPTIONS` reaching the child the app config is evaluated in is delivery
+ * this suite would otherwise be arguing rather than witnessing: agreeing hashes
+ * and no reported name is what a stand-in that never arrived leaves behind too.
+ * The record names the program each load happened in, and the reading looks for
+ * that one child rather than for a load at all, because `NODE_OPTIONS` reaches
+ * every child of a reading and an Android reading spawns three, so a bare count
+ * of loads would be vouched for by two children whose environment is never
+ * hashed. The last test is what stops the record being a vacuity of its own, by
+ * withholding the one flag that delivers it and showing the reading goes red.
  *
  * The opposite fault, a stand-in that answers everywhere, is already loud and
  * needs no witness: `@expo/env` reads `EXPO_NO_DOTENV` through `getenv.boolish`,
@@ -516,6 +561,6 @@ describe('the fingerprint, taken against the whole environment a build worker ha
         },
       }),
     ).rejects.toThrow(NOTHING_RECORDED_IT_LOADING);
-    expect(whatWasRecordedAt(A_WITHHELD_STAND_IN_RECORDS_AT)).toBe('');
+    expect(programsTheStandInLoadedInto(A_WITHHELD_STAND_IN_RECORDS_AT)).toEqual([]);
   });
 });
