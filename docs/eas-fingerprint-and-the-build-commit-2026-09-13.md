@@ -132,7 +132,7 @@ The two readings are compared with each other and never with a figure written do
 On a clean worktree at this branch's base the two agree and no name is reported, and `EAS_BUILD_GIT_COMMIT_HASH` is the reason that means something: the stand-in supplies it, it reaches the evaluated config as `extra.buildCommit`, and `fingerprint.config.js` removes it before it is hashed.
 
 Adding `EAS_BUILD_ID` to `extra` beside the commit, which is the reviewer's own example, is what the guard was written for.
-With that field in place the two new readings fail, the first because the hashes differ and the second reporting `['EAS_BUILD_ID']` by name, and the guard as it stood before this work passes all three of its tests over the same tree.
+With that field in place the three new readings fail, the first because the hashes differ, the second reporting `['EAS_BUILD_ID']` by name, and the third, which is the one taken with that removal lifted, reporting it beside the commit where one name was expected, and the guard as it stood before this work passes all three of its tests over the same tree.
 
 ### Four ways the stand-in could be wrong
 

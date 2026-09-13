@@ -287,6 +287,62 @@ const AS_A_BUILD_WORKER_SEEING_WHAT_THE_CONFIG_SAID: Reading = {
 };
 
 /**
+ * Puts one reading's environment in place, through the runner's own stubbing.
+ *
+ * Stands apart from the reading below because it is the whole of what a reading
+ * says about this process before anything is spawned: the public values the app
+ * config is evaluated against, the worker-only names this reading either sets or
+ * takes away, and the two names the stand-in reads its own mark and its own
+ * record from. Delivering the stand-in is the separate act beside it, because
+ * that one is withheld on purpose by the reading that proves the record of
+ * loading means anything, and this one never is.
+ *
+ * @param reading - Which environment to put in place.
+ */
+function stubTheEnvironmentFor(reading: Reading): void {
+  const workerEnv = reading.workerEnv ?? {};
+  for (const [name, value] of Object.entries(reading.publicEnv ?? PUBLIC_ENV_FOR_THE_RUN)) {
+    vi.stubEnv(name, value);
+  }
+  for (const name of NAMES_ONLY_A_BUILD_WORKER_SETS) {
+    vi.stubEnv(name, workerEnv[name]);
+  }
+  const standingIn = reading.asABuildWorker;
+  if (standingIn !== undefined) {
+    vi.stubEnv(PROBE_MARK_ENV_KEY, PROBE_MARK);
+    vi.stubEnv(LOADING_RECORD_ENV_KEY, standingIn.recordingItLoadedAt);
+  }
+}
+
+/**
+ * Asks Node to load the stand-in into every child the reading spawns.
+ *
+ * Stands apart because the delivery is the one thing a reading does that no
+ * value in the environment can express: a `--require` appended to
+ * `NODE_OPTIONS` is the whole of how the stand-in reaches the child the app
+ * config is evaluated in. Withholding it is what a reading asks for to prove the
+ * record of loading is not a vacuity, so the withholding is read here rather
+ * than at the call, beside the append whose absence it is.
+ *
+ * @param standingIn - How this reading stands in for a build worker.
+ */
+function deliverTheStandIn(standingIn: StandingInForABuildWorker): void {
+  if (standingIn.withholdingTheDelivery === true) {
+    return;
+  }
+  // Appended rather than set, because the runner has its own flags here and
+  // this reading may not take them away. Bound to a record first for the
+  // reason `resolveBuildCommit` binds one: a dynamic read of `process.env` is
+  // typed `any` in this program.
+  const environment: Record<string, string | undefined> = process.env;
+  const alreadyAsked = environment[NODE_OPTIONS_ENV_KEY] ?? '';
+  vi.stubEnv(
+    NODE_OPTIONS_ENV_KEY,
+    `${alreadyAsked} --require "${A_BUILD_WORKERS_ENVIRONMENT}"`.trim(),
+  );
+}
+
+/**
  * Takes the project fingerprint the way `eas build` takes it for this app.
  *
  * The evaluated config has to be in the sources that come back, because
@@ -312,29 +368,10 @@ const AS_A_BUILD_WORKER_SEEING_WHAT_THE_CONFIG_SAID: Reading = {
  *   config without it.
  */
 async function takeTheFingerprint(reading: Reading): Promise<Fingerprint> {
-  const workerEnv = reading.workerEnv ?? {};
   const standingIn = reading.asABuildWorker;
-  for (const [name, value] of Object.entries(reading.publicEnv ?? PUBLIC_ENV_FOR_THE_RUN)) {
-    vi.stubEnv(name, value);
-  }
-  for (const name of NAMES_ONLY_A_BUILD_WORKER_SETS) {
-    vi.stubEnv(name, workerEnv[name]);
-  }
+  stubTheEnvironmentFor(reading);
   if (standingIn !== undefined) {
-    vi.stubEnv(PROBE_MARK_ENV_KEY, PROBE_MARK);
-    vi.stubEnv(LOADING_RECORD_ENV_KEY, standingIn.recordingItLoadedAt);
-  }
-  if (standingIn !== undefined && standingIn.withholdingTheDelivery !== true) {
-    // Appended rather than set, because the runner has its own flags here and
-    // this reading may not take them away. Bound to a record first for the
-    // reason `resolveBuildCommit` binds one: a dynamic read of `process.env` is
-    // typed `any` in this program.
-    const environment: Record<string, string | undefined> = process.env;
-    const alreadyAsked = environment[NODE_OPTIONS_ENV_KEY] ?? '';
-    vi.stubEnv(
-      NODE_OPTIONS_ENV_KEY,
-      `${alreadyAsked} --require "${A_BUILD_WORKERS_ENVIRONMENT}"`.trim(),
-    );
+    deliverTheStandIn(standingIn);
   }
 
   const fingerprint = await createFingerprintAsync(
