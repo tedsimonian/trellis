@@ -61,8 +61,9 @@ import {
  *
  * Restated here rather than imported, because `packages/climate` is not a
  * dependency of the engine and must not become one: the guard is applied where a
- * cell is read, on the way in. If the margin moves in `packages/climate`, this
- * figure fails here and says so.
+ * cell is read, on the way in. It is a copy of `UNTRUSTED_TERRAIN_MARGIN_DAYS`
+ * in `packages/climate/src/frost-confidence.ts`, and nothing fails when the two
+ * disagree, so a change there has to be carried here by hand.
  */
 const TERRAIN_GUARD_MARGIN_DAYS = 34;
 
