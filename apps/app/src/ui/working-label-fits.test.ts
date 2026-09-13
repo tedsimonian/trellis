@@ -126,9 +126,11 @@ const WORKING_LABELS: readonly WorkingLabel[] = [
     step: 'titleMedium' as const,
     room: roomForAWorkingLabel(innerRoom(tokens.border.meaningful) - RULED_CARD_SPEND),
   },
-  // The outlined control, which is the Account screen signing the gardener out.
-  // The same boundary as the choice and a step smaller, which is what the scale
-  // names for a secondary control's label.
+  // The outlined control, which is `WayOut` signing the gardener out. One room
+  // covers both surfaces that draw it: the Account screen and the garden that
+  // could not be read both stand its foot in a `ContentBlock`, so the control
+  // takes the same width on either. The same boundary as the choice and a step
+  // smaller, which is what the scale names for a secondary control's label.
   {
     label: SIGNING_YOU_OUT,
     control: 'OutlineButton',

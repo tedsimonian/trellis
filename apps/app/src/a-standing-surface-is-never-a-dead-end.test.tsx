@@ -111,7 +111,6 @@ vi.mock('./use-theme', () => ({
   }),
 }));
 
-
 /**
  * The day this is drawn on, built from local parts so nothing here turns on the
  * zone the suite runs in. See `localMorningOf`.
