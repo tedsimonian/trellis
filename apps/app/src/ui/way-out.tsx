@@ -8,6 +8,7 @@ import type { SignOutOutcome } from '../sign-out';
 import { useThemed } from '../theme';
 import type { SurfaceHeldByTheApp, SurfaceWithItsOwnWayOn } from '../way-out';
 import { COULD_NOT_SIGN_YOU_OUT, SIGNING_YOU_OUT, SIGN_OUT } from '../you/copy';
+import { ContentBlock } from './block';
 import { OutlineButton } from './controls';
 import { useFootPadding } from './screen-edges';
 import { FailureCard } from './statements';
@@ -45,7 +46,11 @@ import { FailureCard } from './statements';
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The card's own gap between what is said and the control, at the step the
-    // Account screen already puts between its failure and its own control.
+    // Account screen already puts between its failure and its own control. The
+    // gutter is spent inside the block this is drawn in rather than beside it,
+    // so the control takes the container floor and the centring the surface
+    // above it already takes and the two share a left edge at every width. See
+    // `ui/block.tsx`.
     foot: {
       gap: tokens.space.sm,
       paddingHorizontal: tokens.layout.screenGutter,
@@ -197,6 +202,15 @@ export type StandingScreenProps =
 /**
  * A surface the app draws in place of the four destinations, with the way off it.
  *
+ * **The foot stands in a `ContentBlock`, so it takes the floor and the centring
+ * the surface over it takes.** Every surface drawn in here draws its own block,
+ * and a container never draws narrower than `layout.containerMin`: below the
+ * region that floor plus two gutters comes to, a block stands past the gutters
+ * and centres, so a foot outside one would keep a gutter the surface above it
+ * has already spent and the two would stop sharing a left edge and a width.
+ * `garden-out-of-reach-screen.test.tsx` is where that is held, and the Account
+ * screen has drawn its own foot inside its own block all along.
+ *
  * @param props.surface - Which of them this is, which is what decides whether
  *        the way out is drawn here or by the surface itself.
  * @param props.onSignOut - Ends the session, where the floor is what this
@@ -222,8 +236,16 @@ export function StandingScreen(props: StandingScreenProps): React.JSX.Element {
     <View style={styles.page}>
       <View style={styles.surface}>{props.children}</View>
       {endTheSession === null ? null : (
-        <View style={[styles.foot, { paddingBottom: footPadding }]} testID={WAY_OUT_FOOT_ID}>
-          <WayOut onSignOut={endTheSession} />
+        // The view is what a test finds the foot by and draws nothing; the
+        // block inside it is what makes this the Account screen's foot below
+        // the container floor as well as above it. A container never draws
+        // narrower than `layout.containerMin` and centres where the glass is
+        // narrower still, so a foot outside one would keep gutters the surface
+        // above it has already given up and stand inside its left edge.
+        <View testID={WAY_OUT_FOOT_ID}>
+          <ContentBlock style={[styles.foot, { paddingBottom: footPadding }]}>
+            <WayOut onSignOut={endTheSession} />
+          </ContentBlock>
         </View>
       )}
     </View>

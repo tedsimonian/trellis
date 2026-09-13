@@ -31,9 +31,18 @@
  *
  * **A row saying the surface carries its own way out is a claim a test holds
  * rather than a way of writing nothing**, which is the one thing that keeps this
- * from being the defect it was written for: `a-standing-surface-is-never-a-dead-end.test.tsx`
- * draws every surface on this list and reads what is on it, so a row that says
- * the flow is the way on fails the day the flow stops drawing one.
+ * from being the defect it was written for:
+ * `a-standing-surface-is-never-a-dead-end.test.tsx` draws every surface on this
+ * list and reads what a finger could reach on it.
+ *
+ * **What that sweep draws for `setting-up` is one route, the first question of
+ * the flow, so that row is held at the step the flow opens on and not along the
+ * whole of it.** The rest of `DRAWN` in `screens/onboarding-screen.tsx` is
+ * outside it, and `Grow`, `Greenhouse`, `Sun` and a `Question` answered by
+ * choosing draw no foot at all and rely on the controls their own body draws.
+ * Widening the sweep to every route would be a guarantee nobody has asked for,
+ * so the claim is the narrower one: the flow draws a way on where a gardener
+ * enters it.
  */
 
 /**

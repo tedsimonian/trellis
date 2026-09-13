@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
-import type { ColorScheme } from '@trellis/design-tokens';
+import { tokens, type ColorScheme } from '@trellis/design-tokens';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TRY_YOUR_GARDEN_AGAIN } from '../garden/copy';
@@ -12,6 +12,8 @@ import {
   type GardenReadCase,
 } from '../garden/read-failure';
 import { ThemeProvider } from '../theme';
+import { styleOf, type Drawn } from '../ui/drawn.test-helper';
+import { FAILURE_CARD_ID } from '../ui/statements';
 import { SIGN_OUT, SIGNING_YOU_OUT } from '../you/copy';
 import type { EndTheSession } from '../ui/way-out';
 import { GARDEN_OUT_OF_REACH_ID, GardenOutOfReachScreen } from './garden-out-of-reach-screen';
@@ -279,5 +281,134 @@ describe('the way out when the sign-out never answers', () => {
     await user.press(screen.getByRole('button', { name: TRY_YOUR_GARDEN_AGAIN }));
 
     expect(asked).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * Where the way out stands across the glass, against where the card above it
+ * stands.
+ *
+ * **Each stands in a container block, and below the container floor that block
+ * is the only thing keeping the two on one left edge.** `ContentBlock` floors a
+ * container at `layout.containerMin` inside its own gutters and centres it, so
+ * on a glass narrower than that region the block stands past both gutters and
+ * its content begins inside them. The surface has always been drawn in one. The
+ * foot was a plain sibling of it until 13 September 2026, so it kept the whole
+ * gutter the card had already given up: the control began a gutter in from the
+ * edge, the card began inside that, and the control was narrower by twice the
+ * difference. Above the floor the two agree, which is why no picture of an
+ * ordinary handset shows it.
+ *
+ * **It is arithmetic over the drawn styles rather than a measurement, and the
+ * harness is why.** `vitest-native` runs no layout engine at all: nothing here
+ * has a width until a phone gives it one, and `onLayout` fires only where a test
+ * calls it by hand. So this reads what each element really came out with, the
+ * way `change-city-screen.test.tsx` reads a frame's own padding, and folds the
+ * three properties that decide a left edge down each chain. What it proves is
+ * that the two chains come to the same edge and the same width; what a phone
+ * does with them is the phone's.
+ */
+
+/**
+ * A glass narrower than the region the container floor and its gutters come to.
+ *
+ * 320dp is what a 360dp handset reports at Android's largest display size, which
+ * is a setting rather than a rare device.
+ */
+const NARROW_GLASS = 320;
+
+/** A left edge and a width, in dp. */
+interface Box {
+  /** How far in from the leading edge of the glass it begins. */
+  readonly left: number;
+  /** How much of the glass it takes. */
+  readonly width: number;
+}
+
+/**
+ * What a number-valued style says, where it says nothing at all.
+ *
+ * @param value - Whatever the style carried.
+ * @returns The figure, or nought where there was none.
+ */
+function figure(value: unknown): number {
+  return typeof value === 'number' ? value : 0;
+}
+
+/**
+ * Every style between the rendered root and one element, outermost first.
+ *
+ * @param element - The element to read up from.
+ * @returns One flattened style per element of the chain, root first.
+ */
+function ancestryOf(element: Drawn): readonly Record<string, unknown>[] {
+  const chain: Record<string, unknown>[] = [];
+  let at: Drawn | null = element;
+  while (at !== null) {
+    chain.push(styleOf(at));
+    at = at.parent;
+  }
+  return chain.reverse();
+}
+
+/**
+ * Where an element's own box begins and how wide it is, on a stated glass.
+ *
+ * The three properties folded are the three that move a left edge here: the
+ * floor a container refuses to draw narrower than, whether it centres when it
+ * reaches that floor on a glass too narrow for it, and what each element spends
+ * inside itself. Every element on both chains stretches, so each takes whatever
+ * the one above it leaves.
+ *
+ * @param element - The element to place.
+ * @param glass - How wide the window is, in dp.
+ * @returns Its box.
+ */
+function boxOf(element: Drawn, glass: number): Box {
+  const chain = ancestryOf(element);
+  let left = 0;
+  let width = glass;
+  for (const [depth, style] of chain.entries()) {
+    const floor = figure(style['minWidth']);
+    if (floor > width) {
+      // A container that will not draw narrower than its floor stands past the
+      // gutters, and where it centres it stands past both of them equally.
+      if (style['alignSelf'] === 'center') left -= (floor - width) / 2;
+      width = floor;
+    }
+    // What an element spends is spent inside its own box rather than on it, so
+    // the last one on the chain keeps its padding for whatever it holds.
+    if (depth === chain.length - 1) break;
+    const gutter = figure(style['paddingHorizontal']);
+    left += gutter;
+    width -= gutter * 2;
+  }
+  return { left, width };
+}
+
+describe('where the way out stands under the card', () => {
+  it('begins where the card above it begins on a glass under the container floor', async () => {
+    // The case with nothing else on the screen, which is where a control that
+    // does not line up with the one thing above it is most visible.
+    await drawTheScreen('disagrees');
+
+    expect(NARROW_GLASS).toBeLessThan(tokens.layout.containerMin + tokens.layout.screenGutter * 2);
+    const card = boxOf(screen.getByTestId(FAILURE_CARD_ID), NARROW_GLASS);
+    const wayOut = boxOf(screen.getByRole('button', { name: SIGN_OUT }), NARROW_GLASS);
+
+    // The floor really engaged, which is what makes the claim below about this
+    // glass rather than about every glass: a block held at its floor begins
+    // inside the gutter it would otherwise have kept.
+    expect(card.left).toBeLessThan(tokens.layout.screenGutter);
+    expect(wayOut.left).toBe(card.left);
+  });
+
+  it('takes the width the card takes on that same glass', async () => {
+    await drawTheScreen('disagrees');
+
+    const card = boxOf(screen.getByTestId(FAILURE_CARD_ID), NARROW_GLASS);
+    const wayOut = boxOf(screen.getByRole('button', { name: SIGN_OUT }), NARROW_GLASS);
+
+    expect(wayOut.width).toBe(card.width);
   });
 });

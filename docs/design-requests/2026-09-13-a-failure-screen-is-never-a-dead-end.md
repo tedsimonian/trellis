@@ -34,9 +34,13 @@ There are three of them and `apps/app/src/way-out.ts` is the list: signing in, s
 Two of the three already carried a way on of their own and each now says so in that table rather than by being left out of it, and the third carries the floor.
 
 **Nothing new is drawn.**
-The foot is the Account screen's own foot, at the same spacing step and the same inset, and the control in it is the same `OutlineButton` under the same three words that screen already says: **Sign out**, **Signing you out**, and the ruled card over it where a session refuses.
+The foot is the Account screen's own foot, at the same spacing step, the same inset and inside the same container block, and the control in it is the same `OutlineButton` under the same three words that screen already says: **Sign out**, **Signing you out**, and the ruled card over it where a session refuses.
 The control and its three states are one component now, `WayOut` in `apps/app/src/ui/way-out.tsx`, drawn by both surfaces so neither can say something the other does not.
 No component, no token, no colour and no sentence is added.
+
+**What holds the list up is a sweep over it.**
+`apps/app/src/a-standing-surface-is-never-a-dead-end.test.tsx` draws every surface on the list and reads what a finger could reach on it.
+For setting up it draws the step the flow opens on and no other, so that row is held there rather than along the whole flow, and the routes past it keep whatever their own body draws.
 
 **The retry rule of 2 September 2026 is unchanged.**
 The case the database has settled still carries no control that asks the same read again, for exactly the reason that request gives, and the correction is that the absence of that one control was never a reason for the absence of everything else.
@@ -55,6 +59,7 @@ What is followed instead is the nearest thing the system does publish, which is 
 
 It centres in whatever the foot leaves, which is the same arrangement the Account screen draws its list in above the same control.
 On the tallest phone this moves the card up by the height of the control and its inset.
+The foot stands inside the same kind of container block the card does, so the two share a left edge and a width on a narrow glass as well as a wide one: a container is floored and centred below the width its floor and its gutters come to, and a foot outside one would keep a gutter the card has already given up.
 
 **This is recorded rather than asked**, because the alternative is a control the card overlaps.
 
@@ -63,7 +68,7 @@ On the tallest phone this moves the card up by the height of the control and its
 ### 1. Whether setting up carries the floor as well
 
 It does not today, and the table says why: every step of setting up draws its own controls, and a step that cannot ask what it was opened to ask draws the ruled card in `ui/onboarding.tsx`, which takes its action as a required prop.
-So setting up is never a dead end by the test this change closes.
+So setting up is not the dead end this change closes, and the sweep holds that at the step the flow opens on.
 
 It is still six steps a gardener who signed in as the wrong person has to walk before they can reach the control that ends the session.
 **What the system is being asked:** whether the flow should carry a way out of the product as well as a way through itself, and if so where on the frame it stands, given that the frame's own bar carries a way back and a progress track.
@@ -89,7 +94,7 @@ That is a press that cannot work until somebody else acts, which the list has no
 
 **The crash screen is left as it is.**
 `2026-09-01-the-app-could-not-start.md` records as Departure 4 that it offers no control on purpose, and that the one real move is closing the app and opening it again, which its own sentence says.
-It is drawn from two layers and one of them is above the app's own module graph, so the call that ends a session may not have loaded at all there; a control that may not work is the thing this whole record is against.
+It sits outside the rule above because a recorded departure puts it there, which is Departure 4 of `docs/design-requests/2026-09-01-the-app-could-not-start.md`, and whether that departure is still right is the captain's to reopen rather than this change's.
 It is named here so that a reader sweeping for screens with no control finds the reason rather than the absence.
 
 ## What is not in scope

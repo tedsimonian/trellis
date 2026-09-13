@@ -44,6 +44,13 @@ import { SIGN_OUT } from './you/copy';
  * the first step of setting up stops drawing a control, exactly as `sign-out`
  * fails the day the frame stops drawing one.
  *
+ * **What is drawn for `setting-up` is that one step and no other**, so the row
+ * is held where the flow opens rather than along the whole of it. The rest of
+ * `DRAWN` in `screens/onboarding-screen.tsx` is outside this sweep, and four
+ * routes there draw no foot at all and rely on the controls their own body
+ * draws. Widening it to every route would be a guarantee the captain's rule did
+ * not ask for, so what is claimed here is the narrower thing.
+ *
  * **It reads the rendered tree and never a table.** That is the whole lesson of
  * 2 September 2026 one road over: `read-failure.ts` could say the retry was not
  * offered while the screen went on drawing it, which is the same shape as the
