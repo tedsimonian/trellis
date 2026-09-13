@@ -27,7 +27,6 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.14",
-    "@trellis/command-line": "workspace:*",
     "@trellis/crop-publish": "workspace:*",
     "@trellis/garden-loader": "workspace:*",
     "esbuild": "^0.27.0",

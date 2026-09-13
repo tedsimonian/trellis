@@ -241,8 +241,8 @@ export interface HeldCandidate {
    * Why, in a sentence written for a log and read by a developer.
    *
    * Uncapped, ungated and free to say anything a rule knows, which is what it
-   * is for: `pnpm simulate` prints it, the engine files it as the event's own
-   * `detail`, and the sweeps that measure the product's silence count it. It
+   * is for: the engine files it as the event's own `detail`, and the sweeps
+   * that measure the product's silence count it. It
    * names models, cells, dates and the product's own machinery freely, because
    * every reader of it is a person debugging this.
    *

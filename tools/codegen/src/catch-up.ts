@@ -270,7 +270,7 @@ const MIGRATION_HEADER = [
   ),
   '--',
   sqlComment(
-    `Unlike the five artefacts the catalogue generates, this file is history and
+    `Unlike the four artefacts the catalogue generates, this file is history and
      is never rewritten: the next addition writes the next numbered migration
      beside it.`,
   ),

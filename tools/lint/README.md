@@ -60,7 +60,7 @@ In chunks it needs 1280 MB where 2048 is given, so there is 1.6 times the headro
 
 It sits just above the largest single TypeScript project here, which is `apps/app` at 627 files.
 That is deliberate: `apps/app` is 56 per cent of the repository and its program is the most expensive one, so it neither shares a chunk nor gets split.
-Adding `apps/curator`'s 13 files to it was measured and cost 256 MB of headroom, which is a bad trade for 13 files.
+Adding another project's 13 files to it was measured and cost 256 MB of headroom, which is a bad trade for 13 files.
 
 **A project that grows past the budget is split across chunks rather than refused**, and that is what makes this hold as the repository grows.
 The pieces still load that project's program, so the chunk pays for it again, and the peak stays flat instead of climbing: `apps/app/src/garden` alone, 114 files, already costs 1.16 GiB, which is most of what all 627 cost.

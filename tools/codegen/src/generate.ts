@@ -63,9 +63,7 @@ function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact 
     parts.push('');
   }
 
-  parts.push(
-    '/** Everything the curator, the linter and the schema generators need about a vocabulary. */',
-  );
+  parts.push('/** Everything the linter and the schema generators need about a vocabulary. */');
   parts.push('export interface EnumDefinition {');
   parts.push('  readonly name: string;');
   parts.push("  readonly scope: 'crop' | 'database' | 'engine' | 'shared';");
@@ -186,65 +184,9 @@ function generateJsonSchemaEnums(sources: readonly EnumSource[]): GeneratedArtef
 }
 
 /**
- * Artefact 4: the curator's dropdown options.
+ * Artefact 4: the record of what the migrations have already shipped.
  *
- * The curator offers enumerated fields as dropdowns with no free-text escape,
- * so drift cannot be typed in. The rationale travels with the option because
- * the curator has to be able to see why two neighbouring values differ without
- * leaving the form.
- *
- * @param sources - Every enumeration definition, already validated.
- * @returns The artefact for `apps/curator/src/generated/enum-options.ts`.
- */
-function generateCuratorOptions(sources: readonly EnumSource[]): GeneratedArtefact {
-  const options: Record<string, unknown> = {};
-  for (const source of sources) {
-    options[source.name] = {
-      summary: source.summary.replace(/\s+/g, ' ').trim(),
-      options: source.values.map((entry) => ({
-        value: entry.value,
-        // The dropdown label is the value itself. Enumerated values are the
-        // product's own vocabulary, so translating them into prose here would
-        // put a second name on every concept.
-        label: String(entry.value),
-        rationale: entry.rationale.replace(/\s+/g, ' ').trim(),
-        reserved: entry.reserved === undefined ? null : entry.reserved.replace(/\s+/g, ' ').trim(),
-      })),
-    };
-  }
-
-  const contents = [
-    banner('//'),
-    '',
-    '/** One selectable value in a curator dropdown. */',
-    'export interface EnumOption {',
-    '  readonly value: string | number;',
-    '  readonly label: string;',
-    '  readonly rationale: string;',
-    '  readonly reserved: string | null;',
-    '}',
-    '',
-    '/** One dropdown: what the field means, and what may be chosen. */',
-    'export interface EnumOptionGroup {',
-    '  readonly summary: string;',
-    '  readonly options: readonly EnumOption[];',
-    '}',
-    '',
-    `export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = ${JSON.stringify(
-      options,
-      null,
-      2,
-    )};`,
-    '',
-  ].join('\n');
-
-  return { path: 'apps/curator/src/generated/enum-options.ts', contents };
-}
-
-/**
- * Artefact 5: the record of what the migrations have already shipped.
- *
- * The other four artefacts are derived from the catalogue alone, and are
+ * The other three artefacts are derived from the catalogue alone, and are
  * rewritten whole every time it changes. This one is derived from the
  * catalogue and from itself, because a migration cannot be unwritten: it says
  * what a deployed database has already been given, which is the one thing the
@@ -310,7 +252,6 @@ export async function generateAll(
     generateDomainEnums(sources),
     generatePostgresEnums(sources),
     generateJsonSchemaEnums(sources),
-    generateCuratorOptions(sources),
     generateShippedEnums(plan.ledger),
   ];
 

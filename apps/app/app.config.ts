@@ -55,9 +55,7 @@ const SCHEME = 'trellis';
 /**
  * Where the drawn mark lives, relative to this file.
  *
- * Written once because six paths below share it and because
- * `tools/brand/src/assets.ts` is the only other place that names this
- * directory: those two files are the whole contract with Expo.
+ * Written once because six paths below share it.
  */
 const BRAND_DIRECTORY = 'assets/brand';
 
@@ -112,8 +110,8 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     runtimeVersion: {
       policy: 'fingerprint',
     },
-    // The mark, drawn by `pnpm brand:generate` from `tools/brand`. See
-    // `assets/brand/README.md` for what each file is and where it lands.
+    // The mark. See `assets/brand/README.md` for what each file is and where
+    // it lands.
     icon: `./${BRAND_DIRECTORY}/icon.png`,
     android: {
       package: APP_ID,

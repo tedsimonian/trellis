@@ -5,7 +5,7 @@ packages:
 allowBuilds:
   esbuild: true
   protobufjs: false
-  sharp: true
+  sharp: set this to true or false
   unrs-resolver: true
 minimumReleaseAgeExclude:
   - '@ai-sdk/gateway@4.0.49'

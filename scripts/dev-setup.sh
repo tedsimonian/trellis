@@ -449,14 +449,14 @@ if [ "$RUN_SLOW" = yes ]; then
   run_check "typecheck, lint and format" pnpm run check
   run_check "unit tests" pnpm test
   printf '\n'
-  say "Now a real garden, on a real day, from real archived weather:"
+  say "Now a real garden, across a real spring, from real archived weather:"
   printf '\n'
-  if ! (cd "$REPO" && pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15); then
+  if ! (cd "$REPO" && pnpm simulate:season --space fixtures/minneapolis-raised-bed.yaml --recording 44.98_-93.26_2027-03-01.json --behaviour realistic); then
     warn "the simulator did not run cleanly"
     SKIPPED+=("the season simulator did not run cleanly")
   fi
   printf '\n'
-  note "that is a raised bed in Minneapolis on 15 April 2027"
+  note "that is a raised bed in Minneapolis from 1 March 2027"
 else
   note "skipped. Run pnpm test in $REPO whenever you want them again"
 fi

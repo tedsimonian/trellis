@@ -2,7 +2,7 @@
  * The prose helpers every generated artefact shares.
  *
  * They live apart from the artefacts themselves because two generators now
- * write them: the four artefacts the catalogue produces, and the catch-up
+ * write them: the three artefacts the catalogue produces, and the catch-up
  * migration a later addition produces. One copy of the banner is what keeps
  * every generated file saying the same thing about how it came to exist.
  */

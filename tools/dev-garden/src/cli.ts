@@ -1,8 +1,11 @@
 import { parseArgs } from 'node:util';
 
 import { climateCellKey, loadClimateCells } from '@trellis/climate';
-import { runCommandLine } from '@trellis/command-line';
-import { refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
+import {
+  refuseAProjectThatIsGone,
+  REPOSITORY_ENV_FILE_NAMES,
+  runCommandLine,
+} from '@trellis/config';
 import { resolvePublishTarget } from '@trellis/crop-publish';
 import { loadGuardedCell, loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
 

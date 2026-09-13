@@ -5,10 +5,8 @@
 # has to open on something, so it opens on this: one raised bed and three grow
 # bags in a Minneapolis back yard, in the third week of August.
 #
-# It is a fixture like the others, which means the simulator can run it and the
-# same engine that produces the printed season produces what the phone draws:
-#
-#   pnpm simulate --space fixtures/minneapolis-app-seed.yaml --date 2026-08-18
+# It is a fixture like the others, so the same engine that produces the printed
+# season produces what the phone draws.
 #
 # The dates match the committed weather recording beside it,
 # `weather/44.98_-93.26_2026-08-18.json`, because a seeded garden whose

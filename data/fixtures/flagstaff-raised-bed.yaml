@@ -5,12 +5,9 @@
 # days late out of the autumn one, and a season 52 days longer than the station
 # records. `docs/climate-validation.md` is the evidence.
 #
-# Run it beside the Minneapolis bed on the same date. The header carries a
-# warning that the Minneapolis run does not, and the sowing windows sit 34 days
+# Beside the Minneapolis bed on the same date, the sowing windows sit 34 days
 # later, because the guard plans this garden against a season it can stand
-# behind rather than against the one the archive measured:
-#
-#   pnpm simulate --space fixtures/flagstaff-raised-bed.yaml --date 2027-04-15
+# behind rather than against the one the archive measured.
 #
 # The plantings are the same three crops the Minneapolis bed carries, so the
 # only thing that differs between the two runs is the place.

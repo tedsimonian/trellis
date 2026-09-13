@@ -61,10 +61,8 @@ import {
  *
  * Restated here rather than imported, because `packages/climate` is not a
  * dependency of the engine and must not become one: the guard is applied where a
- * cell is read, on the way in. The composition of the two, which is the thing
- * that actually protects a mountain gardener, is proved at the seam where they
- * meet, in `tools/simulate/src/frost-guarded-scheduling.test.ts`. If the margin
- * moves there, this figure fails here and says so.
+ * cell is read, on the way in. If the margin moves in `packages/climate`, this
+ * figure fails here and says so.
  */
 const TERRAIN_GUARD_MARGIN_DAYS = 34;
 

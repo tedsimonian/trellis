@@ -49,8 +49,7 @@ import {
  * the next entry made stale again. So a count is derived where the reader can
  * reach the list, said without a number where it cannot, and asserted by a test
  * in the one place a number really carries the argument, which is every
- * document `read-failure.test.ts` reads. That is the shape
- * `tools/simulator-figures` already takes for a figure quoted in prose.
+ * document `read-failure.test.ts` reads.
  */
 
 /**
