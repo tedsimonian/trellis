@@ -374,8 +374,8 @@ export function sameUnits(left: UnitPreferences, right: UnitPreferences): boolea
  * none: the migration drops both, so metric and Celsius in this row is a
  * gardener's own answer and null is nobody having given one. A project that has
  * not taken 0035 still carries `0002`'s `metric` and `0009`'s `celsius`, and
- * this would read them as an answer; `pnpm db:drift` is what says whether a
- * project is behind, and `use-unit-preferences.ts` says why that is the check
+ * this would read them as an answer; `supabase migration list --linked` is what
+ * says whether a project is behind, and `use-unit-preferences.ts` says why that is the check
  * rather than a question the app asks on every launch.
  *
  * @param row - Whatever the read returned.

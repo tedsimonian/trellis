@@ -14,9 +14,9 @@ import type { PGlite } from '@electric-sql/pglite';
  *
  * **Nothing in this repository could see it.** `pnpm db:verify` builds a
  * database from the same migrations, so the same fault is present there and
- * every probe over it stayed green; `pnpm db:drift` reports only what a hosted
- * project *lacks* against the repository, and the repository was the thing that
- * was wrong. The defect is invisible from the table side as well: the policy on
+ * every probe over it stayed green; the schema comparison of the day reported
+ * only what a hosted project *lacked* against the repository, and the
+ * repository was the thing that was wrong. The defect is invisible from the table side as well: the policy on
  * `tasks` is real and answers correctly to anybody who reads the table, so a
  * probe of the table proves nothing at all about the view beside it.
  *
@@ -170,9 +170,9 @@ const UNRECORDED_BODY =
  * Whether a view reads its tables as whoever queried it, as one SQL predicate.
  *
  * One predicate rather than two, because `pnpm db:verify` asks this question of
- * a database built from the migrations and `pnpm db:drift` asks it of a hosted
- * project, and a second copy is a second chance to ask two different questions
- * and call the difference drift. That is the reasoning `SCHEMA_QUESTIONS`
+ * a database built from the migrations and `SCHEMA_QUESTIONS` in `schema.ts`
+ * asks it as a schema fact, and a second copy is a second chance to ask two
+ * different questions and call the difference drift. That is the reasoning `SCHEMA_QUESTIONS`
  * already states about being one list; this is the same argument one level
  * down, about the one predicate both of its readers turn on.
  *

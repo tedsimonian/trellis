@@ -48,7 +48,7 @@ const VIEW_RIGHTS_MIGRATION = '0048_a_view_obeys_the_policies_under_it.sql';
  * The shape of a database holding every migration but one.
  *
  * Which is not a hypothetical: the hosted development project holds a `0047`
- * this repository does not, so `pnpm db:migrate` refuses it and the project
+ * this repository does not, so `supabase db push` refuses it and the project
  * still runs `task_view` with owner rights. A database built from the
  * migrations with that one left out is that project's schema, in the one
  * respect this asks about.
@@ -210,7 +210,7 @@ describe('compareSchemas', () => {
   });
 
   it('reports a project whose view still runs with the rights of its owner', async () => {
-    // The fact `pnpm db:drift` gained on 1 September 2026, and the reason it is
+    // The fact this comparison gained on 1 September 2026, and the reason it is
     // a question of its own: a project can hold every view the migrations
     // create and still run each of them as its owner, which is the state
     // `task_view` was found in and the state row level security does not reach.
