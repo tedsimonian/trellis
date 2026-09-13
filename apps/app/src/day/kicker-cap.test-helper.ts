@@ -71,10 +71,9 @@ export const KICKER_WORDS_BOX = tokens.layout.containerMin - CARD_SPEND_ACROSS;
  * average sentence is not a cap.
  *
  * 8.6617 is `Nothing written down` at 173.23dp over 20 characters, measured in
- * headless Chrome on 19 August 2026 against the Roboto file the visual harness
- * pins in `tools/visual-harness/assets/fonts`. That is the face an Android
- * handset draws a text step with, and pinning it is what stops the measurement
- * depending on what this machine has installed.
+ * headless Chrome on 19 August 2026 against a pinned Roboto file. That is the
+ * face an Android handset draws a text step with, and pinning it is what stops
+ * the measurement depending on what this machine has installed.
  */
 const DENSEST_LABEL_ADVANCE_DP = 8.6617;
 

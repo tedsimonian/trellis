@@ -34,8 +34,7 @@ import { KICKER_MAX_CHARS, KICKER_WORDS_BOX, WIDEST_KICKER } from './kicker-cap.
  *
  * **The count is the cheap test and the rendered card is the real one.** Every
  * figure quoted here was measured in headless Chrome on 19 August 2026, against
- * the Roboto file the visual harness pins and inside a replica of the card's own
- * box. A shape that passes here still has to be read off the card before it
+ * a pinned Roboto file and inside a replica of the card's own box. A shape that passes here still has to be read off the card before it
  * ships.
  *
  * Two figures the design system publishes about this line do not reproduce, and

@@ -44,8 +44,7 @@ import { isComplete, spaceFrom } from './space';
  * these claims are still about.
  *
  * **No crop in the seeded garden hits any of it, because that bed is outdoors**,
- * so the visual harness cannot see this and neither can any test that was
- * already here. Every claim below is tied to what the engine really releases
+ * so no test that was already here could see this. Every claim below is tied to what the engine really releases
  * rather than to what the list believes, because a test that only reads the list
  * is precisely the test that let the first two of these through.
  */

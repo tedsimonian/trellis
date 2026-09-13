@@ -58,14 +58,8 @@ export function hasSignedInBefore(): boolean {
   return GoogleSignin.hasPreviousSignIn();
 }
 
-/**
- * What is said when the phone's Play Services is too old to sign in.
- *
- * Exported because it is the reason `screens-sign-in.html` draws its own failed
- * state with.
- */
-export const PLAY_SERVICES_OUT_OF_DATE =
-  'This phone needs an up-to-date Google Play Services to sign in.';
+/** What is said when the phone's Play Services is too old to sign in. */
+const PLAY_SERVICES_OUT_OF_DATE = 'This phone needs an up-to-date Google Play Services to sign in.';
 
 /**
  * The native failures worth rewording, keyed by the code the module reports.

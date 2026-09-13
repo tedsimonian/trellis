@@ -114,12 +114,8 @@ export function sowDirectFields(crop: CropRecord, window: SowWindow): readonly s
 /**
  * What every direct sowing rests on, whichever window it falls in and whichever
  * crop it is of.
- *
- * Exported so that anything citing these paths cites this list. Two hand-kept
- * copies would drift the moment one of them gained a field, which is what this
- * whole module exists to stop.
  */
-export const SOW_DIRECT_FIELDS: readonly string[] = [
+const SOW_DIRECT_FIELDS: readonly string[] = [
   'sowing.sow_outdoor_weeks_relative_to_last_frost',
   'sowing.sow_depth_mm',
   'sowing.sow_spacing_cm',

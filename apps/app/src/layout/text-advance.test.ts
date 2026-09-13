@@ -6,8 +6,7 @@ import { drawnTextWidth } from './text-advance';
  * The width model, against the face it is a model of.
  *
  * Every figure below was measured in headless Chrome on 21 August 2026, drawing
- * the Roboto file the visual harness pins in `tools/visual-harness/assets/fonts`
- * at the step named, with `document.fonts.load` awaited and
+ * a pinned Roboto file at the step named, with `document.fonts.load` awaited and
  * `document.fonts.check` asserted before a single width was read. That last
  * part is not a formality: a probe that only waits on `document.fonts.ready`
  * measures whatever the machine has installed, and on this machine that is

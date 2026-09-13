@@ -8,8 +8,7 @@ import { probeHost } from './probe-host';
  * The rule is one line of code and it is the whole of what the app means by
  * having signal, so it is worth stating: a 404 proves the request got out and
  * came back, and the app draws no band over it. Before this file the claim lived
- * only in a comment, and the visual harness now puts the same function to a
- * different host, so two callers depend on it.
+ * only in a comment.
  */
 
 /** The host under test. Any address, because nothing here reaches one. */

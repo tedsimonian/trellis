@@ -28,3 +28,6 @@ coverage
 *.tsbuildinfo
 supabase/.temp
 .DS_Store
+
+# Previews `tools/brand` writes.
+/shots
