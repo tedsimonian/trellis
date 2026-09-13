@@ -480,10 +480,14 @@ describe('the garden that could not be read, while it is asking again', () => {
       });
 
       // The read that press starts, which never answers: what is claimed is
-      // about the render straight after the press rather than about whatever
-      // the read comes back with.
+      // about the render the press leaves behind rather than about whatever the
+      // read comes back with. **The press is awaited because the commit rides
+      // on the promise it answers with**: `fireEvent` is an async function that
+      // awaits `act` inside itself, so an unawaited press is read on the render
+      // before `retry` bumped the attempt, and the resting label is what comes
+      // back. `screens/garden-out-of-reach-screen.test.tsx` awaits it too.
       read.outcome.mockReturnValue(new Promise(() => undefined));
-      fireEvent.press(screen.getByRole('button', { name: TRY_YOUR_GARDEN_AGAIN }));
+      await fireEvent.press(screen.getByRole('button', { name: TRY_YOUR_GARDEN_AGAIN }));
 
       // The surface itself rather than an absence, which is what tells the two
       // branches of the gate apart: the canvas the fault drew is a bare view
