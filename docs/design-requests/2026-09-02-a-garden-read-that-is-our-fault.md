@@ -101,6 +101,12 @@ The control is **absent** rather than shut.
 
 **This is settled rather than open**, and it is recorded here because it is a departure the system should know it now has.
 
+**Half of this was read too widely on 13 September 2026, and the correction is recorded at the ask it corrects.**
+The captain met this screen on a fresh build and could do nothing at all from it, and the docblock this section is quoted in had gone from "this particular control cannot help" to "the gardener gets nothing", which are two different claims.
+Withholding the retry on `disagrees` stands and is unchanged: it is the control's own uselessness that is being argued, and the argument is sound.
+What did not follow is the screen offering nothing else, and it never did: the four destinations are not under this surface and nothing is pushed over it, so the absence of one control was the absence of every control.
+Signing out is the floor under this screen and the other two the app draws in place of itself from that day; `docs/design-requests/2026-09-13-a-failure-screen-is-never-a-dead-end.md` is where that is staged and `apps/app/src/way-out.ts` is the rule.
+
 ## Departure 2: the hue, which is two open questions
 
 Every case takes the rust of a failure today, which is what `component-states.html` rules a failure in and what the garden absences in `missing-answer.ts` already take.
@@ -153,10 +159,21 @@ Whether that reads as a difference at all on a phone held at arm's length is the
 The sentence keeps the first clause the case below it keeps, because that clause is true as a property rather than as reassurance: this is a read, it writes nothing, and a garden that could not be read is a garden standing perfectly well behind the screen.
 It parts from that one in the second clause, which says another try is worth making rather than that waiting will not help.
 
+**A second reading of this pair, from 13 September 2026.**
+The reply the captain's build met reaches this case: a deployed database behind the repository's migrations, answering a Postgres `undefined_column` for a column one of them adds.
+That condition ends when somebody deploys the migration and never because time passed, and the gardener was told the garden could not be opened _just now_ over a control saying **Try again**.
+The sentence itself holds up, because it says the press is worth making and stops short of saying the trouble passes; the heading and the control together are what read as a promise of a wait.
+The question is carried forward at ask 2 of `docs/design-requests/2026-09-13-a-failure-screen-is-never-a-dead-end.md` rather than answered here, and neither string is rewritten.
+
 **An open question for later, recorded rather than answered.**
 One of the shapes that reaches this case is a session the database would not take, and this client refreshes a session on its own, so on the ordinary occurrence the next press succeeds.
 A token that never refreshes will sit on this case indefinitely, pressing a control that keeps failing, and the honest surface for that is an invitation to sign in again rather than another press.
 Nothing here builds one: telling a token that will refresh from one that will not needs a second read of the session that this screen does not have, and the sentence that offers it is the design system's.
+
+**Part of this landed sideways on 13 September 2026, and the rest of the ask stands.**
+Signing out is now the floor under this screen, and it reaches the sign-in screen, so a gardener sitting on a token that will never refresh does have a way to sign in again.
+What is still open is the sentence: nothing offers it, nothing says that is the move, and the control is worded as the way out of the product rather than as an invitation to sign in.
+Telling the two tokens apart is still not something this screen can do.
 
 ### 3. `disagrees` — the database answered and the app cannot use the answer
 

@@ -21,6 +21,7 @@ import { GoogleButton } from '../ui/google-button';
 import { FailureCard } from '../ui/statements';
 import { Band } from '../ui/band';
 import { PROSE_MEASURE } from '../ui/prose';
+import { StandingScreen } from '../ui/way-out';
 
 /**
  * The first surface anybody sees, drawn the way the design system draws it.
@@ -72,6 +73,13 @@ import { PROSE_MEASURE } from '../ui/prose';
  * 1.59:1 and sat below every floor in `sunlight.floors` except the decorative
  * one, and it was the whole of what a gardener saw for as long as a sign-in
  * takes.
+ *
+ * **It names itself as one of the surfaces the app draws in place of the four
+ * destinations**, which is `way-out.ts`'s list, and the way out it names there
+ * is its own control: there is no session to end here, so signing out cannot be
+ * the floor, and Continue with Google is both the way on and the way back in.
+ * Naming it is what puts it inside the guarantee rather than outside it, and the
+ * frame draws nothing at all on a surface whose row says this.
  *
  * The title takes `displayLarge`, which is the step the card sets it at and a
  * serif step. That is only safe because `BundledFontGate` holds the first frame
@@ -196,15 +204,16 @@ export function SignInScreen({
   };
 
   return (
-    <View style={styles.page}>
-      <ContentBlock style={styles.block}>
-        <ScrollView contentContainerStyle={styles.stage} style={styles.scroll}>
-          <AppMark />
-          <Text style={styles.title}>{returning ? RETURNING_TITLE : FIRST_RUN_TITLE}</Text>
-          {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
-        </ScrollView>
-        <View style={[styles.foot, { paddingBottom: footPadding }]}>
-          {/* Resting and the question mark, which is the band `component-states.html`
+    <StandingScreen surface="signing-in">
+      <View style={styles.page}>
+        <ContentBlock style={styles.block}>
+          <ScrollView contentContainerStyle={styles.stage} style={styles.scroll}>
+            <AppMark />
+            <Text style={styles.title}>{returning ? RETURNING_TITLE : FIRST_RUN_TITLE}</Text>
+            {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
+          </ScrollView>
+          <View style={[styles.foot, { paddingBottom: footPadding }]}>
+            {/* Resting and the question mark, which is the band `component-states.html`
               draws for a fact with no urgency in it.
 
               The card gives the band to the returning variant alone, and a note
@@ -215,42 +224,43 @@ export function SignInScreen({
               alone would swallow the one sentence the app owes a gardener whose
               account has gone and whose sign-in has not. So a note is drawn
               wherever there is one. See `sign-in/landing-note.ts`. */}
-          {returning || landingNote !== null ? (
-            <Band hue="rest" mark="question" sentence={landingNote ?? RETURNING_PROVIDER_LINE} />
-          ) : null}
-          {/* Above the control, because the control underneath is the retry the
+            {returning || landingNote !== null ? (
+              <Band hue="rest" mark="question" sentence={landingNote ?? RETURNING_PROVIDER_LINE} />
+            ) : null}
+            {/* Above the control, because the control underneath is the retry the
             message offers and the card carries no second one of its own. */}
-          {problem === null ? null : (
-            <FailureCard
-              heading={COULD_NOT_SIGN_YOU_IN}
-              // The message leaving is what drops the failure this screen is
-              // holding, and it is the only thing that does. Clearing it before
-              // the next attempt instead would be the same rule kept in every
-              // handler, and a failure that repeats itself word for word never
-              // moves the state at all: `setProblem` bails out on the same
-              // string, the shell keyed on those words is the spent one, and the
-              // second refusal is never said. See `FailureCard`.
-              onGone={() => {
-                setProblem(null);
+            {problem === null ? null : (
+              <FailureCard
+                heading={COULD_NOT_SIGN_YOU_IN}
+                // The message leaving is what drops the failure this screen is
+                // holding, and it is the only thing that does. Clearing it before
+                // the next attempt instead would be the same rule kept in every
+                // handler, and a failure that repeats itself word for word never
+                // moves the state at all: `setProblem` bails out on the same
+                // string, the shell keyed on those words is the spent one, and the
+                // second refusal is never said. See `FailureCard`.
+                onGone={() => {
+                  setProblem(null);
+                }}
+                sentence={problem}
+              />
+            )}
+            <GoogleButton
+              label={CONTINUE_WITH_GOOGLE}
+              onPress={() => {
+                void handleSignIn();
               }}
-              sentence={problem}
+              working={signingIn}
+              workingLabel={SIGNING_YOU_IN}
             />
-          )}
-          <GoogleButton
-            label={CONTINUE_WITH_GOOGLE}
-            onPress={() => {
-              void handleSignIn();
-            }}
-            working={signingIn}
-            workingLabel={SIGNING_YOU_IN}
-          />
-          {/* The promise, which stays where it is whatever else is on the screen.
+            {/* The promise, which stays where it is whatever else is on the screen.
             It shared a slot with the failure until 2026-08-12, when the failure
             moved above the control and left this one its own. The card gives
             the returning variant no note at all. */}
-          {returning ? null : <Text style={styles.note}>{FIRST_RUN_NOTE}</Text>}
-        </View>
-      </ContentBlock>
-    </View>
+            {returning ? null : <Text style={styles.note}>{FIRST_RUN_NOTE}</Text>}
+          </View>
+        </ContentBlock>
+      </View>
+    </StandingScreen>
   );
 }

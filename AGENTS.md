@@ -249,6 +249,10 @@ The auth flow splits the same way: `profile.ts` and `sign-out.ts` take their Sup
 `working` in `ui/controls.tsx` swaps the label for a verb, steps the surface one place along its own ramp and stands three static pips at the trailing edge, carrying `busy` as well as `disabled`.
 `disabled` means the control is shut, which a control mid-act is not, and a read-only row is the same row with the chevron and the press taken off rather than a greyed one.
 **A failure the app has to say is `FailureCard` in `ui/statements.tsx`.**
+**A gardener is never left on a screen with nothing to press, and signing out is the floor.**
+Three frames carry a gardener and two already guaranteed a way off: the tab bar under the four destinations, and `onBack` as a required prop of `ui/pushed-screen.tsx`.
+The third is what `app.tsx` draws in place of the four destinations, and `apps/app/src/way-out.ts` is its guarantee: a closed list of those surfaces, a total `Record` saying what a gardener does from each, and props in `ui/way-out.tsx` derived from that table, so a surface whose answer is the floor cannot be drawn without the call that ends the session.
+Withholding a control that cannot work is still right and is a claim about that control alone; it was read as a reason to leave a screen empty, and `garden/read-failure.ts` now says so where the argument is.
 **A message is not a card and it goes away on its own or under a finger**, drawn on the hue's own surface at `radius.sm` with no shadow; `message/dismiss.ts` reads how long it stands off what it says, and a message carrying its own action does not take itself away.
 **The reason behind a failure goes to the log, and `apps/app/src/log.ts` is the only place the app writes one**, read in `adb logcat`, in Metro, or in the browser console under the harness.
 **A launch that goes wrong says what went wrong, and it takes three layers**, in `crash/`: `rootComponent` in `boot.ts` wraps the load, `CrashBoundary` stands outside `ThemeProvider`, `SafeArea` and `BundledFontGate` alike, and `watchForFatalCrashes` takes the runtime's global handler for whatever reaches neither.

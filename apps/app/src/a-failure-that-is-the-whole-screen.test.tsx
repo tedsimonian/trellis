@@ -231,7 +231,13 @@ const SCREEN_BODIES: readonly ScreenBody[] = [
   },
   {
     what: 'a garden that could not be read',
-    draw: () => <GardenOutOfReachScreen failure="unreachable" onRetry={() => undefined} />,
+    draw: () => (
+      <GardenOutOfReachScreen
+        failure="unreachable"
+        onRetry={() => undefined}
+        onSignOut={() => Promise.resolve({ kind: 'signed-out', note: null })}
+      />
+    ),
     heading: statementForReadFailure('unreachable').heading,
     sentence: statementForReadFailure('unreachable').sentence,
   },

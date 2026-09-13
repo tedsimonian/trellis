@@ -1,33 +1,25 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from '../attribution-copy';
 import { VERSION, versionLine } from '../build-copy';
 import type { BuildIdentity } from '../build-identity';
-import { logFailure } from '../log';
-import { SIGN_OUT_NOT_ANSWERED } from '../removal/budget';
 import { DELETE_ACCOUNT_ROW } from '../removal/copy';
-import type { SignOutOutcome } from '../sign-out';
 import { useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { OutlineButton } from '../ui/controls';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
-import { FailureCard } from '../ui/statements';
+import { WayOut, type EndTheSession } from '../ui/way-out';
 import {
   ACCOUNT_TITLE,
   APP,
   BACK_TO_YOU,
-  COULD_NOT_SIGN_YOU_OUT,
   EMAIL,
   GOOGLE,
   NO_ADDRESS,
   SIGNED_IN_WITH,
-  SIGNING_YOU_OUT,
-  SIGN_OUT,
 } from '../you/copy';
 
 /**
@@ -145,7 +137,7 @@ export interface AccountScreenProps {
   /** The address signed in with, or null where the session names none. */
   readonly email: string | null;
   /** Ends the session, and answers with what happened. */
-  readonly onSignOut: () => Promise<SignOutOutcome>;
+  readonly onSignOut: EndTheSession;
   /**
    * Opens the confirmation that ends the account.
    *
@@ -213,48 +205,14 @@ function appRows(build: BuildIdentity): readonly PickRowProps[] {
 }
 
 /**
- * Whether a `failed` sign-out is a wait that ran out rather than a refusal.
- *
- * The two arrive in the same shape and mean opposite things. A session that
- * really refused is a failure: the gardener is still signed in, they can put it
- * right, and the ruled card says so over the control that is the retry. A wait
- * that ran out is not one: the call this screen was handed is bounded, because
- * the two native calls behind it take no signal and a control that says it is
- * working with no way off it is what the bound exists to prevent, so the
- * sign-out underneath is still running and may yet end the session.
- *
- * The sentence behind it is a maintainer line rather than gardener prose, so
- * drawing it would put a maintainer's words on a gardener's surface and would
- * say something failed when nothing has. It goes to the log and the control
- * releases, which is exactly what `use-removal.ts` already does with the same
- * reason on the deletion path.
- *
- * It is told apart by `budget.ts`'s own exported constant rather than by a
- * second copy of the words, because that module is where both the figure and
- * the sentence are written down.
- *
- * @param outcome - What the sign-out answered.
- * @returns True where the wait ran out rather than the session refusing.
- */
-function theWaitRanOut(outcome: SignOutOutcome): boolean {
-  return outcome.kind === 'failed' && outcome.message === SIGN_OUT_NOT_ANSWERED;
-}
-
-/**
  * The Account screen.
  *
- * The pending flag and the failure are held here rather than in the control,
- * because both are facts about the act and not about the button: the failure is
- * said above the control and the control has to be able to draw a state it does
- * not own.
- *
- * A sign-out that worked says nothing here. The session goes, this screen is
- * replaced by the sign-in screen, and anything left to say goes with it. See
- * `sign-in/landing-note.ts`.
- *
- * A sign-out that never answers says nothing here either, and the control coming
- * back is the whole of what it leaves: the next press is the honest retry, and
- * `theWaitRanOut` below is where that is told apart from a session that refused.
+ * **The control that ends the session is `WayOut` in `ui/way-out.tsx`**, along
+ * with everything it has to say about itself. It was written here and lived
+ * here alone until 13 September 2026, when the garden that could not be read
+ * needed the same control and the same three states; one component is what stops
+ * the two saying different things about one act. Nothing about the drawing
+ * moved, and the foot is still this screen's own.
  *
  * @param props.build - Which build is drawing the screen.
  * @param props.email - The address signed in with, or null.
@@ -271,35 +229,12 @@ export function AccountScreen({
   onBack,
 }: AccountScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const [signingOut, setSigningOut] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
 
   // The same reading the sign-in screen takes of the same 16dp: it is measured
   // from whatever the phone reserves for its own navigation rather than from
   // the edge of the glass. The tab bar is not drawn over this screen, so
   // nothing else is paying that inset for it. See `useFootPadding`.
   const footPadding = useFootPadding(tokens.space.md);
-
-  const handleSignOut = async (): Promise<void> => {
-    setSigningOut(true);
-    try {
-      const outcome = await onSignOut();
-      if (theWaitRanOut(outcome)) {
-        logFailure('sign-out', SIGN_OUT_NOT_ANSWERED);
-        // This states what the attempt came to and is not a second way of
-        // dismissing a message: nothing failed, a maintainer line may not reach
-        // a gardener's surface, and a card left standing from an earlier
-        // refusal is no longer true. What ends a failure the screen really
-        // said is the message leaving, through `onGone` below, and nothing
-        // else clears it.
-        setProblem(null);
-      } else {
-        setProblem(outcome.kind === 'failed' ? outcome.message : null);
-      }
-    } finally {
-      setSigningOut(false);
-    }
-  };
 
   return (
     <View style={styles.page}>
@@ -326,32 +261,12 @@ export function AccountScreen({
             onOpen={onDeleteAccount}
           />
         </ScrollView>
+        {/* The foot is this screen's own and the control in it is shared.
+            Nothing else on the screen changes while a sign-out runs: the rows
+            above are still true, and dimming them would say something about the
+            account that is not the case. */}
         <View style={[styles.foot, { paddingBottom: footPadding }]}>
-          {/* Above the control, because the control is the action the message
-            offers. Nothing else on the screen changes while a sign-out runs:
-            the rows above are still true, and dimming them would say something
-            about the account that is not the case. */}
-          {problem === null ? null : (
-            <FailureCard
-              heading={COULD_NOT_SIGN_YOU_OUT}
-              // The message leaving is what drops the failure this screen is
-              // holding. A session that refuses twice in the same words never
-              // moves this state, so without it the second refusal would key
-              // the shell that has already gone and be said to nobody. See
-              // `FailureCard`.
-              onGone={() => {
-                setProblem(null);
-              }}
-              sentence={problem}
-            />
-          )}
-          <OutlineButton
-            label={signingOut ? SIGNING_YOU_OUT : SIGN_OUT}
-            onPress={() => {
-              void handleSignOut();
-            }}
-            working={signingOut}
-          />
+          <WayOut onSignOut={onSignOut} />
         </View>
       </ContentBlock>
     </View>
