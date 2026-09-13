@@ -220,9 +220,8 @@ export const DELETE_SPACE_ROW = {
  * A race rather than a fault: the confirmation is pushed over a tab that goes on
  * rebuilding its own garden behind it, and the same bed can be archived on
  * another handset while this screen is open. Saying so is the pushed-screen rule
- * `missing-answer.ts` already keeps, and the control sits inside the card for
- * the reason `GardenOutOfReachScreen` puts its own there: there is no bar over
- * this route and no other control on it.
+ * `missing-answer.ts` already keeps, and the control sits inside the card
+ * because there is no bar over this route and no other control on it.
  *
  * The hue is the rest one rather than the rust, on the reasoning
  * `timeline-task-detail.html` settled for the day moving on from a job: nothing

@@ -51,11 +51,19 @@
  * `app.tsx` is the one place that decides which of them is on the screen, and
  * `Root` and `Garden` there are the whole of that decision.
  *
- * **Three blank canvases stand in that same place while a read answers, and
- * none of them is one of these.** `Root` draws one over the stored session read,
- * `SignedIn` draws one while the handset is settled as this gardener's, and
- * `Garden` draws one over the season and the units. They are three waits rather
- * than one with three call sites, and what bounds each of them is its own.
+ * **A blank canvas standing in that same place while a read answers is not one
+ * of these.** `app.tsx` draws one in each of `Root`, over the stored session
+ * read, `SignedIn`, while the handset is settled as this gardener's, and
+ * `Garden`, over the season and the units. They are separate waits rather than
+ * one with several call sites, and what bounds each of them is its own.
+ *
+ * **One more is drawn by a module of its own rather than by `app.tsx`**, which
+ * is `BundledFontGate` in `bundled-fonts.tsx`, standing around `Root` while the
+ * two faces are registered. Its own docblock is where that wait is argued: it
+ * claims a frame or two rather than a wait, and a face that cannot be registered
+ * is thrown on rather than waited on, with `CrashBoundary` outside the gate to
+ * draw what was thrown. That is the gate's claim in the gate's own file rather
+ * than anything this list has proved.
  *
  * **The `Root` canvas is not bounded at all.** `use-session.ts` runs
  * `void supabase.auth.getSession().then(...)` with no `.catch`, and nothing
