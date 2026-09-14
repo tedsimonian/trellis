@@ -74,7 +74,8 @@ export function hardeningChain(group: readonly Planting[]): HardeningChain {
 
 export function plantingAfterHardeningDay(planting: Planting, on: CalendarDay): Planting {
   if (planting.status !== 'active') return planting;
-  if (on <= (planting.last_hardened_off_on ?? '')) return planting;
+  if (planting.last_hardened_off_on !== undefined && on <= planting.last_hardened_off_on)
+    return planting;
   return {
     ...planting,
     hardening_off_days_done: planting.hardening_off_days_done + 1,

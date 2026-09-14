@@ -274,12 +274,12 @@ export function withJobDone(planting: Planting, templateId: string, on: Calendar
 }
 
 export function withWatering(planting: Planting, on: CalendarDay): Planting {
-  if (on <= (planting.last_watered_on ?? '')) return planting;
+  if (planting.last_watered_on !== undefined && on <= planting.last_watered_on) return planting;
   return { ...planting, last_watered_on: on };
 }
 
 export function withShadeUp(planting: Planting, until: CalendarDay): Planting {
-  if (until <= (planting.shade_up_until ?? '')) return planting;
+  if (planting.shade_up_until !== undefined && until <= planting.shade_up_until) return planting;
   return { ...planting, shade_up_until: until };
 }
 
@@ -289,7 +289,8 @@ export function withEmptyHandedRun(planting: Planting, run: number): Planting {
 }
 
 export function withMorePickingToCome(planting: Planting, on: CalendarDay): Planting {
-  if (on <= (planting.still_picking_said_on ?? '')) return planting;
+  if (planting.still_picking_said_on !== undefined && on <= planting.still_picking_said_on)
+    return planting;
   return { ...planting, still_picking_said_on: on, empty_handed_pickings: 0 };
 }
 
@@ -411,11 +412,11 @@ function withoutTheKey<T extends object>(held: T, key: string): T {
 }
 
 export function withRestOffered<T extends GardenSpace>(space: T, on: CalendarDay): T {
-  if (on <= (space.rest_offered_on ?? '')) return space;
+  if (space.rest_offered_on !== undefined && on <= space.rest_offered_on) return space;
   return { ...space, rest_offered_on: on };
 }
 
 export function withStillTending<T extends GardenSpace>(space: T, on: CalendarDay): T {
-  if (on <= (space.still_tending_said_on ?? '')) return space;
+  if (space.still_tending_said_on !== undefined && on <= space.still_tending_said_on) return space;
   return { ...space, still_tending_said_on: on };
 }

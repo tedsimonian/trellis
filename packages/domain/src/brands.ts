@@ -17,22 +17,7 @@ export function calendarDay(value: string): CalendarDay {
   return value;
 }
 
-export const MONTH_KEY_PATTERN = /^\d{4}-\d{2}$/;
-
-export const monthKeySchema = z.string().regex(MONTH_KEY_PATTERN).brand<'MonthKey'>();
-
-export type MonthKey = z.infer<typeof monthKeySchema>;
-
-export function isMonthKey(value: string): value is MonthKey {
-  return MONTH_KEY_PATTERN.test(value);
-}
-
-export function monthKeyOf(value: string): MonthKey {
-  if (!isMonthKey(value)) {
-    throw new Error(`Expected a month in YYYY-MM form, received "${value}".`);
-  }
-  return value;
-}
+export type MonthKey = string & z.$brand<'MonthKey'>;
 
 export const positiveIntSchema = z.number().int().positive().brand<'PositiveInt'>();
 
