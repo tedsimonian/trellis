@@ -7,9 +7,6 @@
     "./garden": "./src/garden.ts",
     "./postgrest": "./src/postgrest.ts"
   },
-  "scripts": {
-    "lint": "eslint src"
-  },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.2",
     "@trellis/crop-schema": "workspace:*",

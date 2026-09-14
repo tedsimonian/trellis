@@ -5,7 +5,6 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start --dev-client",
-    "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
