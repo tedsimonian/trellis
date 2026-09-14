@@ -1,8 +1,3 @@
-// The route Vercel serves, which is a re-export and nothing else.
-//
-// This file is committed and the bundle beside it is not: Vercel matches `api/`
-// against the tree it cloned, before any build command runs, so a generated
-// entry here is a function the deployment never finds. `build.ts` writes
-// `dist/inngest.js` and this points at it. The source of both is
-// `src/handler.ts`.
+// Vercel matches `api/` against the cloned tree before any build command runs, so this entry is
+// committed and the bundle it re-exports is not. https://vercel.com/docs/functions
 export { default } from '../dist/inngest.js';

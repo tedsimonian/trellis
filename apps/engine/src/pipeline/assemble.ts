@@ -22,56 +22,17 @@ import {
 import type { EngineClient } from '../supabase.js';
 import { calendarDayIn, zonedDayBounds } from '../timezone.js';
 
-/**
- * Context assembly: the pure read that everything downstream is a function of.
- *
- * Section 5.1's first box. The generator, the validator and synthesis all take
- * what this produces and nothing else, so a pass is reproducible from it and the
- * same three steps run behind the cron and behind the forecast event.
- */
-
-/** Everything one pass needs, and the two facts worth reporting beside it. */
 export interface AssembledPass {
   readonly context: GenerationContext;
   readonly state: SpaceState;
-  /** What the terrain guard said about the climate cell, or null where it was silent. */
   readonly climateWarning: string | null;
-  /** Where the weather came from, in a form a person can check. */
   readonly forecast: Forecast;
 }
 
-/**
- * The gardener's own units, from the two independent settings their profile holds.
- *
- * Either half is null on an account nobody has answered for, which migration
- * 0035 made the row able to say, and `unitPreferencesOf` fills it with the unit
- * the figure is stored in. Every sentence `promote.ts` writes onto a task is
- * rendered from this, and so is the frost interrupt, so this is where the
- * gardener's choice arrives on every surface the server writes.
- *
- * @param state - The garden the pass is for, as the engine read it.
- * @returns The two units every figure the pass writes is rendered in.
- */
 function unitsFrom(state: SpaceState): UnitPreferences {
   return unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit);
 }
 
-/**
- * The week the gardener said they would give, out of the three columns it is.
- *
- * The profile row holds an amount, a unit and a period, and the planner reasons
- * in minutes a week, so this is where the pass crosses between them. It is
- * `minutesAWeekOf` and nothing else, said here so the read and the crossing sit
- * beside the units they arrive with rather than inline in the context.
- *
- * Never null on this road, unlike every other caller of the engine: the three
- * columns are `NOT NULL`, so a scheduled pass always runs for somebody who has
- * been asked. Null is for the season simulator and the seeded season, which run
- * with no profile behind them at all.
- *
- * @param state - The garden the pass is for, as the engine read it.
- * @returns Minutes a week, which may be a fraction.
- */
 function minutesAWeekFrom(state: SpaceState): number {
   const investment: TimeInvestment = {
     amount: state.profile.time_investment_amount,
@@ -81,13 +42,6 @@ function minutesAWeekFrom(state: SpaceState): number {
   return minutesAWeekOf(investment);
 }
 
-/**
- * Fetches the forecast for a garden's own cell.
- *
- * Live, and only live. The committed recordings exist so a simulator run is
- * reproducible; a scheduled pass is about the next few real days and has no
- * business replaying a fixture.
- */
 async function forecastFor(state: SpaceState, at: Date): Promise<Forecast> {
   const env = loadEnv();
   const { latitude, longitude, timezone } = state.space.location;
@@ -106,16 +60,6 @@ async function forecastFor(state: SpaceState, at: Date): Promise<Forecast> {
   );
 }
 
-/**
- * Assembles everything one garden space's pass is a function of.
- *
- * @param client - The database client.
- * @param spaceId - The space to run for.
- * @param at - The instant the pass runs at, injected at the edge and never read here.
- * @returns The assembled pass, or null where the id names no live space.
- * @throws {Error} When the garden has no climate cell, or the forecast cannot be
- *   fetched. Both stop the pass rather than letting it plan against nothing.
- */
 export async function assemblePass(
   client: EngineClient,
   spaceId: string,
@@ -136,24 +80,14 @@ export async function assemblePass(
     forecast,
     context: {
       at,
-      // The garden's own calendar day, not the engine's. A pass runs in a data
-      // centre and the day a forecast row is keyed on is the day where the bed
-      // is standing, so the two are different dates for half the world at five
-      // in the morning.
+      // The date where the bed stands is not the date in UTC at five in the morning.
       today: calendarDayIn(timezone, at),
       units: unitsFrom(state),
       space: state.space,
       crops: state.crops,
       climate: guarded.cell,
-      // The one crossing from the recording the weather client answered with to
-      // the series every rule reads. See `readForecast` in `@trellis/domain`.
       forecast: readForecast(forecast),
-      // A live forecast is issued for the day the pass is standing on, so it
-      // reaches today whether or not it carries a row for it, and this pass
-      // plans that one day and no other. So a forecast that came back with no
-      // row for today, an empty one included, is the source having answered
-      // short about today rather than a plan that has walked out past the
-      // weather, and every rule that reads a figure off today's row says so.
+      // A live forecast always carries the day it was issued for, so it reaches today.
       forecastReach: 'reaches_today',
       minutesAWeek: minutesAWeekFrom(state),
       openTasks: await readOpenTasks(client, spaceId),
