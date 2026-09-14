@@ -22,9 +22,6 @@ supabase/.temp/
 /app.json
 /eas.json
 
-# Previews `tools/brand` writes. Regenerated on demand.
-/shots/
-
 # Everything the Vercel CLI writes: the link to the `trellis-engine` project
 # at the root, holding a project id and a short-lived OIDC token, and the
 # build output and machine manifest it leaves under the project it built. The
