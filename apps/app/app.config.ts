@@ -98,18 +98,8 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     scheme: SCHEME,
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
-    // Android and iOS are the product. Web is the visual harness and nothing
-    // else: `tools/visual-harness` bundles this app with react-native-web so a
-    // screen can be photographed and laid beside the prototype without a phone
-    // in the room. Nothing is ever built or shipped for it, and the two
-    // packages that make it possible, react-dom and react-native-web, are
-    // devDependencies of the workspace root rather than of this app.
-    //
-    // Declaring it here is what makes `expo start --web` serve a page instead
-    // of the manifest. It also moves this app's EAS fingerprint, so the first
-    // merge after this lands builds a new APK rather than publishing an update
-    // to the old one. See tools/visual-harness/README.md.
-    platforms: ['android', 'ios', 'web'],
+    // Android and iOS are the product. Nothing is built or shipped for the web.
+    platforms: ['android', 'ios'],
     updates: {
       url: EAS_UPDATE_URL,
     },

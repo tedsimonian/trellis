@@ -1,8 +1,0 @@
-picture sha256:035e739eae6488e5508ea342440592ee792db64c1eaed2714976d166c5d59772
-
-City
-Where do you live?
-Your location gives me your last frost date and what actually grows near you. That is the difference between advice and a guess.
-I read it once, when you press the button. I never track where you go.
-Use my location
-Type a postcode instead

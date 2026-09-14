@@ -1,8 +1,0 @@
-picture sha256:a89f0360b6f8f93708c87515065aa4f7748013c919339475197cd6f4f38aa955
-
-Trellis
-Tell me where you live and what you have to grow in. I will tell you what to do, one thing at a time, all season.
-I could not sign you in.
-This phone needs an up-to-date Google Play Services to sign in.
-Continue with Google
-You will not be asked for anything else until it is needed.

@@ -58,15 +58,8 @@ export function hasSignedInBefore(): boolean {
   return GoogleSignin.hasPreviousSignIn();
 }
 
-/**
- * What is said when the phone's Play Services is too old to sign in.
- *
- * Exported because it is the reason `screens-sign-in.html` draws its own failed
- * state with, and the visual harness drives that state so the picture it takes
- * says the same words the app really says rather than a retyped copy of them.
- */
-export const PLAY_SERVICES_OUT_OF_DATE =
-  'This phone needs an up-to-date Google Play Services to sign in.';
+/** What is said when the phone's Play Services is too old to sign in. */
+const PLAY_SERVICES_OUT_OF_DATE = 'This phone needs an up-to-date Google Play Services to sign in.';
 
 /**
  * The native failures worth rewording, keyed by the code the module reports.
@@ -262,14 +255,8 @@ export async function signOut(): Promise<SignOutOutcome> {
  * wherever it is drawn, so there is one ceiling and one place it is put on.
  * `removal/budget.ts` holds the figure and the whole of that reasoning.
  *
- * **The bound belongs to this module rather than to either caller, and that is
- * what keeps a sign-out mid-flight photographable.** `metro.config.js` swaps
- * `google-auth.harness.ts` in for this whole module under the visual harness,
- * so a bound built here is swapped along with the call it wraps and the
- * harness's own stand-in is outside the budget by construction. A bound put on
- * at each call site would instead be shipped code holding a stand-in to a ten
- * second ceiling, and the frozen picture of the account screen mid sign-out
- * would be a race against a wall clock.
+ * **The bound belongs to this module rather than to either caller**, so the
+ * ceiling is put on beside the call it wraps and neither call site restates it.
  *
  * Built once at module load, which is safe because `withinTheWaitBudget` opens
  * a fresh timer inside the call it returns rather than holding one in the

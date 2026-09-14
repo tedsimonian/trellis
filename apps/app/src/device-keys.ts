@@ -15,9 +15,7 @@
  *
  * **The signed-in Supabase session is not in this list.** Its key is named by
  * `supabase.auth` rather than by this app, and `supabase.auth.signOut()` is
- * what removes it; see `session/store.ts`. Nor are the visual harness's own
- * `trellis.harness.*` flags, which are written by a stand-in module under the
- * harness flag and never by the app on a phone.
+ * what removes it; see `session/store.ts`.
  *
  * This module is pure and holds no storage of its own, so the sign-out rule and
  * every store can read it without dragging a device into a test.

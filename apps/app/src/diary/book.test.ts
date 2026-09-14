@@ -608,7 +608,7 @@ describe('a month chip that could be two different months', () => {
    *
    * At the 360dp floor a container is `layout.containerMin` and the strip spends
    * a gutter each side and `space.2xs` between chips, so eight months leave 29dp
-   * a chip. Measured on the face the visual harness pins rather than counted,
+   * a chip. Measured on a pinned Roboto face rather than counted,
    * because a character count cannot tell `Aug` from `Ill`.
    */
   it('draws a year narrower than the narrowest month it can sit under', () => {

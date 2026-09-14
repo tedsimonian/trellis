@@ -29,8 +29,7 @@ const HAS_ASKED = [REFUSES, REPORTS];
  * Every one of these turns an environment file into a Supabase project
  * reference, which is the moment the guard exists to sit after. Reading the
  * address alone is deliberately not on this list: `apps/app` reads it at run
- * time on a phone and the visual harness sets it for a dev server, and neither
- * of those is a command reaching a hosted project.
+ * time on a phone, which is not a command reaching a hosted project.
  */
 const RESOLVES_A_PROJECT = [
   'resolvePublishTarget',

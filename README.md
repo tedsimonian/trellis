@@ -31,9 +31,9 @@ The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is 
 The closed vocabularies the whole system shares are declared in one place and generated from there, so a new value follows [its own short procedure](docs/enum-extension.md) rather than being typed in by hand.
 
 The outside tools Trellis leans on are:
-- [Expo](https://expo.dev/) for the phone app 
-- [Supabase](https://supabase.com/) for the database and sign-in 
+
+- [Expo](https://expo.dev/) for the phone app
+- [Supabase](https://supabase.com/) for the database and sign-in
 - [Inngest](https://www.inngest.com/) for the daily pass over each garden
 - [Vercel AI Gateway](https://vercel.com/ai-gateway) so a model can be swapped without touching the code
 - [Maestro](https://maestro.dev/) for testing on a real phone
-

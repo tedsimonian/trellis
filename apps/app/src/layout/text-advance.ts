@@ -22,11 +22,10 @@ import { tokens, type TypeToken } from '@trellis/design-tokens';
 /**
  * The face these advances were read from.
  *
- * `tools/visual-harness/assets/fonts/Roboto[wdth,wght].ttf`, the variable cut of
- * Roboto 3.015 that the visual harness pins, read out of its own `hmtx` table at
- * the default instance, which is weight 400 and width 100. Roboto is what a text
- * step resolves to on an Android handset, which is why the harness pins it and
- * why the figures below are the ones the product actually draws with.
+ * The variable cut of Roboto 3.015, `Roboto[wdth,wght].ttf`, read out of its
+ * own `hmtx` table at the default instance, which is weight 400 and width 100.
+ * Roboto is what a text step resolves to on an Android handset, which is why
+ * the figures below are the ones the product actually draws with.
  *
  * Confirmed against headless Chrome drawing the same file on 21 August 2026:
  * over 69,091 candidate garden index lines the sum below ran between 0.38dp

@@ -24,11 +24,8 @@ import { migratedStorage } from './migrated';
  * **On the web the chunks go in `localStorage`, and that is not secure.** A
  * browser has no keystore, and this file will not pretend otherwise by dressing
  * the same plain storage up in the secure adapter's name. What it does instead
- * is put the identical code path over the plain store, so the visual harness
- * exercises the real chunking and the real migration on every capture rather
- * than photographing a path the phone never takes. Nothing ships for the web:
- * `app.config.ts` says why the platform is declared at all, which is
- * `tools/visual-harness` and nothing else.
+ * is put the identical code path over the plain store. Nothing ships for the
+ * web: `app.config.ts` declares no web platform at all.
  *
  * **The web has no third option worth taking.** Encrypting for a browser needs a
  * key, and the only place to put the key is the same `localStorage`, which
