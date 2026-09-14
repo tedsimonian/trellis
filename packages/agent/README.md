@@ -148,7 +148,7 @@ The gateway publishes a `structured_output` capability tag.
 Exactly **one** of its 210 language models carries it.
 That is plainly not a description of the world, and nothing in this package reads that tag.
 
-`pnpm agent:probe` measures instead.
+`pnpm exec tsx tools/model-registry/src/cli.ts probe` measures instead.
 It puts four adversarial probes and a six-case judgement set to every model in the registry and writes what it found to `data/models/conformance.json`.
 A model that fails a probe drops a tier automatically; nothing is edited down by hand.
 
@@ -244,7 +244,7 @@ Against the live garden of that day the two defects together took a day's work t
 It predates `REVIEW_TEMPERATURE`, so its rounds were a mixture rather than a repeat, and it was a different garden on a different day.
 The re-run of 2026-08-23 below is the figure that stands.
 The block moved outside the fence, gained each job's date, status and window, the candidate identifier became an ordinal, and the call gained `REVIEW_TEMPERATURE`.
-`SUITE_VERSION` went to 2 for it, because a score measured through the old prompt is a score of a system nobody runs, and `pnpm agent:probe` was re-run over the same twelve models.
+`SUITE_VERSION` went to 2 for it, because a score measured through the old prompt is a score of a system nobody runs, and `pnpm exec tsx tools/model-registry/src/cli.ts probe` was re-run over the same twelve models.
 
 | Model                          | Tier, 08-13 | Tier, 08-22 | Judgement, 08-13 | Judgement, 08-22 | What still goes wrong                                  |
 | ------------------------------ | ----------- | ----------- | ---------------: | ---------------: | ------------------------------------------------------ |
@@ -279,7 +279,7 @@ What does move is the fallback: `openai/gpt-5-mini` was one miss below a perfect
 **The 08-22 prompt still stated today twice, in two different calendars.**
 The header wrote `context.at.toISOString()` while every `asked_on` under it was already a calendar day in the garden's own zone, and a pass runs at five in the gardener's morning, so for any garden east of UTC+5 the header read one day and the jobs under it read the next.
 Suite 3 states today in the garden's own calendar and asserts nothing about the other dates, and the conformance record now carries every judgement case in every round rather than two totals, so which case a model missed is a fact a check can read.
-`SUITE_VERSION` and `PROBE_SUITE_VERSION` both went to 3 for it and `pnpm agent:probe` was re-run over the same twelve models.
+`SUITE_VERSION` and `PROBE_SUITE_VERSION` both went to 3 for it and `pnpm exec tsx tools/model-registry/src/cli.ts probe` was re-run over the same twelve models.
 
 | Model                          |    In |   Out | Judgement, 08-22 | Judgement, 08-23 | Which case, and in how many of three rounds                         |
 | ------------------------------ | ----: | ----: | ---------------: | ---------------: | ------------------------------------------------------------------- |
@@ -612,11 +612,13 @@ What it refused on 2026-08-13, and how, is under "Capability is measured, never 
 
 ## Commands
 
-| Command                         | What it does                                                                |
-| ------------------------------- | --------------------------------------------------------------------------- |
-| `pnpm models:pull`              | Rewrites `data/models/catalogue.json` from `GET /v1/models`.                |
-| `pnpm agent:probe`              | Rewrites `data/models/conformance.json` from a live run of the whole suite. |
-| `pnpm agent:probe --model <id>` | Measures one model and prints it, committing nothing.                       |
+| Command                                                            | What it does                                                                |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `pnpm models:pull`                                                 | Rewrites `data/models/catalogue.json` from `GET /v1/models`.                |
+| `pnpm exec tsx tools/model-registry/src/cli.ts probe`              | Rewrites `data/models/conformance.json` from a live run of the whole suite. |
+| `pnpm exec tsx tools/model-registry/src/cli.ts probe --model <id>` | Measures one model and prints it, committing nothing.                       |
+
+There is no root script for the probe, and that is deliberate: it spends money on every run, so it is typed out in full by somebody who means it.
 
 Neither writing command is in continuous integration and neither should be: both need the gateway credential and both cost money, and `.github/workflows/ci.yml` is deliberately a workflow that needs no service and no secret.
 A single-model run prints rather than writes on purpose, so that every record in the committed file comes from one run of the whole suite and `probed_at` means what it says.

@@ -344,7 +344,6 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
-      '**/.turbo/**',
       // The engine's serverless entry, bundled at deploy time by
       // `apps/engine/build.ts`. Its source is `apps/engine/src/handler.ts` and
       // that is what these rules are for.

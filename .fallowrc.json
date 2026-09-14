@@ -7,7 +7,11 @@
   },
   "ignoreDependencies": ["expo-dev-client", "expo-splash-screen", "expo-updates"],
   "ignoreExports": [
-    { "file": "apps/app/src/generated/seeded-season.ts", "exports": ["SEEDED_SEASON"] }
+    {
+      "file": "apps/app/src/generated/seeded-season.ts",
+      "exports": ["SEEDED_SEASON"],
+      "reason": "The generated season is the only part of that file that moves when the curated data moves, so it is what generate:check compares. Nothing imports the value yet; the app imports the wire types beside it and will read rows in that shape when the scheduler lands."
+    }
   ],
   "duplicates": {
     "ignore": ["**/generated/**"]

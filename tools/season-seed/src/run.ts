@@ -15,7 +15,7 @@ const COMMAND: ArtefactCommand = {
   usage: 'usage: season-seed <generate|check>',
   agrees: () => 'The seeded season matches the curated data. No drift.',
   stale: 'The seeded season is out of date or was edited by hand:',
-  regenerate: 'pnpm seed:generate',
+  regenerate: 'pnpm generate',
 };
 
 /**

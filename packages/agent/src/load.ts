@@ -89,7 +89,7 @@ export async function loadModelRegistry(
   const conformance = conformanceSchema.parse(await readJson(directory, CONFORMANCE_FILE));
   if (conformance.suite_version !== PROBE_SUITE_VERSION) {
     throw new Error(
-      `${CONFORMANCE_FILE} was measured by probe suite ${String(conformance.suite_version)} and this build runs suite ${String(PROBE_SUITE_VERSION)}. Re-run \`pnpm agent:probe\`.`,
+      `${CONFORMANCE_FILE} was measured by probe suite ${String(conformance.suite_version)} and this build runs suite ${String(PROBE_SUITE_VERSION)}. Re-run \`pnpm exec tsx tools/model-registry/src/cli.ts probe\`.`,
     );
   }
 

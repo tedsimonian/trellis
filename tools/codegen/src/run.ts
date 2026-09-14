@@ -19,7 +19,7 @@ const COMMAND: ArtefactCommand = {
   usage: 'usage: codegen <generate|check>',
   agrees: (count) => `${String(count)} generated enum artefacts match data/enums. No drift.`,
   stale: 'Generated enum artefacts are out of date or were edited by hand:',
-  regenerate: 'pnpm enums:generate',
+  regenerate: 'pnpm generate',
 };
 
 /**
