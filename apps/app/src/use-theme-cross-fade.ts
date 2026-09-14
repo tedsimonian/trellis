@@ -1,4 +1,4 @@
-import { tokens, type ColorScheme } from '@trellis/design-tokens';
+import { type ColorScheme } from '@trellis/design-tokens';
 import { useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 
@@ -9,11 +9,9 @@ import { useReducedMotion } from './use-reduced-motion';
  * The 200 ms the palette takes to change, which the design system asks for and
  * the app used to do in one frame.
  *
- * The system states the transition twice. The dark theme card gives it as "a 200
- * ms cross fade, matching `motion.duration.transition`, collapsing to 1 ms under
- * reduce-motion", and `theme.switchDuration` carries the same number as a token.
- * Both are read here: the token for the length, and the motion card's two curves
- * for the shape.
+ * The dark theme card gives it as "a 200 ms cross fade, matching
+ * `motion.duration.transition`, collapsing to 1 ms under reduce-motion". The
+ * length is stated here and the shape comes from the motion card's two curves.
  *
  * **It is a cross fade through the incoming canvas, not two stacked trees.** A
  * literal cross fade wants the outgoing surface and the incoming one on screen
@@ -38,8 +36,11 @@ import { useReducedMotion } from './use-reduced-motion';
  */
 const CROSS_FADE_HALVES = 2;
 
-/** How long each half runs, so that the pair together is `theme.switchDuration`. */
-const HALF_MS = tokens.theme.switchDuration / CROSS_FADE_HALVES;
+/** How long the palette takes to change, in ms. */
+const SWITCH_DURATION_MS = 200;
+
+/** How long each half runs, so that the pair together is one switch. */
+const HALF_MS = SWITCH_DURATION_MS / CROSS_FADE_HALVES;
 
 /** The overlay covering everything below it, which is the midpoint of the fade. */
 const COVERED = 1;

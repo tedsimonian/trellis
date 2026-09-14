@@ -31,9 +31,8 @@ import { TrailingWord } from './trailing-word';
  * `space.sm` over the heading, `space.md` down both sides, `space.md` under the
  * last line, on `bg.raised` inside a hairline at `radius.md`. The badge is
  * `.chip` exactly as `ds-shared.css` publishes it, which is `bg.sunken` under
- * `text.secondary` at `radius.pill`, `space.sm` at each end and
- * `layout.labelChipHeight` tall, with the figure on the `counted` step that
- * card's own comment names for it. The chevron is `PickRow`'s mark at
+ * `text.secondary` at `radius.pill`, `space.sm` at each end and 32dp tall, with
+ * the figure on the `counted` step that card's own comment names for it. The chevron is `PickRow`'s mark at
  * `icon.size.sm` in `text.muted`, which is the one mark this product draws for
  * a press that leads somewhere.
  *
@@ -91,6 +90,14 @@ const CHEVRON_SIZE = tokens.icon.size.sm;
  */
 const WHERE_LINES = 1;
 
+/**
+ * How tall the count badge is, in dp.
+ *
+ * `.chip` as `ds-shared.css` publishes it. The vertical padding really is nought
+ * and this height is what holds the pill open.
+ */
+const LABEL_CHIP_HEIGHT = 32;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // `.card` and the step it takes under a press, both out of
@@ -108,7 +115,7 @@ function createStyles(scheme: ColorScheme) {
       borderRadius: tokens.radius.pill,
       flexShrink: 0,
       justifyContent: 'center',
-      minHeight: tokens.layout.labelChipHeight,
+      minHeight: LABEL_CHIP_HEIGHT,
       paddingHorizontal: tokens.space.sm,
     },
     badgePressed: {

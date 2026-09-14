@@ -15,8 +15,6 @@
     "format:fix": "prettier --write .",
     "enums:generate": "tsx tools/codegen/src/cli.ts generate",
     "enums:check": "tsx tools/codegen/src/cli.ts check",
-    "design:pull": "tsx tools/design-sync/src/cli.ts pull",
-    "design:check": "tsx tools/design-sync/src/cli.ts check",
     "seed:generate": "tsx tools/season-seed/src/cli.ts generate",
     "seed:check": "tsx tools/season-seed/src/cli.ts check",
     "crops:validate": "tsx packages/crop-schema/src/cli.ts",
@@ -35,7 +33,7 @@
     "app:start": "pnpm --filter @trellis/app exec expo start --dev-client",
     "app:build:android": "tsx apps/app/scripts/eas.ts build --profile development --platform android",
     "app:env:push": "tsx apps/app/scripts/push-eas-env.ts",
-    "check": "pnpm run enums:check && pnpm run design:check && pnpm run seed:check && pnpm run typecheck && pnpm run lint && pnpm run format",
+    "check": "pnpm run enums:check && pnpm run seed:check && pnpm run typecheck && pnpm run lint && pnpm run format",
     "gate": "fallow audit && pnpm run check"
   },
   "devDependencies": {

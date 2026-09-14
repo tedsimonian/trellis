@@ -50,17 +50,22 @@ const LINGER_FLOOR_MS = 4000;
  */
 const LINGER_CEILING_MS = 10000;
 
+/** The longest headline a card draws, in characters. */
+const TASK_HEADLINE_MAX_CHARS = 48;
+
+/** The longest body a card draws, in characters. */
+const CARD_BODY_MAX_CHARS = 140;
+
 /**
  * The longest message this product can raise, which is what the ceiling is sized
  * against rather than a figure chosen beside it.
  *
- * A heading is held to `taskHeadlineMaxChars` and a body to `cardBodyMaxChars`,
- * so 188 characters at 20 a second is 9.4 seconds and the ceiling is never the
- * thing that cuts a real message short. It is a bound the arithmetic is checked
- * against rather than one the arithmetic reaches.
+ * A heading is held to 48 characters and a body to 140, so 188 characters at 20
+ * a second is 9.4 seconds and the ceiling is never the thing that cuts a real
+ * message short. It is a bound the arithmetic is checked against rather than one
+ * the arithmetic reaches.
  */
-export const LONGEST_MESSAGE_CHARS =
-  tokens.renderRule.taskHeadlineMaxChars + tokens.renderRule.cardBodyMaxChars;
+export const LONGEST_MESSAGE_CHARS = TASK_HEADLINE_MAX_CHARS + CARD_BODY_MAX_CHARS;
 
 /**
  * How far a message travels under a finger before it is let go of.

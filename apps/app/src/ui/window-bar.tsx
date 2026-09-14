@@ -8,6 +8,14 @@ import type { WindowBar as WindowBarModel } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
 
 /**
+ * How tall the bar's track is, in dp.
+ *
+ * The capsule the design system draws for `.window .track`. Exported because the
+ * onboarding shortlist draws the same bar on a crop row.
+ */
+export const WINDOW_BAR_TRACK_HEIGHT = 14;
+
+/**
  * The window bar: a start, a finish, and how much slack is left.
  *
  * The track is the whole window. The hatched part behind the notch is time
@@ -173,7 +181,7 @@ function createStyles(scheme: ColorScheme) {
       borderColor: color('border.hairline', scheme),
       borderRadius: tokens.radius.pill,
       borderWidth: tokens.border.hairline,
-      height: tokens.layout.windowBarTrack,
+      height: WINDOW_BAR_TRACK_HEIGHT,
       marginTop: tokens.space['2xs'],
       overflow: 'hidden',
       position: 'relative',

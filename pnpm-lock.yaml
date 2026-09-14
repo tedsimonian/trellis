@@ -201,9 +201,6 @@ importers:
       '@trellis/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@trellis/design-tokens':
-        specifier: workspace:*
-        version: link:../../packages/design-tokens
       '@trellis/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -328,9 +325,6 @@ importers:
 
   packages/domain:
     dependencies:
-      '@trellis/design-tokens':
-        specifier: workspace:*
-        version: link:../design-tokens
       zod:
         specifier: ^4.1.12
         version: 4.4.3
@@ -408,25 +402,6 @@ importers:
       zod:
         specifier: ^4.1.12
         version: 4.4.3
-
-  tools/design-sync:
-    dependencies:
-      '@trellis/artefacts':
-        specifier: workspace:*
-        version: link:../artefacts
-      '@trellis/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      zod:
-        specifier: ^4.1.12
-        version: 4.4.3
-    devDependencies:
-      eslint:
-        specifier: ^9.39.1
-        version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
-      typescript-eslint:
-        specifier: ^8.46.2
-        version: 8.66.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
 
   tools/dev-garden:
     dependencies:

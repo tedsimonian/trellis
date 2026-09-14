@@ -20,6 +20,7 @@ import { MinusIcon, PlusIcon } from './icons';
 import { KeyboardClear } from './keyboard-clear';
 import { Pressable } from './pressable';
 import { StandingFailure } from './statements';
+import { WINDOW_BAR_TRACK_HEIGHT } from './window-bar';
 import { PROSE_MEASURE } from './prose';
 
 /**
@@ -133,7 +134,7 @@ const PICK_CONTROL_REACH = (tokens.touch.min - PICK_MARK_SIZE) / 2;
  * 4, so the season a crop takes was a hairline rather than the capsule every
  * card draws.
  */
-const SPAN_HEIGHT = tokens.layout.windowBarTrack;
+const SPAN_HEIGHT = WINDOW_BAR_TRACK_HEIGHT;
 
 /** A share of one, as the percentage a flex width takes. */
 const AS_PERCENT = 100;

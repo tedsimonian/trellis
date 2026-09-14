@@ -71,7 +71,7 @@ export const DIARY_ROW_GAP = tokens.space.md;
  * the gap above it, an entry's note starts 48dp in. Exported for the skeleton,
  * for the reason the gap is.
  *
- * That 48 and the screen's own gutter are `layout.spineGutter`, which is the
+ * That 48 and the screen's own gutter make the 68dp spine gutter, which is the
  * same lane measured from the edge of the screen rather than from the edge of
  * the reading column. `screens-at-every-width.html` states it from that side
  * and `layout/width.test.ts` holds the two together, because the lane travels

@@ -23,13 +23,17 @@ import { textStyle, useScheme, useThemed } from '../theme';
  * They are one thing drawn twice and they live in one file for that reason.
  */
 
+/**
+ * How tall one segment of the row is, in dp.
+ *
+ * A pip, not a rule down the side of a card. The row borrowed the status rule's
+ * width before this figure had a name of its own, and four is what keeps it
+ * reading as a track rather than as a stack of blocks.
+ */
+const PIP_HEIGHT = 4;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // A segment stands as tall as `layout.dayPipHeight`, which is the token the
-    // system names for exactly this pip. It borrowed the status rule's width
-    // before there was a name for it, and a pip on this row is not a rule down
-    // the side of a card.
-    //
     // The hairline is what makes an empty segment read as a slot waiting to be
     // filled rather than as a faint block: `.pips i` carries `border: 1px solid
     // var(--border-hairline)` under its sunken ground. A filled segment takes
@@ -40,7 +44,7 @@ function createStyles(scheme: ColorScheme) {
       borderRadius: tokens.radius.pill,
       borderWidth: tokens.border.hairline,
       flexGrow: 1,
-      height: tokens.layout.dayPipHeight,
+      height: PIP_HEIGHT,
     },
     row: {
       flexDirection: 'row',

@@ -10,7 +10,6 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@trellis/design-tokens": "workspace:*",
     "zod": "^4.1.12"
   }
 }

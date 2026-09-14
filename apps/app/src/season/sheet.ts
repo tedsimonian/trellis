@@ -1,4 +1,3 @@
-import { tokens } from '@trellis/design-tokens';
 import { lastUsableDate, taskWindowState, type Task, type UnitPreferences } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
@@ -322,18 +321,21 @@ function whenLabel(job: Job, date: string, at: Date): string {
   return distantLabel(job.due, date);
 }
 
+/** How long a finished job stays lit behind the gardener, in days. */
+const UNDIMMED_PAST_DAYS = 7;
+
 /**
  * Whether a row is drawn back rather than lit.
  *
- * Only a finished job ever dims, and not straight away. The render rule
- * `seasonSheetUndimmedPastDays` is how long a finished job stays lit behind the
- * gardener, which is a week, so opening the sheet still shows what has just been
- * got through in full ink. Anything still wanted stays lit however far behind it
- * is, which is what keeps a late job from fading into the past instead of asking.
+ * Only a finished job ever dims, and not straight away. A finished job stays lit
+ * for a week behind the gardener, so opening the sheet still shows what has just
+ * been got through in full ink. Anything still wanted stays lit however far
+ * behind it is, which is what keeps a late job from fading into the past instead
+ * of asking.
  */
 function dimmed(job: Job, date: string): boolean {
   if (!job.done) return false;
-  return (daysBetween(job.due, date) ?? 0) > tokens.renderRule.seasonSheetUndimmedPastDays;
+  return (daysBetween(job.due, date) ?? 0) > UNDIMMED_PAST_DAYS;
 }
 
 /**

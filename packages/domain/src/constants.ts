@@ -1,5 +1,3 @@
-import { tokens } from '@trellis/design-tokens';
-
 import type {
   FrostBand,
   FrostProbabilityResolution,
@@ -1453,12 +1451,9 @@ export const NOTIFICATION_POLICY = {
   /**
    * Digest pushes per profile per day.
    *
-   * Read from the design tokens rather than restated here. The design system
-   * carries the same number as `renderRule.digestPerDay`, and it owns anything
-   * a gardener sees; a second copy under a second name is a value that can
-   * change on one side without anything noticing.
+   * One. A gardener who is pushed at twice a day stops reading the first one.
    */
-  maxDigestsPerDay: tokens.renderRule.digestPerDay,
+  maxDigestsPerDay: 1,
   /** Quiet hours in the profile timezone, never the device timezone. */
   quietHoursStartLocal: 21,
   quietHoursEndLocal: 7,

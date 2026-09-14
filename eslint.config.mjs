@@ -8,8 +8,6 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-import NO_HARDCODED_DESIGN_VALUES from './tools/design-sync/eslint-design-rules.json' with { type: 'json' };
-
 /**
  * Repository-wide ESLint configuration.
  *
@@ -25,10 +23,10 @@ import NO_HARDCODED_DESIGN_VALUES from './tools/design-sync/eslint-design-rules.
  * 3. `no-restricted-syntax` inside the task engine forbids folk measures in the
  *    template catalogue, per design system amendment A5, and a hardcoded unit
  *    anywhere in the package, per amendment A6. See the blocks below.
- * 4. The design-token rules in the phone app make "the design system is the
- *    source of truth for anything a user sees" a build failure rather than a
- *    standing instruction. They live in a JSON file beside the generator that
- *    produces the tokens they point at.
+ * 4. `no-restricted-syntax` inside the phone app refuses a raw colour and a raw
+ *    size, which makes "the design system is the source of truth for anything a
+ *    user sees" a build failure rather than a standing instruction. See
+ *    NO_HARDCODED_DESIGN_VALUES below.
  * 5. `no-restricted-imports` inside the phone app refuses React Native's own
  *    `Pressable`, so every control is drawn by the one that carries the design
  *    system's focus ring. See NO_UNRINGED_PRESSABLE below.
@@ -54,6 +52,40 @@ const NO_WALL_CLOCK = [
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
     message:
       'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
+  },
+];
+
+/**
+ * The raw-colour and raw-size ban, over the phone app's drawn surfaces.
+ *
+ * `packages/design-tokens` is the design system in code and owns every value a
+ * gardener sees, so a colour or a size typed into a screen is a value nothing
+ * owns. Part D of the design-system audit is why this is a rule rather than a
+ * review note: the app shipped four off-palette colours and a 35dp touch target
+ * while the standing instruction said it must not.
+ *
+ * The arithmetic selector is the third one because `SPACING / 2` lands on the
+ * scale by accident: it once produced a spacing step that happened to exist and
+ * a radius that did not.
+ */
+const SIZE_PROPERTIES =
+  'fontSize|lineHeight|borderRadius|padding|paddingTop|paddingBottom|paddingLeft|paddingRight|paddingHorizontal|paddingVertical|paddingStart|paddingEnd|margin|marginTop|marginBottom|marginLeft|marginRight|marginHorizontal|marginVertical|marginStart|marginEnd|gap|rowGap|columnGap|minHeight';
+
+const NO_HARDCODED_DESIGN_VALUES = [
+  {
+    selector: 'Literal[value=/^#[0-9a-fA-F]{3,8}$/]',
+    message:
+      "A hex colour is a colour the design system does not know about. Take it from `@trellis/design-tokens`: `color('text.primary', scheme)` for a semantic role, or `tokens.color.status.*` for a status hue.",
+  },
+  {
+    selector: `Property[key.name=/^(${SIZE_PROPERTIES})$/] > Literal`,
+    message:
+      'Every size a gardener sees comes from `@trellis/design-tokens`: `tokens.space`, `tokens.layout`, `tokens.radius`, `tokens.border`, `tokens.touch` or `tokens.type.scale`. A number typed here cannot move when the system moves.',
+  },
+  {
+    selector: `Property[key.name=/^(${SIZE_PROPERTIES})$/] > BinaryExpression`,
+    message:
+      'A size worked out by arithmetic lands on the scale by accident. Name the token you mean: `tokens.space.xs`, `tokens.radius.md`, and so on.',
   },
 ];
 
@@ -484,11 +516,8 @@ export default tseslint.config(
     },
   },
   {
-    // Anything a user sees. The design system is the source of truth for it,
-    // and `packages/design-tokens` is that system in code, so a colour or a
-    // size typed into a screen is a value nothing owns. The rules are in
-    // `tools/design-sync/eslint-design-rules.json`, next to the generator that
-    // produces the tokens they point at.
+    // Anything a gardener sees. See NO_HARDCODED_DESIGN_VALUES above for why
+    // this is a build failure.
     //
     // `.tsx` only, on purpose: this is where drawn surfaces live. A screen that
     // needs a value the system does not define is a gap in the system, so it

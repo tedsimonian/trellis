@@ -1,4 +1,3 @@
-import { tokens } from '@trellis/design-tokens';
 import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
@@ -47,6 +46,14 @@ import {
  * Nothing here reads a clock. The day is handed in, as it is everywhere else in
  * this app and in the engine.
  */
+
+/**
+ * How far back the list of days may reach, from the day the gardener is in.
+ *
+ * A fortnight. Past it the answer stops being a memory and starts being a guess,
+ * and the last row says the bound it hit rather than hiding it.
+ */
+const COMPLETION_BACKSTOP_DAYS = 14;
 
 /** How the gardener answered the question of when. */
 export type CompletionDay =
@@ -136,7 +143,7 @@ export function filedOn(answer: CompletionDay, today: string): string {
 /** The earliest day the list may reach: the task's own start, or the backstop. */
 function earliestOffered(task: Task, today: string): string {
   const given = windowDateOf(task.window_start);
-  const backstop = addDays(today, -tokens.renderRule.completionBackstopDays) ?? given;
+  const backstop = addDays(today, -COMPLETION_BACKSTOP_DAYS) ?? given;
   return given > backstop ? given : backstop;
 }
 
