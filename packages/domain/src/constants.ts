@@ -54,13 +54,13 @@ export const HEAT_RUN_DAYS = 2;
 export const HEAT_RUN_LOOKAHEAD_DAYS = 3;
 
 // The sign is not uniform: Minneapolis and Denver derive early, Boston and Portland late, so nothing downstream may assume a direction.
-/** Against the published NOAA NCEI 1991-2020 freeze normals, a 0 C ERA5-Land crossing lands -4 to +5 days from the published 32 F date, mean +0.6. */
+/** Against the published NOAA NCEI 1991-2020 freeze normals at five lowland US stations, a 0 C ERA5-Land crossing lands -4 to +5 days from the published 32 F date, mean +0.6. */
 export const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
 
 /** A grid cell reads air at two metres, and a still clear night is colder at ground level than that. */
 export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
 
-/** With the threshold above, the derived date sits within seven days of NOAA's ANN-TMIN-PRBFST-T36FP50 ground-frost normal, the first autumn occurrence at 2.2 C, mean +0.6 days. */
+/** With the threshold above, the derived date sits within seven days of NOAA's ANN-TMIN-PRBFST-T36FP50 ground-frost normal, the first autumn occurrence at 2.2 C, at every lowland station tested, mean +0.6 days. */
 export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
 
 /** Thirty years is the standard climate-normal period NOAA and ECCC publish against. */
