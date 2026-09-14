@@ -16,7 +16,7 @@ A new machine needs these before anything here runs:
 - An Inngest account, for the daily pass over each garden.
 - A Google Cloud project with a web sign-in client, and later an Android one keyed to the app's signing fingerprint.
 
-`.env` at the repository root holds the values: the Supabase project reference, address, publishable key, secret key and database password, the Expo access token, the Google web client id and secret, the AI gateway key and the two Inngest keys. It is never committed.
+`.env` at the repository root holds the values: the Supabase project reference, address, publishable key, secret key and database password, the Expo access token, the Google web client id and secret, the AI gateway key and the two Inngest keys. It is never committed. `.env.example` is the template beside it, so a new machine copies that file to `.env` and fills each value in.
 
 ```
 pnpm install
