@@ -9,6 +9,7 @@ import {
   type GardenSpace,
   isFinalPosition,
   type Planting,
+  positiveInt,
 } from '@trellis/domain';
 
 import { SOMETHING_IS_ALREADY_GROWING } from '../onboarding/answers';
@@ -129,7 +130,7 @@ function growingPlanting(input: GrowingPlantingInput): Planting {
     started_on: input.today,
     raised_under_cover: underCover,
     hardening_off_days_done: 0,
-    planting_year_index: 1,
+    planting_year_index: positiveInt(1),
     supply_marks: [],
     jobs_done: [],
     empty_handed_pickings: 0,

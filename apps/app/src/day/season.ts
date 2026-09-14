@@ -10,6 +10,7 @@ import {
   type GreenhouseVentilation,
   type HeldNote,
   type Planting,
+  type PositiveInt,
   type ReadinessMark,
   redrawn,
   type ShadeLevel,
@@ -188,7 +189,7 @@ export function withContainerQuantity(
   wire: WireSeededSeason,
   spaceId: string,
   containerId: string,
-  quantity: number,
+  quantity: PositiveInt,
 ): WireSeededSeason {
   return withContainerAnswer(wire, spaceId, containerId, { quantity });
 }
@@ -316,7 +317,7 @@ export function withPlantingCount(
   wire: WireSeededSeason,
   spaceId: string,
   plantingId: string,
-  next: (count: number) => number,
+  next: (count: number) => PositiveInt,
 ): WireSeededSeason {
   const space = wire.spaces.find((held) => held.id === spaceId);
   if (space?.plantings.some((planting) => planting.id === plantingId) !== true) return wire;

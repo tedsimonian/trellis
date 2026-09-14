@@ -1,11 +1,16 @@
-import { TIME_INVESTMENT_UNTIL_ASKED, timePeriodSchema, timeUnitSchema } from '@trellis/domain';
+import {
+  positiveIntSchema,
+  TIME_INVESTMENT_UNTIL_ASKED,
+  timePeriodSchema,
+  timeUnitSchema,
+} from '@trellis/domain';
 import type { TimeInvestment } from '@trellis/domain';
 import { z } from 'zod';
 
 export const ACCOUNT_DEFAULT_TIME_INVESTMENT: TimeInvestment = TIME_INVESTMENT_UNTIL_ASKED;
 
 const timeInvestmentRowSchema = z.object({
-  time_investment_amount: z.number().int().positive(),
+  time_investment_amount: positiveIntSchema,
   time_investment_unit: timeUnitSchema,
   time_investment_period: timePeriodSchema,
 });

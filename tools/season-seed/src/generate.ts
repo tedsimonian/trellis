@@ -57,6 +57,8 @@ function headerFor(forecast: Forecast): string {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   calendarDay,
+  positiveInt,
+  unitInterval,
   type CalendarDay,
   type ClimateCell,
   type Forecast,
@@ -310,12 +312,33 @@ const CALENDAR_DAY_KEYS: readonly string[] = [
   'rested_while_away_on',
 ];
 
-function withBrandedDays(json: string): string {
-  const keys = CALENDAR_DAY_KEYS.join('|');
+const POSITIVE_INT_KEYS: readonly string[] = [
+  'quantity',
+  'planting_year_index',
+  'glazing_layers',
+  'frost_member_count',
+];
+
+const UNIT_INTERVAL_KEYS: readonly string[] = [
+  'frost_probability',
+  'precipitation_probability',
+  'sunshine_fraction',
+];
+
+function wrapped(json: string, keys: readonly string[], call: string, pattern: string): string {
   return json.replace(
-    new RegExp(`"(${keys})": "(\\d{4}-\\d{2}-\\d{2})"`, 'g'),
+    new RegExp(`"(${keys.join('|')})": (${pattern})`, 'g'),
+    (_match, key: string, value: string) => `"${key}": ${call}(${value})`,
+  );
+}
+
+function withBrandedValues(json: string): string {
+  const days = json.replace(
+    new RegExp(`"(${CALENDAR_DAY_KEYS.join('|')})": "(\\d{4}-\\d{2}-\\d{2})"`, 'g'),
     (_match, key: string, day: string) => `"${key}": calendarDay('${day}')`,
   );
+  const counted = wrapped(days, POSITIVE_INT_KEYS, 'positiveInt', '[1-9][0-9]*');
+  return wrapped(counted, UNIT_INTERVAL_KEYS, 'unitInterval', '[0-9]+(?:\\.[0-9]+)?(?:e-?[0-9]+)?');
 }
 
 // JSON.stringify writes each window as an ISO string, because that is what
@@ -335,7 +358,7 @@ export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
   };
   const contents = `${headerFor(forecast)}
 /** The season the curated data produces, run through the task engine one day at a time. */
-export const SEEDED_SEASON: WireSeededSeason = ${withBrandedDays(JSON.stringify(value, null, JSON_INDENT))};
+export const SEEDED_SEASON: WireSeededSeason = ${withBrandedValues(JSON.stringify(value, null, JSON_INDENT))};
 `;
   return [{ path: ARTEFACT_PATH, contents }, cropCatalogue(catalogue)];
 }

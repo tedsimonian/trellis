@@ -1,9 +1,11 @@
 import {
   bedGrowingAreaCm2,
-  mediaForContainer,
   type Container,
   type ContainerKind,
   type GrowingMedium,
+  mediaForContainer,
+  positiveInt,
+  type PositiveInt,
 } from '@trellis/domain';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -93,7 +95,7 @@ interface Room {
   readonly basis: CapacityBasis;
 }
 
-function roomFor(container: Container, crop: CropRecord | undefined, shares: number): Room {
+function roomFor(container: Container, crop: CropRecord | undefined, shares: PositiveInt): Room {
   const footprint = footprintCm2(crop);
   const areaCm2 = bedGrowingAreaCm2(container);
   if (footprint === null || areaCm2 === null) {
@@ -123,7 +125,7 @@ export function capacityFor(input: CapacityInput): Capacity {
   const { container, crop, sharing } = input;
   const facts = containerFactsOf(container);
   const gates = gatesFor(crop, facts);
-  const shares = Math.max(1, Math.trunc(sharing));
+  const shares = positiveInt(Math.max(1, Math.trunc(sharing)));
   const room = roomFor(container, crop, shares);
   return {
     count: room.count,

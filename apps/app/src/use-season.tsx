@@ -1,16 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  CalendarDay,
-  Container,
-  Forecast,
-  GardenSpace,
-  GreenhouseThermometer,
-  GreenhouseVentilation,
-  Planting,
-  ReadinessMark,
-  ShadeLevel,
-  SupplyKind,
+import {
+  type CalendarDay,
+  type Container,
+  type Forecast,
+  type GardenSpace,
+  type GreenhouseThermometer,
+  type GreenhouseVentilation,
+  type Planting,
+  type PositiveInt,
+  type ReadinessMark,
+  type ShadeLevel,
+  type SupplyKind,
 } from '@trellis/domain';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
@@ -75,7 +76,11 @@ export interface SeasonHandle {
   readonly plant: (season: WireSeededSeason) => void;
   readonly setSpaceName: (spaceId: string, name: string) => void;
   readonly setContainerLabel: (spaceId: string, containerId: string, label: string) => void;
-  readonly setCount: (spaceId: string, plantingId: string, next: (count: number) => number) => void;
+  readonly setCount: (
+    spaceId: string,
+    plantingId: string,
+    next: (count: number) => PositiveInt,
+  ) => void;
   readonly addSpace: (added: AddedSpace) => void;
   readonly addPlanting: (added: AddedPlantings) => void;
   readonly sow: (sown: Sown, today: CalendarDay) => void;
@@ -122,7 +127,7 @@ export interface SeasonHandle {
   readonly setContainerCount: (
     spaceId: string,
     containerId: string,
-    quantity: number,
+    quantity: PositiveInt,
     today: CalendarDay,
   ) => void;
   readonly setContainerFilled: (
@@ -241,7 +246,11 @@ export function SeasonProvider({
     );
   };
 
-  const setCount = (spaceId: string, plantingId: string, next: (count: number) => number): void => {
+  const setCount = (
+    spaceId: string,
+    plantingId: string,
+    next: (count: number) => PositiveInt,
+  ): void => {
     setWire((current) =>
       current === null ? current : withPlantingCount(current, spaceId, plantingId, next),
     );
@@ -365,7 +374,7 @@ export function SeasonProvider({
   const setContainerCount = (
     spaceId: string,
     containerId: string,
-    quantity: number,
+    quantity: PositiveInt,
     today: CalendarDay,
   ): void => {
     setWire((current) =>

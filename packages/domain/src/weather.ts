@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { calendarDaySchema } from './brands.js';
+import { calendarDaySchema, positiveIntSchema, unitIntervalSchema } from './brands.js';
 
 import {
   frostBandSchema,
@@ -13,9 +13,9 @@ const forecastDayFactsSchema = z.strictObject({
   temperature_min_c: z.number(),
   temperature_max_c: z.number(),
   precipitation_mm: z.number().min(0),
-  precipitation_probability: z.number().min(0).max(1).nullable(),
+  precipitation_probability: unitIntervalSchema.nullable(),
   soil_temperature_c: z.number().nullable(),
-  sunshine_fraction: z.number().min(0).max(1).nullable().default(null),
+  sunshine_fraction: unitIntervalSchema.nullable().default(null),
   /** Open-Meteo answers wind in kilometres per hour, so the stored figure is the source's own number. */
   wind_speed_max_kmh: z.number().min(0).nullable().default(null),
   /** The FAO-56 reference evapotranspiration the source publishes, in millimetres so it reads against the rainfall. */
@@ -27,9 +27,9 @@ const forecastDayFactsSchema = z.strictObject({
 });
 
 export const frostAnsweredDaySchema = forecastDayFactsSchema.extend({
-  frost_probability: z.number().min(0).max(1),
+  frost_probability: unitIntervalSchema,
   frost_band: frostBandSchema,
-  frost_member_count: z.number().int().positive(),
+  frost_member_count: positiveIntSchema,
 });
 export type FrostAnsweredDay = z.infer<typeof frostAnsweredDaySchema>;
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { calendarDaySchema, type CalendarDay } from './brands.js';
+import { calendarDaySchema, positiveInt, positiveIntSchema, type CalendarDay } from './brands.js';
 
 import {
   containerDepthBandSchema,
@@ -173,7 +173,7 @@ export const containerSchema = z
     growing_medium: growingMediumSchema.optional(),
     already_filled: z.boolean().optional(),
     resting_since: calendarDaySchema.optional(),
-    quantity: z.number().int().positive(),
+    quantity: positiveIntSchema,
   })
   .check((ctx) => {
     for (const side of ['length', 'width'] as const) {
@@ -207,7 +207,7 @@ export const greenhouseProfileSchema = z.strictObject({
   ventilation: greenhouseVentilationSchema,
   shading: greenhouseShadingSchema,
   thermometer: greenhouseThermometerSchema,
-  glazing_layers: z.number().int().positive().optional(),
+  glazing_layers: positiveIntSchema.optional(),
   floor_area_m2: z.number().positive().optional(),
 });
 export type GreenhouseProfile = z.infer<typeof greenhouseProfileSchema>;
@@ -237,7 +237,7 @@ export const plantingSchema = z.strictObject({
   container_id: z.string().min(1),
   crop_slug: z.string().min(1),
   cultivar: z.string().min(1).optional(),
-  quantity: z.number().int().positive(),
+  quantity: positiveIntSchema,
   source: plantingSourceSchema,
   status: plantingStatusSchema,
   current_stage_key: stageKeySchema,
@@ -251,7 +251,7 @@ export const plantingSchema = z.strictObject({
   shade_up_until: calendarDaySchema.optional(),
   empty_handed_pickings: z.number().int().nonnegative().default(0),
   still_picking_said_on: calendarDaySchema.optional(),
-  planting_year_index: z.number().int().positive().default(1),
+  planting_year_index: positiveIntSchema.default(positiveInt(1)),
   supply_marks: z.array(supplyMarkSchema).default([]),
   jobs_done: z.array(jobDoneSchema).default([]),
 });

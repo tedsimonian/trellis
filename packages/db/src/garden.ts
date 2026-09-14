@@ -8,6 +8,7 @@ import {
   gardenSpaceSchema,
   type GreenhouseProfile,
   type Planting,
+  positiveIntSchema,
   type PropagationMethod,
   type TimeInvestment,
   timePeriodSchema,
@@ -436,7 +437,7 @@ export const heldCellSchema = z.object({
 });
 
 export const heldProfileSchema = z.object({
-  time_investment_amount: z.number().int().positive(),
+  time_investment_amount: positiveIntSchema,
   time_investment_unit: timeUnitSchema,
   time_investment_period: timePeriodSchema,
 });

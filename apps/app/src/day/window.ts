@@ -1,4 +1,12 @@
-import { lastUsableDate, taskWindowState, type Task, type WindowClosing } from '@trellis/domain';
+import {
+  clampToUnitInterval,
+  lastUsableDate,
+  type Task,
+  taskWindowState,
+  unitInterval,
+  type UnitInterval,
+  type WindowClosing,
+} from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
 import { daysBetween, shortDate, windowDateOf } from './calendar';
@@ -9,30 +17,31 @@ export type WindowFill = 'growth' | 'due' | 'cold';
 
 export const CLOSING_FROM_SPENT_SHARE = 0.75;
 
-const WHOLE_TRACK = 1;
+const WHOLE_TRACK = unitInterval(1);
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface WindowBar {
   readonly startLabel: string;
   readonly endLabel: string;
-  readonly spent: number;
+  readonly spent: UnitInterval;
   readonly fill: WindowFill;
-  readonly closingHatch: number | null;
+  readonly closingHatch: UnitInterval | null;
   readonly sentence: string;
   readonly name: string;
 }
 
-function closingHatchShare(task: Task): number {
+function closingHatchShare(task: Task): UnitInterval {
   const length = task.window_end.getTime() - task.window_start.getTime();
-  return length <= MILLISECONDS_PER_DAY ? WHOLE_TRACK : MILLISECONDS_PER_DAY / length;
+  if (length <= MILLISECONDS_PER_DAY) return WHOLE_TRACK;
+  return clampToUnitInterval(MILLISECONDS_PER_DAY / length);
 }
 
-export function spentShare(task: Task, at: Date): number {
+export function spentShare(task: Task, at: Date): UnitInterval {
   const length = task.window_end.getTime() - task.window_start.getTime();
   if (length <= 0) return WHOLE_TRACK;
   const elapsed = at.getTime() - task.window_start.getTime();
-  return Math.min(WHOLE_TRACK, Math.max(0, elapsed / length));
+  return clampToUnitInterval(elapsed / length);
 }
 
 function windowFill(task: Task, spent: number): WindowFill {

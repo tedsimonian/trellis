@@ -1,4 +1,4 @@
-import type { CalendarDay, GardenSpace, Planting } from '@trellis/domain';
+import { type CalendarDay, type GardenSpace, type Planting, positiveInt } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { stageASowingEnters } from './stage.js';
@@ -32,7 +32,7 @@ function batchFollowing(
     started_on: sowing.on,
     raised_under_cover: false,
     hardening_off_days_done: 0,
-    planting_year_index: 1,
+    planting_year_index: positiveInt(1),
     supply_marks: [],
     jobs_done: [],
     empty_handed_pickings: 0,

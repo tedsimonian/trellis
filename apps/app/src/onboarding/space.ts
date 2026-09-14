@@ -17,6 +17,7 @@ import {
   type GreenhouseStructure,
   parseIsoDate,
   type Planting,
+  positiveInt,
   type SpacePlacement,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -215,7 +216,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
           width_band: widthBand,
           volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
         }),
-    quantity: answers.count,
+    quantity: positiveInt(answers.count),
   };
   return gardenSpaceSchema.parse({
     id,

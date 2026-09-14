@@ -1,10 +1,12 @@
 import {
   calendarDaySchema,
+  clampToUnitInterval,
   type Forecast,
   FORECAST_HORIZON_DAYS,
   type ForecastDay,
   forecastSchema,
   type TemperatureSource,
+  type UnitInterval,
 } from '@trellis/domain';
 import { readOpenMeteo } from '@trellis/open-meteo';
 import { z } from 'zod';
@@ -111,10 +113,10 @@ function optionalReadingAt(
 export function sunshineFraction(
   sunshineSeconds: number | null,
   daylightSeconds: number | null,
-): number | null {
+): UnitInterval | null {
   if (sunshineSeconds === null || daylightSeconds === null) return null;
   if (daylightSeconds <= 0) return null;
-  return Math.min(1, sunshineSeconds / daylightSeconds);
+  return clampToUnitInterval(sunshineSeconds / daylightSeconds);
 }
 
 function memberReadingsAt(
@@ -193,7 +195,9 @@ export function toForecastDays(
       temperature_max_c: statedMaximum.celsius,
       precipitation_mm: precipitation,
       precipitation_probability:
-        rainProbability === null ? null : rainProbability / PERCENT_TO_FRACTION,
+        rainProbability === null
+          ? null
+          : clampToUnitInterval(rainProbability / PERCENT_TO_FRACTION),
       soil_temperature_c: optionalReadingAt(daily[SOIL_TEMPERATURE_VARIABLE], index),
       sunshine_fraction: sunshineFraction(
         optionalReadingAt(daily.sunshine_duration, index),

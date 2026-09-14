@@ -1,10 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  CalendarDay,
-  ClimateCell,
-  GardenSpace,
-  Planting,
-  PlantingStatus,
+import {
+  type CalendarDay,
+  type ClimateCell,
+  type GardenSpace,
+  type Planting,
+  type PlantingStatus,
+  type PositiveInt,
+  positiveInt,
 } from '@trellis/domain';
 
 import { batchRowLabel, plantRowLabel } from './copy';
@@ -27,8 +29,8 @@ export const GROUP_FLOOR = 1;
 
 export const GROUP_STEP = 1;
 
-export function countAfterStep(count: number, step: number): number {
-  return Math.max(GROUP_FLOOR, count + step);
+export function countAfterStep(count: number, step: number): PositiveInt {
+  return positiveInt(Math.max(GROUP_FLOOR, count + step));
 }
 
 export function stepIsSpent(count: number, step: number): boolean {
