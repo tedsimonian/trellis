@@ -49,11 +49,10 @@ function headerFor(forecast: Forecast): string {
 // file moving.
 //
 // The forecast behind it covers ${from} to ${to} and nothing
-// past that. After the last of those days the day's own quiet strip states that
-// the weather is out of date. Retake it with \`pnpm weather:record\`, move
-// \`SEED\` in
-// \`tools/season-seed/src/season.ts\` and the planting dates with it, then
-// regenerate.
+// past that. After the last of those days the day's own quiet strip
+// states that the weather is out of date. Retake it with \`pnpm
+// weather:record\`, move \`SEED\` in \`tools/season-seed/src/season.ts\` and
+// the planting dates with it, then regenerate.
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
@@ -113,9 +112,8 @@ export interface WireReplan {
  * The sentence on the day was written for a space and says the same thing about
  * a plant, so its noun is a counted slot rather than a second sentence: "I have
  * moved two jobs to fit your new plants in." Recorded here rather than worked
- * out later,
- * because by the morning the gardener reads it the only thing that still knows
- * what they did is the plan.
+ * out later, because by the morning the gardener reads it the only thing that
+ * still knows what they did is the plan.
  */
 export interface WireReplanAdded {
   /** Which noun the sentence takes. */

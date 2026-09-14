@@ -354,16 +354,14 @@ const NO_HARDCODED_UNITS = [
  * calendar reference in product data, "sow in April" or "the 2027 season",
  * does not trip it. A date really does need a year to be a date.
  *
- * COMMENT_BAN_EXEMPTIONS below names three trees. `packages` and `apps/app`
- * are temporary: their own sweeps, tickets 415 and 416, each land by deleting
- * their own line. Every `generated` directory is permanent. A comment survives
- * only where a reader tidying the code would otherwise break it, and nobody
- * hand-tidies a file whose first line says DO NOT EDIT, so the condition that
- * exception rests on is never met there. The prose a generator emits is a
- * string in the generator's source, and ESLint reads a string as a string and
- * not as a comment, so these rules never reached it in the first place. It
- * stays a review matter, swept by hand in the generator's own source, which is
- * where it is authored.
+ * These three are on over the trees whose sweeps have landed, named on the
+ * block near the end of this file, rather than on everywhere with holes cut
+ * back out of it. A `generated` directory is ignored throughout: nobody
+ * hand-tidies a file whose first line says DO NOT EDIT, so the condition the
+ * outside-world exception rests on is never met there, and ESLint reads
+ * comments and never the contents of a string, so the prose a generator emits
+ * is swept by hand in the generator's own source, which is where it is
+ * authored and where these rules do reach it.
  */
 const MONTH_NAMES =
   'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
@@ -394,14 +392,18 @@ const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
 
 const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
 
-const commentRuns = (comments) => {
+const commentRuns = (sourceCode) => {
+  const ownsItsLine = (comment) =>
+    comment.type === 'Line' &&
+    sourceCode.lines[comment.loc.start.line - 1].slice(0, comment.loc.start.column).trim() === '';
   const runs = [];
-  for (const comment of comments) {
+  for (const comment of sourceCode.getAllComments()) {
     const open = runs.at(-1);
     const previous = open?.at(-1);
     if (
-      comment.type === 'Line' &&
-      previous?.type === 'Line' &&
+      previous !== undefined &&
+      ownsItsLine(previous) &&
+      ownsItsLine(comment) &&
       previous.loc.end.line === comment.loc.start.line - 1
     ) {
       open.push(comment);
@@ -417,7 +419,7 @@ const commentBanRule = (pattern, messageId, message) => ({
   create(context) {
     return {
       Program() {
-        for (const run of commentRuns(context.sourceCode.getAllComments())) {
+        for (const run of commentRuns(context.sourceCode)) {
           const prose = run
             .map((comment) => comment.value.trim())
             .join(' ')
@@ -450,16 +452,6 @@ const COMMENT_BANS = {
     ),
   },
 };
-
-/**
- * The trees the comment bans are off over. `packages` is swept by ticket 415
- * and `apps/app` by ticket 416, and each of those lands by deleting its own
- * line. The `generated` entry never goes: nobody hand-tidies a file whose first
- * line says DO NOT EDIT, and its prose is a string in a generator's source
- * rather than a comment, so these rules never reached it. Sweeping it is a
- * review matter, done by hand where it is authored.
- */
-const COMMENT_BAN_EXEMPTIONS = ['packages/**', 'apps/app/**', '**/generated/**'];
 
 export default tseslint.config(
   {
@@ -504,9 +496,6 @@ export default tseslint.config(
       ],
       'no-restricted-syntax': ['error', ...NO_WALL_CLOCK],
       'no-restricted-imports': ['error', { patterns: [NO_PROVIDER_SDK] }],
-      'comments/no-dated-comment': 'error',
-      'comments/no-attributed-comment': 'error',
-      'comments/no-doc-tag-comment': 'error',
       eqeqeq: ['error', 'always'],
     },
   },
@@ -789,16 +778,21 @@ export default tseslint.config(
     },
   },
   {
-    // The comment bans, off over the trees COMMENT_BAN_EXEMPTIONS names above:
-    // the two whose sweeps have not landed, tickets 415 and 416, each of which
-    // deletes its own line, and '**/generated/**', which stays because nobody
-    // hand-tidies a DO NOT EDIT file and its prose is authored as a string in a
-    // generator rather than as a comment here.
-    files: COMMENT_BAN_EXEMPTIONS,
+    // The comment bans, on over every tree whose sweep has landed and nowhere
+    // else. The scope is deliberate rather than a leftover: `apps/app` joins it
+    // when ticket 416 lands. '**/generated/**' is ignored because nobody
+    // hand-tidies a file whose first line says DO NOT EDIT, which is the
+    // condition the outside-world exception rests on, and because ESLint reads
+    // comments and never the contents of a string, so the prose a generator
+    // emits is swept by hand in the generator's own source, which is where it
+    // is authored and where these rules do reach it. `packages` joins the list
+    // when ticket 415's merge reaches this branch's base.
+    files: ['apps/engine/**', 'tools/**', '*.mjs'],
+    ignores: ['**/generated/**'],
     rules: {
-      'comments/no-dated-comment': 'off',
-      'comments/no-attributed-comment': 'off',
-      'comments/no-doc-tag-comment': 'off',
+      'comments/no-dated-comment': 'error',
+      'comments/no-attributed-comment': 'error',
+      'comments/no-doc-tag-comment': 'error',
     },
   },
   prettier,

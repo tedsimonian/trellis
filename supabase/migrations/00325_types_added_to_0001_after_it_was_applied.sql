@@ -15,9 +15,9 @@
 -- WHY THE NUMBER HAS FIVE DIGITS.
 -- The Supabase CLI applies migrations in version order and stops at the first failure, and
 -- 0033_enum_catchup.sql opens with ALTER TYPE late_sowing_habit, which is one of the eight. So this
--- has to run before 0033 or 0033 fails, which is exactly what `pnpm db:migrate --environment
--- development` did on 22 August 2026. The version is the leading digits of the filename compared as
--- a string, so 00325 sorts after 0032 and before 0033, which is the only place this can go.
+-- has to run before 0033 or 0033 fails, which is exactly what the migration run of 22 August 2026
+-- did. The version is the leading digits of the filename compared as a string, so 00325 sorts after
+-- 0032 and before 0033, which is the only place this can go.
 -- Neither hosted project has applied anything above 0032, so this is ahead of both of their last
 -- applied migrations and needs no --include-all. Nothing else in the repository numbers this way:
 -- `nextMigrationIdIn` in tools/codegen/src/migrations.ts reads a four digit prefix, so it passes
