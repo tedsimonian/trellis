@@ -152,9 +152,7 @@ export function monthAfter(date: CalendarDay): string {
 }
 
 export function monthKey(date: CalendarDay): MonthKey {
-  const parts = partsOf(date);
-  if (parts === null) return date.slice(0, MONTH_KEY_LENGTH) as MonthKey;
-  return `${String(parts.year)}-${String(parts.month).padStart(ISO_FIELD_WIDTH, '0')}` as MonthKey;
+  return date.slice(0, MONTH_KEY_LENGTH) as MonthKey;
 }
 
 export function dayAndMonth(date: CalendarDay): string {
