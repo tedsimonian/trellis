@@ -58,10 +58,12 @@ import {
  *
  * **The set is closed and the tables over it are total.** `GROWING_CONDITIONS`
  * is the declaration, the union is read off it, and every table here is a
- * `Record` over that union, which is `missing-answer.ts`'s own shape. A ninth
- * condition therefore fails to typecheck until somebody has said how it is
- * checked. A crop cannot invent one, because a condition is a question this
- * module asks rather than a field a record offers.
+ * `Record` over that union, so a ninth condition fails to typecheck until
+ * somebody has said how it is checked. Total tables over a closed set are
+ * `missing-answer.ts`'s own shape; the run-time list is this module's own,
+ * because the ladder in `shortlist.ts` walks the conditions in order. A crop
+ * cannot invent one, because a condition is a question this module asks rather
+ * than a field a record offers.
  *
  * **Every condition is grounded in a curated field and a garden fact, and
  * nothing here is invented.** That sentence was not true of the sunlight row

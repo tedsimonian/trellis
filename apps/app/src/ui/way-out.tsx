@@ -19,7 +19,7 @@ import { FailureCard } from './statements';
  *
  * **A screen that states a problem and offers nothing is not a screen this
  * product draws**, which is the captain's rule of 13 September 2026 and is why
- * this exists. `way-out.ts` holds the rule and the list; this draws the answer.
+ * this exists. `way-out.ts` holds the rule; this draws the answer.
  *
  * **It is the third of this app's three frames and the last one to guarantee a
  * way off.** `navigation.tsx` draws four destinations under every screen in the
@@ -30,12 +30,14 @@ import { FailureCard } from './statements';
  * The surfaces `app.tsx` draws itself had no such frame, and the garden that
  * could not be read is where that showed.
  *
- * **The control is not a prop the surface may leave out.** Whether the app draws
- * it is read off the one table in `way-out.ts`, and the props below are derived
- * from that table rather than restated: a surface whose row says the floor is
- * signing out cannot be written without the call that ends the session, and a
- * surface whose row says it carries its own way on cannot be handed one. So the
- * frame is not something to remember, which is the whole of what went wrong.
+ * **The control is not a prop the surface may leave out.** `way-out.ts` declares
+ * `StandingSurface` as a closed union, names the surfaces that draw their own way
+ * on and hands every other surface the floor. The props below discriminate on
+ * `SurfaceHeldByTheApp` and `SurfaceWithItsOwnWayOn` rather than restating that
+ * rule: a surface that takes the floor cannot be written without the call that
+ * ends the session, and a surface that carries its own way on cannot be handed
+ * one. So the frame is not something to remember, which is the whole of what
+ * went wrong.
  *
  * Nothing here is a new component and nothing here is a new colour: the foot is
  * the Account screen's own foot, and the control in it is the same
@@ -180,8 +182,8 @@ export function WayOut({ onSignOut }: { readonly onSignOut: EndTheSession }): Re
 }
 
 /**
- * What the frame is drawn from, which is the table in `way-out.ts` said as a
- * type.
+ * What the frame is drawn from, which is the two surface types `way-out.ts`
+ * declares.
  *
  * Two members rather than one shape with a nullable call, so the mistake this
  * whole module exists to prevent cannot be written: a surface the app holds a

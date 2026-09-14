@@ -31,25 +31,24 @@ import {
  * the gardener needs to be told.** A fault is what actually went wrong, named
  * where it happens and never guessed at from a message. A case is what a gardener
  * reads, and the cases cover every fault there is. `CASE_BY_FAULT` is the one
- * place the first becomes the second, so a fault added to the list is a row
+ * place the first becomes the second, so a fault added to the union is a row
  * there and a compile failure until somebody has said which case it reads as.
  *
  * It is `missing-answer.ts`'s own shape, said about a read rather than about a
- * pushed screen: a list is the declaration, the union is read off it, and every
- * table below is a `Record` over it so nothing can fall through into a
- * catch-all. What the gardener reads is in `copy.ts`, because that is the file
- * the folk-measure and hardcoded-unit gates already read for this subject, and
- * what a maintainer reads is here. See `log.ts`.
+ * pushed screen: each set is a closed union and every table below is a `Record`
+ * over one of them, so nothing can fall through into a catch-all. What the
+ * gardener reads is in `copy.ts`, because that is the file the folk-measure and
+ * hardcoded-unit gates already read for this subject, and what a maintainer
+ * reads is here. See `log.ts`.
  *
- * **A sentence about either list below says every or each, and never a number.**
- * A list that grows falsifies every sentence that counted it, and nothing
+ * **A sentence about either union below says every or each, and never a number.**
+ * A union that grows falsifies every sentence that counted it, and nothing
  * anywhere fails when it does: it is prose, so no compiler reads it and no test
  * asks it anything. This branch corrected such a sentence in four separate
  * rounds before the rule was written down, and each round retyped a digit that
- * the next entry made stale again. So a count is derived where the reader can
- * reach the list, said without a number where it cannot, and asserted by a test
- * in the one place a number really carries the argument, which is every
- * document `read-failure.test.ts` reads.
+ * the next entry made stale again. So a count is said without a number, and
+ * asserted by a test in the one place a number really carries the argument,
+ * which is every document `read-failure.test.ts` reads.
  */
 
 /**
@@ -109,7 +108,7 @@ export type GardenReadFault =
  * The split is what they can do about it, because that is the only thing the
  * difference is worth their attention for. Every one of them but `disagrees` is
  * worth a second press, and that is the one the press is withheld on. The way
- * off the screen is on every one of them and is not this list's to decide; see
+ * off the screen is on every one of them and is not this union's to decide; see
  * `way-out.ts`.
  *
  * `not_yet` is a case of its own rather than either of its neighbours widened,
@@ -124,7 +123,7 @@ export type GardenReadCase = 'unreachable' | 'not_yet' | 'disagrees' | 'no_weath
 /**
  * Which case each fault reads as.
  *
- * A table rather than a chain, so a fault added to the list is a row here and a
+ * A table rather than a chain, so a fault added to the union is a row here and a
  * compile failure rather than a fault that quietly inherits somebody else's
  * sentence.
  *

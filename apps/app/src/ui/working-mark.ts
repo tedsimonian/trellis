@@ -1,14 +1,10 @@
 import { tokens } from '@trellis/design-tokens';
 
 /**
- * The figures the three pips on a working control are drawn at, and the room
- * they leave the label beside them.
+ * The figures the three pips on a working control are drawn at.
  *
- * A module of its own rather than three constants inside `./controls`, because
- * the room is a claim rather than a style: `working-label-fits.test.ts` measures
- * every working label the product writes against it, and a `.tsx` file reaching
- * React Native cannot be read by the pure test project at all. So the drawing
- * imports these and the claim is made where it can be checked.
+ * Three constants `./controls` imports, kept together because they are one mark
+ * read off one design record rather than three unrelated styles.
  */
 
 /**
