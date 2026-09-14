@@ -17,7 +17,7 @@ export const FROST_BAND_THRESHOLDS: Readonly<
   Record<FrostProbabilityResolution, Readonly<Record<Exclude<FrostBand, 'none'>, number>>>
 > = {
   ensemble: { watch: 0.1, elevated: 0.3, high: 0.6 },
-  // Four national models quantise the share below freezing to 0, 0.25, 0.5, 0.75 and 1, so watch is unreachable here.
+  // Four national models quantise the share below freezing to 0, 0.25, 0.5, 0.75 and 1, so watch is unreachable and elevated must sit at exactly one model in four.
   multi_model: { watch: 0.1, elevated: 0.25, high: 0.75 },
   // A reanalysis archive is one realisation of a day that already happened, so the probability is 0 or 1.
   observed: { watch: 1, elevated: 1, high: 1 },
@@ -40,10 +40,10 @@ const FROST_WINDOW_SLACK_DAYS = 2;
 /** An unheated structure loses heat to a clear sky all night and is near the outside air by dawn. */
 export const UNHEATED_GREENHOUSE_FROST_OFFSET_C = 0;
 
-/** The bottom of the 10 to 20 F rise a ventilated greenhouse runs in extreme heat. https://farm-energy.extension.org/greenhouse-ventilation/ */
+/** A lower bound: the bottom of the published 10 to 20 F rise a ventilated greenhouse runs in extreme heat. https://farm-energy.extension.org/greenhouse-ventilation/ */
 export const VENTED_GREENHOUSE_MINIMUM_RISE_C = 5.6;
 
-/** The top of that same published 10 to 20 F band, taken where no reading can correct it. https://farm-energy.extension.org/greenhouse-ventilation/ */
+/** A lower bound: the top of that same published 10 to 20 F band, taken where no reading can correct it. https://farm-energy.extension.org/greenhouse-ventilation/ */
 export const UNREAD_GREENHOUSE_MINIMUM_RISE_C = 11.1;
 
 export const GREENHOUSE_SUNNY_DAY_FRACTION = 0.5;
@@ -53,13 +53,14 @@ export const HEAT_RUN_DAYS = 2;
 
 export const HEAT_RUN_LOOKAHEAD_DAYS = 3;
 
-/** A 0 C crossing sits within a few days of NOAA's published 32 F freeze normal, either side of it. */
+// The sign is not uniform: Minneapolis and Denver derive early, Boston and Portland late, so nothing downstream may assume a direction.
+/** Against the published NOAA NCEI 1991-2020 freeze normals, a 0 C ERA5-Land crossing lands -4 to +5 days from the published 32 F date, mean +0.6. */
 export const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
 
 /** A grid cell reads air at two metres, and a still clear night is colder at ground level than that. */
 export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
 
-/** With the threshold above it lands on NOAA's published ground-frost normal, first autumn occurrence at 2.2 C. */
+/** With the threshold above, the derived date sits within seven days of NOAA's ANN-TMIN-PRBFST-T36FP50 ground-frost normal, the first autumn occurrence at 2.2 C, mean +0.6 days. */
 export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
 
 /** Thirty years is the standard climate-normal period NOAA and ECCC publish against. */

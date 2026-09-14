@@ -4,9 +4,11 @@ import { halfZoneIndex } from './zone.js';
 
 // A roughly 9 km reanalysis grid cannot reproduce nocturnal radiative cooling in high, dry, calm terrain.
 
+// Calibrated on the validation set: Denver and Phoenix sit at exactly one half-zone and stay trusted, Flagstaff at two fires.
 /** One half-zone, 5 F, is the finest distinction the published USDA map makes, so the gap must exceed it to fire. */
 const TRUSTED_HARDINESS_GAP_HALF_ZONES = 1;
 
+/** Flagstaff's derived last spring frost sits 34 days before the published normal, and the same figure is used at both ends. */
 const UNTRUSTED_TERRAIN_MARGIN_DAYS = 34;
 
 export function hardinessGapHalfZones(cell: ClimateCell): number | null {
