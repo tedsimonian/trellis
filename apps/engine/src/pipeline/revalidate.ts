@@ -55,8 +55,8 @@ import {
  * Not a fallback of last resort and not the ordinary entry either: it is what a
  * withdrawal no rule spoke about is filed under. A generator hold is a sentence
  * for a log, naming models, cells, dates and this engine's own machinery, and
- * `packages/domain/src/held.ts` settled years of that question for the wire in
- * the same words, so nothing of that kind may be read aloud here.
+ * the wire vocabulary in `packages/domain/src/held.ts` is closed against exactly
+ * that, so nothing of that kind may be read aloud here.
  *
  * **A rule that really can be the reason behind a withdrawal writes its own**,
  * through `HeldCandidate.said`, and this entry is what is left for the case that

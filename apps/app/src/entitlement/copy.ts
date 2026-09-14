@@ -29,7 +29,7 @@ import { countWordCapitalised } from '../day/copy';
  * **No gardener has read any of it since 18 August 2026.** No plan is in force
  * while the MVP is being tested, so no ceiling is reached and every surface
  * that would say one of these draws nothing instead; `MVP_ALLOWANCES` in
- * `@trellis/domain` carries the direction. The sentences are kept and kept
+ * `@trellis/domain` is that posture. The sentences are kept and kept
  * gated, because they come back with the plan and re-deriving them from the
  * voice rules a second time would not produce the same words.
  */

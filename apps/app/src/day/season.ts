@@ -65,7 +65,7 @@ export interface SeededDay {
    *
    * The one field on this shape that needs no reviving, because every date in it
    * is already a calendar day rather than an instant. `day/held.ts` is what reads
-   * it, and `@trellis/domain`'s `held.ts` says why the set is closed.
+   * it, and `HELD_REASON_KINDS` in `@trellis/domain` is the closed set.
    */
   readonly held: readonly HeldNote[];
   /**

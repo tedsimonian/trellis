@@ -37,29 +37,11 @@ import {
 } from './bounds.js';
 import { fieldConfidence, type CropRecord, type CropStage, type CuratedRange } from './schema.js';
 
-/**
- * Any field group that carries its own three references and its own confidence.
- *
- * Structural rather than a union of the six, because every reader below wants
- * the provenance and none of them wants the fields the groups differ in.
- */
 type CitedGroup = Pick<
   CropRecord['suitability'],
   'confidence' | 'field_confidence' | 'sources' | 'conflicts'
 >;
 
-/**
- * Every field group on a record that carries the full provenance shape, in reading order.
- *
- * One list, so a new group is added in one place and every check that walks the
- * groups picks it up. `training` and `heat` are absent from most records, which
- * is what a null group means, and they drop out here rather than at each caller.
- * The greenhouse and perennial groups are not here because they carry a subset
- * of the shape; `collectPartialProvenanceEnums` reads those.
- *
- * @param record - The curated record.
- * @returns The groups the citation gate applies to.
- */
 function citedGroups(record: CropRecord): readonly CitedGroup[] {
   return [
     record.suitability,
@@ -72,7 +54,6 @@ function citedGroups(record: CropRecord): readonly CitedGroup[] {
   ];
 }
 
-/** One thing wrong with a record, or with the set of records taken together. */
 export interface LintIssue {
   readonly rule: string;
   readonly crop: string;
@@ -80,27 +61,8 @@ export interface LintIssue {
   readonly message: string;
 }
 
-/**
- * How far apart two crops in the same botanical family may sit on the frost
- * tolerance scale before the linter calls it a curation error.
- *
- * Plan section 7.7 point 3: "a brassica marked `tender` is almost certainly
- * wrong". Two bands is the widest genuine spread in the v1 set, because a
- * family really can hold both a hardy and a half-hardy member, but a family
- * holding both `very_hardy` and `very_tender` is a transcription error.
- */
 const MAX_FROST_TOLERANCE_SPREAD_WITHIN_FAMILY = 2;
 
-/**
- * Sowing depth bounds, keyed by crop category as a proxy for seed size.
- *
- * Plan section 7.7 point 3 asks for a depth that scales with seed size, and the
- * universally published rule of thumb is two to three times the seed's own
- * diameter. The record does not carry a seed diameter, so the category stands
- * in for it: a legume seed is large and goes deep, a herb seed is dust and goes
- * on the surface. The bounds are wide enough that only a genuine unit error or
- * a misread table trips them.
- */
 const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
   vegetable_leaf: { min: 0, max: 20, hint: 'Leaf crop seed is small and sits near the surface.' },
   vegetable_root: {
@@ -108,26 +70,16 @@ const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
     max: 30,
     hint: 'Root crop seed goes shallow; the root does the descending.',
   },
-  // The ceiling is 51 rather than 30 because Utah State plants watermelon seed
-  // "1-2 inches deep", and two inches is 50.8 mm. The big cucurbit seeds are the
-  // outlier in this category, and a bound that rejects a cited tier 1 figure is
-  // the bound being wrong rather than the record.
+  // Utah State plants watermelon seed 1 to 2 inches deep, and two inches is 50.8 mm.
   vegetable_fruit: { min: 3, max: 51, hint: 'Fruiting vegetable seed is medium sized.' },
-  // The floor is 12 rather than 15 because Utah State publishes "½-1 inch deep"
-  // for the garden pea, and half an inch is 12.7 mm. A bound that rejects a
-  // cited tier 1 figure is the bound being wrong, not the record.
+  // Utah State publishes half an inch to an inch for the garden pea, and half an inch is 12.7 mm.
   legume: { min: 12, max: 80, hint: 'Legume seed is large and needs real depth.' },
   herb: {
     min: 0,
     max: 15,
     hint: 'Herb seed is very small and many kinds need light to germinate.',
   },
-  // The ceiling is 51 rather than 20 because the sunflower is in this category
-  // and Iowa State direct seeds it "1-2 inches deep", where two inches is
-  // 50.8 mm. Bedding annual seed really is small, and one large-seeded annual
-  // sets the ceiling for the category the way the watermelon does for the
-  // fruiting vegetables. A bound that rejects a cited tier 1 figure is the
-  // bound being wrong rather than the record.
+  // Iowa State direct seeds the sunflower 1 to 2 inches deep, and two inches is 50.8 mm.
   flowering_annual: {
     min: 0,
     max: 51,
@@ -138,27 +90,7 @@ const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
   ornamental: { min: 0, max: 30, hint: 'Ornamental seed varies; this is a sanity bound only.' },
 };
 
-/**
- * The shallowest usable rooting depth any member of a family tolerates, in centimetres.
- *
- * Plan section 7.7 point 3 asks that `container_depth_min_cm` exceed root depth
- * expectations for the family, so this is a floor and not a target: a record
- * below its family's floor is wrong, and a record well above it is simply a
- * deep-rooted member of that family.
- *
- * Every floor is the shallowest depth a consulted tier 1 source publishes for any
- * member of that family, and each one names its source below. Most come from NC
- * State Extension Gardener Handbook chapter 18, Table 18-1, "Minimum container
- * size needed for vegetables". Where that table lists no member of a family, the
- * floor comes from the same source the records of that family read their own
- * depth from, which is the UC Master Gardener root-depth passage or Texas A&M
- * E-545. A family gets a floor when its first crop is curated. Inventing more
- * numbers now, for families with no record to check, would be synthesising values
- * no source states.
- *
- * Family is a weaker predictor than category here, because one family holds both
- * a radish and a broccoli. The plan names family, so family is what this uses.
- */
+// Each floor is the shallowest depth NC State Extension's Table 18-1 publishes for the family.
 const FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>> = {
   // Radish and mustard greens, 4 to 6 inches. 4 inches is 10.2 cm.
   brassica: 10.2,
@@ -166,53 +98,27 @@ const FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>>
   solanaceae: 30.5,
   // Herbs generally, a 4 inch to 6 inch pot. 4 inches is 10.2 cm.
   lamiaceae: 10.2,
-  // Cucumber, 8 inches, which is the shallowest cucurbit the table lists. Both
-  // squash rows are 12 to 24 inches. 8 inches is 20.3 cm.
+  // Cucumber, 8 inches, the shallowest cucurbit in the table. 8 inches is 20.3 cm.
   cucurbit: 20.3,
   // Spinach, 4 to 6 inches. 4 inches is 10.2 cm.
   amaranthaceae: 10.2,
-  // Celery, which the UC Master Gardener root-depth passage calls shallow rooted
-  // at the top 6 to 12 inches. 6 inches is 15.2 cm, and it is shallower than the
-  // 10 inches Table 18-1 gives for carrot.
+  // Celery, shallow rooted at 6 to 12 inches in the UC Master Gardener passage. 6 inches is 15.2 cm.
   apiaceae: 15.2,
   // Lettuce, 6 to 8 inches. 6 inches is 15.2 cm.
   asteraceae: 15.2,
-  // Beans, 8 to 10 inches, which is shallower than the 12 inches the table gives
-  // for peas. 8 inches is 20.3 cm.
+  // Beans, 8 to 10 inches, shallower than the 12 inches the table gives peas. 8 inches is 20.3 cm.
   fabaceae: 20.3,
-  // Scallions, 6 inches, which is deeper than the 4 inches the green garlic row
-  // gives; no record in this set is a garlic. 6 inches is 15.2 cm.
+  // Scallions, 6 inches, deeper than the 4 inches for green garlic. 6 inches is 15.2 cm.
   allium: 15.2,
-  // Sweet corn, which the UC Master Gardener root-depth passage calls shallow
-  // rooted at the top 6 to 12 inches. 6 inches is 15.2 cm.
+  // Sweet corn, shallow rooted at 6 to 12 inches in the UC Master Gardener passage. 6 inches is 15.2 cm.
   poaceae: 15.2,
 };
 
-/**
- * The stage a crop carrying separate male and female flowers must answer for.
- *
- * The opening flush is male on every cucurbit, and it opens and drops. A
- * beginner reads that as the plant failing. See `checkFlowerSexPath`.
- */
+// The opening flush on a cucurbit is male and drops, which reads as failure to a beginner.
 const FLOWER_SEX_WORRY_STAGE: StageKey = 'flowering';
 
-/**
- * Stages that never carry a greenhouse target.
- *
- * Plan section 7.7 point 3 requires a target row for every stage reachable
- * under cover. These two are not: a plant in `senescence` is finishing and a
- * plant in `dormant` is deliberately held cold, so holding a growing
- * temperature at either would be the wrong instruction rather than a missing one.
- */
 const STAGES_WITHOUT_GREENHOUSE_TARGETS: readonly StageKey[] = ['senescence', 'dormant'];
 
-/**
- * The stage each `days_to_maturity_basis` counts from.
- *
- * `null` means the basis is not anchored to a stage, so the sum check does not
- * apply. `last_frost` is a calendar anchor rather than a plant one, and
- * `planting_year` counts whole years.
- */
 const DAYS_TO_MATURITY_ANCHOR: Readonly<Record<DaysToMaturityBasis, StageKey | null>> = {
   sowing: 'sown',
   transplant: 'vegetative',
@@ -221,24 +127,12 @@ const DAYS_TO_MATURITY_ANCHOR: Readonly<Record<DaysToMaturityBasis, StageKey | n
   planting_year: null,
 };
 
-/** The stage `days_to_maturity` counts up to. Durations at and past it are not part of the sum. */
 const DAYS_TO_MATURITY_TERMINAL_STAGE: StageKey = 'harvest';
 
-/**
- * The bases from which a span from sowing to harvest can be worked out.
- *
- * The succession scheduler counts that span back from the first autumn frost to
- * find the last sowing that can still mature. `sowing` states it directly and
- * `transplant` states it once the indoor lead is added. The other three are
- * anchored to a calendar date or to a whole year, so no arithmetic over them
- * produces a span, and a succession crop may not use one.
- */
 const SUCCESSION_MATURITY_BASES: readonly DaysToMaturityBasis[] = ['sowing', 'transplant'];
 
-/** Days in a week, for reading a frost-relative window stated in weeks as a length in days. */
 const DAYS_PER_WEEK = 7;
 
-/** Lifecycles that must not carry a `perennial` group, and by exclusion those that must. */
 const ANNUAL_LIFECYCLES: readonly string[] = ['annual', 'biennial'];
 
 function stageIndex(stage: StageKey): number {
@@ -279,13 +173,6 @@ function checkRangeBound(
   checkBound(issues, crop, `${path}.max`, range.max, bound);
 }
 
-/**
- * Bounds checking at write time, per plan section 7.7 point 2.
- *
- * Every curated number in the record, against the plausibility table. This is
- * the check that would have caught the "basil is not edible" class of defect
- * that [data section 2.2] found shipping in a public plant API.
- */
 function lintBounds(record: CropRecord): LintIssue[] {
   const issues: LintIssue[] = [];
   const crop = record.slug;
@@ -492,31 +379,14 @@ function lintBounds(record: CropRecord): LintIssue[] {
     );
   });
 
-  // Seed size, by category proxy. Plan section 7.7 point 3.
   const depthBound = SOW_DEPTH_MM_BY_CATEGORY[record.crop_category];
   checkRangeBound(issues, crop, 'sowing.sow_depth_mm', sowing.sow_depth_mm, depthBound);
 
   return issues;
 }
 
-/** Records one finding. Every rule below takes one rather than building a list. */
 type Push = (rule: string, path: string, message: string) => void;
 
-/**
- * A crop's own name is stored as it is written at the head of a line.
- *
- * Every generator that puts the name inside a sentence lowers it first, and
- * `plant_name` in `packages/task-engine/src/generate.ts` does exactly that at
- * every one of its call sites. So a record stores the capitalised form and the
- * engine borrows the lower-case one, which means the two cases are not
- * interchangeable and a record cannot choose either.
- *
- * Nine records stored a lower-case name on 2026-08-12, and every surface
- * that heads a line with it read "bush bean" and "spring onion": the shortlist
- * row, the Garden tab's container card, and the diary. Lowering a name that is
- * already lower changes nothing, so nothing failed and nothing looked wrong to
- * the engine's own tests.
- */
 function checkCommonNameCase(record: CropRecord, push: Push): void {
   const [first] = record.common_name;
   if (first === undefined || first === first.toUpperCase()) return;
@@ -527,7 +397,6 @@ function checkCommonNameCase(record: CropRecord, push: Push): void {
   );
 }
 
-/** The sun band and the hours must say the same thing. */
 function checkSunBandAgreement(record: CropRecord, push: Push): void {
   const bound = SUN_HOURS_BY_REQUIREMENT[record.suitability.sun_requirement];
   const hours = record.suitability.sun_hours_min;
@@ -540,14 +409,6 @@ function checkSunBandAgreement(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * The list of flower sexes has to describe one plant coherently.
- *
- * `perfect` says one flower carries both halves, so it cannot sit beside a
- * single-sexed flower on the same record: a crop is one or the other, and a
- * record claiming both is a curator having written down the botany and the
- * gardener's view of it at once.
- */
 function checkFlowerSexes(record: CropRecord, push: Push): void {
   const sexes = record.flower_sexes;
   if (new Set(sexes).size !== sexes.length) {
@@ -562,31 +423,6 @@ function checkFlowerSexes(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * The archetypes that can honestly draw a crop of a given category.
- *
- * Only the categories where the shape follows from what is harvested are listed,
- * and a category absent here constrains nothing. `vegetable_fruit` is the reason
- * for that split: a tomato and a courgette are both grown for their fruit and
- * are drawn as an upright stem and a sprawling runner, so the category cannot
- * decide between them. The ones below can, and without this rule the archetype
- * would be a field nobody could get wrong loudly: a root crop drawn as a bush
- * still renders, it just draws the wrong plant.
- *
- * A crop harvested below ground is drawn as a root, as a tuber or as an allium,
- * because a radish is one swelling on a taproot, a potato is a handful on a
- * stolon and an onion is a bulb under strap leaves, and the category cannot tell
- * which. `tree_fruit` can be told, and is: perennial fruit on a woody framework
- * is the one thing the tree silhouette draws.
- *
- * A leaf crop takes two more shapes than the rosette for the same reason, and
- * the enumeration says which crops they are for rather than this file deciding:
- * `brassica` is declared for kale, broccoli and cabbage, and `allium` for spring
- * onion, chive and garlic. All three are grown for foliage and none of them opens
- * from a central whorl the way a lettuce does, so refusing them here would have
- * forced every cole crop and every allium onto a silhouette that draws the wrong
- * plant.
- */
 const ARCHETYPES_BY_CATEGORY: Partial<Record<CropCategory, readonly PlantArchetype[]>> = {
   vegetable_root: ['root', 'tuber', 'allium'],
   vegetable_leaf: ['rosette', 'micro', 'brassica', 'allium'],
@@ -595,7 +431,6 @@ const ARCHETYPES_BY_CATEGORY: Partial<Record<CropCategory, readonly PlantArchety
   tree_fruit: ['tree'],
 };
 
-/** The drawn shape has to be one the crop's own category could produce. */
 function checkAppearance(record: CropRecord, push: Push): void {
   const allowed = ARCHETYPES_BY_CATEGORY[record.crop_category];
   if (allowed === undefined || allowed.includes(record.appearance.archetype)) return;
@@ -606,15 +441,6 @@ function checkAppearance(record: CropRecord, push: Push): void {
   );
 }
 
-/**
- * A crop whose sexes sit in separate flowers must answer the worry that causes.
- *
- * The opening flush is male and it drops without setting anything, which reads
- * as failure to someone who has never grown one. The record is where that gets
- * answered, in the same place and the same shape as every other predictable
- * worry the set carries: a curated problem on the flowering stage. Without this
- * rule the field would be a fact nothing acts on.
- */
 function checkFlowerSexPath(record: CropRecord, push: Push): void {
   const sexes = new Set(record.flower_sexes);
   if (!sexes.has('male') || !sexes.has('female')) return;
@@ -631,14 +457,6 @@ function checkFlowerSexPath(record: CropRecord, push: Push): void {
   );
 }
 
-/**
- * A heat response has to point at stages this record actually has.
- *
- * The field only earns its place by silencing the interrupt where the response
- * cannot happen, and a stage key that is not on the spine silences it
- * everywhere without saying so. A tomato whose group named `senescence` would
- * simply never warn, and nothing would report that.
- */
 function checkHeatStages(record: CropRecord, push: Push): void {
   const { heat } = record;
   if (heat === null) return;
@@ -654,13 +472,6 @@ function checkHeatStages(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * A hot night is not hotter than a hot day.
- *
- * The two bands come from the same sentence in the same source and a
- * transposition between them is the mistake a curator makes at speed. It would
- * produce a rule that never fires, which is the silent kind of wrong.
- */
 function checkHeatNightBand(record: CropRecord, push: Push): void {
   const { heat } = record;
   if (heat?.night_min_temp_c === undefined) return;
@@ -674,15 +485,6 @@ function checkHeatNightBand(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * A bolting crop is a cool-season crop, and the heat onset has to sit above the
- * ground temperature it germinates at.
- *
- * The one cross-field check the group affords. A record whose heat onset fell
- * below its own germination minimum would be claiming the crop is in trouble
- * from the day it is sown, and that is a decimal point or a unit rather than a
- * fact about the plant.
- */
 function checkHeatAboveGermination(record: CropRecord, push: Push): void {
   const { heat } = record;
   const minimum = record.sowing.soil_temp_germination_min_c;
@@ -697,7 +499,6 @@ function checkHeatAboveGermination(record: CropRecord, push: Push): void {
   }
 }
 
-/** The stage spine must be ordered and must not repeat a stage. */
 function checkStageSpine(record: CropRecord, push: Push): void {
   const seen = new Set<StageKey>();
   let previousIndex = -1;
@@ -718,10 +519,6 @@ function checkStageSpine(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * No stage may claim to be hardier than the crop, because the crop-level value
- * is the best case across the whole life of the plant.
- */
 function checkStageFrostTolerance(record: CropRecord, push: Push): void {
   const cropTolerance = frostToleranceIndex(record.suitability.frost_tolerance);
   for (const stage of record.stages) {
@@ -735,12 +532,6 @@ function checkStageFrostTolerance(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * Stage durations must sum consistently with `days_to_maturity`.
- *
- * Plan section 7.7 point 3: a 25 day radish with five 20 day stages is
- * impossible, and only the two numbers read together say so.
- */
 function checkStageDurationSum(record: CropRecord, push: Push): void {
   const anchor = DAYS_TO_MATURITY_ANCHOR[record.sowing.days_to_maturity_basis];
   if (anchor === null) return;
@@ -771,7 +562,6 @@ function checkStageDurationSum(record: CropRecord, push: Push): void {
   }
 }
 
-/** The three container fields must tell one story, and the depth must clear the family's floor. */
 function checkContainers(record: CropRecord, push: Push): void {
   const { suitability } = record;
 
@@ -814,24 +604,8 @@ function checkContainers(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * Where a crop that is unsuitable for containers grows.
- *
- * `container_kinds` is empty for such a crop, by the rule above, so there is
- * nothing left to check the fill against. It still grows somewhere, and the
- * only somewhere left is the ground.
- */
 const GROUND_ONLY: readonly ContainerKind[] = ['ground'];
 
-/**
- * Every place the crop may grow has a fill, and every fill has a place.
- *
- * The first half is the one that matters: a container spec card drawn for a pot
- * whose crop names no potting medium would show a Fill row with nothing in it,
- * and the audit rates that failure crop-dies-if-unmet, because the gardener
- * then reaches for garden soil. The second half catches the mirror mistake, a
- * record naming a medium no container it allows can hold.
- */
 function checkMediumCoherence(record: CropRecord, push: Push): void {
   const { media } = record.medium;
   const kinds = record.suitability.container_suitable
@@ -858,17 +632,6 @@ function checkMediumCoherence(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * A crop that opens male and female flowers says so at the flowering stage, and
- * a crop whose flowers are perfect never does.
- *
- * Both halves matter and the second one is the point. A tomato flower carries
- * both halves, so every flower it opens can set fruit on its own and there is
- * nothing to tell the gardener; a task saying otherwise would invent a worry the
- * plant does not have. The two crops are genuinely different and this is what
- * stops the difference being flattened into one instruction for everything that
- * fruits.
- */
 function checkPollinationPath(record: CropRecord, push: Push): void {
   const sexes = new Set(record.flower_sexes);
   const separate = sexes.has('male') && sexes.has('female');
@@ -890,13 +653,6 @@ function checkPollinationPath(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * A crop that is pinched says which pinch, and a crop that says so is pinched.
- *
- * The two kinds are opposite instructions, so an action with no
- * `training.pinch_style` behind it is a job the engine cannot describe, and a
- * `training` group no stage reaches is a curated fact nothing will ever say.
- */
 function checkTrainingPath(record: CropRecord, push: Push): void {
   const pinched = record.stages.some((stage) => stage.actions.includes('pinch'));
   if (pinched && record.training === null) {
@@ -915,16 +671,6 @@ function checkTrainingPath(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * Every watering fault the water group names is a problem this record carries.
- *
- * The watering task states the fault by name while the water is going on, so a
- * name with no problem behind it would be the product asserting a disorder it
- * has curated nothing about. The kind check is the honest half: blossom end rot
- * is a `disorder` because the response is to change what the gardener is doing,
- * and a pest or a disease named here would be a miscuration rather than a
- * watering fault.
- */
 function checkWaterConsistencyFaults(record: CropRecord, push: Push): void {
   for (const name of record.water.consistency_faults) {
     const problem = record.problems.find((row) => row.name === name);
@@ -946,10 +692,6 @@ function checkWaterConsistencyFaults(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * A support kind without an action that installs it leaves the user with a
- * plant and no instruction.
- */
 function checkSupportPath(record: CropRecord, push: Push): void {
   const support = record.suitability.support_required;
   if (support === 'none') return;
@@ -961,43 +703,8 @@ function checkSupportPath(record: CropRecord, push: Push): void {
   );
 }
 
-/**
- * The family a stage may be gated on that only one of the two routes ever
- * generates.
- *
- * `transplant` is the whole list, and it is a list rather than a constant
- * because the reason is general: a job the engine only ever offers to a plant
- * raised under cover cannot be the thing that moves a plant sown where it will
- * grow. `packages/task-engine/src/generate.ts` gates `ruleTransplant` on
- * `isUnderCover`, which is what makes that true.
- */
 const UNDER_COVER_ONLY_FAMILIES: readonly TaskFamily[] = ['transplant'];
 
-/**
- * A crop that can be sown where it will grow needs a spine a plant sown there
- * can walk to the end of.
- *
- * Named by pull request 212 and settled here. Basil, broccoli, cabbage and
- * cauliflower publish `direct_sow` beside `sow_indoor_transplant` and gate
- * `vegetative` on a completed `transplant`. A gardener who sowed one of them
- * where it would grow had a plant that could never be transplanted, so that gate
- * could never be met: the plant stood at `seedling` from spring to autumn,
- * watered at the seedling rate, never protected and never picked. The record has
- * to carry the second route or stop claiming it, and this refuses the third
- * option of claiming it and not describing it.
- *
- * Three checks, and each one refuses a different way of getting it wrong.
- *
- * A gate only a raised plant can meet, on a crop that can be sown in place, with
- * no alternative beside it, is the fault itself.
- *
- * An alternative on a crop that cannot be sown in place is data nothing will
- * ever read, because `wasRaisedUnderCover` answers true for every planting of a
- * crop with only the one route.
- *
- * An alternative that is itself a job only a raised plant can meet is the fault
- * written twice.
- */
 function checkDirectSownRoute(record: CropRecord, push: Push): void {
   const directSown = record.sowing.propagation_methods.includes('direct_sow');
   for (const stage of record.stages) {
@@ -1028,39 +735,6 @@ function checkDirectSownRoute(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * A crop raised under cover has to reach the ground.
- *
- * The mirror of the rule above, and finding 1 of MVP walkthrough 7 is what it
- * refuses. Eleven of the thirty-five records stated `sow_indoor_transplant`,
- * listed `harden_off` among a stage's actions and stated a fortnight of it, and
- * then gated every stage after `seedling` on a look or a count of days. So the
- * record asked for a fortnight of hardening off and gave the move into the
- * ground nothing to satisfy: `stageBeforePlantingOut` in the task engine finds
- * the stage entered by a completed `transplant` and finds nothing, `isUnderCover`
- * is false for every planting of that crop, and no planting-out job can be
- * offered. Courgette is on the four-crop shortlist a Minneapolis gardener is
- * offered in April, so six of its cards named the day the plant would go in the
- * ground, the run stopped at day four when the stage question carried the plant
- * off `seedling`, and the season handed over thirty pickings from a plant the
- * record still said was in a tray.
- *
- * Two checks, and the second is what makes the first reachable.
- *
- * A stage entered by a completed `transplant` is what planting out means to
- * this engine. Without one the plant never leaves the tray.
- *
- * A stage that asks for `harden_off` is what makes the run offerable, and
- * `transplantHold` will not set a soft plant out without it. `ruleHardenOff`
- * reads the stage a planting stands at, so a record stating a hardening-off
- * period that no stage asks for holds the plants on a run they can never earn a
- * day of. Mustard was that record.
- *
- * Both are asked of every record that states `sow_indoor_transplant`, because
- * that method is the tray and the move together, and
- * `checkPropagationCompleteness` already refuses one that states no
- * hardening-off period at all.
- */
 function checkPlantingOutRoute(record: CropRecord, push: Push): void {
   if (!record.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
   if (!record.stages.some((stage) => underCoverOnlyGate(stage.entry_condition))) {
@@ -1079,49 +753,12 @@ function checkPlantingOutRoute(record: CropRecord, push: Push): void {
   }
 }
 
-/** Whether this condition is a job only a plant raised under cover is offered. */
 function underCoverOnlyGate(condition: CropStage['entry_condition']): boolean {
   return (
     condition.kind === 'task_completed' && UNDER_COVER_ONLY_FAMILIES.includes(condition.family)
   );
 }
 
-/**
- * What a record has to publish before it may claim it can be sown where it will
- * grow.
- *
- * Both figures are refused here rather than allowed for downstream, and the
- * standing spacing is the one worth explaining, because the record beside it in
- * `sowDirectCopy` takes the opposite treatment and the difference is the point.
- *
- * A crop that publishes no germination minimum gets a template of its own,
- * `sow.direct.open_window_unread`, which is the same job with the figure and the
- * half-sentence stating it removed. That variant is right there because the
- * absence is real: eight of the thirty-five records publish no minimum, no
- * consulted source states one for those crops, and a sowing still stands
- * honestly on the calendar without it.
- *
- * A standing spacing is not that. All thirty-five records publish it, every
- * source that names a crop names it, and it is the one spacing figure this
- * product ever states to anybody. It is also not decoration on the direct
- * sowing card: the body is "Sow thinly ... then thin the seedlings to
- * {spacing} apart" and the instruction repeats it, so a direct sowing without
- * it is a row of seed the product cannot say what to thin to. It is load
- * bearing past the card as well, since `plantCountFor` derives how many plants
- * a container holds from it and `ruleThin` has nothing to ask for without it.
- *
- * So the two ways of getting it wrong are not equivalent. A template variant
- * would let the record exist and stay silent about the thinning; this refuses to
- * let the record exist at all, which is right where the figure is always
- * curatable and is what the rest of the product counts with. It costs no data
- * change, because every record already satisfies it.
- *
- * What it closes is the silence itself. `spacing` is a required slot on both
- * direct sowing templates, so a record omitting the figure produced a candidate
- * `rejectForMissingSlots` dropped: the crop was chosen, no sowing card was ever
- * offered, and there was no Done to press. Nothing surfaces a validator
- * rejection to a gardener, so it was silent in both directions.
- */
 function checkDirectSowFields(record: CropRecord, push: Push): void {
   const { sowing } = record;
   if (!sowing.propagation_methods.includes('direct_sow')) return;
@@ -1142,7 +779,6 @@ function checkDirectSowFields(record: CropRecord, push: Push): void {
   }
 }
 
-/** Every propagation method the record claims needs the fields that method uses. */
 function checkPropagationCompleteness(record: CropRecord, push: Push): void {
   const { sowing } = record;
   checkDirectSowFields(record, push);
@@ -1171,20 +807,6 @@ function checkPropagationCompleteness(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * A succession crop must carry everything the scheduler counts with.
- *
- * The scheduler needs three things beyond the interval itself, and a record
- * missing any of them declares a habit that nothing will ever act on. It has to
- * be direct sown outdoors, because that is the only sowing the succession rule
- * offers. It has to state an outdoor window, because that is what bounds the
- * chain at the near end. And it has to state a span from sowing to harvest,
- * because that is what the last-sowing cutoff counts back from the first autumn
- * frost. `days_to_maturity_basis` decides whether that span is derivable at all:
- * `sowing` gives it directly, `transplant` gives it once the indoor lead is
- * added, and the rest are anchored to a calendar or to a whole year and give
- * nothing to count with.
- */
 function checkSuccessionPath(record: CropRecord, push: Push): void {
   const { sowing } = record;
   if (sowing.succession_habit !== 'interval') return;
@@ -1223,13 +845,6 @@ function checkSuccessionPath(record: CropRecord, push: Push): void {
   checkSuccessionFitsWindow(record, push);
 }
 
-/**
- * The interval has to fit inside the window it repeats in.
- *
- * A crop whose sowing window is shorter than the gap between two sowings is a
- * crop the product would offer a succession task for exactly once, which is the
- * curated way of saying it is not sown in succession at all.
- */
 function checkSuccessionFitsWindow(record: CropRecord, push: Push): void {
   const { sowing } = record;
   const window = sowing.sow_outdoor_weeks_relative_to_last_frost;
@@ -1246,7 +861,6 @@ function checkSuccessionFitsWindow(record: CropRecord, push: Push): void {
   }
 }
 
-/** A late sowing is a direct sowing, so the record has to support one at all. */
 function checkLateSowingIsSowable(sowing: CropRecord['sowing'], push: Push): void {
   if (!sowing.propagation_methods.includes('direct_sow')) {
     push(
@@ -1264,13 +878,6 @@ function checkLateSowingIsSowable(sowing: CropRecord['sowing'], push: Push): voi
   }
 }
 
-/**
- * The late window is dated by counting a span back from the frost.
- *
- * The same two facts the succession chain needs, and for the same reason: both
- * stop at the last sowing that still reaches picking, so a record that states
- * no span from sowing to harvest cannot date either of them.
- */
 function checkLateSowingCanBeDated(sowing: CropRecord['sowing'], push: Push): void {
   if (!SUCCESSION_MATURITY_BASES.includes(sowing.days_to_maturity_basis)) {
     push(
@@ -1291,20 +898,6 @@ function checkLateSowingCanBeDated(sowing: CropRecord['sowing'], push: Push): vo
   }
 }
 
-/**
- * A crop that claims a late sowing has to be able to take one.
- *
- * `late_sowing_habit` is where the product's claim about sowing late in the
- * year lives, and only `none` and `not_curated` are not claims. This is the gate
- * on the two that offer a sowing: a record may not say a late sowing exists
- * unless the rest of the record can date it, because a claim nothing can act on
- * reads as curated and behaves as absent.
- *
- * Both habits need a direct sowing and a curated band to sit behind, and only
- * one of them needs a span from sowing to harvest. An overwintering autumn
- * sowing is dated from `sowing.germination_days`, which the schema requires of
- * every record, so there is nothing left for a gate to check on that side.
- */
 function checkLateSowingPath(record: CropRecord, push: Push): void {
   const habit = record.sowing.late_sowing_habit;
   if (habit === 'none' || habit === 'not_curated') return;
@@ -1312,12 +905,6 @@ function checkLateSowingPath(record: CropRecord, push: Push): void {
   if (habit === 'counted_back_from_frost') checkLateSowingCanBeDated(record.sowing, push);
 }
 
-/**
- * Safety asymmetry in the data, per plan section 7.7 point 4.
- *
- * Sowing a week late costs a week. Sowing a week early into a frost costs the
- * plant, so a tender crop may not carry a negative offset at all.
- */
 function checkFrostSafety(record: CropRecord, push: Push): void {
   const tolerance = record.suitability.frost_tolerance;
   if (frostToleranceIndex(tolerance) < frostToleranceIndex('tender')) return;
@@ -1340,7 +927,6 @@ function checkFrostSafety(record: CropRecord, push: Push): void {
   }
 }
 
-/** The optimum germination band cannot sit below the minimum. */
 function checkSoilTempOrder(record: CropRecord, push: Push): void {
   const { soil_temp_germination_min_c: minimum, soil_temp_germination_optimal_c: optimal } =
     record.sowing;
@@ -1352,21 +938,6 @@ function checkSoilTempOrder(record: CropRecord, push: Push): void {
   );
 }
 
-/**
- * The two spacings have to describe the same row, read at two moments.
- *
- * `sow_spacing_cm` is the gap between seeds and `spacing_in_row_cm` is the gap
- * between the plants that are left standing. Thinning only ever takes plants
- * out of a row, so the gap widens and never narrows, and a record whose sowing
- * figure is the wider of the two has the two numbers the wrong way round. That
- * is the mistake worth catching: both figures are a distance in centimetres in
- * the same field group, so nothing else would notice.
- *
- * A sowing figure on a crop that cannot be direct sown is the other half of the
- * same check. There is no line in the ground to space seed along for a crop
- * that is only ever started under cover, so the figure would be a number no
- * task could ever state.
- */
 function checkSpacingPath(record: CropRecord, push: Push): void {
   const { sow_spacing_cm: sown, spacing_in_row_cm: standing } = record.sowing;
   if (sown === undefined) return;
@@ -1389,7 +960,6 @@ function checkSpacingPath(record: CropRecord, push: Push): void {
   }
 }
 
-/** Lifecycle and the perennial group must agree. Plan section 7.7 point 3. */
 function checkLifecyclePerennial(record: CropRecord, push: Push): void {
   const isAnnual = ANNUAL_LIFECYCLES.includes(record.lifecycle);
   if (isAnnual && record.perennial !== null) {
@@ -1404,7 +974,6 @@ function checkLifecyclePerennial(record: CropRecord, push: Push): void {
   }
 }
 
-/** A target for every stage reachable under cover, and none for a stage the record does not have. */
 function checkGreenhouse(record: CropRecord, push: Push): void {
   if (record.greenhouse.targets.length === 0) return;
 
@@ -1429,8 +998,6 @@ function checkGreenhouse(record: CropRecord, push: Push): void {
         'The target names a stage the crop does not have.',
       );
     }
-    // The ventilation trigger is the top of the stage's own day band. Any other
-    // value would be a second, uncited number.
     if (target.ventilation_trigger_temp_c !== target.air_temp_day_c.max) {
       push(
         'ventilation-trigger',
@@ -1448,15 +1015,6 @@ function checkGreenhouse(record: CropRecord, push: Push): void {
   }
 }
 
-/**
- * An indoor-viable crop needs a light figure to compare a room against.
- *
- * Without one, `light.adjust` has nothing to reason over and an indoor user
- * gets a crop and no tasks. Plan section 7.7 point 3. The figure is
- * `sun_hours_min` rather than a greenhouse target, because the greenhouse group
- * is about temperature and humidity under cover and many indoor crops never see
- * one.
- */
 function checkIndoorLightPath(record: CropRecord, push: Push): void {
   const viable = record.suitability.indoor_viable;
   if (viable === 'no') return;
@@ -1477,7 +1035,6 @@ function checkIndoorLightPath(record: CropRecord, push: Push): void {
   }
 }
 
-/** Every within-record rule, in the order a curator would read the record. */
 const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkAppearance,
   checkFlowerSexes,
@@ -1509,7 +1066,6 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkIndoorLightPath,
 ];
 
-/** Everything that can be checked inside one record, beyond what Zod already enforces. */
 function lintRecordConsistency(record: CropRecord): LintIssue[] {
   const issues: LintIssue[] = [];
   const push: Push = (rule, path, message) => {
@@ -1519,10 +1075,8 @@ function lintRecordConsistency(record: CropRecord): LintIssue[] {
   return issues;
 }
 
-/** Records one use of an enumerated value against the enumeration it came from. */
 type Use = (enumName: string, value: string | number) => void;
 
-/** The enumerations named directly on the record and in its four core field groups. */
 function collectTopLevelEnums(record: CropRecord, use: Use): void {
   use('crop_family', record.crop_family);
   use('crop_category', record.crop_category);
@@ -1554,7 +1108,6 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
   }
 }
 
-/** The enumerations on the stage spine. */
 function collectStageEnums(record: CropRecord, use: Use): void {
   for (const stage of record.stages) {
     use('stage_key', stage.stage_key);
@@ -1566,7 +1119,6 @@ function collectStageEnums(record: CropRecord, use: Use): void {
   }
 }
 
-/** The enumerations the optional heat group carries, where the record has one. */
 function collectHeatEnums(record: CropRecord, use: Use): void {
   if (record.heat === null) return;
   use('heat_stress_response', record.heat.response);
@@ -1574,7 +1126,6 @@ function collectHeatEnums(record: CropRecord, use: Use): void {
   for (const relief of record.heat.relief) use('heat_relief', relief);
 }
 
-/** The enumerations inside the repeating blocks: stages, greenhouse targets, problems, regions. */
 function collectCollectionEnums(record: CropRecord, use: Use): void {
   collectStageEnums(record, use);
   collectHeatEnums(record, use);
@@ -1595,7 +1146,6 @@ function collectCollectionEnums(record: CropRecord, use: Use): void {
   for (const override of record.regional_overrides) use('region_scope', override.scope);
 }
 
-/** One field group's own provenance: its confidence, every override, every tier, every resolution. */
 function collectGroupProvenance(group: CitedGroup, use: Use): void {
   use('confidence', group.confidence);
   for (const confidence of Object.values(group.field_confidence)) use('confidence', confidence);
@@ -1603,7 +1153,6 @@ function collectGroupProvenance(group: CitedGroup, use: Use): void {
   for (const conflict of group.conflicts) use('conflict_resolution', conflict.resolution);
 }
 
-/** The two provenance-shaped groups that carry only part of it. */
 function collectPartialProvenanceEnums(record: CropRecord, use: Use): void {
   for (const source of record.greenhouse.sources) use('source_tier', source.tier);
   for (const conflict of record.greenhouse.conflicts)
@@ -1613,13 +1162,11 @@ function collectPartialProvenanceEnums(record: CropRecord, use: Use): void {
   for (const source of record.perennial.sources) use('source_tier', source.tier);
 }
 
-/** The enumerations every field group carries as provenance: confidence, tier, resolution. */
 function collectProvenanceEnums(record: CropRecord, use: Use): void {
   for (const group of citedGroups(record)) collectGroupProvenance(group, use);
   collectPartialProvenanceEnums(record, use);
 }
 
-/** Every enumerated value the record actually uses, keyed by the enumeration it came from. */
 function collectEnumUsage(record: CropRecord, usage: Map<string, Set<string>>): void {
   const use: Use = (enumName, value) => {
     const values = usage.get(enumName) ?? new Set<string>();
@@ -1632,19 +1179,12 @@ function collectEnumUsage(record: CropRecord, usage: Map<string, Set<string>>): 
   collectProvenanceEnums(record, use);
 }
 
-/** What the whole-set checks remember about the records already walked. */
 interface CrossSetRegistry {
-  /** Slug to the record that claimed it, so a second claim is a duplicate. */
   readonly bySlug: Map<string, string>;
-  /** Scientific name to the slug that covers it, so cultivars cannot split into two records. */
   readonly byScientificName: Map<string, string>;
-  /** Family to the frost tolerance index of each member, for the spread check. */
   readonly familyTolerance: Map<CropFamily, { crop: string; index: number }[]>;
-  /** Source URL to the tier and publisher first seen for it. */
   readonly sourceIdentity: Map<string, { crop: string; tier: number; publisher: string }>;
-  /** Problem name to the kind and severity first seen for it. */
   readonly problemIdentity: Map<string, { crop: string; kind: string; severity: string }>;
-  /** Silhouette and both colours to the slug that claimed that exact drawing. */
   readonly drawing: Map<string, string>;
 }
 
@@ -1659,7 +1199,6 @@ function emptyRegistry(): CrossSetRegistry {
   };
 }
 
-/** One slug and one species per record, checked against everything already walked. */
 function checkIdentity(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
   const issues: LintIssue[] = [];
 
@@ -1694,7 +1233,6 @@ function checkIdentity(record: CropRecord, registry: CrossSetRegistry): LintIssu
   return issues;
 }
 
-/** One URL is one reference at one tier, because the tier decides the confidence. */
 function checkSourceIdentity(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
   const issues: LintIssue[] = [];
   const allSources = [
@@ -1726,7 +1264,6 @@ function checkSourceIdentity(record: CropRecord, registry: CrossSetRegistry): Li
   return issues;
 }
 
-/** One named problem is one kind at one severity, whichever record mentions it. */
 function checkProblemIdentity(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
   const issues: LintIssue[] = [];
 
@@ -1753,24 +1290,6 @@ function checkProblemIdentity(record: CropRecord, registry: CrossSetRegistry): L
   return issues;
 }
 
-/**
- * Two crops on one silhouette must not be the same drawing.
- *
- * Eleven shapes carry forty crops, and the design system accepts that knowingly
- * on one condition, which the density card states outright: a beetroot and a
- * radish are the same silhouette in different colours. Without this rule the two
- * colour fields are a pair of values nobody has to think about, and the
- * mitigation is a sentence on a card rather than a fact about the set.
- * are the same silhouette in different colours. Without this rule the two colour
- * fields are a pair of values nobody has to think about, and the mitigation is a
- * sentence on a card rather than a fact about the set.
- *
- * It compares both colours together, because either one on its own is enough to
- * tell two plants apart. It cannot promise the difference is visible on every
- * archetype: five of the eleven paint nothing from `crop_part`, so on those the
- * leaf tone is doing all the work. That is a gap in the glyph set rather than
- * something this rule can close.
- */
 function checkSharedSilhouette(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
   const drawing = `${record.appearance.archetype}:${record.appearance.leaf}:${record.appearance.crop_part}`;
   const known = registry.drawing.get(drawing);
@@ -1787,7 +1306,6 @@ function checkSharedSilhouette(record: CropRecord, registry: CrossSetRegistry): 
   ];
 }
 
-/** A family whose members span too many frost bands is a transcription error, not botany. */
 function checkFamilySpread(registry: CrossSetRegistry): LintIssue[] {
   const issues: LintIssue[] = [];
 
@@ -1808,10 +1326,6 @@ function checkFamilySpread(registry: CrossSetRegistry): LintIssue[] {
   return issues;
 }
 
-/**
- * The checks that need the whole set, which is what most nearly substitutes for
- * a second expert. Plan section 7.7 point 3.
- */
 export function lintCropSet(records: readonly CropRecord[]): LintIssue[] {
   const issues: LintIssue[] = [];
   const usage = new Map<string, Set<string>>();
@@ -1832,15 +1346,6 @@ export function lintCropSet(records: readonly CropRecord[]): LintIssue[] {
   return issues;
 }
 
-/**
- * Every enumerated value used exists, and every declared value is used or is
- * written down as reserved. Plan section 7.7 point 3, third new rule.
- *
- * Only crop-scope enumerations are checked in the reverse direction. A database
- * or engine enumeration is not exercised by a crop record, so demanding a crop
- * use `task_status: cancelled` would be nonsense.
- */
-/** Everything the records used against one enumeration: it exists, and every value is legal. */
 function checkUsedValues(enumName: string, used: ReadonlySet<string>): LintIssue[] {
   const definition = ENUM_DEFINITIONS[enumName];
   if (definition === undefined) {
@@ -1878,7 +1383,6 @@ function checkUsedValues(enumName: string, used: ReadonlySet<string>): LintIssue
   return issues;
 }
 
-/** The reverse direction: a declared crop-scope value is used, or it says why it is not. */
 function checkDeclaredValues(usage: Map<string, Set<string>>): LintIssue[] {
   const issues: LintIssue[] = [];
 
@@ -1911,7 +1415,6 @@ function lintEnumCoverage(usage: Map<string, Set<string>>): LintIssue[] {
   return issues;
 }
 
-/** Formats issues for a terminal, grouped by crop so a curator can work through one file at a time. */
 export function formatLintIssues(issues: readonly LintIssue[]): string {
   if (issues.length === 0) return 'No consistency issues.';
   const byCrop = new Map<string, LintIssue[]>();
@@ -1933,7 +1436,6 @@ export function formatLintIssues(issues: readonly LintIssue[]): string {
   return lines.join('\n');
 }
 
-/** Kept so the exhaustive-switch helper is exercised where new stage kinds land. */
 export function describeEntryCondition(
   condition: CropRecord['stages'][number]['entry_condition'],
 ): string {

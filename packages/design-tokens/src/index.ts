@@ -1,17 +1,3 @@
-/**
- * The Trellis design system, in code.
- *
- * Every value a gardener sees is here. A colour or a size typed into a screen is
- * a value nothing owns, which is why `eslint.config.mjs` fails the build on one.
- * A value this module does not carry is a value the system has not settled, so
- * settle it here rather than beside the screen that wanted it.
- *
- * Render rules, the ambient-light thresholds, the sunlight ceiling and the
- * layout figures named for a single component are not here. They live beside the
- * one module that reads each of them, because a number one file uses is not a
- * system.
- */
-
 export const tokens = {
   color: {
     neutral: {
@@ -425,22 +411,12 @@ export const tokens = {
   },
 } as const;
 
-/** A semantic colour role, such as `text.primary`. Both themes declare every role. */
 export type ColorRole = keyof typeof tokens.color.light;
 
-/** One step of the type scale, such as `bodyLarge`. */
 export type TypeToken = keyof typeof tokens.type.scale;
 
-/** Which palette a surface is drawn in. */
 export type ColorScheme = 'light' | 'dark';
 
-/**
- * Resolves a colour role for a theme.
- *
- * @param role - The semantic role, such as `text.primary`.
- * @param scheme - Which theme to read.
- * @returns The hex colour.
- */
 export function color(role: ColorRole, scheme: ColorScheme): string {
   return tokens.color[scheme][role];
 }

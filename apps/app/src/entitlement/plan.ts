@@ -35,9 +35,9 @@ const CURRENT_TIER: PlanTier = 'free';
  * August 2026 is that no feature is locked behind a plan while the MVP is being
  * tested, because every feature has to be reachable to be tested and a gardener
  * cannot buy their way past a ceiling that has no store behind it.
- * `MVP_ALLOWANCES` in `@trellis/domain` carries the direction in full and says
- * why the absence of a limit is written as an absence rather than as a very
- * large number.
+ * `MVP_ALLOWANCES` in `@trellis/domain` is that posture written out: every
+ * ceiling is an absence rather than a very large number, which is what every
+ * reader already treats as offer everything.
  *
  * **This word is how plans come back.** Nothing else has to move: the tier
  * above, the captain's figures, every check that reads them, the screen that

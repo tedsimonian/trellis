@@ -29,8 +29,7 @@ import { notSownUntilLine } from '../onboarding/copy';
  * system publishes no sentence for is written here as null with the reason
  * beside it, so the app's silence about it is a decision on the record rather
  * than an oversight, and adding words later means editing this table and meeting
- * its gate. See `packages/domain/src/held.ts` for how the vocabulary was closed
- * and what was left out of it.
+ * its gate. `HELD_REASON_KINDS` in `@trellis/domain` is the vocabulary itself.
  *
  * `satisfies` rather than a type annotation, so the keys are exactly the
  * vocabulary in both directions: a kind added to `@trellis/domain` without an
@@ -114,7 +113,7 @@ export const HELD_SENTENCE = {
    * watering" is a claim about the watering, all of it, and a day where a can
    * covered part of it is not a day the rain did. `restReasonFor` in
    * `../day/day.ts` is what reads it, and it reads it as a veto rather than as
-   * something to say. See `packages/domain/src/held.ts`.
+   * something to say.
    */
   watered_recently: null,
 } satisfies HeldSentenceTable;

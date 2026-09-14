@@ -566,8 +566,8 @@ export interface CropRoomInput {
  * the basis beside the count for exactly this: the container's restriction and
  * the crop's own guide are the two halves of one division rather than two
  * competing bounds, so what the surface can truthfully say is which fact the
- * figure was read off. See `CAPACITY_BASES` in `packages/task-engine`, which is
- * where that is argued and where the third basis nobody may reach for is named.
+ * figure was read off. `CAPACITY_BASES` in `packages/task-engine` is the two the
+ * surface may name, and there is no third.
  *
  * **The figure is the one the press will really write**, because the share is
  * counted the way `plantingFor` counts it: the crops already standing in that
