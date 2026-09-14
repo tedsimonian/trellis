@@ -52,7 +52,7 @@ const REFUSED_AT_THE_DOOR = [401, 403];
 // A request PostgREST carried as far as the schema is refused in the 4xx range: the function's own refusal of a value at 400, and `PGRST202` at 404 for a function the schema cache does not carry. https://docs.postgrest.org/en/stable/references/errors.html
 const REACHED_THE_FUNCTION_FROM = 400;
 
-// Every 5xx is PostgREST's own connection layer in front of the schema rather than the function answering: `PGRST002` at 503 for a schema cache it could not build and `PGRST003` at 504 for a pooled connection timing out. https://docs.postgrest.org/en/stable/references/errors.html
+// `PGRST002` at 503 is a schema cache PostgREST could not build and `PGRST003` at 504 a pooled connection timing out, so neither is the function answering. https://docs.postgrest.org/en/stable/references/errors.html
 const REACHED_THE_FUNCTION_BEFORE = 500;
 
 export interface AccountReply {
