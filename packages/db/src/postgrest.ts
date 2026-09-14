@@ -9,9 +9,9 @@ import type { PostgrestError } from '@supabase/supabase-js';
  * task pipeline. Both hit the same two facts, and both had written the same
  * answer to them.
  *
- * Kept out of `index.ts` on purpose. The package root carries the migration
- * loader and the PGlite probe suite, and a deployed function has no business
- * bundling an in-process PostgreSQL to send one HTTP request.
+ * Reached on its own subpath on purpose. `@trellis/db` exports `./garden` and
+ * `./postgrest` and nothing at `.`, so a deployed function that only sends HTTP
+ * requests imports this file rather than everything the package holds.
  */
 
 /**
