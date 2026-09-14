@@ -815,11 +815,12 @@ function viewsExamined(sweep: ViewSweep): string {
  * This exists because the fault it looks for was invisible to everything else
  * in this repository. `pnpm db:verify` builds its database from the same
  * migrations, so a view created without `security_invoker` is created that way
- * here too and every probe over it stays green; `pnpm db:drift` reports only
- * what a hosted project lacks against the repository, and the repository was
- * what was wrong. The probe beside this one is no help either: the policy on
- * `tasks` is real and answers correctly to anybody reading the table, so
- * measuring the table says nothing whatever about the view over it. Measured on
+ * here too and every probe over it stays green; the schema comparison of the
+ * day reported only what a hosted project lacked against the repository, and
+ * the repository was what was wrong. The probe beside this one is no help
+ * either: the policy on `tasks` is real and answers correctly to anybody
+ * reading the table, so measuring the table says nothing whatever about the
+ * view over it. Measured on
  * the hosted development project on 1 September 2026, before
  * `0048_a_view_obeys_the_policies_under_it.sql`: a caller carrying the
  * publishable key and no session read 0 task rows of 13 through `tasks` and 13

@@ -21,6 +21,23 @@ The workspace package `packages/design-tokens`.
 
 That is the token document, plus the typed modules the app imports, so a colour, a spacing step, a type step, a line weight or a duration is read from there.
 
+## Migrations
+
+The schema is `supabase/migrations`, applied to the hosted project with the [Supabase CLI](https://supabase.com/docs/guides/cli) (2.115.0 or later) from the repository root.
+`SUPABASE_DB_PASSWORD` is the database password from the Supabase dashboard, under Project Settings, Database; `.env` holds it under that name, so export it before the push rather than passing `--password`.
+The project reference is `SUPABASE_PROJECT_REF` in the same file.
+
+```
+supabase link --project-ref <ref>   # once per machine; writes only under supabase/.temp, which is not committed
+supabase db push --dry-run          # says which migrations would be applied and applies nothing
+supabase db push                    # applies every migration the project lacks, in version order
+supabase migration list --linked    # the ledger: which versions the repository and the project each hold
+```
+
+`db push` refuses a project that holds versions the repository does not, and records a migration only after every statement in it has succeeded.
+An applied migration is never edited; the one exception is the regenerated `0001_enums.sql`, whose new labels reach an already migrated project through the numbered `_enum_catchup.sql` migrations beside it.
+When the ledger is level but the schema is in doubt, `supabase db diff --linked` is the manual check; it needs Docker and is documented as unreliable on `security_invoker` views, which `task_view` is.
+
 ## Where the decisions live
 
 [AGENTS.md](AGENTS.md) carries the working notes: the commands, where the data lives, and the handful of rules that everything else rests on.

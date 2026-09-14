@@ -486,8 +486,8 @@ function useDeviceUnits(held: UnitPreferences | null): DeviceUnits {
  * the path that settled a press onto the device because there was nobody to owe
  * it to. There is one database now, so the question still has one answer.
  *
- * **What defends a project that has not taken 0035 is `pnpm db:drift`, not a
- * question asked on every launch.** Such a project is missing about thirty-five
+ * **What defends a project that has not taken 0035 is the migration ledger
+ * (`supabase migration list --linked`), not a question asked on every launch.** Such a project is missing about thirty-five
  * of this schema's functions, and only this one ever had a path around it, so
  * the probe never made the app safe on one: `set_time_budget` is 0034, one row
  * up the same screen, and it has always simply been refused there. What is left
@@ -496,8 +496,8 @@ function useDeviceUnits(held: UnitPreferences | null): DeviceUnits {
  * card is drawn and the press stays owed. The read is the residual, because a
  * project without 0035 still carries `0002`'s `metric` and `0009`'s `celsius` as
  * NOT NULL defaults and this would draw them as a choice. That is a reason to
- * run `pnpm db:drift` before a project is put in front of a build, which is what
- * the command is for, rather than a reason to ask every gardener's phone.
+ * check the ledger before a project is put in front of a build, which is what
+ * that check is for, rather than a reason to ask every gardener's phone.
  *
  * **A missing function may be degraded on and a network failure may not.** The
  * first is deterministic, detectable and a statement about the schema; the

@@ -456,7 +456,7 @@ describe('whatIsReachableThroughAView', () => {
  * and the two mean the same thing. A predicate matching one spelling answers
  * false about a view that really does run with invoker rights, which the sweep
  * reads as an owner-rights view and publishes as a leak with a false claim, and
- * `pnpm db:drift` reads as a fact a level project lacks.
+ * `compareSchemas` reads as a fact a level project lacks.
  *
  * `TRUE` and `On` are here because Postgres folds the value to lower case and
  * stops there, so they are the same two answers arrived at a second way rather
