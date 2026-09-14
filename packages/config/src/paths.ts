@@ -43,5 +43,10 @@ export const DATA_DIR = path.join(REPO_ROOT, 'data');
  */
 export const MODEL_REGISTRY_DIR = path.join(REPO_ROOT, 'data/models');
 
-/** The Supabase migrations, whose file names sort into the order they are applied in. */
+/**
+ * The Supabase migrations, which the CLI applies in version order: the digits
+ * each file name opens with. That is not a plain sort of the file names, because
+ * a five digit catch-up such as `00325_` sorts before `0032_` as text and after
+ * it as a version.
+ */
 export const MIGRATIONS_DIR = path.join(REPO_ROOT, 'supabase/migrations');

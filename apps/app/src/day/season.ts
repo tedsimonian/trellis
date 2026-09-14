@@ -206,30 +206,6 @@ function spacesOf(wire: WireSeededSeason): Spaces {
 }
 
 /**
- * The wire season as domain types.
- *
- * @param wire - The season as it was written down.
- * @returns The same season, with every window as an instant.
- * @throws {Error} When the wire names no garden space.
- */
-function reviveSeason(wire: WireSeededSeason): Season {
-  return {
-    // Every season the app can read today was built on the phone. The wire shape
-    // carries no origin of its own, because the shape is the same either way and
-    // where it came from is a fact about the reader rather than about the rows.
-    origin: 'device',
-    spaces: spacesOf(wire),
-    crops: new Map(Object.entries(wire.crops)),
-    climate: wire.climate,
-    climateWarning: wire.climateWarning,
-    forecast: wire.forecast,
-    timeInvestment: wire.timeInvestment,
-    replan: wire.replan,
-    days: wire.days.map(reviveDay),
-  };
-}
-
-/**
  * Every candidate the season holds, keyed by the identifier an answer carries.
  *
  * Two readers, and they want it for the same reason: an answer and a question
@@ -283,7 +259,20 @@ export function spaceIn(season: Season, spaceId: string): GardenSpace | null {
  * @throws {Error} When the wire names no garden space.
  */
 export function seasonFromWire(wire: WireSeededSeason): Season {
-  return reviveSeason(wire);
+  return {
+    // Every season the app can read today was built on the phone. The wire shape
+    // carries no origin of its own, because the shape is the same either way and
+    // where it came from is a fact about the reader rather than about the rows.
+    origin: 'device',
+    spaces: spacesOf(wire),
+    crops: new Map(Object.entries(wire.crops)),
+    climate: wire.climate,
+    climateWarning: wire.climateWarning,
+    forecast: wire.forecast,
+    timeInvestment: wire.timeInvestment,
+    replan: wire.replan,
+    days: wire.days.map(reviveDay),
+  };
 }
 
 /**

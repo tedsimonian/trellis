@@ -35,7 +35,7 @@ import { z } from 'zod';
  * means normal, because a flag that could not be read is off and the answer to
  * a service that is out of reach cannot be "stop working".
  *
- * The list is closed for the reason every vocabulary in this repository is: a
+ * The union is closed for the reason every vocabulary in this repository is: a
  * flag key typed at a call site is a key nothing owns, and a key that stops
  * matching the dashboard fails silently for ever.
  */
@@ -48,7 +48,7 @@ export interface Experiment {
   /**
    * The arms, by name.
    *
-   * Closed for the same reason the flag list is, and for one more: the arm
+   * Closed for the same reason the flag union is, and for one more: the arm
    * becomes a property on every measurement, and a property that could carry
    * any string the service happened to answer with would be the one hole in a
    * vocabulary that is otherwise shut. An arm outside this list is read as no
