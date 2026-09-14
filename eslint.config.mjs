@@ -368,7 +368,7 @@ const MONTH_NAMES =
 
 const DATE_IN_COMMENT = new RegExp(
   [
-    String.raw`\b\d{4}-\d{2}-\d{2}`,
+    String.raw`\b\d{4}-\d{2}-\d{2}(?!-)`,
     String.raw`\b\d{1,2}(?:st|nd|rd|th)?\s+(?:${MONTH_NAMES})\.?\s+\d{4}\b`,
     String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b`,
     String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{4}\b`,
@@ -389,8 +389,6 @@ const ATTRIBUTION_IN_COMMENT = new RegExp(
 const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
 
 const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
-
-const BREAK_AFTER_A_SLASH = /\/\s+/gu;
 
 const TOKEN_WITH_A_SLASH = /\S*\/\S*/gu;
 
@@ -427,7 +425,6 @@ const proseOf = (run) =>
     .map((comment) => comment.value.trim())
     .join(' ')
     .replace(COMMENT_LINE_WRAP, ' ')
-    .replace(BREAK_AFTER_A_SLASH, '/')
     .replace(TOKEN_WITH_A_SLASH, ' ');
 
 const commentBanRule = (pattern, messageId, message) => ({
