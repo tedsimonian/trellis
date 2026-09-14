@@ -1,15 +1,3 @@
-/**
- * The Trellis app mark: one leaf climbing a trellis, and every number it is
- * drawn with.
- *
- * `foundations-app-mark.html` is the card that states it. This package holds the
- * geometry alone. `apps/app/src/ui/app-mark.tsx` draws the leaf on the sign-in
- * screen from it, on the device, with `react-native-svg`, and the launcher icon,
- * the three adaptive layers and the two splash marks committed under
- * `apps/app/assets/brand/` were drawn from the same numbers.
- *
- * Nothing here reads a file or touches a raster, so Metro can bundle all of it.
- */
 export {
   BOX_UNITS,
   CENTRE_UNITS,

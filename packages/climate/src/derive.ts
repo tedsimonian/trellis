@@ -12,40 +12,17 @@ import {
 import { climateCellKey } from './cell.js';
 import { deriveHardinessZone } from './zone.js';
 
-/**
- * The day of year that separates the spring half of the year from the autumn
- * half, in the northern hemisphere.
- *
- * The spring search runs forward to this day and the autumn search runs forward
- * from it. Without a divider, a warm October night would be mistaken for the
- * end of the spring frost season. Day 182 is the start of July, which is past
- * the last spring frost and before the first autumn frost everywhere the
- * product runs.
- */
+// Day 182 is the start of July, past the last spring frost and before the first autumn frost everywhere the product runs.
 const MIDSUMMER_DAY_OF_YEAR = 182;
 
-/** One daily row of the reanalysis archive. */
 export interface ArchiveDay {
   readonly date: string;
   readonly temperatureMinC: number;
   readonly soilTemperatureC: number | null;
 }
 
-/** The percentiles a frost band carries, as fractions. */
 const BAND_PERCENTILES = { p10: 0.1, p50: 0.5, p90: 0.9 } as const;
 
-/**
- * The value at a percentile of a sorted sample, by nearest rank.
- *
- * Nearest rank rather than linear interpolation, because a frost date is a day
- * that actually happened in one of the years in the sample. Interpolating
- * between two of them would produce a date on which no frost was ever recorded,
- * which is the same synthesis the crop records are forbidden from doing.
- *
- * @param sortedAscending - The sample, already sorted.
- * @param fraction - The percentile, 0 to 1.
- * @returns The observed value at that rank.
- */
 export function percentile(sortedAscending: readonly number[], fraction: number): number {
   if (sortedAscending.length === 0) throw new Error('A percentile needs at least one observation.');
   const rank = Math.ceil(fraction * sortedAscending.length);
@@ -75,16 +52,6 @@ function groupByYear(days: readonly ArchiveDay[]): Map<number, ArchiveDay[]> {
   return byYear;
 }
 
-/**
- * The last spring frost of one year, as a day of year.
- *
- * Defined as the last day before midsummer whose minimum temperature crossed
- * the freezing threshold. Zero Celsius is the right threshold in spring because
- * a spring frost kills tissue outright, and because the number a gardener knows
- * as "the last frost date" is a freezing date.
- *
- * @returns The day of year, or null when the year saw no spring frost at all.
- */
 function lastSpringFrostDay(year: readonly ArchiveDay[]): number | null {
   let last: number | null = null;
   for (const day of year) {
@@ -95,22 +62,7 @@ function lastSpringFrostDay(year: readonly ArchiveDay[]): number | null {
   return last;
 }
 
-/**
- * The first autumn frost of one year, as a day of year.
- *
- * Two things differ from the spring calculation, and both are deliberate.
- *
- * The threshold is 1.5 C rather than 0 C, because a grid cell reports the air
- * temperature at two metres and a clear still night is colder at ground level
- * than at the thermometer. A reading of 1.5 C at two metres is a frost on the
- * ground, and in autumn the cost of missing one is a whole crop rather than a
- * delayed sowing.
- *
- * The result then has a further safety margin subtracted, for the same reason.
- * Plan section 7.7 point 4: the conservative end for irreversible actions.
- *
- * @returns The day of year, or null when the year saw no autumn frost.
- */
+// A grid cell reports air temperature at two metres, and on a clear still night 1.5 C there is a frost on the ground.
 function firstAutumnFrostDay(year: readonly ArchiveDay[]): number | null {
   for (const day of year) {
     const doy = dayOfYear(parseIsoDate(day.date));
@@ -122,7 +74,6 @@ function firstAutumnFrostDay(year: readonly ArchiveDay[]): number | null {
   return null;
 }
 
-/** The first day of the year on which soil at the reference depth reached the gate. */
 function soilGateDay(year: readonly ArchiveDay[]): number | null {
   for (const day of year) {
     if (day.soilTemperatureC === null) continue;
@@ -131,29 +82,16 @@ function soilGateDay(year: readonly ArchiveDay[]): number | null {
   return null;
 }
 
-/** Everything the derivation needs that is not in the archive itself. */
 export interface DeriveInput {
   readonly latitude: number;
   readonly longitude: number;
   readonly days: readonly ArchiveDay[];
-  /** The official zone, where one exists. The derived zone never overwrites it. */
   readonly officialZone?:
     { readonly zone: string; readonly source: 'usda_phzm' | 'nrcan' } | undefined;
   readonly sourceNote: string;
   readonly computedAt: string;
 }
 
-/**
- * Turns a reanalysis archive into a precomputed climate cell.
- *
- * Every number in the result is measured or counted. Nothing is assumed from a
- * zone map, a published table, or a rule of thumb, which is what makes the
- * result checkable: re-running the derivation on the same archive must produce
- * the same cell.
- *
- * @param input - The archive and the metadata that describes where it came from.
- * @returns The cell, ready to be written to `data/climate`.
- */
 export function deriveClimateCell(input: DeriveInput): ClimateCell {
   const byYear = groupByYear(input.days);
   const years = [...byYear.keys()].sort((left, right) => left - right);
