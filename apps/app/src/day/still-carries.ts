@@ -26,9 +26,9 @@ import { candidatesById, type Season } from './season';
  * holding now does not carry it", and anything narrower than the day makes that
  * false while the day behind the screen is still handing the gardener the job:
  * the stage is only the first unanswered job, the stack behind the stage is
- * capped at `dayMaxCards`, and a candidate identifier is keyed on the day the
- * engine generated it. Each of those is a cheaper check, and none of them
- * answers the question the sentence asks.
+ * capped at `DAY_MAX_CARDS` in `day/day.ts`, and a candidate identifier is
+ * keyed on the day the engine generated it. Each of those is a cheaper check,
+ * and none of them answers the question the sentence asks.
  *
  * So the two things it reads are the two the repository already owns for those
  * questions. `jobsOn` in `day/day.ts` is what a day is still asking for, ordered

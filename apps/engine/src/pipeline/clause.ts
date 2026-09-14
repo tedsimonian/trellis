@@ -3,7 +3,6 @@ import {
   type AgentRunRecord,
   type WeatherClauseWriter,
 } from '@trellis/agent';
-import { tokens } from '@trellis/design-tokens';
 import type {
   Exposure,
   ForecastDay,
@@ -49,7 +48,7 @@ import {
  */
 
 /** The longest a filled clause may be, which is the card body's own cap. */
-const CLAUSE_MAX_CHARS = tokens.renderRule.cardBodyMaxChars;
+const CLAUSE_MAX_CHARS = 140;
 
 /** What the pass produced, and what every call cost. */
 export interface ClauseOutcome {

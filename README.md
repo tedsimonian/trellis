@@ -19,7 +19,9 @@ Values you give it are saved to a local file that is never committed.
 
 The workspace package `packages/design-tokens`.
 
-That is the token document, plus the typed modules the app imports, so a colour, a spacing step, a type step, a line weight or a duration is read from there.
+It is one hand-maintained module, `packages/design-tokens/src/index.ts`, so a colour, a spacing step, a type step, a line weight or a duration is read from there.
+Nothing about it is generated, so a new value is added by editing that file.
+A figure that belongs to one component lives beside that component instead, as a named constant.
 
 ## Migrations
 

@@ -1,5 +1,4 @@
-import { tokens, type ColorScheme } from '@trellis/design-tokens';
-import { sunlightCeiling } from '@trellis/design-tokens/sunlight';
+import { type ColorScheme } from '@trellis/design-tokens';
 
 import { type ThemeChoice } from './theme-choice';
 
@@ -44,17 +43,31 @@ export type AmbientReading =
 export type AmbientOverride = 'light' | null;
 
 /**
+ * Where the design system chose to switch away from dark, in lux.
+ *
+ * A choice rather than a measurement, which is why the measurement below caps it.
+ */
+const AUTO_LIGHT_ABOVE_LUX = 10000;
+
+/**
+ * The illuminance at which the dark palette was measured to give out, in lux.
+ *
+ * Its weakest pair is rest base on the canvas, which drops through the 1.8
+ * contrast floor a status mark is held to at 12250 lux. A palette holds only as
+ * far as its worst pair does.
+ */
+const DARK_PALETTE_CEILING_LUX = 12250;
+
+/**
  * The illuminance above which the app must not be dark, in lux.
  *
- * Two numbers meet here and the lower of them wins. `theme.autoLightAboveLux` is
- * where the design system chose to switch. `sunlightCeiling.dark.lux` is where
- * the dark palette was measured to give out, which is its weakest pair dropping
- * through the floor its role is held to. The system's own choice currently sits
- * below the measurement, with margin, and this cap is what keeps that true: the
- * threshold can be moved down in the design system, and it cannot be moved above
- * the evidence.
+ * Two numbers meet here and the lower of them wins: where the system chose to
+ * switch, and where the dark palette was measured to give out. The choice
+ * currently sits below the measurement, with margin, and this cap is what keeps
+ * that true. The threshold can be moved down, and it cannot be moved above the
+ * evidence.
  */
-export const LIGHT_ABOVE_LUX = Math.min(tokens.theme.autoLightAboveLux, sunlightCeiling.dark.lux);
+export const LIGHT_ABOVE_LUX = Math.min(AUTO_LIGHT_ABOVE_LUX, DARK_PALETTE_CEILING_LUX);
 
 /**
  * The illuminance the app returns to dark below, in lux.
@@ -63,7 +76,13 @@ export const LIGHT_ABOVE_LUX = Math.min(tokens.theme.autoLightAboveLux, sunlight
  * under a tree changes the reading by more than the width of a single threshold,
  * and without the gap the interface would flip twice on one walk.
  */
-export const DARK_BELOW_LUX = tokens.theme.autoDarkBelowLux;
+export const DARK_BELOW_LUX = 3000;
+
+/**
+ * The share of full panel brightness above which iOS is taken to be fighting the
+ * sun, from 0 to 1.
+ */
+const AUTO_LIGHT_ABOVE_BRIGHTNESS = 0.85;
 
 /**
  * A reading built from the iOS brightness proxy.
@@ -104,7 +123,7 @@ export function nextOverride(current: AmbientOverride, reading: AmbientReading):
     // number for the proxy and no second one to come back below. The lux path
     // has its pair and gets its gap; inventing a second brightness figure here
     // would be inventing exactly the kind of number this product does not.
-    return reading.fraction > tokens.theme.autoLightAboveBrightness ? 'light' : null;
+    return reading.fraction > AUTO_LIGHT_ABOVE_BRIGHTNESS ? 'light' : null;
   }
   if (reading.lux > LIGHT_ABOVE_LUX) return 'light';
   if (reading.lux < DARK_BELOW_LUX) return null;

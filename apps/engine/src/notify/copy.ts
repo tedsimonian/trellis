@@ -1,4 +1,3 @@
-import { tokens } from '@trellis/design-tokens';
 import { formatMeasurement, type UnitPreferences } from '@trellis/domain';
 import { frostNightPhrase } from '@trellis/task-engine';
 
@@ -101,7 +100,7 @@ export function nightLow(minimumC: number, units: UnitPreferences): string {
 /**
  * The body to send beside a title, or nothing where the pair will not fit.
  *
- * Dropped rather than cut. `notificationMaxChars` is 90 "because anything
+ * Dropped rather than cut. `NOTIFICATION_MAX_CHARS` is 90 "because anything
  * longer is truncated by the operating system anyway, so a sentence that needs
  * the tail is a sentence that will be misread", and copy rule 2 is that both
  * halves survive truncation independently: the title alone is still true, and a
@@ -127,20 +126,20 @@ export function bodyIfItFits(title: string, body: string): string | null {
  */
 const TITLE_AND_BODY_SEPARATOR = 1;
 
+/** The longest a title and a body together may be, in characters. */
+const NOTIFICATION_MAX_CHARS = 90;
+
 /**
  * Whether a title and a body fit in one notification.
  *
- * `notificationMaxChars` is 90 "because anything longer is truncated by the
- * operating system anyway, so a sentence that needs the tail is a sentence that
- * will be misread", and the cap covers both halves together, which is how the
- * design system's own week measures them.
+ * The cap is 90 because anything longer is truncated by the operating system
+ * anyway, so a sentence that needs the tail is a sentence that will be misread.
+ * It covers both halves together rather than each on its own.
  *
  * @param title - The fact.
  * @param body - The reason.
  * @returns True where both can be sent.
  */
 function fitsOneNotification(title: string, body: string): boolean {
-  return (
-    title.length + TITLE_AND_BODY_SEPARATOR + body.length <= tokens.renderRule.notificationMaxChars
-  );
+  return title.length + TITLE_AND_BODY_SEPARATOR + body.length <= NOTIFICATION_MAX_CHARS;
 }

@@ -330,10 +330,11 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       gap: PRIMARY_ICON_GAP,
     },
-    // Disabled, which `component-controls.html` draws as the paper ramp's sunken
-    // step under the disabled ink. It was `border.strong` under
+    // Disabled, which `component-controls.html` draws as the paper ramp's
+    // sunken step under the disabled ink. It was `border.strong` under
     // `action.primaryLabel` until 2026-08-12, which measured 1.59:1 and sat
-    // below every floor in `sunlight.floors` except the decorative one.
+    // below every sunlight contrast floor except the decorative one, which is
+    // 1.03.
     primaryDisabled: {
       backgroundColor: color('bg.sunken', scheme),
     },
@@ -781,10 +782,9 @@ function ChoiceFace({
  * still reading as one question rather than as separate offers.
  *
  * How many there are is the caller's to state and not this row's to cap: the
- * ceiling is `renderRule.confirmationMaxDegrees`, and it counts the primary
- * above the row as well. The row shares its width out evenly, so a caller that
- * broke that ceiling would draw a visibly cramped row rather than silently
- * dropping an answer.
+ * ceiling is three, and it counts the primary above the row as well. The row
+ * shares its width out evenly, so a caller that broke that ceiling would draw a
+ * visibly cramped row rather than silently dropping an answer.
  *
  * @param props.children - The controls, in the order they are drawn.
  */

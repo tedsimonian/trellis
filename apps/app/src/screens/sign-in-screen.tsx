@@ -68,10 +68,10 @@ import { StandingScreen } from '../ui/way-out';
  * trailing edge, which is `component-controls.html`'s own pips placed by
  * `WorkingMark` in `ui/controls.tsx`. What does not happen on this one control
  * is the other half of that rule, because the fill is Google's and a fourth
- * fill is refused by its rules by name. The control this replaced greyed
- * itself out, drawing `action.primaryLabel` on `border.strong`, which measures
- * 1.59:1 and sat below every floor in `sunlight.floors` except the decorative
- * one, and it was the whole of what a gardener saw for as long as a sign-in
+ * fill is refused by its rules by name. The control this replaced greyed itself
+ * out, drawing `action.primaryLabel` on `border.strong`, which measures 1.59:1
+ * and sat below every sunlight contrast floor except the decorative one, which
+ * is 1.03, and it was the whole of what a gardener saw for as long as a sign-in
  * takes.
  *
  * **It names itself as one of the surfaces the app draws in place of the four

@@ -1,4 +1,3 @@
-import { tokens } from '@trellis/design-tokens';
 import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
@@ -48,6 +47,14 @@ import {
  * this app and in the engine.
  */
 
+/**
+ * How far back the list of days may reach, from the day the gardener is in.
+ *
+ * A fortnight. Past it the answer stops being a memory and starts being a guess,
+ * and the last row says the bound it hit rather than hiding it.
+ */
+const COMPLETION_BACKSTOP_DAYS = 14;
+
 /** How the gardener answered the question of when. */
 export type CompletionDay =
   /** Today. The common case, and the one that costs a single tap. */
@@ -70,10 +77,10 @@ export interface CompletionDegree {
  * being measured, which here is how long ago.
  *
  * The design system's confirmation rule is degrees rather than a boolean, and
- * `renderRule.confirmationMaxDegrees` is the ceiling on how many. That token
- * exists, in the system's own words, "so that a test can assert them, rather
- * than prose that a later screen quietly ignores", so this list is what the
- * footer draws from and `completion.test.ts` is what holds it to the ceiling.
+ * three is the ceiling on how many. It is stated in degrees, in the system's
+ * own words, "so that a test can assert them, rather than prose that a later
+ * screen quietly ignores", so this list is what the footer draws from and
+ * `completion.test.ts` is what holds it to the ceiling.
  * The first degree is the primary because one tap covers the common case; the
  * rest are equal to each other and sit below it side by side.
  */
@@ -103,7 +110,7 @@ export interface CompletionPicker {
    * statements about the same job and they must never come from two places.
    */
   readonly question: string;
-  /** Most recent first, at most `renderRule.completionBackstopDays` long. */
+  /** Most recent first, at most `COMPLETION_BACKSTOP_DAYS` long. */
   readonly rows: readonly PickerRow[];
   /** What the list says about its own earliest day. */
   readonly boundary: string;
@@ -136,7 +143,7 @@ export function filedOn(answer: CompletionDay, today: string): string {
 /** The earliest day the list may reach: the task's own start, or the backstop. */
 function earliestOffered(task: Task, today: string): string {
   const given = windowDateOf(task.window_start);
-  const backstop = addDays(today, -tokens.renderRule.completionBackstopDays) ?? given;
+  const backstop = addDays(today, -COMPLETION_BACKSTOP_DAYS) ?? given;
   return given > backstop ? given : backstop;
 }
 

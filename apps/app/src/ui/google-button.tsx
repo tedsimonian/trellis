@@ -159,10 +159,10 @@ const GOOGLE_LIGHT_STROKE = '#747775';
  * Google's Neutral theme fill, which the dark palette takes.
  *
  * Google's own Dark theme is drawn nowhere in this product: its fill separates
- * from our dark canvas by 1.02:1, under the 1.03 that `sunlight.floors` allows a
- * thing which only decorates, so the whole edge of the control would be one
- * hairline. Neutral measures 16.25:1 there and carries the same polarity the
- * dark palette's own `action.primaryFill` already has.
+ * from our dark canvas by 1.02:1, under the 1.03 the design system's sunlight
+ * floors allow a thing which only decorates, so the whole edge of the control
+ * would be one hairline. Neutral measures 16.25:1 there and carries the same
+ * polarity the dark palette's own `action.primaryFill` already has.
  */
 const GOOGLE_NEUTRAL_FILL = '#F2F2F2';
 

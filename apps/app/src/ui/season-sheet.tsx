@@ -61,11 +61,19 @@ export const SEASON_SHEET_ID = 'season-sheet';
  */
 export const SEASON_SHEET_BODY_ID = 'season-sheet-body';
 
-/** A whole share, for turning the token's fraction into the form a style reads. */
+/** A whole share, for turning the fraction below into the form a style reads. */
 const PERCENT = 100;
 
-/** How much of the screen the sheet may cover, from `layout.sheetMaxHeightShare`. */
-const SHEET_MAX_HEIGHT: `${number}%` = `${tokens.layout.sheetMaxHeightShare * PERCENT}%`;
+/**
+ * How much of the screen the sheet may cover, as a share of one.
+ *
+ * The rest is the day showing through above it, which is what keeps the sheet a
+ * sheet over the day rather than a screen that replaced it.
+ */
+const SHEET_MAX_HEIGHT_SHARE = 0.82;
+
+/** The same share, as the percentage a style reads. */
+const SHEET_MAX_HEIGHT: `${number}%` = `${SHEET_MAX_HEIGHT_SHARE * PERCENT}%`;
 
 /**
  * How far the three parts of a row stand apart, in dp.

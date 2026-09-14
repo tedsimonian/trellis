@@ -86,13 +86,6 @@ jobs:
       - name: Check the generated enumeration artefacts
         run: pnpm run enums:check
 
-      # Offline half of the design-token drift check: the three committed
-      # artefacts have to agree with each other, which is what a hand edit
-      # breaks. Comparing against the live design project needs a credential, so
-      # that half runs outside this workflow, where the credential already is.
-      - name: Check the generated design tokens
-        run: pnpm run design:check
-
       # The artefact the app opens on. Every task, window and garden the
       # gardener sees is replayed into it at build time, so a hand edit to it,
       # or curated data that changed without a regenerate, has to fail here

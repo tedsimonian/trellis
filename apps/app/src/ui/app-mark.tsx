@@ -8,6 +8,7 @@ import {
   MASK_SHOWS,
   SAFE_CROP_ORIGIN_UNITS,
   SAFE_DIAMETER_UNITS,
+  SCENE_OPACITY,
 } from '@trellis/app-mark';
 import { tokens } from '@trellis/design-tokens';
 import { View } from 'react-native';
@@ -86,9 +87,10 @@ const MIDRIB_MASK_ID = 'app-mark-midrib';
  * is behind the leaf shows through the vein instead of a second colour being
  * chosen for it.
  *
- * In the dark palette the whole drawing is dimmed rather than repainted, at
- * `theme.sceneOpacity.dark`, which is the carve-out `foundations-dark-theme.html`
- * makes for a picture and the treatment `splash-mark-dark.svg` already takes.
+ * In the dark palette the whole drawing is dimmed rather than repainted, at the
+ * dark entry of `SCENE_OPACITY`, which is the carve-out
+ * `foundations-dark-theme.html` makes for a picture and the treatment
+ * `splash-mark-dark.svg` already takes.
  * The card measures the dimmed leaf on the dark canvas at 3.69:1, above the 3:1
  * a mark is held to.
  *
@@ -110,7 +112,7 @@ export function AppMark(): React.JSX.Element {
     >
       <Svg
         height={APP_MARK_SIZE}
-        opacity={tokens.theme.sceneOpacity[scheme]}
+        opacity={SCENE_OPACITY[scheme]}
         viewBox={VIEW_BOX}
         width={APP_MARK_SIZE}
       >

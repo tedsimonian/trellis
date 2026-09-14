@@ -1,4 +1,3 @@
-import { tokens } from '@trellis/design-tokens';
 import {
   taskWindowState,
   type HeldNote,
@@ -26,6 +25,15 @@ import { daysLeft } from './window';
  * gardener has answered leaves. Everything it holds back is counted rather than
  * hinted at.
  */
+
+/**
+ * How many jobs the day's stack draws.
+ *
+ * Four is the cap the season screen is built around: a day is one job at a time
+ * out of a short stack, not a list to work through. Everything past it is
+ * counted as held back rather than dropped.
+ */
+const DAY_MAX_CARDS = 4;
 
 /**
  * The longest window that still counts as closing this week.
@@ -416,9 +424,9 @@ export interface DayStack {
 /**
  * Builds one day's stack out of the season.
  *
- * The cap is the design system's own `dayMaxCards`: four cards is the most the
- * screen will ever show in a day, and the fifth job is held back so that the
- * season decides the pace rather than the gardener.
+ * The cap is `DAY_MAX_CARDS`: four cards is the most the screen will ever show
+ * in a day, and the fifth job is held back so that the season decides the pace
+ * rather than the gardener.
  *
  * @param season - The seeded season.
  * @param date - The day to build, in `YYYY-MM-DD` form.
@@ -438,11 +446,11 @@ export function buildDay(
   const day = dayOf(season, date);
   if (day === null) return null;
   const ordered = orderedStack(season, date, at, units, log);
-  const tasks = ordered.slice(0, tokens.renderRule.dayMaxCards);
+  const tasks = ordered.slice(0, DAY_MAX_CARDS);
   return {
     date,
     tasks,
-    heldBack: heldBackCount(season, date, tasks, ordered.slice(tokens.renderRule.dayMaxCards)),
+    heldBack: heldBackCount(season, date, tasks, ordered.slice(DAY_MAX_CARDS)),
     heldBackHorizon: heldBackHorizon(season, date),
     next: nextThing(season, date, units, log),
     restReason: restReasonFor(season, date, day.held),

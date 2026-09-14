@@ -36,9 +36,9 @@ import { Pressable } from './pressable';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The list is capped at `renderRule.completionBackstopDays` rows, so it is
-    // short by construction, and it still shrinks rather than running off the
-    // bottom of a small screen.
+    // The list is capped at `COMPLETION_BACKSTOP_DAYS` in `day/completion.ts`,
+    // a fortnight of rows, so it is short by construction, and it still shrinks
+    // rather than running off the bottom of a small screen.
     list: {
       flexShrink: 1,
     },

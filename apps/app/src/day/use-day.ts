@@ -55,11 +55,11 @@ export interface DayHandle {
    * been read.
    *
    * `jobsOn` rather than the stack behind the screen, and the two are different
-   * questions. The stack is capped at `dayMaxCards` and the stage is the first
-   * unanswered job in it, so a job at position 1 and a job the cap held back are
-   * both carried by the day and on neither. This is what a surface asking "does
-   * the day still carry this work" has to read, and the task detail view is that
-   * surface.
+   * questions. The stack is capped at `DAY_MAX_CARDS` in `day/day.ts` and the
+   * stage is the first unanswered job in it, so a job at position 1 and a job
+   * the cap held back are both carried by the day and on neither. This is what
+   * a surface asking "does the day still carry this work" has to read, and the
+   * task detail view is that surface.
    *
    * Built here for the reason the sheet above it is: from the same season, the
    * same day, the same instant and the same answer log the screen came out of,

@@ -147,15 +147,15 @@ export interface JudgedCandidate {
  * card said rather than the source of what it says.
  */
 export interface TaskCopy {
-  /** The card's first line, under `renderRule.taskHeadlineMaxChars`. */
+  /** The card's first line, under 48 characters. */
   readonly headline: string;
-  /** The one line of instruction the card shows, under `renderRule.cardBodyMaxChars`. */
+  /** The one line of instruction the card shows, under 140 characters. */
   readonly card_body: string;
   /** The whole instruction, uncapped, for the surface that has room for it. */
   readonly instructions: string;
   /**
-   * The diary's own line, in the past tense, under
-   * `renderRule.taskHeadlineMaxChars`, or null where the job files no entry.
+   * The diary's own line, in the past tense, under 48 characters, or null where
+   * the job files no entry.
    *
    * Null on `observe.confirm` and nowhere else. The diary records what happened
    * in the garden, and answering a question is not something that happened in

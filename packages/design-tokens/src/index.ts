@@ -1,17 +1,18 @@
-// GENERATED FILE. DO NOT EDIT.
-// Source of truth: the Trellis design system project,
-// 815381a1-3be3-429e-a89c-153cd81223b5.
-// Regenerate with: pnpm design:pull
-// A value this file does not carry is a value the design system does not
-// define. Extend the system there, never here.
+/**
+ * The Trellis design system, in code.
+ *
+ * Every value a gardener sees is here. A colour or a size typed into a screen is
+ * a value nothing owns, which is why `eslint.config.mjs` fails the build on one.
+ * A value this module does not carry is a value the system has not settled, so
+ * settle it here rather than beside the screen that wanted it.
+ *
+ * Render rules, the ambient-light thresholds, the sunlight ceiling and the
+ * layout figures named for a single component are not here. They live beside the
+ * one module that reads each of them, because a number one file uses is not a
+ * system.
+ */
 
 export const tokens = {
-  $schema: 'https://trellis.app/schemas/design-tokens-1.json',
-  name: 'trellis-design-system',
-  version: '4.0.1',
-  description:
-    'Design tokens for Trellis. Values are React Native ready: colours are hex strings and every size is a density-independent pixel.',
-  referenceTheme: 'light',
   color: {
     neutral: {
       'paper-0': '#FFFFFF',
@@ -332,17 +333,7 @@ export const tokens = {
     bandMediumFrom: 600,
     bandWideFrom: 840,
     navRailWidth: 80,
-    spineGutter: 68,
-    spineWidth: 2,
-    windowBarTrack: 14,
-    dayPipHeight: 4,
-    labelChipHeight: 32,
-    drawnBoxAspect: 1.2857,
-    drawnBoxMinWidth: 388,
-    spaceCarouselVisible: 4,
-    spaceCarouselPeek: 24,
     maxMeasureChars: 62,
-    sheetMaxHeightShare: 0.82,
   },
   touch: {
     min: 48,
@@ -432,105 +423,13 @@ export const tokens = {
     stroke: 2,
     strokeHeavy: 2.4,
   },
-  renderRule: {
-    dayMaxCards: 4,
-    seasonSheetUndimmedPastDays: 7,
-    plotMaxGlyphsPerContainer: 12,
-    plotPortraitThreshold: 3,
-    plotMatureScale: 1.35,
-    plotGlyphMaxSize: 30,
-    plotGlyphMinSize: 12,
-    plotDetailGlyphMaxSize: 72,
-    confirmationMaxDegrees: 3,
-    completionBackstopDays: 14,
-    digestPerDay: 1,
-    kickerMaxChars: 27,
-    taskHeadlineMaxChars: 48,
-    cardBodyMaxChars: 140,
-    notificationMaxChars: 90,
-  },
-  theme: {
-    autoLightAboveLux: 10000,
-    autoDarkBelowLux: 3000,
-    autoLightAboveBrightness: 0.85,
-    switchDuration: 200,
-    sceneOpacity: {
-      light: 1,
-      dark: 0.88,
-    },
-  },
-  sunlight: {
-    displayPeakNits: 1000,
-    screenReflectance: 0.045,
-    cases: [
-      {
-        key: 'indoors',
-        lux: 500,
-        label: 'Indoors, a kitchen windowsill',
-      },
-      {
-        key: 'shade',
-        lux: 10000,
-        label: 'Open shade, a north-facing wall',
-      },
-      {
-        key: 'overcast',
-        lux: 25000,
-        label: 'Bright overcast, no shadow',
-      },
-      {
-        key: 'directSun',
-        lux: 80000,
-        label: 'Direct summer sun on the screen',
-      },
-    ],
-    floors: {
-      body: {
-        wcag: 7,
-        overcast: 2.6,
-      },
-      large: {
-        wcag: 4.5,
-        overcast: 2.2,
-      },
-      statusMark: {
-        wcag: 3,
-        overcast: 1.8,
-      },
-      control: {
-        wcag: 3,
-        overcast: 1.8,
-      },
-      decorative: {
-        wcag: 1.03,
-        overcast: 0,
-      },
-    },
-    statusLightnessSeparation: 6,
-    statusGreyContrast: 1.2,
-    gate: {
-      light: 'overcast',
-      dark: 'shade',
-    },
-    gateFloorSearch: {
-      startLux: 500,
-      stopLux: 120000,
-      stepLux: 250,
-    },
-  },
 } as const;
-
-/** The whole token document, as a type. */
-export type Tokens = typeof tokens;
 
 /** A semantic colour role, such as `text.primary`. Both themes declare every role. */
 export type ColorRole = keyof typeof tokens.color.light;
 
 /** One step of the type scale, such as `bodyLarge`. */
 export type TypeToken = keyof typeof tokens.type.scale;
-
-/** One step of the spacing scale, such as `md`. */
-export type SpaceToken = keyof typeof tokens.space;
 
 /** Which palette a surface is drawn in. */
 export type ColorScheme = 'light' | 'dark';

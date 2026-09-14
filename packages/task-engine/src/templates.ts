@@ -117,13 +117,13 @@ export type WorkGroup =
  *
  * **Five copy fields, and each one is drawn somewhere different.** The headline
  * and the card body are what the task card shows, and the design system caps
- * both: `renderRule.taskHeadlineMaxChars` and `renderRule.cardBodyMaxChars`. The
- * instructions are the whole thing, which the system puts behind a disclosure or
- * in the task detail view and does not cap. The diary headline and the diary
+ * both: 48 characters for the headline and 140 for the card body. The
+ * instructions are the whole thing, which the system puts behind a disclosure
+ * or in the task detail view and does not cap. The diary headline and the diary
  * note are the dated entry a completed task files, and they are the one place
  * in the catalogue written in the past tense. `copy-length.test.ts` renders
- * every template and fails when any capped field is over, reading the caps from
- * `@trellis/design-tokens` so a change to the system moves the gate with it.
+ * every template and fails when any capped field is over, holding each field to
+ * the figure stated above.
  *
  * **No headline carries free text the gardener typed.** A container label is
  * whatever a person named their bed, so a headline holding one has no length a

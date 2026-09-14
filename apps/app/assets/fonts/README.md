@@ -28,7 +28,7 @@ Every display step in the scale asks for weight 600, so the semi-bold cut is bun
 Synthesised weight is what makes a serif look like a different typeface on Android.
 
 Adobe ships five optical sizes: Caption, SmText, the unqualified Text cut, Subhead and Display.
-The token document names the face `SourceSerif4-SemiBold` with no optical qualifier, and the display steps run from 20 to 32 dp, which is the Text cut's range.
+The design system names the face `SourceSerif4-SemiBold` with no optical qualifier, in `tokens.type.fontFamily.display` in `packages/design-tokens/src/index.ts`, and the display steps run from 20 to 32 dp, which is the Text cut's range.
 One file covers all three steps.
 
 The registered name is the token's spelling, `SourceSerif4-SemiBold`, which is what a style asks for on both platforms.
@@ -68,7 +68,7 @@ The family went to the Open Font Licence this year, which it had not when that s
 
 Google publishes Google Sans as a variable font on three axes and ships a set of static cuts beside it, in its own words, for the readers that cannot use a variable one.
 React Native is one of those, so the static Medium is taken as published rather than instanced here.
-Taking the unqualified cut rather than the `17pt` one follows the same rule the serif does: the token document and Google's own rule both name the family with no optical qualifier.
+Taking the unqualified cut rather than the `17pt` one follows the same rule the serif does: the design system and Google's own rule both name the family with no optical qualifier.
 
 The file is 2.0 MB, which is most of what this app's binary carries in assets, because Google publishes one file covering every script it supports and offers no smaller cut.
 Subsetting it here would make it a file this project modified rather than one it quotes.

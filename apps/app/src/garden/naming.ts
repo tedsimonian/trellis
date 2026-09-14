@@ -37,11 +37,11 @@ import { changeWhatYouCall, whatYouCall } from './copy';
  * any name at all.
  *
  * A card-local constant rather than a token, on the card's own instruction: it
- * is a render rule and belongs in `tokens.json` beside the other four caps, and
- * until the design system names it this is the figure. It was the same number as
- * `renderRule.kickerMaxChars` until that cap moved to 31, and that cap is 27 as
- * of token version 4.0.1, so the two have parted the other way. They were never
- * derived from one another; never fold them into one.
+ * is a render rule and belongs in the design-token module, and until the design
+ * system names it this is the figure. It was the same number as the design
+ * system's kicker cap until that cap moved to 31, and the kicker cap is 27, so
+ * the two have parted the other way. They were never derived from one another;
+ * never fold them into one.
  */
 export const NAME_MAX_CHARS = 28;
 

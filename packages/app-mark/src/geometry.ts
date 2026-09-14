@@ -405,10 +405,13 @@ export const MARK_COLOURS = {
 } as const;
 
 /**
- * How much a drawing is dimmed in the dark palette.
+ * How much of full opacity a drawing is given, per palette.
  *
  * `foundations-dark-theme.html`: "A garden is a picture, so it is dimmed rather
  * than repainted... What changes is one opacity." The splash mark is a drawing
  * and takes the same carve-out.
  */
-export const DARK_SCENE_OPACITY = tokens.theme.sceneOpacity.dark;
+export const SCENE_OPACITY = {
+  light: 1,
+  dark: 0.88,
+} as const;
