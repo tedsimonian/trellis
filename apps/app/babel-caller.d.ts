@@ -7,11 +7,10 @@ import '@babel/core';
  * `TransformCaller` there lists only the four `supports*` flags Babel itself
  * defines, and its own comment says to augment the module when a toolchain adds
  * more. Expo adds these: `babel-preset-expo` reads every one of them off the
- * caller to decide which transforms a bundle gets, and `react-compiler.test.ts`
- * has to set them to reproduce what Metro passes.
+ * caller to decide which transforms a bundle gets.
  *
- * Only the fields that test needs are declared. Adding one means the test reads
- * it, not that Expo happens to support it.
+ * Only the fields something here reads are declared. Adding one means this
+ * project reads it, not that Expo happens to support it.
  */
 declare module '@babel/core' {
   interface TransformCaller {

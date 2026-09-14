@@ -10,9 +10,8 @@
 // `extra.buildCommit` is exactly that. It is read from
 // `EAS_BUILD_GIT_COMMIT_HASH`, which EAS sets on its own workers and nowhere
 // else: eas-cli names that variable nowhere in its own source, so a developer's
-// machine hashed a config with no commit in it and the worker hashed one with
-// the commit in it. Two internal builds errored on that, and the reading is
-// `docs/eas-fingerprint-and-the-build-commit-2026-09-13.md`.
+// machine hashes a config with no commit in it while the worker hashes one with
+// the commit in it, and EAS errors the build over the difference.
 //
 // This removes that one field and nothing else. `@expo/fingerprint` publishes
 // an `ExpoConfigExtraSection` skip that would drop the whole `extra` block in
@@ -28,9 +27,7 @@
 // be imported here because Node loads this file with no transpiler. A
 // divergence between the two copies is caught behaviourally rather than by a
 // comparison: either literal drifting stops the removal, so the two machines
-// hash different configs again and
-// `fingerprint-off-the-build-worker.test.ts` goes red over the real
-// fingerprint.
+// hash different configs again and EAS errors the build.
 
 /** `@expo/fingerprint`'s id for the hashed copy of the evaluated app config. */
 const EXPO_CONFIG_SOURCE_ID = 'expoConfig';
@@ -45,10 +42,6 @@ const BUILD_COMMIT_EXTRA_KEY = 'buildCommit';
  * untouched, ending with the null chunk the stream closes on; the evaluated app
  * config arrives whole, as one JSON string, which is what makes a field of it
  * something this can name.
- *
- * @param {{ type: string, id?: string, filePath?: string }} source - Which source is being hashed.
- * @param {Buffer | string | null} chunk - This piece of it, or null at the end of a file.
- * @returns {Buffer | string | null} What to hash in its place.
  */
 function withoutTheBuildCommit(source, chunk) {
   if (source.type !== 'contents' || source.id !== EXPO_CONFIG_SOURCE_ID) {

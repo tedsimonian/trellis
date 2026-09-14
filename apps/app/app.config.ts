@@ -12,10 +12,10 @@ import { PUBLIC_ENV_EXTRA_KEY } from './src/env-contract.ts';
  * The application identifier, used for the Android package and the iOS bundle
  * identifier alike.
  *
- * Settled by the captain on 2026-08-08 and permanent. EAS stamps it into the
- * Android upload keystore on the first build, and the Google OAuth client that
- * authorises sign-in names this string together with that keystore's SHA-1
- * fingerprint. Changing it invalidates the key and the OAuth client together.
+ * Permanent. EAS stamps it into the Android upload keystore on the first
+ * build, and the Google OAuth client that authorises sign-in names this string
+ * together with that keystore's SHA-1 fingerprint. Changing it invalidates the
+ * key and the OAuth client together.
  */
 const APP_ID = 'com.tedsimonian.trellis';
 
@@ -52,11 +52,6 @@ const EAS_PROJECT_ID = '61a93337-44d8-4bdd-8fc0-59f3444d23f8';
  */
 const SCHEME = 'trellis';
 
-/**
- * Where the drawn mark lives, relative to this file.
- *
- * Written once because six paths below share it.
- */
 const BRAND_DIRECTORY = 'assets/brand';
 
 /**
@@ -136,10 +131,10 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // `@react-native-google-signin/google-signin` is deliberately not listed.
     // Without Firebase its config plugin does one thing, append the iOS URL
     // scheme, and it refuses to run without an `iosUrlScheme` derived from an
-    // iOS OAuth client. iOS is deferred (plan section 2.5) so no such client
-    // exists, and Android needs nothing from the plugin: the native module
-    // autolinks, and Google Play Services resolves its OAuth client from the
-    // package name and signing certificate. Add the plugin with the iOS client.
+    // iOS OAuth client. iOS is deferred, so no such client exists, and Android
+    // needs nothing from the plugin: the native module autolinks, and Google
+    // Play Services resolves its OAuth client from the package name and signing
+    // certificate. Add the plugin with the iOS client.
     //
     // `expo-brightness` is deliberately not listed either. Its config plugin
     // does one thing, add the Android `WRITE_SETTINGS` permission, and this app
@@ -151,9 +146,9 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // `expo-secure-store` is listed, and its one job here is Android. The
     // plugin points the manifest's backup and data-extraction rules at the
     // module's own XML, which keeps the keystore-backed entries out of Android
-    // Auto Backup and out of an ADB backup. That is the second half of what
-    // finding 17 of the 2026-08-10 audit named, the first half being that the
-    // session is encrypted at all; see `src/session/store.ts`. Face ID is
+    // Auto Backup and out of an ADB backup. That is the second half of keeping
+    // the session out of reach, the first half being that it is encrypted at
+    // all; see `src/session/store.ts`. Face ID is
     // refused rather than left at its default, because the app never passes
     // `requireAuthentication` and an unused permission string still has to be
     // explained to a store reviewer.

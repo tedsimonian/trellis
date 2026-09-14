@@ -8,32 +8,30 @@ import type * as GoogleAuthModule from './src/google-auth';
 
 import { rootComponent } from './src/boot';
 
-// **The app is loaded on demand, and that is measured rather than stylistic.**
+// **The app is loaded on demand, and that is load bearing rather than
+// stylistic.**
 //
-// The whole of this file used to run before React existed: `./src/app` and
-// `./src/google-auth` were static imports and `configureGoogleSignIn()` was a
-// bare call, so every module body under the app evaluated, and any one of them
-// throwing killed the launch with no screen and nothing said. That is what
-// happened on the captain's handset on 29 August 2026, and it is why an error
-// boundary on its own would not have been enough: a boundary needs React, and
+// Were `./src/app` and `./src/google-auth` static imports and
+// `configureGoogleSignIn()` a bare call, the whole of this file would run before
+// React exists: every module body under the app would evaluate, and any one of
+// them throwing would kill the launch with no screen and nothing said. An error
+// boundary on its own does not cover that, because a boundary needs React, and
 // React is not running yet at the point this file does its work.
 //
-// A `try` around static imports does not close it. ECMAScript hoists every
-// `import` above the first statement in the module, and both bundlers this app
-// passes through keep that hoisting rather than losing it. Measured on
-// 1 September 2026, against a source that wrapped the two imports' own calls in
-// a `try`:
+// A `try` around static imports does not close it either. ECMAScript hoists
+// every `import` above the first statement in the module, and both bundlers this
+// app passes through keep that hoisting rather than losing it. Given a source
+// that wrapped the two imports' own calls in a `try`:
 //
-//   - `expo/internal/babel-preset` with Metro's caller emitted
+//   - `expo/internal/babel-preset` with Metro's caller emits
 //     `var _app=_interopRequireDefault(require("./app"));` before the `try`.
 //   - Expo resolves Metro's transform options to `experimentalImportSupport:
 //     true` and `inlineRequires: false`, so Metro's own `import-export-plugin`
-//     runs; fed the same source it emitted `var App = _$_IMPORT_DEFAULT('./app')`
+//     runs; fed the same source it emits `var App = _$_IMPORT_DEFAULT('./app')`
 //     before the `try` as well.
 //
 // So the load has to be a `require`, which is a statement and stays where it is
-// written. `apps/app/entry-defers-the-app.test.ts` puts this file through that
-// same plugin and fails the day the load moves back above the `try`.
+// written.
 //
 // `./src/boot` and everything under it is imported the ordinary way, on purpose:
 // it is the thing that has to be standing before the app is loaded, and it
@@ -45,8 +43,6 @@ import { rootComponent } from './src/boot';
  *
  * Play Services has to know which OAuth audience to mint an ID token for, and
  * this is the app's one initialisation point.
- *
- * @returns The root component.
  */
 function loadTheApp(): ComponentType {
   const app = require('./src/app') as typeof AppModule;

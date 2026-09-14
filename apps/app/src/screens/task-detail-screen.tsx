@@ -34,49 +34,8 @@ import { theDayStillCarries } from '../day/still-carries';
 
 import { MissingAnswerScreen } from './missing-answer-screen';
 
-/**
- * The task detail view: where a gardener goes when the card is not enough.
- *
- * The card says the one thing to do. This says exactly how to do it, with every
- * figure the crop record holds behind that job, the reason it is being asked for
- * now, and what the gardener should be able to see if it worked. It is the only
- * screen in the product allowed to be long, and it is closed by default so it
- * never reads that way.
- *
- * **The order is fixed**, because a gardener who opened this screen has one
- * question and the answer to it is almost always a number: the headline, the
- * same window bar the card carries, the whole instruction, the figures, the two
- * explanations behind their own controls, what success looks like, the action,
- * and the way out. Nothing on this screen opens another screen; both disclosures
- * expand in place, so every part of a job is one tap away and one tap back.
- *
- * **The headline is byte for byte the card's.** It is set at `titleLarge`, in
- * the text family, which is where the design system's own card for this screen
- * sets it. The day's stage is the one surface that promotes a headline to the
- * serif, and it does that because the job is the subject of the whole screen
- * there; here the job is the subject of a document about it.
- *
- * **The action is the card's action, said in the job's own words.** It is the
- * same control doing the same thing: it asks the same question of a job answered
- * after its window closed and files the same answer, through `useAnswering`,
- * which is the one place that flow lives. What it does not share is the label.
- * The captain settled that on 2026-08-17, decision `task-detail-primary-label`:
- * the day card says "Done" and this says "I have sown them". `jobPrimaryLabel` in
- * `day/copy.ts` holds the wording and the reasoning; `day/detail.ts` reads it,
- * because the screen draws what that module decides.
- * Answering closes this screen, because the job it is about has been answered.
- *
- * **This screen pays the phone's own bottom inset itself.** The tab bar is not
- * drawn while it is up, so nothing else on the screen is reserving room for
- * Android's navigation, and a control that ended level with the last of the
- * content would end under it.
- */
-
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The bar over the surface. `.appbar` on the detail card carries nothing but
-    // the way back: no title, because the headline three lines below it is the
-    // title and drawing it twice would say the job is two jobs.
     bar: {
       alignItems: 'center',
       flexDirection: 'row',
@@ -84,9 +43,6 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
     },
-    // The escape at the foot of the screen, which is the same answer the card's
-    // quiet control gives. It stands clear of the primary above it rather than
-    // under its edge.
     escape: {
       marginTop: tokens.space.xs,
     },
@@ -100,12 +56,6 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.primary', scheme),
       marginTop: tokens.space.md,
     },
-    // The one block the screen is drawn in: the bar and everything under it
-    // take the same left edge and the same width, and it fills. The figures
-    // table is the part that feels it most, because each row is a label and a
-    // figure at opposite ends of the container. It is a row rather than a run,
-    // so the prose measure deliberately does not reach it; what a two-ended row
-    // does on a wide screen belongs to the design system.
     block: {
       flex: 1,
     },
@@ -113,8 +63,6 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
-    // A panel title, at the step the Garden tab already sets one: a legend over
-    // a block, muted, and never a heading that competes with the job's own.
     panelTitle: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
@@ -124,10 +72,6 @@ function createStyles(scheme: ColorScheme) {
     primary: {
       marginTop: tokens.space.lg,
     },
-    // The reason, which is the second of the two disclosures. A hairline above
-    // it is what separates the how from the why: they are two different
-    // questions from two different gardeners, and the rule says so without a
-    // heading over either.
     reason: {
       borderTopColor: color('border.hairline', scheme),
       borderTopWidth: tokens.border.hairline,
@@ -148,16 +92,8 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-/** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/**
- * The figures, under their own legend, or nothing at all.
- *
- * A record that answered none of the questions draws no panel rather than an
- * empty one. A legend over nothing is the screen saying it has something it has
- * not got.
- */
 function Figures({ rows }: { readonly rows: TaskDetail['figures'] }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
   if (rows.length === 0) return null;
@@ -169,12 +105,6 @@ function Figures({ rows }: { readonly rows: TaskDetail['figures'] }): React.JSX.
   );
 }
 
-/**
- * The two explanations, each behind its own closed control.
- *
- * The how and the why are two different questions from two different gardeners,
- * and the hairline between them is what says so without a heading over either.
- */
 function Explanations({
   technique,
   whyNow,
@@ -197,7 +127,6 @@ function Explanations({
   );
 }
 
-/** Everything between the app bar and the action, in the order the system fixes. */
 function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { task } = detail;
@@ -219,22 +148,6 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
   );
 }
 
-/**
- * The action at the foot of the screen, which is the card's action in this job's
- * own words.
- *
- * The same primary component the card carries, the same question a job answered
- * after its window closed is asked, and the same quiet way out, all through the
- * one hook that files an answer. The label is the one thing that differs, and it
- * is handed down already decided.
- *
- * **The answer that ends a plant is on both surfaces, in the same words.** The
- * design system is explicit that the card and this screen are one action, so a
- * gardener who opened the job to read what it asks of them must be able to
- * finish it here rather than going back for a control that was on the other
- * screen. It stays the boundary control in both places; see `WorkingFooter` in
- * `screens/tasks-screen.tsx`.
- */
 function DetailFooter({
   answering,
   label,
@@ -243,19 +156,9 @@ function DetailFooter({
   onMove,
 }: {
   readonly answering: Answering;
-  /** What the primary says, from `TaskDetail`. */
   readonly label: string;
-  /** True where the gardener can say this harvest was the last of it. */
   readonly offersLastOfIt: boolean;
-  /**
-   * True where this job's own act puts the plant in another container.
-   *
-   * The same control the day's card draws, because the design system holds the
-   * two surfaces to one action: a gardener who opened the job in full to read
-   * the instruction is the gardener most likely to have just done the work.
-   */
   readonly offersMove: boolean;
-  /** Opens the screen that asks where the plant is standing now. */
   readonly onMove: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -288,7 +191,6 @@ function DetailFooter({
   );
 }
 
-/** The bounded list of days a late job can be filed on, or nothing. */
 function PickerOver({ answering }: { readonly answering: Answering }): React.JSX.Element | null {
   if (answering.picker === null) return null;
   return (
@@ -302,49 +204,11 @@ function PickerOver({ answering }: { readonly answering: Answering }): React.JSX
   );
 }
 
-/** One job the day is still asking for, with the instant it settled on. */
 interface JobOnTheDay {
   readonly task: Task;
   readonly at: Date;
 }
 
-/**
- * What this screen has in front of it, which is one of three things.
- *
- * **`reading` and `moved-on` are two different absences and drawing them alike
- * is the defect this answer exists to end.** The day is read from device storage
- * and takes a frame, and that frame is the canvas: nothing is known yet, so
- * there is nothing honest to say. The day having moved on from the job is not
- * that at all. The app's one clock reads again when the app comes back to the
- * gardener's hand and when the phone's calendar turns over, either of which
- * rebuilds the day with no answer filed and so with nothing to close this screen
- * with. It drew the same empty canvas until 23 August 2026, and the bar went
- * with it: no heading, no words and no drawn way off, with the tab bar hidden
- * because a screen is pushed. That is the shape `MissingAnswerScreen` was built
- * for on 19 August in the Garden stack.
- *
- * **Which of the two it is comes from the day and never from the stage**; see
- * `theDayStillCarries` above for the whole of that. The job it hands back is the
- * day's own reading of the work rather than the one the card was drawn from, so
- * a job re-issued this morning is answered against the candidate this morning
- * released.
- *
- * The job answered on this screen is neither absence: `useAnswering` files the
- * answer and closes the screen in one handler, so React commits the pop and the
- * rebuilt day together and this is never asked in between.
- *
- * The instant travels with the job rather than being read again, because every
- * figure of time on this screen has to come out of the same reading the card
- * behind it came out of. There were two of them here until 25 August 2026, one
- * for the day being drawn and one for the day being lived; the day being drawn
- * is today now, so there is one. See `DayScreen.at`.
- *
- * @param screen - The day, or null until device storage has been read.
- * @param season - The season that day was built from.
- * @param openJobs - Every job that day is still asking for, or null while reading.
- * @param taskId - The job the card handed over.
- * @returns The job, or which of the two absences this is.
- */
 function jobInFront(
   screen: DayScreen | null,
   season: Season,
@@ -356,34 +220,16 @@ function jobInFront(
   return task === null ? 'moved-on' : { task, at: screen.at };
 }
 
-/**
- * Which of the two ways this screen can have no job in front of it.
- *
- * A string union rather than null, so the two can never be folded back into one
- * answer by a later edit: the whole defect was that they already had been.
- */
 type Absence = 'reading' | 'moved-on';
 
-/** What the drawn screen needs, once the job behind it is known to exist. */
 interface TaskInFullProps extends JobOnTheDay {
-  /** The season the job came out of, which the figures table reads. */
   readonly season: Season;
-  /** Today, as the phone's own calendar states it, which an answer is filed against. */
   readonly today: string;
   readonly units: UnitPreferences;
   readonly onClose: () => void;
-  /** Opens the screen that asks where a plant this job moved is standing now. */
   readonly onMovePlant: (taskId: string) => void;
 }
 
-/**
- * The screen itself, drawn against a job that exists.
- *
- * Separate from the component below so that the question of whether there is a
- * job at all is asked once, in one place, and never again on the way down. A
- * screen that carried a job which might be absent would answer it at every
- * figure it drew.
- */
 function TaskInFull({
   task,
   at,
@@ -396,12 +242,7 @@ function TaskInFull({
   const styles = useThemed(THEMES);
   const answering = useAnswering(task, at, today, onClose);
 
-  // The screen's own gap under the last control, above whatever the phone
-  // reserves for its own navigation. The tab bar is not drawn here, so this is
-  // the only thing paying that inset. See `useFootPadding`.
   const footPadding = useFootPadding(tokens.space.lg);
-  // Built once and read twice: the body draws from it and the primary at the
-  // foot takes its words from it, and the two are one decision about one job.
   const detail = taskDetail(season, task, at, units);
 
   return (
@@ -428,14 +269,6 @@ function TaskInFull({
   );
 }
 
-/**
- * The task detail view.
- *
- * @param props.taskId - The job this screen is about, which the card handed over.
- * @param props.units - The gardener's two unit settings, which every figure is written in.
- * @param props.onClose - The way back to the day.
- * @param props.onMovePlant - Opens the screen that asks where the plant is now.
- */
 export function TaskDetailScreen({
   taskId,
   units,
@@ -451,13 +284,8 @@ export function TaskDetailScreen({
   const day = useDay(units);
   const inFront = jobInFront(day.screen, day.season, day.openJobs, taskId);
 
-  // The canvas, for the one frame device storage takes. Nothing is known yet, so
-  // a card saying the day has moved on would be a claim about a day nobody has
-  // read.
   if (inFront === 'reading') return <View style={styles.page} />;
 
-  // The day really has moved on, and the gardener is told so on the frame every
-  // pushed screen is drawn in, with the way back in the bar over it.
   if (inFront === 'moved-on') {
     return (
       <MissingAnswerScreen

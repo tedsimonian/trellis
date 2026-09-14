@@ -26,58 +26,15 @@ import { CountedLine, DisclosureButton } from '../controls';
 import { CheckIcon } from '../icons';
 import { Pressable } from '../pressable';
 
-/**
- * What each plant needs to grow in, one card per plant.
- *
- * The card is closed by default and carries one line: what kind of thing, and
- * how big. That is a specification rather than a description, which is the
- * difference between a gardener standing in a shed being able to check what they
- * own and not. Behind the disclosure is the rest of what the plant needs, and
- * every figure of it is read from a curated crop record. Nothing on this card is
- * chosen and nothing is averaged.
- *
- * **Where the figures came from is not on the card**, since the captain's
- * playtest of 5 September 2026, and the disclosure states what it opens rather
- * than asking a why it no longer answers. `garden/spec.ts` carries the whole of
- * that change.
- *
- * The mark is the card's real job. A specification nobody has confirmed is a
- * document, so each card carries three states and the two that mean "not sorted"
- * are counted the same way. Its two signals are shape and word and never colour
- * alone, so the three states are a tick, an empty box and a dashed box;
- * `garden/mark-appearance` holds that table away from the drawing, which is what
- * lets a test prove no two of them render the same. It never says buy: where a
- * gardener gets a pot is not this product's business, and what happens next is a
- * job in a window.
- *
- * All three blocks are drawn even where a record publishes nothing for one of
- * them, because a missing block reads as a card that failed to load and the
- * honest statement is that the figure is not known.
- */
-
-/**
- * The gap between the mark's shape and its word.
- *
- * The card draws 6px, which falls between the 4 and 8 steps of the spacing
- * scale. It is the same gap the system puts between any glyph and the word it
- * belongs to, so it is taken as drawn rather than rounded to a step.
- */
 const SHAPE_TO_WORD_GAP = 6;
 
-/** What each state of the mark says, and how a screen reader hears it. */
 const MARK_WORDS: Readonly<Record<ReadinessMark, string>> = {
   have_it: HAVE_IT,
   need_it: NEED_IT,
   not_said: NOT_SAID,
 };
 
-/**
- * The three states as a checkbox hears them.
- *
- * `mixed` for not said, which is the one value in the platform's own vocabulary
- * that means neither yes nor no. Reporting it as unchecked would tell a screen
- * reader the gardener had answered when they had not.
- */
+// `mixed` is the one value in the platform's own checkbox vocabulary that means neither yes nor no.
 const MARK_CHECKED: Readonly<Record<ReadinessMark, boolean | 'mixed'>> = {
   have_it: true,
   need_it: false,
@@ -90,9 +47,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
     },
-    // The four terms behind the disclosure, and the heading over the whole
-    // list. The system draws its spec terms at 12/700/0.9, which is
-    // `labelSmall`, and nothing on this card is a kicker.
     blockHeading: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
@@ -104,9 +58,6 @@ function createStyles(scheme: ColorScheme) {
       marginTop: tokens.space.sm,
       paddingTop: tokens.space.sm,
     },
-    // Separation is a line and a tonal step. The hairline is what holds the card
-    // off the canvas in the dark palette, where the tonal step is small, and no
-    // component here is allowed to depend on its shadow being visible.
     card: {
       backgroundColor: color('bg.raised', scheme),
       borderColor: color('border.hairline', scheme),
@@ -142,11 +93,6 @@ function createStyles(scheme: ColorScheme) {
     list: {
       gap: tokens.space.sm,
     },
-    // The mark. A 48dp target at the system's own choice size, so the two answers
-    // a gardener has are equally easy to give and neither is the default. It
-    // carries no outline of its own: the outline belongs to the 20dp shape
-    // inside it, which is the signal that survives glare. The corner is only
-    // ever seen under the pressed fill.
     mark: {
       alignItems: 'center',
       borderRadius: tokens.radius.md,
@@ -156,8 +102,6 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.min,
       paddingHorizontal: tokens.space['2xs'],
     },
-    // Need it: an empty box. Not said: the same box, dashed, which is this
-    // system's mark everywhere for a thing nobody has answered yet.
     markBox: markBoxStyle('box', scheme),
     markBoxUnanswered: markBoxStyle('dashedBox', scheme),
     markLabel: {
@@ -177,18 +121,8 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-/** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/**
- * The mark: a shape, and the same answer again as a word.
- *
- * It is a component of its own because it is the one the design system names,
- * and because the only thing that may ever separate its three states is the pair
- * of signals read here. A tick answers the state, an empty box asks for it, and
- * a dashed box says nobody has been told, so the three differ in outline before
- * they differ in hue.
- */
 function Mark({
   spec,
   onMark,
@@ -222,7 +156,6 @@ function Mark({
   );
 }
 
-/** One plant's card, closed or open. */
 function SpecCard({
   spec,
   onMark,
@@ -266,13 +199,6 @@ function SpecCard({
   );
 }
 
-/**
- * The whole list, and the count of what is still outstanding under it.
- *
- * @param props.specs - One per planting, in the order the gardener added them.
- * @param props.outstanding - How many marks are not have it.
- * @param props.onMark - What tapping a mark does.
- */
 export function ContainerSpecList({
   specs,
   outstanding,
@@ -293,9 +219,6 @@ export function ContainerSpecList({
         <SpecCard key={spec.plantingId} onMark={onMark} spec={spec} />
       ))}
       <View style={styles.foot}>
-        {/* The count states what is outstanding and leads nowhere, because the
-            list it would open is not drawn. The line under it says where the
-            marking actually happens, which is on the cards above. */}
         {counted === null ? null : <CountedLine label={counted} />}
         <Text style={styles.footNote}>
           {outstanding === 0 ? NOTHING_OUTSTANDING : MARK_THEM_OFF}

@@ -9,15 +9,13 @@ import { GENERATED_NATIVE_PROJECT_DIRS, easRefusal } from './generated-native-pr
  * Every EAS command this repository runs from a terminal, with one guard in
  * front of it.
  *
- * `eas` has to run in `apps/app`, because that is where `eas.json` and the
- * Expo config are, which is the whole reason the repository had a passthrough
- * script at all. This replaces that passthrough rather than sitting beside it,
- * so there is one way in and the guard cannot be walked around by using the
- * older name. `pnpm eas` is the one way in, so a development build is
+ * `eas` has to run in `apps/app`, because that is where `eas.json` and the Expo
+ * config are. `pnpm eas` is the one way in, so that the guard cannot be walked
+ * around, and a development build is
  * `pnpm eas build --profile development --platform android`.
  *
  * The guard itself is `easRefusal`, and `generated-native-projects.ts` carries
- * the reasoning and the measurements behind it.
+ * the reasoning behind it.
  */
 
 /** Where `apps/app` sits, relative to this file's directory. */
@@ -26,12 +24,7 @@ const APP_DIR_FROM_SCRIPT = '..';
 /** What a process that was killed by a signal reports as its exit code. */
 const KILLED_BY_SIGNAL_EXIT_CODE = 1;
 
-/**
- * Which generated native projects are on disk right now.
- *
- * @param appDir - The `apps/app` directory.
- * @returns The subset of {@link GENERATED_NATIVE_PROJECT_DIRS} that exist.
- */
+/** Which of {@link GENERATED_NATIVE_PROJECT_DIRS} are on disk right now. */
 function nativeProjectsPresent(appDir: string): string[] {
   return GENERATED_NATIVE_PROJECT_DIRS.filter((dir) => existsSync(path.join(appDir, dir)));
 }
@@ -42,10 +35,6 @@ function nativeProjectsPresent(appDir: string): string[] {
  * `eas` is resolved off the PATH rather than out of `node_modules`, because it
  * is installed globally here and never as a dependency. That is the same way
  * `push-eas-env.ts` reaches it.
- *
- * @param appDir - The `apps/app` directory.
- * @param easArgs - The arguments to hand straight to EAS.
- * @returns The exit code this process should end on.
  */
 function runEas(appDir: string, easArgs: readonly string[]): number {
   const result = spawnSync('eas', [...easArgs], { cwd: appDir, stdio: 'inherit' });
