@@ -17,9 +17,7 @@
 # germination minimum. Both mark `hardening_off_days` low, which silences the
 # tray, so the direct sowing is the only way in.
 #
-# It is kept because the silence rather than the arithmetic was the fault. See
-# `apps/app/src/onboarding/narrow-window.test.ts` for what the plant list now
-# says about a window three days wide.
+# It is kept because the silence rather than the arithmetic was the fault.
 
 id: space-minneapolis-melon-bed
 name: Deep melon bed

@@ -394,14 +394,36 @@ const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
 
 const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
 
+const commentRuns = (comments) => {
+  const runs = [];
+  for (const comment of comments) {
+    const open = runs.at(-1);
+    const previous = open?.at(-1);
+    if (
+      comment.type === 'Line' &&
+      previous?.type === 'Line' &&
+      previous.loc.end.line === comment.loc.start.line - 1
+    ) {
+      open.push(comment);
+    } else {
+      runs.push([comment]);
+    }
+  }
+  return runs;
+};
+
 const commentBanRule = (pattern, messageId, message) => ({
   meta: { type: 'problem', schema: [], messages: { [messageId]: message } },
   create(context) {
     return {
       Program() {
-        for (const comment of context.sourceCode.getAllComments()) {
-          if (pattern.test(comment.value.replace(COMMENT_LINE_WRAP, ' '))) {
-            context.report({ loc: comment.loc, messageId });
+        for (const run of commentRuns(context.sourceCode.getAllComments())) {
+          const prose = run
+            .map((comment) => comment.value.trim())
+            .join(' ')
+            .replace(COMMENT_LINE_WRAP, ' ');
+          if (pattern.test(prose)) {
+            context.report({ loc: run[0].loc, messageId });
           }
         }
       },

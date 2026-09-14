@@ -38,7 +38,7 @@ $$;
 -- The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because
 -- the acquisition rule switches exhaustively on it: a value with no rule and no template would be a
 -- need the product knows about and never states. It is deliberately about supplies and never about
--- where they come from, per design system amendment A10.
+-- where they come from.
 DO $$
 BEGIN
   IF to_regtype('supply_kind') IS NULL THEN
