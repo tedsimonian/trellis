@@ -42,8 +42,8 @@ const WEEKS_FROM_DAYS = 14;
 
 const RAIN_WORTH_NAMING_MM = 1;
 
-// 11 km/h is the top of force 2, light breeze, on the Beaufort scale:
-// https://www.metoffice.gov.uk/weather/guides/coast-and-sea/beaufort-scale
+// Force 2, light breeze, tops out at 6 knots, which is 11 km/h:
+// https://weather.metoffice.gov.uk/guides/coast-and-sea/beaufort-scale
 const STILL_UP_TO_KMH = 11;
 
 const SKY_BRIGHT_FROM = GREENHOUSE_SUNNY_DAY_FRACTION;

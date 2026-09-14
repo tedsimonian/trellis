@@ -12,8 +12,6 @@ import {
   YOUR_GARDEN_IS_UNTOUCHED,
 } from './copy';
 
-// A dropped request and one that timed out both come back from `@supabase/supabase-js` at status 0
-// with an empty code, because `PostgrestBuilder` catches both and answers a reply of its own.
 export type GardenReadFault =
   'never_delivered' | 'refused' | 'not_ready' | 'unreadable' | 'nothing_there' | 'no_forecast';
 
