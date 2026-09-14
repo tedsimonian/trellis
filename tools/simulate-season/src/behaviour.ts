@@ -1,4 +1,4 @@
-import type { Task } from '@trellis/domain';
+import type { PositiveInt, Task } from '@trellis/domain';
 
 export const BEHAVIOUR_NAMES = [
   'diligent',
@@ -59,10 +59,10 @@ export function dayOffset(
   name: BehaviourName,
   seed: string,
   task: Task,
-  windowDays: number,
+  windowDays: PositiveInt,
 ): number {
   if (alwaysAnswers(name)) return 0;
-  return Math.floor(shareFor(seed, `when:${task.id}`) * Math.max(1, windowDays));
+  return Math.floor(shareFor(seed, `when:${task.id}`) * windowDays);
 }
 
 export function skipsForTheWeekend(name: BehaviourName, task: Task, date: Date): boolean {

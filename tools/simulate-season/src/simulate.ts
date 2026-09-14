@@ -12,6 +12,8 @@ import {
   lastUsableDate,
   minutesAWeekForBand,
   parseIsoDate,
+  positiveInt,
+  type PositiveInt,
   readForecast,
   type StageKey,
   type SupplyKind,
@@ -112,9 +114,11 @@ export function datesOf(run: SeasonRun): readonly CalendarDay[] {
   return all.filter((date) => date >= from && date <= to);
 }
 
-function windowDays(task: Task): number {
+const SHORTEST_WINDOW_DAYS = 1;
+
+function windowDays(task: Task): PositiveInt {
   const span = (task.window_end.getTime() - task.window_start.getTime()) / MILLISECONDS_PER_DAY;
-  return Math.max(1, Math.round(span));
+  return positiveInt(Math.max(SHORTEST_WINDOW_DAYS, Math.round(span)));
 }
 
 function stillOpen(entry: Resolution, at: Date): boolean {
