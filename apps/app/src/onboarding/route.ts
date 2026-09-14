@@ -30,100 +30,17 @@ import {
   WHICHEVER_YOU_PICK,
 } from './copy';
 
-/**
- * How each crop the gardener picked is started, and which of those they still
- * get a say in.
- *
- * The captain settled it on 25 August 2026, section 11 of
- * `data/trellis-captain-decisions/2026-08-24-mvp-scope-and-garden-spaces.md`:
- * "they may need to start from trays to sow seedlings and then transplant them
- * into pots, or they'll sow directly from seeds, but this should be recommended
- * based on what the user's preferences are or that the AI asks them, on top of
- * that, based on their geolocation climate."
- *
- * Until then nothing asked. `sourceForPick` read how the crop was reached on the
- * plant list and `raisedUnderCoverFor` read the crop record, so a crop naming
- * both sowing routes was settled by whichever sowing job the gardener happened
- * to answer first, months later, with nothing on any screen having said so.
- * Sixteen of the thirty-five curated records name both.
- *
- * **The product supplies the judgement and the gardener supplies the answer**,
- * which is `component-inputs.html`'s own prime directive and the shape the sun
- * question landed in the same week. `startingRoutesFor` in `@trellis/task-engine`
- * is the judgement, and it is the engine's rather than this app's because it
- * composes the sowing windows the shortlist and the generator already read.
- * Nothing here restates a window, a figure or a refusal.
- *
- * **A crop is only asked about where there is genuinely a choice.** A radish is
- * sown where it will grow and cannot be bought as a plant, so there is one route
- * and asking would be the product putting a question in front of an answer it
- * has already given. `asked` is that test and `flow.ts` reads it to decide how
- * many screens the shortlist's own step has.
- */
-
-/** What a run of the route judgement is made from, beyond the crop itself. */
 export interface RouteJudgement {
-  /** The cell for the place, after the terrain guard. */
   readonly climate: ClimateCell;
-  /** What the space is exposed to. */
   readonly exposure: Exposure;
-  /** The day the gardener is standing in. */
   readonly at: Date;
-  /**
-   * Today's soil temperature where a seed would go, or null where nothing has
-   * measured it.
-   *
-   * Null through setting up, which has no forecast until the garden is planted,
-   * and a real reading through adding a plant, which reads the season's own.
-   * Null draws nothing rather than a guess, which is the answer a crop field
-   * marked low confidence already gets.
-   */
   readonly soilTemperatureC: number | null;
 }
 
-/**
- * What the product can do about starting one crop here today.
- *
- * A thin composition rather than a second judgement: everything it decides is
- * `startingRoutesFor`'s, and what this adds is the shape the app already holds
- * its inputs in.
- *
- * @param crop - The curated record.
- * @param judgement - The place, the day and what the ground is doing.
- * @returns All three routes, the recommendation and its reason.
- */
 function routesFor(crop: CropRecord, judgement: RouteJudgement): StartingRoutes {
   return startingRoutesFor({ crop, ...judgement });
 }
 
-/**
- * The answers after the ticks moved, keeping every answer the gardener gave.
- *
- * Recomputed from the picks rather than accumulated, so unticking a crop takes
- * its answer with it and re-ticking one the gardener had already answered gets
- * their answer back rather than the recommendation again. The recommendation is
- * worked out on the day the crop was picked, which is the honest day for it:
- * that is the day the gardener was standing in and the day the windows were read
- * against.
- *
- * **A crop the product can plan no route for is the one the gardener insisted
- * on, and it gets an entry all the same.** That is reachable through "Grow it
- * anyway" on a crop every window has shut for and that cannot be bought as a
- * plant, and `insisted.ts` then offers a sowing from the day it was chosen. The
- * entry is what carries the route of that sowing onto the planting, because the
- * two sowing rules read `plantings.raised_under_cover` and will not choose
- * between two standing routes for themselves; `insistedRouteFor` is the answer
- * and its own doc is why it is not a guess. Nothing is asked about it: the
- * product only puts the question where more than one route can be planned, and
- * here none can.
- *
- * @param input.held - The answers as they stand.
- * @param input.picks - Every crop ticked, in the order they were ticked.
- * @param input.catalogue - Every curated record.
- * @param input.judgement - The place, the day and what the ground is doing, or
- *        null before there is a place to judge against.
- * @returns The answers, one entry per pick the product can name a route for.
- */
 export function routesAfterPicks(input: {
   readonly held: readonly StartingAnswer[];
   readonly picks: readonly string[];
@@ -144,7 +61,6 @@ export function routesAfterPicks(input: {
   return answers;
 }
 
-/** The entry a crop just ticked gets, or null where there is nothing to say. */
 function freshAnswer(
   slug: string,
   catalogue: readonly CropRecord[],
@@ -153,39 +69,15 @@ function freshAnswer(
   const crop = catalogue.find((record) => record.slug === slug);
   if (crop === undefined) return null;
   const routes = routesFor(crop, judgement);
-  // The recommendation where the product has one, and the route it would honour
-  // an insistence on where it has none. Both are the product's own judgement
-  // rather than the gardener's, which is why `asked` is read the same way for
-  // each: a crop with one plannable route is recorded without a question too.
   const route = routes.recommended ?? insistedRouteFor(routes);
   if (route === null) return null;
   return { slug, route, asked: plannableRouteCount(routes) > 1 };
 }
 
-/**
- * The crops the gardener still gets a say in, in the order they were ticked.
- *
- * What the shortlist's own step walks. It is read off the answers rather than
- * worked out again, because `flow.ts` is pure over the answers alone and cannot
- * reach a crop record, a climate cell or the clock, and a second reading of
- * which crops have a choice is a second place for it to disagree with the
- * screens.
- *
- * @param routes - Every answer held.
- * @returns The ones with more than one route behind them.
- */
 export function routesToAsk(routes: readonly StartingAnswer[]): readonly StartingAnswer[] {
   return routes.filter((answer) => answer.asked);
 }
 
-/**
- * The answers with one crop's route replaced.
- *
- * @param routes - Every answer held.
- * @param slug - The crop being answered.
- * @param route - What the gardener pressed.
- * @returns The answers.
- */
 export function routeChosen(
   routes: readonly StartingAnswer[],
   slug: string,
@@ -194,69 +86,32 @@ export function routeChosen(
   return routes.map((answer) => (answer.slug === slug ? { ...answer, route } : answer));
 }
 
-/**
- * The route settled for one crop, or null where nothing settled one.
- *
- * @param routes - Every answer held.
- * @param slug - The crop.
- * @returns The route, or null.
- */
 export function routeFor(routes: readonly StartingAnswer[], slug: string): StartingRoute | null {
   return routes.find((answer) => answer.slug === slug)?.route ?? null;
 }
 
-/**
- * One route the gardener can take, as a control.
- *
- * The label and the value the press records, which is the shape every closed
- * question in this flow already offers its answers in.
- */
 export interface RouteChoice {
   readonly route: StartingRoute;
   readonly label: string;
 }
 
-/** One route the product could not plan, as a statement rather than a control. */
 export interface RouteRefused {
   readonly route: StartingRoute;
-  /** What it is called, so the gardener can tell which of the three is missing. */
   readonly label: string;
-  /** What it means, in one line, because it is not on offer to be read from. */
   readonly meaning: string;
-  /** Why the product could not plan it. */
   readonly reason: string;
 }
 
-/** The route question about one crop, as it is drawn. */
 export interface RouteAsk {
-  /** Which crop, so a press knows what it answered. */
   readonly slug: string;
-  /** The question, naming the crop. */
   readonly title: string;
-  /** The recommendation and its reason, said before the question is asked. */
   readonly body: string;
-  /** The routes on offer, in the record's own order. */
   readonly choices: readonly RouteChoice[];
-  /** The answer that stands, which is the recommendation until the gardener moves it. */
   readonly standing: StartingRoute;
-  /** The ones the product could not plan, each with its own reason. */
   readonly refused: readonly RouteRefused[];
-  /** The line under the answers. */
   readonly note: string;
 }
 
-/**
- * The route question about one crop, drawn from what the product can plan today.
- *
- * Null where the crop is not in the catalogue, which is a garden carrying a slug
- * no curated record answers to and is what `screens/missing-answer-screen.tsx`
- * states rather than a case to draw an empty question for.
- *
- * @param answer - The standing answer for this crop.
- * @param catalogue - Every curated record.
- * @param judgement - The place, the day and what the ground is doing.
- * @returns The screen, or null where there is no crop to ask about.
- */
 export function routeAsk(
   answer: StartingAnswer,
   catalogue: readonly CropRecord[],
@@ -278,12 +133,10 @@ export function routeAsk(
   };
 }
 
-/** Whether an offer is one the product could not plan, narrowed so the reason is read. */
 function isRefused(offer: RouteOffer): offer is RouteOffer & { readonly blocked: RouteBlocked } {
   return offer.blocked !== null;
 }
 
-/** One route the product could not plan, in words. */
 function refusalOf(offer: RouteOffer & { readonly blocked: RouteBlocked }): RouteRefused {
   return {
     route: offer.route,
@@ -293,21 +146,6 @@ function refusalOf(offer: RouteOffer & { readonly blocked: RouteBlocked }): Rout
   };
 }
 
-/**
- * What the product would do about this crop and why, and what today's ground
- * says about the seed.
- *
- * The recommendation first, because `component-inputs.html`'s prime directive is
- * that the agent supplies the judgement, and a question with no judgement in
- * front of it is the product asking the gardener to make its decision for it.
- *
- * The soil sentence is last and is drawn wherever the crop could be sown where
- * it will grow and the ground is under what its record asks for, whichever route
- * is recommended: it is a fact about that route rather than about the
- * recommendation, and a gardener choosing it has to hear it before they choose.
- * Nothing is said where nothing measured the ground, which is setting up, where
- * there is no forecast until the garden is planted.
- */
 function bodyOf(routes: StartingRoutes): string {
   const { recommended, because } = routes;
   const said =
@@ -317,19 +155,11 @@ function bodyOf(routes: StartingRoutes): string {
   return [...said, ...soilSentence(routes)].join(' ');
 }
 
-/** The sentence today's ground adds, or nothing at all. */
 function soilSentence(routes: StartingRoutes): readonly string[] {
   const seedInTheGround = offerFor(routes, 'where_it_grows');
   return seedInTheGround.warmEnoughToday === false ? [THE_GROUND_IS_NOT_WARM_ENOUGH_YET] : [];
 }
 
-/**
- * How each reason is said.
- *
- * A record keyed on the reason's own kind rather than a switch, so a reason
- * added to `RouteReason` fails to compile here rather than falling through and
- * leaving the recommendation unexplained.
- */
 const REASON_SAID: {
   readonly [K in RouteReason['kind']]: (reason: Extract<RouteReason, { kind: K }>) => string;
 } = {
@@ -346,11 +176,7 @@ const REASON_SAID: {
       : noSowingLeftAfter(dayAndMonth(windowDateOf(reason.on))),
 };
 
-/** Why the product would take the route it recommends, in words. */
 function becauseOf(reason: RouteReason): string {
-  // The record is keyed on the union's own discriminant, so the narrowing the
-  // caller cannot express is safe here and is asserted once rather than at four
-  // call sites.
   const said = REASON_SAID[reason.kind] as (given: RouteReason) => string;
   return said(reason);
 }
