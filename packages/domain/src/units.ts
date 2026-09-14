@@ -188,15 +188,11 @@ function renderNumber(value: number): string {
   return String(Number(value.toFixed(RENDERED_DECIMALS)));
 }
 
-export function isLengthUnit(unit: MeasurementUnit): unit is LengthUnit {
-  return unit in MM_PER_LENGTH_UNIT;
-}
-
-export function isVolumeUnit(unit: MeasurementUnit): unit is VolumeUnit {
+function isVolumeUnit(unit: MeasurementUnit): unit is VolumeUnit {
   return unit in LITRES_PER_VOLUME_UNIT;
 }
 
-function toMillimetres(measurement: LengthMeasurement): number {
+export function toMillimetres(measurement: LengthMeasurement): number {
   return measurement.value * MM_PER_LENGTH_UNIT[measurement.unit];
 }
 

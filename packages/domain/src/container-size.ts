@@ -8,18 +8,13 @@ import {
 import { bedVolumeLitres, type Container } from './garden.js';
 import {
   formatMeasurement,
+  toMillimetres,
   type LengthMeasurement,
   type LengthUnit,
   type UnitPreferences,
 } from './units.js';
 
 const MM_PER_CM = 10;
-
-const MM_PER_M = 1000;
-
-const MM_PER_INCH = 25.4;
-
-const INCHES_PER_FOOT = 12;
 
 const BAND_MIDPOINT_DIVISOR = 2;
 
@@ -37,16 +32,8 @@ export interface Band {
 
 export type SizeDimension = 'length' | 'width' | 'depth';
 
-const MM_PER_LENGTH_UNIT: Readonly<Record<LengthUnit, number>> = {
-  mm: 1,
-  cm: MM_PER_CM,
-  m: MM_PER_M,
-  in: MM_PER_INCH,
-  ft: MM_PER_INCH * INCHES_PER_FOOT,
-};
-
 function centimetresOf(measurement: LengthMeasurement): number {
-  return (measurement.value * MM_PER_LENGTH_UNIT[measurement.unit]) / MM_PER_CM;
+  return toMillimetres(measurement) / MM_PER_CM;
 }
 
 export function figureOf(band: Band): number {
