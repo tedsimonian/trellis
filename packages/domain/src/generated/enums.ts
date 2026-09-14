@@ -2646,8 +2646,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'woody_perennial',
         rationale:
           "Keeps permanent above-ground structure through winter, so pruning depends on last year's growth. Differs from `herbaceous_perennial` in exactly that way, which is why they are not one value.",
-        reserved:
-          'Declared for the soft-fruit and tree-fruit work described in plan section 7.4. Nothing in v1 uses it.',
+        reserved: 'Declared for the soft-fruit and tree-fruit work. Nothing in v1 uses it.',
       },
       {
         value: 'bulb',
@@ -4014,7 +4013,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'every_two_weeks',
         rationale:
-          "Every two weeks, which is what the captain's own list of 11 September 2026 called bi-weekly. The label states which of that word's two readings is meant, because bi-weekly is read as twice a week just as often and the list it was given in ascends.",
+          "Every two weeks, which is what the list of 11 September 2026 called bi-weekly. The label states which of that word's two readings is meant, because bi-weekly is read as twice a week just as often and the list it was given in ascends.",
         reserved: null,
       },
       {
@@ -4182,7 +4181,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'one_hour',
         rationale:
-          "About an hour a week. Added on 5 September 2026, on the captain's own playtest, because the step from thirty minutes to the band above it doubled the work handed out and was the coarsest step in the product.",
+          'About an hour a week. Added on 5 September 2026, after a playtest, because the step from thirty minutes to the band above it doubled the work handed out and was the coarsest step in the product.',
         reserved: null,
       },
       {

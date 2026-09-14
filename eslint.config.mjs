@@ -354,8 +354,14 @@ const NO_HARDCODED_UNITS = [
  * calendar reference in product data, "sow in April" or "the 2027 season",
  * does not trip it. A date really does need a year to be a date.
  *
- * COMMENT_BAN_EXEMPTIONS below names the two trees whose own sweeps have not
- * landed yet. Each sweep removes its own entry, and nothing is ever added.
+ * COMMENT_BAN_EXEMPTIONS below names three trees. `packages` and `apps/app`
+ * are temporary: their own sweeps, tickets 415 and 416, each land by deleting
+ * their own line. Every `generated` directory is permanent, for the same reason
+ * the migrations are out of reach. A comment survives only where a reader
+ * tidying the code would otherwise break it, and nobody tidies a file whose
+ * first line says DO NOT EDIT. What a generated file's comments say is decided
+ * by its generator, and a generator is source like any other and gated by these
+ * rules.
  */
 const MONTH_NAMES =
   'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
@@ -420,11 +426,13 @@ const COMMENT_BANS = {
 };
 
 /**
- * The trees the comment sweeps have not reached yet. `packages` is swept by
- * ticket 415 and `apps/app` by ticket 416, and each of those lands by deleting
- * its own line from this list.
+ * The trees the comment bans are off over. `packages` is swept by ticket 415
+ * and `apps/app` by ticket 416, and each of those lands by deleting its own
+ * line. The `generated` entry never goes: a generated file's comments are
+ * decided by its generator, which is gated by these rules like any other
+ * source, and nobody tidies a file whose first line says DO NOT EDIT.
  */
-const COMMENT_BAN_EXEMPTIONS = ['packages/**', 'apps/app/**'];
+const COMMENT_BAN_EXEMPTIONS = ['packages/**', 'apps/app/**', '**/generated/**'];
 
 export default tseslint.config(
   {
@@ -754,9 +762,9 @@ export default tseslint.config(
     },
   },
   {
-    // The comment bans, off over the two trees whose sweeps have not landed.
-    // See COMMENT_BAN_EXEMPTIONS above. This block is deleted a line at a time
-    // and never added to.
+    // The comment bans, off over the trees COMMENT_BAN_EXEMPTIONS names above:
+    // the two whose sweeps have not landed, tickets 415 and 416, each of which
+    // deletes its own line, and '**/generated/**', which stays.
     files: COMMENT_BAN_EXEMPTIONS,
     rules: {
       'comments/no-dated-comment': 'off',

@@ -36,8 +36,7 @@ values:
       on last year's growth. Differs from `herbaceous_perennial` in exactly that
       way, which is why they are not one value.
     reserved: >-
-      Declared for the soft-fruit and tree-fruit work described in plan
-      section 7.4. Nothing in v1 uses it.
+      Declared for the soft-fruit and tree-fruit work. Nothing in v1 uses it.
   - value: bulb
     rationale: >-
       Stores its whole next season underground and is planted as a bulb rather
