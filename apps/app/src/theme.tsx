@@ -38,7 +38,7 @@ const ThemeContext = createContext<ThemeHandle | null>(null);
  * The overlay is hidden from a screen reader and carries no text, so there is
  * nothing else about it for a test to hold on to.
  */
-export const THEME_CROSS_FADE_ID = 'theme-cross-fade';
+const THEME_CROSS_FADE_ID = 'theme-cross-fade';
 
 /** The layout of the root, which is the same in both palettes. */
 const LAYOUT = StyleSheet.create({ root: { flex: 1 } });

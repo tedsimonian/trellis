@@ -79,7 +79,7 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /** How the surface is found in a test. */
-export const GARDEN_OUT_OF_REACH_ID = 'garden-out-of-reach';
+const GARDEN_OUT_OF_REACH_ID = 'garden-out-of-reach';
 
 /**
  * The surface, and the control on it where there is one.

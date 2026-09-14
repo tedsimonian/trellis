@@ -87,10 +87,7 @@ function everyRow(shortlist: Shortlist): readonly ShortlistRow[] {
  * @param picks - The slugs the gardener has ticked.
  * @returns The rows, in the order the screens draw them.
  */
-export function tickedRows(
-  shortlist: Shortlist,
-  picks: readonly string[],
-): readonly ShortlistRow[] {
+function tickedRows(shortlist: Shortlist, picks: readonly string[]): readonly ShortlistRow[] {
   const ticked = new Set(picks);
   return everyRow(shortlist).filter((row) => ticked.has(row.crop.slug));
 }

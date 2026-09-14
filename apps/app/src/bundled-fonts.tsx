@@ -63,7 +63,7 @@ const FACES = {
 } as const;
 
 /** How a test finds the frame drawn while the faces are still being registered. */
-export const BUNDLED_FONT_WAIT_ID = 'bundled-font-wait';
+const BUNDLED_FONT_WAIT_ID = 'bundled-font-wait';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

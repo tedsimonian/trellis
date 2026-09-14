@@ -53,7 +53,7 @@ export interface PublishTarget {
  * @returns The address and key to write with.
  * @throws {Error} When a value is missing, malformed, or disagrees with another.
  */
-export function checkPublishTarget(
+function checkPublishTarget(
   source: Readonly<Record<string, string | undefined>>,
   expectedProjectRef?: string,
 ): PublishTarget {

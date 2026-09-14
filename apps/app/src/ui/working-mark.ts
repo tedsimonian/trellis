@@ -38,33 +38,3 @@ export const WORKING_PIP_GAP = tokens.space['2xs'];
  * state with nothing saying it.
  */
 export const WORKING_PIP_OPACITIES = [0.9, 0.55, 0.25] as const;
-
-/**
- * How wide the whole mark is, in dp.
- *
- * Every pip and every gap between two of them, counted off the list of pips
- * rather than off the figure three, so a card that ever draws a fourth moves
- * this with it.
- */
-const WORKING_MARK_WIDTH =
-  WORKING_PIP_OPACITIES.length * WORKING_PIP_SIZE +
-  (WORKING_PIP_OPACITIES.length - 1) * WORKING_PIP_GAP;
-
-/**
- * How much of a control's own width its label may spend while the mark stands
- * beside it, in dp.
- *
- * The mark is placed at the trailing end of the control's room and the label is
- * centred in the whole of that room, so the label reaches as far toward the mark
- * as it reaches the other way. What it may not do is close on the mark: it has
- * to leave at least the pips' own gap between the last letter and the first pip,
- * because a word standing nearer to the pips than the pips stand to each other
- * is the ellipsis this arrangement was built to stop reading as one. So the
- * label gives up the mark and that gap at both ends, and what is left is this.
- *
- * @param inner - The room between the control's two insets, in dp.
- * @returns How wide the label may draw.
- */
-export function roomForAWorkingLabel(inner: number): number {
-  return inner - 2 * (WORKING_MARK_WIDTH + WORKING_PIP_GAP);
-}

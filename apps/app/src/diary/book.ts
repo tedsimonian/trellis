@@ -717,7 +717,7 @@ function firstOfMonth(key: string): string {
  * A cap is needed rather than hedged: the Seville cell states a 325 day growing
  * season, so a strip reaching the whole of one there would carry twelve months.
  */
-export const STRIP_MONTHS = 7;
+const STRIP_MONTHS = 7;
 
 /** The month the growing season ends in, which is how far ahead the strip reaches. */
 function lastMonthAhead(season: Season, today: string): string {

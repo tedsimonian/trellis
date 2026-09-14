@@ -56,7 +56,7 @@ export type IdentityRemoval =
  * answer is simply that a row exists and the interesting half is what that
  * means about the order the acts were asked for in.
  */
-export const ACCOUNT_STILL_HERE =
+const ACCOUNT_STILL_HERE =
   'The product still holds a profile for this identity, so the account has not been deleted yet.';
 
 /** The three calls this rule makes. */

@@ -78,7 +78,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * Read by `a-standing-surface-is-never-a-dead-end.test.tsx`, which expects it on
  * exactly the surfaces `heldByTheApp` answers true for.
  */
-export const WAY_OUT_FOOT_ID = 'way-out-foot';
+const WAY_OUT_FOOT_ID = 'way-out-foot';
 
 /**
  * Ends the session and answers with what happened.

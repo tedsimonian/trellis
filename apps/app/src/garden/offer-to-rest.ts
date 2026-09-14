@@ -25,13 +25,13 @@ import type { AnswerLog } from '../record/answers';
  * captain's rather than the system's: "Four turns of it is the shortest stretch
  * that cannot be a holiday or a bad fortnight."
  */
-export const WEEKS_OF_SILENCE = 4;
+const WEEKS_OF_SILENCE = 4;
 
 /** Days in one week, which is the unit the weekly budget is stated in. */
 const DAYS_IN_A_WEEK = 7;
 
 /** The whole stretch the offer measures, in days. */
-export const SILENCE_DAYS = WEEKS_OF_SILENCE * DAYS_IN_A_WEEK;
+const SILENCE_DAYS = WEEKS_OF_SILENCE * DAYS_IN_A_WEEK;
 
 /**
  * A gardener with one bed is never asked, which is the one condition that is
@@ -87,7 +87,7 @@ export interface RestOffer {
 }
 
 /** Everything the offer is decided from. */
-export interface RestOfferInput {
+interface RestOfferInput {
   /** The bed being asked about. */
   readonly space: GardenSpace;
   /** How many spaces the garden holds, resting ones included. */
@@ -255,7 +255,7 @@ function workedEveryWeek(jobDays: readonly string[], today: string): boolean {
  * @param input - Everything the offer is decided from.
  * @returns What the product can say, or null.
  */
-export function restOffer(input: RestOfferInput): RestOffer | null {
+function restOffer(input: RestOfferInput): RestOffer | null {
   if (isResting(input.space)) return null;
   if (input.spaces < SMALLEST_GARDEN_THE_OFFER_REACHES) return null;
 

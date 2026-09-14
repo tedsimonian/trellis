@@ -68,7 +68,7 @@ export type ForgetGardenerCall = () => PromiseLike<unknown>;
  * true. Reached only when something outside the client's contract is thrown, so
  * it names what is safe rather than guessing at a cause.
  */
-export const STILL_SIGNED_IN = 'You are still signed in and nothing has changed. Try again.';
+const STILL_SIGNED_IN = 'You are still signed in and nothing has changed. Try again.';
 
 /**
  * What is said when clearing the Google account did not happen.
@@ -78,7 +78,7 @@ export const STILL_SIGNED_IN = 'You are still signed in and nothing has changed.
  * act on and a platform sentence would only be noise; the one thing worth saying
  * is which account this phone still holds.
  */
-export const ACCOUNT_STILL_CACHED =
+const ACCOUNT_STILL_CACHED =
   'I signed you out, but Google still remembers this account on this phone.';
 
 /**

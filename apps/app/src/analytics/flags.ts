@@ -39,10 +39,7 @@ import { z } from 'zod';
  * flag key typed at a call site is a key nothing owns, and a key that stops
  * matching the dashboard fails silently for ever.
  */
-export const FEATURE_FLAGS = ['analytics.paused'] as const;
-
-/** One flag, by the name the dashboard knows it by. */
-export type FeatureFlag = (typeof FEATURE_FLAGS)[number];
+export type FeatureFlag = 'analytics.paused';
 
 /** An experiment this product is running, and every arm it is allowed to serve. */
 export interface Experiment {

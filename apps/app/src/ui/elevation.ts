@@ -25,7 +25,7 @@ import { Platform, type ViewStyle } from 'react-native';
 export type ElevationToken = keyof typeof tokens.elevation;
 
 /** The two platforms a shadow token has a half for. */
-export type ElevationPlatform = 'android' | 'ios';
+type ElevationPlatform = 'android' | 'ios';
 
 /**
  * Nothing in this product casts a shadow sideways, so the offset the system
@@ -44,7 +44,7 @@ const NO_SIDEWAYS_OFFSET = 0;
  * @param os - Which half to return.
  * @returns The style for that half, carrying nothing belonging to the other.
  */
-export function elevationOn(token: ElevationToken, os: ElevationPlatform): ViewStyle {
+function elevationOn(token: ElevationToken, os: ElevationPlatform): ViewStyle {
   const step = tokens.elevation[token];
   if (os === 'android') {
     return { elevation: step.elevation };

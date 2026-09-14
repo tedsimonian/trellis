@@ -802,7 +802,7 @@ function thatWouldMakeLine(total: number): string {
  * room figure of its own and the form's act stopped being the only one this
  * promise had to cover.
  */
-export const PLANT_HERE_ANYWAY = 'You can plant here anyway.';
+const PLANT_HERE_ANYWAY = 'You can plant here anyway.';
 
 /**
  * What the form says where the container has room to spare.
@@ -1169,7 +1169,7 @@ const NO_HARVEST = 'no harvest';
  * the card holds all four of its labels to. `copy.test.ts` measures it against
  * the cap rather than against that sentence, so moving the cap moves the gate.
  */
-export const PAST_ITS_SOWING_WINDOW = 'Past its sowing window';
+const PAST_ITS_SOWING_WINDOW = 'Past its sowing window';
 
 /**
  * The same label as the clause a row carries, which is lower case.
@@ -1205,7 +1205,7 @@ const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
  * the card holds all of its labels to, and `copy.test.ts` measures it against
  * the cap rather than against that sentence.
  */
-export const SPENT = 'Spent';
+const SPENT = 'Spent';
 
 /**
  * The same label as the clause a row carries, which is lower case.
@@ -1956,7 +1956,7 @@ export const PLANTS = 'Plants';
  * nought is the one figure on a settings row that reads as a fault rather than
  * as an answer.
  */
-export const NONE = 'None';
+const NONE = 'None';
 
 /** What the fill row states where the gardener said the container is full. */
 export const READY_TO_PLANT = 'Ready to plant';

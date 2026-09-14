@@ -41,7 +41,7 @@ const SUMMARISED_DAYS = 7;
  * supplied, which reaches the model marked, per `gardenerText` in
  * `@trellis/agent`.
  */
-export type TextOwner = 'gardener' | 'product';
+type TextOwner = 'gardener' | 'product';
 
 /**
  * The string-valued fields of a shape, which are the ones a summary line can state.
@@ -51,7 +51,7 @@ export type TextOwner = 'gardener' | 'product';
  * An enumeration label is a string too and is classified along with the rest,
  * which is the small tax that makes the table total.
  */
-export type TextFieldsOf<TRow> = {
+type TextFieldsOf<TRow> = {
   [TKey in keyof TRow]-?: NonNullable<TRow[TKey]> extends string ? TKey : never;
 }[keyof TRow];
 
@@ -67,7 +67,7 @@ export type TextFieldsOf<TRow> = {
  * `name` is written through `set_space_name` and is the gardener's own name for
  * their bed.
  */
-export const SPACE_TEXT_OWNER: Readonly<Record<TextFieldsOf<GardenSpace>, TextOwner>> = {
+const SPACE_TEXT_OWNER: Readonly<Record<TextFieldsOf<GardenSpace>, TextOwner>> = {
   id: 'product',
   name: 'gardener',
   exposure: 'product',
@@ -90,7 +90,7 @@ export const SPACE_TEXT_OWNER: Readonly<Record<TextFieldsOf<GardenSpace>, TextOw
  * string reaches the reviewer twice, once in this summary and once in the values
  * of every candidate about the container.
  */
-export const CONTAINER_TEXT_OWNER: Readonly<Record<TextFieldsOf<Container>, TextOwner>> = {
+const CONTAINER_TEXT_OWNER: Readonly<Record<TextFieldsOf<Container>, TextOwner>> = {
   id: 'product',
   kind: 'product',
   label: 'gardener',
@@ -114,7 +114,7 @@ export const CONTAINER_TEXT_OWNER: Readonly<Record<TextFieldsOf<Container>, Text
  * client sent, so it is not this product's copy by any route, and the mark
  * claims only that a person supplied it.
  */
-export const LOCATION_TEXT_OWNER: Readonly<Record<TextFieldsOf<Location>, TextOwner>> = {
+const LOCATION_TEXT_OWNER: Readonly<Record<TextFieldsOf<Location>, TextOwner>> = {
   label: 'gardener',
   timezone: 'product',
   country: 'product',

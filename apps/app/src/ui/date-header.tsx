@@ -63,7 +63,7 @@ import { SEASON_RING_SIZE, SeasonButton } from './icons';
  * a day with a weather line and a day without one. It is not a touch step: the
  * only target in the row is the ringed control, which carries its own floor.
  */
-export const DAY_BAR_MIN_HEIGHT = 42;
+const DAY_BAR_MIN_HEIGHT = 42;
 
 /**
  * The gap the bar puts on each side of the weather, in dp.
@@ -96,9 +96,9 @@ const STACKED_LINE_GAP = 2;
  * design, and the bar carries one because the block is its own width rather
  * than anything drawn inside it.
  */
-export const DAY_BAR_ID = 'day-bar';
-export const DAY_BAR_DATE_MEASURE_ID = 'day-bar-date-measure';
-export const DAY_BAR_WEATHER_MEASURE_ID = 'day-bar-weather-measure';
+const DAY_BAR_ID = 'day-bar';
+const DAY_BAR_DATE_MEASURE_ID = 'day-bar-date-measure';
+const DAY_BAR_WEATHER_MEASURE_ID = 'day-bar-weather-measure';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

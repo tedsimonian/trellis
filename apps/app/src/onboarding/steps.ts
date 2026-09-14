@@ -50,24 +50,20 @@
  * picture is a decision above this code, and it is recorded rather than guessed.
  */
 
-/** Every screen either flow can be on. */
-export const ONBOARDING_ROUTES = [
-  'Live',
-  'Town',
-  'Found',
-  'Grow',
-  'Greenhouse',
-  'Question',
-  'Time',
-  'Sun',
-  'Plants',
-  'Shortlist',
-  'Route',
-  'Name',
-] as const;
-
-/** One screen of a flow. */
-export type OnboardingRoute = (typeof ONBOARDING_ROUTES)[number];
+/** One screen of a flow, and between them every screen either flow can be on. */
+export type OnboardingRoute =
+  | 'Live'
+  | 'Town'
+  | 'Found'
+  | 'Grow'
+  | 'Greenhouse'
+  | 'Question'
+  | 'Time'
+  | 'Sun'
+  | 'Plants'
+  | 'Shortlist'
+  | 'Route'
+  | 'Name';
 
 /**
  * Both flows a gardener can walk.

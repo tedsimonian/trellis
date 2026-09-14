@@ -56,7 +56,7 @@ export interface AssembledPass {
  * @param state - The garden the pass is for, as the engine read it.
  * @returns The two units every figure the pass writes is rendered in.
  */
-export function unitsFrom(state: SpaceState): UnitPreferences {
+function unitsFrom(state: SpaceState): UnitPreferences {
   return unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit);
 }
 
@@ -76,7 +76,7 @@ export function unitsFrom(state: SpaceState): UnitPreferences {
  * @param state - The garden the pass is for, as the engine read it.
  * @returns Minutes a week, which may be a fraction.
  */
-export function minutesAWeekFrom(state: SpaceState): number {
+function minutesAWeekFrom(state: SpaceState): number {
   const investment: TimeInvestment = {
     amount: state.profile.time_investment_amount,
     unit: state.profile.time_investment_unit,

@@ -39,16 +39,6 @@ import { notSownUntilLine } from '../onboarding/copy';
  */
 
 /**
- * The longest month name, for the gate rather than for a gardener.
- *
- * Every entry here that names a day names it as a day and a month, so the
- * longest rendering is the longest month with the widest day number in front of
- * it. Exported because the gate measures against it and a second copy of the
- * word would let the two drift.
- */
-export const LONGEST_DAY_AND_MONTH = '30 September';
-
-/**
  * The horizon at which the rain clause names the day instead of counting it.
  *
  * One, because `waterFacts` slices the forecast from the day being planned, so a

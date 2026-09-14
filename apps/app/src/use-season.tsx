@@ -600,15 +600,6 @@ export interface AddedSpace {
 const SeasonContext = createContext<SeasonHandle | null>(null);
 
 /**
- * The context itself, for a test that has to stand a screen on a season.
- *
- * Exported because the alternative is a test provider that re-implements the
- * real one, and two providers is how the tested one and the shipped one drift.
- * Nothing in the app reads this; `useSeason` is the door.
- */
-export const SeasonContextForTests = SeasonContext;
-
-/**
  * Reads what is stored, or nothing.
  *
  * A malformed value is discarded rather than repaired. It can only come from a

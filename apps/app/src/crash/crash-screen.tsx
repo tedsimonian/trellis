@@ -54,7 +54,7 @@ import { type Crash } from './crash';
  */
 
 /** How a test finds the screen, which carries no heading a route could be read from. */
-export const CRASH_SCREEN_ID = 'crash-screen';
+const CRASH_SCREEN_ID = 'crash-screen';
 
 /** What the screen is drawn from. */
 export interface CrashScreenProps {

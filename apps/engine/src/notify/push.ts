@@ -67,7 +67,7 @@ export type PushSender = (message: Notification, tokens: readonly string[]) => P
  * @param token - The address to say it to.
  * @returns The payload.
  */
-export function pushPayload(message: Notification, token: string): ExpoPushMessage {
+function pushPayload(message: Notification, token: string): ExpoPushMessage {
   const channel = NOTIFICATION_CHANNELS[message.channel];
   return {
     to: token,

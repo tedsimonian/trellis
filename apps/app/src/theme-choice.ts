@@ -21,7 +21,7 @@ import { z } from 'zod';
  * the Expo app says the app follows the operating system through `Appearance`,
  * which is what a person expects before they have chosen anything.
  */
-export const THEME_CHOICE_VALUES = ['system', 'light', 'dark'] as const;
+const THEME_CHOICE_VALUES = ['system', 'light', 'dark'] as const;
 
 /** What the gardener chose. */
 export type ThemeChoice = (typeof THEME_CHOICE_VALUES)[number];
@@ -30,7 +30,7 @@ export type ThemeChoice = (typeof THEME_CHOICE_VALUES)[number];
 const themeChoiceSchema = z.enum(THEME_CHOICE_VALUES);
 
 /** What a gardener who has chosen nothing gets. */
-export const DEFAULT_THEME_CHOICE: ThemeChoice = 'system';
+const DEFAULT_THEME_CHOICE: ThemeChoice = 'system';
 
 /**
  * A stored choice, or the default when there is nothing to believe.

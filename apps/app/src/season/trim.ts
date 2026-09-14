@@ -216,7 +216,7 @@ function runsOf(spans: readonly Span[]): readonly Span[] {
  * @param today - Today, as `YYYY-MM-DD`.
  * @returns The day, as `YYYY-MM-DD`.
  */
-export function seasonOpenedOn(wire: WireSeededSeason, today: string): string {
+function seasonOpenedOn(wire: WireSeededSeason, today: string): string {
   const spans = wire.spaces.flatMap((space) =>
     space.plantings.map((planting) => spanOf(planting, wire.climate)),
   );

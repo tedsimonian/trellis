@@ -80,34 +80,28 @@ import {
  * drifted four ways inside a single review pass, which is the same failure the
  * counted sentences above already record and is why the guard in
  * `read-failure.test.ts` now covers a name as well as a number.
- */
-export const GARDEN_READ_FAULTS = [
-  /** The read stopped in front of the database, so nothing was asked of it. */
-  'never_delivered',
-  /** The database itself answered, and would not do the read. */
-  'refused',
-  /**
-   * The database answered, and what it answered is not one of the named reasons
-   * a read may lose its control to, so nothing here can say it will not clear.
-   */
-  'not_ready',
-  /** Rows came back that this build cannot turn into a garden. */
-  'unreadable',
-  /** A read succeeded and answered with none of the rows a garden needs. */
-  'nothing_there',
-  /** The garden was read and the sky could not be. */
-  'no_forecast',
-] as const;
-
-/**
- * Which of them a read met.
  *
  * Every one of these is claimed at the point it happens rather than worked out
  * afterwards from a sentence: a message is prose written by whatever refused,
  * and reading a fault off it is a classification that stops classifying the day
  * somebody rewords an error.
  */
-export type GardenReadFault = (typeof GARDEN_READ_FAULTS)[number];
+export type GardenReadFault =
+  /** The read stopped in front of the database, so nothing was asked of it. */
+  | 'never_delivered'
+  /** The database itself answered, and would not do the read. */
+  | 'refused'
+  /**
+   * The database answered, and what it answered is not one of the named reasons
+   * a read may lose its control to, so nothing here can say it will not clear.
+   */
+  | 'not_ready'
+  /** Rows came back that this build cannot turn into a garden. */
+  | 'unreadable'
+  /** A read succeeded and answered with none of the rows a garden needs. */
+  | 'nothing_there'
+  /** The garden was read and the sky could not be. */
+  | 'no_forecast';
 
 /**
  * The things a gardener can be told, which are fewer than the faults.
@@ -125,10 +119,7 @@ export type GardenReadFault = (typeof GARDEN_READ_FAULTS)[number];
  * making. `disagrees` says trying again will not put it right, which is more
  * than anything on this case knows.
  */
-export const GARDEN_READ_CASES = ['unreachable', 'not_yet', 'disagrees', 'no_weather'] as const;
-
-/** Which of them the screen is drawn for. */
-export type GardenReadCase = (typeof GARDEN_READ_CASES)[number];
+export type GardenReadCase = 'unreachable' | 'not_yet' | 'disagrees' | 'no_weather';
 
 /**
  * Which case each fault reads as.
@@ -306,7 +297,7 @@ export function readFailureCaseOf(fault: GardenReadFault): GardenReadCase {
  * fault: a gardener who has a garden was not shown it. Which fault it was is the
  * line beside it.
  */
-export const GARDEN_NOT_READ = 'the garden could not be read back';
+const GARDEN_NOT_READ = 'the garden could not be read back';
 
 /**
  * What each fault is called in a log, which is never what a gardener reads.

@@ -121,7 +121,7 @@ async function ran(token: string, steps: IdentityRemovalSteps | null): Promise<I
  * @param steps - The calls. Opened from the environment where none is given,
  *   which is every caller but the tests.
  */
-export async function identityRoute(
+async function identityRoute(
   request: IncomingMessage,
   response: ServerResponse,
   steps: IdentityRemovalSteps | null = null,

@@ -101,7 +101,7 @@ function percent(share: number): DimensionValue {
  * `../day/card` is exported for the same reason and is the ink half of the same
  * pair.
  */
-export const FILL_ROLE = {
+const FILL_ROLE = {
   growth: 'status.growth.base',
   due: 'status.due.base',
   cold: 'status.cold.base',

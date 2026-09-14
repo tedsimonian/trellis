@@ -66,7 +66,7 @@ export function seasonProgressLine(daysLeft: number): string {
 export type ChapterPlacing = 'behind' | 'current' | 'ahead';
 
 /** What a month with nothing in it yet says, which is an answer and not a refusal. */
-export const NOTHING_YET = 'Nothing yet';
+const NOTHING_YET = 'Nothing yet';
 
 /**
  * What a chapter heading says about its own size.

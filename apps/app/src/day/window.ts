@@ -89,7 +89,7 @@ export function spentShare(task: Task, at: Date): number {
  * the engine reads a forecast for, which is the same test the card's own status
  * makes. See `./weather`, which is where both of them ask it.
  */
-export function windowFill(task: Task, spent: number): WindowFill {
+function windowFill(task: Task, spent: number): WindowFill {
   if (weatherTag(task) !== null) return 'cold';
   return spent >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
 }

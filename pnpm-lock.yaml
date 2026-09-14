@@ -302,15 +302,9 @@ importers:
 
   packages/db:
     dependencies:
-      '@electric-sql/pglite':
-        specifier: ^0.3.14
-        version: 0.3.16
       '@supabase/supabase-js':
         specifier: ^2.112.2
         version: 2.112.2(@opentelemetry/api@1.9.1)
-      '@trellis/config':
-        specifier: workspace:*
-        version: link:../config
       '@trellis/crop-schema':
         specifier: workspace:*
         version: link:../crop-schema
@@ -450,16 +444,6 @@ importers:
       yaml:
         specifier: ^2.8.1
         version: 2.9.0
-
-  tools/lint:
-    dependencies:
-      eslint:
-        specifier: ^9.39.1
-        version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
-    devDependencies:
-      typescript-eslint:
-        specifier: ^8.46.2
-        version: 8.66.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
 
   tools/model-registry:
     dependencies:
@@ -914,9 +898,6 @@ packages:
 
   '@bufbuild/protobuf@2.13.0':
     resolution: {integrity: sha512-acq7c49vxfm1ggJ95P70TX7ABDM0vxr1SYD3BB0o0jnBLB4OAqeHyKuN+cD3w80gXEDQ2zxHpR6CUeA+O/aU9g==}
-
-  '@electric-sql/pglite@0.3.16':
-    resolution: {integrity: sha512-mZkZfOd9OqTMHsK+1cje8OSzfAQcpD7JmILXTl5ahdempjUDdmg4euf1biDex5/LfQIDJ3gvCu6qDgdnDxfJmA==}
 
   '@emnapi/core@1.10.0':
     resolution: {integrity: sha512-yq6OkJ4p82CAfPl0u9mQebQHKPJkY7WrIuk205cTYnYe+k2Z8YBh11FrbRG/H6ihirqcacOgl2BIO8oyMQLeXw==}
@@ -5291,8 +5272,6 @@ snapshots:
       '@babel/helper-validator-identifier': 7.29.7
 
   '@bufbuild/protobuf@2.13.0': {}
-
-  '@electric-sql/pglite@0.3.16': {}
 
   '@emnapi/core@1.10.0':
     dependencies:

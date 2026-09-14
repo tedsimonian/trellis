@@ -23,7 +23,6 @@ import { formatMeasurement, type UnitPreferences } from '@trellis/domain';
 export {
   bandById,
   bandLabel,
-  bandNamed,
   bandsFor,
   depthBands,
   figureInUnit,
@@ -32,7 +31,6 @@ export {
   middleOf,
   sizeAnswerFor,
   unitOfAnswer,
-  type Band,
   type SizeAnswer,
   type SizeDimension,
 } from '@trellis/domain';

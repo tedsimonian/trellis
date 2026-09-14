@@ -44,7 +44,7 @@ export const VERSION = 'Version';
  * as a screen that failed to load. It read `no version on this copy` until
  * 6 September 2026, which is a sentence where the row now wants an answer.
  */
-export const NO_VERSION = 'Not recorded';
+const NO_VERSION = 'Not recorded';
 
 /**
  * Which version of the app is drawing the screen.

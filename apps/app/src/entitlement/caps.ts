@@ -167,20 +167,6 @@ export function roomForAContainer(caps: GardenCaps): FlowRoom {
 }
 
 /**
- * The room one more plant has, which is what the garden has not already spent.
- *
- * No containers at all, and nought rather than null: null on this shape means
- * the plan sets no ceiling, which is the opposite of what is true here. This
- * flow adds none, so there is none to offer.
- *
- * @param caps - Where the garden stands.
- * @returns What the flow may still add.
- */
-export function roomForAPlant(caps: GardenCaps): FlowRoom {
-  return { containers: 0, plantings: caps.plantings.left };
-}
-
-/**
  * Whether the plan has room for one more planting.
  *
  * @param picks - What is ticked.

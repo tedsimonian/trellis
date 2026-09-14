@@ -67,7 +67,7 @@ const DARK_PALETTE_CEILING_LUX = 12250;
  * that true. The threshold can be moved down, and it cannot be moved above the
  * evidence.
  */
-export const LIGHT_ABOVE_LUX = Math.min(AUTO_LIGHT_ABOVE_LUX, DARK_PALETTE_CEILING_LUX);
+const LIGHT_ABOVE_LUX = Math.min(AUTO_LIGHT_ABOVE_LUX, DARK_PALETTE_CEILING_LUX);
 
 /**
  * The illuminance the app returns to dark below, in lux.
@@ -76,7 +76,7 @@ export const LIGHT_ABOVE_LUX = Math.min(AUTO_LIGHT_ABOVE_LUX, DARK_PALETTE_CEILI
  * under a tree changes the reading by more than the width of a single threshold,
  * and without the gap the interface would flip twice on one walk.
  */
-export const DARK_BELOW_LUX = 3000;
+const DARK_BELOW_LUX = 3000;
 
 /**
  * The share of full panel brightness above which iOS is taken to be fighting the

@@ -176,7 +176,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * means rather than asking for the card, or it gets a multiple-match throw in
  * place of the assertion it wrote.
  */
-export const FAILURE_CARD_ID = 'failure-card';
+const FAILURE_CARD_ID = 'failure-card';
 
 /** Which paper each hue draws, so the lookup is a table and not a chain. */
 const HUE_STYLE = {

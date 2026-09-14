@@ -89,7 +89,7 @@ import {
  * itself. The order is load bearing in one place beyond the drawing, which is
  * that the first unmet condition is the one `struggleFor` reports.
  */
-export const GROWING_CONDITIONS = [
+const GROWING_CONDITIONS = [
   'season_length',
   'space_type',
   'starting_route',
@@ -115,15 +115,11 @@ export type GrowingCondition = (typeof GROWING_CONDITIONS)[number];
  *
  * It is the same three states the have-or-need mark already publishes, which is
  * the comparison the captain drew themselves: a tick, a cross, and the row
- * nobody has answered yet. `READINESS_MARK_VALUES` is that list one tab over
- * and this is the list here, for the reason the two lists above are lists: the
- * shape and the ink a mark is drawn as are total tables over it, and a table is
- * only provably total where something can walk the set.
+ * nobody has answered yet. `READINESS_MARK_VALUES` is that vocabulary one tab
+ * over. The shape and the ink a mark is drawn as are both a `Record` over this
+ * union, so a fourth mark fails to typecheck until each of them has a row.
  */
-export const CONDITION_MARKS = ['met', 'unmet', 'not_said'] as const;
-
-/** One of those three. */
-export type ConditionMark = (typeof CONDITION_MARKS)[number];
+export type ConditionMark = 'met' | 'unmet' | 'not_said';
 
 /**
  * The ways a crop cannot be grown in this space this year.

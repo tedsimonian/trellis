@@ -937,7 +937,7 @@ export function DisclosureButton({
  *
  * @param props.text - The explanation.
  */
-export function DisclosedRegion({ text }: { readonly text: string }): React.JSX.Element {
+function DisclosedRegion({ text }: { readonly text: string }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.disclosed}>

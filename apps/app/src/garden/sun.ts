@@ -106,7 +106,7 @@ export interface SunAnswer {
  * @param space - The space being corrected.
  * @returns Two screens under cover, three in the open.
  */
-export function sunQuestionsFor(space: GardenSpace): readonly SunQuestion[] {
+function sunQuestionsFor(space: GardenSpace): readonly SunQuestion[] {
   const asked = questionsAsked(space);
   return SUN_QUESTIONS.filter((ask) => asked.some((question) => question.id === ask));
 }

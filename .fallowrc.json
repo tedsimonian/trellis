@@ -6,6 +6,9 @@
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },
   "ignoreDependencies": ["expo-dev-client", "expo-splash-screen", "expo-updates"],
+  "ignoreExports": [
+    { "file": "apps/app/src/generated/seeded-season.ts", "exports": ["SEEDED_SEASON"] }
+  ],
   "duplicates": {
     "ignore": ["**/generated/**"]
   },

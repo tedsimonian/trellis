@@ -198,7 +198,7 @@ function containerNameRow(space: GardenSpace, container: Container): NameRow {
  * @param space - The space being looked at.
  * @returns The rows.
  */
-export function nameRows(space: GardenSpace): readonly NameRow[] {
+function nameRows(space: GardenSpace): readonly NameRow[] {
   return [
     spaceNameRow(space),
     ...space.containers.map((container) => containerNameRow(space, container)),

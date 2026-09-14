@@ -32,7 +32,6 @@ import {
 import type { ContainerSize } from '../garden/edits';
 import { dayOfYear } from './calendar';
 import {
-  SEEDED_SEASON,
   type WireCandidate,
   type WireReplan,
   type WireReplanAdded,
@@ -247,19 +246,6 @@ export function candidatesById(season: Season): ReadonlyMap<string, TaskCandidat
     for (const candidate of day.released) byId.set(candidate.id, candidate);
   }
   return byId;
-}
-
-/**
- * The season the app opens on before anybody has grown anything.
- *
- * The seeded garden, which is what a developer sees with no store on the
- * device. A gardener never reaches it:
- * onboarding writes their own season and `use-season.ts` is what reads it.
- *
- * @returns The seeded season, revived.
- */
-export function loadSeason(): Season {
-  return reviveSeason(SEEDED_SEASON);
 }
 
 /**

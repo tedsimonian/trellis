@@ -162,7 +162,7 @@ export type RemovalOutcome =
  * what is still there in the gardener's own words, and the reason is read in
  * `adb logcat`. See `apps/app/src/log.ts`.
  */
-export const UNKNOWN_REASON = 'The account answered with something I do not recognise.';
+const UNKNOWN_REASON = 'The account answered with something I do not recognise.';
 
 /**
  * What is written in the log when the sign-out's own sentence lost.
@@ -175,7 +175,7 @@ export const UNKNOWN_REASON = 'The account answered with something I do not reco
  * said and the sign-in identity is the graver of the two facts; see
  * `sign-in/landing-note.ts`, which owns that precedence.
  */
-export const HANDSET_NOTE_NOT_SAID =
+const HANDSET_NOTE_NOT_SAID =
   'The sign-out had a note about this handset, and the sign-in identity was said instead.';
 
 /**
@@ -191,7 +191,7 @@ export const HANDSET_NOTE_NOT_SAID =
  * this at all: it throws out of `mintedForSpace`, and `guarded` carries the
  * database's own message instead.
  */
-export const THE_BED_IS_NOT_NAMED =
+const THE_BED_IS_NOT_NAMED =
   'The account holds no bed I can name for that space, so nothing was taken out.';
 
 /**
@@ -204,7 +204,7 @@ export const THE_BED_IS_NOT_NAMED =
  * nothing a later run can catch up, so the honest answer is the failure card
  * and a line naming which half was missing.
  */
-export const THE_THING_IN_THE_BED_IS_NOT_NAMED =
+const THE_THING_IN_THE_BED_IS_NOT_NAMED =
   'The account names that bed and not the thing being taken out of it, so nothing was taken out.';
 
 /**
@@ -231,7 +231,7 @@ export const THE_THING_IN_THE_BED_IS_NOT_NAMED =
  * sentence for this case rather than the one about signal, because this is a
  * refusal no amount of signal clears.
  */
-export const THE_LAST_BED_STAYS =
+const THE_LAST_BED_STAYS =
   'That is the only garden space this handset holds, so nothing was taken out.';
 
 /**

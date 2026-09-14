@@ -227,7 +227,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * a screen reader that read the name twice would be worse than one that read it
  * once, so there is nothing else about it for a test to hold on to.
  */
-export const GOOGLE_MARK_ID = 'google-mark';
+const GOOGLE_MARK_ID = 'google-mark';
 
 /** What Google's button needs to draw itself. */
 export interface GoogleButtonProps {

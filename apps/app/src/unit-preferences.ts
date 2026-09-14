@@ -40,7 +40,7 @@ import { readDeviceRegion } from './profile';
  * Both halves come from the enumeration catalogue rather than being retyped, so a
  * value the catalogue drops stops being accepted here on the same day.
  */
-export const unitPreferencesSchema = z.object({
+const unitPreferencesSchema = z.object({
   length: unitSystemSchema,
   temperature: temperatureUnitSchema,
 });
@@ -55,7 +55,7 @@ export const unitPreferencesSchema = z.object({
  * @param locale - A BCP-47 language tag, such as `en-US` or `zh-Hant-TW`.
  * @returns The country code, or null when the tag names no region.
  */
-export function regionFromLocale(locale: string): string | null {
+function regionFromLocale(locale: string): string | null {
   for (const subtag of locale.split(/[-_]/u)) {
     if (/^[A-Z]{2}$/u.test(subtag)) return subtag;
   }
@@ -218,7 +218,7 @@ function reachedTheFunction(status: number): boolean {
  * @param reply - What the client answered with.
  * @returns True where the function itself answered.
  */
-export function askingWasAnswered(reply: AccountReply): boolean {
+function askingWasAnswered(reply: AccountReply): boolean {
   if (reply.error === null) return true;
   return reachedTheFunction(reply.status) && (reply.error.code ?? '') !== '';
 }

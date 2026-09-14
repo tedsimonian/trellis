@@ -223,7 +223,7 @@ function elapsedShareOfDeviceDay(instant: Date): number {
  * @param clock - The instant the phone read off its own clock.
  * @returns The instant inside that day, or null when the date is not a date.
  */
-export function instantWithinDay(date: string, clock: Date): Date | null {
+function instantWithinDay(date: string, clock: Date): Date | null {
   const start = utcMidnight(date);
   if (start === null) return null;
   const through = Math.round(elapsedShareOfDeviceDay(clock) * MILLISECONDS_PER_DAY);

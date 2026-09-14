@@ -125,7 +125,7 @@ function summaryOf(message: Notification): string {
  * @param at - The instant.
  * @returns True where nothing may be said.
  */
-export function isHeldBackNow(channel: NotificationChannel, timeZone: string, at: Date): boolean {
+function isHeldBackNow(channel: NotificationChannel, timeZone: string, at: Date): boolean {
   if (!NOTIFICATION_CHANNELS[channel].heldByQuietHours) return false;
   return insideQuietHours(localHourIn(timeZone, at));
 }
@@ -143,7 +143,7 @@ export function isHeldBackNow(channel: NotificationChannel, timeZone: string, at
  * @param answers - What the gardener has said.
  * @returns True where the product may send it.
  */
-export function isWantedBy(channel: NotificationChannel, answers: NotificationAnswers): boolean {
+function isWantedBy(channel: NotificationChannel, answers: NotificationAnswers): boolean {
   return notificationIsWanted(NOTIFICATION_KIND_BY_CHANNEL[channel], answers);
 }
 

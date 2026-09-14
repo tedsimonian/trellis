@@ -884,7 +884,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
  * @param spaces - The garden, as the device's own copy holds it.
  * @returns The answers.
  */
-export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
+function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
   return {
     names: Object.fromEntries(
       spaces.flatMap((space) => [

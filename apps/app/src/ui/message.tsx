@@ -78,7 +78,7 @@ const SETTLE_BACK_MS = tokens.motion.duration.feedback;
  * gesture nothing can read is a gesture that goes wrong quietly. The same reason
  * `FAILURE_CARD_ID` exists beside it.
  */
-export const MESSAGE_SHELL_ID = 'message-shell';
+const MESSAGE_SHELL_ID = 'message-shell';
 
 const styles = StyleSheet.create({
   // Stretched, because everything this wraps is stretched: the ruled card sets

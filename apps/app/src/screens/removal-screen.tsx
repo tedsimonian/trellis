@@ -159,7 +159,7 @@ const REMOVAL_SCREEN_ID = 'removal-screen';
  * It names the modal itself rather than the column inside it, so what a test
  * reads is the surface's own way out as well as everything drawn on it.
  */
-export const TYPING_STEP_ID = 'removal-typing-step';
+const TYPING_STEP_ID = 'removal-typing-step';
 
 /**
  * What the column inside that step is called on the rendered tree.
@@ -167,7 +167,7 @@ export const TYPING_STEP_ID = 'removal-typing-step';
  * Named apart from the step itself because it is the half a keyboard acts on:
  * the modal is the surface and this is the column whose foot is lifted clear.
  */
-export const TYPING_STEP_COLUMN_ID = 'removal-typing-step-column';
+const TYPING_STEP_COLUMN_ID = 'removal-typing-step-column';
 
 /**
  * What the keyboard's own go key does, which is put the keyboard away.

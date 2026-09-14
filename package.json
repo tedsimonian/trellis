@@ -9,8 +9,8 @@
   },
   "scripts": {
     "typecheck": "tsc --build --force && tsc --noEmit -p apps/app/tsconfig.json",
-    "lint": "tsx tools/lint/src/cli.ts",
-    "lint:fix": "tsx tools/lint/src/cli.ts --fix",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "enums:generate": "tsx tools/codegen/src/cli.ts generate",

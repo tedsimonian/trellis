@@ -123,7 +123,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * has to grow by whatever the phone reserved, and it has no label and no role
  * of its own.
  */
-export const SHEET_SURFACE_ID = 'sheet-surface';
+const SHEET_SURFACE_ID = 'sheet-surface';
 
 /** The handle that says a surface is a sheet. */
 export function SheetGrab(): React.JSX.Element {

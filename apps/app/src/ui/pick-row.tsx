@@ -66,7 +66,7 @@ import { Pressable } from './pressable';
  * block with a rounded head rather than as a column of separate cards. Zero is
  * the absence of a radius rather than a size, which is why it is on no scale.
  */
-export const SQUARED_CORNER = 0;
+const SQUARED_CORNER = 0;
 
 /**
  * How big the chevron at the end of a row is, in dp.

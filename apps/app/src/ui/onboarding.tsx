@@ -449,7 +449,7 @@ function StepBar({
  * How the page itself is found, for the one test that reads the gap it keeps
  * under a screen that pins no control beneath its stage.
  */
-export const ONBOARDING_PAGE_ID = 'onboarding-page';
+const ONBOARDING_PAGE_ID = 'onboarding-page';
 
 /**
  * What the column inside that page is called on the rendered tree.
@@ -459,7 +459,7 @@ export const ONBOARDING_PAGE_ID = 'onboarding-page';
  * room, and the whole reason they are two views is that one must not spend the
  * other's padding.
  */
-export const ONBOARDING_COLUMN_ID = 'onboarding-column';
+const ONBOARDING_COLUMN_ID = 'onboarding-column';
 
 /**
  * The frame: the way back, the progress, the stage and the foot.

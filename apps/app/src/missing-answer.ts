@@ -39,20 +39,14 @@ import { logFailure } from './log';
  */
 
 /**
- * Every answer a pushed screen could not be drawn without.
+ * Which answer a pushed screen could not be drawn without.
  *
- * The list is the declaration and the union is read off it, so a fifth absence
- * is one entry here and a compile failure in every table below that has not been
- * told about it.
+ * Every table below is a `Record` over this union, so a fifth absence is one
+ * member here and a compile failure everywhere that has not been told about it.
  *
  * There were five until 11 September 2026, and `purpose` went with the screen
  * that could not be drawn without one; `garden/add-planting.ts` carries the
  * captain's ruling on what a bed is for.
- */
-export const MISSING_ANSWERS = ['week', 'space', 'named', 'job'] as const;
-
-/**
- * Which of them a screen is missing.
  *
  * A case rather than an answer, and the word is the design record's own:
  * `timeline-task-detail.html` settles the hue by saying the card reads it off
@@ -61,7 +55,7 @@ export const MISSING_ANSWERS = ['week', 'space', 'named', 'job'] as const;
  * which is also what keeps it apart from the `MissingAnswer` component in
  * `ui/onboarding.tsx`.
  */
-export type MissingAnswerCase = (typeof MISSING_ANSWERS)[number];
+export type MissingAnswerCase = 'week' | 'space' | 'named' | 'job';
 
 /** What the ruled card says: the agent's own heading and the reason under it. */
 export interface MissingAnswerStatement {
@@ -140,7 +134,7 @@ export function hueForMissing(missing: MissingAnswerCase): FailureHue {
  * class of defect rather than the route: a screen was opened and had nothing to put
  * on it. Which one it was is the reason beside it.
  */
-export const SCREEN_HAD_NOTHING_TO_DRAW = 'a pushed screen had nothing to draw';
+const SCREEN_HAD_NOTHING_TO_DRAW = 'a pushed screen had nothing to draw';
 
 /**
  * Why it did not, in the words of whatever was absent.

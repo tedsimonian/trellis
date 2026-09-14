@@ -49,7 +49,7 @@ import { SheetGrab } from './sheet';
  * about the surface to hold on to: it carries no label of its own, and its title
  * is a `Text` several levels inside it.
  */
-export const SEASON_SHEET_ID = 'season-sheet';
+const SEASON_SHEET_ID = 'season-sheet';
 
 /**
  * How a test finds the scrolling body inside it.
@@ -59,7 +59,7 @@ export const SEASON_SHEET_ID = 'season-sheet';
  * several levels inside the sheet with no label and no role of its own, so it
  * is named here for the same reason the sheet itself is.
  */
-export const SEASON_SHEET_BODY_ID = 'season-sheet-body';
+const SEASON_SHEET_BODY_ID = 'season-sheet-body';
 
 /** A whole share, for turning the fraction below into the form a style reads. */
 const PERCENT = 100;
@@ -118,7 +118,7 @@ const PLACE_INSET = tokens.space.xs + SHEET_ROW_GAP;
  * 16 and the 24 of the spacing scale and stands as drawn, so the last job of a
  * season never sits against the bottom edge of the phone.
  */
-export const SHEET_BODY_BOTTOM = 22;
+const SHEET_BODY_BOTTOM = 22;
 
 /** The five status hues as colours, for one palette. */
 function statusColours(scheme: ColorScheme): Readonly<Record<StatusRole, string>> {

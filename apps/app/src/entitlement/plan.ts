@@ -26,7 +26,7 @@ import { allowancesInForce, type PlanAllowances, type PlanTier } from '@trellis/
  */
 
 /** The tier every gardener is on, because nothing can put them on another. */
-export const CURRENT_TIER: PlanTier = 'free';
+const CURRENT_TIER: PlanTier = 'free';
 
 /**
  * Whether that tier's figures are enforced.

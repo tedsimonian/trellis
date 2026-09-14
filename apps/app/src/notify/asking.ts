@@ -35,7 +35,7 @@ const COMPLETIONS_BEFORE_ASKING = 1;
  * @param log - Everything the gardener has answered.
  * @returns True once the question has been earned.
  */
-export function hasEarnedTheQuestion(log: AnswerLog): boolean {
+function hasEarnedTheQuestion(log: AnswerLog): boolean {
   const completed = log.filter((record) => record.answer === 'done');
   return completed.length >= COMPLETIONS_BEFORE_ASKING;
 }

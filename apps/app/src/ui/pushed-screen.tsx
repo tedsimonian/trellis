@@ -89,7 +89,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * It carries the gap under the answer, which is the figure that has to grow by
  * whatever the phone reserved, and it has no label and no role of its own.
  */
-export const PUSHED_SCREEN_BODY_ID = 'pushed-screen-body';
+const PUSHED_SCREEN_BODY_ID = 'pushed-screen-body';
 
 /**
  * How a test finds the column the keyboard is answered on.
@@ -98,7 +98,7 @@ export const PUSHED_SCREEN_BODY_ID = 'pushed-screen-body';
  * it gives up is read off this view and nowhere else, because a lift read off
  * the field would say nothing about the control pinned under it.
  */
-export const PUSHED_SCREEN_COLUMN_ID = 'pushed-screen-column';
+const PUSHED_SCREEN_COLUMN_ID = 'pushed-screen-column';
 
 /**
  * A screen over a tab: the way back, what it is about, and one block.

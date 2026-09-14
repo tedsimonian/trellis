@@ -41,7 +41,7 @@ import {
  * here, so anything that reads as needing a smaller mark is a drawing that
  * needs more room.
  */
-export const STATUS_GLYPH_SIZE = tokens.icon.size.sm;
+const STATUS_GLYPH_SIZE = tokens.icon.size.sm;
 
 /**
  * The glyph each mark draws, out of the icon set's own named shapes.
@@ -50,7 +50,7 @@ export const STATUS_GLYPH_SIZE = tokens.icon.size.sm;
  * no second opinion. Two entries pointing at one shape is the failure, and it
  * is a fact about this table rather than about anything drawn from it.
  */
-export const STATUS_GLYPH: Readonly<Record<StatusMark, (props: IconProps) => React.JSX.Element>> = {
+const STATUS_GLYPH: Readonly<Record<StatusMark, (props: IconProps) => React.JSX.Element>> = {
   alert: AlertIcon,
   frost: FrostIcon,
   heat: HeatIcon,
