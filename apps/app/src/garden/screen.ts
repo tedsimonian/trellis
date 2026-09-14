@@ -18,237 +18,57 @@ import { setupCall, type SetupCall } from './setup';
 import { containerSpecs, outstandingCount } from './spec';
 import { nextDayByPlanting, nextDayBySpace } from './upcoming';
 
-/**
- * The Garden tab, as a value.
- *
- * Everything here is a pure function of a garden, a season and a clock, which is
- * what makes the ladder testable without a device: the counts at which the
- * surface changes shape are the whole behaviour of this screen, and a count is
- * the one thing a rendering test is worst at proving.
- *
- * The tab answers "what have I got", and it never answers "what should I do
- * next".
- *
- * **What a space says at rest is chosen rather than collected.** The captain's
- * playtest of 3 September 2026 found the tab hard to read and hard to navigate,
- * and named two causes: the drawn scenes, and the amount of the garden stated at
- * once. So the drawing is gone and a space now states the smallest set of facts
- * a gardener needs in order to choose where to go next: what it is, what is
- * growing in it, which of those is asking, and the two ways on, which are one
- * plant and setting up. Everything else that used to be on this screen is one
- * tap away rather than absent, on `plant.ts` and on `setup.ts`.
- */
-
-/**
- * One plant in a space, as the list states it.
- *
- * A row and never a chip. The chip row was a picture's caption, and with the
- * picture gone what is left is a list of the plants in a bed, which is what a
- * list is for: one line each, in the order the gardener planted them, with the
- * one fact that decides whether to walk over there on the right of the row.
- *
- * It is the same three-slot row the garden index already draws one level up: a
- * name, a line under it, and one word or one date on the right. Two shapes for
- * one idea is how two surfaces come to disagree about the same garden.
- */
 export interface PlantRow {
-  /** The planting it is, which is what tapping the row opens. */
   readonly plantingId: string;
-  /** What the row says: the crop, or the crop and where it has got to. */
   readonly label: string;
-  /**
-   * How many plants of it there are, or null where the card states no figure.
-   *
-   * The badge beside the name, which is the captain's ask of 11 September 2026.
-   * `PlantGroup.shownCount` is where it is decided and says why it is null on
-   * six of the seven states: the badge carries the figure the label used to
-   * carry rather than a new claim about the bed.
-   */
   readonly count: number | null;
-  /**
-   * Which thing in the bed it stands in, or null where the bed holds one thing.
-   *
-   * `containerNameUnder` is what decides it, and it elides at one record
-   * because this row and the roll call on the screen that adds a plant are both
-   * lists drawn under a heading that has already named the bed. The plant's own
-   * screen is neither, so since 11 September 2026 it reads `containerStoodIn`
-   * and names the container at every count. Two readings rather than one is the
-   * decision, and `naming.ts` is where it is argued.
-   */
   readonly where: string | null;
-  /** What it is asking for, or null where it is asking for nothing. */
   readonly need: Need | null;
-  /**
-   * When it will next want something, in words, or null where it has no date.
-   *
-   * Drawn only where the row is asking for nothing, because the two share the
-   * row's one trailing slot. A row with neither carries nothing at all rather
-   * than the index's own `Nothing dated`: that word earns its place on a list of
-   * beds, where a bed with no date has to be told apart from one nobody has
-   * looked at, and here the label already says where the plant has got to.
-   */
   readonly next: string | null;
 }
 
-/** One space, opened. */
 export interface SpaceView {
   readonly spaceId: string;
   readonly name: string;
-  /** What it is, under its name: where, which way it faces, how much sun. */
   readonly meta: string;
-  /**
-   * Every plant in the space, in the order the gardener planted them.
-   *
-   * All of them and never a shortlist. A plant is what a tap acts on, so a cap
-   * would leave one with no way to be reached while its neighbour kept one,
-   * which is what the captain's decision of 9 August 2026 rules out. There is no
-   * fold either, which the shortlist rung used to need: a row is one line, and a
-   * list of forty of them is a list rather than the five rows of wrapped chips a
-   * fold was buying its way out of.
-   */
   readonly plants: readonly PlantRow[];
-  /**
-   * True where the gardener has chosen nothing for it, which is where every
-   * space starts.
-   *
-   * It is not "nothing is growing": a bed whose crops are all chosen and none of
-   * them in the ground is a bed the gardener has filled in, and telling them it
-   * was empty on the day they did is finding 3 of the fourth walkthrough. That
-   * space says what it holds the way any other does, in its rows.
-   */
   readonly empty: boolean;
-  /**
-   * The one control that leads to setting the space up, or null where nothing
-   * is outstanding.
-   *
-   * One control and never a list. The captain settled it on 3 September 2026:
-   * "If you need the user to set up things then just have simple CTA's that will
-   * say let's go to setup instead of showing a huge list of things that they
-   * need to do". So what each plant needs to grow in is on the screen this
-   * opens, and the space says only that there is something to do there.
-   */
   readonly setup: SetupCall | null;
-  /**
-   * What the gardener calls this bed, and the question the edit control opens.
-   *
-   * It was the first row of a block at the foot of the space until 11 September
-   * 2026, and the captain asked that day for the title itself to be the door:
-   * "have the title editable by having an edit icon next to the header as well".
-   * So the row is gone and what is left of it is what that control needs, which
-   * is the question to open and the words a screen reader hears in place of the
-   * glyph.
-   *
-   * **The control is the one way in and there is deliberately no row beside it**
-   * in the settings screen the gear opens, on this codebase's own rule that a
-   * second way in is the third: `garden-containers.html` makes it about adding a
-   * plant and `ui/asked-screen.tsx` makes it about a closed question, and it is
-   * the same argument here.
-   */
   readonly nameRow: NameRow;
-  /**
-   * The band at the top of a resting bed and the one control on it, or null.
-   *
-   * Null while the bed is being tended, which is every bed until a gardener
-   * rests one.
-   */
   readonly resting: RestingBand | null;
 }
 
-/** The whole screen. */
 export interface GardenScreen {
-  /** The instant every window state on this screen is derived at. */
   readonly at: Date;
   readonly rung: SpaceRung;
-  /** The garden index, where the ladder says the tab opens on it. */
   readonly index: GardenIndex | null;
-  /**
-   * The field that finds one bed in that index, or null where there is none.
-   *
-   * Null on every rung below the largest and on every screen that opens on a
-   * space, because a field over three rows is a control that costs a press to
-   * answer a question the gardener can already see. See `find.ts`.
-   */
   readonly search: IndexSearch | null;
-  /** The space being looked at, or null while the index is open. */
   readonly space: SpaceView | null;
 }
 
-/** Everything the screen is derived from. */
 export interface GardenInput {
   readonly garden: Garden;
   readonly season: Season;
-  /** Today, as the phone's own calendar states it. */
   readonly today: string;
-  /** The instant the phone read off its clock, once, at the edge. */
   readonly clock: Date;
   readonly units: UnitPreferences;
-  /** The space the gardener last opened, or null for the one the ladder picks. */
   readonly openSpaceId: string | null;
-  /** True once the gardener has stepped back up from a space to the index. */
   readonly atIndex: boolean;
-  /**
-   * Everything the gardener has answered, which is what says a job is behind
-   * them.
-   *
-   * The tab asks which part of the garden is asking, and a job already answered
-   * is not asking. It is the same log and the same reading the Tasks screen
-   * takes, because a job the day has finished with must not still be lighting a
-   * bed up on the tab beside it. `jobsOn` is where both halves of that reading
-   * are taken; the day answered today is the half this tab used to miss.
-   */
   readonly log: AnswerLog;
-  /**
-   * The container the tab is drawn in, in dp.
-   *
-   * Read at the edge with `useContainerWidth`, like every other width in the
-   * app, and handed down rather than reached for: `layout/width.ts` states that
-   * every reading comes from `useWindowDimensions`, and a rule that reads the
-   * window for itself is a rule that cannot be tested without a device.
-   *
-   * The index is the one thing on this tab that spends it: a row names as many
-   * of a space's crops as fit on the line it has, so what a row says depends on
-   * how wide the row is.
-   */
   readonly trackWidth: number;
-  /**
-   * What the gardener has typed into the field over a large index.
-   *
-   * Empty on every other screen and on every rung that draws no field, which is
-   * what an untouched field holds and is why it is a string rather than a
-   * nullable one: there is no difference between a field nobody has typed in
-   * and one they have cleared.
-   */
   readonly finding: string;
 }
 
-/** Where a space sits on the ground: outdoors, under glass, or inside. */
 const EXPOSURE_WORDS = {
   outdoor: 'Outdoors',
   greenhouse: 'In the greenhouse',
   indoor: 'Indoors',
 } as const;
 
-/** Everything open in one space today. */
 function tasksIn(tasks: readonly Task[], space: GardenSpace): readonly Task[] {
   return tasks.filter((task) => task.garden_space_id === space.id);
 }
 
-/**
- * The plants in a space, one row each.
- *
- * The trailing slot is the index row's own and is filled the same way: what the
- * plant is asking for where it is asking for something, and otherwise when it
- * will next want anything. `nextOn` is the index's own wording rather than the
- * bare date the folded panel of quiet containers used to draw, because that
- * panel had a sentence over it saying every date under it was a next one and
- * this list has none.
- *
- * @param space - The space.
- * @param garden - The garden it belongs to, for the crop records behind it.
- * @param tasks - The jobs open in it today.
- * @param context - The instant, the day, and when each planting next wants something.
- * @returns One row per plant, in the order they were planted.
- */
 function plantRows(
   space: GardenSpace,
   garden: Garden,
@@ -274,32 +94,14 @@ function plantRows(
   });
 }
 
-/**
- * One space, drawn.
- *
- * @param space - The space.
- * @param garden - The garden it belongs to, for the crop records behind it.
- * @param tasks - The jobs open in it today.
- * @param context - The instant, the day, the gardener's units, and when each
- *        planting will next want something.
- * @returns The view.
- */
 function spaceView(
   space: GardenSpace,
   garden: Garden,
   tasks: readonly Task[],
   context: {
     readonly at: Date;
-    /**
-     * The day the screen is speaking about, in `YYYY-MM-DD` form.
-     *
-     * Today, which is the same day `at` is an instant within, so the rows and
-     * the jobs behind them all answer for one day. It fell back to the last day
-     * the plan reached until 25 August 2026; see `dayScreen`.
-     */
     readonly shown: string;
     readonly units: UnitPreferences;
-    /** When each planting will next want something, from the season ahead. */
     readonly nextByPlanting: ReadonlyMap<string, string>;
   },
 ): SpaceView {
@@ -315,11 +117,6 @@ function spaceView(
       space.sun_hours_estimate,
     ),
     plants: plantRows(space, garden, tasks, context),
-    // Not "nothing is growing". A space holding three chosen plantings is a
-    // space the gardener has told us about, and calling it empty was the screen
-    // saying the bed was empty above a row for every crop in it.
-    // `garden-planned-planting.html` states the four forms of this sentence and
-    // this is its first one: nothing planted and nothing chosen either.
     empty: tally.planted === 0 && tally.planned === 0,
     setup: setupCall(outstandingCount(specs)),
     nameRow: spaceNameRow(space),
@@ -327,46 +124,16 @@ function spaceView(
   };
 }
 
-/** Each space with the jobs open in it, which is what the index is sorted on. */
 function spaceTasks(garden: Garden, jobs: readonly Task[]): readonly SpaceTasks[] {
   return garden.spaces.map((space) => ({ space, tasks: tasksIn(jobs, space) }));
 }
 
-/**
- * Whether the tab opens on the overview rather than on a space.
- *
- * From two spaces upward the overview is what the tab opens on, which is the
- * captain's playtest of 11 September 2026: the Garden tab shows every space as
- * cards, and only a gardener with one space is taken straight to it. A garden of
- * one is routed to its own space rather than shown a list of one, which is a
- * click nobody should have to make. Opening a space from the overview closes it
- * again, which is what `openSpaceId` carries.
- *
- * **A garden of one can still step up to it**, which is the second half of the
- * same playtest: "remove '+ add a space' button since we are now showing that
- * add a space button on the garden overview section". That row was the only way
- * in to describing a second space at one space, so the overview has to be
- * reachable at every count or a garden of one is a garden that can never grow.
- * It is landed on rather than opened on, so nobody is shown a list of one: the
- * tab opens on the bed and the up control in its bar is what reaches the
- * overview, exactly as it does at every count above.
- */
 function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
   if (rung === 'single') return input.atIndex;
   return input.atIndex || input.openSpaceId === null;
 }
 
-/**
- * Builds the whole screen.
- *
- * @param input - The garden, the season, the clock and what the gardener has open.
- * @returns The screen, ready to draw.
- */
 export function gardenScreen(input: GardenInput): GardenScreen {
-  // Today, and never the last day the plan reached. The same removal
-  // `scenario-coming-back.html` makes on the Tasks screen, made here for the
-  // same reason: a bed marked as asking off a plan that ran out last October is
-  // the tab claiming work the gardener does not have.
   const shown = input.today;
   const at = instantOn(shown, input.clock);
   const jobs = jobsOn({
