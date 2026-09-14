@@ -4,8 +4,7 @@
 -- cell, a place, a space, and everything standing in that space. The flow that
 -- adds a bed after setting up calls the same function, because a bed is a space
 -- with containers and plants in it and that is exactly what the function takes.
--- `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where an added
--- bed is shown reaching the account and coming back afterwards.
+-- An added bed reaches the account and comes back afterwards.
 --
 -- The cost of reusing it is a row nobody wanted. `create_garden` mints a fresh
 -- `locations` row every time it is called, so a gardener with four beds added

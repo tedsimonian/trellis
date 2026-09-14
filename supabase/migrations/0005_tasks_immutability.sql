@@ -223,8 +223,7 @@ $$;
 -- The rule itself, written once, over plain scalars. The row form below
 -- delegates to it, so there is one implementation and not two that can drift.
 -- The 24 hour band is `APPROACHING_WINDOW_HOURS` in
--- packages/domain/src/constants.ts, and the agreement test in
--- packages/db/src/window-state.test.ts is what keeps the two in step.
+-- packages/domain/src/constants.ts.
 CREATE FUNCTION trellis_task_window_state(
   p_status       task_status,
   p_window_start timestamptz,

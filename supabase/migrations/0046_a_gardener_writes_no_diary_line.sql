@@ -37,7 +37,7 @@
 -- they could write is their own diary. It is closed because it is the only
 -- WRITE among three places gardener-typed text reaches somewhere it is read as
 -- something else, and because no fence over a prompt can reach a row already in
--- the table. Captain's decision, 29 August 2026.
+-- the table. Decided on 29 August 2026.
 --
 -- ---------------------------------------------------------------------------
 -- What changes, which is the actor rather than the status.

@@ -9,8 +9,7 @@
 -- system's naming card is the surface that was owed, and this file is the half
 -- of it that reaches the account.
 --
--- `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where both are
--- shown reaching the account and coming back afterwards.
+-- Both reach the account and come back afterwards.
 --
 -- ---------------------------------------------------------------------------
 -- The shape is 0022's, unchanged.

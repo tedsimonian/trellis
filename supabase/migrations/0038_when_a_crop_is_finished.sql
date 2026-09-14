@@ -1,8 +1,7 @@
 -- What the product saw before it asks whether a crop is finished, and the two
 -- columns that keep it.
 --
--- The captain's decision of 24 August 2026, drawn in full by
--- `voice-is-it-finished.html`: some crops have no ending the product can work
+-- Decided on 24 August 2026: some crops have no ending the product can work
 -- out on its own, so it asks the gardener, and on yes it stops planning for the
 -- plant and offers to take it out as well.
 --

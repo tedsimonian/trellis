@@ -13,7 +13,7 @@
 -- revokes what the platform has already given. So the rule was true of the
 -- migrations and false of the database.
 --
--- The captain settled it on 29 August 2026: the repository states the right rule
+-- Settled on 29 August 2026: the repository states the right rule
 -- and the database is out of step, so the database moves.
 --
 -- ---------------------------------------------------------------------------
@@ -38,9 +38,9 @@
 -- ---------------------------------------------------------------------------
 --
 -- Nothing in `apps/app` writes a row. Every write it makes is one of the
--- forty-one `rpc` calls listed in "Every answer about a garden that can be
--- changed after it is written reaches the account" in AGENTS.md, and every one
--- of those functions is SECURITY DEFINER, so it runs as its owner and the
+-- forty-one `rpc` calls that make every answer about a garden that can be
+-- changed after it is written reach the account, and every one of those
+-- functions is SECURITY DEFINER, so it runs as its owner and the
 -- caller's own table privileges never enter into it. That is the same property
 -- `0005` relies on and the reason each of them re-checks ownership by hand.
 --
@@ -78,9 +78,9 @@
 -- in `public`. None of that is a smaller version of what is fixed here and none
 -- of it should be swept into a migration nobody asked for.
 --
--- `docs/hosted-schema-drift.md` holds the whole measurement under "What the
--- platform granted that this repository never did", including the one that is
--- reachable from outside and is therefore the one worth reading first.
+-- The rest of what the platform granted that this repository never did is what
+-- `supabase db diff --linked` turns up, including the one that is reachable
+-- from outside and is therefore the one worth reading first.
 
 REVOKE INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public FROM authenticated;
 

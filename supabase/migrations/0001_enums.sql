@@ -1,8 +1,9 @@
 -- GENERATED FILE. DO NOT EDIT.
 -- Source of truth: data/enums/*.yaml
 -- Regenerate with: pnpm generate
--- Adding a value is the extension procedure in docs/enum-extension.md,
--- not an edit to this file.
+-- Adding a value is a change to the source of truth above, not an edit to this
+-- file, and a value that has shipped is never removed: the new one is added and
+-- the old one is left in place.
 
 -- Who paid for a model call. One column, recorded from the first run, because it is the difference
 -- between "this call cost four tenths of a cent" and "this call cost four tenths of a cent and the
@@ -28,8 +29,7 @@ CREATE TYPE capability_tier AS ENUM (
 );
 
 -- How well supported a field group is. This enumeration has teeth: `low` blocks task generation
--- outright, per plan section 7.6. It is the mechanism behind the rule that silence is always safe
--- and invention never is.
+-- outright. It is the mechanism behind the rule that silence is always safe and invention never is.
 CREATE TYPE confidence AS ENUM (
   'high',
   'medium',
@@ -108,8 +108,7 @@ CREATE TYPE correction_blast_radius AS ENUM (
 );
 
 -- What the plant is grown for. This is the axis that lets the recommendation balance a first
--- garden, and the axis plan section 7.4 needs so that fruit and ornamentals are a data change
--- rather than a rewrite.
+-- garden, and the axis that keeps fruit and ornamentals a data change rather than a rewrite.
 CREATE TYPE crop_category AS ENUM (
   'vegetable_leaf',
   'vegetable_root',
@@ -131,7 +130,7 @@ CREATE TYPE crop_correction_status AS ENUM (
 );
 
 -- The practical rotation and pest family, which is the botanical family where the two agree. It
--- drives the cross-crop consistency linter in plan section 7.7.
+-- drives the cross-crop consistency linter.
 CREATE TYPE crop_family AS ENUM (
   'brassica',
   'solanaceae',
@@ -213,8 +212,7 @@ CREATE TYPE frost_probability_resolution AS ENUM (
 
 -- How much frost the plant survives during a growing season. Ordered from most to least tolerant so
 -- the consistency linter can compare within a family. This is not winter hardiness: that question
--- lives in the `perennial` group and is a different field with different data, per plan section
--- 7.4.2.
+-- lives in the `perennial` group and is a different field with different data.
 CREATE TYPE frost_tolerance AS ENUM (
   'very_hardy',
   'hardy',
@@ -469,8 +467,8 @@ CREATE TYPE planting_source AS ENUM (
   'seedling'
 );
 
--- What state a planting is in. The last two values exist for the perennial work in plan section 7.4
--- and are unused in v1.
+-- What state a planting is in. The last two values exist for the perennial work and are unused in
+-- v1.
 CREATE TYPE planting_status AS ENUM (
   'planned',
   'active',
@@ -496,8 +494,7 @@ CREATE TYPE problem_severity AS ENUM (
 );
 
 -- How a planting is started. An array field on the crop record: a crop may legitimately support
--- several. Six values exist for the perennial, soft-fruit and tree-fruit work in plan section 7.4
--- and are unused in v1.
+-- several. Six values exist for the perennial, soft-fruit and tree-fruit work and are unused in v1.
 CREATE TYPE propagation_method AS ENUM (
   'direct_sow',
   'sow_indoor_transplant',
@@ -605,7 +602,7 @@ CREATE TYPE stage_entry_condition_kind AS ENUM (
 
 -- The growth stage spine. Ordered, because the engine advances a planting along it and the linter
 -- checks that stage durations sum consistently with `days_to_maturity`. The last three values exist
--- for the recurring perennial cycle in plan section 7.4.3.
+-- for the recurring perennial cycle.
 CREATE TYPE stage_key AS ENUM (
   'sown',
   'germinated',
@@ -622,7 +619,7 @@ CREATE TYPE stage_key AS ENUM (
 
 -- Who caused a status change. A closed vocabulary because an unknown actor is a bug rather than a
 -- new kind of actor. This is what makes the difference between a fact and an assumption legible in
--- the diary, per plan section 5.10.
+-- the diary.
 CREATE TYPE status_actor AS ENUM (
   'user',
   'engine',
@@ -766,8 +763,8 @@ CREATE TYPE unit_system AS ENUM (
 );
 
 -- Coarse water demand, used for recommendation and for the container watering cadence. The actual
--- volume is a number in the record and is range-checked, not enumerated: plan section 7.2.5 is
--- explicit that a magnitude is not a vocabulary.
+-- volume is a number in the record and is range-checked, not enumerated, because a magnitude is not
+-- a vocabulary.
 CREATE TYPE water_need AS ENUM (
   'low',
   'moderate',

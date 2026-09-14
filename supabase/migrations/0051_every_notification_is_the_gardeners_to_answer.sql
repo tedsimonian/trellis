@@ -1,7 +1,7 @@
 -- Every notification the product sends is the gardener's to turn off.
 --
--- The captain played the You tab on 11 September 2026 and found the one thing
--- it would not let them change: "frost warnings cannot be changed, we should
+-- Playing the You tab on 11 September 2026 turned up the one thing it would
+-- not let a gardener change: "frost warnings cannot be changed, we should
 -- allow the user to change that. Every notification should be adjustable".
 -- That row really was fixed. `profiles.daily_digest_enabled` gates the two
 -- digest channels and nothing anywhere gated the interrupt, which 0016 wrote

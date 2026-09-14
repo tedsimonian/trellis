@@ -1,9 +1,8 @@
 -- A bed can be rested, and three dates on the space are the whole of it.
 --
--- `garden-paused-space.html` states the shape in one sentence: "Resting is one
--- date on the space row and nothing else: the day it was rested, null while it
--- is being tended." The two beside it belong to the offer rather than to the
--- rest, and `scenario-offer-to-pause.html` names both.
+-- The shape is one sentence: resting is one date on the space row and nothing
+-- else, the day it was rested, null while it is being tended. The two beside it
+-- belong to the offer rather than to the rest.
 --
 -- ---------------------------------------------------------------------------
 -- What resting is, and what it is not.

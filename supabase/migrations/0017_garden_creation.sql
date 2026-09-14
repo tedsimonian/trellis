@@ -4,7 +4,7 @@
 -- the database, so neither knew about the other. Three things followed. The
 -- reminder lane could not reach a real gardener, because there was no gardener
 -- in the database to reach. Nothing on a phone survived a reinstall. And an
--- investigation on 14 August 2026 could not read the captain's own garden,
+-- investigation on 14 August 2026 could not read a real gardener's garden,
 -- because `garden_spaces` held nothing but two rows a development command had
 -- loaded.
 --

@@ -12,9 +12,8 @@
 -- gardener whose week changed had no way to tell the product, and the product
 -- went on planning against a week they no longer had.
 --
--- `component-surfaces.html` draws the row that changes it, third under
--- `Your garden`, and the screen behind it. This is the write path that row
--- needed.
+-- The row that changes it sits third under `Your garden`, with a screen behind
+-- it. This is the write path that row needed.
 --
 -- ---------------------------------------------------------------------------
 -- Why a function rather than a grant.

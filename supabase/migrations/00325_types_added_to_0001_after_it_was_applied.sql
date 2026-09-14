@@ -1,9 +1,9 @@
--- Hand written, and deliberately not the file `pnpm enums:generate` writes.
+-- Hand written, and deliberately not the file `pnpm generate` writes.
 --
 -- This is the catch-up step for a database that applied 0001_enums.sql before these Postgres types
 -- existed in it. 0001 is generated and rewritten in place every time the catalogue grows, so a
 -- project that has already recorded it as applied can never receive a type added to it afterwards,
--- and until `pnpm db:drift` learned to compare schemas nothing reported that: the migration ledger
+-- and until the drift check learned to compare schemas nothing reported that: the migration ledger
 -- read as current on both sides.
 --
 -- 0027_enum_catchup.sql and 0033_enum_catchup.sql are the generated half of the same idea, and they
@@ -27,8 +27,7 @@
 -- is above every digit in the character set: `ls` puts this file before 0032 and the version puts it
 -- after. The Supabase CLI orders by version, which was measured against the development project on
 -- 22 August 2026: `supabase migration list --linked` listed 0032, then 00325, then 0033. Postgres
--- orders the ledger the same way, so the two stay in step. `byMigrationOrder` in
--- packages/db/src/migrations.ts is what makes this repository's own readers agree with them.
+-- orders the ledger the same way, so the two stay in step.
 --
 -- AND THAT WAS PROVED AGAINST THE COMMAND THAT APPLIES, NOT ONLY THE ONE THAT LISTS.
 -- `supabase migration list` reads a ledger back; `supabase db push` is what decides which
@@ -59,7 +58,6 @@
 -- project actually ran, so both hosted projects were asked what their 0001 contained and the answer
 -- was compared against the file. Development, asked on 22 August 2026, had never run these eight
 -- CREATE TYPE statements; production, at 0020, had never run three of them.
--- docs/development-database-behind-2026-08-22.md holds the whole measurement.
 --
 -- Every statement here is additive and idempotent. Nothing drops, renames or reorders a label, and a
 -- database built from the current 0001 already holds all of it, so this file does nothing there. The
@@ -141,7 +139,7 @@ $$;
 -- without them. Both hosted projects already hold both, because they were put there by hand on
 -- 13 August 2026 rather than by a migration, and that hand appended them instead of placing them.
 -- No additive statement can move a label that has shipped, so the development project's own order
--- stays as it is; `pnpm db:drift` reports it and does not fail on it. Everything after that hand
+-- stays as it is, and the order is reported rather than treated as a failure. Everything after that hand
 -- repair reads them here, in the place 0001 gives them.
 ALTER TYPE plant_archetype ADD VALUE IF NOT EXISTS 'tuber' AFTER 'root';
 ALTER TYPE plant_archetype ADD VALUE IF NOT EXISTS 'tree' AFTER 'flower';
