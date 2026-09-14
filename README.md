@@ -56,9 +56,8 @@ When the ledger is level but the schema is in doubt, `supabase db diff --linked`
 
 `main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release.
 
-The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is for non-commercial use only, which is a gate on releasing rather than a preference; their [terms](https://open-meteo.com/en/terms) state it.
-The closed vocabularies the whole system shares are declared in `data/enums/*.yaml`, and the TypeScript, JSON Schema and Postgres artefacts that carry them are generated from there by `pnpm generate`, so a new value is added to that source and the artefacts regenerated rather than typed in by hand.
-A value that has shipped is never removed: the new one is added and the old one is left in place.
+The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is for non-commercial use only, which is a gate on releasing rather than a preference; the [licensing note](docs/licensing.md) has the detail.
+The closed vocabularies the whole system shares are declared in one place and generated from there, so a new value follows [its own short procedure](docs/enum-extension.md) rather than being typed in by hand.
 
 The outside tools Trellis leans on are:
 
