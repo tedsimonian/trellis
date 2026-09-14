@@ -114,13 +114,8 @@ export function sowDirectFields(crop: CropRecord, window: SowWindow): readonly s
 /**
  * What every direct sowing rests on, whichever window it falls in and whichever
  * crop it is of.
- *
- * Exported because the visual harness builds a sowing job of its own and has to
- * cite the same paths for its figures table to draw the same rows. Two hand-kept
- * copies would drift the moment one of them gained a field, which is what this
- * whole module exists to stop.
  */
-export const SOW_DIRECT_FIELDS: readonly string[] = [
+const SOW_DIRECT_FIELDS: readonly string[] = [
   'sowing.sow_outdoor_weeks_relative_to_last_frost',
   'sowing.sow_depth_mm',
   'sowing.sow_spacing_cm',

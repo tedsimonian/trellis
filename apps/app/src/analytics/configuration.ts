@@ -6,10 +6,8 @@ import type { AnalyticsConfiguration } from './analytics';
 /**
  * Where the measurements go, read off the build's own manifest.
  *
- * Its own file for the reason `probe-host.ts` is one: the visual harness needs a
- * different answer, and this is the only thing that differs between the two.
- * `configuration.harness.ts` is that answer, and it is null, which is what makes
- * "the harness sends nothing" a property of the bundle rather than a rule.
+ * Its own file for the reason `probe-host.ts` is one: reading the manifest is
+ * the one thing here that touches the build, and it is kept apart from the rule.
  *
  * **It reads the manifest rather than `env.ts`, and never throws.** `env.ts`
  * validates the whole contract at import and fails loudly where a required value

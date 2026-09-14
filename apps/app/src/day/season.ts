@@ -252,8 +252,8 @@ export function candidatesById(season: Season): ReadonlyMap<string, TaskCandidat
 /**
  * The season the app opens on before anybody has grown anything.
  *
- * The seeded garden, which is what the visual harness photographs and what a
- * developer sees with no store on the device. A gardener never reaches it:
+ * The seeded garden, which is what a developer sees with no store on the
+ * device. A gardener never reaches it:
  * onboarding writes their own season and `use-season.ts` is what reads it.
  *
  * @returns The seeded season, revived.

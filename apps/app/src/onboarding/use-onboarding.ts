@@ -119,7 +119,7 @@ export interface OnboardingState {
  * @param carried - What the account already answers, or null for a first garden.
  * @returns The state its first screen is drawn from.
  */
-export function startFor(kind: FlowKind, carried: CarriedAnswers | null): OnboardingState {
+function startFor(kind: FlowKind, carried: CarriedAnswers | null): OnboardingState {
   return {
     kind,
     cursor: firstCursor(kind),
@@ -451,13 +451,6 @@ export interface FlowOptions {
    */
   readonly room: FlowRoom;
   /**
-   * Where the flow opens, for the visual harness alone.
-   *
-   * It needs to photograph a screen without walking a device fix and two
-   * network lookups to reach it. See `use-onboarding.harness.ts`.
-   */
-  readonly start?: OnboardingState;
-  /**
    * What stepping back off the first screen does.
    *
    * The second flow is a screen pushed over the Garden tab, so the way back off
@@ -513,8 +506,8 @@ function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
  * @returns Everything the screens read and every handler they call.
  */
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
-  const { units, kind, carried, gardenCell, room, start, onLeave, onFinished } = options;
-  const [state, dispatch] = useReducer(reduce, start ?? startFor(kind, carried));
+  const { units, kind, carried, gardenCell, room, onLeave, onFinished } = options;
+  const [state, dispatch] = useReducer(reduce, startFor(kind, carried));
   const clock = useClock();
   const store = useSeasonStore();
   useStepsReached(state.kind, state.cursor.route);

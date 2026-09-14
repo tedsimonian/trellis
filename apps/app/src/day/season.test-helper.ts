@@ -46,8 +46,8 @@ const ROUTINE_TEMPLATE = {
  * Every template that names one writes "the {container_label}", and every
  * curated label in `data/fixtures` is that shape: "back raised bed", "grow bags
  * by the fence", "pots on the bench". One here read "the two pots" until 16
- * August 2026, which drew "in the the two pots" in the visual harness's own
- * pictures of the frost card and the confirmation card.
+ * August 2026, which drew "in the the two pots" on the frost card and the
+ * confirmation card.
  */
 
 /** The template a weather-forced job takes, which is a real heat interrupt. */

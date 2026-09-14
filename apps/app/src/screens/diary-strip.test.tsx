@@ -132,11 +132,10 @@ describe('the month strip', () => {
    *
    * Splitting the chip into a box and a label moved four properties off the
    * `Text` and onto a `View` around it, and the claim this branch makes is that
-   * a strip with no year in it is drawn exactly as it was. The visual harness is
-   * where that is settled in pixels, and it could not be run here: see the note
-   * in the pull request. What is asserted instead is the half a rendered tree
-   * can carry, which is that the box is the same box and that nothing is drawn
-   * inside it but the month.
+   * a strip with no year in it is drawn exactly as it was. That is settled in
+   * pixels, which no test here draws. What is asserted instead is the half a
+   * rendered tree can carry, which is that the box is the same box and that
+   * nothing is drawn inside it but the month.
    */
 
   /** Every box property the month's own `Text` carried before the chip existed. */

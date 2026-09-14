@@ -40,7 +40,7 @@ const CHECK_WORD = 'check';
 /** The word that photographs the mark, because no build can put it on a phone. */
 const PREVIEW_WORD = 'preview';
 
-/** Where previews go by default. `/shots/` is already out of git. */
+/** Where previews go by default. `/shots/` is out of git. */
 const PREVIEW_DIRECTORY = 'shots/brand';
 
 /** The exit code a word the command does not know produces. */

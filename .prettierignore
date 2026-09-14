@@ -33,10 +33,3 @@ apps/app/assets/fonts/SourceSerif4-LICENSE.md
 # Gradle's own output rather than on this repository's files.
 apps/app/android
 apps/app/ios
-
-# The design system's own cards, vendored byte for byte by `pnpm cards:pull`.
-# The comparison judges the app against these, so the copy here and the copy in
-# the design project have to stay identical: reformatting one would move a
-# specimen's geometry and read as the app having drifted. It is the same rule
-# the token document above is kept under, said about a drawing.
-tools/visual-harness/cards

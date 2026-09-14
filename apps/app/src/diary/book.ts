@@ -215,8 +215,8 @@ export interface StripMonth {
    * 49.65dp, so no inline form fits at any width the strip is drawn at. The
    * elided year is 19.29dp against the narrowest month's 24.57dp, so the year
    * line can never be what decides how wide a chip has to be. Measured through
-   * `layout/text-advance.ts` on the face the visual harness pins; `book.test.ts`
-   * holds both figures.
+   * `layout/text-advance.ts` on the face it states; `book.test.ts` holds both
+   * figures.
    *
    * The apostrophe carries the whole of the meaning. A bare `26` under a month
    * reads as the twenty-sixth of it, and the diary draws exactly that stack in
@@ -711,8 +711,8 @@ function firstOfMonth(key: string): string {
  * Seven chips are 33.71dp each and the widest three-letter month, `Mar` at
  * 29.40dp, fits inside that; an eighth takes each chip to 29.00dp, which `Mar`
  * and `May` at 29.21dp both overflow. Measured through
- * `layout/text-advance.ts` on the face the visual harness pins, which is the
- * same reading `StripMonth.year`'s own figures were taken with.
+ * `layout/text-advance.ts` on the face it states, which is the same reading
+ * `StripMonth.year`'s own figures were taken with.
  *
  * A cap is needed rather than hedged: the Seville cell states a 325 day growing
  * season, so a strip reaching the whole of one there would carry twelve months.

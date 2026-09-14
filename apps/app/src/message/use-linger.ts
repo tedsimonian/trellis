@@ -5,9 +5,8 @@ import { useEffect, useRef } from 'react';
  * reaches outside React.
  *
  * It is a module of its own rather than an effect inside the drawing for the
- * reason the clock and the reachability watch are: the visual harness has to be
- * able to hold a message still, and a stand-in can only replace a file.
- * `use-linger.harness.ts` beside it is that stand-in.
+ * reason the clock and the reachability watch are: a timer is an edge, and an
+ * edge is kept apart from what it drives.
  */
 
 /**
