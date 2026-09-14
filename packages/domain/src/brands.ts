@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CALENDAR_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const CALENDAR_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const calendarDaySchema = z.string().regex(CALENDAR_DAY_PATTERN).brand<'CalendarDay'>();
 
@@ -23,7 +23,7 @@ export const positiveIntSchema = z.number().int().positive().brand<'PositiveInt'
 
 export type PositiveInt = z.infer<typeof positiveIntSchema>;
 
-export function isPositiveInt(value: number): value is PositiveInt {
+function isPositiveInt(value: number): value is PositiveInt {
   return Number.isInteger(value) && value > 0;
 }
 
@@ -38,7 +38,7 @@ export const unitIntervalSchema = z.number().min(0).max(1).brand<'UnitInterval'>
 
 export type UnitInterval = z.infer<typeof unitIntervalSchema>;
 
-export function isUnitInterval(value: number): value is UnitInterval {
+function isUnitInterval(value: number): value is UnitInterval {
   return value >= 0 && value <= 1;
 }
 
@@ -50,11 +50,10 @@ export function unitInterval(value: number): UnitInterval {
 }
 
 export function clampToUnitInterval(value: number): UnitInterval {
-  if (Number.isNaN(value)) return 0 as UnitInterval;
   return Math.min(1, Math.max(0, value)) as UnitInterval;
 }
 
-export const FIRST_CLOCK_HOUR = 0;
+const FIRST_CLOCK_HOUR = 0;
 
 export const LAST_CLOCK_HOUR = 23;
 
@@ -67,7 +66,7 @@ export const clockHourSchema = z
 
 export type ClockHour = z.infer<typeof clockHourSchema>;
 
-export function isClockHour(value: number): value is ClockHour {
+function isClockHour(value: number): value is ClockHour {
   return Number.isInteger(value) && value >= FIRST_CLOCK_HOUR && value <= LAST_CLOCK_HOUR;
 }
 
