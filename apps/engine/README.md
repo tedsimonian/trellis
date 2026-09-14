@@ -210,7 +210,8 @@ The second discovers both functions, runs the cron on its own schedule, and give
 
 **`pnpm engine:dev` refuses to start where the repository holds no `.env`.**
 `dev-server.ts` imports the handler at module scope, and a machine that names no Vercel environment keeps its crons, so the credentials read runs before anything is served.
-A fresh clone is that case and so is every treehouse worktree, because `.env` is not in git.
+A fresh clone is that case, because `.env` is not in git.
+A treehouse worktree is not: `.worktreeinclude` lists `.env`, so treehouse seeds it in.
 Refusing is the right answer anyway: a dev server that cannot reach the database would serve the route and do no work, and the pipeline it exists to prove would fail on its first step.
 Write the repository `.env` that `packages/config` reads, which is what the refusal now says.
 

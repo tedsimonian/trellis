@@ -1,11 +1,3 @@
-// First in the file, and the order is the whole of the mechanism. The visual
-// harness's stand-ins ask device storage which state to draw while their own
-// module bodies run, and a module body runs when it is imported, so the store
-// they read has to be in place before anything else is imported. Off the
-// harness flag this module is empty and this line costs nothing; see
-// `src/harness-device-storage.ts`.
-import './src/harness-device-storage';
-
 import { registerRootComponent } from 'expo';
 import type { ComponentType } from 'react';
 // Type-only, so both are erased before the bundler sees this file and neither

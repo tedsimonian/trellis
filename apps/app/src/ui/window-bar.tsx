@@ -192,13 +192,12 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  *
  * **It states its size twice, and both statements are load bearing.** The style
  * is what fills the parent on a phone. The two props are what fill it in a
- * browser, which is where the visual harness photographs this app: an `svg`
- * element with no width attribute has an intrinsic width of 300 CSS pixels, and
- * an absolutely positioned replaced element takes its intrinsic width whatever
- * its insets say. So the spent hatch painted a flat 300 pixels wide however much
- * of the window was actually spent, which the harness then photographed as the
- * app's own drawing. Measured on 2026-08-19 on the task detail view: the notch
- * stood at 22 per cent of the track and the hatch behind it ran to 81 per cent.
+ * browser: an `svg` element with no width attribute has an intrinsic width of
+ * 300 CSS pixels, and an absolutely positioned replaced element takes its
+ * intrinsic width whatever its insets say. So the spent hatch painted a flat
+ * 300 pixels wide however much of the window was actually spent. Measured on
+ * 2026-08-19 on the task detail view: the notch stood at 22 per cent of the
+ * track and the hatch behind it ran to 81 per cent.
  */
 function Hatch({
   id,

@@ -491,17 +491,12 @@ export default tseslint.config(
         'never',
         {
           ignorePackages: true,
-          // `.test-helper` and `.harness` are compound basenames, not file
-          // extensions. The rule reads either as one because it cannot resolve
-          // an extensionless TypeScript path and so falls back to the specifier
-          // itself, which is why it is told here that the suffix governs
-          // nothing. Every real extension on a local import is still refused.
-          //
-          // A stand-in is named by a test and by nothing else, which
-          // `apps/app/harness-inertness.test.ts` is the gate for: a real module
-          // that reached one would put it in every bundle whatever the harness
-          // flag said.
-          pattern: { 'test-helper': 'ignorePackages', harness: 'ignorePackages' },
+          // `.test-helper` is a compound basename, not a file extension. The
+          // rule reads it as one because it cannot resolve an extensionless
+          // TypeScript path and so falls back to the specifier itself, which is
+          // why it is told here that the suffix governs nothing. Every real
+          // extension on a local import is still refused.
+          pattern: { 'test-helper': 'ignorePackages' },
         },
       ],
     },
@@ -656,21 +651,6 @@ export default tseslint.config(
     // so the two build-time modules at the root of the app must carry the
     // extension Node needs.
     files: ['apps/app/app.config.ts', 'apps/app/build-env.ts'],
-    rules: {
-      'import-x/extensions': 'off',
-    },
-  },
-  {
-    // The other exception, and the only import in the app that may name a file.
-    // A visual-harness stand-in is resolved in place of the module beside it, so
-    // it needs one way of asking for that module which the resolver will not
-    // redirect back to itself. Naming the file is that way, and it is the whole
-    // rule: `metro.config.js` redirects an extensionless request and never one
-    // that carries an extension. Writing the rule against the request rather
-    // than against the importing file is load bearing, because Metro caches a
-    // resolution under the importing file's directory rather than the file. See
-    // the note on `namesItsOwnFile`.
-    files: ['apps/app/**/*.harness.ts', 'apps/app/**/*.harness.tsx'],
     rules: {
       'import-x/extensions': 'off',
     },

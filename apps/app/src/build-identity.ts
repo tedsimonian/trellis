@@ -78,8 +78,7 @@ export interface BuildIdentity {
    * figure a gardener can read back to us over the phone, which is why the
    * Account screen states this and no longer states the ordinal beside it.
    *
-   * Null where no copy states one at all, which is the web bundle the visual
-   * harness draws.
+   * Null where no copy states one at all.
    */
   readonly version: string | null;
   /**
@@ -87,7 +86,7 @@ export interface BuildIdentity {
    *
    * The number expo.dev lists a build under, which is what makes a report from
    * a handset comparable with what has been built since. Null where there is no
-   * installed binary at all, which is the web bundle the visual harness draws.
+   * installed binary at all.
    */
   readonly versionCode: string | null;
   /**

@@ -2,10 +2,10 @@ import type React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 /**
- * The safe-area provider, behind a seam the visual harness can stand in for.
+ * The safe-area provider, behind a seam of the app's own.
  *
  * On a phone this is `SafeAreaProvider` and nothing else, which is why it holds
- * no logic. It exists because a browser is not a phone:
+ * no logic. It was given its own file because a browser is not a phone:
  * `react-native-safe-area-context` measures `env(safe-area-inset-*)`, a desktop
  * browser answers zero to all four, and a web capture then reserves nothing
  * where a handset reserves something.
@@ -16,10 +16,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
  * plus the gap the card draws, which a browser answers zero to, so nine
  * surfaces and the tab bar sat 24dp higher in a picture than the drawing they
  * were being judged against.
- *
- * `safe-area.harness.tsx` is the stand-in that supplies what the drawing
- * reserves, and `metro.config.js` swaps it in under the harness flag alone.
- * Nothing in a shipped bundle reaches it.
  */
 
 /** What wraps the app in its safe-area context. */

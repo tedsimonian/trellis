@@ -92,7 +92,7 @@ function labelsPlacedOnTheEight(sql: string): string {
  * Reads the catch-up migration off disk, with every later label it owes.
  *
  * **The repair is the run rather than the one file**, which is what a project
- * being caught up really receives: `pnpm db:migrate` applies everything a
+ * being caught up really receives: `supabase db push` applies everything a
  * project is missing in version order, so a database given this file is given
  * the generated catch-ups that follow it in the same pass.
  *

@@ -10,10 +10,9 @@
  * **One function and one line, rather than a reporting service.** Nothing
  * collects a failure off a handset: there is no crash reporter and no table the
  * phone is allowed to write. So the line is put where a person can already read
- * one, which is `adb logcat` on a handset, the Metro console on a development
- * build, and the browser console in the visual harness. A reporter that sends a
- * failure somewhere is a slice of its own, and it starts here whenever it is
- * wanted.
+ * one, which is `adb logcat` on a handset and the Metro console on a
+ * development build. A reporter that sends a failure somewhere is a slice of
+ * its own, and it starts here whenever it is wanted.
  *
  * **`apps/app/src/analytics/` is not that reporter and must never become it.**
  * It measures the product, meaning which screen was reached and whether a flow

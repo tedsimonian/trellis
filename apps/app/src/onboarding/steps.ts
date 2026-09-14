@@ -72,8 +72,7 @@ export type OnboardingRoute = (typeof ONBOARDING_ROUTES)[number];
 /**
  * Both flows a gardener can walk.
  *
- * A list rather than a bare union, for the reason the route list is one: the
- * visual harness names a flow in a string it reads off device storage, and a
+ * A list rather than a bare union, for the reason the route list is one: a
  * test that has to hold for both flows should not restate which two those are.
  */
 export const FLOW_KINDS = ['first-garden', 'another-space'] as const;

@@ -42,8 +42,8 @@ import { logFailure } from '../log';
  * rather than a function PostgREST cannot find. So this write reaches a
  * function that is there, and what is left is the ordinary failure a phone in a
  * garden with no signal has. That is a fact about one hosted project on one
- * day and it can change again in either direction, which is what `pnpm
- * db:drift` exists to ask; the second project, which was deleted on or about 31
+ * day and it can change again in either direction, which is what `supabase
+ * migration list --linked` exists to ask; the second project, which was deleted on or about 31
  * August 2026, was 25 migrations behind on the same day and gave a different
  * answer.
  *

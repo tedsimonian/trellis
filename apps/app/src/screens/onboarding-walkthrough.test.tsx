@@ -53,10 +53,10 @@ import { OnboardingScreen } from './onboarding-screen';
  *
  * Every other test of this flow either calls the reducer directly or opens a
  * screen by name, and both are shortcuts a gardener does not have. That is how
- * a completely unreachable route survived nine slices: the visual harness could
- * reach the screen that takes a typed town, `flow.test.ts` could reach it by
- * handing `backFrom` a state only that screen produces, and no gardener could
- * reach it at all, because both ways out of step one led somewhere else.
+ * a completely unreachable route survived nine slices: `flow.test.ts` could
+ * reach the screen that takes a typed town by handing `backFrom` a state only
+ * that screen produces, and no gardener could reach it at all, because both
+ * ways out of step one led somewhere else.
  *
  * So this file presses controls. It seeds no answer, it names no route, and it
  * starts where a gardener starts, which is a fresh install on the first screen.

@@ -55,9 +55,8 @@ const CATALOGUE: Readonly<Record<string, CropRecord>> = CROP_CATALOGUE;
 /**
  * Everything a gardener says before the crops: one raised bed, sunny, for food.
  *
- * The same answers `use-onboarding.harness.ts` seeds the visual harness with,
- * because a claim about what a real gardener is offered should be made against
- * the garden the pictures are taken of.
+ * The same answers `chosen.test.ts` and `silenced-sowing.test.ts` use, so a
+ * claim about what a real gardener is offered is made against one garden.
  */
 const ANSWERED: OnboardingAnswers = {
   ...NO_ANSWERS,

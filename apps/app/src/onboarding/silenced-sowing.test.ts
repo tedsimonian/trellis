@@ -89,9 +89,8 @@ const INDOOR_WINDOW_SHUT = '2027-04-15';
 /**
  * Everything a gardener says before the crops: one raised bed, sunny, for food.
  *
- * The same answers `use-onboarding.harness.ts` seeds the visual harness with and
- * `out-of-season.test.ts` measures against, so a claim about how many crops are
- * offered is a claim about the garden the pictures are taken of.
+ * The same answers `out-of-season.test.ts` measures against, so a claim about
+ * how many crops are offered is a claim about the same garden.
  */
 /**
  * What the bed is exposed to, named once rather than read back off the answers.

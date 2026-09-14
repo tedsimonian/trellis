@@ -75,17 +75,16 @@ function sourceFilesUnder(directory: string): readonly string[] {
 /**
  * Whether a file is one of the app's real modules.
  *
- * A test states keys to assert about them, and a `.harness.` module is a
- * stand-in Metro resolves only under the visual harness flag, so neither is a
- * store this rule is about. `generated/` is written by `tools/season-seed` and
- * holds a season rather than a key.
+ * A test states keys to assert about them, so it is not a store this rule is
+ * about. `generated/` is written by `tools/season-seed` and holds a season
+ * rather than a key.
  *
  * @param file - An absolute path.
  * @returns Whether the rule applies to it.
  */
 function isRealModule(file: string): boolean {
   const name = path.basename(file);
-  if (name.includes('.test.') || name.includes('.harness.')) return false;
+  if (name.includes('.test.')) return false;
   if (name.includes('.test-helper.')) return false;
   return !file.includes(`${path.sep}generated${path.sep}`);
 }
@@ -122,19 +121,6 @@ function matchesIn(text: string, pattern: RegExp, group: number): readonly strin
 const HANDED_A_KEY: ReadonlySet<string> = new Set(['session/store.ts', 'device-store.ts']);
 
 /**
- * The one module that names a key and is not a store.
- *
- * `garden/harness-garden-asked.ts` holds the flag the visual harness writes to
- * say which fixture garden to draw. It is not a `.harness.` module because it is
- * not a stand-in: it is the shared half three stand-ins read, and it has to sit
- * outside all three of them because the garden's own stand-in reaches the clock's
- * through the real hook between them. Nothing in the app imports it, which
- * `harness-inertness.test.ts` is the gate on, so the key it names is never
- * written on a phone and there is nothing for a sign-out to forget.
- */
-const HARNESS_ONLY: ReadonlySet<string> = new Set([path.join('garden', 'harness-garden-asked.ts')]);
-
-/**
  * The names the registry exports a key under.
  *
  * Read off the module rather than typed here, so a store importing a seventh
@@ -157,9 +143,7 @@ describe('the registry against the app source', () => {
   it('is the only file in the app that names a key', () => {
     const elsewhere = MODULES.filter(
       (module) =>
-        module.name !== REGISTRY_FILE &&
-        !HARNESS_ONLY.has(module.name) &&
-        matchesIn(module.text, KEY_LITERAL, 0).length > 0,
+        module.name !== REGISTRY_FILE && matchesIn(module.text, KEY_LITERAL, 0).length > 0,
     ).map((module) => module.name);
 
     // A key written in place is a key the sign-out never hears about, which is

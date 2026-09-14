@@ -18,7 +18,7 @@ import { loadAuthShim, loadMigrations } from './migrations.js';
  * which is not an extension", and it is why a stale summary is not repaired
  * with a `COMMENT ON TYPE`. A type comment is a schema fact a database would
  * then hold, and `packages/db/src/schema.ts` asks no question about comment
- * text, so `pnpm db:drift` could never compare one against the catalogue again:
+ * text, so nothing could ever compare one against the catalogue again:
  * adding one would put prose somewhere nothing checks it, which is the opposite
  * of the repair.
  *
