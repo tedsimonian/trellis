@@ -226,7 +226,6 @@ function Measurement(): null {
   return null;
 }
 
-// A status bar style of light means light content, which is what a dark canvas needs, so the bars follow the app palette rather than the phone. https://reactnative.dev/docs/statusbar
 function Shell(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();

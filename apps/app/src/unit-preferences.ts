@@ -52,7 +52,7 @@ const REFUSED_AT_THE_DOOR = [401, 403];
 // A request PostgREST carried as far as the schema is refused in the 4xx range: the function's own refusal of a value at 400, and `PGRST202` at 404 for a function the schema cache does not carry. https://docs.postgrest.org/en/stable/references/errors.html
 const REACHED_THE_FUNCTION_FROM = 400;
 
-// Every 5xx is PostgREST's own connection layer in front of the schema rather than the function answering: `PGRST003` for a pooled connection timing out and `PGRST002` for a schema cache not loaded both come back at 503. https://docs.postgrest.org/en/stable/references/errors.html
+// Every 5xx is PostgREST's own connection layer in front of the schema rather than the function answering: `PGRST002` at 503 for a schema cache it could not build and `PGRST003` at 504 for a pooled connection timing out. https://docs.postgrest.org/en/stable/references/errors.html
 const REACHED_THE_FUNCTION_BEFORE = 500;
 
 export interface AccountReply {
@@ -70,7 +70,7 @@ function askingWasAnswered(reply: AccountReply): boolean {
   return reachedTheFunction(reply.status) && (reply.error.code ?? '') !== '';
 }
 
-// `PostgrestBuilder.then` catches a transport failure and an aborted timeout alike and answers a reply of its own at status 0 with an empty code, and nothing on the wire carries a nought. https://docs.postgrest.org/en/stable/references/errors.html
+// `PostgrestBuilder.then` catches a transport failure and an aborted timeout alike and answers a reply of its own at status 0 with an empty code, and nothing on the wire carries a nought.
 const NOBODY_REPLIED = 0;
 
 export function readWasAnswered(reply: AccountReply): boolean {
