@@ -39,9 +39,8 @@
 # generated season. A filter that can silently decline to ship is worse than a
 # run that decides for itself, so the fingerprint decides.
 #
-# `apps/app/eas-workflows.test.ts` reads this file off disk and holds both
-# halves: that this one workflow starts on a push to `main` and no other branch,
-# and that no other workflow in the directory starts itself at all.
+# This is the one workflow in the directory that starts itself: on a push to
+# `main` and no other branch. No other workflow there starts itself at all.
 #
 # Run it by hand as well, when a build is wanted before a merge:
 #
@@ -52,7 +51,7 @@
 # human to submit, and a JavaScript change reaches installed production apps as
 # an update.
 #
-# Android only, for the reason given in e2e-test-android.yml.
+# Android only. There is no Apple developer account.
 name: Production (Android)
 
 on:
@@ -62,12 +61,11 @@ on:
 # EAS does not accept a custom group yet. This exact placeholder is the value
 # its documentation asks for, so the workflow keeps working when it does.
 #
-# It queues where e2e-test-android.yml cancels, and the difference is what the
-# two files guard. That one guards a test run, where the newest commit is the
-# only one worth testing. This one guards a ship: cancelling an in-flight run to
-# start a newer one loses the older change's build for as long as the queue
-# stays busy, and the whole point of the automatic trigger is that what lands on
-# the trunk ships. Queueing costs a build window and nothing else.
+# It queues rather than cancelling, because it guards a ship: cancelling an
+# in-flight run to start a newer one loses the older change's build for as long
+# as the queue stays busy, and the whole point of the automatic trigger is that
+# what lands on the trunk ships. Queueing costs a build window and nothing
+# else.
 concurrency:
   cancel_in_progress: false
   group: ${{ workflow.filename }}-${{ github.ref }}

@@ -53,4 +53,3 @@ The outside tools Trellis leans on are:
 - [Supabase](https://supabase.com/) for the database and sign-in
 - [Inngest](https://www.inngest.com/) for the daily pass over each garden
 - [Vercel AI Gateway](https://vercel.com/ai-gateway) so a model can be swapped without touching the code
-- [Maestro](https://maestro.dev/) for testing on a real phone

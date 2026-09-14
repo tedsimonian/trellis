@@ -27,8 +27,8 @@ import NO_HARDCODED_DESIGN_VALUES from './tools/design-sync/eslint-design-rules.
  *    anywhere in the package, per amendment A6. See the blocks below.
  * 4. The design-token rules in the phone app make "the design system is the
  *    source of truth for anything a user sees" a build failure rather than a
- *    standing instruction. They live in a JSON file so the same selectors that
- *    run here are the ones the test in `tools/design-sync` runs.
+ *    standing instruction. They live in a JSON file beside the generator that
+ *    produces the tokens they point at.
  * 5. `no-restricted-imports` inside the phone app refuses React Native's own
  *    `Pressable`, so every control is drawn by the one that carries the design
  *    system's focus ring. See NO_UNRINGED_PRESSABLE below.
@@ -170,8 +170,7 @@ const NO_UNBUNDLABLE_CROP_SCHEMA = {
  * clean in app source, and `globals.node` did the same for `Buffer`,
  * `process` and `__dirname`; none of the six exists on the device, and every
  * one of them crashes in the gardener's hands. The audit of 2026-08-10 proved
- * that with a probe file, and `apps/app/app-globals.test.ts` keeps the probe
- * as a check so the hole cannot reopen.
+ * that with a probe file.
  *
  * The list is hand-written rather than taken from `eslint-plugin-react-native`
  * on purpose: that plugin's environment declares `document`, `window`, `alert`
@@ -271,9 +270,9 @@ const NO_LOOSE_WINDOW_WIDTH = {
  * device. `index.ts` is the entry point React Native registers; everything
  * else lives under `src/`.
  *
- * The rest of `apps/app`, which is `app.config.ts`, `build-env.ts`,
- * `scripts/**` and the tests beside them, genuinely runs in Node at build
- * time and keeps Node's globals.
+ * The rest of `apps/app`, which is `app.config.ts`, `build-env.ts` and
+ * `scripts/**`, genuinely runs in Node at build time and keeps Node's
+ * globals.
  */
 const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/app/src/**/*.tsx'];
 
@@ -313,7 +312,6 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
-      '**/coverage/**',
       '**/.turbo/**',
       // The engine's serverless entry, bundled at deploy time by
       // `apps/engine/build.ts`. Its source is `apps/engine/src/handler.ts` and
@@ -361,9 +359,9 @@ export default tseslint.config(
   },
   {
     // Node's globals, for everything that runs in Node: the tools, the CLIs,
-    // the probe harness, the configuration files, and the build-time half of
-    // the phone app. Stated as an exclusion rather than a file list because
-    // Node is the default here and the device is the exception.
+    // the configuration files, and the build-time half of the phone app.
+    // Stated as an exclusion rather than a file list because Node is the
+    // default here and the device is the exception.
     //
     // Flat config merges `languageOptions.globals` rather than replacing it,
     // so a later block cannot take these away again. Withholding them from the
@@ -409,16 +407,6 @@ export default tseslint.config(
     },
   },
   {
-    // The engine's own test files are the exception, and only to the second
-    // rule. The helper loads the real crop records off disk so the tests run
-    // against curated data rather than a stub, which is what the package root
-    // is for; none of it is bundled into anything.
-    files: ['packages/task-engine/**/*.test.ts', 'packages/task-engine/**/*.test-helper.ts'],
-    rules: {
-      'no-restricted-imports': ['error', { patterns: [NO_ENGINE_IO, NO_PROVIDER_SDK] }],
-    },
-  },
-  {
     // The TypeScript that writes prose a gardener reads. See NO_FOLK_MEASURES
     // above. Add a file here the moment the product speaks from a new one.
     //
@@ -459,8 +447,8 @@ export default tseslint.config(
     },
   },
   {
-    // Tools, CLIs and the probe harness are the layer that is allowed to touch
-    // the outside world, so the pure-engine rules do not apply to them.
+    // Tools and CLIs are the layer that is allowed to touch the outside
+    // world, so the pure-engine rules do not apply to them.
     files: ['tools/**/*.ts', 'packages/*/src/cli.ts', 'packages/db/**/*.ts'],
     rules: {
       'no-console': 'off',
@@ -491,12 +479,6 @@ export default tseslint.config(
         'never',
         {
           ignorePackages: true,
-          // `.test-helper` is a compound basename, not a file extension. The
-          // rule reads it as one because it cannot resolve an extensionless
-          // TypeScript path and so falls back to the specifier itself, which is
-          // why it is told here that the suffix governs nothing. Every real
-          // extension on a local import is still refused.
-          pattern: { 'test-helper': 'ignorePackages' },
         },
       ],
     },
@@ -506,7 +488,7 @@ export default tseslint.config(
     // and `packages/design-tokens` is that system in code, so a colour or a
     // size typed into a screen is a value nothing owns. The rules are in
     // `tools/design-sync/eslint-design-rules.json`, next to the generator that
-    // produces the tokens they point at, and `tools/design-sync` tests them.
+    // produces the tokens they point at.
     //
     // `.tsx` only, on purpose: this is where drawn surfaces live. A screen that
     // needs a value the system does not define is a gap in the system, so it
@@ -541,13 +523,7 @@ export default tseslint.config(
     // ban and the hardcoded-unit ban are restated, because
     // `no-restricted-syntax` replaces its options per file rather than merging
     // them.
-    //
-    // The control's own drawn test is named beside it, because its fixture is
-    // Google's published specification rather than a token: writing those
-    // figures out is what makes the test fail when somebody moves one.
-    // `**/*.test.ts` already lifts these rules for the pure suite and does not
-    // match a `.tsx`.
-    files: ['apps/app/src/ui/google-button.tsx', 'apps/app/src/ui/google-button.test.tsx'],
+    files: ['apps/app/src/ui/google-button.tsx'],
     rules: {
       'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_UNITS],
     },
@@ -656,13 +632,6 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.test.ts'],
-    rules: {
-      'no-restricted-syntax': 'off',
-      '@typescript-eslint/no-non-null-assertion': 'off',
-    },
-  },
-  {
     files: ['**/*.mjs', '**/*.js'],
     ...tseslint.configs.disableTypeChecked,
   },
@@ -681,8 +650,7 @@ export default tseslint.config(
     // passes through hoists an `import` above the first line of the module, so
     // a module loaded with one cannot be caught by a `try` in the file that
     // loads it. That was measured on 1 September 2026 and `apps/app/index.ts`
-    // carries the whole reading; `apps/app/entry-defers-the-app.test.ts` fails
-    // the day the entry's own load moves back above its `try`.
+    // carries the whole reading.
     //
     // Named one by one rather than by a directory, because the exemption is
     // what makes an unguarded load possible and a third file wanting it is a

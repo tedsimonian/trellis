@@ -9,8 +9,8 @@ import type { EnumSource } from './enum-source.js';
  * `supabase/migrations/0001_enums.sql` is generated and rewritten in place
  * whenever the catalogue grows, so a project that recorded it as applied can
  * never receive a type or a value added afterwards. Nothing reported that: the
- * migration ledger says 0001 is applied on both sides, and `pnpm db:verify`
- * applies every migration to an empty database where 0001 is always current.
+ * migration ledger says 0001 is applied on both sides, and applying every
+ * migration to an empty database always produces the current 0001.
  *
  * This is the record that closes the hole. It says what the migrations have
  * actually put in front of a deployed database, so the generator can work out

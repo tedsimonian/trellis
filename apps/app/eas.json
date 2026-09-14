@@ -4,11 +4,10 @@
     "appVersionSource": "remote"
   },
   "build": {
-    // Four profiles, and only one of them ships. `production` is the store
+    // Three profiles, and only one of them ships. `production` is the store
     // shape and the one thing this product releases; `development` is the dev
-    // client a maintainer installs to attach to Metro; `e2e-test` is the
-    // throwaway APK the Maestro flows drive; `internal` is the real app as an
-    // APK a maintainer installs by hand.
+    // client a maintainer installs to attach to Metro; `internal` is the real
+    // app as an APK a maintainer installs by hand.
     //
     // There was a fourth called `develop` until 31 August 2026, which built the
     // real app off the second long-lived branch. That branch was merged into
@@ -18,10 +17,9 @@
     // it took the last route from this repository to an installable copy of the
     // real app with it, which nobody noticed until the build on the captain's
     // phone crashed on launch: `development` is a dev client that needs Metro
-    // on the same network, `e2e-test` is signed with a debug key so Google
-    // sign-in cannot work in it, and `production` is an app bundle a phone
-    // cannot sideload. `internal` is that route restored on 1 September 2026,
-    // named for what it is rather than for a branch.
+    // on the same network, and `production` is an app bundle a phone cannot
+    // sideload. `internal` is that route restored on 1 September 2026, named
+    // for what it is rather than for a branch.
     "development": {
       "developmentClient": true,
       "distribution": "internal",
@@ -31,34 +29,23 @@
         "buildType": "apk"
       }
     },
-    // Reads the EAS environment called `preview`, which is the one name in this
-    // file that names no build. An EAS environment is a store of the app's
+    // The real app, on a phone, without Metro. Every key here is load bearing
+    // and each one is a refusal of the profile above it.
+    //
+    // It reads the EAS environment called `preview`, which is the one name in
+    // this file that names no build. An EAS environment is a store of the app's
     // public values rather than a build shape, EAS gives every project
     // `development`, `preview` and `production`, and naming a fourth is an
-    // Enterprise or Production plan feature this project does not use. It held
-    // the retired staging lane's values until 31 August 2026 and holds this
-    // profile's and `internal`'s now; `scripts/push-eas-env.ts` is what fills
-    // it, from the same `.env` the `development` environment is filled from.
-    "e2e-test": {
-      "withoutCredentials": true,
-      "environment": "preview",
-      "android": {
-        "buildType": "apk"
-      },
-      "ios": {
-        "simulator": true
-      }
-    },
-    // The real app, on a phone, without Metro. Every key here is load bearing
-    // and each one is a refusal of the profile above or below it.
+    // Enterprise or Production plan feature this project does not use.
+    // `scripts/push-eas-env.ts` is what fills it, from the same `.env` the
+    // `development` environment is filled from.
     //
     // No `developmentClient`, so this is the app itself rather than a shell
     // that fetches a bundle off somebody's laptop. No `withoutCredentials`,
     // so EAS signs it with the project keystore, which is the certificate the
-    // Android OAuth client names: that is the whole reason `e2e-test` cannot
-    // sign in and cannot stand in for this. `internal` distribution and an APK
-    // rather than an app bundle, because a phone installs an APK from a link
-    // and cannot install a bundle at all.
+    // Android OAuth client names, and without which sign-in cannot work.
+    // `internal` distribution and an APK rather than an app bundle, because a
+    // phone installs an APK from a link and cannot install a bundle at all.
     //
     // Its own channel, because a channel is baked into the binary and each one
     // is linked to the update branch of its own name. Sharing `production`'s
@@ -73,8 +60,7 @@
     // about which code produced it.
     //
     // Nothing starts this. `.eas/workflows/internal-android.yml` is its
-    // pipeline and it declares `workflow_dispatch` alone, which
-    // `eas-workflows.test.ts` holds it to.
+    // pipeline and it declares `workflow_dispatch` alone.
     "internal": {
       "distribution": "internal",
       "environment": "preview",

@@ -3,20 +3,19 @@
 # It exists because the route to one was deleted by accident. Collapsing the two
 # long-lived branches on 31 August 2026 removed the `develop` build profile
 # along with the branch it was named for, and that profile was the only thing in
-# this repository that produced an installable copy of the real app. The three
+# this repository that produced an installable copy of the real app. The two
 # that were left cannot stand in for it: `development` is a dev client that
-# fetches its bundle from Metro on the same network, `e2e-test` is signed with a
-# debug key so Google matches no OAuth client and sign-in cannot work, and
-# `production` is an app bundle a phone cannot sideload. That was found on
-# 1 September 2026, when the build already on the captain's handset started
-# crashing on launch and there was no way to put a fixed one in their hand.
+# fetches its bundle from Metro on the same network, and `production` is an app
+# bundle a phone cannot sideload. That was found on 1 September 2026, when the
+# build already on the captain's handset started crashing on launch and there
+# was no way to put a fixed one in their hand.
 #
 # **Manual, and it stays manual.** production-android.yml is the one pipeline
 # that starts itself, and its argument does not carry here: what lands on the
 # trunk ships, and a maintainer's own copy is wanted when a maintainer says so
 # and not on every merge. So the automatic per-merge spend is unchanged by this
-# file existing, and `apps/app/eas-workflows.test.ts` reads the directory off
-# disk and holds every workflow but the shipping one to a trigger somebody pulls.
+# file existing, and every workflow in the directory but the shipping one waits
+# on a trigger somebody pulls.
 #
 #   pnpm eas workflow:run .eas/workflows/internal-android.yml --ref main
 #
@@ -37,7 +36,7 @@
 # into the binary: sharing one would put a store release on a maintainer's test
 # build and a maintainer's fix in front of every gardener.
 #
-# Android only, for the reason given in e2e-test-android.yml.
+# Android only. There is no Apple developer account.
 name: Internal (Android)
 
 on:
@@ -46,10 +45,10 @@ on:
 # EAS does not accept a custom group yet. This exact placeholder is the value
 # its documentation asks for, so the workflow keeps working when it does.
 #
-# It queues where e2e-test-android.yml cancels, for production-android.yml's
-# reason rather than that one's: this run can publish to a channel an installed
-# app listens on, so two runs racing could leave the older payload on it, and
-# cancelling an in-flight build loses an artefact somebody asked for.
+# It queues rather than cancelling, for production-android.yml's reason: this
+# run can publish to a channel an installed app listens on, so two runs racing
+# could leave the older payload on it, and cancelling an in-flight build loses
+# an artefact somebody asked for.
 concurrency:
   cancel_in_progress: false
   group: ${{ workflow.filename }}-${{ github.ref }}

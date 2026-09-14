@@ -16,9 +16,9 @@ import type { PartialPublicEnv } from '../src/env-contract';
  * The EAS environments filled from the repository's `.env`.
  *
  * `development` is what the development client on the phone reads, and
- * `preview` is what the `e2e-test` and `internal` build profiles both read.
- * They are separate environments so that a value which does differ later has
- * somewhere to differ.
+ * `preview` is what the `internal` build profile reads. They are separate
+ * environments so that a value which does differ later has somewhere to
+ * differ.
  *
  * `preview` is the one name left in this product that does not match a build,
  * and it is not one this repository can rename. An EAS environment is a store
