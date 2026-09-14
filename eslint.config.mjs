@@ -390,7 +390,7 @@ const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
 
 const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
 
-const TOKEN_WITH_A_SLASH = /\S*\/\S*/gu;
+const TOKEN_WITH_A_WEB_ADDRESS = /\S*https?:\/\/\S*/gu;
 
 const ownsItsLine = (sourceCode, comment) =>
   comment.type === 'Line' &&
@@ -425,7 +425,7 @@ const proseOf = (run) =>
     .map((comment) => comment.value.trim())
     .join(' ')
     .replace(COMMENT_LINE_WRAP, ' ')
-    .replace(TOKEN_WITH_A_SLASH, ' ');
+    .replace(TOKEN_WITH_A_WEB_ADDRESS, ' ');
 
 const commentBanRule = (pattern, messageId, message) => ({
   meta: { type: 'problem', schema: [], messages: { [messageId]: message } },
