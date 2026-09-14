@@ -29,20 +29,19 @@
  * restated, so a surface whose answer is the floor cannot be drawn without the
  * call that ends the session.
  *
- * **Naming a surface in `SurfaceWithItsOwnWayOn` is a claim a test holds rather
- * than a way of writing nothing**, which is the one thing that keeps this from
- * being the defect it was written for:
- * `a-standing-surface-is-never-a-dead-end.test.tsx` draws every surface the
- * union declares and reads what a finger could reach on it.
+ * **Naming a surface in `SurfaceWithItsOwnWayOn` is a claim about what that
+ * surface draws**, which is the one thing that keeps this from being the defect
+ * it was written for. The frame in `ui/way-out.tsx` is what holds the claim: a
+ * surface the union does not name cannot be drawn without the call that ends the
+ * session.
  *
- * **What that sweep draws for `setting-up` is one route, the first question of
- * the flow, so the claim is held at the step the flow opens on and not along the
- * whole of it.** The rest of `DRAWN` in `screens/onboarding-screen.tsx` is
- * outside it, and `Grow`, `Greenhouse`, `Sun` and a `Question` answered by
- * choosing draw no foot at all and rely on the controls their own body draws.
- * Widening the sweep to every route would be a guarantee nobody has asked for,
- * so the claim is the narrower one: the flow draws a way on where a gardener
- * enters it.
+ * **What `setting-up` claims is the first question of the flow, the step it
+ * opens on, and not the whole of it.** The rest of `DRAWN` in
+ * `screens/onboarding-screen.tsx` is outside the claim, and `Grow`,
+ * `Greenhouse`, `Sun` and a `Question` answered by choosing draw no foot at all
+ * and rely on the controls their own body draws. Carrying it to every route
+ * would be a guarantee nobody has asked for, so it stays the narrower one: the
+ * flow draws a way on where a gardener enters it.
  */
 
 /**
