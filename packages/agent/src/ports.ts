@@ -37,7 +37,7 @@ export interface ReviewTaskRecord {
 
 export interface ReviewContext {
   readonly garden_space_id: string;
-  /** A calendar day in the garden's own zone, as `YYYY-MM-DD`. An instant would read as the next day for a garden east of UTC+5. */
+  /** The garden's own zone, not UTC: an instant would read as the next day for a garden east of UTC+5. */
   readonly today: CalendarDay;
   readonly garden_summary: string;
   readonly forecast_summary: string;
