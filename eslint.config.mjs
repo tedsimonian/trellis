@@ -358,10 +358,11 @@ const NO_HARDCODED_UNITS = [
  * block near the end of this file, rather than on everywhere with holes cut
  * back out of it. A `generated` directory is ignored throughout: nobody
  * hand-tidies a file whose first line says DO NOT EDIT, so the condition the
- * outside-world exception rests on is never met there, and ESLint reads
- * comments and never the contents of a string, so the prose a generator emits
- * is swept by hand in the generator's own source, which is where it is
- * authored and where these rules do reach it.
+ * outside-world exception rests on is never met there. The prose a generator
+ * emits lives in a string literal in the generator, and ESLint reads comments
+ * and never the contents of a string, so these rules never reach it in either
+ * place. It is swept by hand in the generator's own source, and nothing
+ * automated will catch it if it drifts.
  */
 const MONTH_NAMES =
   'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
@@ -791,10 +792,11 @@ export default tseslint.config(
     // else. The scope is deliberate rather than a leftover: `apps/app` joins it
     // when ticket 416 lands. '**/generated/**' is ignored because nobody
     // hand-tidies a file whose first line says DO NOT EDIT, which is the
-    // condition the outside-world exception rests on, and because ESLint reads
-    // comments and never the contents of a string, so the prose a generator
-    // emits is swept by hand in the generator's own source, which is where it
-    // is authored and where these rules do reach it.
+    // condition the outside-world exception rests on. The prose a generator
+    // emits lives in a string literal in the generator, and ESLint reads
+    // comments and never the contents of a string, so these rules never reach
+    // it in either place. It is swept by hand in the generator's own source,
+    // and nothing automated will catch it if it drifts.
     files: ['apps/engine/**', 'packages/**', 'tools/**', '*.mjs'],
     ignores: ['**/generated/**'],
     rules: {
