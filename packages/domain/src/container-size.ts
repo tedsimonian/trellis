@@ -93,7 +93,9 @@ export interface DepthBand extends Band {
   readonly id: ContainerDepthBand;
 }
 
-const LENGTH_BANDS: Readonly<Record<UnitSystem, readonly LengthBand[]>> = {
+type BandTable<TBand extends Band> = readonly [TBand, ...TBand[]];
+
+const LENGTH_BANDS: Readonly<Record<UnitSystem, BandTable<LengthBand>>> = {
   metric: [
     { id: 'under-1m', from: metres(NOTHING_AT_ALL), to: metres(1) },
     { id: '1m-2m', from: metres(1), to: metres(2) },
@@ -109,7 +111,7 @@ const LENGTH_BANDS: Readonly<Record<UnitSystem, readonly LengthBand[]>> = {
 };
 
 /** The imperial boundaries are the whole-inch depths NC State Extension's Table 18-1 publishes. */
-const DEPTH_BANDS: Readonly<Record<UnitSystem, readonly DepthBand[]>> = {
+const DEPTH_BANDS: Readonly<Record<UnitSystem, BandTable<DepthBand>>> = {
   metric: [
     { id: 'under-10cm', from: centimetres(NOTHING_AT_ALL), to: centimetres(10) },
     { id: '10cm-20cm', from: centimetres(10), to: centimetres(20) },
@@ -128,22 +130,20 @@ const DEPTH_BANDS: Readonly<Record<UnitSystem, readonly DepthBand[]>> = {
 
 const BOTH_SYSTEMS: readonly UnitSystem[] = ['metric', 'imperial'];
 
-export function lengthBands(system: UnitSystem): readonly LengthBand[] {
+export function lengthBands(system: UnitSystem): BandTable<LengthBand> {
   return LENGTH_BANDS[system];
 }
 
-export function depthBands(system: UnitSystem): readonly DepthBand[] {
+export function depthBands(system: UnitSystem): BandTable<DepthBand> {
   return DEPTH_BANDS[system];
 }
 
-export function bandsFor(dimension: SizeDimension, system: UnitSystem): readonly Band[] {
+export function bandsFor(dimension: SizeDimension, system: UnitSystem): BandTable<Band> {
   return dimension === 'depth' ? depthBands(system) : lengthBands(system);
 }
 
-export function bandById<TBand extends Band>(bands: readonly TBand[], id: string): TBand {
-  const band = bands.find((candidate) => candidate.id === id) ?? bands[0];
-  if (band === undefined) throw new Error('A band table with no bands in it.');
-  return band;
+export function bandById<TBand extends Band>(bands: BandTable<TBand>, id: string): TBand {
+  return bands.find((candidate) => candidate.id === id) ?? bands[0];
 }
 
 export function bandNamed(
@@ -165,9 +165,7 @@ export function figureInUnit(cm: number, unit: MeasurementUnit): Measurement {
 }
 
 export function unitAsked(dimension: SizeDimension, system: UnitSystem): MeasurementUnit {
-  const first = bandsFor(dimension, system)[0];
-  if (first === undefined) throw new Error('A band table with no bands in it.');
-  return first.from.unit;
+  return bandsFor(dimension, system)[0].from.unit;
 }
 
 export type SizeAnswer =

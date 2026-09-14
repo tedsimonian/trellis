@@ -84,7 +84,7 @@ export interface DiaryChrome {
 }
 
 function diaryLines(task: Task): { readonly headline: string; readonly note: string } | null {
-  if (task.diary_headline === null || task.diary_note === null) return null;
+  if (task.diary_headline === null) return null;
   return { headline: task.diary_headline, note: task.diary_note };
 }
 

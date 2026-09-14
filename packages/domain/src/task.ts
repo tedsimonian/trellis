@@ -46,13 +46,23 @@ export interface JudgedCandidate {
   readonly reason: string | null;
 }
 
-export interface TaskCopy {
+export type DiaryLines =
+  | { readonly diary_headline: string; readonly diary_note: string }
+  | { readonly diary_headline: null; readonly diary_note: null };
+
+export interface TaskSentences {
   readonly headline: string;
   readonly card_body: string;
   readonly instructions: string;
-  readonly diary_headline: string | null;
-  readonly diary_note: string | null;
   readonly success_criterion: string;
+}
+
+export type TaskCopy = TaskSentences & DiaryLines;
+
+export function diaryLines(headline: string | null, note: string | null): DiaryLines {
+  return headline === null || note === null
+    ? { diary_headline: null, diary_note: null }
+    : { diary_headline: headline, diary_note: note };
 }
 
 export interface TaskFigures {
@@ -60,20 +70,21 @@ export interface TaskFigures {
   readonly slot_values: Readonly<Record<string, SlotValue>>;
 }
 
-export interface Task extends TaskCopy, TaskFigures {
-  readonly id: string;
-  readonly garden_space_id: string;
-  readonly planting_id: string | null;
-  readonly subject_task_id: string | null;
-  readonly candidate_id: string;
-  readonly crop_version: number | null;
-  readonly urgency: Urgency;
-  readonly weather_dependent: boolean;
-  readonly window_start: Date;
-  readonly window_end: Date;
-  readonly status: TaskStatus;
-  readonly created_at: Date;
-}
+export type Task = TaskCopy &
+  TaskFigures & {
+    readonly id: string;
+    readonly garden_space_id: string;
+    readonly planting_id: string | null;
+    readonly subject_task_id: string | null;
+    readonly candidate_id: string;
+    readonly crop_version: number | null;
+    readonly urgency: Urgency;
+    readonly weather_dependent: boolean;
+    readonly window_start: Date;
+    readonly window_end: Date;
+    readonly status: TaskStatus;
+    readonly created_at: Date;
+  };
 
 export interface WindowClosing {
   readonly window_end: Date;
