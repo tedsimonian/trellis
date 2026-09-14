@@ -37,7 +37,7 @@ import { validateCandidates } from './validate.js';
  *
  * There are two callers and they are the reason this sits in the engine rather
  * than beside either of them. `tools/season-seed` replays a committed recording
- * at build time into the season the app opens on, and the phone runs the same
+ * at build time into the generated seeded season, and the phone runs the same
  * function over a live forecast the moment onboarding has a space to run it for.
  * Two copies of a scheduler would be two answers to what a gardener is asked to
  * do, so there is one.

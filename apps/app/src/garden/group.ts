@@ -39,29 +39,15 @@ import { drawnStateOf, isInTheGround, PLANNED, type DrawnState, type GrowthStage
 /**
  * Every one of the seven things a group's row can be saying about its crop.
  *
- * **A list at run time as well as a type**, which is the same shape the
- * generated enumerations take, because `INSTEAD_OF_A_COUNT` in `copy.ts` is
- * keyed on this and has to be provably complete. `Record<GroupState, ...>` is
- * what makes an eighth state fail to compile; this list is what makes it fail a
- * test even if somebody widens that annotation to get past the compiler.
+ * `INSTEAD_OF_A_COUNT` in `copy.ts` is a `Record` over this union, which is what
+ * makes an eighth state fail to compile until it has an entry.
  *
  * In the order they were added rather than in the order a plant lives them,
  * which is why `shut` and `spent` sit at the end: each one is a silence that was
- * found and closed, and keeping the list append-only means the run-time check
- * below reads as the history of what the row could not say.
+ * found and closed, and keeping the union append-only means it reads as the
+ * history of what the row could not say.
  */
-export const GROUP_STATES = [
-  'planned',
-  'sown',
-  'growing',
-  'finished',
-  'failed',
-  'shut',
-  'spent',
-] as const;
-
-/** Which of the seven things a group's row is saying about its crop. */
-export type GroupState = (typeof GROUP_STATES)[number];
+export type GroupState = 'planned' | 'sown' | 'growing' | 'finished' | 'failed' | 'shut' | 'spent';
 
 /** One crop's plants in one container: the unit a tap acts on. */
 export interface PlantGroup {

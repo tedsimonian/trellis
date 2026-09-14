@@ -183,7 +183,7 @@ function writeFigure(range: Range, unit: MeasurementUnit | null, units: UnitPref
  * @param units - The gardener's two unit settings.
  * @returns The rows, in the catalogue's order.
  */
-export function figuresFrom(
+function figuresFrom(
   cited: readonly string[],
   crop: CropRecord,
   family: TaskFamily,

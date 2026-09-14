@@ -92,7 +92,7 @@ export interface RouteJudgement {
  * @param judgement - The place, the day and what the ground is doing.
  * @returns All three routes, the recommendation and its reason.
  */
-export function routesFor(crop: CropRecord, judgement: RouteJudgement): StartingRoutes {
+function routesFor(crop: CropRecord, judgement: RouteJudgement): StartingRoutes {
   return startingRoutesFor({ crop, ...judgement });
 }
 

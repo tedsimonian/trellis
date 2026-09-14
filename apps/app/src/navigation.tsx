@@ -2067,41 +2067,13 @@ function valueForContainer(question: Question, value: string): string | number {
 }
 
 /**
- * Every route of this stack that can be entered with nothing to draw.
- *
- * Exported for `screens/missing-answer-routes.test.tsx`, and mounted there with
- * the parameters and the season that used to make each one draw nothing. React
- * Navigation is a stand-in under the drawn test runner: every registered screen
- * renders at once whatever the state says, `initialParams` is the only way a
- * parameter reaches one, and the navigation object it hands a screen carries no
- * `popTo`. So a walk through `GardenTab` can neither tell them apart nor press
- * the way off any of them, and handing a route its own two props is what can. `SeasonContextForTests` in `use-season.tsx` is the same idiom.
- */
-export const GARDEN_ROUTES_FOR_TESTS = {
-  AddSpaceRoute,
-  AddPlantingRoute,
-  PlantRoute,
-  SpaceSetupRoute,
-  NamingRoute,
-  SpaceSettingsRoute,
-  ContainerRestingRoute,
-  RestingRoute,
-  SunRoute,
-  ContainerListRoute,
-  ContainerRoute,
-  ContainerAnswerRoute,
-  AddContainerRoute,
-} as const;
-
-/**
  * The Garden tab: the gardener's spaces, with one answer's screen over them.
  *
- * Exported so that a walk can press the add card and land where a gardener
- * lands, rather than mounting a route by name. `screens/add-space-walkthrough.test.tsx`
- * is the one caller outside this file, and it is the stack rather than the tab
- * bar because what it walks is the five screens inside this navigator.
+ * A stack rather than a bare screen, because a space, a plant, the add flow and
+ * the naming step are all reached from this one tab and each stands over the
+ * screen it was opened from.
  */
-export function GardenTab(): React.JSX.Element {
+function GardenTab(): React.JSX.Element {
   return (
     <GardenStack.Navigator screenOptions={{ headerShown: false }}>
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />

@@ -103,7 +103,7 @@ const SHORTLIST_IS_NOT_NARROWED: SpacePurpose = 'trying_it';
  * @param crop - The curated record for the crop.
  * @returns The container it goes in, or null where nothing in the space suits it.
  */
-export function containerForCrop(space: GardenSpace, crop: CropRecord): Container | null {
+function containerForCrop(space: GardenSpace, crop: CropRecord): Container | null {
   const suited = space.containers.filter((container) =>
     containerSuitsCrop(crop, containerFactsOf(container)),
   );
@@ -276,7 +276,7 @@ export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
 }
 
 /** Everything one new planting is built from. */
-export interface NewPlantingInput {
+interface NewPlantingInput {
   readonly space: GardenSpace;
   readonly crop: CropRecord;
   /** How the crop does not fit this space, or null where it does. */
@@ -337,7 +337,7 @@ export interface NewPlantingInput {
  * @param input - The space, the crop, how it struggles, today and what else is arriving.
  * @returns The planting, or null where nothing in the space could hold it.
  */
-export function plantingFor(input: NewPlantingInput): Planting | null {
+function plantingFor(input: NewPlantingInput): Planting | null {
   const container = input.container ?? containerForCrop(input.space, input.crop);
   if (container === null) return null;
   const route = input.route ?? null;

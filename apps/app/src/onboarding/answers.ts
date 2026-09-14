@@ -133,7 +133,7 @@ export interface StartingAnswer {
  * before that day carries a real bearing, and `bearingFromDegrees` below is how
  * the two surfaces that still name one read it back.
  */
-export const ASPECT_ANSWERS = ['north', 'east', 'south', 'west', 'not_sure'] as const;
+const ASPECT_ANSWERS = ['north', 'east', 'south', 'west', 'not_sure'] as const;
 export type AspectAnswer = (typeof ASPECT_ANSWERS)[number];
 
 /**
@@ -540,7 +540,7 @@ export function sunHoursAnswerFor(hours: number | undefined): SunHoursAnswer {
  * @param answers - Everything said so far.
  * @returns The system, or null.
  */
-export function systemOf(answers: OnboardingAnswers): UnitPreferences['length'] | null {
+function systemOf(answers: OnboardingAnswers): UnitPreferences['length'] | null {
   const country = answers.place?.location.country;
   return country === undefined ? null : defaultUnitPreferences(country).length;
 }

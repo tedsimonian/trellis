@@ -21,28 +21,27 @@
  * not on the screen at all, and it guaranteed nothing.
  *
  * **So this is that third frame's own guarantee, in the shape
- * `missing-answer.ts` and `garden/read-failure.ts` already take**: a list is the
- * declaration, the union is read off it, and the table below is a `Record` over
- * it, so a fourth surface is a compile failure until somebody has said what a
- * gardener does from it. `ui/way-out.tsx` is what draws the answer, and the
- * props of the frame there are derived from this table rather than restated, so
- * a surface whose answer is the floor cannot be drawn without the call that
- * ends the session.
+ * `missing-answer.ts` and `garden/read-failure.ts` already take**: the surfaces
+ * are a closed union, the two that draw their own way on are named below, and
+ * every other surface is what is left of it, so a fourth surface carries a way
+ * out from the moment it is declared. `ui/way-out.tsx` is what draws the answer,
+ * and the props of the frame there are derived from those two rather than
+ * restated, so a surface whose answer is the floor cannot be drawn without the
+ * call that ends the session.
  *
- * **A row saying the surface carries its own way out is a claim a test holds
- * rather than a way of writing nothing**, which is the one thing that keeps this
- * from being the defect it was written for:
- * `a-standing-surface-is-never-a-dead-end.test.tsx` draws every surface on this
- * list and reads what a finger could reach on it.
+ * **Naming a surface in `SurfaceWithItsOwnWayOn` is a claim about what that
+ * surface draws**, which is the one thing that keeps this from being the defect
+ * it was written for. The frame in `ui/way-out.tsx` is what holds the claim: a
+ * surface the union does not name cannot be drawn without the call that ends the
+ * session.
  *
- * **What that sweep draws for `setting-up` is one route, the first question of
- * the flow, so that row is held at the step the flow opens on and not along the
- * whole of it.** The rest of `DRAWN` in `screens/onboarding-screen.tsx` is
- * outside it, and `Grow`, `Greenhouse`, `Sun` and a `Question` answered by
- * choosing draw no foot at all and rely on the controls their own body draws.
- * Widening the sweep to every route would be a guarantee nobody has asked for,
- * so the claim is the narrower one: the flow draws a way on where a gardener
- * enters it.
+ * **What `setting-up` claims is the first question of the flow, the step it
+ * opens on, and not the whole of it.** The rest of `DRAWN` in
+ * `screens/onboarding-screen.tsx` is outside the claim, and `Grow`,
+ * `Greenhouse`, `Sun` and a `Question` answered by choosing draw no foot at all
+ * and rely on the controls their own body draws. Carrying it to every route
+ * would be a guarantee nobody has asked for, so it stays the narrower one: the
+ * flow draws a way on where a gardener enters it.
  */
 
 /**
@@ -127,44 +126,13 @@
  * rather than a sentence made accurate. That is said of the two canvases above
  * that end, and not of the `Root` one, which is not merely a wait.
  */
-export const STANDING_SURFACES = ['signing-in', 'setting-up', 'garden-out-of-reach'] as const;
-
-/** Which of them the app is drawing. */
-export type StandingSurface = (typeof STANDING_SURFACES)[number];
+export type StandingSurface = 'signing-in' | 'setting-up' | 'garden-out-of-reach';
 
 /**
- * The ways off one of them.
+ * The surfaces whose own controls are the way on, which are the two named here.
  *
- * Two of the three are the surface's own controls and the third is the floor.
- * They are three values rather than a boolean because the difference is what a
- * test can hold a row to: `sign-in` names the one control the sign-in screen
- * draws, `the-flow` names the controls a step of setting up draws, and a row
- * carrying either is a claim about that screen rather than an absence.
- *
- * **A union written out rather than a list with the union read off it**, which
- * is `FailureHue` in `missing-answer.ts` and not `STANDING_SURFACES` above.
- * The list idiom earns its declaration where something sweeps the vocabulary at
- * run time, which is what the surfaces are swept for; nothing ever walks the
- * ways out, because every table over them is a `Record` the type closes.
- */
-export type WayOut = 'sign-in' | 'the-flow' | 'sign-out';
-
-/**
- * Which way out each surface carries.
- *
- * **The floor is signing out, and a row may say something else only where the
- * surface really draws a way on of its own.** What makes it a floor is that the
- * control is always drawn and always pressable: `WayOut` draws it on every case,
- * a refusal is said in a card above it that the gardener can clear, and
- * `signOutWithinTheBudget` gives the control back where the call does not answer
- * inside the budget. Where the act lands it ends the session, `useSession`
- * answers null, and the sign-in screen stands where the surface was, which is
- * also the way back in for somebody who signed in as the wrong person.
- *
- * **The act itself does not always land.** The session call fails where the
- * phone cannot reach the auth host, which is the condition the `unreachable`
- * case of this screen is drawn for, and that case is one of the three that keep
- * the retry.
+ * `signing-in` draws the one control the sign-in screen draws and `setting-up`
+ * draws the controls a step of setting up draws.
  *
  * `signing-in` has no session to end, so the floor cannot be drawn there at all
  * and the screen's own control is both the way on and the way in.
@@ -177,50 +145,37 @@ export type WayOut = 'sign-in' | 'the-flow' | 'sign-out';
  * the design system's to settle and is asked in
  * `docs/design-requests/2026-09-13-a-failure-screen-is-never-a-dead-end.md`.
  *
+ * Written out as the two exceptions rather than as an answer for all three, so a
+ * fourth surface takes the floor from the moment it is declared and the rule is
+ * the code rather than a sentence beside it.
+ */
+export type SurfaceWithItsOwnWayOn = 'signing-in' | 'setting-up';
+
+/**
+ * The surfaces whose way out is the floor, which is every one the two above do
+ * not name.
+ *
+ * **The floor is signing out, and a surface may say something else only where it
+ * really draws a way on of its own.** What makes it a floor is that the
+ * control is always drawn and always pressable: `WayOut` draws it on every case,
+ * a refusal is said in a card above it that the gardener can clear, and
+ * `signOutWithinTheBudget` gives the control back where the call does not answer
+ * inside the budget. Where the act lands it ends the session, `useSession`
+ * answers null, and the sign-in screen stands where the surface was, which is
+ * also the way back in for somebody who signed in as the wrong person.
+ *
+ * **The act itself does not always land.** The session call fails where the
+ * phone cannot reach the auth host, which is the condition the `unreachable`
+ * case of this screen is drawn for, and that case is one of the three that keep
+ * the retry.
+ *
  * `garden-out-of-reach` draws a statement and, on three of its four cases, one
  * control that asks again. On the fourth there is nothing to ask again, so the
  * floor is the whole of what it has; see `garden/read-failure.ts`.
- */
-const WAY_OUT_BY_SURFACE = {
-  'signing-in': 'sign-in',
-  'setting-up': 'the-flow',
-  'garden-out-of-reach': 'sign-out',
-} as const satisfies Readonly<Record<StandingSurface, WayOut>>;
-
-/**
- * The surfaces whose way out is the floor, read off the table rather than
- * written down a second time.
  *
- * This is what makes the frame in `ui/way-out.tsx` impossible to draw without
- * the call that ends the session: its props discriminate on this type, so a
- * surface added to the table with `sign-out` in its row stops compiling at every
- * call site until the call is handed over.
+ * This is also what makes the frame in `ui/way-out.tsx` impossible to draw
+ * without the call that ends the session: its props discriminate on this type,
+ * so a surface that takes the floor stops compiling at every call site until the
+ * call is handed over.
  */
-export type SurfaceHeldByTheApp = {
-  [Surface in StandingSurface]: (typeof WAY_OUT_BY_SURFACE)[Surface] extends 'sign-out'
-    ? Surface
-    : never;
-}[StandingSurface];
-
-/** The surfaces whose own controls are the way on. */
-export type SurfaceWithItsOwnWayOn = Exclude<StandingSurface, SurfaceHeldByTheApp>;
-
-/**
- * What a gardener can do from one of these.
- *
- * @param surface - Which surface the app is drawing.
- * @returns The way off it.
- */
-export function wayOutOf(surface: StandingSurface): WayOut {
-  return WAY_OUT_BY_SURFACE[surface];
-}
-
-/**
- * Whether the app itself draws the way out, rather than the surface inside it.
- *
- * @param surface - Which surface the app is drawing.
- * @returns True where signing out is the floor and the frame draws it.
- */
-export function heldByTheApp(surface: StandingSurface): surface is SurfaceHeldByTheApp {
-  return wayOutOf(surface) === 'sign-out';
-}
+export type SurfaceHeldByTheApp = Exclude<StandingSurface, SurfaceWithItsOwnWayOn>;

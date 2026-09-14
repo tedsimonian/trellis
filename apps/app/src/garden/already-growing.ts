@@ -124,7 +124,7 @@ export function opensTheGrowingList(id: QuestionId, value: string): boolean {
 }
 
 /** Everything the narrowing is made from. */
-export interface GrowingListInput {
+interface GrowingListInput {
   /** Every curated crop, in whatever order the catalogue holds them. */
   readonly catalogue: readonly CropRecord[];
   /** The place, the container, the sun and the cell, as the shortlist reads them. */
@@ -154,7 +154,7 @@ function byName(a: { readonly crop: CropRecord }, b: { readonly crop: CropRecord
  * @param input - The catalogue, the facts, the units and the container's name.
  * @returns Every curated crop, in the two groups the list draws.
  */
-export function growingList(input: GrowingListInput): Shortlist {
+function growingList(input: GrowingListInput): Shortlist {
   const { facts, depthOf, containerName } = input;
   // One comparison per crop, read by both lists. The catalogue takes the whole
   // report and the two groups below take its first crossed condition, which is
@@ -231,7 +231,7 @@ export function growingListForContainer(input: ContainerGrowingInput): Shortlist
 }
 
 /** Everything one already-growing plant is built from. */
-export interface GrowingPlantingInput {
+interface GrowingPlantingInput {
   /** The identity the planting is minted under, which the caller's own flow owns. */
   readonly id: string;
   /** The container it stands in, which the gardener has just described. */
@@ -282,7 +282,7 @@ export interface GrowingPlantingInput {
  * @param input - The identity, the container, the crop, the share and the day.
  * @returns The planting.
  */
-export function growingPlanting(input: GrowingPlantingInput): Planting {
+function growingPlanting(input: GrowingPlantingInput): Planting {
   const underCover = !(input.canHoldAFinalPosition && isFinalPosition(input.container.kind));
   return {
     id: input.id,

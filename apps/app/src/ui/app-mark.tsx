@@ -35,7 +35,7 @@ import { useScheme } from '../theme';
  */
 
 /** How a test finds the mark, which draws no words and so has nothing else to hold. */
-export const APP_MARK_ID = 'app-mark';
+const APP_MARK_ID = 'app-mark';
 
 /**
  * How wide and tall the mark is, in dp.
@@ -46,7 +46,7 @@ export const APP_MARK_ID = 'app-mark';
  * rather than sitting in the middle of one, and this drawing does: the leaf's
  * ink fills the safe circle the crop below is cut to, less one unit of margin.
  */
-export const APP_MARK_SIZE = tokens.icon.size['2xl'];
+const APP_MARK_SIZE = tokens.icon.size['2xl'];
 
 /**
  * The window onto the mark's 108 unit box, cropped to the safe circle.

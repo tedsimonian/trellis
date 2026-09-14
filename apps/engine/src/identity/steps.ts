@@ -18,7 +18,7 @@ import type { IdentityRemovalSteps } from './remove.js';
  */
 
 /** What is said in the log when a client threw something that is not an error. */
-export const UNKNOWN_REASON = 'The platform answered with something I do not recognise.';
+const UNKNOWN_REASON = 'The platform answered with something I do not recognise.';
 
 /**
  * The status the platform answers when the identity is already gone.

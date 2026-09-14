@@ -40,8 +40,7 @@ export type SendCall = (
  * only record of why a sign-in is still standing, and it names the build rather
  * than the network because those are two different things to go and do.
  */
-export const NO_ENGINE_ADDRESS =
-  'This build carries no engine address, so the sign-in cannot be deleted.';
+const NO_ENGINE_ADDRESS = 'This build carries no engine address, so the sign-in cannot be deleted.';
 
 /** What is said where there is no session to delete anything with. */
 export const NO_SESSION = 'There is no session to delete.';

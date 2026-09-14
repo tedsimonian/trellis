@@ -15,11 +15,11 @@ import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
 /**
  * The real climate and the real weather for the place a gardener just named.
  *
- * The seeded season the app opens on is one committed recording of one
- * Minneapolis garden, replayed at build time by `tools/season-seed`. Onboarding
- * cannot use it: the whole point of asking where somebody lives is that the
- * answer changes the frost dates, and a gardener in Seville shown Minneapolis
- * frost dates has been lied to on the first screen.
+ * The seeded season `tools/season-seed` replays at build time is one committed
+ * recording of one Minneapolis garden. Onboarding cannot use it: the whole
+ * point of asking where somebody lives is that the answer changes the frost
+ * dates, and a gardener in Seville shown Minneapolis frost dates has been lied
+ * to on the first screen.
  *
  * So this reads the same two sources the repository's own tools read.
  * `pnpm climate:derive` fetches an ERA5-Land archive and derives a cell from

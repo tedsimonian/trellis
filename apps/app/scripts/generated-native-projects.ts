@@ -71,7 +71,7 @@ export const GENERATED_NATIVE_PROJECT_DIRS = ['android', 'ios'] as const;
  * all, and refusing `eas credentials` because a directory exists would be a
  * guard that costs more than the fault it prevents.
  */
-export const FINGERPRINTED_EAS_COMMANDS = ['build', 'update'] as const;
+const FINGERPRINTED_EAS_COMMANDS = ['build', 'update'] as const;
 
 /** Where `apps/app` sits, from the repository root, for the messages below. */
 const APP_DIR_FROM_REPO_ROOT = 'apps/app';

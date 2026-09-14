@@ -321,7 +321,7 @@ const SOWN_FROM_SEED: readonly string[] = ['direct_sow', 'sow_indoor_transplant'
  * @param crop - The curated record, or undefined where the catalogue has none.
  * @returns The planting's source.
  */
-export function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
+function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
   const methods: readonly string[] = crop?.sowing.propagation_methods ?? [];
   return methods.some((method) => SOWN_FROM_SEED.includes(method)) ? 'seed' : 'seedling';
 }
@@ -357,7 +357,7 @@ export function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
  * @param route - What the gardener settled on, or null where nothing asked.
  * @returns The answer, or undefined where nothing yet knows one.
  */
-export function raisedUnderCoverFor(
+function raisedUnderCoverFor(
   crop: CropRecord | undefined,
   source: 'seed' | 'seedling',
   route: StartingRoute | null = null,

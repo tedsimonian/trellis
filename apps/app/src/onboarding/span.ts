@@ -44,7 +44,7 @@ export interface SeasonSpan {
  * @param year - The season being drawn.
  * @returns The day, or null where the record does not date this crop.
  */
-export function goesInOn(crop: CropRecord, climate: ClimateCell, year: number): Date | null {
+function goesInOn(crop: CropRecord, climate: ClimateCell, year: number): Date | null {
   const offset =
     crop.sowing.sow_outdoor_weeks_relative_to_last_frost ??
     crop.sowing.transplant_weeks_relative_to_last_frost;

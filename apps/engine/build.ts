@@ -8,12 +8,13 @@ import { build } from 'esbuild';
 /**
  * Bundles the service's HTTP handlers for deployment.
  *
- * Every workspace package here declares `"exports": { ".": "./src/index.ts" }`,
- * which is what lets Metro and `tsx` read the source directly and is the reason
- * this repository has no build step. Vercel's Node builder compiles the entry it
- * is given and rewrites that file's relative imports, but it does not compile
- * TypeScript reached through `node_modules`, so a deployed function was left
- * importing `@trellis/agent/src/index.ts` and exited before the handler ran.
+ * Every workspace package here points its `exports` at TypeScript source rather
+ * than at built output, which is what lets Metro and `tsx` read the source
+ * directly and is the reason this repository has no build step. Vercel's Node
+ * builder compiles the entry it is given and rewrites that file's relative
+ * imports, but it does not compile TypeScript reached through `node_modules`, so
+ * a deployed function was left importing `@trellis/agent/src/index.ts` and
+ * exited before the handler ran.
  *
  * One esbuild invocation at the one Node consumer resolves that, and nothing
  * else in the repository grows a build: the phone still bundles through Metro,

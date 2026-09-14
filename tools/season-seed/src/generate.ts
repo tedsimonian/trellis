@@ -55,8 +55,13 @@ function headerFor(forecast: Forecast): string {
 // engine one day at a time. See \`tools/season-seed\`.
 // Regenerate with: pnpm seed:generate
 //
-// This is the garden the app opens on until onboarding and the scheduler
-// exist. The candidates carry no language: the app synthesises each one in the
+// What the app reads here are the wire types declared below: \`WireSeededSeason\`
+// and the shapes under it are how a season crosses a boundary that cannot
+// carry a Date. Nothing reads \`SEEDED_SEASON\` itself. Its last reader was
+// \`loadSeason\` in \`apps/app/src/day/season.ts\`, whose only callers were the
+// tests, and \`.fallowrc.json\` carries an \`ignoreExports\` entry recording that.
+//
+// The candidates carry no language: the app synthesises each one in the
 // gardener's own units, which is why a unit setting can change without this
 // file moving.
 //
@@ -388,7 +393,7 @@ export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
     days: season.days,
   };
   const contents = `${headerFor(forecast)}
-/** The season the app opens on. */
+/** The season the curated data produces, run through the task engine one day at a time. */
 export const SEEDED_SEASON: WireSeededSeason = ${JSON.stringify(value, null, JSON_INDENT)};
 `;
   return [{ path: ARTEFACT_PATH, contents }, cropCatalogue(catalogue)];

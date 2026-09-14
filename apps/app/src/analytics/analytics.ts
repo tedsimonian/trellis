@@ -158,11 +158,8 @@ const PAUSED: FeatureFlag = 'analytics.paused';
  *
  * Twenty, which is the batch the service's own clients use, so the size of a
  * request this endpoint is asked to take is the size it is already used to.
- *
- * Exported so `analytics.test.ts` reads it rather than restating it, which is
- * the rule every figure in this repository is held to.
  */
-export const MOST_IN_ONE_BATCH = 20;
+const MOST_IN_ONE_BATCH = 20;
 
 /**
  * How long a measurement waits for company before it is sent, in milliseconds.
@@ -181,10 +178,8 @@ const QUIET_BEFORE_SENDING_MS = 10_000;
  * keeps everything; a phone with none for a week keeps the most recent hundred
  * and drops the oldest, because a queue that only grows is a memory leak with a
  * respectable name on it.
- *
- * Exported for the reason the batch size above is.
  */
-export const MOST_HELD = 100;
+const MOST_HELD = 100;
 
 /**
  * The reasons this file can give the log.

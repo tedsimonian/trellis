@@ -500,7 +500,7 @@ export function couldNotSaveUnitsSentence(owed: UnitPreferences): string {
  * some gardeners and every two weeks to others, so the product says which it
  * means and never makes anybody guess.
  */
-export const EVERY: Readonly<Record<TimePeriod, string>> = {
+const EVERY: Readonly<Record<TimePeriod, string>> = {
   day: 'a day',
   week: 'a week',
   every_two_weeks: 'every 2 weeks',
@@ -768,10 +768,10 @@ export const THIS_BUILD = 'This build';
  * `NO_ADDRESS` is: a line that simply goes empty reads as a screen that failed
  * to load.
  */
-export const NO_BUILD_NUMBER = 'no build number on this copy';
+const NO_BUILD_NUMBER = 'no build number on this copy';
 
 /** The same, for a copy no build worker produced, such as one served by a development server. */
-export const NO_COMMIT = 'No commit recorded';
+const NO_COMMIT = 'No commit recorded';
 
 /**
  * How much of a commit hash the row states, in characters.

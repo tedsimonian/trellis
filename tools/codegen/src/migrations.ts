@@ -36,7 +36,7 @@ function migrationNumber(file: string): number | null {
  * @param files - The filenames in the migrations directory, in any order.
  * @returns The number, zero padded to the width the directory uses.
  */
-export function nextMigrationIdIn(files: readonly string[]): string {
+function nextMigrationIdIn(files: readonly string[]): string {
   const numbers = files
     .map((file) => migrationNumber(file))
     .filter((number): number is number => number !== null);

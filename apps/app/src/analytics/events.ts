@@ -18,11 +18,10 @@ import { ANSWERS } from '../record/answers';
  * promise above a property rather than a rule somebody keeps.** `AnalyticsEvent`
  * is the union a caller writes, `PROPERTIES_BY_EVENT` says which properties each
  * one travels with, and `SHAPE_BY_PROPERTY` says what each of those may hold.
- * Both are a `Record` over the closed list beside them, in the shape
- * `REPEAT_BY_FAMILY` and its neighbours in `@trellis/domain` already use, so a
- * measurement added to the union fails to typecheck until somebody has said what
- * it carries, and a property added to the list fails until somebody has said
- * what values it may take.
+ * Both are a `Record` over the closed union beside them, so a measurement added
+ * to the union fails to typecheck until somebody has said what it carries, and a
+ * property added to the union fails until somebody has said what values it may
+ * take.
  *
  * **There is deliberately no shape for free text.** A `PropertyShape` is a word
  * off a named list, a whole number inside a stated range, or yes and no. That is
@@ -38,7 +37,7 @@ import { ANSWERS } from '../record/answers';
  */
 
 /** What one property of a measurement is allowed to hold. */
-export type PropertyShape =
+type PropertyShape =
   /** One word off a named list, and never a word from anywhere else. */
   | { readonly kind: 'one_of'; readonly words: readonly string[] }
   /** A whole number inside a stated range, both ends included. */
@@ -50,7 +49,11 @@ export type PropertyShape =
 export type PropertyValue = string | number | boolean;
 
 /**
- * Every measurement this product takes, by name.
+ * One measurement, as the caller writes it.
+ *
+ * A discriminated union rather than a name and a bag of properties, so a caller
+ * that forgets a property or writes a value off the list fails to compile at the
+ * call site rather than being refused at the boundary hours later.
  *
  * Four, chosen rather than swept up. Each answers a question the product cannot
  * answer any other way, and each is raised from exactly one place in the app.
@@ -60,38 +63,21 @@ export type PropertyValue = string | number | boolean;
  * nothing else says which step a gardener stops at. How many steps that is is
  * `steps.ts`'s own answer and is deliberately not written down here.
  */
-export const ANALYTICS_EVENT_NAMES = [
-  /** The app came back into the gardener's hand, which includes the launch. */
-  'app.opened',
-  /** A step of setting up was reached, whichever of the two flows it belongs to. */
-  'setting.up.reached',
-  /** Setting up ended with a garden. */
-  'setting.up.finished',
-  /** A job on the day was answered, whichever of the four answers was given. */
-  'job.answered',
-] as const;
-
-/** The name of one measurement. */
-export type AnalyticsEventName = (typeof ANALYTICS_EVENT_NAMES)[number];
-
-/**
- * One measurement, as the caller writes it.
- *
- * A discriminated union rather than a name and a bag of properties, so a caller
- * that forgets a property or writes a value off the list fails to compile at the
- * call site rather than being refused at the boundary hours later.
- */
 export type AnalyticsEvent =
+  /** The app came back into the gardener's hand, which includes the launch. */
   | { readonly name: 'app.opened' }
+  /** A step of setting up was reached, whichever of the two flows it belongs to. */
   | { readonly name: 'setting.up.reached'; readonly flow: FlowKind; readonly step: number }
+  /** Setting up ended with a garden. */
   | { readonly name: 'setting.up.finished'; readonly flow: FlowKind }
+  /** A job on the day was answered, whichever of the four answers was given. */
   | { readonly name: 'job.answered'; readonly answer: Answer };
 
-/** Every property any measurement may carry. Three, and each is a closed set. */
-export const ANALYTICS_PROPERTY_NAMES = ['flow', 'step', 'answer'] as const;
+/** The name of one measurement, read off the union rather than written down twice. */
+type AnalyticsEventName = AnalyticsEvent['name'];
 
-/** The name of one property. */
-export type AnalyticsPropertyName = (typeof ANALYTICS_PROPERTY_NAMES)[number];
+/** The name of one property. Three, and each is a closed set. */
+type AnalyticsPropertyName = 'flow' | 'step' | 'answer';
 
 /**
  * The largest step number either flow can put a gardener on.
@@ -109,7 +95,7 @@ const MOST_STEPS = Math.max(...FLOW_KINDS.map(totalSteps));
  * here, so the measurement cannot come to disagree with the product about what
  * the words are.
  */
-export const SHAPE_BY_PROPERTY: Readonly<Record<AnalyticsPropertyName, PropertyShape>> = {
+const SHAPE_BY_PROPERTY: Readonly<Record<AnalyticsPropertyName, PropertyShape>> = {
   /** Which of the two flows, off `onboarding/steps.ts`. */
   flow: { kind: 'one_of', words: FLOW_KINDS },
   /** Which step of that flow, counting from one, off the same module's own table. */
@@ -125,14 +111,13 @@ export const SHAPE_BY_PROPERTY: Readonly<Record<AnalyticsPropertyName, PropertyS
  * typecheck here until somebody has said what it carries. A measurement that
  * carries nothing says so with an empty list rather than by being left out.
  */
-export const PROPERTIES_BY_EVENT: Readonly<
-  Record<AnalyticsEventName, readonly AnalyticsPropertyName[]>
-> = {
-  'app.opened': [],
-  'setting.up.reached': ['flow', 'step'],
-  'setting.up.finished': ['flow'],
-  'job.answered': ['answer'],
-};
+const PROPERTIES_BY_EVENT: Readonly<Record<AnalyticsEventName, readonly AnalyticsPropertyName[]>> =
+  {
+    'app.opened': [],
+    'setting.up.reached': ['flow', 'step'],
+    'setting.up.finished': ['flow'],
+    'job.answered': ['answer'],
+  };
 
 /**
  * Whether a number is the whole number this shape asks for.
@@ -155,7 +140,7 @@ function withinRange(
  * @param value - What it was given.
  * @returns True where the shape accepts it.
  */
-export function shapeHolds(shape: PropertyShape, value: unknown): value is PropertyValue {
+function shapeHolds(shape: PropertyShape, value: unknown): value is PropertyValue {
   if (shape.kind === 'yes_or_no') return typeof value === 'boolean';
   if (shape.kind === 'one_of') return typeof value === 'string' && shape.words.includes(value);
   return typeof value === 'number' && withinRange(shape, value);

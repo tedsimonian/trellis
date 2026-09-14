@@ -192,7 +192,7 @@ function searchedFor(search: string): string {
  * @param search - Whatever is in the field.
  * @returns True where the row should be drawn.
  */
-export function matchesSearch(row: CatalogueRow, search: string): boolean {
+function matchesSearch(row: CatalogueRow, search: string): boolean {
   const wanted = searchedFor(search);
   if (wanted === '') return true;
   const names = `${row.crop.common_name} ${row.crop.scientific_name}`.toLowerCase();
@@ -206,10 +206,7 @@ export function matchesSearch(row: CatalogueRow, search: string): boolean {
  * @param search - Whatever is in the field.
  * @returns The rows that answer to it, in the order they were given.
  */
-export function searchedCatalogue(
-  rows: readonly CatalogueRow[],
-  search: string,
-): readonly CatalogueRow[] {
+function searchedCatalogue(rows: readonly CatalogueRow[], search: string): readonly CatalogueRow[] {
   return rows.filter((row) => matchesSearch(row, search));
 }
 

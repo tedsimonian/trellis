@@ -31,25 +31,22 @@ import {
  * the gardener needs to be told.** A fault is what actually went wrong, named
  * where it happens and never guessed at from a message. A case is what a gardener
  * reads, and the cases cover every fault there is. `CASE_BY_FAULT` is the one
- * place the first becomes the second, so a fault added to the list is a row
+ * place the first becomes the second, so a fault added to the union is a row
  * there and a compile failure until somebody has said which case it reads as.
  *
  * It is `missing-answer.ts`'s own shape, said about a read rather than about a
- * pushed screen: a list is the declaration, the union is read off it, and every
- * table below is a `Record` over it so nothing can fall through into a
- * catch-all. What the gardener reads is in `copy.ts`, because that is the file
- * the folk-measure and hardcoded-unit gates already read for this subject, and
- * what a maintainer reads is here. See `log.ts`.
+ * pushed screen: each set is a closed union and every table below is a `Record`
+ * over one of them, so nothing can fall through into a catch-all. What the
+ * gardener reads is in `copy.ts`, because that is the file the folk-measure and
+ * hardcoded-unit gates already read for this subject, and what a maintainer
+ * reads is here. See `log.ts`.
  *
- * **A sentence about either list below says every or each, and never a number.**
- * A list that grows falsifies every sentence that counted it, and nothing
+ * **A sentence about either union below says every or each, and never a number.**
+ * A union that grows falsifies every sentence that counted it, and nothing
  * anywhere fails when it does: it is prose, so no compiler reads it and no test
  * asks it anything. This branch corrected such a sentence in four separate
  * rounds before the rule was written down, and each round retyped a digit that
- * the next entry made stale again. So a count is derived where the reader can
- * reach the list, said without a number where it cannot, and asserted by a test
- * in the one place a number really carries the argument, which is every
- * document `read-failure.test.ts` reads.
+ * the next entry made stale again. So a count is said without a number.
  */
 
 /**
@@ -78,36 +75,29 @@ import {
  * sentence anywhere else says what puts a code on the list rather than which
  * codes are on it, and adding one changes no prose at all. Restating it is what
  * drifted four ways inside a single review pass, which is the same failure the
- * counted sentences above already record and is why the guard in
- * `read-failure.test.ts` now covers a name as well as a number.
- */
-export const GARDEN_READ_FAULTS = [
-  /** The read stopped in front of the database, so nothing was asked of it. */
-  'never_delivered',
-  /** The database itself answered, and would not do the read. */
-  'refused',
-  /**
-   * The database answered, and what it answered is not one of the named reasons
-   * a read may lose its control to, so nothing here can say it will not clear.
-   */
-  'not_ready',
-  /** Rows came back that this build cannot turn into a garden. */
-  'unreadable',
-  /** A read succeeded and answered with none of the rows a garden needs. */
-  'nothing_there',
-  /** The garden was read and the sky could not be. */
-  'no_forecast',
-] as const;
-
-/**
- * Which of them a read met.
+ * counted sentences above already record.
  *
  * Every one of these is claimed at the point it happens rather than worked out
  * afterwards from a sentence: a message is prose written by whatever refused,
  * and reading a fault off it is a classification that stops classifying the day
  * somebody rewords an error.
  */
-export type GardenReadFault = (typeof GARDEN_READ_FAULTS)[number];
+export type GardenReadFault =
+  /** The read stopped in front of the database, so nothing was asked of it. */
+  | 'never_delivered'
+  /** The database itself answered, and would not do the read. */
+  | 'refused'
+  /**
+   * The database answered, and what it answered is not one of the named reasons
+   * a read may lose its control to, so nothing here can say it will not clear.
+   */
+  | 'not_ready'
+  /** Rows came back that this build cannot turn into a garden. */
+  | 'unreadable'
+  /** A read succeeded and answered with none of the rows a garden needs. */
+  | 'nothing_there'
+  /** The garden was read and the sky could not be. */
+  | 'no_forecast';
 
 /**
  * The things a gardener can be told, which are fewer than the faults.
@@ -115,7 +105,7 @@ export type GardenReadFault = (typeof GARDEN_READ_FAULTS)[number];
  * The split is what they can do about it, because that is the only thing the
  * difference is worth their attention for. Every one of them but `disagrees` is
  * worth a second press, and that is the one the press is withheld on. The way
- * off the screen is on every one of them and is not this list's to decide; see
+ * off the screen is on every one of them and is not this union's to decide; see
  * `way-out.ts`.
  *
  * `not_yet` is a case of its own rather than either of its neighbours widened,
@@ -125,15 +115,12 @@ export type GardenReadFault = (typeof GARDEN_READ_FAULTS)[number];
  * making. `disagrees` says trying again will not put it right, which is more
  * than anything on this case knows.
  */
-export const GARDEN_READ_CASES = ['unreachable', 'not_yet', 'disagrees', 'no_weather'] as const;
-
-/** Which of them the screen is drawn for. */
-export type GardenReadCase = (typeof GARDEN_READ_CASES)[number];
+export type GardenReadCase = 'unreachable' | 'not_yet' | 'disagrees' | 'no_weather';
 
 /**
  * Which case each fault reads as.
  *
- * A table rather than a chain, so a fault added to the list is a row here and a
+ * A table rather than a chain, so a fault added to the union is a row here and a
  * compile failure rather than a fault that quietly inherits somebody else's
  * sentence.
  *
@@ -306,7 +293,7 @@ export function readFailureCaseOf(fault: GardenReadFault): GardenReadCase {
  * fault: a gardener who has a garden was not shown it. Which fault it was is the
  * line beside it.
  */
-export const GARDEN_NOT_READ = 'the garden could not be read back';
+const GARDEN_NOT_READ = 'the garden could not be read back';
 
 /**
  * What each fault is called in a log, which is never what a gardener reads.

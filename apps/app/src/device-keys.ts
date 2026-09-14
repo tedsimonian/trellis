@@ -28,10 +28,10 @@
  * answer: a key that cannot be placed in one of the two is a key whose owner
  * has not been decided, which is the state this module exists to prevent.
  */
-export type KeyOwner = 'gardener' | 'handset';
+type KeyOwner = 'gardener' | 'handset';
 
 /** A key the app writes on the device, and whose fact it holds. */
-export interface DeviceKey {
+interface DeviceKey {
   /** The key itself. */
   readonly key: string;
   /** Whose fact the value behind it is. */
@@ -233,7 +233,7 @@ export const ANALYTICS_INSTALLATION_KEY = 'trellis.installation.v1';
  * the one entry here where the classification is load bearing rather than tidy.
  * See its own note above.
  */
-export const DEVICE_KEYS: readonly DeviceKey[] = [
+const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: SEASON_KEY, owner: 'gardener' },
   { key: ANSWER_LOG_KEY, owner: 'gardener' },
   { key: GARDEN_IDENTITIES_KEY, owner: 'gardener' },
@@ -248,7 +248,7 @@ export const DEVICE_KEYS: readonly DeviceKey[] = [
 ];
 
 /** Everything one gardener told this phone, which a sign-out takes away. */
-export const GARDENER_KEYS: readonly string[] = DEVICE_KEYS.filter(
+const GARDENER_KEYS: readonly string[] = DEVICE_KEYS.filter(
   (entry) => entry.owner === 'gardener',
 ).map((entry) => entry.key);
 

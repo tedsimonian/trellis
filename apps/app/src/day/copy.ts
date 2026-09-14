@@ -173,12 +173,9 @@ export function daysLeftSentence(days: number): string {
  * says the same two things: a deadline inside a day of now is not a weekday any
  * more, so naming one there would have the kicker and the bar under it
  * disagreeing about which day the gardener is looking at.
- *
- * Exported so `kicker-length.test.ts` can hold a weather card away from both of
- * them by name rather than by retyping the sentences it is checking against.
  */
-export const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
-export const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
+const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
+const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
 
 /**
  * The kicker over a card that is not late: when the job runs out.
@@ -623,15 +620,6 @@ export function restReasonLine(clauses: readonly string[]): string | null {
 function restSentenceOf(first: string, ...rest: readonly string[]): string {
   return `${capitalised([first, ...rest].join(REST_REASON_JOIN))}.`;
 }
-
-/**
- * The reason on a quiet day where the closing half is all the app holds.
- *
- * Derived from the clause rather than typed out, so the words a gardener reads
- * on a day that also holds rain and on a day that does not are one string with
- * one position's worth of case applied to it.
- */
-export const REST_REASON_NOTHING_CLOSING = restSentenceOf(NOTHING_CLOSING_CLAUSE);
 
 /** The count line once a one-job day has been answered. */
 const NOTHING_LEFT_TODAY = 'Nothing left today';

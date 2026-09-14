@@ -61,7 +61,7 @@ const AWAY_LONG_ENOUGH_TO_REST: Away['kind'] = 'season_turned';
  * @param away - What the day had to say about the gardener having been away.
  * @returns True where the absence has run past a whole growing season.
  */
-export function absenceRestsTheGarden(away: Away | null): boolean {
+function absenceRestsTheGarden(away: Away | null): boolean {
   return away?.kind === AWAY_LONG_ENOUGH_TO_REST;
 }
 

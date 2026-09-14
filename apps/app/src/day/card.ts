@@ -35,7 +35,7 @@ import { CLOSING_FROM_SPENT_SHARE, daysLeft, overdueSentence, spentShare } from 
  * can argue with and they are two different events. That is the pair the glyph
  * carries, which is why the two cannot be folded into one value here.
  */
-export type CardStatus = 'late' | 'frost' | 'heat' | 'closing' | 'routine' | 'unconfirmed';
+type CardStatus = 'late' | 'frost' | 'heat' | 'closing' | 'routine' | 'unconfirmed';
 
 /** The status hues, as the design system names them. */
 export type StatusRole = 'late' | 'cold' | 'due' | 'growth' | 'rest';
@@ -115,7 +115,7 @@ function weatherStatus(task: Task): CardStatus | null {
  * @param at - The instant the day is being drawn at.
  * @returns The status, which the hue, the glyph and the words are all read from.
  */
-export function cardStatus(task: Task, at: Date): CardStatus {
+function cardStatus(task: Task, at: Date): CardStatus {
   // A question about a job is not work and carries no pressure, so it takes the
   // quietest hue in the set rather than turning rust the moment its own window
   // runs on. `voice-confirmation.html` draws it with no status class at all and

@@ -32,7 +32,6 @@ import {
 import type { ContainerSize } from '../garden/edits';
 import { dayOfYear } from './calendar';
 import {
-  SEEDED_SEASON,
   type WireCandidate,
   type WireReplan,
   type WireReplanAdded,
@@ -49,8 +48,9 @@ import {
  * app has no scheduler and no database read yet, so this stands in for both.
  *
  * When the scheduler lands, the rows arrive from Supabase in exactly this shape,
- * with the two window dates as ISO strings, and only `loadSeason` changes.
- * Everything above it already reads a domain type.
+ * with the two window dates as ISO strings, and only what feeds
+ * `seasonFromWire` changes. Everything above that seam already reads a domain
+ * type.
  */
 
 /** One day of the season, with its candidates in the shape the engine speaks. */
@@ -206,30 +206,6 @@ function spacesOf(wire: WireSeededSeason): Spaces {
 }
 
 /**
- * The wire season as domain types.
- *
- * @param wire - The season as it was written down.
- * @returns The same season, with every window as an instant.
- * @throws {Error} When the wire names no garden space.
- */
-function reviveSeason(wire: WireSeededSeason): Season {
-  return {
-    // Every season the app can read today was built on the phone. The wire shape
-    // carries no origin of its own, because the shape is the same either way and
-    // where it came from is a fact about the reader rather than about the rows.
-    origin: 'device',
-    spaces: spacesOf(wire),
-    crops: new Map(Object.entries(wire.crops)),
-    climate: wire.climate,
-    climateWarning: wire.climateWarning,
-    forecast: wire.forecast,
-    timeInvestment: wire.timeInvestment,
-    replan: wire.replan,
-    days: wire.days.map(reviveDay),
-  };
-}
-
-/**
  * Every candidate the season holds, keyed by the identifier an answer carries.
  *
  * Two readers, and they want it for the same reason: an answer and a question
@@ -247,19 +223,6 @@ export function candidatesById(season: Season): ReadonlyMap<string, TaskCandidat
     for (const candidate of day.released) byId.set(candidate.id, candidate);
   }
   return byId;
-}
-
-/**
- * The season the app opens on before anybody has grown anything.
- *
- * The seeded garden, which is what a developer sees with no store on the
- * device. A gardener never reaches it:
- * onboarding writes their own season and `use-season.ts` is what reads it.
- *
- * @returns The seeded season, revived.
- */
-export function loadSeason(): Season {
-  return reviveSeason(SEEDED_SEASON);
 }
 
 /**
@@ -296,7 +259,20 @@ export function spaceIn(season: Season, spaceId: string): GardenSpace | null {
  * @throws {Error} When the wire names no garden space.
  */
 export function seasonFromWire(wire: WireSeededSeason): Season {
-  return reviveSeason(wire);
+  return {
+    // Every season the app can read today was built on the phone. The wire shape
+    // carries no origin of its own, because the shape is the same either way and
+    // where it came from is a fact about the reader rather than about the rows.
+    origin: 'device',
+    spaces: spacesOf(wire),
+    crops: new Map(Object.entries(wire.crops)),
+    climate: wire.climate,
+    climateWarning: wire.climateWarning,
+    forecast: wire.forecast,
+    timeInvestment: wire.timeInvestment,
+    replan: wire.replan,
+    days: wire.days.map(reviveDay),
+  };
 }
 
 /**

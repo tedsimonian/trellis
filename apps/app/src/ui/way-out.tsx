@@ -19,7 +19,7 @@ import { FailureCard } from './statements';
  *
  * **A screen that states a problem and offers nothing is not a screen this
  * product draws**, which is the captain's rule of 13 September 2026 and is why
- * this exists. `way-out.ts` holds the rule and the list; this draws the answer.
+ * this exists. `way-out.ts` holds the rule; this draws the answer.
  *
  * **It is the third of this app's three frames and the last one to guarantee a
  * way off.** `navigation.tsx` draws four destinations under every screen in the
@@ -30,12 +30,14 @@ import { FailureCard } from './statements';
  * The surfaces `app.tsx` draws itself had no such frame, and the garden that
  * could not be read is where that showed.
  *
- * **The control is not a prop the surface may leave out.** Whether the app draws
- * it is read off the one table in `way-out.ts`, and the props below are derived
- * from that table rather than restated: a surface whose row says the floor is
- * signing out cannot be written without the call that ends the session, and a
- * surface whose row says it carries its own way on cannot be handed one. So the
- * frame is not something to remember, which is the whole of what went wrong.
+ * **The control is not a prop the surface may leave out.** `way-out.ts` declares
+ * `StandingSurface` as a closed union, names the surfaces that draw their own way
+ * on and hands every other surface the floor. The props below discriminate on
+ * `SurfaceHeldByTheApp` and `SurfaceWithItsOwnWayOn` rather than restating that
+ * rule: a surface that takes the floor cannot be written without the call that
+ * ends the session, and a surface that carries its own way on cannot be handed
+ * one. So the frame is not something to remember, which is the whole of what
+ * went wrong.
  *
  * Nothing here is a new component and nothing here is a new colour: the foot is
  * the Account screen's own foot, and the control in it is the same
@@ -75,10 +77,10 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 /**
  * How a test finds the foot the way out is drawn in.
  *
- * Read by `a-standing-surface-is-never-a-dead-end.test.tsx`, which expects it on
- * exactly the surfaces `heldByTheApp` answers true for.
+ * The foot is drawn on exactly the surfaces `way-out.ts` hands the floor, which
+ * is every surface it does not name as drawing its own way on.
  */
-export const WAY_OUT_FOOT_ID = 'way-out-foot';
+const WAY_OUT_FOOT_ID = 'way-out-foot';
 
 /**
  * Ends the session and answers with what happened.
@@ -180,8 +182,8 @@ export function WayOut({ onSignOut }: { readonly onSignOut: EndTheSession }): Re
 }
 
 /**
- * What the frame is drawn from, which is the table in `way-out.ts` said as a
- * type.
+ * What the frame is drawn from, which is the two surface types `way-out.ts`
+ * declares.
  *
  * Two members rather than one shape with a nullable call, so the mistake this
  * whole module exists to prevent cannot be written: a surface the app holds a
@@ -225,12 +227,10 @@ export function StandingScreen(props: StandingScreenProps): React.JSX.Element {
   // its own navigation. The tab bar is not drawn over any of these surfaces, so
   // nothing else is paying that inset for them. See `useFootPadding`.
   const footPadding = useFootPadding(tokens.space.md);
-  // Read off the props rather than off the table, and the two cannot disagree:
-  // `SurfaceHeldByTheApp` is derived from that same table, so the call is handed
-  // over on exactly the surfaces `heldByTheApp` answers true for and on no
-  // others. What holds them together on the glass rather than in the types is
-  // `a-standing-surface-is-never-a-dead-end.test.tsx`, which looks for this foot
-  // on every surface and expects it on exactly those the table names.
+  // Read off the props rather than off a table: `way-out.ts` names the two
+  // surfaces that draw their own way on and hands every other surface the
+  // floor, and the props here discriminate on `SurfaceHeldByTheApp`, so the
+  // call is handed over on exactly the surfaces the app holds and on no others.
   const endTheSession = 'onSignOut' in props ? props.onSignOut : null;
   return (
     <View style={styles.page}>

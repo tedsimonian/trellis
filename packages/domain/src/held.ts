@@ -55,10 +55,10 @@
  * Every kind of held reason the wire may carry.
  *
  * A list at run time as well as a type, which is the same shape the generated
- * enumerations and `GROUP_STATES` take and for the same reason: `Record<
- * HeldReasonKind, ...>` is what makes a fourth kind fail to compile, and this
- * list is what makes it fail a test even if somebody widens one of those
- * annotations to get past the compiler.
+ * enumerations take and for the same reason: `Record<HeldReasonKind, ...>` is
+ * what makes a fourth kind fail to compile, and this list is what makes it fail
+ * a test even if somebody widens one of those annotations to get past the
+ * compiler.
  */
 export const HELD_REASON_KINDS = [
   'sowing_opens',

@@ -2,12 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { IDENTITY_METHOD, type IdentityAnswer } from '@trellis/domain';
 
-import {
-  removeIdentity,
-  type IdentityRefusal,
-  type IdentityRemoval,
-  type IdentityRemovalSteps,
-} from './remove.js';
+import { removeIdentity, type IdentityRefusal, type IdentityRemoval } from './remove.js';
 import { identitySteps, reasonFor } from './steps.js';
 
 /**
@@ -98,12 +93,11 @@ function answer(response: ServerResponse, status: number, body: IdentityAnswer):
  * behind it says which it was.
  *
  * @param token - The session the request carried.
- * @param steps - The calls, opened from the environment where none is given.
  * @returns What happened.
  */
-async function ran(token: string, steps: IdentityRemovalSteps | null): Promise<IdentityRemoval> {
+async function ran(token: string): Promise<IdentityRemoval> {
   try {
-    return await removeIdentity(steps ?? identitySteps(), token);
+    return await removeIdentity(identitySteps(), token);
   } catch (thrown: unknown) {
     return {
       kind: 'refused',
@@ -118,14 +112,8 @@ async function ran(token: string, steps: IdentityRemovalSteps | null): Promise<I
  *
  * @param request - The request.
  * @param response - The response.
- * @param steps - The calls. Opened from the environment where none is given,
- *   which is every caller but the tests.
  */
-export async function identityRoute(
-  request: IncomingMessage,
-  response: ServerResponse,
-  steps: IdentityRemovalSteps | null = null,
-): Promise<void> {
+async function identityRoute(request: IncomingMessage, response: ServerResponse): Promise<void> {
   if (request.method !== IDENTITY_METHOD) {
     response.setHeader('allow', IDENTITY_METHOD);
     answer(response, WRONG_METHOD, { deleted: false, reason: NOT_A_DELETION });
@@ -136,7 +124,7 @@ export async function identityRoute(
     answer(response, NO_SESSION, { deleted: false, reason: NO_TOKEN });
     return;
   }
-  const removal = await ran(token, steps);
+  const removal = await ran(token);
   if (removal.kind === 'deleted') {
     answer(response, DELETED, { deleted: true });
     return;

@@ -24,7 +24,7 @@ const CUE_SEPARATOR = '\n';
  * @param names - The curated names, in record order.
  * @returns The names joined, or an empty string when there are none.
  */
-export function namePhrase(names: readonly string[]): string {
+function namePhrase(names: readonly string[]): string {
   const lowered = names.map((name) => name.charAt(0).toLowerCase() + name.slice(1));
   const last = lowered[lowered.length - 1] ?? '';
   if (lowered.length < 2) return last;

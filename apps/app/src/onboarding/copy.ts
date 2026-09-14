@@ -1873,30 +1873,6 @@ export const ABOVE_LABEL = {
  * ------------------------------------------------------------------------ */
 
 /**
- * A bearing in words.
- *
- * Nothing asks for one since the captain's playtest of 5 September 2026: the
- * compass was step 4 of setting up and `aspect_degrees` is optional, so a bed
- * described from now on carries none. What is left are the two surfaces that
- * read a bearing a garden already holds, which is the bed's own settings and
- * the line a space states about itself, and both of those are read-only. So the
- * words stay and the compass's own letters and its four judgement sentences go
- * with the screen that said them.
- *
- * **What that costs is named rather than worked around.** The aspect row on a
- * bed's settings is read-only by the captain's ruling of 24 August 2026, so a
- * bed described after this reads *Not sure which way* for good.
- * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` stages it.
- */
-export const BEARING_NAME = {
-  north: 'North facing',
-  east: 'East facing',
-  south: 'South facing',
-  west: 'West facing',
-  not_sure: 'Not sure which way',
-} as const;
-
-/**
  * The same bearing as one bare word, which is how a space states its aspect.
  *
  * `garden-plot.html` draws the app bar's own meta line as `Outdoors · two raised

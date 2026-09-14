@@ -59,7 +59,7 @@ const UINT32_RANGE = 4_294_967_296;
  * @param key - What is being decided about, which is a task identifier.
  * @returns A share in the range 0 to 1.
  */
-export function shareFor(seed: string, key: string): number {
+function shareFor(seed: string, key: string): number {
   let hash = FNV_OFFSET_BASIS;
   for (const character of `${seed}:${key}`) {
     hash ^= character.codePointAt(0) ?? 0;
@@ -72,7 +72,7 @@ export function shareFor(seed: string, key: string): number {
 const WEEKEND_DAYS: ReadonlySet<number> = new Set([0, 6]);
 
 /** True when the date falls at a weekend, which is when the watering slips. */
-export function isWeekend(date: Date): boolean {
+function isWeekend(date: Date): boolean {
   return WEEKEND_DAYS.has(date.getUTCDay());
 }
 

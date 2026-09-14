@@ -30,7 +30,7 @@
  * an answer it already holds. A gardener who leaves the app and comes back three
  * times in a morning therefore costs one request rather than three.
  */
-export const FORECAST_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+const FORECAST_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 
 /** The stored forecast's own account of itself, against the instant now. */
 export interface ForecastAge {

@@ -279,7 +279,7 @@ That was a fact about where the work was landing rather than about the integrati
 So the first commit to reach `main` after the collapse was the merge itself, and it deployed to production without anybody asking.
 
 **The deployed function is bundled, and it is the only thing in this repository that is.**
-Every workspace package here declares `"exports": { ".": "./src/index.ts" }`, which is what lets Metro and `tsx` read the source directly and is the reason the repository has no build step.
+Every workspace package here points its `exports` at TypeScript source rather than at built output — `@trellis/db` at `./garden` and `./postgrest`, every other package at `.` — which is what lets Metro and `tsx` read the source directly and is the reason the repository has no build step.
 Vercel's Node builder compiles the entry it is given and rewrites that file's relative imports, but it does not compile TypeScript reached through `node_modules`, so a deployed function was left importing `@trellis/agent/src/index.ts` and exited before the handler ran.
 `build.ts` is one esbuild invocation that resolves that at the one Node consumer, and nothing else in the repository changes shape for it: the phone still bundles through Metro, and `pnpm engine:dev` and `pnpm engine:pass` still run this source through `tsx`.
 

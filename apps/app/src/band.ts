@@ -88,7 +88,7 @@ export interface BandAppearance {
  */
 export const RESTING_BAND: BandAppearance = { hue: 'rest', mark: 'leaf' };
 
-export const BAND_APPEARANCE = {
+const BAND_APPEARANCE = {
   away: { hue: 'rest', mark: 'leaf' },
   // Asking to rest a bed and asking to pick one back up are one conversation
   // about one bed at rest, so they are one drawing. The mark names what a band

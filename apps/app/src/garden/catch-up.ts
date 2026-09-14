@@ -180,7 +180,7 @@ const HANDSET_HOLDS_ALIKE = 'this handset holds two spaces that answer to the sa
  * @param identities - What the account has been said to call them.
  * @returns The spaces still to hand over.
  */
-export function outstandingSpaces(
+function outstandingSpaces(
   spaces: readonly GardenSpace[],
   identities: GardenIdentities,
 ): readonly GardenSpace[] {
@@ -223,7 +223,7 @@ function unclaimedRows(
 }
 
 /** What one run may try, what it may recognise a space as, and where it is. */
-export interface CatchUpPlan {
+interface CatchUpPlan {
   /** What the account still knows a renamed space or container by. */
   readonly names: AccountNames;
   /** The outstanding spaces this handset can tell apart from each other. */
@@ -263,7 +263,7 @@ export interface CatchUpPlan {
  *        which defaults to none for a garden nothing has been renamed in.
  * @returns The plan.
  */
-export function catchUpPlan(
+function catchUpPlan(
   outstanding: readonly GardenSpace[],
   identities: GardenIdentities,
   held: readonly HeldSpace[],

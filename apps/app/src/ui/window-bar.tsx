@@ -96,12 +96,12 @@ function percent(share: number): DimensionValue {
 /**
  * Which status hue fills the bar, as the colour roles name it.
  *
- * Exported for the drawn test, which reads the painted track back off the
- * rendered tree and needs to know what colour to look for. `STATUS_INK_ROLE` in
- * `../day/card` is exported for the same reason and is the ink half of the same
- * pair.
+ * One role per `WindowFill`, which is the three hues a bar can take rather than
+ * the five `StatusRole` names. The words over the track read their ink from
+ * `STATUS_INK_ROLE` in `../day/card`, which is total over `StatusRole` and so
+ * covers these three among the rest.
  */
-export const FILL_ROLE = {
+const FILL_ROLE = {
   growth: 'status.growth.base',
   due: 'status.due.base',
   cold: 'status.cold.base',

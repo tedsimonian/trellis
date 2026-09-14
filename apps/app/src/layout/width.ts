@@ -46,7 +46,7 @@ import { tokens } from '@trellis/design-tokens';
  * plus a second region on a surface that holds a list and a detail, and it is
  * ruled rather than drawn: nothing in this product is designed for it yet.
  */
-export type WidthBand = 'narrow' | 'medium' | 'wide';
+type WidthBand = 'narrow' | 'medium' | 'wide';
 
 /**
  * Which band a window of this width sits in.
@@ -54,7 +54,7 @@ export type WidthBand = 'narrow' | 'medium' | 'wide';
  * @param width - The window's width in dp, from `useWindowDimensions`.
  * @returns The band.
  */
-export function bandFor(width: number): WidthBand {
+function bandFor(width: number): WidthBand {
   if (width >= tokens.layout.bandWideFrom) return 'wide';
   return width >= tokens.layout.bandMediumFrom ? 'medium' : 'narrow';
 }
@@ -84,7 +84,7 @@ export function railBeside(width: number): boolean {
  * @param width - The window's width in dp.
  * @returns The content region in dp.
  */
-export function contentRegion(width: number): number {
+function contentRegion(width: number): number {
   return railBeside(width) ? width - tokens.layout.navRailWidth : width;
 }
 
@@ -100,7 +100,7 @@ export function contentRegion(width: number): number {
  * is drawn and turns the 235.00dp that are left into the cap on the copy.
  *
  * A container is the region less two gutters, so it reaches the floor at a
- * 340dp region. Below that the container holds and `gutterWidth` narrows toward
+ * 340dp region. Below that the container holds and the gutters narrow toward
  * nothing, because a gutter holds nothing and a container holds the product.
  * Below a 300dp region the container stands past the glass rather than
  * shrinking, which is a window narrower than anything the design system has
@@ -112,38 +112,4 @@ export function contentRegion(width: number): number {
 export function containerWidth(width: number): number {
   const filled = contentRegion(width) - tokens.layout.screenGutter * 2;
   return Math.max(tokens.layout.containerMin, filled);
-}
-
-/**
- * What the gutter each side actually measures, in dp.
- *
- * `layout.screenGutter` wherever the region can afford it, and less than that
- * once the container has reached its floor. Nought is as narrow as it gets:
- * past that the container overflows, which `containerWidth` states.
- *
- * @param width - The window's width in dp.
- * @returns The gutter in dp.
- */
-export function gutterWidth(width: number): number {
-  const spare = contentRegion(width) - containerWidth(width);
-  return Math.max(0, spare / 2);
-}
-
-/**
- * How wide a run of prose is drawn inside a container of a given width, in dp.
- *
- * A line a reader has to track back to the start of is the one thing an
- * unbounded width makes worse, so a run stops at `layout.proseMeasureMax`.
- * 460 is `layout.maxMeasureChars` at 62 spent at `bodyLarge`, whose mean
- * advance over 2,242 characters of real product prose is 7.4133dp: 459.62,
- * which lands on the four point step at 460.
- *
- * What the prose leaves over is the container's own surface holding whatever
- * the surface puts beside a paragraph, never the app's bare ground.
- *
- * @param container - The container the paragraph sits in, in dp.
- * @returns The measure in dp.
- */
-export function proseMeasure(container: number): number {
-  return Math.min(container, tokens.layout.proseMeasureMax);
 }

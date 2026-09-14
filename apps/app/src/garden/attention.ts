@@ -89,7 +89,7 @@ export function needOf(task: Task, at: Date): Need {
  * on an index row are the same statement about the same jobs, so a second copy
  * of this list would be a second thing to keep in step.
  */
-export const PRESSURE_ORDER: readonly StatusRole[] = ['cold', 'late', 'due', 'growth', 'rest'];
+const PRESSURE_ORDER: readonly StatusRole[] = ['cold', 'late', 'due', 'growth', 'rest'];
 
 /**
  * Where a status sits on that ladder, counted from the most pressing.

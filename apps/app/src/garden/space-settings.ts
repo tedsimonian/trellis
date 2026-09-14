@@ -178,9 +178,9 @@ function environment(space: GardenSpace): SettingsGroup {
  * all, because the bearing is fixed either way: nothing in the product can
  * change it, whether it was answered or not.
  *
- * `BEARING_WORD` rather than `BEARING_NAME`, and `settingValueLabel` over it,
- * because a value on a settings row is the bare answer: the row is named
- * `Facing`, so `North facing` beside it would say the word twice.
+ * `BEARING_WORD`, with `settingValueLabel` over it, because a value on a
+ * settings row is the bare answer: the row is named `Facing`, so `North facing`
+ * beside it would say the word twice.
  * `settingValueLabel` is the one place a vocabulary value is capitalised for a
  * row, which the theme, measurement and temperature rows already read.
  *
