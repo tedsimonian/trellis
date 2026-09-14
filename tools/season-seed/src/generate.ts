@@ -310,6 +310,8 @@ const CALENDAR_DAY_KEYS: readonly string[] = [
   'rest_offered_on',
   'still_tending_said_on',
   'rested_while_away_on',
+  'opens_on',
+  'last_sowing_on',
 ];
 
 const POSITIVE_INT_KEYS: readonly string[] = [
@@ -317,6 +319,7 @@ const POSITIVE_INT_KEYS: readonly string[] = [
   'planting_year_index',
   'glazing_layers',
   'frost_member_count',
+  'amount',
 ];
 
 const UNIT_INTERVAL_KEYS: readonly string[] = [

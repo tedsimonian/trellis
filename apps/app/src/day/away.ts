@@ -18,11 +18,9 @@ export interface AwayRecord {
   readonly reported: { readonly from: CalendarDay; readonly on: CalendarDay } | null;
 }
 
-const daySchema = calendarDaySchema;
-
 const awayRecordSchema = z.object({
-  openedOn: daySchema,
-  reported: z.object({ from: daySchema, on: daySchema }).nullable(),
+  openedOn: calendarDaySchema,
+  reported: z.object({ from: calendarDaySchema, on: calendarDaySchema }).nullable(),
 });
 
 export function awayRecordFrom(stored: unknown): AwayRecord | null {
