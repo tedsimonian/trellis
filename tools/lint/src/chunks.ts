@@ -32,7 +32,7 @@ export interface Chunk {
  * So this sits just above `apps/app`, which is the largest single TypeScript
  * project here and 56 per cent of the repository, and every chunk it produces
  * today is one of the two that were measured. `apps/app` therefore neither
- * shares a chunk nor gets split: adding `apps/curator`'s 13 files to it was
+ * shares a chunk nor gets split: adding another project's 13 files to it was
  * measured and cost 256 MB of headroom, which is a bad trade for 13 files.
  *
  * A project that grows past this is split across chunks rather than refused,

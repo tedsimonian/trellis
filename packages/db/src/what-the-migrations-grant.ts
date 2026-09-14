@@ -307,10 +307,9 @@ export interface WhereItIsStated {
   /**
    * The sentence that locates it, which has to appear exactly once.
    *
-   * For the reason `tools/simulator-figures/src/arms.test.ts` holds its own
-   * citations to: an anchor that has rotted would send this reading to a
-   * paragraph that has been rewritten, and a check comparing the wrong text
-   * would be worse than none.
+   * An anchor that has rotted would send this reading to a paragraph that has
+   * been rewritten, and a check comparing the wrong text would be worse than
+   * none.
    */
   readonly anchor: string;
   /** Which side of the anchor the names are on, or that a block follows it. */

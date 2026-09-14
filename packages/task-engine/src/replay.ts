@@ -717,13 +717,12 @@ export interface DayOutcome {
 /**
  * One day of the pass for one space: generate, validate, write the language.
  *
- * Exported because three callers now need the day rather than the season.
- * `replaySeason` above walks a forecast with nobody in the garden,
+ * Exported because two callers need the day rather than the season.
+ * `replaySeason` above walks a forecast with nobody in the garden, and
  * `pnpm simulate:season` walks a whole recorded year with a scripted gardener
- * answering and ignoring what comes out, and `pnpm simulate` runs a single day.
- * All three have to be the same three steps in the same order against the same
- * context, or the season the simulator measures is not the season the product
- * would have produced.
+ * answering and ignoring what comes out. Both have to be the same three steps
+ * in the same order against the same context, or the season the simulator
+ * measures is not the season the product would have produced.
  *
  * It holds no state at all. Which tasks are still open, how many were released
  * this week and what the gardener did about any of them are the caller's, which

@@ -15,14 +15,13 @@ import { nextMigrationIdIn } from './migrations.js';
 const CONTEXT = { shipped: SHIPPED_ENUMS, nextMigrationId: nextMigrationIdIn([]) };
 
 describe('the enum codegen', () => {
-  it('produces exactly the five artefacts committed to the repository', async () => {
+  it('produces exactly the four artefacts committed to the repository', async () => {
     const artefacts = await generateAll(await loadEnumSources(ENUM_SOURCE_DIR), CONTEXT);
 
     expect(artefacts.map((artefact) => artefact.path)).toStrictEqual([
       'packages/domain/src/generated/enums.ts',
       'supabase/migrations/0001_enums.sql',
       'packages/domain/src/generated/enum-json-schema.ts',
-      'apps/curator/src/generated/enum-options.ts',
       'tools/codegen/src/generated/shipped-enums.ts',
     ]);
   });

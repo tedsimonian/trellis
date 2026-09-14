@@ -9,7 +9,6 @@ pnpm simulate:season \
   --behaviour realistic
 ```
 
-`pnpm simulate` answers "is this task correct on this day".
 This answers the question a single day cannot: is this the right amount of work across a spring, and what does the product do when the gardener only gets round to some of it.
 
 ## What makes it worth trusting
@@ -26,12 +25,7 @@ The seed is printed at the top of every report, so a surprising run can be repro
 
 ## The figures other files quote
 
-Readings from this tool are quoted in `AGENTS.md`, in `packages/domain/src/constants.ts` and in this file, each with a date beside it, and a figure that goes stale is invisible until somebody re-runs the command by hand.
-
-`tools/simulator-figures` is what stops that.
-`tools/simulator-figures/src/arms.ts` declares the fifteen runs those figures rest on, with a citation per figure naming the file and quoting the sentence it appears in, and `pnpm figures:check` re-measures the lot in about four seconds and fails when one has moved, naming the sentence that has to change.
-It runs in `pnpm gate`, so a moved figure is a red branch on the commit that moved it.
-Quoting a new figure in prose means adding its citation there; see "The figures the simulator is quoted for" in `AGENTS.md`.
+Readings from this tool are quoted in `packages/domain/src/constants.ts` and in this file, each with a date beside it, and a figure that goes stale is invisible until somebody re-runs the command by hand.
 
 ## The profiles
 

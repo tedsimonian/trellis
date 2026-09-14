@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  * The gate that holds design system amendment A5 over the generator itself.
  *
  * `packages/task-engine/src/generate.ts` writes both halves of a held
- * candidate. `reason` is prose for a developer reading `pnpm simulate`, and
+ * candidate. `reason` is prose for a developer reading a log, and
  * `said` is the sentence a gardener reads: `cancelledLines` in `apps/engine/src/copy.ts` puts it
  * verbatim into `diary_entries.body`, which is append-only, so a folk measure
  * that reaches it cannot be taken back. Amendment A6 already covered this file,

@@ -1205,7 +1205,7 @@ export type ZoneSource = (typeof ZONE_SOURCE_VALUES)[number];
 
 export const zoneSourceSchema = z.enum(ZONE_SOURCE_VALUES);
 
-/** Everything the curator, the linter and the schema generators need about a vocabulary. */
+/** Everything the linter and the schema generators need about a vocabulary. */
 export interface EnumDefinition {
   readonly name: string;
   readonly scope: 'crop' | 'database' | 'engine' | 'shared';

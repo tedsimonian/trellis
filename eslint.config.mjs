@@ -315,7 +315,6 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/.turbo/**',
-      'apps/curator/dist/**',
       // The engine's serverless entry, bundled at deploy time by
       // `apps/engine/build.ts`. Its source is `apps/engine/src/handler.ts` and
       // that is what these rules are for.
@@ -425,8 +424,8 @@ export default tseslint.config(
     //
     // `generate.ts` is gated whole, and not only over the gardener's half of a
     // hold. The file writes both halves: `said`, which reaches an append-only
-    // diary, and `reason`, which is uncapped prose for a developer reading
-    // `pnpm simulate`. A selector narrowed to the gardener's half would have to
+    // diary, and `reason`, which is uncapped prose for a developer reading a
+    // log. A selector narrowed to the gardener's half would have to
     // find it by the property it is written under, and today's code already
     // escapes that three ways: a constant declared at module scope, a `said`
     // handed through a `HoldWords` pair, and a helper that returns the sentence.

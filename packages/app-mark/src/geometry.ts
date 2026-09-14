@@ -7,11 +7,10 @@ import { color, tokens } from '@trellis/design-tokens';
  * is the card that states it. Nothing here is invented: the leaf is the icon
  * set's own `leaf` glyph, the colours are token roles, and the box is Android's.
  *
- * **This is a package rather than a tool because two things read it.**
- * `tools/brand` writes the launcher and splash files from it at build time, and
- * `apps/app/src/ui/app-mark.tsx` draws the leaf on the sign-in screen from the
- * same paths and the same transform. Nothing here touches a file or a raster,
- * so Metro can bundle all of it.
+ * `apps/app/src/ui/app-mark.tsx` draws the leaf on the sign-in screen from it,
+ * with the same paths and the same transform the committed launcher and splash
+ * files in `apps/app/assets/brand/` were drawn with. Nothing here touches a
+ * file or a raster, so Metro can bundle all of it.
  *
  * **An icon is not an icon-set glyph blown up**, so three things did change,
  * and each one is written where it is made:

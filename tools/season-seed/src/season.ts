@@ -40,7 +40,7 @@
  * of that file or of its diff says how far it reaches.
  */
 export const SEED = {
-  /** Resolved against `data/`, exactly as `pnpm simulate --space` resolves it. */
+  /** Resolved against `data/`, exactly as `pnpm simulate:season --space` resolves it. */
   spaceFile: 'fixtures/minneapolis-app-seed.yaml',
   /** The first day of the committed recording, which is day one of the season. */
   firstDay: '2026-08-18',
