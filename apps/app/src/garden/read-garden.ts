@@ -32,9 +32,6 @@ async function readSpaces(): Promise<ReadAnswer> {
   return { data, error, status };
 }
 
-// PostgREST decides between an object and an array for a one-to-one embed by inspecting the
-// constraint, so an embedded greenhouse profile changes shape when the schema is touched.
-// https://docs.postgrest.org/en/v12/references/api/resource_embedding.html
 async function readGreenhouses(): Promise<ReadAnswer> {
   const { data, error, status } = await supabase
     .from('greenhouse_profiles')

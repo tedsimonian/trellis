@@ -1,4 +1,4 @@
-// Open-Meteo's fastest model, GFS, publishes a new run every hour; ICON runs every three and IFS
+// The fastest cadence Open-Meteo publishes at is hourly; ICON runs every three hours and IFS
 // every six, per its model table at https://open-meteo.com/en/docs.
 const FORECAST_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 

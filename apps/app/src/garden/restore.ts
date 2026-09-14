@@ -89,7 +89,7 @@ function faultOf(thrown: unknown): { readonly fault: GardenReadFault; readonly r
 // `42501` is Postgres's `insufficient_privilege`, which PostgREST answers at 403 for an
 // authenticated request and 401 otherwise.
 // `PGRST1` opens PostgREST's own group for a request it will not accept.
-// `PGRST301` at 401 is an expired token, which `@supabase/supabase-js` refreshes on its own.
+// `PGRST301` at 401 is a JWT PostgREST could not decode or otherwise found invalid.
 // `42703` is Postgres's `undefined_column` and `PGRST205` a table the schema cache has not caught
 // up with, and either can clear with no change to the request.
 // https://docs.postgrest.org/en/v13/references/errors.html
