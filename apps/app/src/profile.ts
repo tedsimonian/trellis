@@ -13,7 +13,7 @@ export type EnsureProfileCall = (
   args: EnsureProfileArgs,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
-// Hermes ships Intl on both platforms, so an empty zone here is a floor rather than an expected path: https://reactnative.dev/docs/hermes
+// Hermes implements Intl on both platforms, so an empty zone here is a floor rather than an expected path: https://github.com/facebook/hermes/blob/main/doc/IntlAPIs.md
 const UNKNOWN_TIMEZONE = 'UTC';
 
 const UNKNOWN_LOCALE = 'en-US';

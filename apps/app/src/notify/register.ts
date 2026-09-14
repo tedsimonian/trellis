@@ -16,7 +16,6 @@ export interface RegistrationCalls {
   ) => Promise<{ readonly error: { readonly message: string } | null }>;
 }
 
-// Neither platform mints a push token before notification permission is granted, so the order is theirs rather than a preference.
 export async function registerThisPhone(calls: RegistrationCalls): Promise<RegistrationOutcome> {
   const permission = await calls.ask();
   if (permission !== 'granted') return { kind: 'refused', permission };
