@@ -22,20 +22,21 @@
  *
  * **So this is that third frame's own guarantee, in the shape
  * `missing-answer.ts` and `garden/read-failure.ts` already take**: the surfaces
- * are a closed union and the two below are read off it, so a fourth surface
- * carries a way out from the moment it is declared. `ui/way-out.tsx` is what
- * draws the answer, and the props of the frame there are derived from those two
- * rather than restated, so a surface whose answer is the floor cannot be drawn
- * without the call that ends the session.
+ * are a closed union, the two that draw their own way on are named below, and
+ * every other surface is what is left of it, so a fourth surface carries a way
+ * out from the moment it is declared. `ui/way-out.tsx` is what draws the answer,
+ * and the props of the frame there are derived from those two rather than
+ * restated, so a surface whose answer is the floor cannot be drawn without the
+ * call that ends the session.
  *
- * **A row saying the surface carries its own way out is a claim a test holds
- * rather than a way of writing nothing**, which is the one thing that keeps this
- * from being the defect it was written for:
- * `a-standing-surface-is-never-a-dead-end.test.tsx` draws every surface on this
- * list and reads what a finger could reach on it.
+ * **Naming a surface in `SurfaceWithItsOwnWayOn` is a claim a test holds rather
+ * than a way of writing nothing**, which is the one thing that keeps this from
+ * being the defect it was written for:
+ * `a-standing-surface-is-never-a-dead-end.test.tsx` draws every surface the
+ * union declares and reads what a finger could reach on it.
  *
  * **What that sweep draws for `setting-up` is one route, the first question of
- * the flow, so that row is held at the step the flow opens on and not along the
+ * the flow, so the claim is held at the step the flow opens on and not along the
  * whole of it.** The rest of `DRAWN` in `screens/onboarding-screen.tsx` is
  * outside it, and `Grow`, `Greenhouse`, `Sun` and a `Question` answered by
  * choosing draw no foot at all and rely on the controls their own body draws.
@@ -129,11 +130,31 @@
 export type StandingSurface = 'signing-in' | 'setting-up' | 'garden-out-of-reach';
 
 /**
- * The surfaces whose way out is the floor, which is every one this does not name.
+ * The surfaces whose own controls are the way on, which are the two named here.
  *
  * `signing-in` draws the one control the sign-in screen draws and `setting-up`
- * draws the controls a step of setting up draws. Every other surface is handed
- * the floor.
+ * draws the controls a step of setting up draws.
+ *
+ * `signing-in` has no session to end, so the floor cannot be drawn there at all
+ * and the screen's own control is both the way on and the way in.
+ *
+ * `setting-up` is a flow a gardener walks out of the other end: every step draws
+ * its own controls, and a step that finds it cannot ask what it was opened to
+ * ask draws the ruled card `ui/onboarding.tsx` carries, which takes its action
+ * as a required prop. Whether the flow should also carry the floor, so that
+ * somebody who signed in as the wrong person can leave without finishing it, is
+ * the design system's to settle and is asked in
+ * `docs/design-requests/2026-09-13-a-failure-screen-is-never-a-dead-end.md`.
+ *
+ * Written out as the two exceptions rather than as an answer for all three, so a
+ * fourth surface takes the floor from the moment it is declared and the rule is
+ * the code rather than a sentence beside it.
+ */
+export type SurfaceWithItsOwnWayOn = 'signing-in' | 'setting-up';
+
+/**
+ * The surfaces whose way out is the floor, which is every one the two above do
+ * not name.
  *
  * **The floor is signing out, and a surface may say something else only where it
  * really draws a way on of its own.** What makes it a floor is that the
@@ -149,31 +170,13 @@ export type StandingSurface = 'signing-in' | 'setting-up' | 'garden-out-of-reach
  * case of this screen is drawn for, and that case is one of the three that keep
  * the retry.
  *
- * `signing-in` has no session to end, so the floor cannot be drawn there at all
- * and the screen's own control is both the way on and the way in.
- *
- * `setting-up` is a flow a gardener walks out of the other end: every step draws
- * its own controls, and a step that finds it cannot ask what it was opened to
- * ask draws the ruled card `ui/onboarding.tsx` carries, which takes its action
- * as a required prop. Whether the flow should also carry the floor, so that
- * somebody who signed in as the wrong person can leave without finishing it, is
- * the design system's to settle and is asked in
- * `docs/design-requests/2026-09-13-a-failure-screen-is-never-a-dead-end.md`.
- *
  * `garden-out-of-reach` draws a statement and, on three of its four cases, one
  * control that asks again. On the fourth there is nothing to ask again, so the
  * floor is the whole of what it has; see `garden/read-failure.ts`.
- *
- * Written as the two exceptions rather than as a table of all three, so a fourth
- * surface takes the floor from the moment it is declared and the rule above is
- * the code rather than a sentence beside it.
  *
  * This is also what makes the frame in `ui/way-out.tsx` impossible to draw
  * without the call that ends the session: its props discriminate on this type,
  * so a surface that takes the floor stops compiling at every call site until the
  * call is handed over.
  */
-export type SurfaceHeldByTheApp = Exclude<StandingSurface, 'signing-in' | 'setting-up'>;
-
-/** The surfaces whose own controls are the way on. */
-export type SurfaceWithItsOwnWayOn = Exclude<StandingSurface, SurfaceHeldByTheApp>;
+export type SurfaceHeldByTheApp = Exclude<StandingSurface, SurfaceWithItsOwnWayOn>;

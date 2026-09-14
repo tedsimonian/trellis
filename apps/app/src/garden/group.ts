@@ -39,9 +39,8 @@ import { drawnStateOf, isInTheGround, PLANNED, type DrawnState, type GrowthStage
 /**
  * Every one of the seven things a group's row can be saying about its crop.
  *
- * `INSTEAD_OF_A_COUNT` in `copy.ts` is keyed on this and has to be provably
- * complete, which `Record<GroupState, ...>` is what makes an eighth state fail
- * to compile over.
+ * `INSTEAD_OF_A_COUNT` in `copy.ts` is a `Record` over this union, which is what
+ * makes an eighth state fail to compile until it has an entry.
  *
  * In the order they were added rather than in the order a plant lives them,
  * which is why `shut` and `spent` sit at the end: each one is a silence that was
