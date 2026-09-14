@@ -257,11 +257,11 @@ GRANT EXECUTE ON FUNCTION remove_planting(uuid, timestamptz) TO authenticated;
 --
 -- **The last container in a space is refused, and the words are the design
 -- system's own.** The read-only variant of that row says: *This is the only
--- thing in this bed to plant in. Deleting the bed is how it goes.* A space with
--- nothing to plant in is a space
--- that can hold no garden, and the caller already has the act that means it.
--- The refusal is here as well as on the screen, for the reason ownership is
--- checked twice: a screen is not a guarantee.
+-- thing in this bed to plant in. Deleting the bed is how it goes.* A space
+-- with nothing to plant in is a space that can hold no garden, and the
+-- caller already has the act that means it. The refusal is here as well as
+-- on the screen, for the reason ownership is checked twice: a screen is not
+-- a guarantee.
 
 CREATE FUNCTION archive_container(p_container uuid, p_on timestamptz) RETURNS void
 LANGUAGE plpgsql

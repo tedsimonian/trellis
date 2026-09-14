@@ -513,13 +513,13 @@ stages:
   - stage_key: harvest
     entry_condition:
       kind: user_observation
-      # Maryland, Harvesting radishes: "Harvest spring radishes when they are
-      # about one inch in diameter". One inch is 2.5 cm. The prompt states the
-      # number rather than a comparison: a coin is not the same size in two
-      # countries. It states it as a placeholder rather than as text, so a
-      # gardener reading imperial gets the one inch Maryland actually published
-      # back. See the harvest conflict
-      # note for which of the three sources publishes this figure.
+      # Maryland, Harvesting radishes: "Harvest spring radishes when they
+      # are about one inch in diameter". One inch is 2.5 cm. The prompt
+      # states the number rather than a comparison: a coin is not the same
+      # size in two countries. It states it as a placeholder rather than as
+      # text, so a gardener reading imperial gets the one inch Maryland
+      # actually published back. See the harvest conflict note for which of
+      # the three sources publishes this figure.
       prompt: Is the shoulder of a root showing at the soil surface, and is it about {{2.5 cm}} across?
     frost_tolerance_at_stage: hardy
     actions: [harvest]

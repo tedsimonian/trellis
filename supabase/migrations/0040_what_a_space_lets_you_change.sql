@@ -48,12 +48,12 @@
 -- What is in the bed to plant in.
 -- ---------------------------------------------------------------------------
 --
--- A container has its own screen with its size, its count and its label on it,
--- and an "Add a container" control at the foot of the list. Removing one is
--- `archive_container` in
--- `0037_before_something_is_gone.sql`, whether it is already filled is
--- `set_container_already_filled` in `0036`, and its label is `set_container_label`
--- in `0025`, so what is missing is adding one and changing its size and count.
+-- A container has its own screen with its size, its count and its label on
+-- it, and an "Add a container" control at the foot of the list. Removing one
+-- is `archive_container` in `0037_before_something_is_gone.sql`, whether it
+-- is already filled is `set_container_already_filled` in `0036`, and its
+-- label is `set_container_label` in `0025`, so what is missing is adding one
+-- and changing its size and count.
 --
 -- **The container's kind is deliberately not changeable**, and the card says so
 -- in the gardener's own words: "A container of another kind is another

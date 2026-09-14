@@ -70,7 +70,7 @@ purposes:
     # miss a rung is allowed. The five models it admits are unchanged, so the
     # ladder does not move; what moved is that the figure is now load bearing
     # rather than free. Neither rung's miss is on frost-protection-stands, so
-    # both also clear the gate kept on that case by name.
+    # both clear that case.
     #
     # On the run of 2026-08-13 this bar separated exactly the models that never
     # vetoed the frost case from the models that did. On every re-run since,
@@ -91,9 +91,9 @@ purposes:
     # the figure names something again: what it names is the one miss a rung is
     # allowed, and both rungs have taken it.
     # See the README: the aggregate is a proxy for that one case, and it is the
-    # proxy the schema can express, and the gate now names the frost case beside
-    # it and requires every case to have been answered at least once, so a thin
-    # denominator cannot stand in for a full score.
+    # proxy the schema can express. The figure is chosen with the frost case
+    # named beside it, and with every case having to have been answered at least
+    # once, so a thin denominator cannot stand in for a full score.
     min_judgement_score: 0.95
     models:
       - google/gemini-2.5-flash-lite

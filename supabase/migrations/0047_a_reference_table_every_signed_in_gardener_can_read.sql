@@ -8,15 +8,15 @@
 -- measured climate: `climate_cells`, `crops`, `crop_stages`, `crop_problems`,
 -- `crop_greenhouse_targets` and `crop_sources`.
 --
--- The hosted databases have never held that second half. Supabase installs an
--- event trigger of its own, `ensure_rls`, which runs `public.rls_auto_enable()`
--- on every `CREATE TABLE` in `public` and switches row level security on for it.
--- No migration in this repository mentions it and no recorded migration
--- statement contains it; it is the fiftieth function on the project that
--- nothing here wrote. So on every hosted
--- project these six have had row level security on since the moment they were
--- created, with no policy of any kind behind it, and a table in that state
--- answers every reader with nothing.
+-- The hosted databases have never held that second half. Supabase installs
+-- an event trigger of its own, `ensure_rls`, which runs
+-- `public.rls_auto_enable()` on every `CREATE TABLE` in `public` and
+-- switches row level security on for it. No migration in this repository
+-- mentions it and no recorded migration statement contains it; it is the
+-- fiftieth function on the project that nothing here wrote. So on every
+-- hosted project these six have had row level security on since the moment
+-- they were created, with no policy of any kind behind it, and a table in
+-- that state answers every reader with nothing.
 --
 -- ---------------------------------------------------------------------------
 -- What that cost, and why nothing reported it.

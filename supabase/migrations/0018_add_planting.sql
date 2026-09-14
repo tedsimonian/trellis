@@ -5,10 +5,10 @@
 -- change again. This is the other write: one planting, into a space and a
 -- container that already exist.
 --
--- The flow it serves asks one question, the crop; the container is worked out
--- rather than asked, and seed or bought plant is worked out rather than asked.
--- Everything this function receives has
--- therefore already been decided somewhere the gardener could see it.
+-- The flow it serves asks one question, the crop; the container is worked
+-- out rather than asked, and seed or bought plant is worked out rather
+-- than asked. Everything this function receives has therefore already
+-- been decided somewhere the gardener could see it.
 --
 -- ---------------------------------------------------------------------------
 -- Why it takes one document, like the function above it.
