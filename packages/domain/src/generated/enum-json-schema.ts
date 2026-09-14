@@ -277,7 +277,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   humidity_band: {
     description:
-      'The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan section 6.3 refuses a percentage deliberately: no reference agrees to that resolution and nobody without a hygrometer can observe it.',
+      'The relative-humidity band a crop wants under cover, as a band rather than a percentage. A percentage is refused deliberately: no reference agrees to that resolution and nobody without a hygrometer can observe it.',
     type: 'string',
     enum: ['dry', 'moderate', 'humid', 'avoid_high'],
   },

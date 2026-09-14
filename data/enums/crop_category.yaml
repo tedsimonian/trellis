@@ -40,4 +40,4 @@ values:
       Grown for appearance and not eaten, and not an annual raised from seed.
       Distinct from `flowering_annual` because the question becomes winter
       survival rather than sowing date.
-    reserved: Declared for the post-v1 ornamental pass. Plan section 7.5 keeps it out of v1.
+    reserved: Declared for the post-v1 ornamental pass. Nothing in v1 uses it.

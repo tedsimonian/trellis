@@ -356,19 +356,21 @@ const NO_HARDCODED_UNITS = [
  *
  * COMMENT_BAN_EXEMPTIONS below names three trees. `packages` and `apps/app`
  * are temporary: their own sweeps, tickets 415 and 416, each land by deleting
- * their own line. Every `generated` directory is permanent, for the same reason
- * the migrations are out of reach. A comment survives only where a reader
- * tidying the code would otherwise break it, and nobody tidies a file whose
- * first line says DO NOT EDIT. What a generated file's comments say is decided
- * by its generator, and a generator is source like any other and gated by these
- * rules.
+ * their own line. Every `generated` directory is permanent. A comment survives
+ * only where a reader tidying the code would otherwise break it, and nobody
+ * hand-tidies a file whose first line says DO NOT EDIT, so the condition that
+ * exception rests on is never met there. The prose a generator emits is a
+ * string in the generator's source, and ESLint reads a string as a string and
+ * not as a comment, so these rules never reached it in the first place. It
+ * stays a review matter, swept by hand in the generator's own source, which is
+ * where it is authored.
  */
 const MONTH_NAMES =
   'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
 
 const DATE_IN_COMMENT = new RegExp(
   [
-    String.raw`\b\d{4}-\d{2}-\d{2}\b`,
+    String.raw`\b\d{4}-\d{2}-\d{2}`,
     String.raw`\b\d{1,2}(?:st|nd|rd|th)?\s+(?:${MONTH_NAMES})\.?\s+\d{4}\b`,
     String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b`,
     String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{4}\b`,
@@ -428,9 +430,10 @@ const COMMENT_BANS = {
 /**
  * The trees the comment bans are off over. `packages` is swept by ticket 415
  * and `apps/app` by ticket 416, and each of those lands by deleting its own
- * line. The `generated` entry never goes: a generated file's comments are
- * decided by its generator, which is gated by these rules like any other
- * source, and nobody tidies a file whose first line says DO NOT EDIT.
+ * line. The `generated` entry never goes: nobody hand-tidies a file whose first
+ * line says DO NOT EDIT, and its prose is a string in a generator's source
+ * rather than a comment, so these rules never reached it. Sweeping it is a
+ * review matter, done by hand where it is authored.
  */
 const COMMENT_BAN_EXEMPTIONS = ['packages/**', 'apps/app/**', '**/generated/**'];
 
@@ -764,7 +767,9 @@ export default tseslint.config(
   {
     // The comment bans, off over the trees COMMENT_BAN_EXEMPTIONS names above:
     // the two whose sweeps have not landed, tickets 415 and 416, each of which
-    // deletes its own line, and '**/generated/**', which stays.
+    // deletes its own line, and '**/generated/**', which stays because nobody
+    // hand-tidies a DO NOT EDIT file and its prose is authored as a string in a
+    // generator rather than as a comment here.
     files: COMMENT_BAN_EXEMPTIONS,
     rules: {
       'comments/no-dated-comment': 'off',

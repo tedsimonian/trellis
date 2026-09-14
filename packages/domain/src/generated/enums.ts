@@ -515,9 +515,9 @@ export type HeatStressResponse = (typeof HEAT_STRESS_RESPONSE_VALUES)[number];
 export const heatStressResponseSchema = z.enum(HEAT_STRESS_RESPONSE_VALUES);
 
 /**
- * The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan
- * section 6.3 refuses a percentage deliberately: no reference agrees to that resolution and nobody
- * without a hygrometer can observe it.
+ * The relative-humidity band a crop wants under cover, as a band rather than a percentage. A
+ * percentage is refused deliberately: no reference agrees to that resolution and nobody without a
+ * hygrometer can observe it.
  */
 export const HUMIDITY_BAND_VALUES = ['dry', 'moderate', 'humid', 'avoid_high'] as const;
 
@@ -1633,7 +1633,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'ornamental',
         rationale:
           'Grown for appearance and not eaten, and not an annual raised from seed. Distinct from `flowering_annual` because the question becomes winter survival rather than sowing date.',
-        reserved: 'Declared for the post-v1 ornamental pass. Plan section 7.5 keeps it out of v1.',
+        reserved: 'Declared for the post-v1 ornamental pass. Nothing in v1 uses it.',
       },
     ],
   },
@@ -2482,7 +2482,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'humidity_band',
     ordered: false,
     summary:
-      'The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan section 6.3 refuses a percentage deliberately: no reference agrees to that resolution and nobody without a hygrometer can observe it.',
+      'The relative-humidity band a crop wants under cover, as a band rather than a percentage. A percentage is refused deliberately: no reference agrees to that resolution and nobody without a hygrometer can observe it.',
     values: [
       {
         value: 'dry',
