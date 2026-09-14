@@ -19,8 +19,8 @@ const CLOSING_STROKE = 4;
 
 const HATCH_ROTATION = 'rotate(135)';
 
-// `useId` returns something like `:r3:`, and a colon inside `url(#...)` is not a reference a browser
-// resolves.
+// React states no shape for a `useId` value beyond its uniqueness, so it is filtered before it
+// becomes part of an SVG identifier. https://react.dev/reference/react/useId
 const NOT_IN_AN_SVG_ID = /:/gu;
 
 const AS_PERCENT = 100;

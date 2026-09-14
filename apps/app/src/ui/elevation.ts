@@ -7,7 +7,7 @@ type ElevationPlatform = 'android' | 'ios';
 
 const NO_SIDEWAYS_OFFSET = 0;
 
-// `shadowColor`, `shadowOffset`, `shadowOpacity` and `shadowRadius` are iOS only; Android draws its shadow from `elevation` alone and silently ignores the rest.
+// `shadowOffset`, `shadowOpacity` and `shadowRadius` are iOS only; `shadowColor` also applies on Android from API 28. https://reactnative.dev/docs/shadow-props
 function elevationOn(token: ElevationToken, os: ElevationPlatform): ViewStyle {
   const step = tokens.elevation[token];
   if (os === 'android') {
