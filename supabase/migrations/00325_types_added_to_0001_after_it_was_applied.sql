@@ -139,8 +139,8 @@ $$;
 -- without them. Both hosted projects already hold both, because they were put there by hand on
 -- 13 August 2026 rather than by a migration, and that hand appended them instead of placing them.
 -- No additive statement can move a label that has shipped, so the development project's own order
--- stays as it is, and the order is reported rather than treated as a failure. Everything after that hand
--- repair reads them here, in the place 0001 gives them.
+-- stays as it is. The drift check that reported the order and did not fail on it has since gone.
+-- Everything after that hand repair reads them here, in the place 0001 gives them.
 ALTER TYPE plant_archetype ADD VALUE IF NOT EXISTS 'tuber' AFTER 'root';
 ALTER TYPE plant_archetype ADD VALUE IF NOT EXISTS 'tree' AFTER 'flower';
 

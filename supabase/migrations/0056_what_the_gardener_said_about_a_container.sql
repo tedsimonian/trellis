@@ -440,10 +440,10 @@ BEGIN
 END;
 $$;
 
--- Both statements stay on one line however long the signature runs, because the
--- migrations are read line by line: a grant wrapped over two lines goes unread
--- rather than misread, and the signature that has to be re-granted would be
--- lost.
+-- Both statements were kept on one line however long the signature runs, for a
+-- checker that read the migrations line by line: a grant wrapped over two lines
+-- went unread rather than misread, and the signature that has to be re-granted
+-- would have been lost. That checker has since gone.
 
 REVOKE ALL ON FUNCTION set_container_size(uuid, real, container_depth_band, real, container_length_band, real, container_length_band, real) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION set_container_size(uuid, real, container_depth_band, real, container_length_band, real, container_length_band, real) TO authenticated;

@@ -99,8 +99,9 @@ CREATE INDEX tasks_subject_idx ON tasks (subject_task_id) WHERE subject_task_id 
 -- The shape `trellis_task_window_state` established in 0005: the rule itself
 -- over scalars, so the function that enforces it and the TypeScript that has to
 -- predict it can be run against each other. `statusChangeVerdict` in
--- packages/domain/src/status.ts is the same function, run over every
--- combination of from, to and actor.
+-- packages/domain/src/status.ts is the same function, and the agreement between
+-- the two used to be checked over every combination of from, to and actor,
+-- until that check went with the test purge.
 --
 -- Three answers rather than a boolean, because a repeat and a refusal are
 -- different events. A phone that was in a garden with no signal retries what it

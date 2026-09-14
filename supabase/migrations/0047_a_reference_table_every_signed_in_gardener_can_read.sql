@@ -50,8 +50,8 @@
 -- ---------------------------------------------------------------------------
 --
 -- Against `eqexvbkgkutxjahrywve` on 1 September 2026, in a transaction with
--- `set local role authenticated` and `request.jwt.claims` carrying the
--- a real user id, which is the shape `0045`'s own note describes. All
+-- `set local role authenticated` and `request.jwt.claims` carrying a
+-- real user id, which is the shape `0045`'s own note describes. All
 -- six answered `relrowsecurity = true` with nought policies, and all six were
 -- visible to that role as nought rows. As the owner the same six hold 1, 35,
 -- 205, 119, 7 and 809 rows, in the order they are listed above. The same
