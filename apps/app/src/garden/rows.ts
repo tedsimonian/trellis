@@ -1,12 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { tokens } from '@trellis/design-tokens';
 import {
+  type CalendarDay,
   containerCount,
   containersNamed,
-  isResting,
-  uniformContainerKind,
   type GardenSpace,
+  isResting,
   type Task,
+  uniformContainerKind,
 } from '@trellis/domain';
 
 import { dayAndShortMonth } from '../day/calendar';
@@ -30,7 +31,7 @@ export interface SpaceRow {
   readonly meta: string;
   readonly need: Need | null;
   readonly next: string | null;
-  readonly nextDate: string | null;
+  readonly nextDate: CalendarDay | null;
   readonly resting: boolean;
 }
 
@@ -129,7 +130,7 @@ function rowOf(
   entry: SpaceTasks,
   crops: ReadonlyMap<string, CropRecord>,
   at: Date,
-  nextDate: string | null,
+  nextDate: CalendarDay | null,
   trackWidth: number,
 ): SpaceRow {
   const resting = isResting(entry.space);
@@ -146,7 +147,7 @@ function rowOf(
   };
 }
 
-function restingNext(resting: boolean, nextDate: string | null): string | null {
+function restingNext(resting: boolean, nextDate: CalendarDay | null): string | null {
   if (resting) return RESTING;
   return nextDate === null ? null : nextOn(dayAndShortMonth(nextDate));
 }
@@ -166,7 +167,7 @@ export function gardenIndex(
   spaces: readonly SpaceTasks[],
   crops: ReadonlyMap<string, CropRecord>,
   at: Date,
-  nextDates: ReadonlyMap<string, string>,
+  nextDates: ReadonlyMap<string, CalendarDay>,
   trackWidth: number,
 ): GardenIndex {
   const rows = spaces.map((entry) =>

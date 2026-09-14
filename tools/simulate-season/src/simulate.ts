@@ -1,25 +1,28 @@
 import {
-  FORECAST_HORIZON_DAYS,
-  WEEKLY_RELEASE_WINDOW_DAYS,
   addDays,
+  type CalendarDay,
+  type ClimateCell,
   differenceInDays,
+  type Forecast,
+  FORECAST_HORIZON_DAYS,
+  type ForecastReading,
   formatIsoDate,
+  type GardenSpace,
+  type JudgedCandidate,
   lastUsableDate,
   minutesAWeekForBand,
   parseIsoDate,
+  positiveInt,
+  type PositiveInt,
   readForecast,
-  withSupplyMark,
-  type ClimateCell,
-  type Forecast,
-  type ForecastReading,
-  type GardenSpace,
-  type JudgedCandidate,
   type StageKey,
   type SupplyKind,
   type Task,
   type TaskFamily,
   type UnitPreferences,
+  WEEKLY_RELEASE_WINDOW_DAYS,
   type WeeklyTimeBudget,
+  withSupplyMark,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
@@ -55,7 +58,7 @@ export interface Resolution {
   readonly task: Task;
   readonly family: TaskFamily;
   readonly ruleId: string | null;
-  readonly releasedOn: string;
+  readonly releasedOn: CalendarDay;
   readonly outcome: Outcome | null;
   readonly actor: 'user' | 'engine' | null;
   readonly on: string | null;
@@ -70,8 +73,8 @@ export interface SeasonRun {
   readonly timeBudget: WeeklyTimeBudget | null;
   readonly behaviour: BehaviourName;
   readonly seed: string;
-  readonly from?: string | undefined;
-  readonly to?: string | undefined;
+  readonly from?: CalendarDay | undefined;
+  readonly to?: CalendarDay | undefined;
 }
 
 export interface SeasonResult {
@@ -90,7 +93,7 @@ interface ForecastOnADay {
   readonly reach: ForecastReach;
 }
 
-function forecastOn(recording: ForecastReading, date: string): ForecastOnADay {
+function forecastOn(recording: ForecastReading, date: CalendarDay): ForecastOnADay {
   const lastRow = recording.days.lastDateHeld();
   const reach: ForecastReach =
     lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
@@ -101,16 +104,21 @@ function forecastOn(recording: ForecastReading, date: string): ForecastOnADay {
   return { forecast: { ...recording, days: recording.days.narrowedTo(date, last) }, reach };
 }
 
-export function datesOf(run: SeasonRun): readonly string[] {
+export function datesOf(run: SeasonRun): readonly CalendarDay[] {
   const all = run.recording.days.map((day) => day.date);
-  const from = run.from ?? all[0] ?? '';
-  const to = run.to ?? all.at(-1) ?? '';
+  const first = all[0];
+  const last = all.at(-1);
+  if (first === undefined || last === undefined) return [];
+  const from = run.from ?? first;
+  const to = run.to ?? last;
   return all.filter((date) => date >= from && date <= to);
 }
 
-function windowDays(task: Task): number {
+const SHORTEST_WINDOW_DAYS = 1;
+
+function windowDays(task: Task): PositiveInt {
   const span = (task.window_end.getTime() - task.window_start.getTime()) / MILLISECONDS_PER_DAY;
-  return Math.max(1, Math.round(span));
+  return positiveInt(Math.max(SHORTEST_WINDOW_DAYS, Math.round(span)));
 }
 
 function stillOpen(entry: Resolution, at: Date): boolean {
@@ -140,7 +148,7 @@ function applyAnswers(
   run: SeasonRun,
   resolutions: Resolution[],
   spaces: readonly GardenSpace[],
-  when: { readonly at: Date; readonly date: string },
+  when: { readonly at: Date; readonly date: CalendarDay },
 ): readonly GardenSpace[] {
   let grown = spaces;
   resolutions.forEach((entry, index) => {
@@ -161,7 +169,7 @@ function applyAnswers(
 function afterWatering(
   spaces: readonly GardenSpace[],
   entry: Resolution,
-  date: string,
+  date: CalendarDay,
 ): readonly GardenSpace[] {
   return onThePlantNamed(spaces, entry, (one) => plantingAfterWatering(one, entry.family, date));
 }
@@ -192,7 +200,7 @@ function afterDoingIt(
   run: SeasonRun,
   spaces: readonly GardenSpace[],
   entry: Resolution,
-  date: string,
+  date: CalendarDay,
 ): readonly GardenSpace[] {
   const { task } = entry;
   if (task.planting_id === null) return spaces;
@@ -205,7 +213,7 @@ function workedOn(
   run: SeasonRun,
   space: GardenSpace,
   entry: Resolution,
-  date: string,
+  date: CalendarDay,
 ): GardenSpace {
   const named = space.plantings.find((one) => one.id === entry.task.planting_id);
   const crop = named === undefined ? undefined : run.crops.get(named.crop_slug);
@@ -217,7 +225,7 @@ function settledBy(
   space: GardenSpace,
   crop: CropRecord,
   entry: Resolution,
-  date: string,
+  date: CalendarDay,
 ): GardenSpace {
   if (entry.family === 'sow.succession') {
     return spaceAfterSuccessionSowing(space, crop, {
@@ -247,7 +255,7 @@ function finishedWork(
   crop: CropRecord,
   planting: GardenSpace['plantings'][number],
   family: TaskFamily,
-  date: string,
+  date: CalendarDay,
 ): GardenSpace['plantings'][number] {
   const sown = plantingAfterSowing(crop, planting, family, date);
   const moved = plantingAfterCompletedTask(crop, sown, family, date);
@@ -257,7 +265,7 @@ function finishedWork(
 function afterFinishingItForGood(
   spaces: readonly GardenSpace[],
   entry: Resolution,
-  date: string,
+  date: CalendarDay,
 ): readonly GardenSpace[] {
   return onThePlantNamed(spaces, entry, (one) =>
     plantingAfterOneTimeJob(one, entry.task.template_id, date),
@@ -267,7 +275,7 @@ function afterFinishingItForGood(
 function afterGettingIt(
   spaces: readonly GardenSpace[],
   entry: Resolution,
-  date: string,
+  date: CalendarDay,
 ): readonly GardenSpace[] {
   const supply = supplyAcquiredBy({ rule_id: entry.ruleId ?? '' });
   const plantingId = entry.task.planting_id;
@@ -281,7 +289,7 @@ function stocked(
   space: GardenSpace,
   plantingId: string,
   supply: SupplyKind,
-  date: string,
+  date: CalendarDay,
 ): GardenSpace {
   const covered = new Set(plantingsCoveredBy(space, plantingId, supply).map((one) => one.id));
   return {
@@ -298,7 +306,7 @@ function afterALook(
   run: SeasonRun,
   spaces: readonly GardenSpace[],
   task: Task,
-  date: string,
+  date: CalendarDay,
 ): readonly GardenSpace[] {
   const stageKey = stageObservedBy(task.template_id);
   if (stageKey === null || task.planting_id === null) return spaces;
@@ -313,13 +321,13 @@ function grownIn(
   run: SeasonRun,
   planting: GardenSpace['plantings'][number],
   stageKey: StageKey,
-  date: string,
+  date: CalendarDay,
 ): GardenSpace['plantings'][number] {
   const crop = run.crops.get(planting.crop_slug);
   return crop === undefined ? planting : plantingAfterObservation(crop, planting, stageKey, date);
 }
 
-function settleSubject(resolutions: Resolution[], confirmation: Task, date: string): void {
+function settleSubject(resolutions: Resolution[], confirmation: Task, date: CalendarDay): void {
   const subject = confirmation.subject_task_id;
   if (subject === null) return;
   const index = resolutions.findIndex((entry) => entry.task.id === subject);
@@ -343,7 +351,7 @@ function unanswered(
     .map((entry) => entry.task);
 }
 
-function expireClosed(resolutions: Resolution[], at: Date, date: string): void {
+function expireClosed(resolutions: Resolution[], at: Date, date: CalendarDay): void {
   resolutions.forEach((entry, index) => {
     if (entry.outcome !== null) return;
     const closed = differenceInDays(entry.task.window_end, at);
@@ -366,7 +374,7 @@ function recordTakenBack(
   resolutions: Resolution[],
   taken: readonly Task[],
   outcome: Extract<Outcome, 'superseded' | 'withdrawn'>,
-  date: string,
+  date: CalendarDay,
 ): void {
   const retired = new Set(taken.map((task) => task.id));
   if (retired.size === 0) return;
@@ -380,7 +388,7 @@ function recordTakenBack(
 export function recordSupersessions(
   resolutions: Resolution[],
   superseded: readonly Task[],
-  date: string,
+  date: CalendarDay,
 ): void {
   recordTakenBack(resolutions, superseded, 'superseded', date);
 }
@@ -388,12 +396,12 @@ export function recordSupersessions(
 export function recordWithdrawals(
   resolutions: Resolution[],
   withdrawn: readonly Task[],
-  date: string,
+  date: CalendarDay,
 ): void {
   recordTakenBack(resolutions, withdrawn, 'withdrawn', date);
 }
 
-function recordReleases(into: Resolution[], outcome: DayOutcome, date: string): void {
+function recordReleases(into: Resolution[], outcome: DayOutcome, date: CalendarDay): void {
   for (const [index, task] of outcome.tasks.entries()) {
     into.push({
       task,
@@ -459,13 +467,13 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
   return { days: dates, resolutions, held, rejections, candidates, spaces };
 }
 
-export function weekOf(date: string): string {
+export function weekOf(date: CalendarDay): CalendarDay {
   const at = parseIsoDate(date);
   // `Date.getUTCDay` counts Sunday as zero.
   const backToMonday = (at.getUTCDay() + 6) % 7;
   return formatIsoDate(addDays(at, -backToMonday));
 }
 
-export function spanDays(from: string, to: string): number {
+export function spanDays(from: CalendarDay, to: CalendarDay): number {
   return differenceInDays(parseIsoDate(from), parseIsoDate(to)) + 1;
 }

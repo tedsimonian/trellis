@@ -1,10 +1,17 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { addDays, differenceInDays, fromDayOfYear, type ClimateCell } from '@trellis/domain';
+import {
+  addDays,
+  clampToUnitInterval,
+  type ClimateCell,
+  differenceInDays,
+  fromDayOfYear,
+  type UnitInterval,
+} from '@trellis/domain';
 import { dateFromLastFrost, nextSowWindow } from '@trellis/task-engine';
 
 export interface SeasonSpan {
-  readonly start: number;
-  readonly length: number;
+  readonly start: UnitInterval;
+  readonly length: UnitInterval;
   readonly overruns: boolean;
 }
 
@@ -47,15 +54,11 @@ export function seasonSpanFor(crop: CropRecord, climate: ClimateCell, at: Date):
   const opens = fromDayOfYear(year, climate.last_spring_frost.p50_day_of_year);
   const season = climate.growing_season_days;
   const ready = addDays(goesIn, crop.sowing.days_to_maturity.max);
-  const start = clamped(differenceInDays(opens, goesIn) / season);
+  const start = clampToUnitInterval(differenceInDays(opens, goesIn) / season);
   const finish = differenceInDays(opens, ready) / season;
   return {
     start,
-    length: Math.min(1 - start, Math.max(0, finish - start)),
+    length: clampToUnitInterval(Math.min(1 - start, finish - start)),
     overruns: finish > 1,
   };
-}
-
-function clamped(share: number): number {
-  return Math.min(1, Math.max(0, share));
 }

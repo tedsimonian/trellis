@@ -1,10 +1,12 @@
 import { send } from '@trellis/db/postgrest';
 import {
+  clockHourSchema,
   notificationIsWanted,
   notificationKindSchema,
   temperatureUnitSchema,
   unitPreferencesOf,
   unitSystemSchema,
+  type ClockHour,
   type NotificationAnswers,
   type NotificationKind,
   type UnitPreferences,
@@ -19,7 +21,7 @@ const answerRowSchema = z.object({ kind: notificationKindSchema, enabled: z.bool
 const digestRowSchema = z.object({
   id: z.uuid(),
   timezone: z.string().min(1),
-  digest_hour_local: z.number().int().min(0).max(23),
+  digest_hour_local: clockHourSchema,
   length_unit_system: unitSystemSchema.nullable(),
   temperature_unit: temperatureUnitSchema.nullable(),
   notification_preferences: z.array(z.unknown()),
@@ -37,7 +39,7 @@ function answersFrom(stored: readonly unknown[]): NotificationAnswers {
 export interface DigestSubscriber {
   readonly profileId: string;
   readonly timeZone: string;
-  readonly hourLocal: number;
+  readonly hourLocal: ClockHour;
   readonly units: UnitPreferences;
   readonly answers: NotificationAnswers;
 }

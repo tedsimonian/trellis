@@ -4,6 +4,8 @@ import {
   shortYear,
   WEEKDAY_NAMES,
   yearOf,
+  type CalendarDay,
+  type MonthKey,
 } from '@trellis/domain';
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -33,6 +35,8 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const DAYS_PER_WEEK = 7;
 
+const MONTH_KEY_LENGTH = 'YYYY-MM'.length;
+
 interface CalendarDate {
   readonly year: number;
   readonly month: number;
@@ -46,19 +50,19 @@ function partsOf(date: string): CalendarDate | null {
   return { year: Number(year), month: Number(month), day: Number(day) };
 }
 
-function utcMidnight(date: string): Date | null {
+function utcMidnight(date: CalendarDay): Date | null {
   const parts = partsOf(date);
   return parts === null ? null : new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
 }
 
-export function dayStartOf(date: string): Date {
+export function dayStartOf(date: CalendarDay): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }
 
-export function deviceDateOf(instant: Date): string {
+export function deviceDateOf(instant: Date): CalendarDay {
   const month = String(instant.getMonth() + 1).padStart(ISO_FIELD_WIDTH, '0');
   const day = String(instant.getDate()).padStart(ISO_FIELD_WIDTH, '0');
-  return `${String(instant.getFullYear())}-${month}-${day}`;
+  return `${String(instant.getFullYear())}-${month}-${day}` as CalendarDay;
 }
 
 export function millisecondsUntilNextDeviceDay(instant: Date): number {
@@ -68,8 +72,8 @@ export function millisecondsUntilNextDeviceDay(instant: Date): number {
   return nextDay.getTime() - instant.getTime();
 }
 
-export function windowDateOf(instant: Date): string {
-  return instant.toISOString().slice(0, 'YYYY-MM-DD'.length);
+export function windowDateOf(instant: Date): CalendarDay {
+  return instant.toISOString().slice(0, 'YYYY-MM-DD'.length) as CalendarDay;
 }
 
 function deviceDayStartOf(instant: Date): Date {
@@ -83,56 +87,56 @@ function elapsedShareOfDeviceDay(instant: Date): number {
   return (instant.getTime() - start.getTime()) / length;
 }
 
-function instantWithinDay(date: string, clock: Date): Date | null {
+function instantWithinDay(date: CalendarDay, clock: Date): Date | null {
   const start = utcMidnight(date);
   if (start === null) return null;
   const through = Math.round(elapsedShareOfDeviceDay(clock) * MILLISECONDS_PER_DAY);
   return new Date(start.getTime() + through);
 }
 
-export function dayBounds(date: string): { readonly from: Date; readonly to: Date } | null {
+export function dayBounds(date: CalendarDay): { readonly from: Date; readonly to: Date } | null {
   const start = utcMidnight(date);
   return start === null
     ? null
     : { from: start, to: new Date(start.getTime() + MILLISECONDS_PER_DAY) };
 }
 
-export function instantOn(date: string, clock: Date): Date {
+export function instantOn(date: CalendarDay, clock: Date): Date {
   return instantWithinDay(date, clock) ?? clock;
 }
 
-export function daysBetween(from: string, to: string): number | null {
+export function daysBetween(from: CalendarDay, to: CalendarDay): number | null {
   const start = utcMidnight(from);
   const end = utcMidnight(to);
   if (start === null || end === null) return null;
   return Math.round((end.getTime() - start.getTime()) / MILLISECONDS_PER_DAY);
 }
 
-export function dayOfMonthNumber(date: string): number | null {
+export function dayOfMonthNumber(date: CalendarDay): number | null {
   return partsOf(date)?.day ?? null;
 }
 
-export function dayOfMonth(date: string): string {
+export function dayOfMonth(date: CalendarDay): string {
   const day = dayOfMonthNumber(date);
   return day === null ? date : String(day);
 }
 
-export function shortWeekdayName(date: string): string {
+export function shortWeekdayName(date: CalendarDay): string {
   const instant = utcMidnight(date);
   return instant === null ? date : (WEEKDAY_SHORT[instant.getUTCDay()] ?? date);
 }
 
-export function monthName(date: string): string {
+export function monthName(date: CalendarDay): string {
   const parts = partsOf(date);
   return parts === null ? date : (MONTH_NAMES[parts.month - 1] ?? date);
 }
 
-export function monthNameWithYear(date: string): string {
+export function monthNameWithYear(date: CalendarDay): string {
   const year = yearOf(date);
   return year === null ? date : `${monthName(date)} ${year}`;
 }
 
-export function crossesAYear(dates: readonly string[]): boolean {
+export function crossesAYear(dates: readonly CalendarDay[]): boolean {
   const years = new Set(dates.map(yearOf).filter((year): year is string => year !== null));
   return years.size > 1;
 }
@@ -141,19 +145,17 @@ export { shortYear, yearOf };
 
 const MONTHS_PER_YEAR = 12;
 
-export function monthAfter(date: string): string {
+export function monthAfter(date: CalendarDay): string {
   const parts = partsOf(date);
   if (parts === null) return date;
   return MONTH_NAMES[parts.month % MONTHS_PER_YEAR] ?? date;
 }
 
-export function monthKey(date: string): string {
-  const parts = partsOf(date);
-  if (parts === null) return date;
-  return `${String(parts.year)}-${String(parts.month).padStart(ISO_FIELD_WIDTH, '0')}`;
+export function monthKey(date: CalendarDay): MonthKey {
+  return date.slice(0, MONTH_KEY_LENGTH) as MonthKey;
 }
 
-export function dayAndMonth(date: string): string {
+export function dayAndMonth(date: CalendarDay): string {
   const parts = partsOf(date);
   if (parts === null) return date;
   return `${String(parts.day)} ${MONTH_NAMES[parts.month - 1] ?? ''}`;
@@ -166,7 +168,7 @@ const ORDINAL_SUFFIXES = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 
 const TEENS_FROM = 11;
 const TEENS_TO = 13;
 
-export function ordinalDay(date: string): string {
+export function ordinalDay(date: CalendarDay): string {
   const parts = partsOf(date);
   if (parts === null) return date;
   const day = parts.day;
@@ -175,13 +177,13 @@ export function ordinalDay(date: string): string {
   return `${String(day)}${suffix}`;
 }
 
-export function addDays(date: string, days: number): string | null {
+export function addDays(date: CalendarDay, days: number): CalendarDay | null {
   const start = utcMidnight(date);
   if (start === null) return null;
   return windowDateOf(new Date(start.getTime() + days * MILLISECONDS_PER_DAY));
 }
 
-export function monthKeyAfter(key: string, months: number): string {
+export function monthKeyAfter(key: MonthKey, months: number): MonthKey {
   const parts = partsOf(`${key}-01`);
   if (parts === null) return key;
   // `Date.UTC` normalises a month index past either end of the year.
@@ -189,25 +191,25 @@ export function monthKeyAfter(key: string, months: number): string {
   return monthKey(windowDateOf(moved));
 }
 
-export function shortDate(date: string): string {
+export function shortDate(date: CalendarDay): string {
   const parts = partsOf(date);
   const instant = utcMidnight(date);
   if (parts === null || instant === null) return date;
   return `${WEEKDAY_SHORT[instant.getUTCDay()] ?? ''} ${String(parts.day)}`;
 }
 
-export function longDate(date: string): string {
+export function longDate(date: CalendarDay): string {
   const parts = partsOf(date);
   if (parts === null) return date;
   return `${shortDate(date)} ${MONTH_NAMES[parts.month - 1] ?? ''}`;
 }
 
-export function weekdayName(date: string): string {
+export function weekdayName(date: CalendarDay): string {
   const instant = utcMidnight(date);
   return instant === null ? date : (WEEKDAY_LONG[instant.getUTCDay()] ?? date);
 }
 
-export function nearDayName(date: string, from: string): string {
+export function nearDayName(date: CalendarDay, from: CalendarDay): string {
   const days = daysBetween(date, from);
   if (days === null) return date;
   return Math.abs(days) < DAYS_PER_WEEK ? weekdayName(date) : dayAndShortMonth(date);
@@ -225,7 +227,7 @@ export function monthsApart(from: string, to: string): number | null {
   return (end.year - start.year) * MONTHS_PER_YEAR + (end.month - start.month);
 }
 
-export function mondayOfWeek(date: string): string {
+export function mondayOfWeek(date: CalendarDay): CalendarDay {
   const instant = utcMidnight(date);
   if (instant === null) return date;
   // `getUTCDay` counts from Sunday.
@@ -233,7 +235,7 @@ export function mondayOfWeek(date: string): string {
   return addDays(date, -sinceMonday) ?? date;
 }
 
-export function dateOfDayOfYear(reference: string, day: number): string | null {
+export function dateOfDayOfYear(reference: CalendarDay, day: number): CalendarDay | null {
   const parts = partsOf(reference);
   if (parts === null) return null;
   // `Date.UTC` normalises a day number past the end of January, which is what carries
@@ -241,7 +243,7 @@ export function dateOfDayOfYear(reference: string, day: number): string | null {
   return windowDateOf(new Date(Date.UTC(parts.year, 0, day)));
 }
 
-export function dayOfYear(date: string): number | null {
+export function dayOfYear(date: CalendarDay): number | null {
   const parts = partsOf(date);
   const instant = utcMidnight(date);
   if (parts === null || instant === null) return null;

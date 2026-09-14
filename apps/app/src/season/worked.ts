@@ -1,5 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Planting, TaskCandidate, TaskFamily } from '@trellis/domain';
+import type {
+  CalendarDay,
+  GardenSpace,
+  Planting,
+  TaskCandidate,
+  TaskFamily,
+} from '@trellis/domain';
 import {
   plantingAfterCompletedTask,
   plantingAfterHardeningDay,
@@ -16,13 +22,13 @@ export interface WorkDone {
   readonly spaceId: string;
   readonly plantingId: string;
   readonly family: TaskFamily;
-  readonly on: string;
+  readonly on: CalendarDay;
   readonly answer: HarvestAnswer;
 }
 
 function workBehind(
   candidate: TaskCandidate | undefined,
-  on: string,
+  on: CalendarDay,
   answer: HarvestAnswer,
 ): WorkDone | null {
   if (candidate === undefined) return null;
@@ -43,7 +49,7 @@ export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[
   return done;
 }
 
-function hardenedSpace(space: GardenSpace, crop: CropRecord, on: string): GardenSpace {
+function hardenedSpace(space: GardenSpace, crop: CropRecord, on: CalendarDay): GardenSpace {
   const group = new Set(plantingsHardeningOff(space, crop).map((one) => one.id));
   const plantings = space.plantings.map((planting) =>
     group.has(planting.id) ? plantingAfterHardeningDay(planting, on) : planting,

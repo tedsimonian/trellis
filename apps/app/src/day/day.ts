@@ -1,9 +1,10 @@
 import {
-  taskWindowState,
+  type CalendarDay,
   type HeldNote,
   type RainCoversWateringReason,
   type Task,
   type TaskCandidate,
+  taskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
 import { synthesise, workGroupOf } from '@trellis/task-engine';
@@ -36,11 +37,11 @@ function compareForDay(left: Task, right: Task, at: Date): number {
   return byUrgency === 0 ? left.id.localeCompare(right.id) : byUrgency;
 }
 
-function releasedBy(season: Season, date: string): readonly TaskCandidate[] {
+function releasedBy(season: Season, date: CalendarDay): readonly TaskCandidate[] {
   return season.days.filter((day) => day.date <= date).flatMap((day: SeededDay) => day.released);
 }
 
-function coversDay(candidate: TaskCandidate, date: string): boolean {
+function coversDay(candidate: TaskCandidate, date: CalendarDay): boolean {
   const bounds = dayBounds(date);
   if (bounds === null) return false;
   return (
@@ -51,7 +52,7 @@ function coversDay(candidate: TaskCandidate, date: string): boolean {
 
 function stillAsking(
   candidate: TaskCandidate,
-  date: string,
+  date: CalendarDay,
   settled: ReadonlySet<string>,
 ): boolean {
   return !settled.has(candidate.id) && coversDay(candidate, date);
@@ -65,8 +66,8 @@ export function jobKey(job: JobIdentity): string {
 
 export interface OpenJobsInput {
   readonly season: Season;
-  readonly date: string;
-  readonly today: string;
+  readonly date: CalendarDay;
+  readonly today: CalendarDay;
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly log: AnswerLog;
@@ -80,7 +81,7 @@ export function jobsOn(input: OpenJobsInput): readonly Task[] {
 
 function orderedStack(
   season: Season,
-  date: string,
+  date: CalendarDay,
   at: Date,
   units: UnitPreferences,
   log: AnswerLog,
@@ -98,7 +99,7 @@ function orderedStack(
 
 function heldBackCount(
   season: Season,
-  date: string,
+  date: CalendarDay,
   shown: readonly Task[],
   droppedByCap: readonly Task[],
 ): number {
@@ -118,19 +119,19 @@ function heldBackCount(
   return held.size;
 }
 
-function heldBackHorizon(season: Season, date: string): string {
-  const last = lastDate(season) ?? date;
+function heldBackHorizon(season: Season, date: CalendarDay): string {
+  const last: CalendarDay = lastDate(season) ?? date;
   return monthKey(last) === monthKey(date) ? THIS_MONTH : beforeMonth(monthAfter(last));
 }
 
 export interface NextThing {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly headline: string;
 }
 
 function nextThing(
   season: Season,
-  date: string,
+  date: CalendarDay,
   units: UnitPreferences,
   log: AnswerLog,
 ): NextThing | null {
@@ -144,7 +145,7 @@ function nextThing(
   return null;
 }
 
-function anythingClosingThisWeek(season: Season, date: string): boolean {
+function anythingClosingThisWeek(season: Season, date: CalendarDay): boolean {
   const from = dayBounds(date)?.from ?? new Date(0);
   return season.days.some((day) =>
     day.released.some((candidate) => {
@@ -167,7 +168,11 @@ function rainClauseFor(held: readonly HeldNote[]): string | null {
   return furthest === null ? null : HELD_SENTENCE.rain_covers_watering(furthest);
 }
 
-function restReasonFor(season: Season, date: string, held: readonly HeldNote[]): string | null {
+function restReasonFor(
+  season: Season,
+  date: CalendarDay,
+  held: readonly HeldNote[],
+): string | null {
   const rain = rainClauseFor(held);
   return restReasonLine([
     ...(rain === null ? [] : [rain]),
@@ -176,7 +181,7 @@ function restReasonFor(season: Season, date: string, held: readonly HeldNote[]):
 }
 
 export interface DayStack {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly tasks: readonly Task[];
   readonly heldBack: number;
   readonly heldBackHorizon: string;
@@ -186,7 +191,7 @@ export interface DayStack {
 
 export function buildDay(
   season: Season,
-  date: string,
+  date: CalendarDay,
   at: Date,
   units: UnitPreferences,
   log: AnswerLog,

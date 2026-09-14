@@ -6,16 +6,18 @@ import {
   type StartingRoute,
 } from '@trellis/task-engine';
 import {
-  gardenSpaceSchema,
-  parseIsoDate,
+  type CalendarDay,
   type ContainerDepthBand,
   type ContainerKind,
   type ContainerLengthBand,
   type Exposure,
   type GardenSpace,
+  gardenSpaceSchema,
   type GreenhouseProfile,
   type GreenhouseStructure,
+  parseIsoDate,
   type Planting,
+  positiveInt,
   type SpacePlacement,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -89,7 +91,7 @@ export interface SpaceInput {
   readonly id: string;
   readonly answers: CompletedAnswers;
   readonly units: UnitPreferences;
-  readonly plannedOn: string;
+  readonly plannedOn: CalendarDay;
   readonly catalogue: Readonly<Record<string, CropRecord>>;
 }
 
@@ -214,7 +216,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
           width_band: widthBand,
           volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
         }),
-    quantity: answers.count,
+    quantity: positiveInt(answers.count),
   };
   return gardenSpaceSchema.parse({
     id,

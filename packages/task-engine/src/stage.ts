@@ -2,6 +2,7 @@ import {
   addDays,
   formatIsoDate,
   parseIsoDate,
+  type CalendarDay,
   type Planting,
   type StageEntryConditionKind,
   type StageKey,
@@ -11,7 +12,7 @@ import type { CropRecord, CropStage, StageEntryCondition } from '@trellis/crop-s
 
 export interface StageStanding {
   readonly stageKey: StageKey;
-  readonly enteredOn: string;
+  readonly enteredOn: CalendarDay;
   readonly waitingOn: StageWait;
 }
 
@@ -27,7 +28,7 @@ export type StageWait =
   | {
       readonly kind: 'elapsed';
       readonly stageKey: StageKey;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'task';
@@ -74,7 +75,7 @@ export function plantingAfterSowing(
   crop: CropRecord,
   planting: Planting,
   family: TaskFamily,
-  on: string,
+  on: CalendarDay,
 ): Planting {
   if (planting.status !== 'planned') return planting;
   if (!SOWING_FAMILIES.includes(family)) return planting;
@@ -94,7 +95,7 @@ export function plantingAfterCompletedTask(
   crop: CropRecord,
   planting: Planting,
   family: TaskFamily,
-  on: string,
+  on: CalendarDay,
 ): Planting {
   if (planting.status !== 'active') return planting;
   const wait = standingOn(crop, planting, on).waitingOn;
@@ -102,7 +103,7 @@ export function plantingAfterCompletedTask(
   return { ...planting, current_stage_key: wait.stageKey, stage_entered_on: on };
 }
 
-function dayAfter(enteredOn: string, days: number): string {
+function dayAfter(enteredOn: CalendarDay, days: number): CalendarDay {
   return formatIsoDate(addDays(parseIsoDate(enteredOn), days));
 }
 
@@ -119,7 +120,11 @@ function entryConditionOf(stage: CropStage, underCover: boolean): StageEntryCond
   return stage.entry_condition_direct_sown ?? stage.entry_condition;
 }
 
-function timedEntryOf(stage: CropStage, enteredOn: string, underCover: boolean): string | null {
+function timedEntryOf(
+  stage: CropStage,
+  enteredOn: CalendarDay,
+  underCover: boolean,
+): CalendarDay | null {
   const condition = entryConditionOf(stage, underCover);
   return condition.kind === 'elapsed_days' ? dayAfter(enteredOn, condition.days) : null;
 }
@@ -130,7 +135,7 @@ function waitForJob(stage: CropStage, condition: StageEntryCondition): StageWait
     : { kind: 'no_reader', stageKey: stage.stage_key, condition: condition.kind };
 }
 
-function waitFor(stage: CropStage, enteredOn: string, underCover: boolean): StageWait {
+function waitFor(stage: CropStage, enteredOn: CalendarDay, underCover: boolean): StageWait {
   const condition = entryConditionOf(stage, underCover);
   if (condition.kind === 'user_observation') {
     return { kind: 'observation', stageKey: stage.stage_key, prompt: condition.prompt };
@@ -143,10 +148,10 @@ function waitFor(stage: CropStage, enteredOn: string, underCover: boolean): Stag
 
 interface Position {
   readonly stageKey: StageKey;
-  readonly enteredOn: string;
+  readonly enteredOn: CalendarDay;
 }
 
-export function standingOn(crop: CropRecord, planting: Planting, on: string): StageStanding {
+export function standingOn(crop: CropRecord, planting: Planting, on: CalendarDay): StageStanding {
   let sitting: Position = {
     stageKey: planting.current_stage_key,
     enteredOn: planting.stage_entered_on,
@@ -167,7 +172,7 @@ export function standingOn(crop: CropRecord, planting: Planting, on: string): St
   return { ...sitting, waitingOn: { kind: 'end_of_spine' } };
 }
 
-export function advancedPlanting(crop: CropRecord, planting: Planting, on: string): Planting {
+export function advancedPlanting(crop: CropRecord, planting: Planting, on: CalendarDay): Planting {
   const standing = standingOn(crop, planting, on);
   if (standing.stageKey === planting.current_stage_key) return planting;
   return {

@@ -8,15 +8,17 @@ import {
   type StartingRoute,
 } from '@trellis/task-engine';
 import {
-  CONTAINER_KIND_NAMES,
-  minutesAWeekOf,
-  uniformContainerKind,
+  type CalendarDay,
   type ClimateCell,
   type Container,
+  CONTAINER_KIND_NAMES,
   type GardenSpace,
+  minutesAWeekOf,
   type Planting,
+  positiveInt,
   type SpacePurpose,
   type TimeInvestment,
+  uniformContainerKind,
   type UnitPreferences,
 } from '@trellis/domain';
 
@@ -107,7 +109,7 @@ interface NewPlantingInput {
   readonly space: GardenSpace;
   readonly crop: CropRecord;
   readonly struggle: Struggle | null;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly othersArriving?: number;
   readonly route?: StartingRoute | null;
   readonly container?: Container | null;
@@ -135,7 +137,7 @@ function plantingFor(input: NewPlantingInput): Planting | null {
     current_stage_key: startingStageFor(source),
     stage_entered_on: input.today,
     hardening_off_days_done: 0,
-    planting_year_index: 1,
+    planting_year_index: positiveInt(1),
     supply_marks: [],
     jobs_done: [],
     empty_handed_pickings: 0,
@@ -244,7 +246,7 @@ export interface ChosenPlantsInput {
   readonly space: GardenSpace;
   readonly picks: readonly string[];
   readonly shortlist: Shortlist;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly routes?: readonly StartingAnswer[];
   readonly container?: Container | null;
 }

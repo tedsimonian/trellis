@@ -1,9 +1,10 @@
+import type { CalendarDay } from '@trellis/domain';
 import { useEffect, useState } from 'react';
 
 import { openingRecord, type AwayRecord } from './away';
 import { readAwayRecord, writeAwayRecord } from './away-store';
 
-export function useAway(today: string): AwayRecord | null {
+export function useAway(today: CalendarDay): AwayRecord | null {
   const [record, setRecord] = useState<AwayRecord | null>(null);
 
   useEffect(() => {

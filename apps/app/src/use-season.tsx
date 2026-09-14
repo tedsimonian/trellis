@@ -1,15 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  Container,
-  Forecast,
-  GardenSpace,
-  GreenhouseThermometer,
-  GreenhouseVentilation,
-  Planting,
-  ReadinessMark,
-  ShadeLevel,
-  SupplyKind,
+import {
+  type CalendarDay,
+  type Container,
+  type Forecast,
+  type GardenSpace,
+  type GreenhouseThermometer,
+  type GreenhouseVentilation,
+  type Planting,
+  type PositiveInt,
+  type ReadinessMark,
+  type ShadeLevel,
+  type SupplyKind,
 } from '@trellis/domain';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
@@ -74,76 +76,80 @@ export interface SeasonHandle {
   readonly plant: (season: WireSeededSeason) => void;
   readonly setSpaceName: (spaceId: string, name: string) => void;
   readonly setContainerLabel: (spaceId: string, containerId: string, label: string) => void;
-  readonly setCount: (spaceId: string, plantingId: string, next: (count: number) => number) => void;
+  readonly setCount: (
+    spaceId: string,
+    plantingId: string,
+    next: (count: number) => PositiveInt,
+  ) => void;
   readonly addSpace: (added: AddedSpace) => void;
   readonly addPlanting: (added: AddedPlantings) => void;
-  readonly sow: (sown: Sown, today: string) => void;
-  readonly stock: (stockings: readonly Stocking[], today: string) => void;
+  readonly sow: (sown: Sown, today: CalendarDay) => void;
+  readonly stock: (stockings: readonly Stocking[], today: CalendarDay) => void;
   readonly setSupplyMark: (
     spaceId: string,
     plantingId: string,
     supply: SupplyKind,
     mark: ReadinessMark,
   ) => void;
-  readonly observe: (observations: readonly Observation[], today: string) => void;
-  readonly work: (work: readonly WorkDone[], today: string) => void;
-  readonly settle: (jobs: readonly OneTimeJob[], today: string) => void;
-  readonly pick: (answers: readonly PickingAnswers[], today: string) => void;
-  readonly water: (waterings: readonly Watering[], today: string) => void;
-  readonly shade: (shadings: readonly Shading[], today: string) => void;
-  readonly grow: (today: string) => void;
+  readonly observe: (observations: readonly Observation[], today: CalendarDay) => void;
+  readonly work: (work: readonly WorkDone[], today: CalendarDay) => void;
+  readonly settle: (jobs: readonly OneTimeJob[], today: CalendarDay) => void;
+  readonly pick: (answers: readonly PickingAnswers[], today: CalendarDay) => void;
+  readonly water: (waterings: readonly Watering[], today: CalendarDay) => void;
+  readonly shade: (shadings: readonly Shading[], today: CalendarDay) => void;
+  readonly grow: (today: CalendarDay) => void;
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
-  readonly remove: (removal: Removal, today: string) => void;
-  readonly rest: (spaceId: string, since: string | null, today: string) => void;
+  readonly remove: (removal: Removal, today: CalendarDay) => void;
+  readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
   readonly restContainer: (
     spaceId: string,
     containerId: string,
-    since: string | null,
-    today: string,
+    since: CalendarDay | null,
+    today: CalendarDay,
   ) => void;
-  readonly restWhileAway: (spaceIds: readonly string[], today: string) => void;
-  readonly sayRestOffered: (spaceId: string, today: string) => void;
-  readonly sayStillTending: (spaceId: string, today: string) => void;
+  readonly restWhileAway: (spaceIds: readonly string[], today: CalendarDay) => void;
+  readonly sayRestOffered: (spaceId: string, today: CalendarDay) => void;
+  readonly sayStillTending: (spaceId: string, today: CalendarDay) => void;
   readonly setSun: (spaceId: string, hours: number | undefined, shade: ShadeLevel) => void;
   readonly setFitting: (
     spaceId: string,
     fitted:
       | { readonly thermometer: GreenhouseThermometer }
       | { readonly ventilation: GreenhouseVentilation },
-    today: string,
+    today: CalendarDay,
   ) => void;
   readonly setContainerSize: (
     spaceId: string,
     containerId: string,
     size: ContainerSize,
-    today: string,
+    today: CalendarDay,
   ) => void;
   readonly setContainerCount: (
     spaceId: string,
     containerId: string,
-    quantity: number,
-    today: string,
+    quantity: PositiveInt,
+    today: CalendarDay,
   ) => void;
   readonly setContainerFilled: (
     spaceId: string,
     containerId: string,
     filled: boolean,
-    today: string,
+    today: CalendarDay,
   ) => void;
   readonly addContainer: (added: AddedContainer) => void;
   readonly movePlanting: (
     spaceId: string,
     plantingId: string,
     containerId: string,
-    today: string,
+    today: CalendarDay,
   ) => void;
-  readonly sayPlanMoved: (today: string) => void;
+  readonly sayPlanMoved: (today: CalendarDay) => void;
   readonly saveFailed: boolean;
 }
 
 export interface RefreshedForecast {
   readonly forecast: Forecast;
-  readonly today: string;
+  readonly today: CalendarDay;
 }
 
 export interface AddedPlantings {
@@ -151,7 +157,7 @@ export interface AddedPlantings {
   readonly plantings: readonly Planting[];
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly forecast: Forecast;
-  readonly today: string;
+  readonly today: CalendarDay;
 }
 
 export interface AddedContainer {
@@ -159,14 +165,14 @@ export interface AddedContainer {
   readonly container: Container;
   readonly growing: readonly Planting[];
   readonly crops: ReadonlyMap<string, CropRecord>;
-  readonly today: string;
+  readonly today: CalendarDay;
 }
 
 export interface AddedSpace {
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly forecast: Forecast;
-  readonly today: string;
+  readonly today: CalendarDay;
 }
 
 const SeasonContext = createContext<SeasonHandle | null>(null);
@@ -240,7 +246,11 @@ export function SeasonProvider({
     );
   };
 
-  const setCount = (spaceId: string, plantingId: string, next: (count: number) => number): void => {
+  const setCount = (
+    spaceId: string,
+    plantingId: string,
+    next: (count: number) => PositiveInt,
+  ): void => {
     setWire((current) =>
       current === null ? current : withPlantingCount(current, spaceId, plantingId, next),
     );
@@ -258,25 +268,25 @@ export function SeasonProvider({
     );
   };
 
-  const sow = (sown: Sown, today: string): void => {
+  const sow = (sown: Sown, today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withSown(current, sown, today, answered.current),
     );
   };
 
-  const stock = (stockings: readonly Stocking[], today: string): void => {
+  const stock = (stockings: readonly Stocking[], today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withStocked(current, stockings, today, answered.current),
     );
   };
 
-  const remove = (removal: Removal, today: string): void => {
+  const remove = (removal: Removal, today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withRemoved(current, removal, today, answered.current),
     );
   };
 
-  const rest = (spaceId: string, since: string | null, today: string): void => {
+  const rest = (spaceId: string, since: CalendarDay | null, today: CalendarDay): void => {
     setWire((current) =>
       current === null
         ? current
@@ -287,8 +297,8 @@ export function SeasonProvider({
   const restContainer = (
     spaceId: string,
     containerId: string,
-    since: string | null,
-    today: string,
+    since: CalendarDay | null,
+    today: CalendarDay,
   ): void => {
     setWire((current) =>
       current === null
@@ -302,7 +312,7 @@ export function SeasonProvider({
     );
   };
 
-  const restWhileAway = (spaceIds: readonly string[], today: string): void => {
+  const restWhileAway = (spaceIds: readonly string[], today: CalendarDay): void => {
     setWire((current) => {
       if (current === null) return current;
       const rested = withRestedWhileAway(current, spaceIds, today);
@@ -310,11 +320,11 @@ export function SeasonProvider({
     });
   };
 
-  const sayRestOffered = (spaceId: string, today: string): void => {
+  const sayRestOffered = (spaceId: string, today: CalendarDay): void => {
     setWire((current) => (current === null ? current : withRestOffered(current, spaceId, today)));
   };
 
-  const sayStillTending = (spaceId: string, today: string): void => {
+  const sayStillTending = (spaceId: string, today: CalendarDay): void => {
     setWire((current) => (current === null ? current : withStillTending(current, spaceId, today)));
   };
 
@@ -329,7 +339,7 @@ export function SeasonProvider({
     fitted:
       | { readonly thermometer: GreenhouseThermometer }
       | { readonly ventilation: GreenhouseVentilation },
-    today: string,
+    today: CalendarDay,
   ): void => {
     setWire((current) =>
       current === null
@@ -347,7 +357,7 @@ export function SeasonProvider({
     spaceId: string,
     containerId: string,
     size: ContainerSize,
-    today: string,
+    today: CalendarDay,
   ): void => {
     setWire((current) =>
       current === null
@@ -364,8 +374,8 @@ export function SeasonProvider({
   const setContainerCount = (
     spaceId: string,
     containerId: string,
-    quantity: number,
-    today: string,
+    quantity: PositiveInt,
+    today: CalendarDay,
   ): void => {
     setWire((current) =>
       current === null
@@ -383,7 +393,7 @@ export function SeasonProvider({
     spaceId: string,
     containerId: string,
     filled: boolean,
-    today: string,
+    today: CalendarDay,
   ): void => {
     setWire((current) =>
       current === null
@@ -414,7 +424,7 @@ export function SeasonProvider({
     spaceId: string,
     plantingId: string,
     containerId: string,
-    today: string,
+    today: CalendarDay,
   ): void => {
     setWire((current) =>
       current === null
@@ -439,43 +449,43 @@ export function SeasonProvider({
     );
   };
 
-  const observe = (observations: readonly Observation[], today: string): void => {
+  const observe = (observations: readonly Observation[], today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withObserved(current, observations, today, answered.current),
     );
   };
 
-  const work = (done: readonly WorkDone[], today: string): void => {
+  const work = (done: readonly WorkDone[], today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withWorked(current, done, today, answered.current),
     );
   };
 
-  const settle = (jobs: readonly OneTimeJob[], today: string): void => {
+  const settle = (jobs: readonly OneTimeJob[], today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withSettled(current, jobs, today, answered.current),
     );
   };
 
-  const pick = (answers: readonly PickingAnswers[], today: string): void => {
+  const pick = (answers: readonly PickingAnswers[], today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withPicked(current, answers, today, answered.current),
     );
   };
 
-  const water = (waterings: readonly Watering[], today: string): void => {
+  const water = (waterings: readonly Watering[], today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withWatered(current, waterings, today, answered.current),
     );
   };
 
-  const shade = (shadings: readonly Shading[], today: string): void => {
+  const shade = (shadings: readonly Shading[], today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withShaded(current, shadings, today, answered.current),
     );
   };
 
-  const grow = (today: string): void => {
+  const grow = (today: CalendarDay): void => {
     setWire((current) => (current === null ? current : withGrowth(current, today)));
   };
 
@@ -485,7 +495,7 @@ export function SeasonProvider({
     );
   };
 
-  const sayPlanMoved = (today: string): void => {
+  const sayPlanMoved = (today: CalendarDay): void => {
     setWire((current) => (current === null ? current : withPlanMovedSaid(current, today)));
   };
 
@@ -576,7 +586,7 @@ function withPlantings(
 function withSown(
   current: WireSeededSeason,
   sown: Sown,
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const planted = withSowings(current, sown);
@@ -594,7 +604,7 @@ function withSown(
 function withStocked(
   current: WireSeededSeason,
   stockings: readonly Stocking[],
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const stocked = withStockings(current, stockings);
@@ -612,7 +622,7 @@ function withStocked(
 function withObserved(
   current: WireSeededSeason,
   observations: readonly Observation[],
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const moved = withObservations(current, observations);
@@ -630,7 +640,7 @@ function withObserved(
 function withWorked(
   current: WireSeededSeason,
   done: readonly WorkDone[],
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const moved = withWorkDone(current, done);
@@ -648,7 +658,7 @@ function withWorked(
 function withSettled(
   current: WireSeededSeason,
   jobs: readonly OneTimeJob[],
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const settled = withOneTimeJobs(current, jobs);
@@ -666,7 +676,7 @@ function withSettled(
 function withPicked(
   current: WireSeededSeason,
   answers: readonly PickingAnswers[],
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const picked = withPickingAnswers(current, answers);
@@ -684,7 +694,7 @@ function withPicked(
 function withWatered(
   current: WireSeededSeason,
   waterings: readonly Watering[],
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const watered = withWaterings(current, waterings);
@@ -702,7 +712,7 @@ function withWatered(
 function withShaded(
   current: WireSeededSeason,
   shadings: readonly Shading[],
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const shaded = withShadings(current, shadings);
@@ -748,7 +758,7 @@ export function useSeasonStore(): SeasonHandle {
 function withRemoved(
   current: WireSeededSeason,
   removal: Removal,
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const left = withoutRemoved(current, removal);
@@ -766,7 +776,7 @@ function withRemoved(
 function rebuiltAround(
   current: WireSeededSeason,
   changed: WireSeededSeason,
-  today: string,
+  today: CalendarDay,
   rebuild: (input: ReplanInput) => WireSeededSeason,
 ): WireSeededSeason {
   if (changed === current || !forecastStillReaches(changed, today)) return changed;

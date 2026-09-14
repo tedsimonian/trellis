@@ -1,3 +1,4 @@
+import type { CalendarDay } from '@trellis/domain';
 import type { Away } from './day/away';
 import type { ComingBack } from './garden/coming-back';
 import type { RestOffer } from './garden/offer-to-rest';
@@ -5,8 +6,8 @@ import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
 
 export type Notice =
   | { readonly kind: 'neverKnown' }
-  | { readonly kind: 'offline'; readonly lastKnown: string }
-  | { readonly kind: 'stale'; readonly lastKnown: string }
+  | { readonly kind: 'offline'; readonly lastKnown: CalendarDay }
+  | { readonly kind: 'stale'; readonly lastKnown: CalendarDay }
   | { readonly kind: 'failed' }
   | { readonly kind: 'refused'; readonly job: string }
   | {
@@ -21,8 +22,8 @@ export type Notice =
 export type Reachability = 'reachable' | 'unreachable' | 'unknown';
 
 export interface NoticeInput {
-  readonly today: string;
-  readonly lastKnown: string | null;
+  readonly today: CalendarDay;
+  readonly lastKnown: CalendarDay | null;
   readonly reachability: Reachability;
   readonly saveFailed: boolean;
   readonly refusedJob: string | null;
@@ -52,7 +53,7 @@ function replanNotice(input: NoticeInput): Notice | null {
     : null;
 }
 
-function stillOwed(replan: WireReplan, today: string): boolean {
+function stillOwed(replan: WireReplan, today: CalendarDay): boolean {
   return replan.saidOn === null || replan.saidOn === today;
 }
 

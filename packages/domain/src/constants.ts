@@ -1,3 +1,4 @@
+import { clockHour, unitInterval, type ClockHour, type UnitInterval } from './brands.js';
 import type {
   FrostBand,
   FrostProbabilityResolution,
@@ -14,13 +15,25 @@ export const WEATHER_CELL_COORDINATE_PRECISION = 2;
 export const FROST_THRESHOLD_C = 0;
 
 export const FROST_BAND_THRESHOLDS: Readonly<
-  Record<FrostProbabilityResolution, Readonly<Record<Exclude<FrostBand, 'none'>, number>>>
+  Record<FrostProbabilityResolution, Readonly<Record<Exclude<FrostBand, 'none'>, UnitInterval>>>
 > = {
-  ensemble: { watch: 0.1, elevated: 0.3, high: 0.6 },
+  ensemble: {
+    watch: unitInterval(0.1),
+    elevated: unitInterval(0.3),
+    high: unitInterval(0.6),
+  },
   // Four national models quantise the share below freezing to 0, 0.25, 0.5, 0.75 and 1, so watch is unreachable and elevated must sit at exactly one model in four.
-  multi_model: { watch: 0.1, elevated: 0.25, high: 0.75 },
+  multi_model: {
+    watch: unitInterval(0.1),
+    elevated: unitInterval(0.25),
+    high: unitInterval(0.75),
+  },
   // A reanalysis archive is one realisation of a day that already happened, so the probability is 0 or 1.
-  observed: { watch: 1, elevated: 1, high: 1 },
+  observed: {
+    watch: unitInterval(1),
+    elevated: unitInterval(1),
+    high: unitInterval(1),
+  },
 };
 
 export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none'>, number>> = {
@@ -46,7 +59,7 @@ export const VENTED_GREENHOUSE_MINIMUM_RISE_C = 5.6;
 /** A lower bound: the top of that same published 10 to 20 F band, taken where no reading can correct it. https://farm-energy.extension.org/greenhouse-ventilation/ */
 export const UNREAD_GREENHOUSE_MINIMUM_RISE_C = 11.1;
 
-export const GREENHOUSE_SUNNY_DAY_FRACTION = 0.5;
+export const GREENHOUSE_SUNNY_DAY_FRACTION = unitInterval(0.5);
 
 /** Extension guidance puts tomato flower drop at 50 hour hot spells, which two days and the night between cover. */
 export const HEAT_RUN_DAYS = 2;
@@ -347,16 +360,22 @@ export const CONFIRMATION_GRACE_DAYS_BY_FAMILY: Readonly<Record<TaskFamily, numb
 
 export const CONFIRMATION_WINDOW_DAYS = 3;
 
-export const ENGINE_CANCEL_RATE_THRESHOLD = 0.05;
+export const ENGINE_CANCEL_RATE_THRESHOLD = unitInterval(0.05);
 
 /** Sixty-four percent of users abandon an app that sends more than five pushes a week. */
-export const NOTIFICATION_POLICY = {
+export const NOTIFICATION_POLICY: {
+  readonly minimumDigestUrgency: Urgency;
+  readonly interruptUrgency: Urgency;
+  readonly maxDigestsPerDay: number;
+  readonly quietHoursStartLocal: ClockHour;
+  readonly quietHoursEndLocal: ClockHour;
+} = {
   minimumDigestUrgency: 3,
   interruptUrgency: 5,
   maxDigestsPerDay: 1,
-  quietHoursStartLocal: 21,
-  quietHoursEndLocal: 7,
-} as const;
+  quietHoursStartLocal: clockHour(21),
+  quietHoursEndLocal: clockHour(7),
+};
 
 export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   'frost.protect': 5,

@@ -1,4 +1,5 @@
 import type {
+  ClockHour,
   NotificationKind,
   TimeInvestment,
   TimePeriod,
@@ -54,7 +55,7 @@ export function zoneLine(zone: string): string {
 
 const ON_THE_HOUR = '00';
 
-export function hourLabel(hour: number): string {
+export function hourLabel(hour: ClockHour): string {
   return `${String(hour)}:${ON_THE_HOUR}`;
 }
 
@@ -65,7 +66,7 @@ export const WHEN_IT_ARRIVES = 'When it arrives';
 
 const I_STAY_QUIET_OVERNIGHT = 'I stay quiet overnight.';
 
-export function hourBoundLine(hours: readonly number[]): string {
+export function hourBoundLine(hours: readonly ClockHour[]): string {
   const first = hours.at(0);
   const last = hours.at(-1);
   if (first === undefined || last === undefined) {

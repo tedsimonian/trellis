@@ -1,8 +1,9 @@
 import {
-  SUPPLY_KIND_VALUES,
-  readinessMarkFor,
+  type CalendarDay,
   type GardenSpace,
   type Planting,
+  readinessMarkFor,
+  SUPPLY_KIND_VALUES,
   type SupplyKind,
   type TaskCandidate,
   type TaskFamily,
@@ -47,7 +48,7 @@ export function acquiringStarts(planting: Planting, supply: SupplyKind): boolean
 export function plantingAfterAcquiring(
   planting: Planting,
   supply: SupplyKind,
-  on: string,
+  on: CalendarDay,
 ): Planting {
   if (!acquiringStarts(planting, supply)) return planting;
   return { ...planting, status: 'active', started_on: on, stage_entered_on: on };

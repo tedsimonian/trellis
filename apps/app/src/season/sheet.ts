@@ -1,4 +1,10 @@
-import { lastUsableDate, taskWindowState, type Task, type UnitPreferences } from '@trellis/domain';
+import {
+  lastUsableDate,
+  taskWindowState,
+  type CalendarDay,
+  type Task,
+  type UnitPreferences,
+} from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
 import { statusRole, type StatusRole } from '../day/card';
@@ -70,7 +76,7 @@ export interface SeasonSheet {
 
 export interface SeasonSheetInput {
   readonly season: Season;
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly log: AnswerLog;
@@ -100,7 +106,7 @@ function jobsOfSeason(
 interface Job {
   readonly key: string;
   readonly governing: Task;
-  readonly due: string;
+  readonly due: CalendarDay;
   readonly done: boolean;
   readonly repeating: boolean;
 }
@@ -130,17 +136,17 @@ function compareJobs(left: Job, right: Job): number {
   return byUrgency === 0 ? left.key.localeCompare(right.key) : byUrgency;
 }
 
-function partOfMonth(date: string): MonthPart {
+function partOfMonth(date: CalendarDay): MonthPart {
   return (dayOfMonthNumber(date) ?? 1) >= LATE_FROM_DAY_OF_MONTH ? 'Late' : 'Early';
 }
 
-function distantLabel(due: string, date: string): string {
+function distantLabel(due: CalendarDay, date: CalendarDay): string {
   const months = monthsApart(date, due) ?? 0;
   if (months <= WEEK_WITHIN_MONTHS) return whenInWeekOf(dayOfMonth(mondayOfWeek(due)));
   return whenInPartOfMonth(partOfMonth(due), shortMonthName(due));
 }
 
-function whenLabel(job: Job, date: string, at: Date): string {
+function whenLabel(job: Job, date: CalendarDay, at: Date): string {
   if (job.done) return WHEN_DONE;
   const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
@@ -152,12 +158,12 @@ function whenLabel(job: Job, date: string, at: Date): string {
 
 const UNDIMMED_PAST_DAYS = 7;
 
-function dimmed(job: Job, date: string): boolean {
+function dimmed(job: Job, date: CalendarDay): boolean {
   if (!job.done) return false;
   return (daysBetween(job.due, date) ?? 0) > UNDIMMED_PAST_DAYS;
 }
 
-function rowOf(job: Job, date: string, at: Date, place: string | null): SeasonSheetRow {
+function rowOf(job: Job, date: CalendarDay, at: Date, place: string | null): SeasonSheetRow {
   const when = whenLabel(job, date, at);
   return {
     id: job.key,
@@ -171,7 +177,7 @@ function rowOf(job: Job, date: string, at: Date, place: string | null): SeasonSh
 }
 
 interface DatedRow {
-  readonly due: string;
+  readonly due: CalendarDay;
   readonly row: SeasonSheetRow;
 }
 
@@ -183,7 +189,7 @@ interface MonthOfRows {
   readonly rows: SeasonSheetRow[];
 }
 
-function monthOfRows(due: string, now: boolean, named: boolean): MonthOfRows {
+function monthOfRows(due: CalendarDay, now: boolean, named: boolean): MonthOfRows {
   return {
     month: monthName(due),
     heading: named ? monthNameWithYear(due) : monthName(due),
@@ -193,7 +199,7 @@ function monthOfRows(due: string, now: boolean, named: boolean): MonthOfRows {
   };
 }
 
-function monthsOf(dated: readonly DatedRow[], date: string): readonly MonthOfRows[] {
+function monthsOf(dated: readonly DatedRow[], date: CalendarDay): readonly MonthOfRows[] {
   const shown = monthKey(date);
   const named = crossesAYear([...dated.map((item) => item.due), date]);
   const months: MonthOfRows[] = [];

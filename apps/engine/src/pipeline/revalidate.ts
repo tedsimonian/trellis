@@ -1,7 +1,8 @@
 import {
-  lastUsableDate,
+  type CalendarDay,
   type ForecastReading,
   type GardenSpace,
+  lastUsableDate,
   type StatusReason,
   type Task,
   type TaskCandidate,
@@ -68,7 +69,7 @@ export function revalidate(
   held: readonly HeldCandidate[],
   forecast: ForecastReading,
   at: Date,
-  today: string,
+  today: CalendarDay,
 ): readonly Cancellation[] {
   // East of UTC+5 the UTC end of the frosty day is still ahead at five in the garden's morning.
   const stillOpen = openTasks.filter(

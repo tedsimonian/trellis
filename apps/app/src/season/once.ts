@@ -1,4 +1,4 @@
-import type { GardenSpace, TaskCandidate } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, TaskCandidate } from '@trellis/domain';
 import { REPEAT_BY_FAMILY } from '@trellis/domain';
 import { plantingAfterOneTimeJob } from '@trellis/task-engine';
 
@@ -10,10 +10,13 @@ export interface OneTimeJob {
   readonly spaceId: string;
   readonly plantingId: string;
   readonly templateId: string;
-  readonly on: string;
+  readonly on: CalendarDay;
 }
 
-function oneTimeJobBehind(candidate: TaskCandidate | undefined, on: string): OneTimeJob | null {
+function oneTimeJobBehind(
+  candidate: TaskCandidate | undefined,
+  on: CalendarDay,
+): OneTimeJob | null {
   if (candidate === undefined) return null;
   const { garden_space_id: spaceId, planting_id: plantingId, template_id: templateId } = candidate;
   if (plantingId === null) return null;

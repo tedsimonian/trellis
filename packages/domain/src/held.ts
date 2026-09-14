@@ -1,3 +1,5 @@
+import type { CalendarDay } from './brands.js';
+
 export const HELD_REASON_KINDS = [
   'sowing_opens',
   'rain_covers_watering',
@@ -8,8 +10,8 @@ export type HeldReasonKind = (typeof HELD_REASON_KINDS)[number];
 
 export interface SowingOpensReason {
   readonly kind: 'sowing_opens';
-  readonly opens_on: string;
-  readonly last_sowing_on: string;
+  readonly opens_on: CalendarDay;
+  readonly last_sowing_on: CalendarDay;
 }
 
 export interface RainCoversWateringReason {

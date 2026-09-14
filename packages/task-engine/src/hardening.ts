@@ -1,9 +1,10 @@
 import {
+  addDays,
+  type CalendarDay,
   HARDENING_FIRST_DAY_HOURS,
   HARDENING_FULL_DAY_HOURS,
   HARDENING_OVERNIGHT_DAYS,
   HARDENING_STEP_HOURS,
-  addDays,
   parseIsoDate,
   type Planting,
 } from '@trellis/domain';
@@ -71,9 +72,10 @@ export function hardeningChain(group: readonly Planting[]): HardeningChain {
   };
 }
 
-export function plantingAfterHardeningDay(planting: Planting, on: string): Planting {
+export function plantingAfterHardeningDay(planting: Planting, on: CalendarDay): Planting {
   if (planting.status !== 'active') return planting;
-  if (on <= (planting.last_hardened_off_on ?? '')) return planting;
+  if (planting.last_hardened_off_on !== undefined && on <= planting.last_hardened_off_on)
+    return planting;
   return {
     ...planting,
     hardening_off_days_done: planting.hardening_off_days_done + 1,

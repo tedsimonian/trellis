@@ -1,13 +1,14 @@
 import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
+  type CalendarDay,
   formatIsoDate,
-  parseIsoDate,
-  withEmptyHandedRun,
-  withMorePickingToCome,
   type Lifecycle,
+  parseIsoDate,
   type Planting,
   type PlantingStatus,
+  withEmptyHandedRun,
+  withMorePickingToCome,
 } from '@trellis/domain';
 
 export const EMPTY_HANDED_PICKINGS_BEFORE_ASKING = 3;
@@ -49,7 +50,7 @@ export interface FinishedTriggers {
 export function askIfFinished(
   crop: CropRecord,
   planting: Planting,
-  on: string,
+  on: CalendarDay,
 ): FinishedTriggers | null {
   if (planting.status !== 'active') return null;
   if (carriesOverBetweenSeasons(crop)) return null;
@@ -81,7 +82,7 @@ export function plantingAfterFinished(crop: CropRecord, planting: Planting): Pla
   return { ...planting, status };
 }
 
-export function plantingAfterMorePickingToCome(planting: Planting, on: string): Planting {
+export function plantingAfterMorePickingToCome(planting: Planting, on: CalendarDay): Planting {
   if (planting.status !== 'active') return planting;
   return withMorePickingToCome(planting, on);
 }

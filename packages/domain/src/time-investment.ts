@@ -1,3 +1,4 @@
+import { positiveInt, type PositiveInt } from './brands.js';
 import {
   WEEKLY_TIME_BUDGET_VALUES,
   type TimePeriod,
@@ -26,7 +27,7 @@ const DAYS_IN_A_PERIOD: Readonly<Record<TimePeriod, number>> = {
 };
 
 export interface TimeInvestment {
-  readonly amount: number;
+  readonly amount: PositiveInt;
   readonly unit: TimeUnit;
   readonly period: TimePeriod;
 }
@@ -113,10 +114,10 @@ export const AMOUNT_BOUNDS_BY_UNIT: Readonly<Record<TimeUnit, AmountBounds>> = {
   hour: { least: 1, most: 12, step: 1 },
 };
 
-function nearestAmount(amount: number, unit: TimeUnit): number {
+function nearestAmount(amount: number, unit: TimeUnit): PositiveInt {
   const bounds = AMOUNT_BOUNDS_BY_UNIT[unit];
   const stepped = Math.round(amount / bounds.step) * bounds.step;
-  return Math.min(bounds.most, Math.max(bounds.least, stepped));
+  return positiveInt(Math.min(bounds.most, Math.max(bounds.least, stepped)));
 }
 
 export function withAmountStep(investment: TimeInvestment, steps: number): TimeInvestment {
@@ -137,11 +138,11 @@ export function withUnit(investment: TimeInvestment, unit: TimeUnit): TimeInvest
 }
 
 export const TIME_INVESTMENT_BY_WEEKLY_BAND: Readonly<Record<WeeklyTimeBudget, TimeInvestment>> = {
-  ten_minutes: { amount: 10, unit: 'minute', period: 'week' },
-  thirty_minutes: { amount: 30, unit: 'minute', period: 'week' },
-  one_hour: { amount: 1, unit: 'hour', period: 'week' },
-  two_hours: { amount: 2, unit: 'hour', period: 'week' },
-  hour_plus: { amount: 3, unit: 'hour', period: 'week' },
+  ten_minutes: { amount: positiveInt(10), unit: 'minute', period: 'week' },
+  thirty_minutes: { amount: positiveInt(30), unit: 'minute', period: 'week' },
+  one_hour: { amount: positiveInt(1), unit: 'hour', period: 'week' },
+  two_hours: { amount: positiveInt(2), unit: 'hour', period: 'week' },
+  hour_plus: { amount: positiveInt(3), unit: 'hour', period: 'week' },
 };
 
 export const TIME_INVESTMENT_UNTIL_ASKED: TimeInvestment =

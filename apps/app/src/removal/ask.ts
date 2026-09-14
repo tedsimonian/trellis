@@ -1,4 +1,4 @@
-import type { GardenSpace, Planting, TaskCandidate } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, Planting, TaskCandidate } from '@trellis/domain';
 
 import { dayAndShortMonth } from '../day/calendar';
 import { jobKey } from '../day/day';
@@ -60,7 +60,7 @@ function countedRow(name: string, count: number): readonly TableFigure[] {
 function jobsStillPlanned(
   season: Season,
   log: AnswerLog,
-  today: string,
+  today: CalendarDay,
   about: (candidate: TaskCandidate) => boolean,
 ): number {
   const settled = settledTasks(log);
@@ -95,7 +95,12 @@ function accountSubject(season: Season, entries: number): Subject {
   };
 }
 
-function spaceSubject(season: Season, log: AnswerLog, today: string, space: GardenSpace): Subject {
+function spaceSubject(
+  season: Season,
+  log: AnswerLog,
+  today: CalendarDay,
+  space: GardenSpace,
+): Subject {
   const jobs = jobsStillPlanned(
     season,
     log,
@@ -115,7 +120,7 @@ function spaceSubject(season: Season, log: AnswerLog, today: string, space: Gard
 function containerSubject(
   season: Season,
   log: AnswerLog,
-  today: string,
+  today: CalendarDay,
   space: GardenSpace,
   containerId: string,
 ): Subject | null {
@@ -138,7 +143,7 @@ function containerSubject(
 function plantingSubject(
   season: Season,
   log: AnswerLog,
-  today: string,
+  today: CalendarDay,
   space: GardenSpace,
   plantingId: string,
 ): Subject | null {
@@ -178,7 +183,7 @@ function closingFor(kind: RemovalKind): string {
 function subjectOf(
   season: Season,
   log: AnswerLog,
-  today: string,
+  today: CalendarDay,
   removal: Removal,
   entries: number,
 ): Subject | null {
@@ -195,7 +200,7 @@ function subjectOf(
 export interface RemovalAskInput {
   readonly season: Season;
   readonly log: AnswerLog;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly removal: Removal;
   readonly diaryEntries: number;
 }

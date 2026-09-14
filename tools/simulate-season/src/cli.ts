@@ -3,7 +3,13 @@ import path from 'node:path';
 
 import { argument, argumentList, required } from '@trellis/config';
 import { indexCropsBySlug } from '@trellis/crop-schema';
-import { TASK_FAMILY_VALUES, forecastSchema, type Forecast } from '@trellis/domain';
+import {
+  TASK_FAMILY_VALUES,
+  calendarDay,
+  forecastSchema,
+  type CalendarDay,
+  type Forecast,
+} from '@trellis/domain';
 import {
   loadGuardedCell,
   loadSpaceFiles,
@@ -18,6 +24,11 @@ import { reportLines, silentFamilies } from './report.js';
 import { simulateSeason } from './simulate.js';
 
 const DEFAULT_SEED = 'trellis';
+
+function dayArgument(name: string): CalendarDay | undefined {
+  const given = argument(name);
+  return given === undefined ? undefined : calendarDay(given);
+}
 
 function behaviourFrom(): BehaviourName {
   const given = argument('behaviour') ?? 'realistic';
@@ -36,7 +47,12 @@ const spaces = await loadSpaceFiles(argumentList('space'));
 const [account] = spaces;
 const records = await loadValidatedCrops();
 const recording = await loadRecording(required('recording'));
-const firstDay = argument('from') ?? recording.days[0]?.date ?? '';
+const firstDay = dayArgument('from') ?? recording.days[0]?.date;
+if (firstDay === undefined) {
+  throw new Error(
+    'The recording holds no days, so there is no first day to derive a climate cell for.',
+  );
+}
 const { cell: climate, warning: climateWarning } = await loadGuardedCell(account, firstDay);
 const behaviour = behaviourFrom();
 const seed = argument('seed') ?? DEFAULT_SEED;
@@ -50,8 +66,8 @@ const result = simulateSeason({
   timeBudget: timeBudgetFrom(),
   behaviour,
   seed,
-  from: argument('from'),
-  to: argument('to'),
+  from: dayArgument('from'),
+  to: dayArgument('to'),
 });
 
 if (climateWarning !== null) {

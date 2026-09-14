@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Planting } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, Planting } from '@trellis/domain';
 import {
   familyOf,
   plantingAfterFinished,
@@ -15,7 +15,7 @@ export interface PickingAnswers {
   readonly spaceId: string;
   readonly plantingId: string;
   readonly emptyHandedRun: number;
-  readonly moreToComeOn: string | null;
+  readonly moreToComeOn: CalendarDay | null;
   readonly finished: boolean;
 }
 
@@ -39,11 +39,11 @@ interface Running {
   spaceId: string;
   plantingId: string;
   emptyHandedRun: number;
-  moreToComeOn: string | null;
+  moreToComeOn: CalendarDay | null;
   finished: boolean;
 }
 
-function carried(running: Running, says: PickingSays, on: string): void {
+function carried(running: Running, says: PickingSays, on: CalendarDay): void {
   if (says === 'empty_handed') running.emptyHandedRun += 1;
   if (says === 'in_hand') running.emptyHandedRun = 0;
   if (says === 'more_to_come') {

@@ -1,16 +1,59 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  type CalendarDay,
+  type ClimateCell,
   climateCellSchema,
+  type Container,
+  type ContainerDepthBand,
+  type ContainerKind,
+  containerDepthBandSchema,
+  containerKindSchema,
+  type ContainerLengthBand,
+  containerLengthBandSchema,
+  type Exposure,
+  exposureSchema,
+  type GardenSpace,
   gardenSpaceSchema,
+  type GreenhouseHeating,
+  greenhouseHeatingSchema,
+  type GreenhouseProfile,
+  type GreenhouseShading,
+  greenhouseShadingSchema,
+  type GreenhouseStructure,
+  greenhouseStructureSchema,
+  type GreenhouseThermometer,
+  greenhouseThermometerSchema,
+  type GreenhouseVentilation,
+  greenhouseVentilationSchema,
+  type GrowingMedium,
+  growingMediumSchema,
+  type GrowLight,
+  growLightSchema,
+  type LocationSource,
+  locationSourceSchema,
+  type Planting,
+  type PlantingSource,
+  plantingSourceSchema,
+  type PlantingStatus,
+  plantingStatusSchema,
+  type PositiveInt,
+  positiveIntSchema,
+  type PropagationMethod,
+  readinessMarkSchema,
+  type ShadeLevel,
+  shadeLevelSchema,
+  type SpacePlacement,
+  spacePlacementSchema,
+  type SpacePurpose,
+  spacePurposeSchema,
+  type StageKey,
+  stageKeySchema,
+  supplyKindSchema,
+  type TimeInvestment,
   timePeriodSchema,
   timeUnitSchema,
-  type ClimateCell,
-  type Container,
-  type GardenSpace,
-  type GreenhouseProfile,
-  type Planting,
-  type PropagationMethod,
-  type TimeInvestment,
+  type ZoneSource,
+  zoneSourceSchema,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -19,7 +62,7 @@ export interface ClimateCellColumns {
   readonly latitude: number;
   readonly longitude: number;
   readonly hardiness_zone: string;
-  readonly zone_source: string;
+  readonly zone_source: ZoneSource;
   readonly derived_hardiness_zone: string | null;
   readonly mean_annual_extreme_min_c: number;
   readonly last_frost_doy_p10: number;
@@ -57,18 +100,18 @@ export function climateCellColumns(cell: ClimateCell): ClimateCellColumns {
 }
 
 export interface ContainerColumns {
-  readonly kind: string;
+  readonly kind: ContainerKind;
   readonly label: string;
   readonly depth_cm: number;
-  readonly depth_band: string | null;
+  readonly depth_band: ContainerDepthBand | null;
   readonly length_cm: number | null;
-  readonly length_band: string | null;
+  readonly length_band: ContainerLengthBand | null;
   readonly width_cm: number | null;
-  readonly width_band: string | null;
+  readonly width_band: ContainerLengthBand | null;
   readonly volume_l: number | null;
-  readonly growing_medium: string | null;
+  readonly growing_medium: GrowingMedium | null;
   readonly already_filled: boolean | null;
-  readonly quantity: number;
+  readonly quantity: PositiveInt;
 }
 
 export function containerColumns(container: Container): ContainerColumns {
@@ -89,12 +132,12 @@ export function containerColumns(container: Container): ContainerColumns {
 }
 
 export interface GreenhouseColumns {
-  readonly structure: string;
-  readonly heating: string;
+  readonly structure: GreenhouseStructure;
+  readonly heating: GreenhouseHeating;
   readonly heater_set_point_c: number | null;
-  readonly ventilation: string;
-  readonly shading: string;
-  readonly thermometer: string;
+  readonly ventilation: GreenhouseVentilation;
+  readonly shading: GreenhouseShading;
+  readonly thermometer: GreenhouseThermometer;
   readonly glazing_layers: number | null;
   readonly floor_area_m2: number | null;
 }
@@ -125,13 +168,13 @@ export interface PlantingColumns {
   readonly cultivar: string | null;
   readonly quantity: number;
   readonly propagation_method: PropagationMethod;
-  readonly source: string;
+  readonly source: PlantingSource;
   readonly raised_under_cover: boolean | null;
   readonly started_at: string | null;
-  readonly current_stage_key: string;
+  readonly current_stage_key: StageKey;
   readonly stage_entered_at: string;
-  readonly planting_year_index: number;
-  readonly status: string;
+  readonly planting_year_index: PositiveInt;
+  readonly status: PlantingStatus;
   readonly last_watered_on: string | null;
   readonly hardening_off_days_done: number;
   readonly last_hardened_off_on: string | null;
@@ -140,7 +183,7 @@ export interface PlantingColumns {
 // Noon UTC is inside the same calendar day everywhere between UTC-11 and UTC+12, and midnight is not.
 const MIDDAY_UTC = 'T12:00:00Z';
 
-export function instantFor(day: string): string {
+export function instantFor(day: CalendarDay): string {
   return `${day}${MIDDAY_UTC}`;
 }
 
@@ -169,7 +212,7 @@ export interface LocationColumns {
   readonly timezone: string;
   readonly country: string;
   readonly admin1: string | null;
-  readonly source: string;
+  readonly source: LocationSource;
 }
 
 export function locationColumns(space: GardenSpace): LocationColumns {
@@ -186,13 +229,13 @@ export function locationColumns(space: GardenSpace): LocationColumns {
 
 export interface SpaceColumns {
   readonly name: string;
-  readonly exposure: string;
-  readonly placement: string;
-  readonly purpose: string | null;
+  readonly exposure: Exposure;
+  readonly placement: SpacePlacement;
+  readonly purpose: SpacePurpose | null;
   readonly aspect_degrees: number | null;
   readonly sun_hours_estimate: number | null;
-  readonly shade_level: string;
-  readonly grow_light: string;
+  readonly shade_level: ShadeLevel;
+  readonly grow_light: GrowLight;
 }
 
 export function spaceColumns(space: GardenSpace): SpaceColumns {
@@ -324,16 +367,16 @@ export function newPlanting(input: NewPlantingInput): NewPlantingInSpace {
 
 export const heldContainerSchema = z.object({
   id: z.string().min(1),
-  kind: z.string().min(1),
+  kind: containerKindSchema,
   label: z.string(),
   depth_cm: z.number(),
-  depth_band: z.string().nullable(),
+  depth_band: containerDepthBandSchema.nullable(),
   length_cm: z.number().nullable(),
-  length_band: z.string().nullable(),
+  length_band: containerLengthBandSchema.nullable(),
   width_cm: z.number().nullable(),
-  width_band: z.string().nullable(),
+  width_band: containerLengthBandSchema.nullable(),
   volume_l: z.number().nullable(),
-  growing_medium: z.string().nullable(),
+  growing_medium: growingMediumSchema.nullable(),
   already_filled: z.boolean().nullable(),
   resting_since: z.string().nullable(),
   quantity: z.number().int(),
@@ -345,9 +388,9 @@ export const heldPlantingSchema = z.object({
   container_id: z.string().min(1),
   cultivar: z.string().nullable(),
   quantity: z.number().int(),
-  source: z.string().min(1),
-  status: z.string().min(1),
-  current_stage_key: z.string().min(1),
+  source: plantingSourceSchema,
+  status: plantingStatusSchema,
+  current_stage_key: stageKeySchema,
   stage_entered_at: z.string().min(1),
   started_at: z.string().nullable(),
   planting_year_index: z.number().int(),
@@ -359,7 +402,7 @@ export const heldPlantingSchema = z.object({
   empty_handed_pickings: z.number().int(),
   still_picking_said_on: z.string().nullable(),
   planting_supply_marks: z
-    .array(z.object({ supply: z.string().min(1), mark: z.string().min(1) }))
+    .array(z.object({ supply: supplyKindSchema, mark: readinessMarkSchema }))
     .default([]),
   planting_jobs_done: z
     .array(z.object({ template_id: z.string().min(1), done_on: z.string().min(1) }))
@@ -375,23 +418,23 @@ export const heldLocationSchema = z.object({
   timezone: z.string().min(1),
   country: z.string(),
   admin1: z.string().nullable(),
-  source: z.string().min(1),
+  source: locationSourceSchema,
   climate_cell_key: z.string().nullable(),
 });
 
 export const heldSpaceIdentitySchema = z.object({
   id: z.string().min(1),
   name: z.string(),
-  exposure: z.string().min(1),
-  placement: z.string().min(1),
+  exposure: exposureSchema,
+  placement: spacePlacementSchema,
 });
 
 export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
-  purpose: z.string().nullable(),
+  purpose: spacePurposeSchema.nullable(),
   aspect_degrees: z.number().nullable(),
   sun_hours_estimate: z.number().nullable(),
-  shade_level: z.string().min(1),
-  grow_light: z.string().min(1),
+  shade_level: shadeLevelSchema,
+  grow_light: growLightSchema,
   created_at: z.string().min(1),
   resting_since: z.string().nullable(),
   rest_offered_on: z.string().nullable(),
@@ -404,12 +447,12 @@ export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
 
 export const heldGreenhouseSchema = z.object({
   garden_space_id: z.string().min(1),
-  structure: z.string().min(1),
-  heating: z.string().min(1),
+  structure: greenhouseStructureSchema,
+  heating: greenhouseHeatingSchema,
   heater_set_point_c: z.number().nullable(),
-  ventilation: z.string().min(1),
-  shading: z.string().min(1),
-  thermometer: z.string().min(1),
+  ventilation: greenhouseVentilationSchema,
+  shading: greenhouseShadingSchema,
+  thermometer: greenhouseThermometerSchema,
   glazing_layers: z.number().nullable(),
   floor_area_m2: z.number().nullable(),
 });
@@ -419,7 +462,7 @@ export const heldCellSchema = z.object({
   latitude: z.number(),
   longitude: z.number(),
   hardiness_zone: z.string().min(1),
-  zone_source: z.string().min(1),
+  zone_source: zoneSourceSchema,
   derived_hardiness_zone: z.string().nullable(),
   mean_annual_extreme_min_c: z.number(),
   last_frost_doy_p10: z.number().int(),
@@ -435,7 +478,7 @@ export const heldCellSchema = z.object({
 });
 
 export const heldProfileSchema = z.object({
-  time_investment_amount: z.number().int().positive(),
+  time_investment_amount: positiveIntSchema,
   time_investment_unit: timeUnitSchema,
   time_investment_period: timePeriodSchema,
 });

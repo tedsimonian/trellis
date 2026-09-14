@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
+  CalendarDay,
   ClimateCell,
   Container,
   GardenSpace,
@@ -48,7 +49,7 @@ export interface AddPlantingHandle {
   readonly room: ReadonlyMap<string, string>;
   readonly plantsOpen: boolean;
   readonly phase: Phase;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly toggle: (slug: string) => void;
   readonly grow: (asked: GrowRequest) => GrowOutcome;
   readonly openPlants: (open: boolean) => void;

@@ -1,5 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, GardenSpace, Planting, PlantingStatus } from '@trellis/domain';
+import {
+  type CalendarDay,
+  type ClimateCell,
+  type GardenSpace,
+  type Planting,
+  type PlantingStatus,
+  type PositiveInt,
+  positiveInt,
+} from '@trellis/domain';
 
 import { batchRowLabel, plantRowLabel } from './copy';
 import { sowingClosedOn } from './sowing-closed';
@@ -21,8 +29,8 @@ export const GROUP_FLOOR = 1;
 
 export const GROUP_STEP = 1;
 
-export function countAfterStep(count: number, step: number): number {
-  return Math.max(GROUP_FLOOR, count + step);
+export function countAfterStep(count: number, step: number): PositiveInt {
+  return positiveInt(Math.max(GROUP_FLOOR, count + step));
 }
 
 export function stepIsSpent(count: number, step: number): boolean {
@@ -103,7 +111,7 @@ export function plantGroups(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   climate: ClimateCell,
-  today: string,
+  today: CalendarDay,
 ): readonly PlantGroup[] {
   const ordinals = batchOrdinals(space);
   const groups: PlantGroup[] = [];

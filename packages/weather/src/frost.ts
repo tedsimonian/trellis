@@ -1,8 +1,12 @@
 import {
+  clampToUnitInterval,
   FROST_BAND_THRESHOLDS,
   FROST_THRESHOLD_C,
+  positiveInt,
   type FrostBand,
   type FrostProbabilityResolution,
+  type PositiveInt,
+  type UnitInterval,
 } from '@trellis/domain';
 
 /** Four models quantise the probability to 0, 0.25, 0.5, 0.75 and 1, so the watch band is unreachable on this path. */
@@ -17,10 +21,10 @@ export const MULTI_MODEL_MEMBERS: readonly string[] = [
 export const ENSEMBLE_MEMBER_COUNT = 51;
 
 export interface FrostProbability {
-  readonly probability: number;
+  readonly probability: UnitInterval;
   readonly band: FrostBand;
   readonly resolution: FrostProbabilityResolution;
-  readonly memberCount: number;
+  readonly memberCount: PositiveInt;
 }
 
 export function frostBandFor(
@@ -43,14 +47,15 @@ function frostFrom(
   memberMinimaC: readonly number[],
   resolution: FrostProbabilityResolution,
 ): FrostProbability | null {
-  if (memberMinimaC.length === 0) return null;
+  const members = memberMinimaC.length;
+  if (members === 0) return null;
   const below = memberMinimaC.filter((value) => value <= FROST_THRESHOLD_C).length;
-  const probability = below / memberMinimaC.length;
+  const probability = clampToUnitInterval(below / members);
   return {
     probability,
     band: frostBandFor(probability, resolution),
     resolution,
-    memberCount: memberMinimaC.length,
+    memberCount: positiveInt(members),
   };
 }
 

@@ -4,7 +4,12 @@ import path from 'node:path';
 import { climateCellKey, guardFrostDates, loadClimateCells } from '@trellis/climate';
 import { DATA_DIR } from '@trellis/config';
 import { lintCropSet, loadCropRecords, type CropRecord } from '@trellis/crop-schema';
-import { gardenSpaceSchema, type ClimateCell, type GardenSpace } from '@trellis/domain';
+import {
+  type CalendarDay,
+  type ClimateCell,
+  type GardenSpace,
+  gardenSpaceSchema,
+} from '@trellis/domain';
 import { parse as parseYaml } from 'yaml';
 
 export interface GuardedCell {
@@ -52,7 +57,10 @@ function deriveHint(space: GardenSpace, today: string): string {
   );
 }
 
-export async function loadGuardedCell(space: GardenSpace, today: string): Promise<GuardedCell> {
+export async function loadGuardedCell(
+  space: GardenSpace,
+  today: CalendarDay,
+): Promise<GuardedCell> {
   const key = climateCellKey(space.location.latitude, space.location.longitude);
   const measured = (await loadClimateCells()).get(key);
   if (measured === undefined) {

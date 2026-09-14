@@ -7,13 +7,12 @@ import {
   runCommandLine,
 } from '@trellis/config';
 import { resolvePublishTarget } from '@trellis/crop-publish';
+import { formatIsoDate } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
 
 import { createDevGardenClient, loadGarden } from './apply.js';
 
 const SUCCESS = 0;
-
-const ISO_DATE_LENGTH = 10;
 
 export async function run(argv: readonly string[]): Promise<number> {
   const { values } = parseArgs({
@@ -36,7 +35,7 @@ export async function run(argv: readonly string[]): Promise<number> {
   );
 
   const space = await loadSpaceFile(values.space);
-  await loadGuardedCell(space, new Date().toISOString().slice(0, ISO_DATE_LENGTH));
+  await loadGuardedCell(space, formatIsoDate(new Date()));
   const key = climateCellKey(space.location.latitude, space.location.longitude);
   const measured = (await loadClimateCells()).get(key);
   if (measured === undefined) throw new Error(`No climate cell for ${key}.`);

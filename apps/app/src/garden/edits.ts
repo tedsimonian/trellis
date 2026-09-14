@@ -1,4 +1,5 @@
 import type {
+  CalendarDay,
   Container,
   ContainerDepthBand,
   ContainerLengthBand,
@@ -55,7 +56,7 @@ export type GardenEdit =
       readonly kind: 'sown';
       readonly spaceId: string;
       readonly plantingId: string;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'mark';
@@ -69,26 +70,26 @@ export type GardenEdit =
       readonly spaceId: string;
       readonly plantingId: string;
       readonly templateId: string;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'watered';
       readonly spaceId: string;
       readonly plantingId: string;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'hardened';
       readonly spaceId: string;
       readonly plantingId: string;
       readonly days: number;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'shaded';
       readonly spaceId: string;
       readonly plantingId: string;
-      readonly until: string;
+      readonly until: CalendarDay;
     }
   | {
       readonly kind: 'emptyHanded';
@@ -100,47 +101,47 @@ export type GardenEdit =
       readonly kind: 'stillPicking';
       readonly spaceId: string;
       readonly plantingId: string;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'stage';
       readonly spaceId: string;
       readonly plantingId: string;
       readonly stageKey: StageKey;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'ended';
       readonly spaceId: string;
       readonly plantingId: string;
       readonly status: PlantingStatus;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'resting';
       readonly spaceId: string;
-      readonly since: string | null;
+      readonly since: CalendarDay | null;
     }
   | {
       readonly kind: 'containerResting';
       readonly spaceId: string;
       readonly containerId: string;
-      readonly since: string | null;
+      readonly since: CalendarDay | null;
     }
   | {
       readonly kind: 'restedWhileAway';
       readonly spaceId: string;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'restOffered';
       readonly spaceId: string;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'stillTending';
       readonly spaceId: string;
-      readonly on: string;
+      readonly on: CalendarDay;
     }
   | {
       readonly kind: 'sun';
@@ -230,8 +231,8 @@ function sameSize(one: ContainerSize, other: ContainerSize): boolean {
 }
 
 export interface RestingAnswer {
-  readonly since: string | null;
-  readonly whileAway: string | null;
+  readonly since: CalendarDay | null;
+  readonly whileAway: CalendarDay | null;
 }
 
 export interface PublishedAnswers extends GardenAnswers {

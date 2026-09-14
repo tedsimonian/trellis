@@ -1,5 +1,6 @@
 import { instantFor, type MintedGarden } from '@trellis/db/garden';
 import type {
+  CalendarDay,
   GardenSpace,
   GreenhouseThermometer,
   GreenhouseVentilation,
@@ -59,27 +60,27 @@ export type SetContainerQuantityCall = (
 
 export type SetSpaceRestingCall = (
   spaceId: string,
-  since: string | null,
+  since: CalendarDay | null,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetContainerRestingCall = (
   containerId: string,
-  since: string | null,
+  since: CalendarDay | null,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type RecordRestWhileAwayCall = (
   spaceId: string,
-  on: string,
+  on: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type RecordRestOfferCall = (
   spaceId: string,
-  on: string,
+  on: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetStillTendingCall = (
   spaceId: string,
-  on: string,
+  on: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetPlantingCountCall = (
@@ -123,23 +124,23 @@ export type EndPlantingCall = (
 export type SetJobDoneCall = (
   plantingId: string,
   templateId: string,
-  doneOn: string,
+  doneOn: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetPlantingWateredCall = (
   plantingId: string,
-  on: string,
+  on: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetHardeningProgressCall = (
   plantingId: string,
   days: number,
-  on: string,
+  on: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetPlantingShadeUpCall = (
   plantingId: string,
-  until: string,
+  until: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetEmptyHandedPickingsCall = (
@@ -149,7 +150,7 @@ export type SetEmptyHandedPickingsCall = (
 
 export type SetStillPickingCall = (
   plantingId: string,
-  on: string,
+  on: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export interface EditWriteSteps extends SpaceIdentitySteps {

@@ -2,16 +2,14 @@ import type {
   CropCategory,
   HeatRelief,
   HeatStressResponse,
+  LengthUnit,
   MeasurementUnit,
   TaskFamily,
 } from '@trellis/domain';
 
-export type MeasurementRendering = 'figure' | 'water_over_area';
-
-export interface MeasurementSlot {
-  readonly unit: MeasurementUnit;
-  readonly rendering: MeasurementRendering;
-}
+export type MeasurementSlot =
+  | { readonly unit: MeasurementUnit; readonly rendering: 'figure' }
+  | { readonly unit: LengthUnit; readonly rendering: 'water_over_area' };
 
 export interface TaskTechnique {
   readonly question: string;
@@ -57,8 +55,7 @@ export interface TaskTemplate {
   readonly headline: string;
   readonly card_body: string;
   readonly instructions: string;
-  readonly diary_headline?: string;
-  readonly diary_note?: string;
+  readonly diary?: DiaryPair;
   readonly success_criterion: string;
   readonly technique?: TaskTechnique;
   readonly model_writable_slots: readonly string[];
@@ -251,8 +248,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Cover lightly and firm the soil down.',
       'Thin the seedlings to about {spacing} apart once they have their first proper leaves.',
     ].join('\n'),
-    diary_headline: 'Sowed the {plant_name} outdoors',
-    diary_note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
+    diary: {
+      headline: 'Sowed the {plant_name} outdoors',
+      note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
+    },
     success_criterion:
       'The first seedlings break the surface in a line you can follow along the row. A long bare stretch where nothing came up is usually seed that went in too deep.',
     technique: THINNING,
@@ -281,8 +280,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Cover lightly and firm the soil down.',
       'Thin the seedlings to about {spacing} apart once they have their first proper leaves.',
     ].join('\n'),
-    diary_headline: 'Sowed the {plant_name} outdoors',
-    diary_note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
+    diary: {
+      headline: 'Sowed the {plant_name} outdoors',
+      note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
+    },
     success_criterion:
       'The first seedlings break the surface in a line you can follow along the row. A long bare stretch where nothing came up is usually seed that went in too deep.',
     technique: THINNING,
@@ -308,9 +309,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Keep it somewhere warm and bright, and keep the compost just damp.',
       'These plants go outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, once the frosts have finished.',
     ].join('\n'),
-    diary_headline: 'Sowed the {plant_name} indoors',
-    diary_note:
-      'About {sow_depth} deep in damp compost, somewhere warm and bright. Outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}.',
+    diary: {
+      headline: 'Sowed the {plant_name} indoors',
+      note: 'About {sow_depth} deep in damp compost, somewhere warm and bright. Outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}.',
+    },
     success_criterion:
       'Green shows at the surface of the compost, evenly across the tray rather than in one corner. Compost that dried out at the top is the usual reason nothing comes up.',
     model_writable_slots: [],
@@ -333,9 +335,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Make a shallow drill about {sow_depth} deep and sow thinly along it, then cover lightly and firm the soil down.',
       'Leave what is already growing where it is. This sowing follows on behind it.',
     ].join('\n'),
-    diary_headline: 'Sowed another batch of {plant_name}',
-    diary_note:
-      'One short row in the {container_label}, about {sow_depth} deep. The batch before it went in {days_since_last_sowing} {days_since_last_sowing:day|days} earlier.',
+    diary: {
+      headline: 'Sowed another batch of {plant_name}',
+      note: 'One short row in the {container_label}, about {sow_depth} deep. The batch before it went in {days_since_last_sowing} {days_since_last_sowing:day|days} earlier.',
+    },
     success_criterion:
       'A young row comes up behind the one already growing, so the bed is carrying two batches at different sizes rather than one that all arrives at once.',
     model_writable_slots: [],
@@ -358,9 +361,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Nothing about them will look wrong before you start. That is the point of this: the damage only shows once they are already outside.',
       'They go into the ground on about {planting_out_date}.',
     ].join('\n'),
-    diary_headline: 'Started hardening off the {plant_name}',
-    diary_note:
-      'One hour outside, shaded and out of the wind. {hardening_days} {hardening_days:day|days} of this before the ground is safe for them.',
+    diary: {
+      headline: 'Started hardening off the {plant_name}',
+      note: 'One hour outside, shaded and out of the wind. {hardening_days} {hardening_days:day|days} of this before the ground is safe for them.',
+    },
     success_criterion:
       'The plants come back in looking exactly as they went out. Anything wilted or bleached means the spot was brighter or windier than a first day can take.',
     technique: HARDENING_OFF,
@@ -386,9 +390,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Full sun comes later in the run. Right now the leaves would burn in it.',
       'If you cannot get to it today, do this day tomorrow instead. The run picks up where you left it rather than skipping ahead.',
     ].join('\n'),
-    diary_headline: 'Hardened off the {plant_name}, day {hardening_day}',
-    diary_note:
-      '{outdoor_hours} {outdoor_hours:hour|hours} outside, still shaded and out of the wind. Planting out on about {planting_out_date}.',
+    diary: {
+      headline: 'Hardened off the {plant_name}, day {hardening_day}',
+      note: '{outdoor_hours} {outdoor_hours:hour|hours} outside, still shaded and out of the wind. Planting out on about {planting_out_date}.',
+    },
     success_criterion:
       'The leaves stay firm and green through the whole session. A plant that flags in the shade is short of water rather than short of shelter.',
     technique: HARDENING_OFF,
@@ -414,9 +419,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Bring them back in for the night. The nights out come at the end of the run.',
       'Keep the compost just damp. They will dry out faster in the open than they did indoors.',
     ].join('\n'),
-    diary_headline: 'Hardened off the {plant_name}, day {hardening_day}',
-    diary_note:
-      '{outdoor_hours} {outdoor_hours:hour|hours} out in the open sun, then back in for the night. Planting out on about {planting_out_date}.',
+    diary: {
+      headline: 'Hardened off the {plant_name}, day {hardening_day}',
+      note: '{outdoor_hours} {outdoor_hours:hour|hours} out in the open sun, then back in for the night. Planting out on about {planting_out_date}.',
+    },
     success_criterion:
       'The leaves take a full day of sun without bleaching or scorching. Pale patches mean the run reached the open too quickly, so give them another shaded day before trying again.',
     technique: HARDENING_OFF,
@@ -441,9 +447,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'This is the last thing the run asks for. A plant that has stood out overnight is ready for the ground.',
       'They go in on about {planting_out_date}.',
     ].join('\n'),
-    diary_headline: 'Left the {plant_name} out overnight',
-    diary_note:
-      'Day {hardening_day}, and the last of the run. They go in the ground on about {planting_out_date}.',
+    diary: {
+      headline: 'Left the {plant_name} out overnight',
+      note: 'Day {hardening_day}, and the last of the run. They go in the ground on about {planting_out_date}.',
+    },
     success_criterion:
       'The plants stand out all night and look the same in the morning as they did at dusk. That is a plant ready for the ground.',
     technique: HARDENING_OFF,
@@ -468,9 +475,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Space the plants about {spacing} apart.',
       'Firm the soil around each one and water it in well.',
     ].join('\n'),
-    diary_headline: 'Planted out the {plant_name}',
-    diary_note:
-      'Into the {container_label}, about {spacing} apart and at the same depth they were growing.',
+    diary: {
+      headline: 'Planted out the {plant_name}',
+      note: 'Into the {container_label}, about {spacing} apart and at the same depth they were growing.',
+    },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
     technique: TRANSPLANTING,
@@ -505,9 +513,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'That is {water_per_area} of bed.',
       'Water the soil at the base of the plants and not the leaves.',
     ].join('\n'),
-    diary_headline: 'Watered the {plant_name}',
-    diary_note:
-      'About {water_depth} over the {container_label}, at the base of the plants rather than over the leaves.',
+    diary: {
+      headline: 'Watered the {plant_name}',
+      note: 'About {water_depth} over the {container_label}, at the base of the plants rather than over the leaves.',
+    },
     success_criterion:
       'The soil is damp well below the surface rather than only on top, and the plants that flagged in the afternoon are standing up again by evening.',
     model_writable_slots: ['connective_weather_clause'],
@@ -544,9 +553,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Water the soil at the base of the plants and not the leaves.',
       'Keep it even from here on. Letting the soil dry out and then soaking it is what causes {fault_names} on this crop, and that damage looks like a disease when it is not one.',
     ].join('\n'),
-    diary_headline: 'Watered the {plant_name}',
-    diary_note:
-      'About {water_depth} over the {container_label}. Keeping it even is what holds off {fault_names}.',
+    diary: {
+      headline: 'Watered the {plant_name}',
+      note: 'About {water_depth} over the {container_label}. Keeping it even is what holds off {fault_names}.',
+    },
     success_criterion:
       'The soil stays evenly damp between waterings rather than swinging from dry to soaked. That is what holds off {fault_names}, and the fruit that follows shows it first.',
     model_writable_slots: ['connective_weather_clause'],
@@ -569,8 +579,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
       'It feels wasteful and it is the difference between a row of roots and a row of leaves.',
     ].join('\n'),
-    diary_headline: 'Thinned the {plant_name} seedlings',
-    diary_note: 'The ones left standing are about {spacing} apart.',
+    diary: {
+      headline: 'Thinned the {plant_name} seedlings',
+      note: 'The ones left standing are about {spacing} apart.',
+    },
     success_criterion:
       'The seedlings left standing have light and room on every side, and they thicken up over the next week or two instead of stretching upwards.',
     technique: THINNING,
@@ -594,9 +606,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Set it in the new pot at the same depth it was growing and fill around it, then water it in so the compost settles against the roots.',
       'These stay under cover after this. Hardening off and planting out come later, and both are jobs of their own.',
     ].join('\n'),
-    diary_headline: 'Potted on the {plant_name}',
-    diary_note:
-      'Out of the {container_label} and into a bigger pot, at the same depth they were growing.',
+    diary: {
+      headline: 'Potted on the {plant_name}',
+      note: 'Out of the {container_label} and into a bigger pot, at the same depth they were growing.',
+    },
     success_criterion:
       'The plants carry on growing without a check, and new leaves come faster than they did in the old pot. Roots showing at the drainage holes again means it is time for the next size up.',
     model_writable_slots: [],
@@ -618,9 +631,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Set it a little clear of the stem, so you do not drive it through the roots.',
       'Tie the main stem to it loosely, in a figure of eight, so the tie does not cut in as the stem thickens.',
     ].join('\n'),
-    diary_headline: 'Put a {support_kind} in for the {plant_name}',
-    diary_note:
-      'In far enough to stand firm, set clear of the stem, with the main stem tied loosely to it.',
+    diary: {
+      headline: 'Put a {support_kind} in for the {plant_name}',
+      note: 'In far enough to stand firm, set clear of the stem, with the main stem tied loosely to it.',
+    },
     success_criterion:
       'The {support_kind} stays put when you pull on the top of it, and the plant stands upright in wind rather than hanging off the tie.',
     technique: STAKING,
@@ -642,8 +656,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Take each one out while it is still small and soft. At that size it snaps off cleanly and needs no tool.',
       'Go over the plant every week. The shoots come back, and a plant that keeps all of them grows past anything you can hold it up on.',
     ].join('\n'),
-    diary_headline: 'Pinched out the {plant_name} side shoots',
-    diary_note: 'In the {container_label}. They come back, so this is a weekly job from here on.',
+    diary: {
+      headline: 'Pinched out the {plant_name} side shoots',
+      note: 'In the {container_label}. They come back, so this is a weekly job from here on.',
+    },
     success_criterion:
       'The plant keeps one main stem, and the V where each leaf meets it stays empty. New shoots there next week is this job working, not failing.',
     technique: PINCHING_SIDE_SHOOTS,
@@ -665,9 +681,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Do it as the stems lengthen, and before any flowers open.',
       'The plant answers by branching from the leaves below the cut, which is how one stem becomes a bushy plant.',
     ].join('\n'),
-    diary_headline: 'Pinched out the {plant_name} tips',
-    diary_note:
-      'In the {container_label}. The plant answers by branching from the leaves below the cut.',
+    diary: {
+      headline: 'Pinched out the {plant_name} tips',
+      note: 'In the {container_label}. The plant answers by branching from the leaves below the cut.',
+    },
     success_criterion:
       'New shoots come away from the pair of leaves below the cut within a week or two, so one stem becomes several.',
     technique: PINCHING_TIPS,
@@ -690,9 +707,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'An insect has to carry pollen from a male flower to a female one before that small fruit will grow. Bees do most of it, so leave the open flowers to them.',
       'A small fruit that starts to swell and then shrivels was never pollinated. Cold, wet or cloudy weather keeps the insects at home and is the usual reason.',
     ].join('\n'),
-    diary_headline: 'Watched for the female {plant_name} flowers',
-    diary_note:
-      'The first flush is male and drops. A female flower has a small {plant_name} already formed behind the petals.',
+    diary: {
+      headline: 'Watched for the female {plant_name} flowers',
+      note: 'The first flush is male and drops. A female flower has a small {plant_name} already formed behind the petals.',
+    },
     success_criterion:
       'A small {plant_name} behind a spent flower keeps swelling instead of yellowing and dropping off. That one was pollinated.',
     model_writable_slots: [],
@@ -718,9 +736,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Cover the plants with fleece, an old sheet or an upturned pot before dusk.',
       'Take the cover off in the morning once the air has warmed up.',
     ].join('\n'),
-    diary_headline: 'Covered the {plant_name} against frost',
-    diary_note:
-      'The {container_label} covered before dusk, with a low around {temperature_min} forecast.',
+    diary: {
+      headline: 'Covered the {plant_name} against frost',
+      note: 'The {container_label} covered before dusk, with a low around {temperature_min} forecast.',
+    },
     success_criterion:
       'The plants look the same in the morning as they did at dusk. Blackened or glassy leaves mean the cover came off too early, or that it never reached the ground.',
     model_writable_slots: [],
@@ -748,9 +767,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'That is what makes this crop run to seed. It puts up a flower stalk, the plant stays green and standing, and what you were growing it for turns bitter and woody. It does not recover afterwards.',
       '{relief_steps}',
     ].join('\n'),
-    diary_headline: 'Protected the {plant_name} from the heat',
-    diary_note:
-      '{run_days} {run_days:day|days} reaching {peak_temperature} over the {container_label}, which is what sends this crop to seed.',
+    diary: {
+      headline: 'Protected the {plant_name} from the heat',
+      note: '{run_days} {run_days:day|days} reaching {peak_temperature} over the {container_label}, which is what sends this crop to seed.',
+    },
     success_criterion:
       'No flower stalk comes up through the middle of the plant, and what you are growing it for stays crisp rather than turning bitter and woody.',
     model_writable_slots: [],
@@ -778,9 +798,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Flowers that are open in that heat do not pollinate. They yellow at the stem and fall, and the fruit they would have set never forms. The plant itself is fine and starts setting again once it cools.',
       '{relief_steps}',
     ].join('\n'),
-    diary_headline: 'Protected the {plant_name} from the heat',
-    diary_note:
-      '{run_days} {run_days:day|days} reaching {peak_temperature} over the {container_label}, which is what makes it drop its open flowers.',
+    diary: {
+      headline: 'Protected the {plant_name} from the heat',
+      note: '{run_days} {run_days:day|days} reaching {peak_temperature} over the {container_label}, which is what makes it drop its open flowers.',
+    },
     success_criterion:
       'Open flowers stay on the plant instead of yellowing at the stem and falling, and small fruit forms behind them once the run breaks.',
     model_writable_slots: [],
@@ -808,9 +829,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'This crop carries its two kinds of flower separately, and heat pushes it towards the kind that never becomes fruit. You will see plenty of flowers and very little behind them. Bees also stop working in that heat, so the few that could set often do not.',
       '{relief_steps}',
     ].join('\n'),
-    diary_headline: 'Protected the {plant_name} from the heat',
-    diary_note:
-      '{run_days} {run_days:day|days} reaching {peak_temperature} over the {container_label}, which pushes it towards flowers that cannot fruit.',
+    diary: {
+      headline: 'Protected the {plant_name} from the heat',
+      note: '{run_days} {run_days:day|days} reaching {peak_temperature} over the {container_label}, which pushes it towards flowers that cannot fruit.',
+    },
     success_criterion:
       'Fruit starts to swell behind the flowers, rather than the plant carrying plenty of flowers and almost nothing behind them.',
     model_writable_slots: [],
@@ -844,9 +866,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Below {damage_temp_min} it stops setting fruit, so that is the number to watch.',
       'Open a vent if it climbs above {day_temp_max}, and close up before dusk.',
     ].join('\n'),
-    diary_headline: 'Held the greenhouse for the {plant_name}',
-    diary_note:
-      '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+    diary: {
+      headline: 'Held the greenhouse for the {plant_name}',
+      note: '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+    },
     success_criterion:
       'The thermometer sits inside the band by day and by night, and the plant carries on setting fruit rather than flowering and dropping it.',
     model_writable_slots: [],
@@ -881,9 +904,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Open a vent if it climbs above {day_temp_max}, and close up before dusk.',
       'We cannot see inside your greenhouse, so everything we say about it is worked from the outdoor forecast and kept on the cautious side.',
     ].join('\n'),
-    diary_headline: 'Held the greenhouse for the {plant_name}',
-    diary_note:
-      '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+    diary: {
+      headline: 'Held the greenhouse for the {plant_name}',
+      note: '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
+    },
     success_criterion:
       'The plant carries on setting fruit rather than flowering and dropping it, and the leaves stay flat rather than curling in the afternoon.',
     model_writable_slots: [],
@@ -904,9 +928,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'A closed greenhouse can get a great deal hotter than that, and the {plant_name} starts to suffer above {crop_ceiling}.',
       'Open the vents in the morning, before the sun is on the glass, and close them again before evening.',
     ].join('\n'),
-    diary_headline: 'Opened the greenhouse vents',
-    diary_note:
-      'A bright day reaching {outdoor_max} outside, with the {plant_name} suffering above {crop_ceiling}.',
+    diary: {
+      headline: 'Opened the greenhouse vents',
+      note: 'A bright day reaching {outdoor_max} outside, with the {plant_name} suffering above {crop_ceiling}.',
+    },
     success_criterion:
       'The air inside moves rather than sitting still, and the leaves are flat in the afternoon rather than curled or drooping.',
     model_writable_slots: [],
@@ -927,8 +952,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Then reset it, so the next reading covers a fresh stretch.',
       'That is the only way we can tell whether the {plant_name} is in the right range, because we cannot see inside from the outdoor forecast.',
     ].join('\n'),
-    diary_headline: 'Read the greenhouse thermometer',
-    diary_note: 'The high and the low since the last reset, and the thermometer reset again.',
+    diary: {
+      headline: 'Read the greenhouse thermometer',
+      note: 'The high and the low since the last reset, and the thermometer reset again.',
+    },
     success_criterion:
       'The thermometer is back at a single reading rather than holding two, which is what tells you the reset took.',
     model_writable_slots: [],
@@ -950,9 +977,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Nothing that falls outside reaches these plants, so a wet week outdoors does not water them.',
       'Water the compost at the base of the plants rather than over the leaves, and do it in the morning so the leaves are dry by night.',
     ].join('\n'),
-    diary_headline: 'Watered the {plant_name} under glass',
-    diary_note:
-      'About {water_depth} over the {container_label}, at the base rather than the leaves.',
+    diary: {
+      headline: 'Watered the {plant_name} under glass',
+      note: 'About {water_depth} over the {container_label}, at the base rather than the leaves.',
+    },
     success_criterion:
       'The compost is damp right through rather than only on top, and the pots feel heavy when you lift a corner.',
     model_writable_slots: [],
@@ -979,9 +1007,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Cover the plants in the {container_label} with fleece before dusk, or move them indoors for the night.',
       'Uncover them in the morning once the air has warmed up, or they will cook as soon as the sun is on the glass.',
     ].join('\n'),
-    diary_headline: 'Covered the {plant_name} against frost',
-    diary_note:
-      'Covered under glass before dusk, with a low around {temperature_min} forecast outside.',
+    diary: {
+      headline: 'Covered the {plant_name} against frost',
+      note: 'Covered under glass before dusk, with a low around {temperature_min} forecast outside.',
+    },
     success_criterion:
       'The plants look the same in the morning as they did at dusk. Blackened or glassy leaves mean the cover came off too early, or that it never reached the bench.',
     model_writable_slots: [],
@@ -1004,9 +1033,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Space the plants about {spacing} apart.',
       'Firm the soil around each one and water it in well.',
     ].join('\n'),
-    diary_headline: 'Planted out the {plant_name}',
-    diary_note:
-      'Into the {container_label} under glass, about {spacing} apart and at the same depth they were growing.',
+    diary: {
+      headline: 'Planted out the {plant_name}',
+      note: 'Into the {container_label} under glass, about {spacing} apart and at the same depth they were growing.',
+    },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
     technique: TRANSPLANTING,
@@ -1031,8 +1061,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'The plant now lives where the rootstock is, so tell me which container that is and everything I plan for it follows it there.',
       'Keep it out of direct sun and out of the wind while the join knits, and leave the binding on until the two have grown together.',
     ].join('\n'),
-    diary_headline: 'Grafted the {plant_name}',
-    diary_note: 'Onto the rootstock in the {container_label}, and the join bound and sealed.',
+    diary: {
+      headline: 'Grafted the {plant_name}',
+      note: 'Onto the rootstock in the {container_label}, and the join bound and sealed.',
+    },
     success_criterion:
       'The scion stays plump rather than shrivelling, and within a few weeks it puts out new growth of its own. That new growth is what tells you the join has taken.',
     model_writable_slots: [],
@@ -1053,9 +1085,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Have it by {needed_by}. That is not the sowing date: it is the day the sowing job appears, and from then on the window is open.',
       'Mark it off once it is here, and this job closes.',
     ].join('\n'),
-    diary_headline: 'Got the {plant_name} seed in',
-    diary_note:
-      'Enough for {plant_count} {plant_count:plant|plants}, and it was wanted by {needed_by}.',
+    diary: {
+      headline: 'Got the {plant_name} seed in',
+      note: 'Enough for {plant_count} {plant_count:plant|plants}, and it was wanted by {needed_by}.',
+    },
     success_criterion:
       'The seed is in the house before the sowing job appears, so the window opens on a day you can act on.',
     model_writable_slots: [],
@@ -1076,9 +1109,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'The sowing job is already waiting on it. The window stays open until {needed_by}, and after that day this crop has no sowing left this year.',
       'Mark it off once it is here, and this job closes.',
     ].join('\n'),
-    diary_headline: 'Got the {plant_name} seed in',
-    diary_note:
-      'Enough for {plant_count} {plant_count:plant|plants}, with the sowing window open until {needed_by}.',
+    diary: {
+      headline: 'Got the {plant_name} seed in',
+      note: 'Enough for {plant_count} {plant_count:plant|plants}, with the sowing window open until {needed_by}.',
+    },
     success_criterion:
       'The seed is in the house with the window still open, so the sowing already on the list is one you can do.',
     model_writable_slots: [],
@@ -1100,9 +1134,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'A plant off a bench under cover has soft leaves and no wind in it. Straight into open ground it scorches, and the gardener reads that as a frost.',
       'Mark it off once it is here, and this job closes.',
     ].join('\n'),
-    diary_headline: 'Got the {plant_name} {plant_count:plant|plants} in',
-    diary_note:
-      '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside to come before the ground is safe.',
+    diary: {
+      headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+      note: '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside to come before the ground is safe.',
+    },
     success_criterion:
       'The {plant_name} is here with time to spare before the ground is ready for it, so the run outside can start unhurried.',
     model_writable_slots: [],
@@ -1124,9 +1159,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'A plant off a bench under cover has soft leaves and no wind in it. Straight into open ground it scorches, and the gardener reads that as a frost.',
       'Mark it off once it is here, and this job closes.',
     ].join('\n'),
-    diary_headline: 'Got the {plant_name} {plant_count:plant|plants} in',
-    diary_note:
-      '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside to come before the ground is safe.',
+    diary: {
+      headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+      note: '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside to come before the ground is safe.',
+    },
     success_criterion:
       'The {plant_name} is here with the {hardening_days} {hardening_days:day|days} outside still able to finish before the season ends.',
     model_writable_slots: [],
@@ -1147,8 +1183,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Have it by {needed_by}, which is before the first sowing.',
       'Garden soil out of the ground is not a substitute in a container. It packs down and leaves the roots no air, which is the failure this fill exists to prevent.',
     ].join('\n'),
-    diary_headline: 'Got the {medium_name} in',
-    diary_note: 'About {medium_volume} for the {container_label}, before anything was sown in.',
+    diary: {
+      headline: 'Got the {medium_name} in',
+      note: 'About {medium_volume} for the {container_label}, before anything was sown in.',
+    },
     success_criterion:
       'There is enough {medium_name} to fill the {container_label} to the top, with none of it made up out of garden soil.',
     model_writable_slots: [],
@@ -1169,8 +1207,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'The sowing job is already waiting on it. The window stays open until {needed_by}, and nothing goes into the {container_label} before it is filled.',
       'Garden soil out of the ground is not a substitute in a container. It packs down and leaves the roots no air, which is the failure this fill exists to prevent.',
     ].join('\n'),
-    diary_headline: 'Got the {medium_name} in',
-    diary_note: 'About {medium_volume} for the {container_label}, with the sowing still to go in.',
+    diary: {
+      headline: 'Got the {medium_name} in',
+      note: 'About {medium_volume} for the {container_label}, with the sowing still to go in.',
+    },
     success_criterion:
       'There is enough {medium_name} to fill the {container_label} to the top, with none of it made up out of garden soil.',
     model_writable_slots: [],
@@ -1191,8 +1231,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Have them by {needed_by}, which is before anything goes into the ground.',
       'A support goes in at planting time. Driving one in weeks later means driving it through roots that are already there, and by then the plant is usually already leaning.',
     ].join('\n'),
-    diary_headline: 'Got the {plant_name} supports in',
-    diary_note: '{plant_count} {plant_count:plant|plants} to support, ahead of {needed_by}.',
+    diary: {
+      headline: 'Got the {plant_name} supports in',
+      note: '{plant_count} {plant_count:plant|plants} to support, ahead of {needed_by}.',
+    },
     success_criterion:
       'There is one support for every plant, in the house on planting day rather than fetched afterwards.',
     model_writable_slots: [],
@@ -1213,9 +1255,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       '{ripeness_detail}',
       'Take what is ready and leave the rest to carry on.',
     ].join('\n'),
-    diary_headline: 'Picked the {plant_name}',
-    diary_note:
-      'From the {container_label}, judged by what a ripe one looks like rather than by the date.',
+    diary: {
+      headline: 'Picked the {plant_name}',
+      note: 'From the {container_label}, judged by what a ripe one looks like rather than by the date.',
+    },
     success_criterion:
       'What you picked matches the cues above rather than the calendar, and what you left behind carries on swelling for the next pick.',
     technique: JUDGING_RIPENESS,
@@ -1237,9 +1280,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       '{ripeness_detail}',
       'Cut what is ready and leave anything still in bud.',
     ].join('\n'),
-    diary_headline: 'Cut the {plant_name}',
-    diary_note:
-      'From the {container_label}, judged by the bloom rather than by the date on the packet.',
+    diary: {
+      headline: 'Cut the {plant_name}',
+      note: 'From the {container_label}, judged by the bloom rather than by the date on the packet.',
+    },
     success_criterion:
       'What you cut matches the cues above rather than a date on the packet, and anything still in bud is left standing.',
     model_writable_slots: [],
@@ -1335,10 +1379,5 @@ export interface DiaryPair {
 }
 
 export function diaryPairOf(template: TaskTemplate): DiaryPair | null {
-  const { diary_headline: headline, diary_note: note } = template;
-  if (headline === undefined && note === undefined) return null;
-  if (headline === undefined || note === undefined) {
-    throw new Error(`Template ${template.id} carries one diary line and not the other.`);
-  }
-  return { headline, note };
+  return template.diary ?? null;
 }

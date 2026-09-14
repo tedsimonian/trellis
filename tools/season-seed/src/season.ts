@@ -1,4 +1,9 @@
-export const SEED = {
+import { calendarDay, type CalendarDay } from '@trellis/domain';
+
+export const SEED: {
+  readonly spaceFile: string;
+  readonly firstDay: CalendarDay;
+} = {
   spaceFile: 'fixtures/minneapolis-app-seed.yaml',
-  firstDay: '2026-08-18',
-} as const;
+  firstDay: calendarDay('2026-08-18'),
+};

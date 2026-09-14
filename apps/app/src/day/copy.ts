@@ -1,8 +1,9 @@
 import {
+  type CalendarDay,
+  type ForecastDay,
   formatMeasurement,
   GREENHOUSE_SUNNY_DAY_FRACTION,
   isFreezing,
-  type ForecastDay,
   type TaskFamily,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -320,7 +321,7 @@ const NOTHING_HAS_GONE_WRONG = 'Nothing has gone wrong.';
 
 const SEASON_IS_OVER = 'That season is over and it is all in your diary.';
 
-function didNotMakeIt(crop: string, on: string): string {
+function didNotMakeIt(crop: string, on: CalendarDay): string {
   return `The ${crop} did not make it through the frost on ${dayAndMonth(on)}.`;
 }
 

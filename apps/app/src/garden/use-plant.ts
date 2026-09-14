@@ -1,4 +1,4 @@
-import type { HeldNote, Task, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, HeldNote, Task, UnitPreferences } from '@trellis/domain';
 
 import { deviceDateOf, instantOn } from '../day/calendar';
 import { jobsOn } from '../day/day';
@@ -16,7 +16,7 @@ export interface PlantHandle {
   readonly at: Date;
 }
 
-function heldOn(season: Season, shown: string): readonly HeldNote[] {
+function heldOn(season: Season, shown: CalendarDay): readonly HeldNote[] {
   return dayOf(season, shown)?.held ?? [];
 }
 
@@ -30,7 +30,7 @@ function detailOf(
   context: {
     readonly spaceId: string;
     readonly season: Season;
-    readonly shown: string;
+    readonly shown: CalendarDay;
     readonly at: Date;
     readonly units: UnitPreferences;
     readonly log: AnswerLog;

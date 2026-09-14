@@ -1,4 +1,10 @@
-import type { GardenSpace, Planting, SupplyKind, TaskCandidate } from '@trellis/domain';
+import type {
+  CalendarDay,
+  GardenSpace,
+  Planting,
+  SupplyKind,
+  TaskCandidate,
+} from '@trellis/domain';
 import { readinessMarkFor, withSupplyMark } from '@trellis/domain';
 import {
   acquiringStarts,
@@ -15,7 +21,7 @@ export interface Stocking {
   readonly spaceId: string;
   readonly supply: SupplyKind;
   readonly plantingIds: readonly string[];
-  readonly on: string;
+  readonly on: CalendarDay;
 }
 
 function stillToSay(planting: Planting, supply: SupplyKind): boolean {
@@ -25,7 +31,7 @@ function stillToSay(planting: Planting, supply: SupplyKind): boolean {
 function stockingBehind(
   season: Season,
   candidate: TaskCandidate | undefined,
-  on: string,
+  on: CalendarDay,
 ): Stocking | null {
   if (candidate === undefined) return null;
   if (candidate.planting_id === null) return null;
@@ -51,7 +57,7 @@ export function stockingsFrom(season: Season, log: AnswerLog): readonly Stocking
 
 interface Got {
   readonly supply: SupplyKind;
-  readonly on: string;
+  readonly on: CalendarDay;
 }
 
 function stockedPlanting(planting: Planting, got: readonly Got[]): Planting {

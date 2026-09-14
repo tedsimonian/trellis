@@ -1,4 +1,5 @@
 import type {
+  CalendarDay,
   GreenhouseThermometer,
   GreenhouseVentilation,
   PlantingStatus,
@@ -157,7 +158,10 @@ export const postEmptyHandedPickings: SetEmptyHandedPickingsCall = async (
   return { error };
 };
 
-export const postStillPicking: SetStillPickingCall = async (plantingId: string, on: string) => {
+export const postStillPicking: SetStillPickingCall = async (
+  plantingId: string,
+  on: CalendarDay,
+) => {
   const { error } = await supabase
     .rpc('set_planting_still_picking', {
       p_planting: plantingId,
@@ -185,7 +189,7 @@ export const postPlantingEnded: EndPlantingCall = async (
 export const postJobDone: SetJobDoneCall = async (
   plantingId: string,
   templateId: string,
-  doneOn: string,
+  doneOn: CalendarDay,
 ) => {
   const { error } = await supabase
     .rpc('set_job_done', {
@@ -199,7 +203,7 @@ export const postJobDone: SetJobDoneCall = async (
 
 export const postPlantingWatered: SetPlantingWateredCall = async (
   plantingId: string,
-  on: string,
+  on: CalendarDay,
 ) => {
   const { error } = await supabase
     .rpc('set_planting_watered', {
@@ -213,7 +217,7 @@ export const postPlantingWatered: SetPlantingWateredCall = async (
 export const postHardeningProgress: SetHardeningProgressCall = async (
   plantingId: string,
   days: number,
-  on: string,
+  on: CalendarDay,
 ) => {
   const { error } = await supabase
     .rpc('set_hardening_progress', {
@@ -227,7 +231,7 @@ export const postHardeningProgress: SetHardeningProgressCall = async (
 
 export const postPlantingShadeUp: SetPlantingShadeUpCall = async (
   plantingId: string,
-  until: string,
+  until: CalendarDay,
 ) => {
   const { error } = await supabase
     .rpc('set_planting_shade_up', {
@@ -300,7 +304,7 @@ export const postContainerQuantity: SetContainerQuantityCall = async (
 
 export const postContainerResting: SetContainerRestingCall = async (
   containerId: string,
-  since: string | null,
+  since: CalendarDay | null,
 ) => {
   const { error } = await supabase
     .rpc('set_container_resting', { p_container: containerId, p_since: since })
@@ -310,7 +314,7 @@ export const postContainerResting: SetContainerRestingCall = async (
 
 export const postSpaceResting: SetSpaceRestingCall = async (
   spaceId: string,
-  since: string | null,
+  since: CalendarDay | null,
 ) => {
   const { error } = await supabase
     .rpc('set_space_resting', { p_space: spaceId, p_since: since })
@@ -318,21 +322,24 @@ export const postSpaceResting: SetSpaceRestingCall = async (
   return { error };
 };
 
-export const postRestWhileAway: RecordRestWhileAwayCall = async (spaceId: string, on: string) => {
+export const postRestWhileAway: RecordRestWhileAwayCall = async (
+  spaceId: string,
+  on: CalendarDay,
+) => {
   const { error } = await supabase
     .rpc('record_rest_while_away', { p_space: spaceId, p_on: on })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };
 
-export const postRestOffer: RecordRestOfferCall = async (spaceId: string, on: string) => {
+export const postRestOffer: RecordRestOfferCall = async (spaceId: string, on: CalendarDay) => {
   const { error } = await supabase
     .rpc('record_rest_offer', { p_space: spaceId, p_on: on })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };
 
-export const postStillTending: SetStillTendingCall = async (spaceId: string, on: string) => {
+export const postStillTending: SetStillTendingCall = async (spaceId: string, on: CalendarDay) => {
   const { error } = await supabase
     .rpc('set_still_tending', { p_space: spaceId, p_on: on })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));

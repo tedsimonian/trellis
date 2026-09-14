@@ -1,12 +1,15 @@
 import {
-  FORECAST_HORIZON_DAYS,
-  FROST_THRESHOLD_C,
   addDays,
+  type Forecast,
+  FORECAST_HORIZON_DAYS,
+  type ForecastDay,
   forecastSchema,
   formatIsoDate,
+  FROST_THRESHOLD_C,
+  isCalendarDay,
   parseIsoDate,
-  type Forecast,
-  type ForecastDay,
+  positiveInt,
+  unitInterval,
 } from '@trellis/domain';
 import { archiveUrl } from '@trellis/climate';
 import { readOpenMeteo } from '@trellis/open-meteo';
@@ -22,7 +25,7 @@ const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';
 const ARCHIVE_MODELS: readonly string[] = ['era5_land', 'era5'];
 
 /** A reanalysis reports one realisation, so the member count is one. */
-const OBSERVED_MEMBER_COUNT = 1;
+const OBSERVED_MEMBER_COUNT = positiveInt(1);
 
 const archiveSchema = z.object({
   latitude: z.number(),
@@ -80,7 +83,7 @@ export function toObservedDays(
   const days: ForecastDay[] = [];
 
   time.forEach((date, index) => {
-    if (typeof date !== 'string') return;
+    if (typeof date !== 'string' || !isCalendarDay(date)) return;
     const minimum = firstAvailable(daily, 'temperature_2m_min', index);
     const maximum = firstAvailable(daily, 'temperature_2m_max', index);
     const precipitation = firstAvailable(daily, 'precipitation_sum', index);
@@ -89,7 +92,7 @@ export function toObservedDays(
     const daylight = firstAvailable(daily, 'daylight_duration', index);
     if (minimum === null || maximum === null || precipitation === null) return;
 
-    const probability = minimum <= FROST_THRESHOLD_C ? 1 : 0;
+    const probability = minimum <= FROST_THRESHOLD_C ? unitInterval(1) : unitInterval(0);
     days.push({
       date: replayStart === null ? date : formatIsoDate(addDays(replayStart, index)),
       temperature_min_c: minimum,

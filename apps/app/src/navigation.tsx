@@ -11,7 +11,7 @@ import {
 } from '@react-navigation/native-stack';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { Container, GardenSpace, Planting } from '@trellis/domain';
+import { type Container, type GardenSpace, type Planting, positiveInt } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -1126,7 +1126,8 @@ function ContainerAnswerRoute({
       ask={{ ...asked, note: null }}
       backLabel={BACK_FROM_CONTAINER_ANSWER}
       onAnswer={(value) => {
-        if (ask === 'count') store.setContainerCount(spaceId, containerId, Number(value), today);
+        if (ask === 'count')
+          store.setContainerCount(spaceId, containerId, positiveInt(Number(value)), today);
         else if (ask === 'alreadyFilled')
           store.setContainerFilled(spaceId, containerId, value === IT_IS_ALREADY_FILLED, today);
         else

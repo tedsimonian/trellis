@@ -1,4 +1,5 @@
 import type {
+  CalendarDay,
   CapabilityTier,
   Result,
   TaskCandidate,
@@ -21,23 +22,23 @@ export interface ReviewVerdict {
 }
 
 export interface ReviewDiaryNote {
-  readonly effective_on: string;
+  readonly effective_on: CalendarDay;
   readonly actor: 'user' | 'engine';
   readonly headline: string;
   readonly body: string;
 }
 
 export interface ReviewTaskRecord {
-  readonly asked_on: string;
+  readonly asked_on: CalendarDay;
   readonly headline: string;
   readonly status: TaskStatus;
-  readonly window_closes_on: string;
+  readonly window_closes_on: CalendarDay;
 }
 
 export interface ReviewContext {
   readonly garden_space_id: string;
-  /** A calendar day in the garden's own zone, as `YYYY-MM-DD`. An instant would read as the next day for a garden east of UTC+5. */
-  readonly today: string;
+  /** The garden's own zone, not UTC: an instant would read as the next day for a garden east of UTC+5. */
+  readonly today: CalendarDay;
   readonly garden_summary: string;
   readonly forecast_summary: string;
   readonly diary: readonly ReviewDiaryNote[];

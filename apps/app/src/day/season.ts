@@ -1,13 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  redrawn,
-  timeInvestmentForBand,
-  weeklyTimeBudgetSchema,
-  withContainer,
-  withContainerResting as restedContainer,
-  withRestedWhileAway as restedWhileAway,
-  withResting,
-  withSupplyMark,
+  type CalendarDay,
   type ClimateCell,
   type Container,
   type Forecast,
@@ -17,11 +10,20 @@ import {
   type GreenhouseVentilation,
   type HeldNote,
   type Planting,
+  type PositiveInt,
   type ReadinessMark,
+  redrawn,
   type ShadeLevel,
   type SupplyKind,
   type TaskCandidate,
   type TimeInvestment,
+  timeInvestmentForBand,
+  weeklyTimeBudgetSchema,
+  withContainer,
+  withContainerResting as restedContainer,
+  withRestedWhileAway as restedWhileAway,
+  withResting,
+  withSupplyMark,
 } from '@trellis/domain';
 
 import type { ContainerSize } from '../garden/edits';
@@ -35,7 +37,7 @@ import {
 } from '../generated/seeded-season';
 
 export interface SeededDay {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly released: readonly TaskCandidate[];
   readonly held: readonly HeldNote[];
   readonly withdrawn: readonly TaskCandidate[];
@@ -187,7 +189,7 @@ export function withContainerQuantity(
   wire: WireSeededSeason,
   spaceId: string,
   containerId: string,
-  quantity: number,
+  quantity: PositiveInt,
 ): WireSeededSeason {
   return withContainerAnswer(wire, spaceId, containerId, { quantity });
 }
@@ -205,7 +207,7 @@ export function withContainerResting(
   wire: WireSeededSeason,
   spaceId: string,
   containerId: string,
-  since: string | null,
+  since: CalendarDay | null,
 ): WireSeededSeason {
   const held = wire.spaces.find((one) => one.id === spaceId);
   const container = held?.containers.find((one) => one.id === containerId);
@@ -244,7 +246,7 @@ export function withContainerAdded(
 export function withSpaceResting(
   wire: WireSeededSeason,
   spaceId: string,
-  since: string | null,
+  since: CalendarDay | null,
 ): WireSeededSeason {
   const held = wire.spaces.find((one) => one.id === spaceId);
   if (held === undefined) return wire;
@@ -257,7 +259,7 @@ export function withSpaceResting(
 export function withRestedWhileAway(
   wire: WireSeededSeason,
   spaceIds: readonly string[],
-  on: string,
+  on: CalendarDay,
 ): WireSeededSeason {
   const resting = new Set(spaceIds);
   const spaces = wire.spaces.map((one) => (resting.has(one.id) ? restedWhileAway(one, on) : one));
@@ -268,7 +270,7 @@ export function withRestedWhileAway(
 export function withRestOffered(
   wire: WireSeededSeason,
   spaceId: string,
-  on: string,
+  on: CalendarDay,
 ): WireSeededSeason {
   return withSpaceAnswer(wire, spaceId, { rest_offered_on: on });
 }
@@ -276,7 +278,7 @@ export function withRestOffered(
 export function withStillTending(
   wire: WireSeededSeason,
   spaceId: string,
-  on: string,
+  on: CalendarDay,
 ): WireSeededSeason {
   return withSpaceAnswer(wire, spaceId, { still_tending_said_on: on });
 }
@@ -315,7 +317,7 @@ export function withPlantingCount(
   wire: WireSeededSeason,
   spaceId: string,
   plantingId: string,
-  next: (count: number) => number,
+  next: (count: number) => PositiveInt,
 ): WireSeededSeason {
   const space = wire.spaces.find((held) => held.id === spaceId);
   if (space?.plantings.some((planting) => planting.id === plantingId) !== true) return wire;
@@ -434,27 +436,27 @@ function liftedReplan(stored: unknown): WireReplan | null {
   };
 }
 
-function liftedSaidOn(held: Readonly<Record<string, unknown>>): string | null {
-  return (held['saidOn'] ?? held['on'] ?? null) as string | null;
+function liftedSaidOn(held: Readonly<Record<string, unknown>>): CalendarDay | null {
+  return (held['saidOn'] ?? held['on'] ?? null) as CalendarDay | null;
 }
 
 const ONE_SPACE: WireReplanAdded = { noun: 'space', count: 1 };
 
-export function withPlanMovedSaid(wire: WireSeededSeason, today: string): WireSeededSeason {
+export function withPlanMovedSaid(wire: WireSeededSeason, today: CalendarDay): WireSeededSeason {
   const replan = wire.replan;
   if (replan?.saidOn !== null) return wire;
   return { ...wire, replan: { ...replan, saidOn: today } };
 }
 
-export function dayOf(season: Season, date: string): SeededDay | null {
+export function dayOf(season: Season, date: CalendarDay): SeededDay | null {
   return season.days.find((day) => day.date === date) ?? null;
 }
 
-export function weatherOf(season: Season, date: string): ForecastDay | null {
+export function weatherOf(season: Season, date: CalendarDay): ForecastDay | null {
   return season.forecast.days.find((day) => day.date === date) ?? null;
 }
 
-export function lastDate(season: Season): string | null {
+export function lastDate(season: Season): CalendarDay | null {
   return season.days.at(-1)?.date ?? null;
 }
 
@@ -464,7 +466,7 @@ export function placeOf(season: Season, job: JobPlace): string | null {
   return spaceIn(season, job.garden_space_id)?.name ?? null;
 }
 
-export function lastForecastDateBy(season: Season, date: string): string | null {
+export function lastForecastDateBy(season: Season, date: CalendarDay): CalendarDay | null {
   return season.forecast.days.findLast((day) => day.date <= date)?.date ?? null;
 }
 
@@ -472,7 +474,7 @@ export interface SeasonPosition {
   readonly daysLeft: number;
 }
 
-export function seasonPosition(season: Season, date: string): SeasonPosition {
+export function seasonPosition(season: Season, date: CalendarDay): SeasonPosition {
   const climate = season.climate;
   const whole = climate.growing_season_days;
   const today = dayOfYear(date);

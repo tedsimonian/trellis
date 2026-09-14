@@ -1,7 +1,8 @@
 import {
-  lastUsableDate,
+  type CalendarDay,
   type ForecastReading,
   type GardenSpace,
+  lastUsableDate,
   type Task,
   type TaskCandidate,
   type TaskFamily,
@@ -22,7 +23,7 @@ const FROST_TEMPLATE_IDS: ReadonlySet<string> = new Set(
   TEMPLATES.filter((template) => template.family === FROST_FAMILY).map((template) => template.id),
 );
 
-export function frostNightHasGone(task: Task, today: string): boolean {
+export function frostNightHasGone(task: Task, today: CalendarDay): boolean {
   if (!FROST_TEMPLATE_IDS.has(task.template_id)) return false;
   return lastUsableDate(task) < today;
 }

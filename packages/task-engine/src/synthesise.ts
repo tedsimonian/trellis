@@ -1,4 +1,5 @@
 import {
+  diaryLines,
   formatMeasurement,
   formatWaterPerArea,
   renderMeasurementProse,
@@ -82,9 +83,8 @@ function frozenCopy(task: TaskCopy): TaskCopy {
     headline: task.headline,
     card_body: task.card_body,
     instructions: task.instructions,
-    diary_headline: task.diary_headline,
-    diary_note: task.diary_note,
     success_criterion: task.success_criterion,
+    ...diaryLines(task.diary_headline, task.diary_note),
   };
 }
 
@@ -107,9 +107,10 @@ function writeCopy(
       headline: fill(template.headline, forFilling),
       card_body: fill(template.card_body, forFilling),
       instructions: fill(template.instructions, forFilling),
-      diary_headline: diary === null ? null : fill(diary.headline, forFilling),
-      diary_note: diary === null ? null : fill(diary.note, forFilling),
       success_criterion: fill(template.success_criterion, forFilling),
+      ...(diary === null
+        ? diaryLines(null, null)
+        : diaryLines(fill(diary.headline, forFilling), fill(diary.note, forFilling))),
     },
     clauses,
   };
@@ -147,10 +148,9 @@ function writeMeasurement(slot: MeasurementSlot, value: SlotValue, units: UnitPr
   if (typeof value !== 'number') {
     throw new Error(`A measurement slot carried "${String(value)}", which is not a number.`);
   }
-  const measurement = { value, unit: slot.unit };
   return slot.rendering === 'water_over_area'
-    ? formatWaterPerArea(measurement, units)
-    : formatMeasurement(measurement, units);
+    ? formatWaterPerArea({ value, unit: slot.unit }, units)
+    : formatMeasurement({ value, unit: slot.unit }, units);
 }
 
 function clauseSlots(

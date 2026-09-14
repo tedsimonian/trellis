@@ -1,11 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  formatIsoDate,
-  parseIsoDate,
+  type CalendarDay,
   type ClimateCell,
+  formatIsoDate,
   type FrostTolerance,
   type GardenSpace,
   type HarvestMethod,
+  parseIsoDate,
   type Planting,
   type PlantingStatus,
 } from '@trellis/domain';
@@ -79,7 +80,7 @@ export function plantingAfterAutumn(
   crop: CropRecord,
   planting: Planting,
   climate: ClimateCell,
-  on: string,
+  on: CalendarDay,
 ): Planting {
   const frostDay = formatIsoDate(endOfTheGrowingSeason(climate, seasonYearOf(planting)));
   if (on < frostDay) return planting;
@@ -92,7 +93,7 @@ function settledPlanting(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   planting: Planting,
-  when: { readonly climate: ClimateCell; readonly on: string },
+  when: { readonly climate: ClimateCell; readonly on: CalendarDay },
 ): Planting {
   const crop = crops.get(planting.crop_slug);
   if (crop === undefined) return planting;
@@ -104,7 +105,7 @@ export function settledSpace(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   climate: ClimateCell,
-  on: string,
+  on: CalendarDay,
 ): GardenSpace {
   const plantings = space.plantings.map((planting) =>
     settledPlanting(space, crops, planting, { climate, on }),

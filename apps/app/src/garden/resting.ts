@@ -1,11 +1,12 @@
 import {
+  type CalendarDay,
+  type Container,
+  type GardenSpace,
   isContainerResting,
   isResting,
   wasRestedWhileAway,
   withContainerResting,
   withResting,
-  type Container,
-  type GardenSpace,
 } from '@trellis/domain';
 
 import {
@@ -95,7 +96,7 @@ export function restOfferScreen(offer: RestOffer): RestingScreen {
 export function spaceAfterRestAnswer(
   space: GardenSpace,
   answer: RestAnswer,
-  today: string,
+  today: CalendarDay,
 ): GardenSpace {
   return withResting(space, answer === 'rest' ? today : null);
 }
@@ -121,7 +122,7 @@ export function containerRestingScreen(container: Container): RestingScreen {
 export function containerAfterRestAnswer(
   container: Container,
   answer: RestAnswer,
-  today: string,
+  today: CalendarDay,
 ): Container {
   return withContainerResting(container, answer === 'rest' ? today : null);
 }

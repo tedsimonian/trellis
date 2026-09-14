@@ -1,10 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { StartingRoute } from '@trellis/task-engine';
-import type {
-  ClimateCell,
-  GardenSpace,
-  Location as GardenLocation,
-  UnitPreferences,
+import {
+  formatIsoDate,
+  type ClimateCell,
+  type GardenSpace,
+  type Location as GardenLocation,
+  type UnitPreferences,
 } from '@trellis/domain';
 import { useEffect, useReducer, useRef } from 'react';
 
@@ -48,8 +49,6 @@ import { forecastFor, plannedSeason } from './season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind, OnboardingRoute } from './steps';
 import { stepOf } from './steps';
-
-const ISO_DATE_LENGTH = 10;
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 
@@ -264,7 +263,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
         id: `space-${String(at.getTime())}`,
         answers,
         units,
-        plannedOn: at.toISOString().slice(0, ISO_DATE_LENGTH),
+        plannedOn: formatIsoDate(at),
         catalogue: CROP_CATALOGUE,
       });
     } catch {

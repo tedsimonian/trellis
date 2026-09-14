@@ -2,6 +2,7 @@ export * from './generated/enums.js';
 export * from './generated/enum-json-schema.js';
 export * from './result.js';
 export * from './status.js';
+export * from './brands.js';
 export * from './clock.js';
 export * from './constants.js';
 export * from './entitlements.js';

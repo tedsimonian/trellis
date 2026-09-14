@@ -1,3 +1,4 @@
+import type { CalendarDay } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { createContext, useContext } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -133,7 +134,7 @@ export function Statement({
   readonly sentence: string;
   readonly detail?: string | null;
   readonly next: NextThing | null;
-  readonly today: string;
+  readonly today: CalendarDay;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
@@ -239,7 +240,7 @@ export function NoticeStrip({
   onComingBack = null,
 }: {
   readonly notice: Notice;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly onRetry: () => void;
   readonly onOffer?: (() => void) | null;
   readonly onComingBack?: (() => void) | null;
@@ -279,7 +280,7 @@ function pressFor(
 
 type QuietWording<K extends QuietNotice['kind']> = (
   notice: Extract<QuietNotice, { kind: K }>,
-  today: string,
+  today: CalendarDay,
 ) => string;
 
 const QUIET_WORDING: { readonly [K in QuietNotice['kind']]: QuietWording<K> } = {
@@ -292,7 +293,7 @@ const QUIET_WORDING: { readonly [K in QuietNotice['kind']]: QuietWording<K> } = 
   stale: (notice, today) => staleWeatherLine(nearDayName(notice.lastKnown, today)),
 };
 
-function quietLine(notice: QuietNotice, today: string): string {
+function quietLine(notice: QuietNotice, today: CalendarDay): string {
   const wording = QUIET_WORDING[notice.kind] as QuietWording<QuietNotice['kind']>;
   return wording(notice, today);
 }

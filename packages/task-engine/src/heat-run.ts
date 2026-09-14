@@ -1,12 +1,17 @@
-import { HEAT_RUN_DAYS, type ForecastDay, type ForecastDays } from '@trellis/domain';
+import {
+  type CalendarDay,
+  type ForecastDay,
+  type ForecastDays,
+  HEAT_RUN_DAYS,
+} from '@trellis/domain';
 import type { CropHeat } from '@trellis/crop-schema/pure';
 
 export interface HeatRun {
-  readonly startsOn: string;
+  readonly startsOn: CalendarDay;
   readonly days: number;
-  readonly endsOn: string;
+  readonly endsOn: CalendarDay;
   readonly peakTemperatureC: number;
-  readonly lastHotDay: string;
+  readonly lastHotDay: CalendarDay;
 }
 
 function dayCounts(day: ForecastDay, heat: CropHeat): boolean {
@@ -15,7 +20,7 @@ function dayCounts(day: ForecastDay, heat: CropHeat): boolean {
   return night === undefined || day.temperature_min_c >= night.min;
 }
 
-function runFrom(days: ForecastDays, startsOn: string, heat: CropHeat): HeatRun | null {
+function runFrom(days: ForecastDays, startsOn: CalendarDay, heat: CropHeat): HeatRun | null {
   let length = 0;
   let peak = Number.NEGATIVE_INFINITY;
   let endsOn = startsOn;
@@ -37,7 +42,7 @@ function runFrom(days: ForecastDays, startsOn: string, heat: CropHeat): HeatRun 
   };
 }
 
-function lastHotDayFrom(days: ForecastDays, startsOn: string, heat: CropHeat): string {
+function lastHotDayFrom(days: ForecastDays, startsOn: CalendarDay, heat: CropHeat): CalendarDay {
   let last = startsOn;
   for (const day of days.inDateOrder()) {
     if (day.date > startsOn && dayCounts(day, heat)) last = day.date;

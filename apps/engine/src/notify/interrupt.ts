@@ -1,11 +1,12 @@
 import {
-  NOTIFICATION_POLICY,
+  type CalendarDay,
   differenceInDays,
-  frostWasAnswered,
-  lastUsableDate,
-  parseIsoDate,
   type ForecastDay,
   type ForecastReading,
+  frostWasAnswered,
+  lastUsableDate,
+  NOTIFICATION_POLICY,
+  parseIsoDate,
   type Task,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -23,7 +24,7 @@ export interface InterruptInput {
   readonly units: UnitPreferences;
 }
 
-function frostJobsStillToCome(tasks: readonly Task[], today: string): readonly Task[] {
+function frostJobsStillToCome(tasks: readonly Task[], today: CalendarDay): readonly Task[] {
   return tasks.filter(
     (task) => familyOf(task.template_id) === 'frost.protect' && !frostNightHasGone(task, today),
   );
@@ -35,11 +36,11 @@ function bandBreaksThrough(night: ForecastDay): boolean {
   return urgency !== null && urgency >= NOTIFICATION_POLICY.interruptUrgency;
 }
 
-function frostNightOf(task: Task): string {
+function frostNightOf(task: Task): CalendarDay {
   return lastUsableDate(task);
 }
 
-function forecastRowFor(forecast: ForecastReading, night: string): ForecastDay | null {
+function forecastRowFor(forecast: ForecastReading, night: CalendarDay): ForecastDay | null {
   return forecast.days.on(night) ?? null;
 }
 
@@ -47,7 +48,7 @@ function byNearerEnd(left: Task, right: Task): number {
   return left.window_end.getTime() - right.window_end.getTime() || left.id.localeCompare(right.id);
 }
 
-function nightsUntil(today: string, night: string): number {
+function nightsUntil(today: CalendarDay, night: CalendarDay): number {
   return differenceInDays(parseIsoDate(today), parseIsoDate(night));
 }
 
@@ -59,8 +60,8 @@ function titleFor(night: ForecastDay, nightsAway: number, units: UnitPreferences
 
 function nightWorthWakingFor(
   forecast: ForecastReading,
-  night: string,
-  today: string,
+  night: CalendarDay,
+  today: CalendarDay,
 ): ForecastDay | null {
   const row = forecastRowFor(forecast, night);
   if (row === null || !bandBreaksThrough(row)) return null;
