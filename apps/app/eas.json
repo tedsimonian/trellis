@@ -60,8 +60,7 @@
     // about which code produced it.
     //
     // Nothing starts this. `.eas/workflows/internal-android.yml` is its
-    // pipeline and it declares `workflow_dispatch` alone, which
-    // `eas-workflows.test.ts` holds it to.
+    // pipeline and it declares `workflow_dispatch` alone.
     "internal": {
       "distribution": "internal",
       "environment": "preview",

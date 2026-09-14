@@ -39,9 +39,8 @@
 # generated season. A filter that can silently decline to ship is worse than a
 # run that decides for itself, so the fingerprint decides.
 #
-# `apps/app/eas-workflows.test.ts` reads this file off disk and holds both
-# halves: that this one workflow starts on a push to `main` and no other branch,
-# and that no other workflow in the directory starts itself at all.
+# This is the one workflow in the directory that starts itself: on a push to
+# `main` and no other branch. No other workflow there starts itself at all.
 #
 # Run it by hand as well, when a build is wanted before a merge:
 #
