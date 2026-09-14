@@ -249,7 +249,7 @@ function stepSql(step: EnumCatchUp): string {
 const MIGRATION_HEADER = [
   '-- GENERATED FILE. DO NOT EDIT.',
   '-- Source of truth: data/enums/*.yaml',
-  '-- Written once by: pnpm enums:generate',
+  '-- Written once by: pnpm generate',
   '-- Adding a value is the extension procedure in docs/enum-extension.md,',
   '-- not an edit to this file.',
   '--',

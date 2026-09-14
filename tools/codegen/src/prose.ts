@@ -23,7 +23,7 @@ export function banner(commentPrefix: string): string {
   return [
     `${commentPrefix} GENERATED FILE. DO NOT EDIT.`,
     `${commentPrefix} Source of truth: data/enums/*.yaml`,
-    `${commentPrefix} Regenerate with: pnpm enums:generate`,
+    `${commentPrefix} Regenerate with: pnpm generate`,
     `${commentPrefix} Adding a value is the extension procedure in docs/enum-extension.md,`,
     `${commentPrefix} not an edit to this file.`,
   ].join('\n');

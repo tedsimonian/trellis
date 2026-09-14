@@ -53,13 +53,15 @@ function headerFor(forecast: Forecast): string {
   return `// GENERATED FILE. DO NOT EDIT.
 // Source of truth: the curated data under \`data/\`, run through the task
 // engine one day at a time. See \`tools/season-seed\`.
-// Regenerate with: pnpm seed:generate
+// Regenerate with: pnpm generate
 //
 // What the app reads here are the wire types declared below: \`WireSeededSeason\`
 // and the shapes under it are how a season crosses a boundary that cannot
-// carry a Date. Nothing reads \`SEEDED_SEASON\` itself. Its last reader was
-// \`loadSeason\` in \`apps/app/src/day/season.ts\`, whose only callers were the
-// tests, and \`.fallowrc.json\` carries an \`ignoreExports\` entry recording that.
+// carry a Date. Nothing reads \`SEEDED_SEASON\` itself yet, so \`.fallowrc.json\`
+// carries an \`ignoreExports\` entry for it. It stays because it is the only part
+// of this file that moves when the curated data moves, so it is what
+// \`pnpm generate:check\` compares, and because it is a worked example of the
+// shape Supabase will hand over once the scheduler writes rows.
 //
 // The candidates carry no language: the app synthesises each one in the
 // gardener's own units, which is why a unit setting can change without this
@@ -337,7 +339,7 @@ function cropsPlantedIn(
  */
 const CATALOGUE_HEADER = `// GENERATED FILE. DO NOT EDIT.
 // Source of truth: the curated crop records under \`data/crops\`.
-// Regenerate with: pnpm seed:generate
+// Regenerate with: pnpm generate
 //
 // Every curated record, in slug order, because the onboarding shortlist
 // narrows the whole set for one place and the whole catalogue in front of it

@@ -7,9 +7,6 @@
     ".": "./src/index.ts",
     "./pure": "./src/pure.ts"
   },
-  "scripts": {
-    "lint": "eslint src"
-  },
   "dependencies": {
     "@trellis/config": "workspace:*",
     "@trellis/domain": "workspace:*",

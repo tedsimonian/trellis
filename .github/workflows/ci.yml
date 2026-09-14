@@ -83,15 +83,12 @@ jobs:
       - name: Audit the change
         run: pnpm dlx fallow@"$FALLOW_VERSION" audit --base "${{ steps.base.outputs.sha }}"
 
-      - name: Check the generated enumeration artefacts
-        run: pnpm run enums:check
-
-      # The artefact is generated from the curated data by running the task
-      # engine over it, so a hand edit to it, or curated data that changed
-      # without a regenerate, has to fail here rather than drift quietly into
-      # a build.
-      - name: Check the generated season artefact
-        run: pnpm run seed:check
+      # Both artefacts are generated from the curated data, the season one by
+      # running the task engine over it, so a hand edit to either, or curated
+      # data that changed without a regenerate, has to fail here rather than
+      # drift quietly into a build.
+      - name: Check the generated artefacts
+        run: pnpm run generate:check
 
       - name: Typecheck
         run: pnpm run typecheck

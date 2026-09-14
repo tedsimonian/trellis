@@ -1,6 +1,6 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source of truth: the curated crop records under `data/crops`.
-// Regenerate with: pnpm seed:generate
+// Regenerate with: pnpm generate
 //
 // Every curated record, in slug order, because the onboarding shortlist
 // narrows the whole set for one place and the whole catalogue in front of it

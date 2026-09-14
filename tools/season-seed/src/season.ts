@@ -19,7 +19,7 @@
  * frost, so from the eighth day the app has no weather for the day it is
  * drawing. Two of the three ways out are closed rather than unattractive.
  * Generating against today would make this artefact a function of the clock, so
- * `pnpm seed:check` would regenerate a different file every morning and fail in
+ * `pnpm generate:check` would regenerate a different file every morning and fail in
  * continuous integration; it would also break the repository's own rule that
  * nothing reads the wall clock away from an edge. Stretching the recording to
  * cover the season would mean shipping days no forecast published, which is the
@@ -35,7 +35,7 @@
  *       --timezone America/Chicago --now <the new first day>
  *
  * then move `firstDay` below, move the fixture's planting dates by the same
- * number of days so the garden is the same garden, and run `pnpm seed:generate`.
+ * number of days so the garden is the same garden, and run `pnpm generate`.
  * The generated file states the week it covers in its own banner, so a reading
  * of that file or of its diff says how far it reaches.
  */

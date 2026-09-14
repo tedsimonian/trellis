@@ -4,16 +4,26 @@ Trellis is an AI assisted Garden management application for users who want to st
 
 ## Running it
 
-A new machine starts here.
+A new machine needs these before anything here runs:
+
+- Node 22.12 or newer, and pnpm 11, which the `packageManager` field pins.
+- `git`, `curl`, `unzip`, `npm` and the GitHub CLI.
+- An Expo account and the EAS command line tool (`npm install -g eas-cli`), for the phone app.
+- Android platform-tools, for `adb`, and an Android phone to install the build on.
+- A Supabase project and the [Supabase CLI](https://supabase.com/docs/guides/cli), for the database and sign-in.
+- `fallow`, the audit tool the gate's first step runs. CI pins version 3.10.0 in `.github/workflows/ci.yml`, so a local install should be that version too.
+- A Vercel AI Gateway key, so a model can be swapped without touching the code.
+- An Inngest account, for the daily pass over each garden.
+- A Google Cloud project with a web sign-in client, and later an Android one keyed to the app's signing fingerprint.
+
+`.env` at the repository root holds the values: the Supabase project reference, address, publishable key, secret key and database password, the Expo access token, the Google web client id and secret, the AI gateway key and the two Inngest keys. It is never committed. `.env.example` is the template beside it, so a new machine copies that file to `.env` and fills each value in.
 
 ```
-./scripts/dev-setup.sh
+pnpm install
+pnpm gate
 ```
 
-That walkthrough checks the tools you need, proves the engine runs, and collects the accounts and keys the phone app will want.
-It never asks for anything twice, so it is safe to run again, and `./scripts/dev-setup.sh --check` reports what is already in place without changing anything.
-
-Values you give it are saved to a local file that is never committed.
+`pnpm gate` is the check the pull request has to pass: the fallow audit, the generated artefacts, the typecheck, the lint and the formatting, in that order.
 
 ## The design system
 

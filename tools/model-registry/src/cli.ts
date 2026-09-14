@@ -17,9 +17,15 @@ import { registeredModelIds, runProbes, type ProbedModel } from './probe-run.js'
  * admitted.
  *
  * Usage:
- *   pnpm models:pull                 pulls the gateway catalogue
- *   pnpm agent:probe                 probes every registered model and commits the result
- *   pnpm agent:probe --model <id>    probes one and prints it, committing nothing
+ *   pnpm models:pull
+ *     pulls the gateway catalogue
+ *   pnpm exec tsx tools/model-registry/src/cli.ts probe
+ *     probes every registered model and commits the result
+ *   pnpm exec tsx tools/model-registry/src/cli.ts probe --model <id>
+ *     probes one and prints it, committing nothing
+ *
+ * Only the pull has a root script. The probe spends money on every run, so it is
+ * typed out in full rather than sitting one word away in `package.json`.
  */
 
 /** The exit code a shell reads as failure. */

@@ -1,6 +1,6 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source of truth: data/enums/*.yaml
-// Regenerate with: pnpm enums:generate
+// Regenerate with: pnpm generate
 // Adding a value is the extension procedure in docs/enum-extension.md,
 // not an edit to this file.
 

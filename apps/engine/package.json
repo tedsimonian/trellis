@@ -7,7 +7,6 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "lint": "eslint src build.ts",
     "vercel-build": "tsx build.ts"
   },
   "dependencies": {

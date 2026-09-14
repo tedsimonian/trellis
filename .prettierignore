@@ -1,6 +1,5 @@
 node_modules
 dist
-.turbo
 pnpm-lock.yaml
 supabase/migrations/0001_enums.sql
 

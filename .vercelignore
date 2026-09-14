@@ -23,7 +23,6 @@ dist
 # Agent-local and tool-local state, none of which the build reads.
 .claude
 .fallow
-.turbo
 *.tsbuildinfo
 supabase/.temp
 .DS_Store

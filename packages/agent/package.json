@@ -6,9 +6,6 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "scripts": {
-    "lint": "eslint src"
-  },
   "dependencies": {
     "@trellis/config": "workspace:*",
     "@trellis/crop-schema": "workspace:*",

@@ -6,9 +6,6 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "scripts": {
-    "lint": "eslint src"
-  },
   "dependencies": {
     "@trellis/artefacts": "workspace:*",
     "@trellis/config": "workspace:*",
