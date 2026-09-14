@@ -392,13 +392,15 @@ const ATTRIBUTION_IN_COMMENT = new RegExp(
 
 const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
 
+const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
+
 const commentBanRule = (pattern, messageId, message) => ({
   meta: { type: 'problem', schema: [], messages: { [messageId]: message } },
   create(context) {
     return {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
-          if (pattern.test(comment.value)) {
+          if (pattern.test(comment.value.replace(COMMENT_LINE_WRAP, ' '))) {
             context.report({ loc: comment.loc, messageId });
           }
         }

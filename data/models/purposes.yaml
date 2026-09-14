@@ -54,10 +54,10 @@ purposes:
     # rounds to 21, and 0.94 of 21 is 19.74, which admits exactly 20 of 21 while
     # naming no whole number of cases at all. So 0.95 is a restatement rather
     # than a change: it is the same at-most-one-miss strictness 17 of 18 already
-    # carried, said in the denominator that now applies. The captain settled it
-    # on 2026-08-29, refusing 0.90 outright, because 19 of 21 would allow two
-    # misses and that is a change to the guarantee rather than a restatement of
-    # it, and nothing in the run asked for one.
+    # carried, said in the denominator that now applies. Settled on 2026-08-29,
+    # refusing 0.90 outright, because 19 of 21 would allow two misses and that
+    # is a change to the guarantee rather than a restatement of it, and nothing
+    # in the run asked for one.
     #
     # On that run the choice was not load bearing and the README says so: no
     # model scored 19 or 20 of 21, so every bar above 18 of 21 admits the same
