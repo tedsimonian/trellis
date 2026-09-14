@@ -424,9 +424,9 @@ export interface DayStack {
 /**
  * Builds one day's stack out of the season.
  *
- * The cap is the design system's own `dayMaxCards`: four cards is the most the
- * screen will ever show in a day, and the fifth job is held back so that the
- * season decides the pace rather than the gardener.
+ * The cap is `DAY_MAX_CARDS`: four cards is the most the screen will ever show
+ * in a day, and the fifth job is held back so that the season decides the pace
+ * rather than the gardener.
  *
  * @param season - The seeded season.
  * @param date - The day to build, in `YYYY-MM-DD` form.

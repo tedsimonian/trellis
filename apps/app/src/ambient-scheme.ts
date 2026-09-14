@@ -52,7 +52,7 @@ const AUTO_LIGHT_ABOVE_LUX = 10000;
 /**
  * The illuminance at which the dark palette was measured to give out, in lux.
  *
- * Its weakest pair is rest ink on rest surface, which drops through the 1.8
+ * Its weakest pair is rest base on the canvas, which drops through the 1.8
  * contrast floor a status mark is held to at 12250 lux. A palette holds only as
  * far as its worst pair does.
  */

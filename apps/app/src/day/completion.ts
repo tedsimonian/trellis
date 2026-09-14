@@ -77,10 +77,10 @@ export interface CompletionDegree {
  * being measured, which here is how long ago.
  *
  * The design system's confirmation rule is degrees rather than a boolean, and
- * `renderRule.confirmationMaxDegrees` is the ceiling on how many. That token
- * exists, in the system's own words, "so that a test can assert them, rather
- * than prose that a later screen quietly ignores", so this list is what the
- * footer draws from and `completion.test.ts` is what holds it to the ceiling.
+ * three is the ceiling on how many. It is stated in degrees, in the system's
+ * own words, "so that a test can assert them, rather than prose that a later
+ * screen quietly ignores", so this list is what the footer draws from and
+ * `completion.test.ts` is what holds it to the ceiling.
  * The first degree is the primary because one tap covers the common case; the
  * rest are equal to each other and sit below it side by side.
  */
@@ -110,7 +110,7 @@ export interface CompletionPicker {
    * statements about the same job and they must never come from two places.
    */
   readonly question: string;
-  /** Most recent first, at most `renderRule.completionBackstopDays` long. */
+  /** Most recent first, at most `COMPLETION_BACKSTOP_DAYS` long. */
   readonly rows: readonly PickerRow[];
   /** What the list says about its own earliest day. */
   readonly boundary: string;

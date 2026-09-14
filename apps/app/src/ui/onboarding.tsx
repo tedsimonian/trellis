@@ -130,9 +130,9 @@ const PICK_CONTROL_REACH = (tokens.touch.min - PICK_MARK_SIZE) / 2;
  *
  * It is the window bar, drawn on a shortlist row rather than on a task: the
  * design system states one `.window .track` and the task detail view already
- * draws it. This had said the same sentence and named `dayPipHeight`, which is
- * 4, so the season a crop takes was a hairline rather than the capsule every
- * card draws.
+ * draws it. This had said the same sentence and named the day progress pip's
+ * height, which is 4, so the season a crop takes was a hairline rather than the
+ * capsule every card draws.
  */
 const SPAN_HEIGHT = WINDOW_BAR_TRACK_HEIGHT;
 
@@ -785,7 +785,7 @@ function CardTitle({
  * arithmetic against two frost dates they read one screen ago.
  *
  * The legend is the window bar's own row read across rather than a shape
- * invented here. `SPAN_HEIGHT` is `layout.windowBarTrack`, so this bar already
+ * invented here. `SPAN_HEIGHT` is `WINDOW_BAR_TRACK_HEIGHT`, so this bar already
  * borrows that bar's track, and it borrows the two-ended row under it along with
  * it: the leading end names the fill and the trailing end names the track.
  *

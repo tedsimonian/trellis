@@ -100,7 +100,7 @@ export function nightLow(minimumC: number, units: UnitPreferences): string {
 /**
  * The body to send beside a title, or nothing where the pair will not fit.
  *
- * Dropped rather than cut. `notificationMaxChars` is 90 "because anything
+ * Dropped rather than cut. `NOTIFICATION_MAX_CHARS` is 90 "because anything
  * longer is truncated by the operating system anyway, so a sentence that needs
  * the tail is a sentence that will be misread", and copy rule 2 is that both
  * halves survive truncation independently: the title alone is still true, and a

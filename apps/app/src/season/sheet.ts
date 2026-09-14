@@ -137,7 +137,7 @@ export interface SeasonSheetRow {
    * The sheet needs it more than the day does. A task card carries the place in
    * its body, which the engine writes out of the container the planting sits in;
    * the sheet draws headlines alone, and a headline never carries a place,
-   * because `renderRule.taskHeadlineMaxChars` is 48 and no headline carries a
+   * because a headline is capped at 48 characters and no headline carries a
    * slot the gardener typed. Two beds both growing radish therefore gave two
    * rows reading `Sow radish outdoors` with nothing to tell them apart.
    *
