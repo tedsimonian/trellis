@@ -1,4 +1,4 @@
-import { type NotificationKind } from '@trellis/domain';
+import { type ClockHour, type NotificationKind } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
 import { accountWrites } from '../account-writes';
@@ -10,7 +10,7 @@ export interface ReachHandle {
   readonly reach: Reach;
   readonly ready: boolean;
   readonly setNotification: (kind: NotificationKind, enabled: boolean) => void;
-  readonly setHour: (value: number) => void;
+  readonly setHour: (value: ClockHour) => void;
   readonly saveFailed: boolean;
 }
 

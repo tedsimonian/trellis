@@ -1,3 +1,4 @@
+import { LAST_CLOCK_HOUR, clockHour, type ClockHour } from './brands.js';
 import { NOTIFICATION_POLICY } from './constants.js';
 import type { NotificationChannel, NotificationKind } from './generated/enums.js';
 
@@ -40,14 +41,15 @@ export const NOTIFICATION_CHANNELS: Readonly<Record<NotificationChannel, Notific
     },
   };
 
-export function insideQuietHours(localHour: number): boolean {
+export function insideQuietHours(localHour: ClockHour): boolean {
   const { quietHoursStartLocal, quietHoursEndLocal } = NOTIFICATION_POLICY;
   return localHour >= quietHoursStartLocal || localHour < quietHoursEndLocal;
 }
 
-export const DIGEST_HOURS: readonly number[] = Array.from({ length: 24 }, (_, hour) => hour).filter(
-  (hour) => !insideQuietHours(hour),
-);
+export const DIGEST_HOURS: readonly ClockHour[] = Array.from(
+  { length: LAST_CLOCK_HOUR + 1 },
+  (_, hour) => clockHour(hour),
+).filter((hour) => !insideQuietHours(hour));
 
 export interface NotificationKindSpec {
   readonly enabledByDefault: boolean;

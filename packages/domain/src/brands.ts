@@ -68,3 +68,27 @@ export function clampToUnitInterval(value: number): UnitInterval {
   if (Number.isNaN(value)) return 0 as UnitInterval;
   return Math.min(1, Math.max(0, value)) as UnitInterval;
 }
+
+export const FIRST_CLOCK_HOUR = 0;
+
+export const LAST_CLOCK_HOUR = 23;
+
+export const clockHourSchema = z
+  .number()
+  .int()
+  .min(FIRST_CLOCK_HOUR)
+  .max(LAST_CLOCK_HOUR)
+  .brand<'ClockHour'>();
+
+export type ClockHour = z.infer<typeof clockHourSchema>;
+
+export function isClockHour(value: number): value is ClockHour {
+  return Number.isInteger(value) && value >= FIRST_CLOCK_HOUR && value <= LAST_CLOCK_HOUR;
+}
+
+export function clockHour(value: number): ClockHour {
+  if (!isClockHour(value)) {
+    throw new Error(`Expected an hour of the clock face from 0 to 23, received ${String(value)}.`);
+  }
+  return value;
+}

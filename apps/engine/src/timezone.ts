@@ -1,4 +1,4 @@
-import type { CalendarDay } from '@trellis/domain';
+import { clockHour, type CalendarDay, type ClockHour } from '@trellis/domain';
 
 // `en-CA` is the locale whose short date format is exactly `YYYY-MM-DD`.
 const ISO_DATE_LOCALE = 'en-CA';
@@ -12,13 +12,13 @@ export function calendarDayIn(timeZone: string, at: Date): CalendarDay {
   }).format(at) as CalendarDay;
 }
 
-export function localHourIn(timeZone: string, at: Date): number {
+export function localHourIn(timeZone: string, at: Date): ClockHour {
   const hour = new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
     timeZone,
     hour: '2-digit',
     hourCycle: 'h23',
   }).format(at);
-  return Number.parseInt(hour, 10);
+  return clockHour(Number.parseInt(hour, 10));
 }
 
 const MILLISECONDS_PER_MINUTE = 60_000;

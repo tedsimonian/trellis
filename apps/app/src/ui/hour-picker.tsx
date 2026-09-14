@@ -1,3 +1,5 @@
+import { type ClockHour } from '@trellis/domain';
+
 import { CLOSE_AND_KEEP_THE_HOUR, WHEN_IT_ARRIVES, hourBoundLine, hourLabel } from '../you/copy';
 import { PickSheet } from './pick-sheet';
 
@@ -7,9 +9,9 @@ export function HourPickerSheet({
   onPick,
   onDismiss,
 }: {
-  readonly hours: readonly number[];
-  readonly hour: number;
-  readonly onPick: (hour: number) => void;
+  readonly hours: readonly ClockHour[];
+  readonly hour: ClockHour;
+  readonly onPick: (hour: ClockHour) => void;
   readonly onDismiss: () => void;
 }): React.JSX.Element {
   return (

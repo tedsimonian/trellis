@@ -1,8 +1,10 @@
 import {
   DIGEST_HOURS,
+  clockHourSchema,
   NOTIFICATION_POLICY,
   notificationIsWanted,
   notificationKindSchema,
+  type ClockHour,
   type NotificationAnswers,
   type NotificationKind,
 } from '@trellis/domain';
@@ -11,7 +13,7 @@ import { z } from 'zod';
 export type { NotificationAnswers };
 
 export interface Reach {
-  readonly hourLocal: number;
+  readonly hourLocal: ClockHour;
   readonly answers: NotificationAnswers;
 }
 
@@ -24,7 +26,7 @@ const answerRowSchema = z.object({ kind: notificationKindSchema, enabled: z.bool
 
 // PostgREST returns an embedded relation as an array under its own name, one element per row.
 const reachRowSchema = z.object({
-  digest_hour_local: z.number().int().min(0).max(23),
+  digest_hour_local: clockHourSchema,
   notification_preferences: z.array(z.unknown()),
 });
 
