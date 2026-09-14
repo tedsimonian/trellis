@@ -670,7 +670,7 @@ CREATE TYPE sun_requirement AS ENUM (
 -- The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because
 -- the acquisition rule switches exhaustively on it: a value with no rule and no template would be a
 -- need the product knows about and never states. It is deliberately about supplies and never about
--- where they come from, per design system amendment A10.
+-- where they come from.
 CREATE TYPE supply_kind AS ENUM (
   'seed',
   'plant',
@@ -722,9 +722,9 @@ CREATE TYPE temperature_source AS ENUM (
 );
 
 -- Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only.
--- Held apart from unit_system, which governs length, area and volume, because design system
--- amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal
--- Canadian reading and one combined setting cannot express it.
+-- Held apart from unit_system, which governs length, area and volume, because they are independent
+-- account settings: mixing feet with Celsius is the normal Canadian reading and one combined
+-- setting cannot express it.
 CREATE TYPE temperature_unit AS ENUM (
   'celsius',
   'fahrenheit'

@@ -8,7 +8,7 @@ summary: >-
   happen. Closed because the acquisition rule switches exhaustively on it: a
   value with no rule and no template would be a need the product knows about
   and never states. It is deliberately about supplies and never about where
-  they come from, per design system amendment A10.
+  they come from.
 values:
   - value: seed
     rationale: >-

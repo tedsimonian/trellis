@@ -481,7 +481,7 @@ stages:
       kind: user_observation
       # Utah State, Harvest and storage: mature heads are six to 12 inches in
       # diameter and are cut before the buds open. Six inches is 15.2 cm, stated
-      # as a placeholder per design system amendment A6.
+      # as a placeholder.
       prompt: Is there a firm green head at the centre of the plant, about {{15.2 cm}} across, with every bud still shut?
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy

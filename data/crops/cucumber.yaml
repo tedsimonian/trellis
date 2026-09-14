@@ -568,8 +568,8 @@ stages:
       kind: user_observation
       # Clemson thins when the plants are 4 to 5 inches high, which is 10.2 cm to
       # 12.7 cm. The prompt states the height as a placeholder rather than as
-      # text, per design system amendment A6, so a gardener reading imperial gets
-      # the four inches Clemson published back. See the sowing sources.
+      # text, so a gardener reading imperial gets the four inches Clemson
+      # published back. See the sowing sources.
       prompt: Is the plant about {{10.2 cm}} tall, with proper rough leaves above the seed leaves?
     typical_duration_days: { min: 10, max: 14 }
     water_mm_per_week: 25.4

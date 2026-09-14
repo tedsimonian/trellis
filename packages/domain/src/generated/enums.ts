@@ -954,7 +954,7 @@ export const sunRequirementSchema = z.enum(SUN_REQUIREMENT_VALUES);
  * The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because
  * the acquisition rule switches exhaustively on it: a value with no rule and no template would be a
  * need the product knows about and never states. It is deliberately about supplies and never about
- * where they come from, per design system amendment A10.
+ * where they come from.
  */
 export const SUPPLY_KIND_VALUES = [
   'seed',
@@ -1085,9 +1085,9 @@ export const temperatureSourceSchema = z.enum(TEMPERATURE_SOURCE_VALUES);
 
 /**
  * Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only.
- * Held apart from unit_system, which governs length, area and volume, because design system
- * amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal
- * Canadian reading and one combined setting cannot express it.
+ * Held apart from unit_system, which governs length, area and volume, because they are independent
+ * account settings: mixing feet with Celsius is the normal Canadian reading and one combined
+ * setting cannot express it.
  */
 export const TEMPERATURE_UNIT_VALUES = ['celsius', 'fahrenheit'] as const;
 
@@ -3625,7 +3625,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'supply_kind',
     ordered: false,
     summary:
-      'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from, per design system amendment A10.',
+      'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from.',
     values: [
       {
         value: 'seed',
@@ -3853,7 +3853,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'acquire',
         rationale:
-          'Get hold of what a coming job needs, before it is needed. The one family dated backwards from another job rather than forwards from a stage, and the only one that names an item and a quantity rather than an action. Never a price, a shop or a link, per design system amendment A10.',
+          'Get hold of what a coming job needs, before it is needed. The one family dated backwards from another job rather than forwards from a stage, and the only one that names an item and a quantity rather than an action. Never a price, a shop or a link.',
         reserved: null,
       },
       {
@@ -3975,7 +3975,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'temperature_unit',
     ordered: false,
     summary:
-      'Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only. Held apart from unit_system, which governs length, area and volume, because design system amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal Canadian reading and one combined setting cannot express it.',
+      'Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only. Held apart from unit_system, which governs length, area and volume, because they are independent account settings: mixing feet with Celsius is the normal Canadian reading and one combined setting cannot express it.',
     values: [
       {
         value: 'celsius',

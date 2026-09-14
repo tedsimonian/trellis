@@ -577,8 +577,8 @@ stages:
       kind: user_observation
       # Clemson thins at the one to two true-leaf stage, and West Virginia thins
       # once the seedlings reach 3 to 4 inches in height. 3 inches is 7.6 cm. The
-      # prompt states the height as a placeholder rather than as text, per design
-      # system amendment A6. See the sowing sources.
+      # prompt states the height as a placeholder rather than as text. See the
+      # sowing sources.
       prompt: Is the plant about {{7.6 cm}} tall, with one or two proper rough leaves above the seed leaves?
     typical_duration_days: { min: 7, max: 10 }
     water_mm_per_week: 25.4
@@ -643,7 +643,7 @@ stages:
       kind: user_observation
       # Clemson, Maryland and West Virginia all pick an elongated type at 6 to 8
       # inches long. 6 inches is 15.2 cm. Stated as a placeholder rather than as
-      # text, per amendment A6. See the harvest conflict note.
+      # text. See the harvest conflict note.
       prompt: Is a fruit about {{15.2 cm}} long, with skin soft enough to mark with a fingernail?
     water_mm_per_week: 50.8
     frost_tolerance_at_stage: tender
