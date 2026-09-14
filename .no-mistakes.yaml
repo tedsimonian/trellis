@@ -2,7 +2,7 @@ commands:
   prepare: pnpm install --frozen-lockfile
   lint: pnpm lint
   format: pnpm format:fix
-  test: pnpm run generate:check && pnpm run typecheck
+  test: pnpm run crops:validate && pnpm run generate:check && pnpm run typecheck
 
 pr:
   template: .github/pull_request_template.md
