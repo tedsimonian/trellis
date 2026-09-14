@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  type CalendarDay,
   formatIsoDate,
   type GardenSpace,
   type Planting,
@@ -17,7 +18,7 @@ export interface Sowing {
   readonly spaceId: string;
   readonly plantingId: string;
   readonly family: TaskFamily;
-  readonly on: string;
+  readonly on: CalendarDay;
 }
 
 export interface Batch {
@@ -48,7 +49,7 @@ function plannedPlantings(season: Season): ReadonlyMap<string, PlannedPlanting> 
 function sowingBehind(
   planned: ReadonlyMap<string, PlannedPlanting>,
   candidate: TaskCandidate,
-  on: string,
+  on: CalendarDay,
 ): Sowing | null {
   const plantingId = candidate.planting_id;
   if (plantingId === null || !SOWING_FAMILIES.includes(candidate.family)) return null;
@@ -73,7 +74,7 @@ function chainBehind(season: Season, candidate: TaskCandidate): Chain | null {
   return { space, crop, afterPlantingId: after.id };
 }
 
-function batchBehind(season: Season, candidate: TaskCandidate, on: string): Batch | null {
+function batchBehind(season: Season, candidate: TaskCandidate, on: CalendarDay): Batch | null {
   if (candidate.family !== 'sow.succession') return null;
   const chain = chainBehind(season, candidate);
   if (chain === null) return null;
@@ -146,6 +147,6 @@ export function withSowings(wire: WireSeededSeason, sown: Sown): WireSeededSeaso
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }
 
-export function forecastStillReaches(wire: WireSeededSeason, today: string): boolean {
+export function forecastStillReaches(wire: WireSeededSeason, today: CalendarDay): boolean {
   return forecastCarriesARebuild(wire.forecast, today);
 }

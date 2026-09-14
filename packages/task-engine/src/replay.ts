@@ -1,20 +1,21 @@
 import {
-  FORECAST_HORIZON_DAYS,
-  WEEKLY_RELEASE_WINDOW_DAYS,
   addDays,
-  defaultUnitPreferences,
-  formatIsoDate,
-  minutesAWeekOf,
-  parseIsoDate,
+  type CalendarDay,
   type ClimateCell,
+  defaultUnitPreferences,
+  FORECAST_HORIZON_DAYS,
   type ForecastReading,
+  formatIsoDate,
   type GardenSpace,
   type HeldNote,
   type JudgedCandidate,
+  minutesAWeekOf,
+  parseIsoDate,
   type Task,
   type TaskCandidate,
   type TimeInvestment,
   type UnitPreferences,
+  WEEKLY_RELEASE_WINDOW_DAYS,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
@@ -32,7 +33,7 @@ import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
 
 export interface SeededDay {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly released: readonly TaskCandidate[];
   readonly held: readonly HeldNote[];
   readonly withdrawn: readonly TaskCandidate[];
@@ -44,7 +45,7 @@ export interface SeasonInput {
   readonly climate: ClimateCell;
   readonly forecast: ForecastReading;
   /** Stated, not read off the first forecast row: Open-Meteo drops a day it answered short for. */
-  readonly from: string;
+  readonly from: CalendarDay;
   readonly timeInvestment?: TimeInvestment | null;
   readonly carried?: readonly SeededDay[];
   readonly answered?: readonly string[];
@@ -80,13 +81,13 @@ interface ForecastOnADay {
   readonly reach: ForecastReach;
 }
 
-function reachOn(forecast: ForecastReading, date: string): ForecastReach {
+function reachOn(forecast: ForecastReading, date: CalendarDay): ForecastReach {
   const lastRow = forecast.days.lastDateHeld();
   return lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
 }
 
 // Open-Meteo can leave a day out, so the horizon is a span of days and never a count of rows.
-function forecastFrom(forecast: ForecastReading, date: string): ForecastOnADay {
+function forecastFrom(forecast: ForecastReading, date: CalendarDay): ForecastOnADay {
   const reach = reachOn(forecast, date);
   if (forecast.days.on(date) === undefined) {
     return { forecast: { ...forecast, days: forecast.days.narrowedTo(date, date) }, reach };
@@ -98,8 +99,8 @@ function forecastFrom(forecast: ForecastReading, date: string): ForecastOnADay {
 function planningDays(
   climate: ClimateCell,
   forecast: ForecastReading,
-  from: string,
-): readonly string[] {
+  from: CalendarDay,
+): readonly CalendarDay[] {
   const lastRow = forecast.days.lastDateHeld();
   if (lastRow === undefined) return [];
   const start = parseIsoDate(from);
@@ -107,7 +108,7 @@ function planningDays(
   const forecastEnd = parseIsoDate(lastRow);
   const end = seasonEnd.getTime() > forecastEnd.getTime() ? seasonEnd : forecastEnd;
 
-  const dates: string[] = [];
+  const dates: CalendarDay[] = [];
   for (let at = start; at.getTime() <= end.getTime(); at = addDays(at, 1)) {
     dates.push(formatIsoDate(at));
   }
@@ -196,7 +197,7 @@ function partitioned(day: SeededDay, withdrawn: ReadonlySet<string>): SeededDay 
 
 export interface DayInput {
   readonly at: Date;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly units: UnitPreferences;
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;

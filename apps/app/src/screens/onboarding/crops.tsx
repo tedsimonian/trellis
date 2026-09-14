@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { ClimateCell, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, ClimateCell, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -197,7 +197,7 @@ function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.J
 export interface NarrowingProps {
   readonly shortlist: Shortlist;
   readonly climate: ClimateCell;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly picks: readonly string[];
   readonly roomLeft: number | null;
   readonly onToggle: (slug: string) => void;
@@ -266,7 +266,7 @@ function Narrowing({
 }: {
   readonly shortlist: Shortlist;
   readonly climate: ClimateCell;
-  readonly today: string;
+  readonly today: CalendarDay;
 }): React.JSX.Element {
   const { offered } = shortlist;
   if (offered.length === 0) {
@@ -321,7 +321,7 @@ function NothingOffered({
 }: {
   readonly shortlist: Shortlist;
   readonly climate: ClimateCell;
-  readonly today: string;
+  readonly today: CalendarDay;
 }): React.JSX.Element {
   const outOfYear = shortlist.offeredNothingBecause === 'nothing_left_to_sow';
   const frost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
@@ -349,7 +349,7 @@ function PlantingRoom({
 function shortlistLine(
   offered: readonly ShortlistRow[],
   climate: ClimateCell,
-  today: string,
+  today: CalendarDay,
 ): string {
   const opens = shortlistOpensOn(
     offered.map((row) => row.crop),

@@ -1,3 +1,4 @@
+import type { CalendarDay } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
@@ -215,7 +216,7 @@ export function DiaryFailureRow({
   return <EntryRow changed={entry.changed} entry={entry} />;
 }
 
-export function DiaryTodayMark({ date }: { readonly date: string }): React.JSX.Element {
+export function DiaryTodayMark({ date }: { readonly date: CalendarDay }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.today}>

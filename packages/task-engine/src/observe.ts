@@ -1,4 +1,10 @@
-import { differenceInDays, parseIsoDate, type Planting, type StageKey } from '@trellis/domain';
+import {
+  type CalendarDay,
+  differenceInDays,
+  parseIsoDate,
+  type Planting,
+  type StageKey,
+} from '@trellis/domain';
 import type { CropRecord, CropStage } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
@@ -84,10 +90,10 @@ interface Waiting {
   readonly stageKey: StageKey;
   readonly prompt: string;
   readonly standingOnStage: StageKey;
-  readonly enteredOn: string;
+  readonly enteredOn: CalendarDay;
 }
 
-function waitingOnALook(item: ResolvedPlanting, on: string): Waiting | null {
+function waitingOnALook(item: ResolvedPlanting, on: CalendarDay): Waiting | null {
   const standing = standingOn(item.crop, item.planting, on);
   const wait = standing.waitingOn;
   if (wait.kind !== 'observation') return null;
@@ -174,7 +180,7 @@ export function plantingAfterObservation(
   crop: CropRecord,
   planting: Planting,
   stageKey: StageKey,
-  on: string,
+  on: CalendarDay,
 ): Planting {
   if (planting.status !== 'active') return planting;
   const wait = standingOn(crop, planting, on).waitingOn;

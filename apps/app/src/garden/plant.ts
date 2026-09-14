@@ -1,4 +1,4 @@
-import type { GardenSpace, HeldNote, Task, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, HeldNote, Task, UnitPreferences } from '@trellis/domain';
 
 import { containerRowFor } from './containers';
 import type { Garden } from './garden';
@@ -45,7 +45,7 @@ export function plantDetail(
   plantingId: string,
   tasks: readonly Task[],
   context: {
-    readonly shown: string;
+    readonly shown: CalendarDay;
     readonly held: readonly HeldNote[];
     readonly units: UnitPreferences;
   },

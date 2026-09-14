@@ -7,7 +7,7 @@ import {
   guardFrostDates,
 } from '@trellis/climate/pure';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { readForecast } from '@trellis/domain';
+import { type CalendarDay, readForecast } from '@trellis/domain';
 import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trellis/domain';
 import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
 import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
@@ -77,7 +77,7 @@ export interface PlanRequest {
   readonly forecast: Forecast;
   readonly climate: ClimateCell;
   readonly timeInvestment: TimeInvestment;
-  readonly today: string;
+  readonly today: CalendarDay;
 }
 
 export function plannedSeason(request: PlanRequest): PlannedSeason {

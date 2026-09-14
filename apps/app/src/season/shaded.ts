@@ -1,4 +1,4 @@
-import type { GardenSpace, TaskCandidate, TaskFamily } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, TaskCandidate, TaskFamily } from '@trellis/domain';
 import { lastUsableDate, putsShadeUp } from '@trellis/domain';
 import { plantingAfterShading } from '@trellis/task-engine';
 
@@ -10,7 +10,7 @@ export interface Shading {
   readonly spaceId: string;
   readonly plantingId: string;
   readonly family: TaskFamily;
-  readonly until: string;
+  readonly until: CalendarDay;
 }
 
 function shadingBehind(candidate: TaskCandidate | undefined): Shading | null {

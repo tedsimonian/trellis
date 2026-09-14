@@ -55,13 +55,15 @@ function headerFor(forecast: Forecast): string {
 // the planting dates with it, then regenerate.
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  ClimateCell,
-  Forecast,
-  GardenSpace,
-  HeldNote,
-  TaskCandidate,
-  TimeInvestment,
+import {
+  calendarDay,
+  type CalendarDay,
+  type ClimateCell,
+  type Forecast,
+  type GardenSpace,
+  type HeldNote,
+  type TaskCandidate,
+  type TimeInvestment,
 } from '@trellis/domain';
 
 /**
@@ -99,7 +101,7 @@ export interface WireReplan {
    * in the evening and does not open the day again before midnight, which is
    * most of them".
    */
-  readonly saidOn: string | null;
+  readonly saidOn: CalendarDay | null;
   /** How many jobs already promised changed the day or the window they sat on. */
   readonly movedJobs: number;
   /** What the gardener added, which the sentence names in its second slot. */
@@ -124,7 +126,7 @@ export interface WireReplanAdded {
 
 /** One day of the seeded season, and what the engine released into it. */
 export interface WireSeededDay {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly released: readonly WireCandidate[];
   /**
    * What the day decided not to ask for, filtered to the closed vocabulary.
@@ -292,6 +294,30 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = ${JSON.strin
   return { path: CATALOGUE_PATH, contents };
 }
 
+const CALENDAR_DAY_KEYS: readonly string[] = [
+  'date',
+  'on',
+  'saidOn',
+  'stage_entered_on',
+  'started_on',
+  'last_hardened_off_on',
+  'last_watered_on',
+  'shade_up_until',
+  'still_picking_said_on',
+  'resting_since',
+  'rest_offered_on',
+  'still_tending_said_on',
+  'rested_while_away_on',
+];
+
+function withBrandedDays(json: string): string {
+  const keys = CALENDAR_DAY_KEYS.join('|');
+  return json.replace(
+    new RegExp(`"(${keys})": "(\\d{4}-\\d{2}-\\d{2})"`, 'g'),
+    (_match, key: string, day: string) => `"${key}": calendarDay('${day}')`,
+  );
+}
+
 // JSON.stringify writes each window as an ISO string, because that is what
 // Date.prototype.toJSON produces.
 export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
@@ -309,7 +335,7 @@ export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
   };
   const contents = `${headerFor(forecast)}
 /** The season the curated data produces, run through the task engine one day at a time. */
-export const SEEDED_SEASON: WireSeededSeason = ${JSON.stringify(value, null, JSON_INDENT)};
+export const SEEDED_SEASON: WireSeededSeason = ${withBrandedDays(JSON.stringify(value, null, JSON_INDENT))};
 `;
   return [{ path: ARTEFACT_PATH, contents }, cropCatalogue(catalogue)];
 }

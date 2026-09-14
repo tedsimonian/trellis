@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { Task, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -153,8 +153,8 @@ function StageView({
   readonly asksIfCropIsFinished: boolean;
   readonly at: Date;
   readonly next: NextThing | null;
-  readonly filed: string | null;
-  readonly today: string;
+  readonly filed: CalendarDay | null;
+  readonly today: CalendarDay;
   readonly restReason: string | null;
   readonly units: UnitPreferences;
   readonly onOpenTask: (taskId: string) => void;

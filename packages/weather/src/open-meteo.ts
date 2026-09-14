@@ -1,8 +1,9 @@
 import {
-  FORECAST_HORIZON_DAYS,
-  forecastSchema,
+  calendarDaySchema,
   type Forecast,
+  FORECAST_HORIZON_DAYS,
   type ForecastDay,
+  forecastSchema,
   type TemperatureSource,
 } from '@trellis/domain';
 import { readOpenMeteo } from '@trellis/open-meteo';
@@ -47,7 +48,7 @@ export interface ForecastRequest {
 }
 
 const dailySchema = z.object({
-  time: z.array(z.string()),
+  time: z.array(calendarDaySchema),
   temperature_2m_min: z.array(z.number().nullable()),
   temperature_2m_max: z.array(z.number().nullable()),
   precipitation_sum: z.array(z.number().nullable()),

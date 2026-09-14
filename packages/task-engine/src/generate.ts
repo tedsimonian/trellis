@@ -1,45 +1,46 @@
 import {
-  BASE_URGENCY_BY_FAMILY,
-  FROST_BAND_LOOKAHEAD_DAYS,
-  FROST_TOLERANCE_VALUES,
-  GROWING_MEDIUM_NAMES,
-  HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
-  HEAT_RUN_LOOKAHEAD_DAYS,
-  SOIL_TEMPERATURE_DEPTH_CM,
-  SOWING_LOOKAHEAD_DAYS,
-  WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   assertNever,
+  BASE_URGENCY_BY_FAMILY,
+  type CalendarDay,
   canHoldAFinalPosition,
   dayAndShortMonth,
   differenceInDays,
   endOfLastDay,
   facesTheOutdoorNight,
+  type ForecastDay,
+  type ForecastSpan,
   formatIsoDate,
   formatMeasurement,
+  FROST_BAND_LOOKAHEAD_DAYS,
+  FROST_TOLERANCE_VALUES,
+  type FrostAnsweredDay,
+  type FrostBand,
+  type FrostTolerance,
   frostWasAnswered,
+  type GardenSpace,
+  type GreenhouseProfile,
+  GROWING_MEDIUM_NAMES,
+  HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
+  HEAT_RUN_LOOKAHEAD_DAYS,
+  type HeldReason,
   isFinalPosition,
   isResting,
   lastDayHasPassed,
   lastUsableDate,
-  parseIsoDate,
-  standsInTheOutdoorForecast,
-  type ForecastDay,
-  type ForecastSpan,
-  type FrostAnsweredDay,
-  type FrostBand,
-  type FrostTolerance,
-  type GardenSpace,
-  type GreenhouseProfile,
   type MeasurementUnit,
+  parseIsoDate,
   type PinchStyle,
   type Planting,
   type SlotValue,
+  SOIL_TEMPERATURE_DEPTH_CM,
+  SOWING_LOOKAHEAD_DAYS,
   type StageAction,
-  type HeldReason,
+  standsInTheOutdoorForecast,
   type TaskCandidate,
   type TaskFamily,
   type Urgency,
+  WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
 import {
   fieldConfidence,
@@ -299,7 +300,7 @@ function sowDirectHold(
   window: SowWindow,
   soil: number | null,
   minimum: number | undefined,
-  lastSowingOn: string | null,
+  lastSowingOn: CalendarDay | null,
 ): HoldDecision | null {
   if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
     const anchor = window.lateAnchored
@@ -321,12 +322,12 @@ function sowDirectHold(
   return null;
 }
 
-function sowingOpensNote(opens: Date, lastSowingOn: string | null): HeldReason | null {
+function sowingOpensNote(opens: Date, lastSowingOn: CalendarDay | null): HeldReason | null {
   if (lastSowingOn === null) return null;
   return { kind: 'sowing_opens', opens_on: formatIsoDate(opens), last_sowing_on: lastSowingOn };
 }
 
-function lastSowingDayFor(context: GenerationContext, crop: CropRecord): string | null {
+function lastSowingDayFor(context: GenerationContext, crop: CropRecord): CalendarDay | null {
   const outlook = sowingOutlookFor(crop, context.climate, passDay(context), context.space.exposure);
   if (outlook.kind !== 'available' || outlook.closes === null) return null;
   return formatIsoDate(outlook.closes);
@@ -670,7 +671,7 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
 function sowIndoorHold(
   context: GenerationContext,
   window: IndoorSowWindow,
-  lastSowingOn: string | null,
+  lastSowingOn: CalendarDay | null,
 ): HoldDecision | null {
   if (lastDayHasPassed(window.closes, passDay(context))) {
     return {

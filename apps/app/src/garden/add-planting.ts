@@ -8,15 +8,16 @@ import {
   type StartingRoute,
 } from '@trellis/task-engine';
 import {
-  CONTAINER_KIND_NAMES,
-  minutesAWeekOf,
-  uniformContainerKind,
+  type CalendarDay,
   type ClimateCell,
   type Container,
+  CONTAINER_KIND_NAMES,
   type GardenSpace,
+  minutesAWeekOf,
   type Planting,
   type SpacePurpose,
   type TimeInvestment,
+  uniformContainerKind,
   type UnitPreferences,
 } from '@trellis/domain';
 
@@ -107,7 +108,7 @@ interface NewPlantingInput {
   readonly space: GardenSpace;
   readonly crop: CropRecord;
   readonly struggle: Struggle | null;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly othersArriving?: number;
   readonly route?: StartingRoute | null;
   readonly container?: Container | null;
@@ -244,7 +245,7 @@ export interface ChosenPlantsInput {
   readonly space: GardenSpace;
   readonly picks: readonly string[];
   readonly shortlist: Shortlist;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly routes?: readonly StartingAnswer[];
   readonly container?: Container | null;
 }

@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { ForecastDay, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, ForecastDay, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
@@ -139,7 +139,7 @@ export function DateHeader({
   units,
   onOpenSeason,
 }: {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly weather: ForecastDay | null;
   readonly units: UnitPreferences;
   readonly onOpenSeason: () => void;

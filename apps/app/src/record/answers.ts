@@ -1,10 +1,9 @@
+import { calendarDaySchema, type CalendarDay } from '@trellis/domain';
 import { z } from 'zod';
 
 export const ANSWERS = ['done', 'declined', 'not-today', 'not-yet'] as const;
 
 export type Answer = (typeof ANSWERS)[number];
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
 const completionSourceSchema = z.enum(['just-now', 'yesterday', 'picker']);
 export type CompletionSource = z.infer<typeof completionSourceSchema>;
@@ -12,8 +11,8 @@ export type CompletionSource = z.infer<typeof completionSourceSchema>;
 const completionSchema = z.strictObject({
   answer: z.literal('done'),
   taskId: z.string().min(1),
-  effectiveOn: z.string().regex(ISO_DATE),
-  answeredOn: z.string().regex(ISO_DATE),
+  effectiveOn: calendarDaySchema,
+  answeredOn: calendarDaySchema,
   occurredAt: z.string().min(1),
   source: completionSourceSchema,
   lastOfIt: z.boolean().optional(),
@@ -23,7 +22,7 @@ export type Completion = z.infer<typeof completionSchema>;
 const declineSchema = z.strictObject({
   answer: z.literal('declined'),
   taskId: z.string().min(1),
-  answeredOn: z.string().regex(ISO_DATE),
+  answeredOn: calendarDaySchema,
   occurredAt: z.string().min(1),
 });
 export type Decline = z.infer<typeof declineSchema>;
@@ -31,7 +30,7 @@ export type Decline = z.infer<typeof declineSchema>;
 const deferralSchema = z.strictObject({
   answer: z.literal('not-today'),
   taskId: z.string().min(1),
-  answeredOn: z.string().regex(ISO_DATE),
+  answeredOn: calendarDaySchema,
   occurredAt: z.string().min(1),
 });
 export type Deferral = z.infer<typeof deferralSchema>;
@@ -39,7 +38,7 @@ export type Deferral = z.infer<typeof deferralSchema>;
 const notYetSchema = z.strictObject({
   answer: z.literal('not-yet'),
   taskId: z.string().min(1),
-  answeredOn: z.string().regex(ISO_DATE),
+  answeredOn: calendarDaySchema,
   occurredAt: z.string().min(1),
 });
 export type NotYet = z.infer<typeof notYetSchema>;
@@ -95,7 +94,7 @@ const SETTLES: Readonly<Record<Answer, boolean>> = {
   'not-yet': true,
 };
 
-export function settledBefore(log: AnswerLog, date: string): ReadonlySet<string> {
+export function settledBefore(log: AnswerLog, date: CalendarDay): ReadonlySet<string> {
   return settledWhere(log, (record) => record.answeredOn < date);
 }
 
@@ -116,7 +115,7 @@ function settledWhere(
   return settled;
 }
 
-export function answersOn(log: AnswerLog, date: string): Answers {
+export function answersOn(log: AnswerLog, date: CalendarDay): Answers {
   const answers: Record<string, Answer> = {};
   for (const record of latestByTask(log).values()) {
     if (record.answer !== 'not-today' || record.answeredOn === date) {

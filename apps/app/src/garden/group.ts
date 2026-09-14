@@ -1,5 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, GardenSpace, Planting, PlantingStatus } from '@trellis/domain';
+import type {
+  CalendarDay,
+  ClimateCell,
+  GardenSpace,
+  Planting,
+  PlantingStatus,
+} from '@trellis/domain';
 
 import { batchRowLabel, plantRowLabel } from './copy';
 import { sowingClosedOn } from './sowing-closed';
@@ -103,7 +109,7 @@ export function plantGroups(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   climate: ClimateCell,
-  today: string,
+  today: CalendarDay,
 ): readonly PlantGroup[] {
   const ordinals = batchOrdinals(space);
   const groups: PlantGroup[] = [];

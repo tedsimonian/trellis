@@ -22,13 +22,15 @@
 // the planting dates with it, then regenerate.
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  ClimateCell,
-  Forecast,
-  GardenSpace,
-  HeldNote,
-  TaskCandidate,
-  TimeInvestment,
+import {
+  calendarDay,
+  type CalendarDay,
+  type ClimateCell,
+  type Forecast,
+  type GardenSpace,
+  type HeldNote,
+  type TaskCandidate,
+  type TimeInvestment,
 } from '@trellis/domain';
 
 /**
@@ -66,7 +68,7 @@ export interface WireReplan {
    * in the evening and does not open the day again before midnight, which is
    * most of them".
    */
-  readonly saidOn: string | null;
+  readonly saidOn: CalendarDay | null;
   /** How many jobs already promised changed the day or the window they sat on. */
   readonly movedJobs: number;
   /** What the gardener added, which the sentence names in its second slot. */
@@ -91,7 +93,7 @@ export interface WireReplanAdded {
 
 /** One day of the seeded season, and what the engine released into it. */
 export interface WireSeededDay {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly released: readonly WireCandidate[];
   /**
    * What the day decided not to ask for, filtered to the closed vocabulary.
@@ -219,10 +221,10 @@ export const SEEDED_SEASON: WireSeededSeason = {
           source: 'seed',
           status: 'active',
           current_stage_key: 'fruiting',
-          stage_entered_on: '2026-07-27',
-          started_on: '2026-04-02',
+          stage_entered_on: calendarDay('2026-07-27'),
+          started_on: calendarDay('2026-04-02'),
           hardening_off_days_done: 0,
-          last_watered_on: '2026-08-15',
+          last_watered_on: calendarDay('2026-08-15'),
           empty_handed_pickings: 0,
           planting_year_index: 1,
           supply_marks: [],
@@ -237,10 +239,10 @@ export const SEEDED_SEASON: WireSeededSeason = {
           source: 'seed',
           status: 'active',
           current_stage_key: 'vegetative',
-          stage_entered_on: '2026-07-14',
-          started_on: '2026-06-23',
+          stage_entered_on: calendarDay('2026-07-14'),
+          started_on: calendarDay('2026-06-23'),
           hardening_off_days_done: 0,
-          last_watered_on: '2026-08-15',
+          last_watered_on: calendarDay('2026-08-15'),
           empty_handed_pickings: 0,
           planting_year_index: 1,
           supply_marks: [],
@@ -255,10 +257,10 @@ export const SEEDED_SEASON: WireSeededSeason = {
           source: 'seed',
           status: 'active',
           current_stage_key: 'seedling',
-          stage_entered_on: '2026-08-11',
-          started_on: '2026-08-04',
+          stage_entered_on: calendarDay('2026-08-11'),
+          started_on: calendarDay('2026-08-04'),
           hardening_off_days_done: 0,
-          last_watered_on: '2026-08-16',
+          last_watered_on: calendarDay('2026-08-16'),
           empty_handed_pickings: 0,
           planting_year_index: 1,
           supply_marks: [],
@@ -273,7 +275,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           source: 'seed',
           status: 'planned',
           current_stage_key: 'sown',
-          stage_entered_on: '2026-08-18',
+          stage_entered_on: calendarDay('2026-08-18'),
           hardening_off_days_done: 0,
           empty_handed_pickings: 0,
           planting_year_index: 1,
@@ -2335,7 +2337,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       'Open-Meteo forecast endpoint, 7 days, daily temperature the median of and frost probability from 4 national models (gfs_seamless, ecmwf_ifs025, icon_seamless, gem_seamless), retrieved 2026-08-18T00:00:00.000Z.',
     days: [
       {
-        date: '2026-08-18',
+        date: calendarDay('2026-08-18'),
         temperature_min_c: 18.35,
         temperature_max_c: 26.05,
         precipitation_mm: 0.7,
@@ -2352,7 +2354,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         frost_member_count: 4,
       },
       {
-        date: '2026-08-19',
+        date: calendarDay('2026-08-19'),
         temperature_min_c: 14.899999999999999,
         temperature_max_c: 25.95,
         precipitation_mm: 0.4,
@@ -2369,7 +2371,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         frost_member_count: 4,
       },
       {
-        date: '2026-08-20',
+        date: calendarDay('2026-08-20'),
         temperature_min_c: 17.7,
         temperature_max_c: 27.85,
         precipitation_mm: 1.15,
@@ -2386,7 +2388,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         frost_member_count: 4,
       },
       {
-        date: '2026-08-21',
+        date: calendarDay('2026-08-21'),
         temperature_min_c: 19.2,
         temperature_max_c: 28.6,
         precipitation_mm: 0.1,
@@ -2403,7 +2405,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         frost_member_count: 4,
       },
       {
-        date: '2026-08-22',
+        date: calendarDay('2026-08-22'),
         temperature_min_c: 16.95,
         temperature_max_c: 26.5,
         precipitation_mm: 0,
@@ -2420,7 +2422,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         frost_member_count: 4,
       },
       {
-        date: '2026-08-23',
+        date: calendarDay('2026-08-23'),
         temperature_min_c: 16.05,
         temperature_max_c: 25.65,
         precipitation_mm: 0,
@@ -2437,7 +2439,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         frost_member_count: 4,
       },
       {
-        date: '2026-08-24',
+        date: calendarDay('2026-08-24'),
         temperature_min_c: 13.3,
         temperature_max_c: 25.5,
         precipitation_mm: 1.2,
@@ -2459,7 +2461,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
   replan: null,
   days: [
     {
-      date: '2026-08-18',
+      date: calendarDay('2026-08-18'),
       released: [
         {
           planting_id: 'planting-radish-second',
@@ -2572,7 +2574,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       ],
     },
     {
-      date: '2026-08-19',
+      date: calendarDay('2026-08-19'),
       released: [
         {
           planting_id: 'planting-radish-first',
@@ -2670,7 +2672,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-20',
+      date: calendarDay('2026-08-20'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -2762,7 +2764,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-21',
+      date: calendarDay('2026-08-21'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -2805,7 +2807,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-22',
+      date: calendarDay('2026-08-22'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -2848,7 +2850,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-23',
+      date: calendarDay('2026-08-23'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -2914,7 +2916,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-24',
+      date: calendarDay('2026-08-24'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -2953,7 +2955,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-25',
+      date: calendarDay('2026-08-25'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -3018,7 +3020,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-26',
+      date: calendarDay('2026-08-26'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -3057,7 +3059,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-27',
+      date: calendarDay('2026-08-27'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -3122,7 +3124,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-28',
+      date: calendarDay('2026-08-28'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -3213,7 +3215,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-29',
+      date: calendarDay('2026-08-29'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -3277,7 +3279,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-30',
+      date: calendarDay('2026-08-30'),
       released: [
         {
           planting_id: 'planting-radish-second',
@@ -3351,7 +3353,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-08-31',
+      date: calendarDay('2026-08-31'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -3416,7 +3418,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-01',
+      date: calendarDay('2026-09-01'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -3506,7 +3508,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-02',
+      date: calendarDay('2026-09-02'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -3545,7 +3547,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-03',
+      date: calendarDay('2026-09-03'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -3610,7 +3612,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-04',
+      date: calendarDay('2026-09-04'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -3702,7 +3704,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-05',
+      date: calendarDay('2026-09-05'),
       released: [
         {
           planting_id: 'planting-radish-first',
@@ -3767,7 +3769,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-06',
+      date: calendarDay('2026-09-06'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -3857,7 +3859,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-07',
+      date: calendarDay('2026-09-07'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -3923,7 +3925,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-08',
+      date: calendarDay('2026-09-08'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -3962,7 +3964,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-09',
+      date: calendarDay('2026-09-09'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -4051,7 +4053,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-10',
+      date: calendarDay('2026-09-10'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -4117,7 +4119,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-11',
+      date: calendarDay('2026-09-11'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -4156,7 +4158,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-12',
+      date: calendarDay('2026-09-12'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -4247,7 +4249,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-13',
+      date: calendarDay('2026-09-13'),
       released: [
         {
           planting_id: 'planting-radish-first',
@@ -4337,7 +4339,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-14',
+      date: calendarDay('2026-09-14'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -4403,7 +4405,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-15',
+      date: calendarDay('2026-09-15'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -4436,7 +4438,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-16',
+      date: calendarDay('2026-09-16'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -4526,7 +4528,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-17',
+      date: calendarDay('2026-09-17'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -4565,7 +4567,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-18',
+      date: calendarDay('2026-09-18'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -4630,7 +4632,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-19',
+      date: calendarDay('2026-09-19'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -4696,7 +4698,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-20',
+      date: calendarDay('2026-09-20'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -4761,7 +4763,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-21',
+      date: calendarDay('2026-09-21'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -4852,7 +4854,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-22',
+      date: calendarDay('2026-09-22'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -4943,7 +4945,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-23',
+      date: calendarDay('2026-09-23'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -4982,7 +4984,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-24',
+      date: calendarDay('2026-09-24'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -5071,7 +5073,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-25',
+      date: calendarDay('2026-09-25'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -5137,7 +5139,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-26',
+      date: calendarDay('2026-09-26'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -5176,7 +5178,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-27',
+      date: calendarDay('2026-09-27'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -5241,7 +5243,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-28',
+      date: calendarDay('2026-09-28'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -5333,7 +5335,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-29',
+      date: calendarDay('2026-09-29'),
       released: [
         {
           planting_id: 'planting-radish-first',
@@ -5398,7 +5400,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-09-30',
+      date: calendarDay('2026-09-30'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -5488,7 +5490,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-01',
+      date: calendarDay('2026-10-01'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -5551,7 +5553,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-02',
+      date: calendarDay('2026-10-02'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -5617,7 +5619,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-03',
+      date: calendarDay('2026-10-03'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -5650,7 +5652,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-04',
+      date: calendarDay('2026-10-04'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -5740,13 +5742,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-05',
+      date: calendarDay('2026-10-05'),
       released: [],
       held: [],
       withdrawn: [],
     },
     {
-      date: '2026-10-06',
+      date: calendarDay('2026-10-06'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -5837,7 +5839,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-07',
+      date: calendarDay('2026-10-07'),
       released: [
         {
           planting_id: 'planting-radish-first',
@@ -5902,7 +5904,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-08',
+      date: calendarDay('2026-10-08'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -5966,7 +5968,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-09',
+      date: calendarDay('2026-10-09'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -6031,7 +6033,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-10',
+      date: calendarDay('2026-10-10'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -6094,7 +6096,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-11',
+      date: calendarDay('2026-10-11'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -6133,7 +6135,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-12',
+      date: calendarDay('2026-10-12'),
       released: [
         {
           planting_id: 'planting-basil',
@@ -6198,7 +6200,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-13',
+      date: calendarDay('2026-10-13'),
       released: [
         {
           planting_id: 'planting-cherry-tomato',
@@ -6264,7 +6266,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
       withdrawn: [],
     },
     {
-      date: '2026-10-14',
+      date: calendarDay('2026-10-14'),
       released: [
         {
           planting_id: 'planting-radish-first',

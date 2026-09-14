@@ -1,3 +1,5 @@
+import { isCalendarDay, type CalendarDay } from './brands.js';
+
 export interface Clock {
   now(): Date;
 }
@@ -7,7 +9,7 @@ export function fixedClock(instant: Date): Clock {
 }
 
 export function parseIsoDate(value: string): Date {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (!isCalendarDay(value)) {
     throw new Error(`Expected a date in YYYY-MM-DD form, received "${value}"`);
   }
   const instant = new Date(`${value}T00:00:00.000Z`);
@@ -17,8 +19,10 @@ export function parseIsoDate(value: string): Date {
   return instant;
 }
 
-export function formatIsoDate(instant: Date): string {
-  return instant.toISOString().slice(0, 10);
+const CALENDAR_DAY_LENGTH = 10;
+
+export function formatIsoDate(instant: Date): CalendarDay {
+  return instant.toISOString().slice(0, CALENDAR_DAY_LENGTH) as CalendarDay;
 }
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;

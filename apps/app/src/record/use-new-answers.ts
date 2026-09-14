@@ -1,3 +1,4 @@
+import type { CalendarDay } from '@trellis/domain';
 import { useEffect, useRef } from 'react';
 
 import { deviceDateOf } from '../day/calendar';
@@ -8,7 +9,9 @@ import { useSeasonStore } from '../use-season';
 import { useRecord } from './provider';
 import type { AnswerLog } from './answers';
 
-export function useNewAnswers(act: (season: Season, log: AnswerLog, today: string) => void): void {
+export function useNewAnswers(
+  act: (season: Season, log: AnswerLog, today: CalendarDay) => void,
+): void {
   const { season } = useSeasonStore();
   const { log } = useRecord();
   const clock = useClock();

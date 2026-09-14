@@ -1,3 +1,4 @@
+import type { CalendarDay } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { FlatList, StyleSheet, Text } from 'react-native';
 
@@ -45,7 +46,7 @@ function DayRow({
   onPick,
 }: {
   readonly row: PickerRow;
-  readonly onPick: (date: string) => void;
+  readonly onPick: (date: CalendarDay) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -69,7 +70,7 @@ export function DayPickerSheet({
   onDismiss,
 }: {
   readonly picker: CompletionPicker;
-  readonly onPick: (date: string) => void;
+  readonly onPick: (date: CalendarDay) => void;
   readonly onDismiss: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);

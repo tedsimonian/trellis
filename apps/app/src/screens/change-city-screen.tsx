@@ -1,3 +1,4 @@
+import type { CalendarDay } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -65,7 +66,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function foundRecordLine(city: AccountCity, standing: AccountCity, today: string): string {
+function foundRecordLine(city: AccountCity, standing: AccountCity, today: CalendarDay): string {
   const { climate } = city;
   const longer =
     climate.growing_season_days > standing.climate.growing_season_days ? ` ${A_LONGER_SEASON}` : '';
@@ -81,7 +82,7 @@ function GiveBack({
   readonly found: AccountCity;
   readonly standing: AccountCity;
   readonly beds: number;
-  readonly today: string;
+  readonly today: CalendarDay;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
@@ -112,7 +113,7 @@ function Stage({
   readonly flow: ChangeCityHandle;
   readonly standing: AccountCity;
   readonly beds: number;
-  readonly today: string;
+  readonly today: CalendarDay;
 }): React.JSX.Element {
   const { found } = flow;
   if (flow.step === 'found' && found !== null) {

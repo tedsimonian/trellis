@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { Task, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -224,7 +224,7 @@ type Absence = 'reading' | 'moved-on';
 
 interface TaskInFullProps extends JobOnTheDay {
   readonly season: Season;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly units: UnitPreferences;
   readonly onClose: () => void;
   readonly onMovePlant: (taskId: string) => void;

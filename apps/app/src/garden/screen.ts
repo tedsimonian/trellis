@@ -1,4 +1,9 @@
-import { type GardenSpace, type Task, type UnitPreferences } from '@trellis/domain';
+import {
+  type CalendarDay,
+  type GardenSpace,
+  type Task,
+  type UnitPreferences,
+} from '@trellis/domain';
 
 import { dayAndShortMonth, instantOn } from '../day/calendar';
 import { jobsOn } from '../day/day';
@@ -49,7 +54,7 @@ export interface GardenScreen {
 export interface GardenInput {
   readonly garden: Garden;
   readonly season: Season;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly clock: Date;
   readonly units: UnitPreferences;
   readonly openSpaceId: string | null;
@@ -75,8 +80,8 @@ function plantRows(
   tasks: readonly Task[],
   context: {
     readonly at: Date;
-    readonly shown: string;
-    readonly nextByPlanting: ReadonlyMap<string, string>;
+    readonly shown: CalendarDay;
+    readonly nextByPlanting: ReadonlyMap<string, CalendarDay>;
   },
 ): readonly PlantRow[] {
   const needs = needsByPlanting(tasks, context.at);
@@ -100,9 +105,9 @@ function spaceView(
   tasks: readonly Task[],
   context: {
     readonly at: Date;
-    readonly shown: string;
+    readonly shown: CalendarDay;
     readonly units: UnitPreferences;
-    readonly nextByPlanting: ReadonlyMap<string, string>;
+    readonly nextByPlanting: ReadonlyMap<string, CalendarDay>;
   },
 ): SpaceView {
   const tally = plantTally(space, garden.crops);

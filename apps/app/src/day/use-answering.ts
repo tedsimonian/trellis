@@ -1,4 +1,4 @@
-import type { Task } from '@trellis/domain';
+import type { CalendarDay, Task } from '@trellis/domain';
 import { useState } from 'react';
 
 import type { AnswerDraft, CompletionSource } from '../record/answers';
@@ -21,7 +21,7 @@ const SOURCE_OF: Readonly<Record<CompletionDay['kind'], CompletionSource>> = {
 export interface Answering {
   readonly asking: boolean;
   readonly picker: CompletionPicker | null;
-  readonly filed: string | null;
+  readonly filed: CalendarDay | null;
   readonly windowClosed: boolean;
   readonly done: () => void;
   readonly finish: () => void;
@@ -38,7 +38,11 @@ function subjectOf(task: Task | null, confirmation: Confirmation | null): Task |
   return confirmation === null ? task : confirmation.subject;
 }
 
-function observationDraft(question: Task, degree: ConfirmationDegree, today: string): AnswerDraft {
+function observationDraft(
+  question: Task,
+  degree: ConfirmationDegree,
+  today: CalendarDay,
+): AnswerDraft {
   if (degree.settles === 'done') {
     return {
       answer: 'done',
@@ -54,7 +58,7 @@ function observationDraft(question: Task, degree: ConfirmationDegree, today: str
 function stateOf(
   subject: Task | null,
   answeringAt: Date,
-  today: string,
+  today: CalendarDay,
   picking: boolean,
 ): Pick<Answering, 'picker' | 'windowClosed'> {
   if (subject === null) return { picker: null, windowClosed: false };
@@ -67,14 +71,14 @@ function stateOf(
 export function useAnswering(
   task: Task | null,
   answeringAt: Date,
-  today: string,
+  today: CalendarDay,
   onFiled?: () => void,
   confirmation?: Confirmation | null,
 ): Answering {
   const record = useRecord();
   const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [filed, setFiled] = useState<string | null>(null);
+  const [filed, setFiled] = useState<CalendarDay | null>(null);
   const [lastOfIt, setLastOfIt] = useState(false);
 
   const asked = confirmation ?? null;

@@ -1,9 +1,10 @@
 import {
-  REPEAT_BY_FAMILY,
-  withJobDone,
+  type CalendarDay,
   type JobDone,
   type Planting,
+  REPEAT_BY_FAMILY,
   type TaskFamily,
+  withJobDone,
 } from '@trellis/domain';
 
 import { TEMPLATES_BY_ID } from './templates.js';
@@ -20,7 +21,7 @@ export function oneTimeJobIsDone(planting: Planting, family: TaskFamily): boolea
 export function plantingAfterOneTimeJob(
   planting: Planting,
   templateId: string,
-  on: string,
+  on: CalendarDay,
 ): Planting {
   const family = familyRecordedBy({ template_id: templateId });
   if (family === null || REPEAT_BY_FAMILY[family] !== 'once_per_planting') return planting;

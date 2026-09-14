@@ -1,12 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { containerFactsOf, plantCountFor } from '@trellis/task-engine';
 import {
+  type CalendarDay,
   canHoldAFinalPosition,
-  isFinalPosition,
-  CONTAINER_KIND_NAMES,
   type ClimateCell,
   type Container,
+  CONTAINER_KIND_NAMES,
   type GardenSpace,
+  isFinalPosition,
   type Planting,
 } from '@trellis/domain';
 
@@ -107,7 +108,7 @@ interface GrowingPlantingInput {
   readonly canHoldAFinalPosition: boolean;
   readonly crop: CropRecord;
   readonly sharing: number;
-  readonly today: string;
+  readonly today: CalendarDay;
 }
 
 function growingPlanting(input: GrowingPlantingInput): Planting {
@@ -141,7 +142,7 @@ export function growingPlantings(input: {
   readonly exposure: Parameters<typeof canHoldAFinalPosition>[0];
   readonly catalogue: Readonly<Record<string, CropRecord>>;
   readonly named: readonly string[];
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly sharedWith?: number;
 }): readonly Planting[] {
   const found = input.named.flatMap((slug) => {

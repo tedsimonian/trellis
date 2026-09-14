@@ -1,12 +1,13 @@
 import {
-  FORECAST_HORIZON_DAYS,
-  FROST_THRESHOLD_C,
   addDays,
+  type Forecast,
+  FORECAST_HORIZON_DAYS,
+  type ForecastDay,
   forecastSchema,
   formatIsoDate,
+  FROST_THRESHOLD_C,
+  isCalendarDay,
   parseIsoDate,
-  type Forecast,
-  type ForecastDay,
 } from '@trellis/domain';
 import { archiveUrl } from '@trellis/climate';
 import { readOpenMeteo } from '@trellis/open-meteo';
@@ -80,7 +81,7 @@ export function toObservedDays(
   const days: ForecastDay[] = [];
 
   time.forEach((date, index) => {
-    if (typeof date !== 'string') return;
+    if (typeof date !== 'string' || !isCalendarDay(date)) return;
     const minimum = firstAvailable(daily, 'temperature_2m_min', index);
     const maximum = firstAvailable(daily, 'temperature_2m_max', index);
     const precipitation = firstAvailable(daily, 'precipitation_sum', index);

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { calendarDaySchema, type CalendarDay } from './brands.js';
+
 import {
   containerDepthBandSchema,
   containerKindSchema,
@@ -170,7 +172,7 @@ export const containerSchema = z
     volume_l: z.number().positive().optional(),
     growing_medium: growingMediumSchema.optional(),
     already_filled: z.boolean().optional(),
-    resting_since: z.string().min(1).optional(),
+    resting_since: calendarDaySchema.optional(),
     quantity: z.number().int().positive(),
   })
   .check((ctx) => {
@@ -191,7 +193,7 @@ export function isContainerResting(container: Pick<Container, 'resting_since'>):
   return container.resting_since !== undefined;
 }
 
-export function withContainerResting(container: Container, on: string | null): Container {
+export function withContainerResting(container: Container, on: CalendarDay | null): Container {
   const next = on ?? undefined;
   if (container.resting_since === next) return container;
   if (next === undefined) return withoutTheKey(container, 'resting_since');
@@ -226,7 +228,7 @@ export type SupplyMark = z.infer<typeof supplyMarkSchema>;
 
 export const jobDoneSchema = z.strictObject({
   template_id: z.string().min(1),
-  on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  on: calendarDaySchema,
 });
 export type JobDone = z.infer<typeof jobDoneSchema>;
 
@@ -239,31 +241,16 @@ export const plantingSchema = z.strictObject({
   source: plantingSourceSchema,
   status: plantingStatusSchema,
   current_stage_key: stageKeySchema,
-  stage_entered_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  started_on: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  stage_entered_on: calendarDaySchema,
+  started_on: calendarDaySchema.optional(),
   raised_under_cover: z.boolean().optional(),
   /** Michigan State Extension on a missed hardening-off day: "continue when you can". */
   hardening_off_days_done: z.number().int().nonnegative().default(0),
-  last_hardened_off_on: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
-  last_watered_on: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
-  shade_up_until: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  last_hardened_off_on: calendarDaySchema.optional(),
+  last_watered_on: calendarDaySchema.optional(),
+  shade_up_until: calendarDaySchema.optional(),
   empty_handed_pickings: z.number().int().nonnegative().default(0),
-  still_picking_said_on: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  still_picking_said_on: calendarDaySchema.optional(),
   planting_year_index: z.number().int().positive().default(1),
   supply_marks: z.array(supplyMarkSchema).default([]),
   jobs_done: z.array(jobDoneSchema).default([]),
@@ -274,11 +261,11 @@ export function readinessMarkFor(planting: Planting, supply: SupplyKind): Readin
   return planting.supply_marks.find((row) => row.supply === supply)?.mark ?? 'not_said';
 }
 
-export function jobDoneOn(planting: Planting, templateId: string): string | null {
+export function jobDoneOn(planting: Planting, templateId: string): CalendarDay | null {
   return planting.jobs_done.find((row) => row.template_id === templateId)?.on ?? null;
 }
 
-export function withJobDone(planting: Planting, templateId: string, on: string): Planting {
+export function withJobDone(planting: Planting, templateId: string, on: CalendarDay): Planting {
   if (jobDoneOn(planting, templateId) !== null) return planting;
   return {
     ...planting,
@@ -286,12 +273,12 @@ export function withJobDone(planting: Planting, templateId: string, on: string):
   };
 }
 
-export function withWatering(planting: Planting, on: string): Planting {
+export function withWatering(planting: Planting, on: CalendarDay): Planting {
   if (on <= (planting.last_watered_on ?? '')) return planting;
   return { ...planting, last_watered_on: on };
 }
 
-export function withShadeUp(planting: Planting, until: string): Planting {
+export function withShadeUp(planting: Planting, until: CalendarDay): Planting {
   if (until <= (planting.shade_up_until ?? '')) return planting;
   return { ...planting, shade_up_until: until };
 }
@@ -301,7 +288,7 @@ export function withEmptyHandedRun(planting: Planting, run: number): Planting {
   return { ...planting, empty_handed_pickings: run };
 }
 
-export function withMorePickingToCome(planting: Planting, on: string): Planting {
+export function withMorePickingToCome(planting: Planting, on: CalendarDay): Planting {
   if (on <= (planting.still_picking_said_on ?? '')) return planting;
   return { ...planting, still_picking_said_on: on, empty_handed_pickings: 0 };
 }
@@ -334,10 +321,10 @@ const spaceShapeSchema = z.strictObject({
   grow_light: growLightSchema,
   greenhouse: greenhouseProfileSchema.optional(),
   greenhouse_readings: z.array(greenhouseReadingSchema).default([]),
-  resting_since: z.string().min(1).optional(),
-  rest_offered_on: z.string().min(1).optional(),
-  still_tending_said_on: z.string().min(1).optional(),
-  rested_while_away_on: z.string().min(1).optional(),
+  resting_since: calendarDaySchema.optional(),
+  rest_offered_on: calendarDaySchema.optional(),
+  still_tending_said_on: calendarDaySchema.optional(),
+  rested_while_away_on: calendarDaySchema.optional(),
   containers: z.array(containerSchema).min(1),
   plantings: z.array(plantingSchema).default([]),
 });
@@ -401,7 +388,7 @@ export function isResting(space: Pick<GardenSpace, 'resting_since'>): boolean {
   return space.resting_since !== undefined;
 }
 
-export function withResting<T extends GardenSpace>(space: T, on: string | null): T {
+export function withResting<T extends GardenSpace>(space: T, on: CalendarDay | null): T {
   const next = on ?? undefined;
   const answered = wasRestedWhileAway(space) ? withoutTheKey(space, 'rested_while_away_on') : space;
   if (answered.resting_since === next) return answered;
@@ -413,7 +400,7 @@ export function wasRestedWhileAway(space: Pick<GardenSpace, 'rested_while_away_o
   return space.rested_while_away_on !== undefined;
 }
 
-export function withRestedWhileAway<T extends GardenSpace>(space: T, on: string): T {
+export function withRestedWhileAway<T extends GardenSpace>(space: T, on: CalendarDay): T {
   if (isResting(space)) return space;
   return { ...space, resting_since: on, rested_while_away_on: on };
 }
@@ -423,12 +410,12 @@ function withoutTheKey<T extends object>(held: T, key: string): T {
   return Object.fromEntries(Object.entries(held).filter(([name]) => name !== key)) as T;
 }
 
-export function withRestOffered<T extends GardenSpace>(space: T, on: string): T {
+export function withRestOffered<T extends GardenSpace>(space: T, on: CalendarDay): T {
   if (on <= (space.rest_offered_on ?? '')) return space;
   return { ...space, rest_offered_on: on };
 }
 
-export function withStillTending<T extends GardenSpace>(space: T, on: string): T {
+export function withStillTending<T extends GardenSpace>(space: T, on: CalendarDay): T {
   if (on <= (space.still_tending_said_on ?? '')) return space;
   return { ...space, still_tending_said_on: on };
 }

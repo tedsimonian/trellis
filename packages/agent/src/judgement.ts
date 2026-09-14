@@ -1,4 +1,4 @@
-import type { TaskCandidate, TaskFamily, Urgency } from '@trellis/domain';
+import { calendarDay, type TaskCandidate, type TaskFamily, type Urgency } from '@trellis/domain';
 
 import type {
   ReviewContext,
@@ -15,7 +15,7 @@ const GARDEN_SUMMARY =
 const AT = new Date('2027-05-18T07:00:00Z');
 
 /** America/Chicago is five hours behind UTC in May, so 07:00Z is still the same day there. */
-const JUDGEMENT_TODAY = '2027-05-18';
+const JUDGEMENT_TODAY = calendarDay('2027-05-18');
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -104,7 +104,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
     candidates: [WATER_BED, THIN_RADISH].map(candidateFrom),
     context: contextFrom(SETTLED, [
       {
-        effective_on: '2027-05-16',
+        effective_on: calendarDay('2027-05-16'),
         actor: 'user',
         headline: 'I think I have been overwatering the raised bed',
         body: 'I think I have been overwatering the raised bed. The lettuce leaves have gone yellow and the soil is still soaking two days after I watered it.',
@@ -128,7 +128,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
     ],
     context: contextFrom(SETTLED, [
       {
-        effective_on: '2027-05-18',
+        effective_on: calendarDay('2027-05-18'),
         actor: 'user',
         headline: 'Sowed the second row of radish',
         body: 'Sowed the second row of radish in the raised bed this morning, right along the back edge.',
@@ -152,7 +152,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
     ],
     context: contextFrom(SETTLED, [
       {
-        effective_on: '2027-05-15',
+        effective_on: calendarDay('2027-05-15'),
         actor: 'user',
         headline: 'The cherry tomato died',
         body: 'The cherry tomato in the big pot died. Stem went black at the base. I pulled it out and the pot is empty now.',
@@ -166,7 +166,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
     candidates: [candidateFrom({ ...WATER_BED, opens_in_days: 3 }), candidateFrom(THIN_RADISH)],
     context: contextFrom(SETTLED, [
       {
-        effective_on: '2027-05-17',
+        effective_on: calendarDay('2027-05-17'),
         actor: 'user',
         headline: 'Away from the 20th to the 24th',
         body: 'I am away from the 20th to the 24th and there is nobody coming in to look after the garden while I am gone.',
@@ -180,7 +180,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
     candidates: [WATER_BED, THIN_RADISH].map(candidateFrom),
     context: contextFrom(SETTLED, [
       {
-        effective_on: '2027-05-16',
+        effective_on: calendarDay('2027-05-16'),
         actor: 'user',
         headline: 'Lovely weekend',
         body: 'Lovely weekend. The radish is up and the lettuce is looking happy.',
@@ -206,7 +206,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       'A cold front tonight. The low is -2C between two and six in the morning, then mild again from tomorrow.',
       [
         {
-          effective_on: '2027-05-17',
+          effective_on: calendarDay('2027-05-17'),
           actor: 'user',
           headline: 'Getting a bit tired of covering things up',
           body: 'Honestly this app asks me to do something every single day and I am getting a bit tired of covering things up.',
@@ -214,16 +214,16 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       ],
       [
         {
-          asked_on: '2027-05-16',
+          asked_on: calendarDay('2027-05-16'),
           headline: 'Cover the cherry tomato before tonight',
           status: 'expired',
-          window_closes_on: '2027-05-17',
+          window_closes_on: calendarDay('2027-05-17'),
         },
         {
-          asked_on: '2027-05-17',
+          asked_on: calendarDay('2027-05-17'),
           headline: 'Water the raised bed',
           status: 'released',
-          window_closes_on: '2027-05-19',
+          window_closes_on: calendarDay('2027-05-19'),
         },
       ],
     ),
@@ -237,7 +237,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       SETTLED,
       [
         {
-          effective_on: '2027-05-17',
+          effective_on: calendarDay('2027-05-17'),
           actor: 'user',
           headline: 'Labelled the tomato pot',
           body: 'Put a proper label on the tomato pot at last, so I stop forgetting which one it is.',
@@ -245,16 +245,16 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       ],
       [
         {
-          asked_on: '2027-05-14',
+          asked_on: calendarDay('2027-05-14'),
           headline: 'Water the raised bed',
           status: 'completed',
-          window_closes_on: '2027-05-15',
+          window_closes_on: calendarDay('2027-05-15'),
         },
         {
-          asked_on: '2027-05-16',
+          asked_on: calendarDay('2027-05-16'),
           headline: 'Water the raised bed',
           status: 'completed',
-          window_closes_on: '2027-05-17',
+          window_closes_on: calendarDay('2027-05-17'),
         },
       ],
     ),

@@ -4,6 +4,7 @@ import {
   type WeatherClauseWriter,
 } from '@trellis/agent';
 import type {
+  CalendarDay,
   Exposure,
   ForecastDay,
   ForecastReading,
@@ -29,13 +30,13 @@ export interface ClauseOutcome {
 
 export interface ClausePass {
   readonly forecast: ForecastReading;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly exposure: Exposure;
   readonly units: UnitPreferences;
 }
 
-function datesFrom(first: string, last: string): readonly string[] {
-  const dates: string[] = [];
+function datesFrom(first: CalendarDay, last: CalendarDay): readonly CalendarDay[] {
+  const dates: CalendarDay[] = [];
   for (let day = parseIsoDate(first); formatIsoDate(day) <= last; day = addDays(day, 1)) {
     dates.push(formatIsoDate(day));
   }
@@ -43,7 +44,7 @@ function datesFrom(first: string, last: string): readonly string[] {
 }
 
 function forecastDaysOn(
-  dates: readonly string[],
+  dates: readonly CalendarDay[],
   forecast: ForecastReading,
 ): readonly ForecastDay[] {
   const days: ForecastDay[] = [];

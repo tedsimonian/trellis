@@ -1,4 +1,4 @@
-import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
 import { comingBackQuestion } from '../garden/coming-back';
 import { gardenRestOffer } from '../garden/offer-to-rest';
@@ -22,7 +22,7 @@ export type Stage =
   | { readonly kind: 'rest' };
 
 export interface DayScreen {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly at: Date;
   readonly weather: ForecastDay | null;
   readonly stage: Stage;
@@ -38,7 +38,7 @@ export interface DayScreen {
 
 export interface DayInput {
   readonly season: Season;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly clock: Date;
   readonly units: UnitPreferences;
   readonly log: AnswerLog;
@@ -81,7 +81,7 @@ function stageOf(stack: DayStack, answers: Answers): Stage {
   return { kind: 'working', task, interrupt: task.weather_dependent };
 }
 
-function emptyStack(date: string): DayStack {
+function emptyStack(date: CalendarDay): DayStack {
   return {
     date,
     tasks: [],

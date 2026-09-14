@@ -1,3 +1,4 @@
+import type { CalendarDay } from './brands.js';
 import { formatIsoDate } from './clock.js';
 import { APPROACHING_WINDOW_HOURS } from './constants.js';
 import type {
@@ -85,7 +86,7 @@ export interface WindowBearing extends WindowClosing {
 
 const LAST_INSTANT_STEP_MS = 1;
 
-export function lastUsableDate(window: WindowClosing): string {
+export function lastUsableDate(window: WindowClosing): CalendarDay {
   return formatIsoDate(new Date(window.window_end.getTime() - LAST_INSTANT_STEP_MS));
 }
 

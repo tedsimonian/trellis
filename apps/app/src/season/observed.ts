@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, Planting, StageKey, TaskCandidate } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, Planting, StageKey, TaskCandidate } from '@trellis/domain';
 import { plantingAfterObservation, stageObservedBy } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../day/season';
@@ -10,10 +10,13 @@ export interface Observation {
   readonly spaceId: string;
   readonly plantingId: string;
   readonly stageKey: StageKey;
-  readonly on: string;
+  readonly on: CalendarDay;
 }
 
-function observationBehind(candidate: TaskCandidate | undefined, on: string): Observation | null {
+function observationBehind(
+  candidate: TaskCandidate | undefined,
+  on: CalendarDay,
+): Observation | null {
   if (candidate === undefined) return null;
   const { garden_space_id: spaceId, planting_id: plantingId } = candidate;
   const stageKey = stageObservedBy(candidate.template_id);

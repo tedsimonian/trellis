@@ -1,4 +1,4 @@
-import { wasRestedWhileAway, type GardenSpace } from '@trellis/domain';
+import { type CalendarDay, type GardenSpace, wasRestedWhileAway } from '@trellis/domain';
 
 import {
   I_STOPPED_WHILE_YOU_WERE_AWAY,
@@ -13,7 +13,7 @@ import type { RestAnswer, RestingScreen } from './resting';
 export interface ComingBack {
   readonly spaceId: string;
   readonly spaceName: string;
-  readonly since: string;
+  readonly since: CalendarDay;
 }
 
 export function comingBackQuestion(spaces: readonly GardenSpace[]): ComingBack | null {
@@ -39,6 +39,9 @@ export function comingBackScreen(question: ComingBack): RestingScreen {
   };
 }
 
-export function restingAfterComingBack(question: ComingBack, answer: RestAnswer): string | null {
+export function restingAfterComingBack(
+  question: ComingBack,
+  answer: RestAnswer,
+): CalendarDay | null {
   return answer === 'rest' ? question.since : null;
 }

@@ -1,4 +1,4 @@
-import type { UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, UnitPreferences } from '@trellis/domain';
 
 import { deviceDateOf } from '../day/calendar';
 import { lastForecastDateBy } from '../day/season';
@@ -13,7 +13,7 @@ export interface DiaryHandle {
   readonly chrome: DiaryChrome;
   readonly rows: readonly DiaryRow[] | null;
   readonly notice: Notice | null;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly retry: () => void;
 }
 

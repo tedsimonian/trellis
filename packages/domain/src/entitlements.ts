@@ -1,3 +1,5 @@
+import type { CalendarDay } from './brands.js';
+
 import type { GardenSpace } from './garden.js';
 
 export type PlanTier = 'free' | 'paid';
@@ -115,13 +117,13 @@ function daysBetween(from: string, to: string): number {
   );
 }
 
-export function trialDaysLeft(subscription: Subscription, today: string): number {
+export function trialDaysLeft(subscription: Subscription, today: CalendarDay): number {
   const started = subscription.trialStartedOn;
   if (started === null) return 0;
   return Math.max(0, TRIAL_DAYS - daysBetween(started, today));
 }
 
-export function tierOn(subscription: Subscription, today: string): PlanTier {
+export function tierOn(subscription: Subscription, today: CalendarDay): PlanTier {
   return trialDaysLeft(subscription, today) > 0 ? 'paid' : subscription.plan;
 }
 

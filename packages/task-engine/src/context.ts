@@ -1,4 +1,4 @@
-import { isContainerResting, parseIsoDate } from '@trellis/domain';
+import { type CalendarDay, isContainerResting, parseIsoDate } from '@trellis/domain';
 import type {
   ClimateCell,
   ForecastReading,
@@ -14,7 +14,7 @@ export type ForecastReach = 'reaches_today' | 'stops_short_of_today';
 export interface GenerationContext {
   readonly at: Date;
   /** Hermes does not ship Intl everywhere, so the garden's own day arrives already answered. */
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly units: UnitPreferences;
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;

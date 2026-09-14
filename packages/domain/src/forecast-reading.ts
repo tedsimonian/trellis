@@ -1,30 +1,31 @@
+import type { CalendarDay } from './brands.js';
 import { addDays, differenceInDays, formatIsoDate, parseIsoDate } from './clock.js';
 import type { Forecast, ForecastDay } from './weather.js';
 
 // The source leaves out a day it has an incomplete reading for, so rows can skip a date and a row's position is never a calendar fact.
 export interface ForecastDays {
-  on(date: string): ForecastDay | undefined;
-  dayAfter(date: string): ForecastDay | undefined;
-  lastDateHeld(): string | undefined;
-  spanning(from: string, to: string): ForecastSpan;
-  narrowedTo(from: string, to: string): ForecastDays;
+  on(date: CalendarDay): ForecastDay | undefined;
+  dayAfter(date: CalendarDay): ForecastDay | undefined;
+  lastDateHeld(): CalendarDay | undefined;
+  spanning(from: CalendarDay, to: CalendarDay): ForecastSpan;
+  narrowedTo(from: CalendarDay, to: CalendarDay): ForecastDays;
   inDateOrder(): Iterable<ForecastDay>;
 }
 
 export interface ForecastSpan {
   readonly daysReached: number;
-  readonly datesHeld: readonly string[];
+  readonly datesHeld: readonly CalendarDay[];
   readonly rainfallMm: number;
 }
 
 export type ForecastReading = Omit<Forecast, 'days'> & { readonly days: ForecastDays };
 
-function nextDate(date: string): string {
+function nextDate(date: CalendarDay): CalendarDay {
   return formatIsoDate(addDays(parseIsoDate(date), 1));
 }
 
 export function forecastDays(rows: readonly ForecastDay[]): ForecastDays {
-  const byDate = new Map<string, ForecastDay>();
+  const byDate = new Map<CalendarDay, ForecastDay>();
   for (const row of [...rows].sort((left, right) => left.date.localeCompare(right.date))) {
     if (!byDate.has(row.date)) byDate.set(row.date, row);
   }

@@ -6,15 +6,16 @@ import {
   type StartingRoute,
 } from '@trellis/task-engine';
 import {
-  gardenSpaceSchema,
-  parseIsoDate,
+  type CalendarDay,
   type ContainerDepthBand,
   type ContainerKind,
   type ContainerLengthBand,
   type Exposure,
   type GardenSpace,
+  gardenSpaceSchema,
   type GreenhouseProfile,
   type GreenhouseStructure,
+  parseIsoDate,
   type Planting,
   type SpacePlacement,
   type UnitPreferences,
@@ -89,7 +90,7 @@ export interface SpaceInput {
   readonly id: string;
   readonly answers: CompletedAnswers;
   readonly units: UnitPreferences;
-  readonly plannedOn: string;
+  readonly plannedOn: CalendarDay;
   readonly catalogue: Readonly<Record<string, CropRecord>>;
 }
 

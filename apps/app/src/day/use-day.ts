@@ -1,4 +1,4 @@
-import type { Task, TaskStatus, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, Task, TaskStatus, UnitPreferences } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
 import type { Reachability } from '../notice';
@@ -20,7 +20,7 @@ export interface DayHandle {
   readonly screen: DayScreen | null;
   readonly sheet: SeasonSheet | null;
   readonly openJobs: readonly Task[] | null;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly season: Season;
   readonly answer: (draft: AnswerDraft) => void;
   readonly retry: () => void;
@@ -55,7 +55,7 @@ function refusedHeadline(
 interface ReadingInput {
   readonly season: Season;
   readonly log: AnswerLog | null;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly clock: Date;
   readonly units: UnitPreferences;
   readonly reachability: Reachability;

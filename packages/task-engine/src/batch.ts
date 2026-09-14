@@ -1,15 +1,15 @@
-import type { GardenSpace, Planting } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, Planting } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { stageASowingEnters } from './stage.js';
 
 export interface SuccessionSowing {
-  readonly dueOn: string;
+  readonly dueOn: CalendarDay;
   readonly afterPlantingId: string;
-  readonly on: string;
+  readonly on: CalendarDay;
 }
 
-export function batchPlantingId(spaceId: string, cropSlug: string, dueOn: string): string {
+export function batchPlantingId(spaceId: string, cropSlug: string, dueOn: CalendarDay): string {
   return `${spaceId}-${cropSlug}-batch-${dueOn}`;
 }
 

@@ -1,12 +1,13 @@
 import {
-  formatIsoDate,
-  parseIsoDate,
-  HOURS_PER_DAY,
-  WEEKLY_RELEASE_WINDOW_DAYS,
-  WINDOW_BOUNDS_BY_FAMILY,
+  type CalendarDay,
   type ClimateCell,
+  formatIsoDate,
+  HOURS_PER_DAY,
+  parseIsoDate,
   type Planting,
   type PlantingStatus,
+  WEEKLY_RELEASE_WINDOW_DAYS,
+  WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
 import { endOfTheGrowingSeason } from '@trellis/task-engine';
 
@@ -32,16 +33,16 @@ const PLAN_CARRY_DAYS = LONGEST_WINDOW_DAYS + WEEKLY_RELEASE_WINDOW_DAYS;
 
 export interface TrimInput {
   readonly wire: WireSeededSeason;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly answered: ReadonlySet<string>;
 }
 
 interface Span {
-  readonly since: string;
-  readonly until: string | null;
+  readonly since: CalendarDay;
+  readonly until: CalendarDay | null;
 }
 
-function inTheGardenSince(planting: Planting): string {
+function inTheGardenSince(planting: Planting): CalendarDay {
   return planting.started_on ?? planting.stage_entered_on;
 }
 
@@ -57,7 +58,7 @@ function joins(run: Span, span: Span): boolean {
   return run.until === null || span.since <= run.until;
 }
 
-function laterOf(was: string | null, is: string | null): string | null {
+function laterOf(was: CalendarDay | null, is: CalendarDay | null): CalendarDay | null {
   if (was === null || is === null) return null;
   return was > is ? was : is;
 }
@@ -75,14 +76,14 @@ function runsOf(spans: readonly Span[]): readonly Span[] {
   return runs;
 }
 
-function seasonOpenedOn(wire: WireSeededSeason, today: string): string {
+function seasonOpenedOn(wire: WireSeededSeason, today: CalendarDay): string {
   const spans = wire.spaces.flatMap((space) =>
     space.plantings.map((planting) => spanOf(planting, wire.climate)),
   );
   return runsOf(spans).at(-1)?.since ?? today;
 }
 
-function cutFor(wire: WireSeededSeason, today: string): string {
+function cutFor(wire: WireSeededSeason, today: CalendarDay): string {
   const floor = addDays(today, -PLAN_CARRY_DAYS) ?? today;
   const opened = seasonOpenedOn(wire, today);
   return opened < floor ? opened : floor;

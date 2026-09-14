@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { calendarDaySchema } from './brands.js';
+
 import {
   frostBandSchema,
   frostProbabilityResolutionSchema,
@@ -7,7 +9,7 @@ import {
 } from './generated/enums.js';
 
 const forecastDayFactsSchema = z.strictObject({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: calendarDaySchema,
   temperature_min_c: z.number(),
   temperature_max_c: z.number(),
   precipitation_mm: z.number().min(0),
@@ -58,7 +60,7 @@ export const forecastSchema = z.strictObject({
 export type Forecast = z.infer<typeof forecastSchema>;
 
 export const weatherObservationSchema = z.strictObject({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: calendarDaySchema,
   precipitation_mm: z.number().min(0),
   temperature_min_c: z.number().nullable(),
   source: z.enum(['grid', 'user_confirmed']),

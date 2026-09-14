@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, UnitPreferences } from '@trellis/domain';
 import { useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
@@ -190,7 +190,7 @@ function BookView({
   readonly chrome: DiaryChrome;
   readonly rows: readonly DiaryRow[] | null;
   readonly notice: Notice | null;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly onRetry: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);

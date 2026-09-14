@@ -1,7 +1,8 @@
 import {
-  lastUsableDate,
+  type CalendarDay,
   type ForecastReading,
   type GardenSpace,
+  lastUsableDate,
   type Task,
   type TaskCandidate,
 } from '@trellis/domain';
@@ -22,7 +23,7 @@ export function unjustifiedWeatherTasks(
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
   forecast: ForecastReading,
-  today: string,
+  today: CalendarDay,
 ): readonly Task[] {
   return openTasks.filter(
     (task) =>
@@ -33,10 +34,10 @@ export function unjustifiedWeatherTasks(
   );
 }
 
-export function aDayIsLeftAfterToday(task: Task, today: string): boolean {
+export function aDayIsLeftAfterToday(task: Task, today: CalendarDay): boolean {
   return lastUsableDate(task) > today;
 }
 
-export function theDayCanBeJudged(forecast: ForecastReading, today: string): boolean {
+export function theDayCanBeJudged(forecast: ForecastReading, today: CalendarDay): boolean {
   return forecast.days.on(today) !== undefined;
 }

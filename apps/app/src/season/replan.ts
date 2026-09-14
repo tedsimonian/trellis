@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { readForecast } from '@trellis/domain';
+import { type CalendarDay, readForecast } from '@trellis/domain';
 import type { Forecast, ForecastDay, GardenSpace, TaskCandidate } from '@trellis/domain';
 import { replaySeason } from '@trellis/task-engine';
 
@@ -18,19 +18,19 @@ export interface ReplanInput {
   readonly spaces: readonly GardenSpace[];
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly forecast: Forecast;
-  readonly today: string;
+  readonly today: CalendarDay;
   readonly answered: ReadonlySet<string>;
 }
 
 interface Placement {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly windowStart: string;
   readonly windowEnd: string;
 }
 
 function placementsFrom(
   days: readonly WireSeededDay[],
-  today: string,
+  today: CalendarDay,
 ): ReadonlyMap<string, Placement> {
   const found = new Map<string, Placement>();
   for (const day of days) {
@@ -51,7 +51,7 @@ function placementsFrom(
 function movedJobsBetween(
   before: readonly WireSeededDay[],
   after: readonly WireSeededDay[],
-  today: string,
+  today: CalendarDay,
 ): number {
   const now = placementsFrom(after, today);
   let moved = 0;
@@ -68,15 +68,15 @@ function samePlacement(was: Placement, is: Placement): boolean {
   );
 }
 
-function fromToday(forecast: Forecast, today: string): Forecast {
+function fromToday(forecast: Forecast, today: CalendarDay): Forecast {
   return { ...forecast, days: forecast.days.filter((day) => day.date >= today) };
 }
 
-export function forecastCarriesARebuild(forecast: Forecast, today: string): boolean {
+export function forecastCarriesARebuild(forecast: Forecast, today: CalendarDay): boolean {
   return forecast.days.some((day) => day.date >= today);
 }
 
-function splicedForecast(stored: Forecast, ahead: Forecast, today: string): Forecast {
+function splicedForecast(stored: Forecast, ahead: Forecast, today: CalendarDay): Forecast {
   const behind: readonly ForecastDay[] = stored.days.filter((day) => day.date < today);
   return { ...ahead, days: [...behind, ...ahead.days] };
 }
@@ -119,7 +119,7 @@ function stillInTheGarden(candidate: WireCandidate, held: HeldSubjects): boolean
 function withoutWorkForWhatIsGone(
   days: readonly WireSeededDay[],
   spaces: readonly GardenSpace[],
-  today: string,
+  today: CalendarDay,
   answered: ReadonlySet<string>,
 ): readonly WireSeededDay[] {
   const held = heldSubjects(spaces);

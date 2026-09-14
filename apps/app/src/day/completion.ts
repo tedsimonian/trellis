@@ -1,4 +1,4 @@
-import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
+import { type CalendarDay, lastUsableDate, type Task, taskWindowState } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
 import {
@@ -24,7 +24,7 @@ const COMPLETION_BACKSTOP_DAYS = 14;
 export type CompletionDay =
   | { readonly kind: 'just-now' }
   | { readonly kind: 'yesterday' }
-  | { readonly kind: 'picked'; readonly date: string };
+  | { readonly kind: 'picked'; readonly date: CalendarDay };
 
 export interface CompletionDegree {
   readonly label: string;
@@ -38,7 +38,7 @@ export const COMPLETION_DEGREES: readonly CompletionDegree[] = [
 ];
 
 export interface PickerRow {
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly label: string;
   readonly detail: string;
 }
@@ -53,31 +53,31 @@ export function asksWhen(task: Task, answeringAt: Date): boolean {
   return taskWindowState(task, answeringAt) === 'overdue';
 }
 
-export function filedOn(answer: CompletionDay, today: string): string {
+export function filedOn(answer: CompletionDay, today: CalendarDay): CalendarDay {
   if (answer.kind === 'picked') return answer.date;
   if (answer.kind === 'yesterday') return addDays(today, -1) ?? today;
   return today;
 }
 
-function earliestOffered(task: Task, today: string): string {
+function earliestOffered(task: Task, today: CalendarDay): CalendarDay {
   const given = windowDateOf(task.window_start);
   const backstop = addDays(today, -COMPLETION_BACKSTOP_DAYS) ?? given;
   return given > backstop ? given : backstop;
 }
 
 interface PickerBounds {
-  readonly yesterday: string;
-  readonly givenOn: string | null;
+  readonly yesterday: CalendarDay;
+  readonly givenOn: CalendarDay | null;
 }
 
-function detailFor(date: string, task: Task, bounds: PickerBounds): string {
+function detailFor(date: CalendarDay, task: Task, bounds: PickerBounds): string {
   if (date === bounds.yesterday) return `${weekdayName(date)} ${dayAndMonth(date)}`;
   if (date === lastUsableDate(task)) return `${dayAndMonth(date)}${WINDOW_CLOSED}`;
   if (date === bounds.givenOn) return `${dayAndMonth(date)}${GAVE_YOU_THIS}`;
   return dayAndMonth(date);
 }
 
-export function completionPicker(task: Task, today: string): CompletionPicker {
+export function completionPicker(task: Task, today: CalendarDay): CompletionPicker {
   const yesterday = addDays(today, -1) ?? today;
   const earliest = earliestOffered(task, today);
   const boundedByTask = earliest === windowDateOf(task.window_start);

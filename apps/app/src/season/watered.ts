@@ -1,4 +1,4 @@
-import type { GardenSpace, TaskCandidate, TaskFamily } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, TaskCandidate, TaskFamily } from '@trellis/domain';
 import { watersThePlant } from '@trellis/domain';
 import { plantingAfterWatering } from '@trellis/task-engine';
 
@@ -10,10 +10,10 @@ export interface Watering {
   readonly spaceId: string;
   readonly plantingId: string;
   readonly family: TaskFamily;
-  readonly on: string;
+  readonly on: CalendarDay;
 }
 
-function wateringBehind(candidate: TaskCandidate | undefined, on: string): Watering | null {
+function wateringBehind(candidate: TaskCandidate | undefined, on: CalendarDay): Watering | null {
   if (candidate === undefined) return null;
   const { garden_space_id: spaceId, planting_id: plantingId, family } = candidate;
   if (plantingId === null) return null;

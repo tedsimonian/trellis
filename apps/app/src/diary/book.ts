@@ -1,4 +1,6 @@
 import {
+  type CalendarDay,
+  type MonthKey,
   formatIsoDate,
   type GardenSpace,
   type Planting,
@@ -44,7 +46,7 @@ const FIRSTS_OF_THE_YEAR: ReadonlySet<string> = new Set();
 
 export interface DiaryEntry {
   readonly id: string;
-  readonly date: string;
+  readonly date: CalendarDay;
   readonly headline: string;
   readonly note: string;
   readonly freezing: readonly string[];
@@ -59,17 +61,17 @@ export interface DiaryFailureEntry extends DiaryEntry {
 export type DiaryRow =
   | {
       readonly kind: 'chapter';
-      readonly key: string;
+      readonly key: MonthKey;
       readonly name: string;
       readonly count: string;
     }
   | { readonly kind: 'entry'; readonly entry: DiaryEntry }
   | { readonly kind: 'failure'; readonly entry: DiaryFailureEntry }
-  | { readonly kind: 'today'; readonly date: string }
+  | { readonly kind: 'today'; readonly date: CalendarDay }
   | { readonly kind: 'quiet'; readonly sentence: string };
 
 export interface StripMonth {
-  readonly key: string;
+  readonly key: MonthKey;
   readonly label: string;
   readonly year: string | null;
   readonly name: string;
@@ -113,7 +115,7 @@ function entryFor(
 
 const ENDING_KEY = ':came-to-nothing';
 
-function seasonEndsOn(season: Season, planting: Planting): string {
+function seasonEndsOn(season: Season, planting: Planting): CalendarDay {
   return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
 }
 
@@ -121,7 +123,7 @@ function endingOf(
   planting: Planting,
   space: GardenSpace,
   season: Season,
-  today: string,
+  today: CalendarDay,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
   const on = seasonEndsOn(season, planting);
@@ -140,11 +142,11 @@ function endingOf(
   };
 }
 
-function endingsOf(season: Season, today: string): readonly BookEntry[] {
+function endingsOf(season: Season, today: CalendarDay): readonly BookEntry[] {
   return season.spaces.flatMap((space) => endingsIn(space, season, today));
 }
 
-function endingsIn(space: GardenSpace, season: Season, today: string): readonly BookEntry[] {
+function endingsIn(space: GardenSpace, season: Season, today: CalendarDay): readonly BookEntry[] {
   return space.plantings
     .filter((planting) => planting.status === 'failed')
     .map((planting) => endingOf(planting, space, season, today))
@@ -157,7 +159,7 @@ function closingOf(
   planting: Planting,
   space: GardenSpace,
   season: Season,
-  today: string,
+  today: CalendarDay,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
   const on = sowingClosedOn(planting, crop, season.climate, space.exposure, today);
@@ -209,7 +211,7 @@ function chosenAnywaysOf(season: Season, units: UnitPreferences): readonly BookE
   );
 }
 
-function closingsOf(season: Season, today: string): readonly BookEntry[] {
+function closingsOf(season: Season, today: CalendarDay): readonly BookEntry[] {
   return season.spaces.flatMap((space) =>
     space.plantings
       .map((planting) => closingOf(planting, space, season, today))
@@ -231,7 +233,7 @@ function rowFor(book: BookEntry): DiaryRow {
 function entriesOf(
   season: Season,
   log: AnswerLog,
-  today: string,
+  today: CalendarDay,
   units: UnitPreferences,
 ): readonly BookEntry[] {
   const candidates = candidatesById(season);
@@ -250,26 +252,26 @@ function entriesOf(
 
 function chapterKeys(
   books: readonly BookEntry[],
-  today: string,
-  strip: readonly string[],
-): readonly string[] {
+  today: CalendarDay,
+  strip: readonly MonthKey[],
+): readonly MonthKey[] {
   const keys = new Set(books.map((book) => monthKey(book.entry.date)));
   keys.add(monthKey(today));
   for (const key of strip) keys.add(key);
   return [...keys].sort((left, right) => left.localeCompare(right));
 }
 
-function inMonthOf(books: readonly BookEntry[], key: string): readonly BookEntry[] {
+function inMonthOf(books: readonly BookEntry[], key: MonthKey): readonly BookEntry[] {
   return books.filter((book) => monthKey(book.entry.date) === key);
 }
 
-function placingOf(key: string, today: string): ChapterPlacing {
+function placingOf(key: MonthKey, today: CalendarDay): ChapterPlacing {
   const current = monthKey(today);
   if (key === current) return 'current';
   return key < current ? 'behind' : 'ahead';
 }
 
-function chapterRow(key: string, books: readonly BookEntry[], today: string): DiaryRow {
+function chapterRow(key: MonthKey, books: readonly BookEntry[], today: CalendarDay): DiaryRow {
   const inMonth = inMonthOf(books, key);
   const first = inMonth[0]?.entry.date ?? firstOfMonth(key);
   return {
@@ -281,9 +283,9 @@ function chapterRow(key: string, books: readonly BookEntry[], today: string): Di
 }
 
 function chapterRows(
-  key: string,
+  key: MonthKey,
   books: readonly BookEntry[],
-  today: string,
+  today: CalendarDay,
   bookEmpty: boolean,
 ): readonly DiaryRow[] {
   const inMonth = inMonthOf(books, key);
@@ -302,13 +304,13 @@ function chapterRows(
   return rows;
 }
 
-function firstOfMonth(key: string): string {
-  return `${key}-01`;
+function firstOfMonth(key: MonthKey): CalendarDay {
+  return `${key}-01` as CalendarDay;
 }
 
 const STRIP_MONTHS = 7;
 
-function lastMonthAhead(season: Season, today: string): string {
+function lastMonthAhead(season: Season, today: CalendarDay): MonthKey {
   const current = monthKey(today);
   const year = Number(yearOf(today));
   if (Number.isNaN(year)) return current;
@@ -316,9 +318,9 @@ function lastMonthAhead(season: Season, today: string): string {
   return ends < current ? current : ends;
 }
 
-function monthsAhead(season: Season, today: string): readonly string[] {
+function monthsAhead(season: Season, today: CalendarDay): readonly MonthKey[] {
   const last = lastMonthAhead(season, today);
-  const keys: string[] = [];
+  const keys: MonthKey[] = [];
   let key = monthKey(today);
   while (key <= last && keys.length < STRIP_MONTHS) {
     keys.push(key);
@@ -327,7 +329,7 @@ function monthsAhead(season: Season, today: string): readonly string[] {
   return keys;
 }
 
-function monthsBehind(season: Season, today: string, room: number): readonly string[] {
+function monthsBehind(season: Season, today: CalendarDay, room: number): readonly MonthKey[] {
   if (room <= 0) return [];
   const current = monthKey(today);
   const behind = [...new Set(season.days.map((day) => monthKey(day.date)))]
@@ -336,7 +338,7 @@ function monthsBehind(season: Season, today: string, room: number): readonly str
   return behind.slice(-room);
 }
 
-function stripOf(season: Season, today: string): readonly StripMonth[] {
+function stripOf(season: Season, today: CalendarDay): readonly StripMonth[] {
   const ahead = monthsAhead(season, today);
   const keys = [...monthsBehind(season, today, STRIP_MONTHS - ahead.length), ...ahead];
   const currentKey = monthKey(today);
@@ -350,14 +352,14 @@ function stripOf(season: Season, today: string): readonly StripMonth[] {
   }));
 }
 
-export function bookChrome(season: Season, today: string): DiaryChrome {
+export function bookChrome(season: Season, today: CalendarDay): DiaryChrome {
   return { strip: stripOf(season, today), daysLeft: seasonPosition(season, today).daysLeft };
 }
 
 export function bookRows(
   season: Season,
   log: AnswerLog,
-  today: string,
+  today: CalendarDay,
   units: UnitPreferences,
 ): readonly DiaryRow[] {
   const entries = entriesOf(season, log, today, units);

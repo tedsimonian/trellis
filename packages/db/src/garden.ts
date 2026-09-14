@@ -1,16 +1,17 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  climateCellSchema,
-  gardenSpaceSchema,
-  timePeriodSchema,
-  timeUnitSchema,
+  type CalendarDay,
   type ClimateCell,
+  climateCellSchema,
   type Container,
   type GardenSpace,
+  gardenSpaceSchema,
   type GreenhouseProfile,
   type Planting,
   type PropagationMethod,
   type TimeInvestment,
+  timePeriodSchema,
+  timeUnitSchema,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -140,7 +141,7 @@ export interface PlantingColumns {
 // Noon UTC is inside the same calendar day everywhere between UTC-11 and UTC+12, and midnight is not.
 const MIDDAY_UTC = 'T12:00:00Z';
 
-export function instantFor(day: string): string {
+export function instantFor(day: CalendarDay): string {
   return `${day}${MIDDAY_UTC}`;
 }
 
