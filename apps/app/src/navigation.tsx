@@ -2069,10 +2069,9 @@ function valueForContainer(question: Question, value: string): string | number {
 /**
  * The Garden tab: the gardener's spaces, with one answer's screen over them.
  *
- * Exported so that a walk can press the add card and land where a gardener
- * lands, rather than mounting a route by name. `screens/add-space-walkthrough.test.tsx`
- * is the one caller outside this file, and it is the stack rather than the tab
- * bar because what it walks is the five screens inside this navigator.
+ * A stack rather than a bare screen, because a space, a plant, the add flow and
+ * the naming step are all reached from this one tab and each stands over the
+ * screen it was opened from.
  */
 function GardenTab(): React.JSX.Element {
   return (

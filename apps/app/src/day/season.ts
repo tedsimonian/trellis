@@ -48,8 +48,9 @@ import {
  * app has no scheduler and no database read yet, so this stands in for both.
  *
  * When the scheduler lands, the rows arrive from Supabase in exactly this shape,
- * with the two window dates as ISO strings, and only `loadSeason` changes.
- * Everything above it already reads a domain type.
+ * with the two window dates as ISO strings, and only what feeds
+ * `seasonFromWire` changes. Everything above that seam already reads a domain
+ * type.
  */
 
 /** One day of the season, with its candidates in the shape the engine speaks. */

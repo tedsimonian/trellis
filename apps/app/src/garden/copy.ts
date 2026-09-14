@@ -1478,8 +1478,8 @@ export const FACING = 'Facing';
 /**
  * What the facing row states where the gardener said they did not know.
  *
- * `BEARING_NAME` writes `Not sure which way`, which is an answer to a question,
- * and this is the same fact as a value on a row. The four bearings take
+ * `Not sure which way` is how the same fact reads as an answer to a question,
+ * and this is that fact as a value on a row. The four bearings take
  * `BEARING_WORD`, which is the bare word the space's own bar already states.
  */
 export const NOT_SURE = 'Not sure';

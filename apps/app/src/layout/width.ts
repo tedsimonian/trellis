@@ -100,7 +100,7 @@ function contentRegion(width: number): number {
  * is drawn and turns the 235.00dp that are left into the cap on the copy.
  *
  * A container is the region less two gutters, so it reaches the floor at a
- * 340dp region. Below that the container holds and `gutterWidth` narrows toward
+ * 340dp region. Below that the container holds and the gutters narrow toward
  * nothing, because a gutter holds nothing and a container holds the product.
  * Below a 300dp region the container stands past the glass rather than
  * shrinking, which is a window narrower than anything the design system has

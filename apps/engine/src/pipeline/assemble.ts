@@ -49,10 +49,6 @@ export interface AssembledPass {
  * rendered from this, and so is the frost interrupt, so this is where the
  * gardener's choice arrives on every surface the server writes.
  *
- * Exported because that makes it provable: `notify/the-units-a-gardener-chose.test.ts`
- * drives real gardeners through `readSpaceState` and this, so the mapping is
- * held up by the sentence that comes out rather than by the compiler alone.
- *
  * @param state - The garden the pass is for, as the engine read it.
  * @returns The two units every figure the pass writes is rendered in.
  */

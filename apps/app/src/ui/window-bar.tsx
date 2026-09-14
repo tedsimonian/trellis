@@ -96,10 +96,8 @@ function percent(share: number): DimensionValue {
 /**
  * Which status hue fills the bar, as the colour roles name it.
  *
- * Exported for the drawn test, which reads the painted track back off the
- * rendered tree and needs to know what colour to look for. `STATUS_INK_ROLE` in
- * `../day/card` is exported for the same reason and is the ink half of the same
- * pair.
+ * The fill half of a pair: `STATUS_INK_ROLE` in `../day/card` names the ink for
+ * the same three statuses, and this names the track they are painted on.
  */
 const FILL_ROLE = {
   growth: 'status.growth.base',

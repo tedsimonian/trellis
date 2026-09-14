@@ -46,9 +46,9 @@ const STATUS_GLYPH_SIZE = tokens.icon.size.sm;
 /**
  * The glyph each mark draws, out of the icon set's own named shapes.
  *
- * Exported so the set can be held to its own rule: one status, one glyph, and
- * no second opinion. Two entries pointing at one shape is the failure, and it
- * is a fact about this table rather than about anything drawn from it.
+ * One status, one glyph, and no second opinion. Two entries pointing at one
+ * shape is the failure, and it is a fact about this table rather than about
+ * anything drawn from it.
  */
 const STATUS_GLYPH: Readonly<Record<StatusMark, (props: IconProps) => React.JSX.Element>> = {
   alert: AlertIcon,

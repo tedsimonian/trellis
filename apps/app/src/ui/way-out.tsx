@@ -75,8 +75,8 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 /**
  * How a test finds the foot the way out is drawn in.
  *
- * Read by `a-standing-surface-is-never-a-dead-end.test.tsx`, which expects it on
- * exactly the surfaces `heldByTheApp` answers true for.
+ * The foot is drawn on exactly the surfaces `way-out.ts` hands the floor, which
+ * is every surface it does not name as drawing its own way on.
  */
 const WAY_OUT_FOOT_ID = 'way-out-foot';
 
@@ -225,12 +225,10 @@ export function StandingScreen(props: StandingScreenProps): React.JSX.Element {
   // its own navigation. The tab bar is not drawn over any of these surfaces, so
   // nothing else is paying that inset for them. See `useFootPadding`.
   const footPadding = useFootPadding(tokens.space.md);
-  // Read off the props rather than off the table, and the two cannot disagree:
-  // `SurfaceHeldByTheApp` is derived from that same table, so the call is handed
-  // over on exactly the surfaces `heldByTheApp` answers true for and on no
-  // others. What holds them together on the glass rather than in the types is
-  // `a-standing-surface-is-never-a-dead-end.test.tsx`, which looks for this foot
-  // on every surface and expects it on exactly those the table names.
+  // Read off the props rather than off a table: `way-out.ts` names the two
+  // surfaces that draw their own way on and hands every other surface the
+  // floor, and the props here discriminate on `SurfaceHeldByTheApp`, so the
+  // call is handed over on exactly the surfaces the app holds and on no others.
   const endTheSession = 'onSignOut' in props ? props.onSignOut : null;
   return (
     <View style={styles.page}>

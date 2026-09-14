@@ -30,11 +30,9 @@ const SUMMARISED_DAYS = 7;
 /**
  * Who wrote one of a garden's own strings.
  *
- * The three tables below are exported because they are this repository's
- * statement of which of a garden's fields a person supplied, and the sweep in
- * `gardener-text-is-marked.test.ts` builds its sentinel garden out of that
- * statement rather than out of a second list. So a field newly classified as
- * the gardener's enters the sweep on the day it is classified.
+ * The three tables below are this repository's statement of which of a garden's
+ * fields a person supplied, held in one place rather than answered again
+ * wherever a summary line is written.
  *
  * `product` is a string this repository or the curated catalogue wrote: an
  * identifier, an enumeration label, a crop slug. `gardener` is a string a person

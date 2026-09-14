@@ -173,9 +173,6 @@ export function daysLeftSentence(days: number): string {
  * says the same two things: a deadline inside a day of now is not a weekday any
  * more, so naming one there would have the kicker and the bar under it
  * disagreeing about which day the gardener is looking at.
- *
- * Exported so `kicker-length.test.ts` can hold a weather card away from both of
- * them by name rather than by retyping the sentences it is checking against.
  */
 const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
 const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';

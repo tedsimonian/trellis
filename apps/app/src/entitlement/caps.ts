@@ -154,10 +154,9 @@ export function heldFromAddingAContainer(caps: GardenCaps): HeldBy | null {
 /**
  * The room one more container has, which is what the garden has not already spent.
  *
- * No plantings at all, and nought rather than null, which is the same reading
- * `roomForAPlant` makes the other way round: null on this shape means the plan
- * sets no ceiling, and this flow adds no planting at all, so there is none to
- * offer.
+ * No plantings at all, and nought rather than null: null on this shape means the
+ * plan sets no ceiling, and this flow adds no planting at all, so there is none
+ * to offer.
  *
  * @param caps - Where the garden stands.
  * @returns What the flow may still describe.
