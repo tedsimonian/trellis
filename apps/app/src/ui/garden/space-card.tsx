@@ -9,58 +9,12 @@ import { PlusIcon } from '../icons';
 import { Pressable } from '../pressable';
 import { QUIET_NAME_WEIGHT, TrailingWord } from './trailing-word';
 
-/**
- * One space on the garden overview, as a card.
- *
- * The captain's playtest of 11 September 2026 asked for the Garden tab to open
- * on "an overview or dashboard of all garden spaces, in card format, with a add
- * space card in there as well". So the overview is a column of cards rather
- * than the column of ruled rows it drew until that day, and the last of them
- * adds a space.
- *
- * **A card says enough to choose between spaces at a glance and no more.** The
- * name, what is actually in it, and the one word that says whether it wants the
- * gardener today. That is the same three pieces the row it replaces carried,
- * because the question a gardener opens this screen with has not changed: which
- * of my beds do I go to. Adding anything else is the crowding the playtest of 3
- * September 2026 refused one shape earlier. That last piece is
- * `trailing-word.tsx`, which the ruled row inside a space draws too, because it
- * is one answer about one garden rather than a card's own drawing of one.
- *
- * It is `.card` from the design system's own stylesheet rather than a shape
- * invented here: `bg.raised` on a hairline boundary at `radius.md`, raised off
- * the canvas, with the heading at `titleMedium` and the line under it at
- * `bodyMedium` in secondary ink. What the card does not publish is a card that
- * is a control and a card that adds one, and both are staged in
- * `docs/design-requests/2026-09-11-a-garden-overview-of-cards.md`.
- */
-
-/**
- * How many lines the line under a name is allowed.
- *
- * One, which is the floor `garden/rows.ts` writes that line against: it names
- * as many of a bed's crops as fit the track it is given and counts the rest, so
- * a second line would be the card drawing a sentence the rule already decided
- * not to write.
- */
 const META_LINES = 1;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // `.card` and the step it takes under a press, both out of
-    // `ui/card-surface.ts`, which is the one place this app spells that shape
-    // out: the plant card inside a space draws the same one.
     card: cardSurface(scheme),
     cardPressed: pressedCardSurface(scheme),
-    // The card that adds a space, which is the last one in the list. A dashed
-    // boundary on the canvas rather than a raised surface, which is the mark
-    // this product already spends on a box that is an offer rather than a
-    // thing: `.spacecar .add` is `2px dashed var(--border-strong)`.
-    //
-    // A resting bed is dashed where the design system marks one, and the two
-    // never meet on this screen: a bed at rest is drawn here exactly as a quiet
-    // one is and its own heading carries the whole mark, which is the rule
-    // `garden-paused-space.html` settled when the drawing came off the row.
     addCard: {
       alignItems: 'center',
       backgroundColor: color('bg.canvas', scheme),
@@ -76,7 +30,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleSmall'),
       color: color('text.secondary', scheme),
     },
-    // `.card h5` is 17 over 23 at 600, which is `titleMedium`.
     name: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
@@ -85,13 +38,11 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       fontWeight: QUIET_NAME_WEIGHT,
     },
-    // The name and whatever the card says on the right of it, on one line.
     head: {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.sm,
     },
-    // `.card p` is 15 over 22 in secondary ink, which is `bodyMedium`.
     meta: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
@@ -103,19 +54,8 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-/** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/**
- * One space, as the card that opens it.
- *
- * @param props.name - What the gardener calls the bed.
- * @param props.meta - What is in it, held to one line.
- * @param props.need - What it is asking for today, or null.
- * @param props.next - When it will next want something.
- * @param props.quiet - True below the rule, where the system sets the name lighter.
- * @param props.onPress - What tapping it does, which is open the space.
- */
 export function SpaceCardView({
   name,
   meta,
@@ -153,20 +93,6 @@ export function SpaceCardView({
   );
 }
 
-/**
- * The last card in the list, which opens the steps a new space is described by.
- *
- * The captain asked for it among the cards rather than under them, and that is
- * what makes the space view able to drop the row it draws for the same flow: a
- * gardener on the overview has the way in in front of them.
- *
- * The mark follows the handler, which is the rule the You screen's rows are
- * built on: a control that promises a destination is drawn only where the
- * destination exists, and this one always has one.
- *
- * @param props.onAdd - What it opens, which is the same flow onboarding runs
- *        with everything that belongs to the account already answered.
- */
 export function AddSpaceCard({ onAdd }: { readonly onAdd: () => void }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);

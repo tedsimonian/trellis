@@ -24,11 +24,8 @@ import type { PartialPublicEnv } from '../src/env-contract';
  * and it is not one this repository can rename. An EAS environment is a store
  * of values rather than a build: EAS gives every project `development`,
  * `preview` and `production`, and naming a fourth is an Enterprise or
- * Production plan feature this project does not use. It held the values of the
- * staging lane that was retired on 31 August 2026, and it has carried the
- * end-to-end APK's and the internal build's together since `internal` was
- * added on 1 September 2026. eas.json is where each profile names the
- * environment it reads.
+ * Production plan feature this project does not use. eas.json is where each
+ * profile names the environment it reads.
  *
  * A build fails outright when its environment is empty, because `app.config.ts`
  * validates the environment before it returns a config. So an environment that
@@ -42,11 +39,8 @@ const DEVELOPMENT_EAS_ENVIRONMENTS = ['development', 'preview'] as const;
  * What the `production` build profile reads. Its values come from
  * `.env.production` and from nowhere else, and that separation is kept for what
  * it can catch rather than for what it catches today: both files name the one
- * database, read on 2 September 2026, and they really did differ between 31
- * August and 2 September, when `.env.production` still named a project that had
- * been deleted. Reading them apart costs nothing and is what leaves such a
- * divergence visible rather than papered over. AGENTS.md, under "One database",
- * is where that project is named.
+ * database. Reading them apart costs nothing and is what leaves a divergence
+ * visible rather than papered over.
  */
 const PRODUCTION_EAS_ENVIRONMENT = 'production';
 
@@ -76,11 +70,7 @@ const FAILURE = 1;
  * One call per environment rather than one call carrying every environment, so
  * a failure names the environment that refused it.
  *
- * @param appDir - The `apps/app` directory, which is where eas.json is and so
- *   where `eas` has to run.
- * @param environment - The EAS environment to write into.
- * @param name - The variable name, which is always a key of the contract.
- * @param value - The value to store.
+ * `appDir` is where eas.json is, and so where `eas` has to run.
  */
 function setVariable(appDir: string, environment: string, name: string, value: string): void {
   execFileSync(
@@ -113,13 +103,9 @@ function setVariable(appDir: string, environment: string, name: string, value: s
  * `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` is the one in that position for
  * development, and the production half is filled in over several sittings.
  *
- * @param appDir - The `apps/app` directory.
- * @param environment - The EAS environment to write into.
- * @param values - The validated values for that environment.
- * @param sourceFile - The repository file those values were read from, so a
- *   skip message names the file the reader has to go and add the line to. Both
- *   files carry the same names, so the file is the only thing that tells a
- *   reader which of the two is short.
+ * A skip message names the file the reader has to go and add the line to. Both
+ * files carry the same names, so the file is the only thing that tells a reader
+ * which of the two is short.
  */
 function fillEnvironment(
   appDir: string,
@@ -152,7 +138,6 @@ function fillEnvironment(
  * null for it, which is this check having nothing to say rather than a reason
  * to stop.
  *
- * @param halves - Each environment file's name against the values read from it.
  * @throws {Error} When a name server says one of the projects does not exist.
  */
 async function refuseAProjectThatIsNotThere(
@@ -175,13 +160,12 @@ async function refuseAProjectThatIsNotThere(
  * declares: the schema strips everything else, so a secret sitting in the same
  * file cannot travel with them.
  *
- * Two files, one per environment, carrying the same names. They name the one
- * database, read on 2 September 2026. `.env` fills `development` and
- * `preview`; `.env.production` fills `production` alone, and is read on its own
- * so that neither `.env` nor a shell export can reach it. A production value
- * that is missing is skipped rather than filled in from the other file, which
- * is what keeps that reading honest the day the two stop agreeing, as they did
- * between 31 August and 2 September 2026.
+ * Two files, one per environment, carrying the same names, and they name the
+ * one database. `.env` fills `development` and `preview`; `.env.production`
+ * fills `production` alone, and is read on its own so that neither `.env` nor a
+ * shell export can reach it. A production value that is missing is skipped
+ * rather than filled in from the other file, which is what keeps that reading
+ * honest the day the two stop agreeing.
  *
  * Run it after any change to those values. `eas env:set` is create-or-update,
  * so running it twice is harmless.

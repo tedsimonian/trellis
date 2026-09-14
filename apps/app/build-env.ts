@@ -37,17 +37,12 @@ export const PRODUCTION_ENV_FILE = '.env.production';
  *
  * The repository keeps its environment files at its root. Expo's own loading
  * reads `.env` from the project directory instead, which in this workspace is
- * `apps/app`, so the root files are read here rather than copied down. See
- * AGENTS.md, "The app's environment".
+ * `apps/app`, so the root files are read here rather than copied down.
  *
  * Absent on an EAS worker, where there is no repository at all and the values
  * arrive as EAS environment variables. That case is told apart by the return
  * value: nothing at all means there was no file, which is not the same as a
  * file that is present and empty.
- *
- * @param appDir - The `apps/app` directory.
- * @param fileName - Which of the two files to read.
- * @returns The file's variables, or nothing when there is no such file.
  */
 function readRepositoryEnvFile(
   appDir: string,
@@ -77,10 +72,9 @@ function readRepositoryEnvFile(
  * The production values are `resolveProductionEnv` below, and nothing here
  * reads them.
  *
- * @param appDir - The `apps/app` directory.
- * @param origin - Quoted in the failure message, so a reader knows which half of
- *   the contract broke.
- * @returns The validated public environment.
+ * `origin` is quoted in the failure message, so a reader knows which half of the
+ * contract broke.
+ *
  * @throws {Error} When a required value is missing or malformed.
  */
 export function resolveBuildEnv(appDir: string, origin: string): PublicEnv {
@@ -97,13 +91,11 @@ export function resolveBuildEnv(appDir: string, origin: string): PublicEnv {
  * so a developer with `EXPO_PUBLIC_SUPABASE_URL` exported in their shell for
  * local work cannot reach the production environment.
  *
- * That was the whole guarantee that a production build could not silently point
- * at a development database, and it is not one today: there is one database,
- * both files name it, all three EAS environments name it, and every build
- * profile reads one of those environments, so a production build reads the same
- * project local work does. AGENTS.md, under "One database", is where that
- * project is named. The shape is kept because it is what leaves the two halves
- * somewhere to diverge and something that would show it, which is also why
+ * That is less of a guarantee than it looks: there is one database, both files
+ * name it, all three EAS environments name it, and every build profile reads one
+ * of those environments, so a production build reads the same project local work
+ * does. The shape is kept because it is what leaves the two halves somewhere to
+ * diverge and something that would show it, which is also why
  * `scripts/push-eas-env.ts` skips a missing production value rather than
  * filling it in from `.env`.
  *
@@ -116,9 +108,8 @@ export function resolveBuildEnv(appDir: string, origin: string): PublicEnv {
  * run, because `.env.production` is filled in over several sittings. A
  * value that is present but malformed still fails, at the point of the mistake.
  *
- * @param appDir - The `apps/app` directory.
- * @param origin - Quoted in the failure message.
- * @returns The validated production values, under their contract names.
+ * `origin` is quoted in the failure message.
+ *
  * @throws {Error} When a recorded production value is malformed.
  */
 export function resolveProductionEnv(appDir: string, origin: string): PartialPublicEnv {
@@ -139,8 +130,6 @@ export function resolveProductionEnv(appDir: string, origin: string): PartialPub
  * commit is a fact about the build rather than a value somebody configures, and
  * a name a developer could set on their own machine would be a way to publish a
  * commit no build was ever made from.
- *
- * @returns The full commit hash, or null where nothing recorded one.
  */
 export function resolveBuildCommit(): string | null {
   // Bound to a record first, because a dynamic read of `process.env` is typed

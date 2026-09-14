@@ -788,16 +788,16 @@ export default tseslint.config(
     },
   },
   {
-    // The comment bans, on over every tree whose sweep has landed and nowhere
-    // else. The scope is deliberate rather than a leftover: `apps/app` joins it
-    // when ticket 416 lands. '**/generated/**' is ignored because nobody
-    // hand-tidies a file whose first line says DO NOT EDIT, which is the
-    // condition the outside-world exception rests on. The prose a generator
-    // emits lives in a string literal in the generator, and ESLint reads
-    // comments and never the contents of a string, so these rules never reach
-    // it in either place. It is swept by hand in the generator's own source,
-    // and nothing automated will catch it if it drifts.
-    files: ['apps/engine/**', 'packages/**', 'tools/**', '*.mjs'],
+    // The comment bans, on over the whole repository. `apps/app` was the last
+    // tree left out, and with its sweep landed the allow list names every tree
+    // there is. '**/generated/**' is ignored because nobody hand-tidies a file
+    // whose first line says DO NOT EDIT, which is the condition the
+    // outside-world exception rests on. The prose a generator emits lives in a
+    // string literal in the generator, and ESLint reads comments and never the
+    // contents of a string, so these rules never reach it in either place. It
+    // is swept by hand in the generator's own source, and nothing automated
+    // will catch it if it drifts.
+    files: ['apps/app/**', 'apps/engine/**', 'packages/**', 'tools/**', '*.mjs'],
     ignores: ['**/generated/**'],
     rules: {
       'comments/no-dated-comment': 'error',

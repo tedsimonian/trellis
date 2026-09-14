@@ -5,12 +5,11 @@
 // symlinks, so nothing here repeats that.
 //
 // The addition exists because the two halves of this repository resolve modules
-// differently, which AGENTS.md states as a rule. Every package outside this app
-// is written for Node's ESM resolver, so a local import inside it carries the
-// `.js` extension the standard requires even though the file on disk is `.ts`.
-// TypeScript understands that substitution and Metro does not, so importing
-// `@trellis/domain` from a screen failed on `./generated/enums.js` until this
-// resolver existed.
+// differently. Every package outside this app is written for Node's ESM
+// resolver, so a local import inside it carries the `.js` extension the standard
+// requires even though the file on disk is `.ts`. TypeScript understands that
+// substitution and Metro does not, so without this resolver importing
+// `@trellis/domain` from a screen fails on `./generated/enums.js`.
 //
 // A rewrite happens only when the `.ts` file it would point at is actually
 // there, which is what keeps a published package's real `.js` file resolving to
@@ -31,10 +30,6 @@ const MEANT = '.ts';
  * `originModulePath` is taken as always present because Metro's resolution
  * context declares it so, and a relative request could not be resolved without
  * it.
- *
- * @param {string} moduleName - The request as the importing file wrote it.
- * @param {string} originModulePath - The file that wrote it.
- * @returns {string | null} The request to resolve instead, or null to leave it alone.
  */
 function typescriptRequest(moduleName, originModulePath) {
   if (!moduleName.startsWith('.') || !moduleName.endsWith(WRITTEN)) return null;
