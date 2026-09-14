@@ -354,9 +354,9 @@ const NO_HARDCODED_UNITS = [
  * calendar reference in product data, "sow in April" or "the 2027 season",
  * does not trip it. A date really does need a year to be a date.
  *
- * These three are on over the trees whose sweeps have landed, named on the
- * block near the end of this file, rather than on everywhere with holes cut
- * back out of it. A `generated` directory is ignored throughout: nobody
+ * These three are on over every tree in the repository, named on the block
+ * near the end of this file, rather than on everywhere with holes cut back
+ * out of it. A `generated` directory is ignored throughout: nobody
  * hand-tidies a file whose first line says DO NOT EDIT, so the condition the
  * outside-world exception rests on is never met there. The prose a generator
  * emits lives in a string literal in the generator, and ESLint reads comments
@@ -788,15 +788,14 @@ export default tseslint.config(
     },
   },
   {
-    // The comment bans, on over the whole repository. `apps/app` was the last
-    // tree left out, and with its sweep landed the allow list names every tree
-    // there is. '**/generated/**' is ignored because nobody hand-tidies a file
-    // whose first line says DO NOT EDIT, which is the condition the
-    // outside-world exception rests on. The prose a generator emits lives in a
-    // string literal in the generator, and ESLint reads comments and never the
-    // contents of a string, so these rules never reach it in either place. It
-    // is swept by hand in the generator's own source, and nothing automated
-    // will catch it if it drifts.
+    // The comment bans, on over the whole repository: the files list names
+    // every tree there is. '**/generated/**' is ignored because nobody
+    // hand-tidies a file whose first line says DO NOT EDIT, which is the
+    // condition the outside-world exception rests on. The prose a generator
+    // emits lives in a string literal in the generator, and ESLint reads
+    // comments and never the contents of a string, so these rules never reach
+    // it in either place. It is swept by hand in the generator's own source,
+    // and nothing automated will catch it if it drifts.
     files: ['apps/app/**', 'apps/engine/**', 'packages/**', 'tools/**', '*.mjs'],
     ignores: ['**/generated/**'],
     rules: {

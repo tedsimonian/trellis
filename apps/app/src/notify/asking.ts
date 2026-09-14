@@ -9,7 +9,7 @@ function hasEarnedTheQuestion(log: AnswerLog): boolean {
 
 export type PermissionState = 'unknown' | 'granted' | 'denied';
 
-// Android and iOS show the notification permission dialog once and remember the answer for ever, so a second ask raises nothing.
+// A second denial on Android is recorded as permanent and the system stops showing the dialog, so an ask spent early cannot be spent again. https://developer.android.com/training/permissions/requesting
 export function shouldAskNow(
   log: AnswerLog,
   permission: PermissionState,

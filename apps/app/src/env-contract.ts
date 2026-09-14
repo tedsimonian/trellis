@@ -15,7 +15,7 @@ const publicEnvSchema = z.object({
 
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: z.string().endsWith(GOOGLE_CLIENT_ID_SUFFIX),
 
-  // Google Play Services resolves the Android OAuth client from the package name and the signing certificate of the running app, so nothing reads this value at run time. https://developers.google.com/identity/one-tap/android/get-started
+  // Google Play services need the SHA-1 of the app's signing certificate to create the Android OAuth client, so this value is registered rather than read at run time. https://developers.google.com/android/guides/client-auth
   EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: z.string().endsWith(GOOGLE_CLIENT_ID_SUFFIX).optional(),
 
   EXPO_PUBLIC_POSTHOG_KEY: z.string().startsWith(POSTHOG_PROJECT_KEY_PREFIX).optional(),

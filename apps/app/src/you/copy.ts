@@ -171,7 +171,6 @@ const NO_BUILD_NUMBER = 'no build number on this copy';
 
 const NO_COMMIT = 'No commit recorded';
 
-// `git log --oneline` abbreviates a commit hash to seven characters.
 const SHORT_COMMIT_LENGTH = 7;
 
 export function buildLine(versionCode: string | null): string {

@@ -22,8 +22,7 @@ export function logCrash(crash: Crash): void {
   logFailure(CRASH_ACT, crash.stack ?? crash.message);
 }
 
-// `String(x)` runs `x.toString()`, which a symbol refuses outright and an object can be written to
-// throw from.
+// `String(x)` runs `x.toString()`, which an object can be written to throw from.
 function textOf(thrown: unknown): string {
   try {
     return String(thrown);
