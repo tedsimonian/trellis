@@ -392,24 +392,23 @@ const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
 
 const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
 
+const ownsItsLine = (sourceCode, comment) =>
+  comment.type === 'Line' &&
+  sourceCode.lines[comment.loc.start.line - 1].slice(0, comment.loc.start.column).trim() === '';
+
+const continuesTheRun = (sourceCode, previous, comment) =>
+  previous !== null &&
+  previous.loc.end.line === comment.loc.start.line - 1 &&
+  ownsItsLine(sourceCode, previous) &&
+  ownsItsLine(sourceCode, comment);
+
 const commentRuns = (sourceCode) => {
-  const ownsItsLine = (comment) =>
-    comment.type === 'Line' &&
-    sourceCode.lines[comment.loc.start.line - 1].slice(0, comment.loc.start.column).trim() === '';
   const runs = [];
+  let previous = null;
   for (const comment of sourceCode.getAllComments()) {
-    const open = runs.at(-1);
-    const previous = open?.at(-1);
-    if (
-      previous !== undefined &&
-      ownsItsLine(previous) &&
-      ownsItsLine(comment) &&
-      previous.loc.end.line === comment.loc.start.line - 1
-    ) {
-      open.push(comment);
-    } else {
-      runs.push([comment]);
-    }
+    if (continuesTheRun(sourceCode, previous, comment)) runs[runs.length - 1].push(comment);
+    else runs.push([comment]);
+    previous = comment;
   }
   return runs;
 };
