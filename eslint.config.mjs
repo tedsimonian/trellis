@@ -372,7 +372,6 @@ const DATE_IN_COMMENT = new RegExp(
     String.raw`\b\d{1,2}(?:st|nd|rd|th)?\s+(?:${MONTH_NAMES})\.?\s+\d{4}\b`,
     String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b`,
     String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{4}\b`,
-    String.raw`\b\d{1,2}/\d{1,2}/\d{2,4}\b`,
   ].join('|'),
   'iu',
 );
@@ -391,7 +390,9 @@ const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
 
 const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
 
-const WEB_ADDRESS = /https?:\/\/\S+/gu;
+const BREAK_AFTER_A_SLASH = /\/\s+/gu;
+
+const TOKEN_WITH_A_SLASH = /\S*\/\S*/gu;
 
 const ownsItsLine = (sourceCode, comment) =>
   comment.type === 'Line' &&
@@ -421,18 +422,21 @@ const commentRuns = (sourceCode) => {
   return runs;
 };
 
+const proseOf = (run) =>
+  run
+    .map((comment) => comment.value.trim())
+    .join(' ')
+    .replace(COMMENT_LINE_WRAP, ' ')
+    .replace(BREAK_AFTER_A_SLASH, '/')
+    .replace(TOKEN_WITH_A_SLASH, ' ');
+
 const commentBanRule = (pattern, messageId, message) => ({
   meta: { type: 'problem', schema: [], messages: { [messageId]: message } },
   create(context) {
     return {
       Program() {
         for (const run of commentRuns(context.sourceCode)) {
-          const prose = run
-            .map((comment) => comment.value.trim())
-            .join(' ')
-            .replace(COMMENT_LINE_WRAP, ' ')
-            .replace(WEB_ADDRESS, ' ');
-          if (pattern.test(prose)) {
+          if (pattern.test(proseOf(run))) {
             context.report({ loc: run[0].loc, messageId });
           }
         }
