@@ -2,10 +2,4 @@ import { runCommandLine } from '@trellis/config';
 
 import { run } from './run.js';
 
-/**
- * The crop publish command.
- *
- * Everything it does is in `run.js`; this is the entry point and the epilogue,
- * and the epilogue is shared with every other command in this repository.
- */
 await runCommandLine(run);

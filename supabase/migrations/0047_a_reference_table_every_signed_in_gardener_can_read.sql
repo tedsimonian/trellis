@@ -8,15 +8,15 @@
 -- measured climate: `climate_cells`, `crops`, `crop_stages`, `crop_problems`,
 -- `crop_greenhouse_targets` and `crop_sources`.
 --
--- The hosted databases have never held that second half. Supabase installs an
--- event trigger of its own, `ensure_rls`, which runs `public.rls_auto_enable()`
--- on every `CREATE TABLE` in `public` and switches row level security on for it.
--- No migration in this repository mentions it and no recorded migration
--- statement contains it; `docs/hosted-schema-drift.md` already names it as the
--- fiftieth function on the project that nothing here wrote. So on every hosted
--- project these six have had row level security on since the moment they were
--- created, with no policy of any kind behind it, and a table in that state
--- answers every reader with nothing.
+-- The hosted databases have never held that second half. Supabase installs
+-- an event trigger of its own, `ensure_rls`, which runs
+-- `public.rls_auto_enable()` on every `CREATE TABLE` in `public` and
+-- switches row level security on for it. No migration in this repository
+-- mentions it and no recorded migration statement contains it; it is the
+-- fiftieth function on the project that nothing here wrote. So on every
+-- hosted project these six have had row level security on since the moment
+-- they were created, with no policy of any kind behind it, and a table in
+-- that state answers every reader with nothing.
 --
 -- ---------------------------------------------------------------------------
 -- What that cost, and why nothing reported it.
@@ -39,9 +39,9 @@
 -- Nothing refused anything, which is why nothing said anything. A read blocked
 -- by row level security is not an error: it is a successful read of an empty
 -- set, and it is indistinguishable at the client from a table with nothing in
--- it. `pnpm db:verify` did not catch it because it applies these migrations to
--- an in-process PostgreSQL where the platform trigger does not exist, and
--- `pnpm db:drift` did not catch it because it reports only what a project
+-- it. The in-process schema check did not catch it because it applied these
+-- migrations to an in-process PostgreSQL where the platform trigger does not
+-- exist, and the drift check did not catch it because it reported only what a project
 -- *lacks* and row level security switched on is something a project holds in
 -- addition. Both are addressed alongside this migration.
 --
@@ -50,8 +50,8 @@
 -- ---------------------------------------------------------------------------
 --
 -- Against `eqexvbkgkutxjahrywve` on 1 September 2026, in a transaction with
--- `set local role authenticated` and `request.jwt.claims` carrying the
--- captain's own user id, which is the shape `0045`'s own note describes. All
+-- `set local role authenticated` and `request.jwt.claims` carrying a
+-- real user id, which is the shape `0045`'s own note describes. All
 -- six answered `relrowsecurity = true` with nought policies, and all six were
 -- visible to that role as nought rows. As the owner the same six hold 1, 35,
 -- 205, 119, 7 and 809 rows, in the order they are listed above. The same
@@ -69,8 +69,7 @@
 --
 -- A policy says the same thing in SQL instead. It survives row level security
 -- being switched on again by anything at all, it cannot be undone by somebody
--- tidying a warning, and it makes the intent assertable rather than implicit,
--- which is what `probeInertGrants` in `packages/db/src/probes.ts` now asserts.
+-- tidying a warning, and it makes the intent assertable rather than implicit.
 --
 -- ---------------------------------------------------------------------------
 -- Why it names two roles rather than reading `USING (true)` for everybody.
@@ -83,7 +82,7 @@
 -- privilege this repository never wrote. So a `PUBLIC` policy would not restore
 -- what `0006` states; it would turn a platform-granted privilege nobody here
 -- intended into real, reachable data access, and it would settle in passing a
--- question `docs/hosted-schema-drift.md` records as the captain's own.
+-- question that is still open.
 --
 -- Naming the two roles restores the grant and nothing beside it. `anon` stays
 -- where it is today, refused by the absence of a policy that applies to it.
@@ -104,7 +103,7 @@
 --
 -- What `USING (true)` matches is what `0006` intended, and it is what these
 -- migrations really produce on any Postgres the platform's event trigger has
--- never touched, which is the in-process database `pnpm db:verify` builds out
+-- never touched, which is the in-process database the schema check built out
 -- of these files: a reference table with no row level security on it and a
 -- plain grant, read whole by every role that holds the grant.
 --
@@ -119,7 +118,7 @@
 --
 -- Whether `climate_cells` in particular should be narrower than the other five,
 -- scoped to the cells a gardener's own `locations` rows name, is a live
--- question, and it is filed separately as its own captain decision rather than
+-- question, and it is filed separately as its own decision rather than
 -- being settled in passing here. This correction makes it more live rather than
 -- less, because those rows really are reachable from today where they were not
 -- yesterday.
@@ -129,8 +128,8 @@
 -- ---------------------------------------------------------------------------
 --
 -- On a hosted project this is a no-op: it has been on since each table was
--- created. It is written because of the other database, the in-process one
--- `pnpm db:verify` and `pnpm db:drift` both build out of these files. Leaving
+-- created. It is written because of the other database, the in-process one the
+-- schema check and the drift check both built out of these files. Leaving
 -- it off there would leave a fresh database in a configuration that exists
 -- nowhere the product runs, with six policies in it that never apply, and the
 -- probes would go on testing a database that does not resemble the hosted one

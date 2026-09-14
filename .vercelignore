@@ -1,11 +1,11 @@
 # What `vercel deploy` may not upload.
 #
 # The CLI does not read `.gitignore`, so without this file a deploy from a
-# checkout uploads the working tree as it stands. On 2026-08-13 that put the
-# repository's own `.env`, with every credential this product holds, into a
-# deployment's stored source. Nothing in the build needs it: the deployed
-# function reads its environment from the Vercel project, and `.env` exists so a
-# local run can read one file. See `apps/engine/README.md`.
+# checkout uploads the working tree as it stands, which puts `.env` and every
+# credential this product holds into the deployment's stored source. Nothing in
+# the build needs it: the deployed function reads its environment from the
+# Vercel project, and `.env` exists so a local run can read one file. See
+# `apps/engine/README.md`.
 
 .git
 node_modules

@@ -94,7 +94,7 @@ values:
       Get hold of what a coming job needs, before it is needed. The one family
       dated backwards from another job rather than forwards from a stage, and
       the only one that names an item and a quantity rather than an action.
-      Never a price, a shop or a link, per design system amendment A10.
+      Never a price, a shop or a link.
   - value: observe.confirm
     rationale: Ask a question whose answer the engine cannot obtain any other way. Germination, rainfall, whether a task was done.
   - value: end_of_life

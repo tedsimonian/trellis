@@ -3,24 +3,6 @@ import type { AgentRunRecord } from '@trellis/agent';
 
 import type { EngineClient } from '../supabase.js';
 
-/**
- * The cost model, which is one appended row per model call and never an estimate.
- *
- * Written from the provider's own usage block and never amended, which is what
- * makes a cost total a fact rather than a running guess. A degraded pass writes
- * one too: "no conforming model, three passes running" is only a condition
- * somebody can see if every one of those passes left something behind.
- */
-
-/**
- * Appends one run record.
- *
- * @param client - The database client.
- * @param record - What the model layer said the call cost and produced.
- * @param profileId - The gardener the pass ran for.
- * @param gardenSpaceId - The space it ran for.
- * @throws {Error} When the write fails.
- */
 export async function writeAgentRun(
   client: EngineClient,
   record: AgentRunRecord,

@@ -14,8 +14,7 @@
 -- again, and the whole season went back to offering the sowing job the gardener
 -- had already done.
 --
--- `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where the seed
--- is shown staying in the ground across a reinstall, against these migrations.
+-- The seed stays in the ground across a reinstall, against these migrations.
 --
 -- ---------------------------------------------------------------------------
 -- Why the completion itself does not travel, and this does.

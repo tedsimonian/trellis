@@ -1,5 +1,4 @@
--- What a deleted account leaves behind, which the captain settled on
--- 25 August 2026:
+-- What a deleted account leaves behind, settled on 25 August 2026:
 --
 --   "when a user deletes their account after confirmation, it removes
 --   everything from the database. You want to make sure that there's nothing
@@ -32,15 +31,15 @@
 --   `0002` states that `current_profile_id()` is the one Supabase-specific
 --   expression in the whole schema, wrapped so it appears exactly once. A
 --   statement here naming `auth.users` would be the second and the deeper one,
---   and it could not be applied to a plain PostgreSQL at all, so `pnpm db:verify`
---   could not run the real migration and a probe against an invented
+--   and it could not be applied to a plain PostgreSQL at all, so the in-process
+--   schema check could not run the real migration and a probe against an invented
 --   `auth.users` would prove nothing about the one in production.
 --
 --   The credential is the wrong one for a client. Deleting any identity needs
---   the secret key, and plan section 11.4 puts every credential that can act
---   beyond one gardener in `apps/engine` "because anything that costs money is
---   called from where the money is spent". A key that can delete any account in
---   the product is the same argument with a higher price.
+--   the secret key, and every credential that can act beyond one gardener
+--   lives in `apps/engine`, because anything that costs money is called from
+--   where the money is spent. A key that can delete any account in the product
+--   is the same argument with a higher price.
 --
 -- `apps/engine/src/identity/` is that route, and it refuses to delete an
 -- identity while the product still holds a profile for it, so the order the
@@ -61,10 +60,10 @@
 -- `agent_runs` is the one row in this schema that is meant to outlive its owner,
 -- and `0008` says why in full: a completed model call is a cost record, the
 -- account goes and the money spent still happened. Nothing has ever made that
--- argument for a crop correction, and the captain's ruling is the opposite one.
+-- argument for a crop correction, and the ruling is the opposite one.
 -- After this, `agent_runs` is the only table left that a gardener's deletion
--- passes over, which is a claim `pnpm db:verify` now measures off the catalogue
--- rather than off a list somebody typed.
+-- passes over, which was a claim the in-process schema check measured off the
+-- catalogue rather than off a list somebody typed.
 --
 -- The column stays nullable. A correction with no author is a correction a
 -- curator filed, and nothing about this file says those cannot exist; what it

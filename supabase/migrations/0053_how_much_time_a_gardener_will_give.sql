@@ -1,10 +1,10 @@
 -- How much time a gardener will give the garden, stated whole.
 --
 -- `profiles.weekly_time_budget` is one of five bands, every one of them a week,
--- and the captain asked on 11 September 2026 for complete dynamic control: an
+-- and the answer asked for on 11 September 2026 is complete dynamic control: an
 -- amount, a unit of hours or minutes, and a period of a day, a week, a
 -- fortnight, a month or a year. Ten minutes a week, an hour a day and thirty
--- minutes every two weeks are three answers they named, and only the first of
+-- minutes every two weeks are three of the answers named, and only the first of
 -- them is a thing a band could hold.
 --
 -- So the answer is three columns rather than one, and the figure the planner

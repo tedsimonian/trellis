@@ -1,6 +1,6 @@
 -- What a garden space lets a gardener change, and the write path for each.
 --
--- The captain settled the split on 24 August 2026: anything the task generator
+-- The split was settled on 24 August 2026: anything the task generator
 -- reads to decide **what** to grow and **when** is fixed for the life of the
 -- space, and everything else can change whenever the gardener likes. Three facts
 -- are fixed, so this migration gives none of them a setter: where the bed is,
@@ -14,8 +14,8 @@
 -- How much sun the bed gets.
 -- ---------------------------------------------------------------------------
 --
--- `garden-space-settings.html` puts this row directly above the three that state
--- why they cannot change, and its own caption says why the pair belongs that way
+-- This row sits directly above the three that state why they cannot change,
+-- and its own caption says why the pair belongs that way
 -- round: the compass aspect is the product's first guess at the sun, and this
 -- row is the gardener correcting that guess. Things grow and fences go up, so
 -- the guess goes stale in a way the bearing never does.
@@ -48,12 +48,12 @@
 -- What is in the bed to plant in.
 -- ---------------------------------------------------------------------------
 --
--- `garden-containers.html` gives a container its own screen with its size, its
--- count and its label on it, and puts an "Add a container" control at the foot
--- of the list. Removing one is `archive_container` in
--- `0037_before_something_is_gone.sql`, whether it is already filled is
--- `set_container_already_filled` in `0036`, and its label is `set_container_label`
--- in `0025`, so what is missing is adding one and changing its size and count.
+-- A container has its own screen with its size, its count and its label on
+-- it, and an "Add a container" control at the foot of the list. Removing one
+-- is `archive_container` in `0037_before_something_is_gone.sql`, whether it
+-- is already filled is `set_container_already_filled` in `0036`, and its
+-- label is `set_container_label` in `0025`, so what is missing is adding one
+-- and changing its size and count.
 --
 -- **The container's kind is deliberately not changeable**, and the card says so
 -- in the gardener's own words: "A container of another kind is another

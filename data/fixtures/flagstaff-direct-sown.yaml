@@ -2,10 +2,9 @@
 # is made at two latitudes rather than one.
 #
 # Flagstaff sits at 2135 m and is the one location in the frost validation set
-# where the derived dates are wrong, which is what the terrain guard exists for;
-# `docs/climate-validation.md` is the evidence. The guard moves the sowing
-# windows and the frost-anchored dates, so the counts here differ from the
-# Minneapolis run in the way the place does.
+# where the derived dates are wrong, which is what the terrain guard exists for.
+# The guard moves the sowing windows and the frost-anchored dates, so the counts
+# here differ from the Minneapolis run in the way the place does.
 #
 #   pnpm simulate:season --space fixtures/flagstaff-direct-sown.yaml \
 #     --recording 35.14_-111.67_2027-03-01.json --behaviour diligent

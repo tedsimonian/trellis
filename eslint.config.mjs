@@ -11,18 +11,18 @@ import tseslint from 'typescript-eslint';
 /**
  * Repository-wide ESLint configuration.
  *
- * Five rule sets here are architectural rather than stylistic and are the
+ * Seven rule sets here are architectural rather than stylistic and are the
  * reason this file is not just the recommended presets:
  *
  * 1. `import-x/extensions` enforces the `.js` extension on every local import,
- *    which the coding standards require for ESM resolution.
+ *    which Node's ESM resolver needs. Metro resolves an extensionless path
+ *    itself, so the phone app gets the opposite setting below.
  * 2. `no-restricted-imports` inside `packages/task-engine` forbids every I/O
- *    module. Plan section 11.2 makes "the task engine has no I/O" a property of
- *    the dependency graph rather than of discipline, and this is the part of
- *    that guarantee a package boundary cannot express on its own.
+ *    module, which makes "the task engine has no I/O" a property of the
+ *    dependency graph rather than of discipline.
  * 3. `no-restricted-syntax` inside the task engine forbids folk measures in the
- *    template catalogue, per design system amendment A5, and a hardcoded unit
- *    anywhere in the package, per amendment A6. See the blocks below.
+ *    template catalogue and a hardcoded unit anywhere in the package. See the
+ *    blocks below.
  * 4. `no-restricted-syntax` inside the phone app refuses a raw colour and a raw
  *    size, which makes "the design system is the source of truth for anything a
  *    user sees" a build failure rather than a standing instruction. See
@@ -34,6 +34,9 @@ import tseslint from 'typescript-eslint';
  *    directory in `packages/agent`, which is what makes "no provider is named
  *    outside one package" a build failure rather than an intention. See
  *    NO_PROVIDER_SDK below.
+ * 7. The `comments` plugin below refuses a date, an attribution and a JSDoc
+ *    parameter or return tag inside any comment, which is the machine-checkable
+ *    part of the comment rule. See COMMENT_BANS below.
  */
 
 /**
@@ -46,12 +49,12 @@ const NO_WALL_CLOCK = [
   {
     selector: "MemberExpression[object.name='Date'][property.name='now']",
     message:
-      'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
+      'The engine must take its clock as an input. Reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
   },
   {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
     message:
-      'The engine must take its clock as an input. Plan section 16.2: reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
+      'The engine must take its clock as an input. Reading the wall clock inside the engine is what makes a season unreplayable. Accept a Clock or an ISO date instead.',
   },
 ];
 
@@ -60,13 +63,11 @@ const NO_WALL_CLOCK = [
  *
  * `packages/design-tokens` is the design system in code and owns every value a
  * gardener sees, so a colour or a size typed into a screen is a value nothing
- * owns. Part D of the design-system audit is why this is a rule rather than a
- * review note: the app shipped four off-palette colours and a 35dp touch target
- * while the standing instruction said it must not.
+ * owns.
  *
  * The arithmetic selector is the third one because `SPACING / 2` lands on the
- * scale by accident: it once produced a spacing step that happened to exist and
- * a radius that did not.
+ * scale by accident: it can produce a spacing step that happens to exist and a
+ * radius that does not.
  */
 const SIZE_PROPERTIES =
   'fontSize|lineHeight|borderRadius|padding|paddingTop|paddingBottom|paddingLeft|paddingRight|paddingHorizontal|paddingVertical|paddingStart|paddingEnd|margin|marginTop|marginBottom|marginLeft|marginRight|marginHorizontal|marginVertical|marginStart|marginEnd|gap|rowGap|columnGap|minHeight';
@@ -92,29 +93,23 @@ const NO_HARDCODED_DESIGN_VALUES = [
 /**
  * The folk-measure ban, over gardener-facing prose only.
  *
- * Design system amendment A5, hardened on 2026-08-09: every dimension the
- * product states is a number with a unit, because a coin, a mug and a hand span
- * are different sizes in different countries. The captain settled the same day
- * that A5 governs engine-authored strings and not only the design cards.
+ * Every dimension the product states is a number with a unit, because a coin, a
+ * mug and a hand span are different sizes in different countries. The ban
+ * governs engine-authored strings and not only the drawn surfaces.
  *
- * The scope is a named list on purpose. `packages/task-engine/src/templates.ts`
- * is the task catalogue, `packages/task-engine/src/verbs.ts` is the verb each
- * kind of job is finished with, and `packages/climate/src/frost-confidence.ts`
- * carries the one warning the product writes about a place rather than about a
- * task. `packages/task-engine/src/generate.ts` is the generator itself, which
- * became a source of gardener copy on 12 September 2026 when `HeldCandidate`
- * split into a `reason` written for a log and a `said` written for a gardener:
- * `cancelledLines` in `apps/engine/src/copy.ts` puts that `said` verbatim into
- * `diary_entries.body`, which is append-only, so a folk measure reaching it
- * cannot be taken back. The engine writes prose twice more, and both are gated
- * here as well: `apps/engine/src/copy.ts` is the two diary lines it files in its
- * own voice, and `apps/engine/src/notify/copy.ts` is every sentence a
- * notification carries. Between them and the app's own copy modules below they
- * are every string in TypeScript that a gardener reads. A repository-wide word
- * ban would fire on `prune.pinch`, which is an enum value, and on every
- * identifier that happens to contain `hand` or `can`.
+ * The scope is a named list on purpose. A repository-wide word ban would fire
+ * on `prune.pinch`, which is an enum value, and on every identifier that
+ * happens to contain `hand` or `can`. The files listed further down are between
+ * them every string in TypeScript that a gardener reads: the task catalogue,
+ * the verb each kind of job is finished with, the one warning the product
+ * writes about a place rather than about a task, the generator itself, the two
+ * diary lines the engine files in its own voice, every sentence a notification
+ * carries, and the phone app's own copy modules. `cancelledLines` in
+ * `apps/engine/src/copy.ts` puts a held candidate's `said` verbatim into
+ * `diary_entries.body`, which is append-only, so a folk measure that reaches it
+ * cannot be taken back.
  *
- * The other half of A5's surface is the curated crop records, whose prose sits
+ * The other half of the surface is the curated crop records, whose prose sits
  * in YAML that ESLint never reads. That gate is the `prompt` field in
  * `packages/crop-schema/src/schema.ts`, and it runs on `pnpm crops:validate`.
  * Both gates read the same vocabulary file, so neither can drift.
@@ -130,29 +125,29 @@ const NO_FOLK_MEASURES = [
   {
     selector: `Literal[value=/${FOLK_MEASURE_PATTERN}/i]`,
     message:
-      'Folk measure in gardener-facing prose. Design system amendment A5: state the dimension as a number with a unit, or offer banded choices or a photograph and state the precise number back. The vocabulary is packages/crop-schema/src/folk-measures.json.',
+      'Folk measure in gardener-facing prose. State the dimension as a number with a unit, or offer banded choices or a photograph and state the precise number back. The vocabulary is packages/crop-schema/src/folk-measures.json.',
   },
   {
     selector: `TemplateElement[value.raw=/${FOLK_MEASURE_PATTERN}/i]`,
     message:
-      'Folk measure in gardener-facing prose. Design system amendment A5: state the dimension as a number with a unit, or offer banded choices or a photograph and state the precise number back. The vocabulary is packages/crop-schema/src/folk-measures.json.',
+      'Folk measure in gardener-facing prose. State the dimension as a number with a unit, or offer banded choices or a photograph and state the precise number back. The vocabulary is packages/crop-schema/src/folk-measures.json.',
   },
 ];
 
 /**
  * The hardcoded-unit ban, over the task engine and the phone app.
  *
- * Design system amendment A6: the gardener chooses their units, so no string in
- * the product may name one. A measurement reaches a person through
- * `formatMeasurement` in `@trellis/domain`, and a template slot carries the unit
- * its source used rather than the unit the sentence prints.
+ * The gardener chooses their units, so no string in the product may name one. A
+ * measurement reaches a person through `formatMeasurement` in `@trellis/domain`,
+ * and a template slot carries the unit its source used rather than the unit the
+ * sentence prints.
  *
  * Every pattern requires the unit to follow a space or a closing brace, which is
  * what lets this run over the whole of `packages/task-engine` including the
  * catalogue that has to say `unit: 'mm'` to declare which unit a slot carries. A
  * unit inside a sentence is caught; a unit named as data is not.
  *
- * The other half of A6's surface is the curated crop records, whose prose sits in
+ * The other half of the surface is the curated crop records, whose prose sits in
  * YAML that ESLint never reads. That gate is `gardenerProse()` in
  * `packages/crop-schema/src/schema.ts`, and it runs on `pnpm crops:validate`.
  * Both read `unit-tokens.json`, so neither can drift.
@@ -166,16 +161,16 @@ const HARDCODED_UNIT_PATTERN = new RegExp(
 
 /** What a developer who tripped the gate needs to know, in one sentence each way. */
 const HARDCODED_UNIT_MESSAGE =
-  'Hardcoded unit in a string the gardener reads. Design system amendment A6: the gardener chooses whether they read millimetres or inches and Celsius or Fahrenheit, so state the figure through formatMeasurement() from @trellis/domain and let a template slot carry the unit its source used. The vocabulary is packages/crop-schema/src/unit-tokens.json.';
+  'Hardcoded unit in a string the gardener reads. The gardener chooses whether they read millimetres or inches and Celsius or Fahrenheit, so state the figure through formatMeasurement() from @trellis/domain and let a template slot carry the unit its source used. The vocabulary is packages/crop-schema/src/unit-tokens.json.';
 
 /**
  * The I/O ban that makes "the task engine is a pure function of its context" a
- * property of the dependency graph. Plan section 11.2.
+ * property of the dependency graph.
  */
 const NO_ENGINE_IO = {
   group: ['node:*', 'fs', 'path', 'http', 'https', 'child_process'],
   message:
-    'packages/task-engine is a pure function of an assembled context (plan section 11.2). It may not perform I/O. Move the read into the caller and pass the value in.',
+    'packages/task-engine is a pure function of an assembled context. It may not perform I/O. Move the read into the caller and pass the value in.',
 };
 
 /**
@@ -197,12 +192,11 @@ const NO_UNBUNDLABLE_CROP_SCHEMA = {
 /**
  * What the phone app's own source may name without declaring it.
  *
- * The app runs on Hermes, which is neither a browser nor Node. Handing it
- * `globals.browser` made `localStorage`, `document` and `window.alert` lint
- * clean in app source, and `globals.node` did the same for `Buffer`,
- * `process` and `__dirname`; none of the six exists on the device, and every
- * one of them crashes in the gardener's hands. The audit of 2026-08-10 proved
- * that with a probe file.
+ * The app runs on Hermes, which is neither a browser nor Node. `globals.browser`
+ * would make `localStorage`, `document` and `window.alert` lint clean in app
+ * source and `globals.node` would do the same for `Buffer`, `process` and
+ * `__dirname`; none of the six exists on the device, and every one of them
+ * crashes in the gardener's hands.
  *
  * The list is hand-written rather than taken from `eslint-plugin-react-native`
  * on purpose: that plugin's environment declares `document`, `window`, `alert`
@@ -244,8 +238,7 @@ const REACT_NATIVE_GLOBALS = {
   // React, and `@types/react` declares the name as an ambient namespace so
   // `React.ReactNode` still resolves in a type position. `no-undef` cannot see
   // the difference, and TypeScript can: using the name as a value in a module
-  // is TS2686, "refers to a UMD global". Verified against this program, so
-  // listing it here gives nothing away.
+  // is TS2686, "refers to a UMD global".
   React: 'readonly',
   Request: 'readonly',
   requestAnimationFrame: 'readonly',
@@ -263,38 +256,35 @@ const REACT_NATIVE_GLOBALS = {
 /**
  * The one `Pressable` the phone app may draw a control with.
  *
- * `component-controls.html` gives focus a section of its own, and the audit of
- * 2026-08-10 found no control in the app carrying a focus treatment at all.
- * `apps/app/src/ui/pressable.tsx` is that treatment, and it is a component
- * rather than a hook so that a control cannot be drawn without one. This rule is
- * the other half of that: React Native's own `Pressable` is refused everywhere
- * in app source, so a new control gets the ring by writing the import every
- * existing control already writes rather than by somebody remembering.
+ * A control without a focus treatment cannot be reached by a hardware keyboard,
+ * by switch access or by voice control. `apps/app/src/ui/pressable.tsx` carries
+ * the treatment, and it is a component rather than a hook so that a control
+ * cannot be drawn without one. This rule is the other half of that: React
+ * Native's own `Pressable` is refused everywhere in app source, so a new control
+ * gets the ring by writing the import every existing control already writes
+ * rather than by somebody remembering.
  */
 const NO_UNRINGED_PRESSABLE = {
   name: 'react-native',
   importNames: ['Pressable'],
   message:
-    "Import Pressable from the app's own `ui/pressable`, which carries the design system's focus ring. React Native's own Pressable draws no focus treatment, and a control without one cannot be reached by a hardware keyboard, by switch access or by voice control. See component-controls.html, section Focus.",
+    "Import Pressable from the app's own `ui/pressable`, which carries the design system's focus ring. React Native's own Pressable draws no focus treatment, and a control without one cannot be reached by a hardware keyboard, by switch access or by voice control.",
 };
 
 /**
  * The one module in the phone app that may read the window's width.
  *
- * `screens-at-every-width.html` settles what every width means once: the block
- * that carries the reading column caps at 412 and centres, and the three
- * readings a surface is allowed to ask for are in `layout/use-width.ts`. A
- * surface that read the window for itself would be deciding what its own width
- * means, which is how the space carousel came to draw a 163dp card on an
- * unfolded panel. This is the same shape as the `Pressable` ban above and it is
- * there for the same reason: one answer, reached by writing the import every
- * other surface already writes.
+ * The three readings a surface is allowed to ask for are in
+ * `apps/app/src/layout/use-width.ts`. A surface that read the window for itself
+ * would be deciding what its own width means. This is the same shape as the
+ * `Pressable` ban above and it is there for the same reason: one answer,
+ * reached by writing the import every other surface already writes.
  */
 const NO_LOOSE_WINDOW_WIDTH = {
   name: 'react-native',
   importNames: ['useWindowDimensions'],
   message:
-    'Ask `layout/use-width` for the reading a surface actually needs: useNavigationRail, useReadingMeasure or useRailInset. A surface that reads the window itself decides what its own width means, and the design system settles that once. See screens-at-every-width.html, rule 1.',
+    'Ask `layout/use-width` for the reading a surface actually needs: useNavigationRail, useReadingMeasure or useRailInset. A surface that reads the window itself decides what its own width means, and the design system settles that once.',
 };
 
 /**
@@ -311,21 +301,20 @@ const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/ap
 /**
  * The model SDKs, refused everywhere except the one directory that may hold one.
  *
- * Plan section 8.2: no model, provider or vendor SDK is named outside one
- * package, and inside that package only `src/adapters` may import a transport.
- * That boundary is the whole of what makes the layer model agnostic, and an
- * intention nothing enforces is not a boundary. `packages/agent/src/adapters`
- * is exempted below; every other file in the repository, including the rest of
- * `packages/agent`, gets this.
+ * No model, provider or vendor SDK is named outside one package, and inside that
+ * package only `src/adapters` may import a transport. That boundary is the whole
+ * of what makes the layer model agnostic, and an intention nothing enforces is
+ * not a boundary. `packages/agent/src/adapters` is exempted below; every other
+ * file in the repository, including the rest of `packages/agent`, gets this.
  *
- * The pattern rather than a name list, because a provider package is added to
- * the ecosystem every few weeks and a list would be out of date before it was
- * reviewed. `ai` itself is named because it carries the gateway provider.
+ * The pattern rather than a name list, because new provider packages reach the
+ * ecosystem faster than a hand-kept list would be reviewed. `ai` itself is named
+ * because it carries the gateway provider.
  */
 const NO_PROVIDER_SDK = {
   group: ['ai', '@ai-sdk/*', '@anthropic-ai/*', 'openai', '@google/*', 'cohere-ai', 'ollama'],
   message:
-    'A model SDK may only be imported inside packages/agent/src/adapters. Everything above that boundary names a purpose and never a model or a transport: see plan section 8.2 and packages/agent/README.md.',
+    'A model SDK may only be imported inside packages/agent/src/adapters. Everything above that boundary names a purpose and never a model or a transport: see packages/agent/README.md.',
 };
 
 const NO_HARDCODED_UNITS = [
@@ -339,14 +328,146 @@ const NO_HARDCODED_UNITS = [
   },
 ];
 
+/**
+ * The comment bans, enforced rather than only written down.
+ *
+ * Names and types are the documentation, so a comment survives only as a
+ * one-line fact about the world outside this repository or as a pointer to a
+ * decision record. Three of the things a comment may never carry are detectable
+ * by pattern, so the gate refuses them rather than a reviewer catching them:
+ * a date, an attribution, and a JSDoc parameter or return tag.
+ *
+ * What these deliberately do not catch. A measurement, a timing and a narrative
+ * of what the code used to do have no reliable pattern and stay a review
+ * matter. A pointer at a file that no longer exists is not checked either,
+ * because a comment names a path in prose and resolving one would mean parsing
+ * English.
+ *
+ * Scope. ESLint parses JavaScript and TypeScript and nothing else, so the SQL
+ * migrations and the two environment example files are out of reach of these
+ * rules by construction. That is the right answer for both: a migration is
+ * itself the historical record of a schema change, so a date in one is its
+ * subject matter rather than slop, and an example environment file carries
+ * sample values rather than prose.
+ *
+ * The date pattern needs a year next to a month or a full ISO date, so a
+ * calendar reference in product data, "sow in April" or "the 2027 season",
+ * does not trip it. A date really does need a year to be a date.
+ *
+ * These three are on over the trees whose sweeps have landed, named on the
+ * block near the end of this file, rather than on everywhere with holes cut
+ * back out of it. A `generated` directory is ignored throughout: nobody
+ * hand-tidies a file whose first line says DO NOT EDIT, so the condition the
+ * outside-world exception rests on is never met there. The prose a generator
+ * emits lives in a string literal in the generator, and ESLint reads comments
+ * and never the contents of a string, so these rules never reach it in either
+ * place. It is swept by hand in the generator's own source, and nothing
+ * automated will catch it if it drifts.
+ */
+const MONTH_NAMES =
+  'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
+
+const DATE_IN_COMMENT = new RegExp(
+  [
+    String.raw`\b\d{4}-\d{2}-\d{2}(?!-)`,
+    String.raw`\b\d{1,2}(?:st|nd|rd|th)?\s+(?:${MONTH_NAMES})\.?\s+\d{4}\b`,
+    String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b`,
+    String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{4}\b`,
+  ].join('|'),
+  'iu',
+);
+
+const ATTRIBUTION_IN_COMMENT = new RegExp(
+  [
+    String.raw`\bcaptains?\b`,
+    String.raw`\bthe (?:skipper|driving dev|reviewer|author)\b`,
+    String.raw`@author\b`,
+    String.raw`\b(?:Co-Authored-By|Signed-off-by)\b`,
+  ].join('|'),
+  'iu',
+);
+
+const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
+
+const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
+
+const TOKEN_WITH_A_WEB_ADDRESS = /\S*https?:\/\/\S*/gu;
+
+const ownsItsLine = (sourceCode, comment) =>
+  comment.type === 'Line' &&
+  sourceCode.lines[comment.loc.start.line - 1].slice(0, comment.loc.start.column).trim() === '';
+
+const continuesTheRun = (sourceCode, previous, comment) =>
+  previous !== null &&
+  previous.loc.end.line === comment.loc.start.line - 1 &&
+  ownsItsLine(sourceCode, previous) &&
+  ownsItsLine(sourceCode, comment);
+
+const isParagraphBreak = (comment) => comment.value.trim() === '';
+
+const commentRuns = (sourceCode) => {
+  const runs = [];
+  let previous = null;
+  for (const comment of sourceCode.getAllComments()) {
+    if (isParagraphBreak(comment)) previous = null;
+    else if (continuesTheRun(sourceCode, previous, comment)) {
+      runs[runs.length - 1].push(comment);
+      previous = comment;
+    } else {
+      runs.push([comment]);
+      previous = comment;
+    }
+  }
+  return runs;
+};
+
+const proseOf = (run) =>
+  run
+    .map((comment) => comment.value.trim())
+    .join(' ')
+    .replace(COMMENT_LINE_WRAP, ' ')
+    .replace(TOKEN_WITH_A_WEB_ADDRESS, ' ');
+
+const commentBanRule = (pattern, messageId, message) => ({
+  meta: { type: 'problem', schema: [], messages: { [messageId]: message } },
+  create(context) {
+    return {
+      Program() {
+        for (const run of commentRuns(context.sourceCode)) {
+          if (pattern.test(proseOf(run))) {
+            context.report({ loc: run[0].loc, messageId });
+          }
+        }
+      },
+    };
+  },
+});
+
+const COMMENT_BANS = {
+  rules: {
+    'no-dated-comment': commentBanRule(
+      DATE_IN_COMMENT,
+      'dated',
+      'A comment may not carry a date. Git holds when a line changed, and a comment that states a date is history rather than a fact about the world outside this repository.',
+    ),
+    'no-attributed-comment': commentBanRule(
+      ATTRIBUTION_IN_COMMENT,
+      'attributed',
+      'A comment may not attribute a decision to a person. State what is true, and put a choice that needed making into a decision record.',
+    ),
+    'no-doc-tag-comment': commentBanRule(
+      DOC_TAG_IN_COMMENT,
+      'docTag',
+      'A comment may not carry a @param, @arg or @returns tag. The parameter list and the return type are the documentation.',
+    ),
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
-      // The engine's serverless entry, bundled at deploy time by
-      // `apps/engine/build.ts`. Its source is `apps/engine/src/handler.ts` and
-      // that is what these rules are for.
       // Build output and machine state from the Vercel CLI, which includes a
       // copy of the engine's bundle. See `.gitignore`.
       '**/.vercel/**',
@@ -368,7 +489,7 @@ export default tseslint.config(
         tsconfigRootDir: import.meta.dirname,
       },
     },
-    plugins: { 'import-x': importX },
+    plugins: { 'import-x': importX, comments: COMMENT_BANS },
     rules: {
       'import-x/extensions': [
         'error',
@@ -397,8 +518,7 @@ export default tseslint.config(
     // Flat config merges `languageOptions.globals` rather than replacing it,
     // so a later block cannot take these away again. Withholding them from the
     // app's runtime source is the only way it gets `no-undef` on `process` and
-    // `Buffer`, which is half of what finding 5 of the 2026-08-10 audit asked
-    // for.
+    // `Buffer`.
     ignores: APP_RUNTIME_FILES,
     languageOptions: { globals: { ...globals.node } },
   },
@@ -444,20 +564,12 @@ export default tseslint.config(
     // `generate.ts` is gated whole, and not only over the gardener's half of a
     // hold. The file writes both halves: `said`, which reaches an append-only
     // diary, and `reason`, which is uncapped prose for a developer reading a
-    // log. A selector narrowed to the gardener's half would have to
-    // find it by the property it is written under, and today's code already
-    // escapes that three ways: a constant declared at module scope, a `said`
-    // handed through a `HoldWords` pair, and a helper that returns the sentence.
-    // A gate with three holes in it has not closed the class, and closing them
-    // would mean a rule that only holds while somebody remembers to write the
-    // sentence inline. Whole-file holds however the sentence is assembled.
-    //
-    // What that costs is a log line having to be rephrased, and the whole
-    // package has already paid the same price without a suppression: the block
-    // above applies NO_HARDCODED_UNITS to every file under
-    // `packages/task-engine`, log prose included, and there is no
-    // `eslint-disable` anywhere in the package. No literal in this file trips
-    // the folk vocabulary today either.
+    // log. A selector narrowed to the gardener's half would have to find it by
+    // the property it is written under, and the code escapes that three ways: a
+    // constant declared at module scope, a `said` handed through a `HoldWords`
+    // pair, and a helper that returns the sentence. A gate with three holes in
+    // it has not closed the class. Whole-file holds however the sentence is
+    // assembled, and what that costs is a log line having to be rephrased.
     files: [
       'packages/task-engine/src/frost-night.ts',
       'packages/task-engine/src/generate.ts',
@@ -539,13 +651,10 @@ export default tseslint.config(
     // Google's branding rules fix the fill, the stroke, the ink, the radius, the
     // padding and the label metrics of the Sign in with Google button, and
     // following them is required for app verification. Three of Google's figures
-    // happen to land on a token of ours at the scale the captain chose and the
-    // other four land on nothing, so the file states every one of them as
-    // Google's own number rather than reading any of them from
-    // `@trellis/design-tokens`: a token that moved would otherwise silently move
-    // a figure Google fixes. `apps/app/src/ui/google-button.tsx` carries the
-    // whole of the reasoning, and the design system states it in a section of
-    // `screens-sign-in.html` called "The one control this system does not own".
+    // happen to land on a token of ours and the other four land on nothing, so
+    // the file states every one of them as Google's own number rather than
+    // reading any of them from `@trellis/design-tokens`: a token that moved
+    // would otherwise silently move a figure Google fixes.
     //
     // Only the design-value selectors come off, and only here. The wall-clock
     // ban and the hardcoded-unit ban are restated, because
@@ -608,22 +717,10 @@ export default tseslint.config(
   },
   {
     // The TypeScript in the phone app that writes prose a gardener reads. The
-    // engine's templates cover the task copy; these cover everything around it,
-    // which is the window bar's slack, the counted line, the quiet day, what the
-    // app says when it cannot check the weather, every sentence the diary files,
-    // every sentence the Garden tab writes about a container's size, everything
-    // the season sheet says around the jobs on it, what the You tab states about
-    // the garden's own place and how the product reaches the gardener, what the
-    // first surface anybody sees promises, every sentence the seven steps
-    // between that surface and a garden say, what the agent says when a
-    // gardener reaches what their plan holds, every sentence the product says
-    // about a job the engine decided not to raise, and what the phone's own
-    // notification list calls each of the three channels, which is prose the
-    // product writes and a screen it does not draw, every word the product says
-    // before it takes something out of a garden or ends an account, what it says
-    // on the one morning it could not start at all, which version of itself the
-    // Account screen names, and the one credit that screen states for the
-    // weather the whole product is planned against.
+    // engine's templates cover the task copy; these cover every sentence
+    // around it, which is everything the app says in its own voice rather than
+    // the engine's. Add a file here the moment the product speaks from a new
+    // one.
     files: [
       'apps/app/src/attribution-copy.ts',
       'apps/app/src/build-copy.ts',
@@ -677,8 +774,7 @@ export default tseslint.config(
     // is a statement and stays where it is written; every bundler this app
     // passes through hoists an `import` above the first line of the module, so
     // a module loaded with one cannot be caught by a `try` in the file that
-    // loads it. That was measured on 1 September 2026 and `apps/app/index.ts`
-    // carries the whole reading.
+    // loads it.
     //
     // Named one by one rather than by a directory, because the exemption is
     // what makes an unguarded load possible and a third file wanting it is a
@@ -689,6 +785,24 @@ export default tseslint.config(
     languageOptions: { globals: { ...REACT_NATIVE_GLOBALS, require: 'readonly' } },
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
+    // The comment bans, on over every tree whose sweep has landed and nowhere
+    // else. The scope is deliberate rather than a leftover: `apps/app` joins it
+    // when ticket 416 lands. '**/generated/**' is ignored because nobody
+    // hand-tidies a file whose first line says DO NOT EDIT, which is the
+    // condition the outside-world exception rests on. The prose a generator
+    // emits lives in a string literal in the generator, and ESLint reads
+    // comments and never the contents of a string, so these rules never reach
+    // it in either place. It is swept by hand in the generator's own source,
+    // and nothing automated will catch it if it drifts.
+    files: ['apps/engine/**', 'packages/**', 'tools/**', '*.mjs'],
+    ignores: ['**/generated/**'],
+    rules: {
+      'comments/no-dated-comment': 'error',
+      'comments/no-attributed-comment': 'error',
+      'comments/no-doc-tag-comment': 'error',
     },
   },
   prettier,

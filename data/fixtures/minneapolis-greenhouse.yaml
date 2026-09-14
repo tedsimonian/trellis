@@ -5,10 +5,9 @@
 # comes from a curated `greenhouse.targets` row on the cherry tomato record, and
 # the validator rejects the task outright if it does not.
 #
-# The structure is unheated, which is the case section 6.6 of the plan cares
-# about most: no frost offset is applied to an unheated greenhouse, because by
-# dawn its air temperature is close to outside and an offset that is right at
-# dusk and wrong at dawn kills plants.
+# The structure is unheated: no frost offset is applied to an unheated
+# greenhouse, because by dawn its air temperature is close to outside and an
+# offset that is right at dusk and wrong at dawn kills plants.
 
 id: space-minneapolis-greenhouse
 name: Small greenhouse

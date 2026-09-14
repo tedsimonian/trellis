@@ -3,11 +3,11 @@ name: CI
 # The repository's gate policy is "merge green-lit code": the checks run once
 # over a branch before it merges, not on every commit. So this is a branch gate.
 #
-# `main` is the trunk and the only long-lived branch, since 31 August 2026. The
-# pull_request trigger is unfiltered on purpose: it fires on whatever a branch
-# is proposed into rather than naming the target, so a second long-lived branch
-# added later is gated on the day it exists rather than the day somebody
-# remembers this file.
+# `main` is the trunk and the only long-lived branch. The pull_request
+# trigger is unfiltered on purpose: it fires on whatever a branch is
+# proposed into rather than naming the target, so a second long-lived
+# branch added later is gated on the day it exists rather than the day
+# somebody remembers this file.
 on:
   pull_request:
   push:

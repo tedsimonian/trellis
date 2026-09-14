@@ -5,10 +5,10 @@
 -- change again. This is the other write: one planting, into a space and a
 -- container that already exist.
 --
--- `scenario-add-planting.html` is the flow it serves. One question is asked,
--- the crop; the container is worked out rather than asked, and seed or bought
--- plant is worked out rather than asked. Everything this function receives has
--- therefore already been decided somewhere the gardener could see it.
+-- The flow it serves asks one question, the crop; the container is worked
+-- out rather than asked, and seed or bought plant is worked out rather
+-- than asked. Everything this function receives has therefore already
+-- been decided somewhere the gardener could see it.
 --
 -- ---------------------------------------------------------------------------
 -- Why it takes one document, like the function above it.
@@ -63,9 +63,9 @@
 -- function deciding what that log is for.
 --
 -- It does not move a planting, change one, or take one out. Each of those is a
--- surface the design system has not drawn: `scenario-add-planting.html` names
--- moving a plant between containers as a known gap in as many words, and
--- `purge_profile` in 0006 is still the only route a row ever leaves by.
+-- surface the design system has not drawn: moving a plant between containers
+-- is a known gap, and `purge_profile` in 0006 is still the only route a row
+-- ever leaves by.
 
 CREATE FUNCTION add_planting(p_planting jsonb) RETURNS uuid
 LANGUAGE plpgsql
@@ -158,5 +158,5 @@ GRANT EXECUTE ON FUNCTION add_planting(jsonb) TO authenticated;
 -- new plant would go into: the garden it draws is the one on the device, keyed
 -- on identifiers the phone minted. Reconciling those two is the scheduler
 -- slice's, which is the same seam `tasks.id` sits on. Until then the gardener's
--- own copy is what changes when they add a plant, and this function is reached
--- by `pnpm db:verify` alone.
+-- own copy is what changes when they add a plant, and the only caller this
+-- function ever had was the in-process schema check, which has since gone.

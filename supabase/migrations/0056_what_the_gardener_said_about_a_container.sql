@@ -15,7 +15,7 @@
 -- old rule used. That is guessing provenance from a value, which is the one move
 -- the no-fabrication rule exists to forbid, so the rows were left alone.
 --
--- The captain settled it that day: "our database, the APIs we use are all
+-- Settled that day: "our database, the APIs we use are all
 -- sources of truth and must be deterministic in nature. Same with how we
 -- calculate our container sizes, all those are coming from the user itself, or
 -- from what the user selects." The band the gardener pressed is the source of
@@ -87,7 +87,7 @@ ALTER TABLE containers
 -- answers and its time investment, because none of those is in question here:
 -- a gardener signs in and describes their garden again.
 --
--- The captain's standing word of 12 September 2026 is what authorises it: "This
+-- The standing word of 12 September 2026 is what authorises it: "This
 -- product is not live. You do not have users... You will wipe the databases.
 -- You'll do the database migrations."
 --
@@ -98,7 +98,7 @@ ALTER TABLE containers
 -- `garden_spaces` does not cascade.
 --
 -- On a database built from these migrations in order there is nothing here to
--- delete, which is every run of `pnpm db:verify` and every fresh project.
+-- delete, which is every fresh project.
 
 DO $$
 BEGIN
@@ -440,10 +440,10 @@ BEGIN
 END;
 $$;
 
--- Both statements stay on one line however long the signature runs, because
--- `packages/db/src/what-the-migrations-grant.ts` reads the migrations line by
--- line: a grant wrapped over two lines goes unread rather than misread, and
--- `docs/hosted-schema-drift.md` would lose the signature it has to re-grant.
+-- Both statements were kept on one line however long the signature runs, for a
+-- checker that read the migrations line by line: a grant wrapped over two lines
+-- went unread rather than misread, and the signature that has to be re-granted
+-- would have been lost. That checker has since gone.
 
 REVOKE ALL ON FUNCTION set_container_size(uuid, real, container_depth_band, real, container_length_band, real, container_length_band, real) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION set_container_size(uuid, real, container_depth_band, real, container_length_band, real, container_length_band, real) TO authenticated;

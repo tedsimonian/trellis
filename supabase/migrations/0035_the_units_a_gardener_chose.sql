@@ -64,10 +64,9 @@ UPDATE profiles SET length_unit_system = NULL, temperature_unit = NULL;
 -- same shape and for the same reason: the signed-in role holds no write
 -- privilege on `profiles`, so a granted function is the only door.
 --
--- Both settings go in one call even though amendment A6 makes them
--- independent. Independent means a gardener can move one without moving the
--- other, which this honours by taking both values every time; it does not mean
--- two round trips. One call is also what makes the seed atomic: an account that
+-- Both settings go in one call even though they are independent. Independent
+-- means a gardener can move one without moving the other, which this honours by
+-- taking both values every time; it does not mean two round trips. One call is also what makes the seed atomic: an account that
 -- had said nothing must not end up half answered because the second call
 -- failed.
 --

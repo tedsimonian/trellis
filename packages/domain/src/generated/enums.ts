@@ -1,8 +1,9 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source of truth: data/enums/*.yaml
 // Regenerate with: pnpm generate
-// Adding a value is the extension procedure in docs/enum-extension.md,
-// not an edit to this file.
+// Adding a value is a change to the source of truth above, not an edit to this
+// file, and a value that has shipped is never removed: the new one is added and
+// the old one is left in place.
 
 import { z } from 'zod';
 
@@ -40,8 +41,7 @@ export const capabilityTierSchema = z.enum(CAPABILITY_TIER_VALUES);
 
 /**
  * How well supported a field group is. This enumeration has teeth: `low` blocks task generation
- * outright, per plan section 7.6. It is the mechanism behind the rule that silence is always safe
- * and invention never is.
+ * outright. It is the mechanism behind the rule that silence is always safe and invention never is.
  */
 export const CONFIDENCE_VALUES = ['high', 'medium', 'low'] as const;
 
@@ -152,8 +152,7 @@ export const correctionBlastRadiusSchema = z.enum(CORRECTION_BLAST_RADIUS_VALUES
 
 /**
  * What the plant is grown for. This is the axis that lets the recommendation balance a first
- * garden, and the axis plan section 7.4 needs so that fruit and ornamentals are a data change
- * rather than a rewrite.
+ * garden, and the axis that keeps fruit and ornamentals a data change rather than a rewrite.
  */
 export const CROP_CATEGORY_VALUES = [
   'vegetable_leaf',
@@ -182,7 +181,7 @@ export const cropCorrectionStatusSchema = z.enum(CROP_CORRECTION_STATUS_VALUES);
 
 /**
  * The practical rotation and pest family, which is the botanical family where the two agree. It
- * drives the cross-crop consistency linter in plan section 7.7.
+ * drives the cross-crop consistency linter.
  */
 export const CROP_FAMILY_VALUES = [
   'brassica',
@@ -321,8 +320,7 @@ export const frostProbabilityResolutionSchema = z.enum(FROST_PROBABILITY_RESOLUT
 /**
  * How much frost the plant survives during a growing season. Ordered from most to least tolerant so
  * the consistency linter can compare within a family. This is not winter hardiness: that question
- * lives in the `perennial` group and is a different field with different data, per plan section
- * 7.4.2.
+ * lives in the `perennial` group and is a different field with different data.
  */
 export const FROST_TOLERANCE_VALUES = [
   'very_hardy',
@@ -517,9 +515,9 @@ export type HeatStressResponse = (typeof HEAT_STRESS_RESPONSE_VALUES)[number];
 export const heatStressResponseSchema = z.enum(HEAT_STRESS_RESPONSE_VALUES);
 
 /**
- * The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan
- * section 6.3 refuses a percentage deliberately: no reference agrees to that resolution and nobody
- * without a hygrometer can observe it.
+ * The relative-humidity band a crop wants under cover, as a band rather than a percentage. A
+ * percentage is refused deliberately: no reference agrees to that resolution and nobody without a
+ * hygrometer can observe it.
  */
 export const HUMIDITY_BAND_VALUES = ['dry', 'moderate', 'humid', 'avoid_high'] as const;
 
@@ -683,8 +681,8 @@ export type PlantingSource = (typeof PLANTING_SOURCE_VALUES)[number];
 export const plantingSourceSchema = z.enum(PLANTING_SOURCE_VALUES);
 
 /**
- * What state a planting is in. The last two values exist for the perennial work in plan section 7.4
- * and are unused in v1.
+ * What state a planting is in. The last two values exist for the perennial work and are unused in
+ * v1.
  */
 export const PLANTING_STATUS_VALUES = [
   'planned',
@@ -720,8 +718,7 @@ export const problemSeveritySchema = z.enum(PROBLEM_SEVERITY_VALUES);
 
 /**
  * How a planting is started. An array field on the crop record: a crop may legitimately support
- * several. Six values exist for the perennial, soft-fruit and tree-fruit work in plan section 7.4
- * and are unused in v1.
+ * several. Six values exist for the perennial, soft-fruit and tree-fruit work and are unused in v1.
  */
 export const PROPAGATION_METHOD_VALUES = [
   'direct_sow',
@@ -776,8 +773,8 @@ export type ShadeLevel = (typeof SHADE_LEVEL_VALUES)[number];
 export const shadeLevelSchema = z.enum(SHADE_LEVEL_VALUES);
 
 /**
- * How authoritative a reference is. Lower is stronger. The reconciliation rule in plan section 7.6
- * resolves a conflict by tier before anything else.
+ * How authoritative a reference is. Lower is stronger. The reconciliation rule resolves a conflict
+ * by tier before anything else.
  */
 export const SOURCE_TIER_VALUES = [1, 2, 3] as const;
 
@@ -868,7 +865,7 @@ export const stageEntryConditionKindSchema = z.enum(STAGE_ENTRY_CONDITION_KIND_V
 /**
  * The growth stage spine. Ordered, because the engine advances a planting along it and the linter
  * checks that stage durations sum consistently with `days_to_maturity`. The last three values exist
- * for the recurring perennial cycle in plan section 7.4.3.
+ * for the recurring perennial cycle.
  */
 export const STAGE_KEY_VALUES = [
   'sown',
@@ -891,7 +888,7 @@ export const stageKeySchema = z.enum(STAGE_KEY_VALUES);
 /**
  * Who caused a status change. A closed vocabulary because an unknown actor is a bug rather than a
  * new kind of actor. This is what makes the difference between a fact and an assumption legible in
- * the diary, per plan section 5.10.
+ * the diary.
  */
 export const STATUS_ACTOR_VALUES = ['user', 'engine', 'agent', 'curator', 'system'] as const;
 
@@ -957,7 +954,7 @@ export const sunRequirementSchema = z.enum(SUN_REQUIREMENT_VALUES);
  * The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because
  * the acquisition rule switches exhaustively on it: a value with no rule and no template would be a
  * need the product knows about and never states. It is deliberately about supplies and never about
- * where they come from, per design system amendment A10.
+ * where they come from.
  */
 export const SUPPLY_KIND_VALUES = [
   'seed',
@@ -1088,9 +1085,9 @@ export const temperatureSourceSchema = z.enum(TEMPERATURE_SOURCE_VALUES);
 
 /**
  * Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only.
- * Held apart from unit_system, which governs length, area and volume, because design system
- * amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal
- * Canadian reading and one combined setting cannot express it.
+ * Held apart from unit_system, which governs length, area and volume, because they are independent
+ * account settings: mixing feet with Celsius is the normal Canadian reading and one combined
+ * setting cannot express it.
  */
 export const TEMPERATURE_UNIT_VALUES = ['celsius', 'fahrenheit'] as const;
 
@@ -1154,8 +1151,8 @@ export const urgencySchema = z.union([
 
 /**
  * Coarse water demand, used for recommendation and for the container watering cadence. The actual
- * volume is a number in the record and is range-checked, not enumerated: plan section 7.2.5 is
- * explicit that a magnitude is not a vocabulary.
+ * volume is a number in the record and is range-checked, not enumerated, because a magnitude is not
+ * a vocabulary.
  */
 export const WATER_NEED_VALUES = ['low', 'moderate', 'high'] as const;
 
@@ -1305,7 +1302,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'confidence',
     ordered: true,
     summary:
-      'How well supported a field group is. This enumeration has teeth: `low` blocks task generation outright, per plan section 7.6. It is the mechanism behind the rule that silence is always safe and invention never is.',
+      'How well supported a field group is. This enumeration has teeth: `low` blocks task generation outright. It is the mechanism behind the rule that silence is always safe and invention never is.',
     values: [
       {
         value: 'high',
@@ -1584,7 +1581,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'crop_category',
     ordered: false,
     summary:
-      'What the plant is grown for. This is the axis that lets the recommendation balance a first garden, and the axis plan section 7.4 needs so that fruit and ornamentals are a data change rather than a rewrite.',
+      'What the plant is grown for. This is the axis that lets the recommendation balance a first garden, and the axis that keeps fruit and ornamentals a data change rather than a rewrite.',
     values: [
       {
         value: 'vegetable_leaf',
@@ -1616,7 +1613,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'flowering_annual',
         rationale:
-          'Grown for flowers and raised from seed on a frost-anchored calendar. The seven flowers plan section 7.5 admits to v1.',
+          'Grown for flowers and raised from seed on a frost-anchored calendar. The seven flowers admitted to v1.',
         reserved: null,
       },
       {
@@ -1636,7 +1633,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'ornamental',
         rationale:
           'Grown for appearance and not eaten, and not an annual raised from seed. Distinct from `flowering_annual` because the question becomes winter survival rather than sowing date.',
-        reserved: 'Declared for the post-v1 ornamental pass. Plan section 7.5 keeps it out of v1.',
+        reserved: 'Declared for the post-v1 ornamental pass. Nothing in v1 uses it.',
       },
     ],
   },
@@ -1679,7 +1676,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'crop_family',
     ordered: false,
     summary:
-      'The practical rotation and pest family, which is the botanical family where the two agree. It drives the cross-crop consistency linter in plan section 7.7.',
+      'The practical rotation and pest family, which is the botanical family where the two agree. It drives the cross-crop consistency linter.',
     values: [
       {
         value: 'brassica',
@@ -2041,7 +2038,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'frost_tolerance',
     ordered: true,
     summary:
-      'How much frost the plant survives during a growing season. Ordered from most to least tolerant so the consistency linter can compare within a family. This is not winter hardiness: that question lives in the `perennial` group and is a different field with different data, per plan section 7.4.2.',
+      'How much frost the plant survives during a growing season. Ordered from most to least tolerant so the consistency linter can compare within a family. This is not winter hardiness: that question lives in the `perennial` group and is a different field with different data.',
     values: [
       {
         value: 'very_hardy',
@@ -2485,7 +2482,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'humidity_band',
     ordered: false,
     summary:
-      'The relative-humidity band a crop wants under cover, as a band rather than a percentage. Plan section 6.3 refuses a percentage deliberately: no reference agrees to that resolution and nobody without a hygrometer can observe it.',
+      'The relative-humidity band a crop wants under cover, as a band rather than a percentage. A percentage is refused deliberately: no reference agrees to that resolution and nobody without a hygrometer can observe it.',
     values: [
       {
         value: 'dry',
@@ -2643,14 +2640,13 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'herbaceous_perennial',
         rationale:
           'Dies back to the ground each winter and regrows from the crown. Needs the `perennial` group and the recurring stage spine.',
-        reserved: 'Chives carries this value once it is curated, per plan section 7.5.',
+        reserved: 'Chives carries this value once it is curated.',
       },
       {
         value: 'woody_perennial',
         rationale:
           "Keeps permanent above-ground structure through winter, so pruning depends on last year's growth. Differs from `herbaceous_perennial` in exactly that way, which is why they are not one value.",
-        reserved:
-          'Declared for the soft-fruit and tree-fruit work described in plan section 7.4. Nothing in v1 uses it.',
+        reserved: 'Declared for the soft-fruit and tree-fruit work. Nothing in v1 uses it.',
       },
       {
         value: 'bulb',
@@ -2859,7 +2855,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'planting_status',
     ordered: false,
     summary:
-      'What state a planting is in. The last two values exist for the perennial work in plan section 7.4 and are unused in v1.',
+      'What state a planting is in. The last two values exist for the perennial work and are unused in v1.',
     values: [
       {
         value: 'planned',
@@ -2957,7 +2953,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'propagation_method',
     ordered: false,
     summary:
-      'How a planting is started. An array field on the crop record: a crop may legitimately support several. Six values exist for the perennial, soft-fruit and tree-fruit work in plan section 7.4 and are unused in v1.',
+      'How a planting is started. An array field on the crop record: a crop may legitimately support several. Six values exist for the perennial, soft-fruit and tree-fruit work and are unused in v1.',
     values: [
       {
         value: 'direct_sow',
@@ -3123,7 +3119,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: null,
     ordered: true,
     summary:
-      'How authoritative a reference is. Lower is stronger. The reconciliation rule in plan section 7.6 resolves a conflict by tier before anything else.',
+      'How authoritative a reference is. Lower is stronger. The reconciliation rule resolves a conflict by tier before anything else.',
     values: [
       {
         value: 1,
@@ -3346,7 +3342,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'user_observation',
         rationale:
-          'The user answered a confirmation question. Carries the prompt text. This is the mechanism plan section 7.7 point 5 relies on to catch a wrong germination figure in a real garden.',
+          'The user answered a confirmation question. Carries the prompt text. This is the mechanism that catches a wrong germination figure in a real garden.',
         reserved: null,
       },
       {
@@ -3384,7 +3380,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'stage_key',
     ordered: true,
     summary:
-      'The growth stage spine. Ordered, because the engine advances a planting along it and the linter checks that stage durations sum consistently with `days_to_maturity`. The last three values exist for the recurring perennial cycle in plan section 7.4.3.',
+      'The growth stage spine. Ordered, because the engine advances a planting along it and the linter checks that stage durations sum consistently with `days_to_maturity`. The last three values exist for the recurring perennial cycle.',
     values: [
       {
         value: 'sown',
@@ -3437,7 +3433,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'establishment',
         rationale:
           "A perennial's first-year phase, before it produces anything. Distinct from `vegetative` because it recurs never and carries tasks (staking, watering in) that later years do not.",
-        reserved: 'Declared for the post-v1 perennial pass, per plan section 7.4.3.',
+        reserved: 'Declared for the post-v1 perennial pass.',
       },
       {
         value: 'dormant',
@@ -3459,7 +3455,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'status_actor',
     ordered: false,
     summary:
-      'Who caused a status change. A closed vocabulary because an unknown actor is a bug rather than a new kind of actor. This is what makes the difference between a fact and an assumption legible in the diary, per plan section 5.10.',
+      'Who caused a status change. A closed vocabulary because an unknown actor is a bug rather than a new kind of actor. This is what makes the difference between a fact and an assumption legible in the diary.',
     values: [
       {
         value: 'user',
@@ -3629,7 +3625,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'supply_kind',
     ordered: false,
     summary:
-      'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from, per design system amendment A10.',
+      'The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because the acquisition rule switches exhaustively on it: a value with no rule and no template would be a need the product knows about and never states. It is deliberately about supplies and never about where they come from.',
     values: [
       {
         value: 'seed',
@@ -3857,7 +3853,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'acquire',
         rationale:
-          'Get hold of what a coming job needs, before it is needed. The one family dated backwards from another job rather than forwards from a stage, and the only one that names an item and a quantity rather than an action. Never a price, a shop or a link, per design system amendment A10.',
+          'Get hold of what a coming job needs, before it is needed. The one family dated backwards from another job rather than forwards from a stage, and the only one that names an item and a quantity rather than an action. Never a price, a shop or a link.',
         reserved: null,
       },
       {
@@ -3887,7 +3883,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         rationale:
           'Written but not yet visible to the user. Kept in the enumeration because removing a Postgres enum value is not supported and requires rebuilding the type.',
         reserved:
-          'Reserved and unused, per plan section 4.9. Promotion inserts directly as `released`, and a task whose window has not opened derives `scheduled` in the view, so nothing needs a `pending` row.',
+          'Reserved and unused. Promotion inserts directly as `released`, and a task whose window has not opened derives `scheduled` in the view, so nothing needs a `pending` row.',
       },
       {
         value: 'released',
@@ -3979,7 +3975,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'temperature_unit',
     ordered: false,
     summary:
-      'Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only. Held apart from unit_system, which governs length, area and volume, because design system amendment A6 makes the two independent account settings: mixing feet with Celsius is the normal Canadian reading and one combined setting cannot express it.',
+      'Which scale a temperature is shown in. Storage is always Celsius; this decides presentation only. Held apart from unit_system, which governs length, area and volume, because they are independent account settings: mixing feet with Celsius is the normal Canadian reading and one combined setting cannot express it.',
     values: [
       {
         value: 'celsius',
@@ -4017,7 +4013,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'every_two_weeks',
         rationale:
-          "Every two weeks, which is what the captain's own list of 11 September 2026 called bi-weekly. The label states which of that word's two readings is meant, because bi-weekly is read as twice a week just as often and the list it was given in ascends.",
+          "Every two weeks, which is what the list of 11 September 2026 called bi-weekly. The label states which of that word's two readings is meant, because bi-weekly is read as twice a week just as often and the list it was given in ascends.",
         reserved: null,
       },
       {
@@ -4120,7 +4116,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'water_need',
     ordered: true,
     summary:
-      'Coarse water demand, used for recommendation and for the container watering cadence. The actual volume is a number in the record and is range-checked, not enumerated: plan section 7.2.5 is explicit that a magnitude is not a vocabulary.',
+      'Coarse water demand, used for recommendation and for the container watering cadence. The actual volume is a number in the record and is range-checked, not enumerated, because a magnitude is not a vocabulary.',
     values: [
       {
         value: 'low',
@@ -4185,7 +4181,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'one_hour',
         rationale:
-          "About an hour a week. Added on 5 September 2026, on the captain's own playtest, because the step from thirty minutes to the band above it doubled the work handed out and was the coarsest step in the product.",
+          'About an hour a week. Added on 5 September 2026, after a playtest, because the step from thirty minutes to the band above it doubled the work handed out and was the coarsest step in the product.',
         reserved: null,
       },
       {
@@ -4197,7 +4193,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'hour_plus',
         rationale:
-          'More than two hours a week. Open at the top rather than banded further, because ten jobs is the most this product will hand anybody in a week and a band above it would be the first one to bind on nothing: one bed with no band answered releases 19 jobs in its first week, measured on 5 September 2026, against the 21 the per-space day cap allows across seven days, so a weekly number past that withholds nothing the garden was going to offer. This supersedes the reason recorded here on 13 August 2026, that past an hour the caps that already exist bind first, which packages/task-engine/src/every-weekly-band-binds.test.ts measured and found false: every one of the five bands is the binding cap on a garden with work in it. The value keeps the spelling it shipped with on 13 August 2026, when it was the hour-and-upward band: a Postgres enum label is its own sort order and cannot be renamed by any additive statement, and every profile row that recorded it means the top band either way, so what changed on 5 September 2026 is the words a gardener reads and never the answer stored under them.',
+          'More than two hours a week. Open at the top rather than banded further, because ten jobs is the most this product will hand anybody in a week and a band above it would be the first one to bind on nothing: one bed with no band answered releases 19 jobs in its first week, measured on 5 September 2026, against the 21 the per-space day cap allows across seven days, so a weekly number past that withholds nothing the garden was going to offer. This supersedes the reason recorded here on 13 August 2026, that past an hour the caps that already exist bind first. That was measured and found false: every one of the five bands is the binding cap on a garden with work in it. The value keeps the spelling it shipped with on 13 August 2026, when it was the hour-and-upward band: a Postgres enum label is its own sort order and cannot be renamed by any additive statement, and every profile row that recorded it means the top band either way, so what changed on 5 September 2026 is the words a gardener reads and never the answer stored under them.',
         reserved: null,
       },
     ],

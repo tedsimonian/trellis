@@ -1,8 +1,9 @@
 -- GENERATED FILE. DO NOT EDIT.
 -- Source of truth: data/enums/*.yaml
--- Written once by: pnpm enums:generate
--- Adding a value is the extension procedure in docs/enum-extension.md,
--- not an edit to this file.
+-- Written once by: pnpm generate
+-- Adding a value is a change to the source of truth above, not an edit to this
+-- file, and a value that has shipped is never removed: the new one is added and
+-- the old one is left in place.
 --
 -- This is the catch-up step for a database that applied 0001_enums.sql before these labels existed.
 -- 0001 is rewritten in place every time the catalogue grows, so a project that has already recorded

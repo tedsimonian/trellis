@@ -1,6 +1,6 @@
 -- Where a plant stands, changed from the card that asks for the move.
 --
--- The captain's instruction of 24 August 2026: a gardener can swap containers
+-- Settled on 24 August 2026: a gardener can swap containers
 -- where a task asks for it. Containers themselves were already editable from a
 -- space's own settings, in 0040; what was missing is moving a crop that is
 -- already growing, and doing it from the job that calls for the move rather
@@ -23,8 +23,7 @@
 -- depth over a bed, how many plants stand in one, and whether one still needs
 -- filling -- was read against the wrong one.
 --
--- `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where the move
--- is shown reaching the account and coming back afterwards.
+-- The move reaches the account and comes back afterwards.
 --
 -- ---------------------------------------------------------------------------
 -- Why this takes parameters rather than a document.

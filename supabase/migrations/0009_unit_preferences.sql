@@ -1,6 +1,6 @@
 -- The two settings that decide how the product writes a number down.
 --
--- Design system amendment A6: length and temperature are chosen independently.
+-- Length and temperature are chosen independently.
 -- `profiles.unit_system` was one setting covering both, and one setting cannot
 -- say what a Canadian gardener routinely reads, which is a bed in feet and a
 -- night in Celsius. So the old column becomes the length half by name, and the

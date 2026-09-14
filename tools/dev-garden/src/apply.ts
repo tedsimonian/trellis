@@ -13,44 +13,30 @@ import type { ClimateCell, GardenSpace } from '@trellis/domain';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-/** The client this command writes with. */
 export type DevGardenClient = SupabaseClient<LooseDatabase>;
 
-/**
- * Opens a client against the project the environment file names, which since 2
- * September 2026 is the one database under either name.
- *
- * No session and no storage: this runs in a terminal against the secret key,
- * which bypasses row level security, so there is nothing to persist.
- *
- * @param url - The project address.
- * @param secretKey - The project's secret key.
- * @returns A client for that project.
- */
+// Supabase's secret key bypasses row level security, so a terminal run has no session to
+// persist. https://supabase.com/docs/guides/api/api-keys
 export function createDevGardenClient(url: string, secretKey: string): DevGardenClient {
   return createClient<LooseDatabase>(url, secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
 
-/** A row that came back carrying the identity Postgres gave it. */
 const identitySchema = z.object({ id: z.uuid() });
 
-/** A published crop, which is what a planting has to name. */
 const publishedCropSchema = z.object({
   id: z.uuid(),
   slug: z.string(),
   published_version: z.int(),
 });
 
-/** What one load wrote, for the line the command prints. */
 export interface LoadedGarden {
   readonly spaceId: string;
   readonly containers: number;
   readonly plantings: number;
 }
 
-/** Writes the measured cell, leaving an existing one alone. */
 async function writeClimateCell(client: DevGardenClient, cell: ClimateCell): Promise<void> {
   await send('climate_cells', () =>
     client
@@ -61,7 +47,6 @@ async function writeClimateCell(client: DevGardenClient, cell: ClimateCell): Pro
   );
 }
 
-/** Every published crop the garden names, refusing one the project has not published. */
 async function readCrops(
   client: DevGardenClient,
   slugs: readonly string[],
@@ -83,7 +68,6 @@ async function readCrops(
   return bySlug;
 }
 
-/** Writes one row and returns the identity Postgres gave it. */
 async function insertOne(
   client: DevGardenClient,
   table: string,
@@ -93,15 +77,6 @@ async function insertOne(
   return identitySchema.parse(data).id;
 }
 
-/**
- * Writes the greenhouse profile, where the fixture declares one.
- *
- * Its own write rather than part of the space, because the profile is its own
- * table keyed on the space. A greenhouse loaded without one is a garden the
- * engine refuses to assemble at all: `gardenSpaceSchema` states that a
- * greenhouse must carry a profile, because without one nothing can tell whether
- * a frost offset applies.
- */
 async function writeGreenhouse(
   client: DevGardenClient,
   spaceId: string,
@@ -116,7 +91,6 @@ async function writeGreenhouse(
   );
 }
 
-/** Writes every container the fixture declares, against the identity each was given. */
 async function writeContainers(
   client: DevGardenClient,
   spaceId: string,
@@ -133,7 +107,6 @@ async function writeContainers(
   return written;
 }
 
-/** What one planting needs from the rest of the load before it can be written. */
 interface PlantingContext {
   readonly spaceId: string;
   readonly containerIds: ReadonlyMap<string, string>;
@@ -141,7 +114,6 @@ interface PlantingContext {
   readonly records: ReadonlyMap<string, CropRecord>;
 }
 
-/** Writes one planting, refusing one that names something the fixture never declared. */
 async function writePlanting(
   client: DevGardenClient,
   planting: GardenSpace['plantings'][number],
@@ -162,22 +134,6 @@ async function writePlanting(
   });
 }
 
-/**
- * Writes one committed garden fixture into a project, under one profile.
- *
- * Always a new space rather than an update: a fixture has no database identity
- * of its own, so matching an existing row would mean guessing which one it was.
- * Loading the same fixture twice gives the gardener two gardens, which is a
- * state the product allows and the pass handles.
- *
- * @param client - The client to write with.
- * @param profileId - The profile that will own the garden.
- * @param space - The garden the fixture declares.
- * @param cell - The measured climate cell for its coordinate.
- * @param records - The curated crop records, keyed by slug.
- * @returns What was written.
- * @throws {Error} When a write fails or the garden plants an unpublished crop.
- */
 export async function loadGarden(
   client: DevGardenClient,
   profileId: string,

@@ -6,7 +6,7 @@ ordered: false
 summary: >-
   How a planting is started. An array field on the crop record: a crop may
   legitimately support several. Six values exist for the perennial, soft-fruit
-  and tree-fruit work in plan section 7.4 and are unused in v1.
+  and tree-fruit work and are unused in v1.
 values:
   - value: direct_sow
     rationale: >-

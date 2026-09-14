@@ -6,7 +6,7 @@ ordered: true
 summary: >-
   Coarse water demand, used for recommendation and for the container watering
   cadence. The actual volume is a number in the record and is range-checked, not
-  enumerated: plan section 7.2.5 is explicit that a magnitude is not a vocabulary.
+  enumerated, because a magnitude is not a vocabulary.
 values:
   - value: low
     rationale: Tolerates drying between waterings. Established herbs.

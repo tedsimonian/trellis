@@ -1,20 +1,7 @@
 import type { PublishStep } from './plan.js';
 import { replaceChildRows, upsertCrop, upsertRevision, type PublishClient } from './supabase.js';
 
-/**
- * Writes one crop, in the order the foreign keys allow.
- *
- * The `crops` row goes first because every other row points at it, the child
- * rows are replaced next, and the revision is appended last. PostgREST offers
- * no transaction to wrap the seven statements in, so the order is what decides
- * what a failure part way through leaves behind: a crop with too few children
- * and no revision for its version, which is the state `planCrop` detects and
- * repairs on the next run.
- *
- * @param client - The client to write with.
- * @param step - A step the planner said writes.
- * @throws {Error} When any statement fails.
- */
+// PostgREST has no transaction to wrap these statements in, so a failure part way through leaves the crop half written.
 export async function applyStep(client: PublishClient, step: PublishStep): Promise<void> {
   const { rows } = step;
   const cropId = await upsertCrop(client, rows.crop);

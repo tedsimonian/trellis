@@ -3,7 +3,7 @@
 # Flagstaff sits at 2135 m, and it is the one location in the frost validation
 # set where the derived dates are wrong: 34 days early into the spring frost, 26
 # days late out of the autumn one, and a season 52 days longer than the station
-# records. `docs/climate-validation.md` is the evidence.
+# records.
 #
 # Beside the Minneapolis bed on the same date, the sowing windows sit 34 days
 # later, because the guard plans this garden against a season it can stand

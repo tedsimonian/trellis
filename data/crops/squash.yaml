@@ -689,7 +689,7 @@ stages:
       # Minnesota, Clemson and Iowa State all judge ripeness by a rind that has
       # hardened, and all three cut the fruit with a piece of stem left on so it
       # stores. Iowa State: leave a 1-inch stem, which is 2.5 cm. Stated as a
-      # placeholder rather than as text, per design system amendment A6.
+      # placeholder rather than as text.
       prompt: Has the skin gone hard enough that a fingernail does not dent it, and can you cut the fruit off leaving about {{2.5 cm}} of stem on it?
     water_mm_per_week: 50.8
     frost_tolerance_at_stage: tender

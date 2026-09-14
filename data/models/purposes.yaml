@@ -54,10 +54,10 @@ purposes:
     # rounds to 21, and 0.94 of 21 is 19.74, which admits exactly 20 of 21 while
     # naming no whole number of cases at all. So 0.95 is a restatement rather
     # than a change: it is the same at-most-one-miss strictness 17 of 18 already
-    # carried, said in the denominator that now applies. The captain settled it
-    # on 2026-08-29, refusing 0.90 outright, because 19 of 21 would allow two
-    # misses and that is a change to the guarantee rather than a restatement of
-    # it, and nothing in the run asked for one.
+    # carried, said in the denominator that now applies. Settled on 2026-08-29,
+    # refusing 0.90 outright, because 19 of 21 would allow two misses and that
+    # is a change to the guarantee rather than a restatement of it, and nothing
+    # in the run asked for one.
     #
     # On that run the choice was not load bearing and the README says so: no
     # model scored 19 or 20 of 21, so every bar above 18 of 21 admits the same
@@ -70,7 +70,7 @@ purposes:
     # miss a rung is allowed. The five models it admits are unchanged, so the
     # ladder does not move; what moved is that the figure is now load bearing
     # rather than free. Neither rung's miss is on frost-protection-stands, so
-    # both also clear the gate `registry.test.ts` keeps on that case by name.
+    # both clear that case.
     #
     # On the run of 2026-08-13 this bar separated exactly the models that never
     # vetoed the frost case from the models that did. On every re-run since,
@@ -91,9 +91,9 @@ purposes:
     # the figure names something again: what it names is the one miss a rung is
     # allowed, and both rungs have taken it.
     # See the README: the aggregate is a proxy for that one case, and it is the
-    # proxy the schema can express, and `registry.test.ts` now gates on the
-    # frost case by name beside it, and on every case having been answered at
-    # least once, so a thin denominator cannot stand in for a full score.
+    # proxy the schema can express. The figure is chosen with the frost case
+    # named beside it, and with every case having to have been answered at least
+    # once, so a thin denominator cannot stand in for a full score.
     min_judgement_score: 0.95
     models:
       - google/gemini-2.5-flash-lite

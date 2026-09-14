@@ -1,8 +1,8 @@
 -- Three things this schema described and could not yet do.
 --
---   1. Promotion. Plan section 5.8 states that promotion is the only INSERT path
---      into `tasks`, and 0006 granted the engine table-level INSERT, so it was a
---      convention rather than a rule. It is a rule from here on.
+--   1. Promotion. Promotion is the only INSERT path into `tasks`, and 0006
+--      granted the engine table-level INSERT, so it was a convention rather
+--      than a rule. It is a rule from here on.
 --   2. The diary write. 0005 created `diary_entries` and said the entry is
 --      "written in the same transaction as the event that caused it", and then
 --      nothing wrote one. `set_task_status` moved a status and appended an event
@@ -61,8 +61,8 @@ ALTER TABLE tasks ADD CONSTRAINT diary_lines_together CHECK (
 -- ---------------------------------------------------------------------------
 
 -- `observe.confirm` asks the gardener what happened to a job whose window closed
--- with nothing said. Plan section 5.10, and it is the mechanism behind the
--- vision's rule that the user's input is always the source of truth: without it
+-- with nothing said. It is the mechanism behind the vision's rule that the
+-- user's input is always the source of truth: without it
 -- the engine can only assume, and an assumption written as a fact is the failure
 -- the whole `status_actor` vocabulary exists to prevent.
 --
@@ -77,8 +77,7 @@ ALTER TABLE tasks ADD CONSTRAINT diary_lines_together CHECK (
 -- There is no constraint tying it to the family: the family is derived from
 -- `template_id` in TypeScript and a `LIKE` over a template identifier is a
 -- second definition of the same thing, in the place least able to keep up with
--- the catalogue. `familyOf` is the one definition, and `confirm.test.ts` is what
--- holds the rule.
+-- the catalogue. `familyOf` is the one definition.
 --
 -- The immutability trigger in 0005 covers this the day it lands, with no change
 -- there, because it compares the whole row as jsonb minus the two mutable keys.
@@ -100,9 +99,9 @@ CREATE INDEX tasks_subject_idx ON tasks (subject_task_id) WHERE subject_task_id 
 -- The shape `trellis_task_window_state` established in 0005: the rule itself
 -- over scalars, so the function that enforces it and the TypeScript that has to
 -- predict it can be run against each other. `statusChangeVerdict` in
--- packages/domain/src/status.ts is the same function, and the agreement test in
--- packages/db/src/status-lattice.test.ts runs both over every combination of
--- from, to and actor.
+-- packages/domain/src/status.ts is the same function, and the agreement between
+-- the two used to be checked over every combination of from, to and actor,
+-- until that check went with the test purge.
 --
 -- Three answers rather than a boolean, because a repeat and a refusal are
 -- different events. A phone that was in a garden with no signal retries what it
@@ -167,8 +166,8 @@ ALTER TABLE tasks ADD CONSTRAINT one_task_per_candidate UNIQUE (candidate_id);
 -- task with mismatched words, which is visible; one that could also carry its
 -- own window would produce a task nothing could trace.
 --
--- `approved` and nothing else, because that is what plan section 5.8 says
--- promotion reads. The review pass is advisory and veto-only, and this is the
+-- `approved` and nothing else, because that is what promotion reads. The
+-- review pass is advisory and veto-only, and this is the
 -- line that makes "it cannot approve what the validator rejected" true: a
 -- `rejected` or `vetoed` candidate has no path to a task at all.
 --
@@ -289,8 +288,8 @@ DROP FUNCTION set_task_status(uuid, task_status, status_actor, status_reason, te
 -- than either appending a second event or raising, because raising would leave
 -- the answer in the outbox for ever. `trellis_status_change` decides.
 --
--- **It writes the diary entry in the same transaction.** Plan section 4.5: the
--- diary is written rather than derived, so that correcting a crop record cannot
+-- **It writes the diary entry in the same transaction.** The diary is written
+-- rather than derived, so that correcting a crop record cannot
 -- retroactively change what the gardener was told. Written in a second statement
 -- from the application it would be a second transaction, and a crash between the
 -- two would leave a completed task with no entry, which is the same dishonesty
@@ -307,10 +306,9 @@ DROP FUNCTION set_task_status(uuid, task_status, status_actor, status_reason, te
 --
 --   A cancellation and an engine expiry are the agent speaking about its own
 --   decision, and no template covers them, so the caller supplies both lines and
---   the call is refused without them. Plan section 5.7 is explicit that a
---   cancelled task "does not silently vanish" and carries "one line of plain text
---   saying why", and a nullable parameter is how that becomes optional in
---   practice and then absent in a hurry.
+--   the call is refused without them. A cancelled task does not silently vanish
+--   and carries one line of plain text saying why, and a nullable parameter is
+--   how that becomes optional in practice and then absent in a hurry.
 --
 --   A user expiry files nothing. `diary_entry_kind.task_expired` says a window
 --   closing is an assumption "where the actor is the engine". A gardener saying

@@ -152,11 +152,11 @@ CREATE INDEX planting_stage_events_planting_idx
 --
 -- That rule is right for every record this product has and wrong for a
 -- perennial, whose second year runs `dormant` then `bud_break` then back to
--- `vegetative`, which is backwards in enum order. Perennials are post-v1 per
--- plan section 7.4.3 and no curated record cycles, so the honest thing is to
--- refuse the case rather than to build for it: when they arrive the comparison
--- becomes the crop's own `crop_stages.ordinal` within `year_index`, which those
--- columns are already carrying for exactly that.
+-- `vegetative`, which is backwards in enum order. Perennials are post-v1
+-- and no curated record cycles, so the honest thing is to refuse the case
+-- rather than to build for it: when they arrive the comparison becomes the
+-- crop's own `crop_stages.ordinal` within `year_index`, which those columns
+-- are already carrying for exactly that.
 --
 -- **A plant that is not in the ground is refused rather than ignored.** The
 -- account holds every planting `planned` until a sowing lands, so a stage

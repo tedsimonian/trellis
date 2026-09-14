@@ -1,12 +1,11 @@
 -- Before something is gone: the four write paths behind one confirmation.
 --
--- The captain's ruling of 24 August 2026: **every destructive option in the
--- application gets a confirmation screen**, a gardener may end their account,
--- and the account's confirmation says outright that it cannot be undone and
--- that every piece of their gardening information goes with it. The design
--- system draws that surface once, in `component-confirm-destructive.html`, as
--- one card with four callers on it: delete the account, delete a garden space,
--- take out a container, take out a plant.
+-- Ruled on 24 August 2026: **every destructive option in the application gets a
+-- confirmation screen**, a gardener may end their account, and the account's
+-- confirmation says outright that it cannot be undone and that every piece of
+-- their gardening information goes with it. The design system draws that
+-- surface once, as one card with four callers on it: delete the account, delete
+-- a garden space, take out a container, take out a plant.
 --
 -- This file is the four writes behind those four callers, and it is written
 -- around one rule the screen itself states.
@@ -175,8 +174,8 @@ GRANT EXECUTE ON FUNCTION archive_garden_space(uuid) TO authenticated;
 -- `0029_a_planting_can_end.sql` granted it and then wrote this about it: it is
 -- "pulled out deliberately, which is a decision rather than an outcome, and the
 -- MVP has no surface on which a gardener says it". This is that surface, and
--- `voice-is-it-finished.html` names the write path in as many words: taking the
--- plant out is the ending the garden already has.
+-- the write path is the one the garden already has: taking the plant out is an
+-- ending.
 --
 -- **It is a separate function from `end_planting` for one reason: the plant
 -- that was never in the ground.** `end_planting` refuses a `planned` planting
@@ -257,12 +256,12 @@ GRANT EXECUTE ON FUNCTION remove_planting(uuid, timestamptz) TO authenticated;
 -- `removed` on the same day.
 --
 -- **The last container in a space is refused, and the words are the design
--- system's own.** `garden-containers.html` publishes the read-only variant of
--- that row and what it says: *This is the only thing in this bed to plant in.
--- Deleting the bed is how it goes.* A space with nothing to plant in is a space
--- that can hold no garden, and the caller already has the act that means it.
--- The refusal is here as well as on the screen, for the reason ownership is
--- checked twice: a screen is not a guarantee.
+-- system's own.** The read-only variant of that row says: *This is the only
+-- thing in this bed to plant in. Deleting the bed is how it goes.* A space
+-- with nothing to plant in is a space that can hold no garden, and the
+-- caller already has the act that means it. The refusal is here as well as
+-- on the screen, for the reason ownership is checked twice: a screen is not
+-- a guarantee.
 
 CREATE FUNCTION archive_container(p_container uuid, p_on timestamptz) RETURNS void
 LANGUAGE plpgsql

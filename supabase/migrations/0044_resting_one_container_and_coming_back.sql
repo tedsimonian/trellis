@@ -5,7 +5,7 @@
 -- why it is a date and not a flag, and why nobody writes any of these columns
 -- directly.
 --
--- The captain settled both on 25 August 2026: "There should be an option to
+-- Both were settled on 25 August 2026: "There should be an option to
 -- pause a garden space or a container in a garden space. If a user has not used
 -- the app in a long time, then the AI or the system itself can pause the garden
 -- space until the user comes back, and then you will need follow up questions

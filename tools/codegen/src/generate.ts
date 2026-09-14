@@ -5,7 +5,6 @@ import { banner, docBlock, sqlComment } from './prose.js';
 
 import type { EnumSource } from './enum-source.js';
 
-/** `frost_tolerance` -> `FrostTolerance`. */
 function toPascalCase(name: string): string {
   return name
     .split('_')
@@ -13,13 +12,11 @@ function toPascalCase(name: string): string {
     .join('');
 }
 
-/** `frost_tolerance` -> `frostTolerance`. */
 function toCamelCase(name: string): string {
   const pascal = toPascalCase(name);
   return pascal.charAt(0).toLowerCase() + pascal.slice(1);
 }
 
-/** `sow.direct` -> `SOW_DIRECT`, so a value with punctuation still yields a legal identifier. */
 function toConstantCase(name: string): string {
   return name.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
 }
@@ -28,18 +25,6 @@ function literal(source: EnumSource, value: string | number): string {
   return source.value_type === 'integer' ? String(value) : `'${String(value)}'`;
 }
 
-/**
- * Artefact 1: the TypeScript unions, Zod schemas and value lists in
- * `packages/domain`.
- *
- * A union with an exhaustive switch and a `never` default is what turns "we
- * added a value and forgot the rule for it" from a runtime surprise into a
- * build failure, which plan section 7.2.4 calls the single largest engineering
- * benefit of the enumerations.
- *
- * @param sources - Every enumeration definition, already validated.
- * @returns The artefact for `packages/domain/src/generated/enums.ts`.
- */
 function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact {
   const parts: string[] = [banner('//'), '', "import { z } from 'zod';", ''];
 
@@ -120,17 +105,6 @@ function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact 
   return { path: 'packages/domain/src/generated/enums.ts', contents: parts.join('\n') };
 }
 
-/**
- * Artefact 2: the Postgres `CREATE TYPE` migration.
- *
- * Only enumerations with a `postgres_type` reach a column. Integer scales are
- * deliberately excluded: `ALTER TYPE ... ADD VALUE` on a five-point scale buys
- * nothing that a check constraint does not, and removing an enum value is not
- * supported at all.
- *
- * @param sources - Every enumeration definition, already validated.
- * @returns The artefact for `supabase/migrations/0001_enums.sql`.
- */
 function generatePostgresEnums(sources: readonly EnumSource[]): GeneratedArtefact {
   const parts: string[] = [banner('--'), ''];
 
@@ -147,18 +121,7 @@ function generatePostgresEnums(sources: readonly EnumSource[]): GeneratedArtefac
   return { path: 'supabase/migrations/0001_enums.sql', contents: parts.join('\n') };
 }
 
-/**
- * Artefact 3: JSON Schema fragments for structured model output.
- *
- * A closed vocabulary is the one constraint a structured-output schema layer
- * genuinely enforces. Numeric bounds are not supported by any provider and are
- * stripped before the request is sent, which is why every number in this
- * product comes from the curated record and never from a model, and why the
- * range checks live in the validator instead.
- *
- * @param sources - Every enumeration definition, already validated.
- * @returns The artefact for `packages/domain/src/generated/enum-json-schema.ts`.
- */
+/** No structured-output provider enforces a numeric bound, so one in a schema is stripped before the request is sent. */
 function generateJsonSchemaEnums(sources: readonly EnumSource[]): GeneratedArtefact {
   const defs: Record<string, unknown> = {};
   for (const source of sources) {
@@ -183,19 +146,6 @@ function generateJsonSchemaEnums(sources: readonly EnumSource[]): GeneratedArtef
   return { path: 'packages/domain/src/generated/enum-json-schema.ts', contents };
 }
 
-/**
- * Artefact 4: the record of what the migrations have already shipped.
- *
- * The other three artefacts are derived from the catalogue alone, and are
- * rewritten whole every time it changes. This one is derived from the
- * catalogue and from itself, because a migration cannot be unwritten: it says
- * what a deployed database has already been given, which is the one thing the
- * catalogue cannot know. `planCatchUp` reads it to work out what such a
- * database is still owed.
- *
- * @param ledger - What the catalogue will have shipped once this run's migration is applied.
- * @returns The artefact for `tools/codegen/src/generated/shipped-enums.ts`.
- */
 function generateShippedEnums(ledger: ShippedEnums): GeneratedArtefact {
   const parts: string[] = [
     banner('//'),
@@ -220,28 +170,11 @@ function generateShippedEnums(ledger: ShippedEnums): GeneratedArtefact {
   return { path: 'tools/codegen/src/generated/shipped-enums.ts', contents: parts.join('\n') };
 }
 
-/** What the generator needs beyond the catalogue to write a catch-up migration. */
 export interface CatchUpContext {
-  /** What the migrations have already shipped, read from the committed ledger. */
   readonly shipped: ShippedEnums;
-  /** The four-digit number the next migration file takes. */
   readonly nextMigrationId: string;
 }
 
-/**
- * Produces every generated artefact from the enumeration catalogue.
- *
- * The catch-up migration is the one artefact that is not always produced: it
- * appears only when the catalogue has grown past what the ledger records, and
- * once it is written and the ledger records it, the next run stops producing
- * it. That is deliberate. A migration is history, so it is written once and
- * never rewritten, which is exactly what 0001_enums.sql is not.
- *
- * @param sources - Every enumeration definition, already validated.
- * @param context - What the migrations have shipped, and the next migration number.
- * @returns The artefacts, formatted, in a stable order.
- * @throws {Error} When a change to the catalogue cannot be expressed additively.
- */
 export async function generateAll(
   sources: readonly EnumSource[],
   context: CatchUpContext,

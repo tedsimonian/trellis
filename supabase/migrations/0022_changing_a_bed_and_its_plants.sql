@@ -7,8 +7,7 @@
 -- correct -- what a bed is for, and how many plants stand in one group --
 -- reached the handset and stopped there. A reinstall lost both.
 --
--- `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` is where the two
--- are shown reaching the account and coming back afterwards.
+-- Both reach the account and come back afterwards.
 --
 -- ---------------------------------------------------------------------------
 -- Why these take parameters rather than a document.

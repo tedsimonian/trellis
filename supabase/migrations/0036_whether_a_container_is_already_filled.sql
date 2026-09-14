@@ -1,7 +1,7 @@
 -- Whether the thing the plants go in is already full.
 --
--- The captain settled it on 24 August 2026, in the list of what a garden space
--- carries that a gardener may change afterwards: "Whether a container is
+-- Settled on 24 August 2026, in the list of what a garden space carries that a
+-- gardener may change afterwards: "Whether a container is
 -- already filled. Asked when the container is added, correctable afterwards.
 -- Today this is a constant, which is why the app asks a gardener to fill a bed
 -- that is already full."
@@ -78,7 +78,7 @@
 -- this touches to the gardener who owns it.
 --
 -- Nothing removes a container and nothing adds one to a space that already
--- exists. Both are named in the same captain's decision and both are their own
+-- exists. Both are named in the same decision and both are their own
 -- piece of work: removing one is a question about the plantings, the tasks and
 -- the diary entries behind it, which is what the design system's naming card
 -- already says is not a naming question.

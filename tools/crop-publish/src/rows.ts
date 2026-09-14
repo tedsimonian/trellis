@@ -1,44 +1,11 @@
 import type { CropRecord, CropSource, CuratedRange } from '@trellis/crop-schema';
 
-/** One disagreement between sources, as the record states it. */
 type CropConflict = CropRecord['suitability']['conflicts'][number];
 
-/**
- * What a column holds when the curated record answers no field for it.
- *
- * Three columns on `crops` are shaped for a value the record does not state,
- * because the table was written before the record's own shape settled:
- *
- * - `sow_indoor_weeks_before_last_frost_min` and `_max`. The record states the
- *   lead before transplanting and the transplant date relative to the last
- *   frost as two separate cited figures, because that is how the sources
- *   publish them. Combining them is arithmetic the engine already does, in
- *   `packages/task-engine/src/dates.ts`, against a climate cell; a second copy
- *   of it flattened into a column would be a derived figure with nothing to
- *   keep it honest.
- * - `soil_temp_germination_optimal_c` and `water_mm_per_week`. Both are a band
- *   on the record and one number in the column. Writing the bottom, the top or
- *   a midpoint would state a figure no source published, which the record's own
- *   `rangeSchema` forbids outright.
- *
- * Nothing is lost by leaving them null: the whole validated record travels in
- * `document`, which is what that column exists for. Reshaping the three columns
- * into ranges is a migration, and a migration is the captain's call rather than
- * this command's.
- */
 const NOT_CURATED = null;
 
-/**
- * Where a stage sits on the spine, counted from one.
- *
- * The primary key of `crop_stages` is the crop and this number, so it has to be
- * the position rather than anything read off the stage. One-based because
- * "ordinal" is read as first, second, third by anyone querying the table by
- * hand.
- */
 const FIRST_STAGE_ORDINAL = 1;
 
-/** The `crops` row, less the identity Postgres assigns. */
 export interface CropRow {
   readonly slug: string;
   readonly published_version: number;
@@ -92,7 +59,6 @@ export interface CropRow {
   readonly last_reviewed: string;
 }
 
-/** One row of `crop_stages`, less the crop it belongs to. */
 export interface CropStageRow {
   readonly ordinal: number;
   readonly stage_key: string;
@@ -106,7 +72,6 @@ export interface CropStageRow {
   readonly year_index: number | null;
 }
 
-/** One row of `crop_greenhouse_targets`, less the crop it belongs to. */
 export interface CropGreenhouseTargetRow {
   readonly stage_key: string;
   readonly air_temp_day_min_c: number;
@@ -121,7 +86,6 @@ export interface CropGreenhouseTargetRow {
   readonly confidence: string;
 }
 
-/** One row of `crop_problems`, less the crop it belongs to. */
 export interface CropProblemRow {
   readonly kind: string;
   readonly name: string;
@@ -133,7 +97,6 @@ export interface CropProblemRow {
   readonly severity: string;
 }
 
-/** One row of `crop_sources`, less the crop it belongs to. */
 export interface CropSourceRow {
   readonly field_group: string;
   readonly tier: number;
@@ -145,7 +108,6 @@ export interface CropSourceRow {
   readonly locator: string;
 }
 
-/** One row of `crop_conflicts`, less the crop it belongs to. */
 export interface CropConflictRow {
   readonly field_group: string;
   readonly field: string;
@@ -153,16 +115,9 @@ export interface CropConflictRow {
   readonly note: string;
 }
 
-/**
- * Any row that hangs off a crop.
- *
- * Named so the write path can talk about "a crop's child rows" once rather than
- * five times, because what it does to each of the five tables is identical.
- */
 export type CropChildRow =
   CropStageRow | CropGreenhouseTargetRow | CropProblemRow | CropSourceRow | CropConflictRow;
 
-/** Everything one curated record becomes, across the six tables it fills. */
 export interface CropRowSet {
   readonly crop: CropRow;
   readonly stages: readonly CropStageRow[];
@@ -172,54 +127,20 @@ export interface CropRowSet {
   readonly conflicts: readonly CropConflictRow[];
 }
 
-/**
- * The bottom of a curated band, or null where the record states no band.
- *
- * @param range - The band, when the record carries one.
- * @returns The minimum, or null.
- */
 function minimumOf(range: CuratedRange | undefined): number | null {
   return range?.min ?? null;
 }
 
-/**
- * The top of a curated band, or null where the record states no band.
- *
- * @param range - The band, when the record carries one.
- * @returns The maximum, or null.
- */
 function maximumOf(range: CuratedRange | undefined): number | null {
   return range?.max ?? null;
 }
 
-/** One field group's provenance, named the way `crop_sources.field_group` names it. */
 interface CitedGroup {
   readonly fieldGroup: string;
   readonly sources: readonly CropSource[];
   readonly conflicts: readonly CropConflict[];
 }
 
-/**
- * Every field group on a record that carries references, named by its own key.
- *
- * The name is the record's key rather than a second vocabulary, because that is
- * already how a citation is written everywhere else: the task engine cites
- * `sowing.sow_indoor_weeks_before_transplant`, and the group is the first
- * segment of that path.
- *
- * A group the record leaves null contributes nothing rather than an empty row,
- * because a null group is a statement that nobody published a figure and an
- * empty citation list would read as one that was never looked at.
- *
- * `regional_overrides` is deliberately absent. Its references support a claim
- * about one region rather than about the crop, and `crop_sources` carries no
- * column for the scope that would say which. Flattening them in would file a
- * regional reference as a reference for every gardener, so they stay in
- * `document` until the table has somewhere to put the scope.
- *
- * @param record - The curated record.
- * @returns Each group that carries references, in the record's own order.
- */
 function citedGroups(record: CropRecord): readonly CitedGroup[] {
   const groups: CitedGroup[] = [
     {
@@ -257,18 +178,6 @@ function citedGroups(record: CropRecord): readonly CitedGroup[] {
   return groups;
 }
 
-/**
- * Turns one curated record into the rows the six crop tables hold.
- *
- * Pure, so the mapping is testable without a database, and total, so a field
- * the record does not answer becomes an explicit null rather than an absent
- * key. Every figure here is copied from the record; nothing is derived,
- * averaged or defaulted. See `NOT_CURATED` for the three columns no curated
- * field answers.
- *
- * @param record - A record that has already passed the schema and the linter.
- * @returns The rows for this crop, less the identity Postgres assigns.
- */
 export function rowsForCrop(record: CropRecord): CropRowSet {
   const { suitability, sowing, water, harvest } = record;
 

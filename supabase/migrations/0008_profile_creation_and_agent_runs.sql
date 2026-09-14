@@ -40,8 +40,9 @@ ALTER TABLE profiles ADD CONSTRAINT profile_id_is_the_auth_user CHECK (id = auth
 --   exactly once. A trigger on auth.users is a second and far deeper coupling:
 --   it depends on GoTrue owning that table and on the shape of its
 --   raw_app_meta_data. It also cannot be applied to a plain PostgreSQL at all,
---   so pnpm db:verify could not run the real migration, and a probe run against
---   an invented auth.users would prove nothing about the one in production.
+--   so the in-process schema check could not run the real migration, and a probe
+--   run against an invented auth.users would prove nothing about the one in
+--   production.
 --
 --   Honesty about the time zone. profiles.timezone is NOT NULL and has no
 --   default. The phone knows its IANA zone; auth.users does not carry it. A

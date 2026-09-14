@@ -26,8 +26,8 @@ values:
       drawn against.
   - value: one_hour
     rationale: >-
-      About an hour a week. Added on 5 September 2026, on the captain's own
-      playtest, because the step from thirty minutes to the band above it
+      About an hour a week. Added on 5 September 2026, after a playtest,
+      because the step from thirty minutes to the band above it
       doubled the work handed out and was the coarsest step in the product.
   - value: two_hours
     rationale: >-
@@ -43,8 +43,7 @@ values:
       5 September 2026, against the 21 the per-space day cap allows across seven
       days, so a weekly number past that withholds nothing the garden was going
       to offer. This supersedes the reason recorded here on 13 August 2026, that
-      past an hour the caps that already exist bind first, which
-      packages/task-engine/src/every-weekly-band-binds.test.ts measured and
+      past an hour the caps that already exist bind first. That was measured and
       found false: every one of the five bands is the binding cap on a garden
       with work in it. The value keeps the spelling it shipped with on
       13 August 2026, when it was the hour-and-upward band: a Postgres enum
