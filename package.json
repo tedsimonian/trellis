@@ -15,7 +15,7 @@
     "lint": "eslint .",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
-    "gate": "fallow audit && pnpm run generate:check && pnpm run typecheck && pnpm run lint && pnpm run format",
+    "gate": "fallow audit && pnpm run crops:validate && pnpm run generate:check && pnpm run typecheck && pnpm run lint && pnpm run format",
     "generate": "tsx tools/codegen/src/cli.ts generate && tsx tools/season-seed/src/cli.ts generate",
     "generate:check": "tsx tools/codegen/src/cli.ts check && tsx tools/season-seed/src/cli.ts check",
     "crops:validate": "tsx packages/crop-schema/src/cli.ts",
