@@ -2,16 +2,14 @@ import type {
   CropCategory,
   HeatRelief,
   HeatStressResponse,
+  LengthUnit,
   MeasurementUnit,
   TaskFamily,
 } from '@trellis/domain';
 
-export type MeasurementRendering = 'figure' | 'water_over_area';
-
-export interface MeasurementSlot {
-  readonly unit: MeasurementUnit;
-  readonly rendering: MeasurementRendering;
-}
+export type MeasurementSlot =
+  | { readonly unit: MeasurementUnit; readonly rendering: 'figure' }
+  | { readonly unit: LengthUnit; readonly rendering: 'water_over_area' };
 
 export interface TaskTechnique {
   readonly question: string;

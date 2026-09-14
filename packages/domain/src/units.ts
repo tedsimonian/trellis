@@ -34,16 +34,28 @@ export const MEASUREMENT_UNITS = ['mm', 'cm', 'm', 'in', 'ft', 'C', 'F', 'l', 'g
 
 export type MeasurementUnit = (typeof MEASUREMENT_UNITS)[number];
 
-type LengthUnit = Extract<MeasurementUnit, 'mm' | 'cm' | 'm' | 'in' | 'ft'>;
+export type LengthUnit = Extract<MeasurementUnit, 'mm' | 'cm' | 'm' | 'in' | 'ft'>;
 
 export type TemperatureMeasurementUnit = Extract<MeasurementUnit, 'C' | 'F'>;
 
-type VolumeUnit = Extract<MeasurementUnit, 'l' | 'gal'>;
+export type VolumeUnit = Extract<MeasurementUnit, 'l' | 'gal'>;
 
-export interface Measurement {
+export interface LengthMeasurement {
   readonly value: number;
-  readonly unit: MeasurementUnit;
+  readonly unit: LengthUnit;
 }
+
+export interface TemperatureMeasurement {
+  readonly value: number;
+  readonly unit: TemperatureMeasurementUnit;
+}
+
+export interface VolumeMeasurement {
+  readonly value: number;
+  readonly unit: VolumeUnit;
+}
+
+export type Measurement = LengthMeasurement | TemperatureMeasurement | VolumeMeasurement;
 
 export interface UnitPreferences {
   readonly length: UnitSystem;
@@ -84,12 +96,7 @@ export function isTemperatureUnit(unit: string): unit is TemperatureMeasurementU
   return unit in FROST_THRESHOLD;
 }
 
-export function isFreezing(measurement: Measurement): boolean {
-  if (!isTemperatureUnit(measurement.unit)) {
-    throw new Error(
-      `${measurement.unit} is not a temperature, so it is neither above nor below freezing.`,
-    );
-  }
+export function isFreezing(measurement: TemperatureMeasurement): boolean {
   return measurement.value <= FROST_THRESHOLD[measurement.unit];
 }
 
@@ -181,18 +188,15 @@ function renderNumber(value: number): string {
   return String(Number(value.toFixed(RENDERED_DECIMALS)));
 }
 
-function isLengthUnit(unit: MeasurementUnit): unit is LengthUnit {
+export function isLengthUnit(unit: MeasurementUnit): unit is LengthUnit {
   return unit in MM_PER_LENGTH_UNIT;
 }
 
-function isVolumeUnit(unit: MeasurementUnit): unit is VolumeUnit {
+export function isVolumeUnit(unit: MeasurementUnit): unit is VolumeUnit {
   return unit in LITRES_PER_VOLUME_UNIT;
 }
 
-function toMillimetres(measurement: Measurement): number {
-  if (!isLengthUnit(measurement.unit)) {
-    throw new Error(`${measurement.unit} is not a length, so it has no millimetre value.`);
-  }
+function toMillimetres(measurement: LengthMeasurement): number {
   return measurement.value * MM_PER_LENGTH_UNIT[measurement.unit];
 }
 
@@ -265,14 +269,14 @@ function renderLengthAsMetric(millimetres: number): string {
   return renderNative({ value: millimetres / MM_PER_LENGTH_UNIT[unit], unit });
 }
 
-function renderLength(measurement: Measurement, target: UnitSystem): string {
+function renderLength(measurement: LengthMeasurement, target: UnitSystem): string {
   const millimetres = toMillimetres(measurement);
   return target === 'imperial'
     ? renderLengthAsImperial(millimetres)
     : renderLengthAsMetric(millimetres);
 }
 
-function renderTemperature(measurement: Measurement, target: TemperatureUnit): string {
+function renderTemperature(measurement: TemperatureMeasurement, target: TemperatureUnit): string {
   const celsius =
     measurement.unit === 'C'
       ? measurement.value
@@ -282,10 +286,7 @@ function renderTemperature(measurement: Measurement, target: TemperatureUnit): s
   return renderNative({ value: fahrenheit, unit: 'F' });
 }
 
-function renderConvertedVolume(measurement: Measurement, target: UnitSystem): string {
-  if (!isVolumeUnit(measurement.unit)) {
-    throw new Error(`${measurement.unit} is not a volume.`);
-  }
+function renderConvertedVolume(measurement: VolumeMeasurement, target: UnitSystem): string {
   const litres = measurement.value * LITRES_PER_VOLUME_UNIT[measurement.unit];
   const unit: VolumeUnit = target === 'imperial' ? 'gal' : 'l';
   return renderNative({ value: litres / LITRES_PER_VOLUME_UNIT[unit], unit });
@@ -293,15 +294,22 @@ function renderConvertedVolume(measurement: Measurement, target: UnitSystem): st
 
 export function formatMeasurement(measurement: Measurement, preferences: UnitPreferences): string {
   const system = UNIT_SYSTEM[measurement.unit];
-  if (isTemperatureUnit(measurement.unit)) {
-    return system === preferences.temperature
-      ? renderNative(measurement)
-      : renderTemperature(measurement, preferences.temperature);
+  switch (measurement.unit) {
+    case 'C':
+    case 'F':
+      return system === preferences.temperature
+        ? renderNative(measurement)
+        : renderTemperature(measurement, preferences.temperature);
+    case 'l':
+    case 'gal':
+      return system === preferences.length
+        ? renderNative(measurement)
+        : renderConvertedVolume(measurement, preferences.length);
+    default:
+      return system === preferences.length
+        ? renderNative(measurement)
+        : renderLength(measurement, preferences.length);
   }
-  if (system === preferences.length) return renderNative(measurement);
-  return isVolumeUnit(measurement.unit)
-    ? renderConvertedVolume(measurement, preferences.length)
-    : renderLength(measurement, preferences.length);
 }
 
 export function areaUnitName(preferences: UnitPreferences): string {
@@ -312,7 +320,10 @@ export function formatArea(area: string, preferences: UnitPreferences): string {
   return `${area} ${AREA_UNIT_SYMBOL[preferences.length]}`;
 }
 
-export function formatWaterOverArea(depth: Measurement, preferences: UnitPreferences): string {
+export function formatWaterOverArea(
+  depth: LengthMeasurement,
+  preferences: UnitPreferences,
+): string {
   const millimetres = toMillimetres(depth);
   if (preferences.length === 'metric') {
     const rounded = roundForDisplay(millimetres, NATIVE_STEP.mm);
@@ -322,7 +333,7 @@ export function formatWaterOverArea(depth: Measurement, preferences: UnitPrefere
   return renderVolume(roundTo(rounded * GALLONS_PER_INCH_OVER_SQUARE_YARD, NATIVE_STEP.gal), 'gal');
 }
 
-export function formatWaterPerArea(depth: Measurement, preferences: UnitPreferences): string {
+export function formatWaterPerArea(depth: LengthMeasurement, preferences: UnitPreferences): string {
   return `${formatWaterOverArea(depth, preferences)} for every ${areaUnitName(preferences)}`;
 }
 

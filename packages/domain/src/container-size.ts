@@ -8,8 +8,8 @@ import {
 import { bedVolumeLitres, type Container } from './garden.js';
 import {
   formatMeasurement,
-  type Measurement,
-  type MeasurementUnit,
+  type LengthMeasurement,
+  type LengthUnit,
   type UnitPreferences,
 } from './units.js';
 
@@ -31,22 +31,22 @@ const NOTHING_AT_ALL = 0;
 
 export interface Band {
   readonly id: ContainerLengthBand | ContainerDepthBand;
-  readonly from: Measurement;
-  readonly to: Measurement | null;
+  readonly from: LengthMeasurement;
+  readonly to: LengthMeasurement | null;
 }
 
 export type SizeDimension = 'length' | 'width' | 'depth';
 
-function centimetresOf(measurement: Measurement): number {
-  const millimetres =
-    measurement.unit === 'm'
-      ? measurement.value * MM_PER_M
-      : measurement.unit === 'ft'
-        ? measurement.value * MM_PER_INCH * INCHES_PER_FOOT
-        : measurement.unit === 'in'
-          ? measurement.value * MM_PER_INCH
-          : measurement.value * MM_PER_CM;
-  return millimetres / MM_PER_CM;
+const MM_PER_LENGTH_UNIT: Readonly<Record<LengthUnit, number>> = {
+  mm: 1,
+  cm: MM_PER_CM,
+  m: MM_PER_M,
+  in: MM_PER_INCH,
+  ft: MM_PER_INCH * INCHES_PER_FOOT,
+};
+
+function centimetresOf(measurement: LengthMeasurement): number {
+  return (measurement.value * MM_PER_LENGTH_UNIT[measurement.unit]) / MM_PER_CM;
 }
 
 export function figureOf(band: Band): number {
@@ -69,19 +69,19 @@ export function bandLabel(
   return `${low} ${joiner} ${high}`;
 }
 
-function metres(value: number): Measurement {
+function metres(value: number): LengthMeasurement {
   return { value, unit: 'm' };
 }
 
-function centimetres(value: number): Measurement {
+function centimetres(value: number): LengthMeasurement {
   return { value, unit: 'cm' };
 }
 
-function feet(value: number): Measurement {
+function feet(value: number): LengthMeasurement {
   return { value, unit: 'ft' };
 }
 
-function inches(value: number): Measurement {
+function inches(value: number): LengthMeasurement {
   return { value, unit: 'in' };
 }
 
@@ -93,7 +93,7 @@ export interface DepthBand extends Band {
   readonly id: ContainerDepthBand;
 }
 
-type BandTable<TBand extends Band> = readonly [TBand, ...TBand[]];
+export type BandTable<TBand extends Band> = readonly [TBand, ...TBand[]];
 
 const LENGTH_BANDS: Readonly<Record<UnitSystem, BandTable<LengthBand>>> = {
   metric: [
@@ -159,12 +159,12 @@ export function bandNamed(
 
 const SIZE_DECIMALS = 1;
 
-export function figureInUnit(cm: number, unit: MeasurementUnit): Measurement {
+export function figureInUnit(cm: number, unit: LengthUnit): LengthMeasurement {
   const perUnit = centimetresOf({ value: 1, unit });
   return { value: Number((cm / perUnit).toFixed(SIZE_DECIMALS)), unit };
 }
 
-export function unitAsked(dimension: SizeDimension, system: UnitSystem): MeasurementUnit {
+export function unitAsked(dimension: SizeDimension, system: UnitSystem): LengthUnit {
   return bandsFor(dimension, system)[0].from.unit;
 }
 
@@ -205,7 +205,7 @@ export function unitOfAnswer(
   answer: SizeAnswer,
   dimension: SizeDimension,
   system: UnitSystem,
-): MeasurementUnit {
+): LengthUnit {
   return answer.kind === 'band' ? answer.band.from.unit : unitAsked(dimension, system);
 }
 

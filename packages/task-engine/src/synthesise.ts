@@ -148,10 +148,9 @@ function writeMeasurement(slot: MeasurementSlot, value: SlotValue, units: UnitPr
   if (typeof value !== 'number') {
     throw new Error(`A measurement slot carried "${String(value)}", which is not a number.`);
   }
-  const measurement = { value, unit: slot.unit };
   return slot.rendering === 'water_over_area'
-    ? formatWaterPerArea(measurement, units)
-    : formatMeasurement(measurement, units);
+    ? formatWaterPerArea({ value, unit: slot.unit }, units)
+    : formatMeasurement({ value, unit: slot.unit }, units);
 }
 
 function clauseSlots(
