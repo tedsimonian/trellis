@@ -14,10 +14,10 @@ import { ChoiceButton, ChoiceRow, PrimaryButton } from './controls';
  * and nothing forgives anything. It replaces the footer's controls rather than
  * opening a dialog over them, which is what keeps the common case at one tap.
  *
- * The answers are degrees rather than a boolean, and no more of them than
- * `renderRule.confirmationMaxDegrees` allows. Every one is read from
- * `COMPLETION_DEGREES` rather than typed out here, so what this question draws
- * and what that ceiling is asserted against cannot come apart.
+ * The answers are degrees rather than a boolean, and no more than three of
+ * them. Every one is read from `COMPLETION_DEGREES` rather than typed out here,
+ * so what this question draws and what that ceiling is asserted against cannot
+ * come apart.
  */
 
 /**

@@ -48,9 +48,9 @@ const SMALL_NUMBER_WORDS = [
  * The same numbers as the word that puts a thing in an order.
  *
  * One entry per number word above, because the count line names a position in
- * the day and the day is capped at `renderRule.dayMaxCards`. Nothing past the
- * cap can reach the fifth of these, and they are written out anyway so that
- * raising the cap does not quietly fall through to the digits below.
+ * the day and the day is capped at `DAY_MAX_CARDS` in `day/day.ts`. Nothing
+ * past the cap can reach the fifth of these, and they are written out anyway so
+ * that raising the cap does not quietly fall through to the digits below.
  */
 const SMALL_ORDINAL_WORDS = [
   'first',
@@ -840,11 +840,10 @@ export const TRY_AGAIN = 'Try again';
  * The question a late completion asks, and its three answers.
  *
  * The design system's confirmation rule is degrees rather than a boolean, no
- * more of them than `renderRule.confirmationMaxDegrees` allows, in the order of
- * the thing being measured. Here the thing being measured is how long ago, so
- * the order runs from the most recent answer to the one that needs a list.
- * Nothing here implies the gardener failed: the question is about the record,
- * never about them.
+ * more than three of them, in the order of the thing being measured. Here the
+ * thing being measured is how long ago, so the order runs from the most recent
+ * answer to the one that needs a list. Nothing here implies the gardener
+ * failed: the question is about the record, never about them.
  *
  * These are the words. `COMPLETION_DEGREES` in `./completion` is the list the
  * footer draws, and it is what that ceiling is asserted against.

@@ -1165,9 +1165,9 @@ const NO_HARVEST = 'no harvest';
  * it is the only one of the three that speaks about the crop rather than about
  * the gardener's place or year.
  *
- * It measures 22 characters against `renderRule.kickerMaxChars`, which is what
+ * It measures 22 characters against the 27-character kicker cap, which is what
  * the card holds all four of its labels to. `copy.test.ts` measures it against
- * the token rather than against that sentence, so moving the cap moves the gate.
+ * the cap rather than against that sentence, so moving the cap moves the gate.
  */
 export const PAST_ITS_SOWING_WINDOW = 'Past its sowing window';
 
@@ -1201,9 +1201,9 @@ const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
  * interface inventing the half of the fact a drained stage deliberately
  * withholds.
  *
- * It measures 5 characters against `renderRule.kickerMaxChars`, which is what
+ * It measures 5 characters against the 27-character kicker cap, which is what
  * the card holds all of its labels to, and `copy.test.ts` measures it against
- * the token rather than against that sentence.
+ * the cap rather than against that sentence.
  */
 export const SPENT = 'Spent';
 

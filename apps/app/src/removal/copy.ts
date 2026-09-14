@@ -74,8 +74,8 @@ export const PLANT_CLOSING = 'Your diary keeps everything that happened to it.';
  * **all of it**, which are the two things the captain asked for by name, and it
  * says them in the agent's own first person rather than as a warning notice.
  * *No way to undo* rather than *irreversible*, and *get any of it back* rather
- * than *cannot be restored*. It is 106 characters against
- * `renderRule.cardBodyMaxChars` at 140.
+ * than *cannot be restored*. It is 106 characters against the 140-character
+ * card body cap.
  */
 export const ACCOUNT_CLOSING =
   'Every one of them, and the account itself. There is no way to undo this and no way for me to get any of it back.';
