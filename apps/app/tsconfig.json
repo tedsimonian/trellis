@@ -46,9 +46,6 @@
     "entry-defers-the-app.test.ts",
     // Reads this very file off disk, so it runs in Node beside the others.
     "tsconfig-include.test.ts",
-    // Reads the app's own source off disk to prove the visual harness reaches
-    // nothing a shipped build carries, so it runs in Node beside the others.
-    "harness-inertness.test.ts",
     // Takes the real project fingerprint, so it runs in Node beside the others
     // rather than on the device.
     "fingerprint-off-the-build-worker.test.ts",

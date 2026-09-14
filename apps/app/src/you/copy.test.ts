@@ -700,8 +700,7 @@ describe('what the screen says about the build drawing it', () => {
 
   it('states the absence rather than going blank, as the address row already does', () => {
     // A line that simply empties reads as a screen that failed to load. Neither
-    // figure is reachable in a browser, which is where the visual harness draws
-    // this screen.
+    // figure is reachable in a browser.
     expect(buildLine(null)).toBe(NO_BUILD_NUMBER);
     expect(commitLine(null)).toBe(NO_COMMIT);
   });

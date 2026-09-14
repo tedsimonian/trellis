@@ -4,22 +4,14 @@
     "src/index.{ts,tsx}",
     "src/cli.{ts,tsx}",
     "**/api/*.{ts,tsx,js}",
-    "**/*.harness.{ts,tsx}",
     "*.config.js",
     "**/a-build-workers-environment.js"
   ],
   "ignoreUnresolvedImports": ["../dist/inngest.js", "../dist/identity.js"],
-  "ignorePatterns": ["tools/visual-harness/cards/**"],
   "workspaces": {
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },
-  "ignoreDependencies": [
-    "expo-dev-client",
-    "expo-splash-screen",
-    "expo-updates",
-    "react-dom",
-    "react-native-web"
-  ],
+  "ignoreDependencies": ["expo-dev-client", "expo-splash-screen", "expo-updates"],
   "duplicates": {
     "ignore": ["**/generated/**"]
   },

@@ -40,9 +40,8 @@ const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 /**
  * Everything a gardener says before the crops: one raised bed, sunny, for food.
  *
- * The same answers `use-onboarding.harness.ts` seeds the visual harness with and
- * `out-of-season.test.ts` narrows against, so a claim about what a gardener is
- * offered is made against the garden the pictures are taken of.
+ * The same answers `out-of-season.test.ts` narrows against, so a claim about
+ * what a gardener is offered is made against the same garden.
  */
 const ANSWERED: OnboardingAnswers = {
   ...NO_ANSWERS,

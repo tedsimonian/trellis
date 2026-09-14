@@ -48,8 +48,7 @@ const PLATFORM_SOUND = 'default';
  *
  * A platform that cannot answer is read as a refusal rather than as unknown,
  * which is what stops the app putting a dialog up on something that has no
- * dialog to show: the web target the visual harness runs against is the case
- * that exists today. The two answers have the same consequence anyway, which is
+ * dialog to show. The two answers have the same consequence anyway, which is
  * no address on file and nothing sent.
  *
  * @returns What the platform says, or a refusal where it cannot say.

@@ -79,9 +79,7 @@ import { withWorkDone, type WorkDone } from './season/worked';
  *
  * The seeded season is not the fallback. It is one committed Minneapolis garden
  * and showing it to somebody in Seville would be the product inventing a
- * garden, which is the one thing it must never do. `loadSeason` still exists and
- * has one caller: the visual harness's own stand-in, which photographs the app's
- * surfaces without walking eleven screens first.
+ * garden, which is the one thing it must never do.
  *
  * A season is stored in the wire shape rather than the drawn one, because a
  * `Date` does not survive `JSON.stringify` and back. That is the same shape

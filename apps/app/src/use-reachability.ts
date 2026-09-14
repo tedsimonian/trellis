@@ -13,8 +13,7 @@ import { createReachabilityWatch, type ReachabilitySource } from './reachability
  * The rule this file holds is in `reachability.ts` and is tested there, and the
  * request itself is in `probe-host.ts`. This is the edge, in the same shape
  * `use-clock.ts` is the edge for the clock: platform calls, no decisions. The
- * one thing it decides is which host is asked, and that is the one thing the
- * visual harness's stand-in beside it answers differently.
+ * one thing it decides is which host is asked.
  */
 
 // The same two platform calls the clock takes, for the same reason: the gardener

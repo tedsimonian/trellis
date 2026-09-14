@@ -764,9 +764,9 @@ export const THIS_BUILD = 'This build';
 /**
  * What the build line says where there is no installed copy to read.
  *
- * The web bundle the visual harness draws, and nothing a gardener ever holds.
- * Stated rather than left blank for the reason `NO_ADDRESS` is: a line that
- * simply goes empty reads as a screen that failed to load.
+ * Nothing a gardener ever holds. Stated rather than left blank for the reason
+ * `NO_ADDRESS` is: a line that simply goes empty reads as a screen that failed
+ * to load.
  */
 export const NO_BUILD_NUMBER = 'no build number on this copy';
 

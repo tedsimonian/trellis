@@ -148,9 +148,9 @@ function SignIn(): React.JSX.Element {
  * The gate is whether the gardener has a garden, and the device is only the
  * first place that is asked. A gardener who has not been through onboarding has
  * told the product nothing, and every screen behind the tab bar would have
- * nothing true to draw: the seeded Minneapolis garden is a fixture for the
- * harness and a developer, and putting it in front of somebody in Seville would
- * be the product inventing a garden.
+ * nothing true to draw: the seeded Minneapolis garden is a fixture for a
+ * developer, and putting it in front of somebody in Seville would be the
+ * product inventing a garden.
  *
  * **A device holding nothing is not the same as a gardener with no garden.** A
  * phone that has been replaced holds nothing and its owner may have a season of
@@ -608,8 +608,7 @@ function Shell(): React.JSX.Element {
  *
  * The safe-area context is here rather than around the tab bar alone, because
  * the sign-in screen sits under the same notch. It is `SafeArea` rather than
- * the library's own provider so that the visual harness can state what the
- * design system reserves, which a browser cannot measure; see `safe-area.tsx`.
+ * the library's own provider; see `safe-area.tsx`.
  * The theme provider is outside both, because a palette is settled before there
  * is a session to draw in it.
  *

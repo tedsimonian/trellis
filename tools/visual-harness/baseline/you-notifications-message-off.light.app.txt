@@ -1,7 +1,0 @@
-picture sha256:f12dab329875052fc785b38a42c377ed61c99ec6cb87f0971a4165fe2f640e09
-
-Messages
-Daily message
-Off
-Frost warnings
-On

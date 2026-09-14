@@ -26,6 +26,8 @@ dist
 coverage
 .turbo
 *.tsbuildinfo
-/shots
 supabase/.temp
 .DS_Store
+
+# Previews `tools/brand` writes.
+/shots
