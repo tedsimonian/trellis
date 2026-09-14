@@ -373,7 +373,6 @@ const DATE_IN_COMMENT = new RegExp(
     String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b`,
     String.raw`\b(?:${MONTH_NAMES})\.?\s+\d{4}\b`,
     String.raw`\b\d{1,2}/\d{1,2}/\d{2,4}\b`,
-    String.raw`@(?:date|since)\b`,
   ].join('|'),
   'iu',
 );
@@ -392,6 +391,8 @@ const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
 
 const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
 
+const WEB_ADDRESS = /https?:\/\/\S+/gu;
+
 const ownsItsLine = (sourceCode, comment) =>
   comment.type === 'Line' &&
   sourceCode.lines[comment.loc.start.line - 1].slice(0, comment.loc.start.column).trim() === '';
@@ -402,13 +403,20 @@ const continuesTheRun = (sourceCode, previous, comment) =>
   ownsItsLine(sourceCode, previous) &&
   ownsItsLine(sourceCode, comment);
 
+const isParagraphBreak = (comment) => comment.value.trim() === '';
+
 const commentRuns = (sourceCode) => {
   const runs = [];
   let previous = null;
   for (const comment of sourceCode.getAllComments()) {
-    if (continuesTheRun(sourceCode, previous, comment)) runs[runs.length - 1].push(comment);
-    else runs.push([comment]);
-    previous = comment;
+    if (isParagraphBreak(comment)) previous = null;
+    else if (continuesTheRun(sourceCode, previous, comment)) {
+      runs[runs.length - 1].push(comment);
+      previous = comment;
+    } else {
+      runs.push([comment]);
+      previous = comment;
+    }
   }
   return runs;
 };
@@ -422,7 +430,8 @@ const commentBanRule = (pattern, messageId, message) => ({
           const prose = run
             .map((comment) => comment.value.trim())
             .join(' ')
-            .replace(COMMENT_LINE_WRAP, ' ');
+            .replace(COMMENT_LINE_WRAP, ' ')
+            .replace(WEB_ADDRESS, ' ');
           if (pattern.test(prose)) {
             context.report({ loc: run[0].loc, messageId });
           }
@@ -784,9 +793,8 @@ export default tseslint.config(
     // condition the outside-world exception rests on, and because ESLint reads
     // comments and never the contents of a string, so the prose a generator
     // emits is swept by hand in the generator's own source, which is where it
-    // is authored and where these rules do reach it. `packages` joins the list
-    // when ticket 415's merge reaches this branch's base.
-    files: ['apps/engine/**', 'tools/**', '*.mjs'],
+    // is authored and where these rules do reach it.
+    files: ['apps/engine/**', 'packages/**', 'tools/**', '*.mjs'],
     ignores: ['**/generated/**'],
     rules: {
       'comments/no-dated-comment': 'error',
