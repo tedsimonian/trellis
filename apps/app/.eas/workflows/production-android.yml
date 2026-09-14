@@ -52,7 +52,7 @@
 # human to submit, and a JavaScript change reaches installed production apps as
 # an update.
 #
-# Android only, for the reason given in e2e-test-android.yml.
+# Android only. There is no Apple developer account.
 name: Production (Android)
 
 on:
@@ -62,12 +62,11 @@ on:
 # EAS does not accept a custom group yet. This exact placeholder is the value
 # its documentation asks for, so the workflow keeps working when it does.
 #
-# It queues where e2e-test-android.yml cancels, and the difference is what the
-# two files guard. That one guards a test run, where the newest commit is the
-# only one worth testing. This one guards a ship: cancelling an in-flight run to
-# start a newer one loses the older change's build for as long as the queue
-# stays busy, and the whole point of the automatic trigger is that what lands on
-# the trunk ships. Queueing costs a build window and nothing else.
+# It queues rather than cancelling, because it guards a ship: cancelling an
+# in-flight run to start a newer one loses the older change's build for as long
+# as the queue stays busy, and the whole point of the automatic trigger is that
+# what lands on the trunk ships. Queueing costs a build window and nothing
+# else.
 concurrency:
   cancel_in_progress: false
   group: ${{ workflow.filename }}-${{ github.ref }}

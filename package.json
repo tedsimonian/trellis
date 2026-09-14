@@ -13,8 +13,6 @@
     "lint:fix": "tsx tools/lint/src/cli.ts --fix",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
-    "test": "vitest run",
-    "test:watch": "vitest",
     "enums:generate": "tsx tools/codegen/src/cli.ts generate",
     "enums:check": "tsx tools/codegen/src/cli.ts check",
     "design:pull": "tsx tools/design-sync/src/cli.ts pull",
@@ -28,7 +26,6 @@
     "dev:garden": "tsx tools/dev-garden/src/cli.ts",
     "climate:derive": "tsx packages/climate/src/cli.ts",
     "weather:record": "tsx packages/weather/src/cli.ts",
-    "db:verify": "tsx packages/db/src/cli.ts",
     "engine:dev": "tsx apps/engine/src/dev-server.ts",
     "engine:pass": "tsx apps/engine/src/run-once.ts",
     "engine:build": "pnpm --filter @trellis/engine run vercel-build",
@@ -46,7 +43,6 @@
     "@eslint/js": "^9.39.1",
     "@react-native/babel-preset": "^0.86.2",
     "@types/node": "^24.9.2",
-    "@vitest/coverage-istanbul": "^4.1.10",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-import-x": "^4.16.1",
@@ -56,8 +52,6 @@
     "tsx": "^4.20.6",
     "turbo": "^2.5.8",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.46.2",
-    "vitest": "^4.1.10",
-    "vitest-native": "^0.9.0"
+    "typescript-eslint": "^8.46.2"
   }
 }

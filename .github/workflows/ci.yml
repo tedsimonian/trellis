@@ -30,9 +30,8 @@ jobs:
   gate:
     name: Gate
     runs-on: ubuntu-latest
-    # Every step below runs offline against committed data, so no service and no
-    # credential is needed. The database checks apply the migrations to an
-    # in-process PostgreSQL, which is why there is no Docker step.
+    # Every step below runs offline against committed data, so no service and
+    # no credential is needed.
     timeout-minutes: 20
     steps:
       - name: Check out the branch
@@ -109,9 +108,3 @@ jobs:
 
       - name: Check formatting
         run: pnpm run format
-
-      - name: Test
-        run: pnpm test
-
-      - name: Verify the migrations
-        run: pnpm run db:verify

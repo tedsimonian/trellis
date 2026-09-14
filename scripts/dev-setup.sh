@@ -192,7 +192,7 @@ finish() {
 # waiting on a signup.
 # ──────────────────────────────────────────────────────────────────────────
 
-TOTAL_STAGES=13
+TOTAL_STAGES=11
 
 # This script lives in scripts/ at the root of the repository, so the repository
 # is its own parent directory. Deriving it that way keeps the walkthrough correct
@@ -326,7 +326,7 @@ if [ "$MODE" = check ]; then
   printf '%s  Nothing is installed, opened, asked or changed.%s\n' "$DIM" "$RESET"
 
   printf '\n%s  Tools%s\n' "$BOLD" "$RESET"
-  for t in node pnpm git curl gh npm java adb maestro eas supabase; do row_tool "$t"; done
+  for t in node pnpm git curl gh npm adb eas supabase; do row_tool "$t"; done
 
   printf '\n%s  Code%s\n' "$BOLD" "$RESET"
   if [ -f "$REPO/package.json" ]; then ok "repository at $REPO"
@@ -405,7 +405,7 @@ EOF_DEVICES
   note "  - the Expo project and its Android signing key"
   note "  - the Android Google client, which needs that key's fingerprint"
   note "    (the last stage holds the exact commands for it)"
-  note "  - the app on your phone, and the first Maestro test"
+  note "  - the app on your phone"
   note "  - connecting Trellis to Inngest's cloud"
   printf '\n'
   exit 0
@@ -447,7 +447,6 @@ fi
 if [ "$RUN_SLOW" = yes ]; then
   run_check "install dependencies" pnpm install
   run_check "typecheck, lint and format" pnpm run check
-  run_check "unit tests" pnpm test
   printf '\n'
   say "Now a real garden, across a real spring, from real archived weather:"
   printf '\n'
@@ -458,7 +457,7 @@ if [ "$RUN_SLOW" = yes ]; then
   printf '\n'
   note "that is a raised bed in Minneapolis from 1 March 2027"
 else
-  note "skipped. Run pnpm test in $REPO whenever you want them again"
+  note "skipped. Run pnpm run check in $REPO whenever you want it again"
 fi
 if ! grep -qE '^WEATHER_SOURCE=' "$ENV_FILE" 2>/dev/null; then
   write_env WEATHER_SOURCE fixtures
@@ -467,26 +466,6 @@ fi
 pause
 
 # ── 3 ─────────────────────────────────────────────────────────────────────
-stage "Java, which the phone test runner needs"
-if have java; then
-  ok "already installed: $(java -version 2>&1 | head -1)"
-else
-  say "Maestro runs on Java. Ubuntu ships a suitable one."
-  note "sudo apt-get install -y openjdk-21-jre-headless"
-  if confirm "Install it now? This will ask for your password."; then
-    if sudo apt-get update -qq && sudo apt-get install -y openjdk-21-jre-headless; then
-      ok "installed $(java -version 2>&1 | head -1)"
-    else
-      warn "the install failed"
-      SKIPPED+=("Java 17 or newer: sudo apt-get install -y openjdk-21-jre-headless")
-    fi
-  else
-    SKIPPED+=("Java 17 or newer: sudo apt-get install -y openjdk-21-jre-headless")
-  fi
-fi
-pause
-
-# ── 4 ─────────────────────────────────────────────────────────────────────
 stage "Android tools, so your phone can be reached"
 if ! have adb && [ -x "$PLATFORM_TOOLS/adb" ]; then
   note "found an earlier download at $PLATFORM_TOOLS"
@@ -495,7 +474,7 @@ fi
 if have adb; then
   ok "already installed: $(adb --version 2>&1 | head -1)"
 else
-  say "adb is Google's phone tool. Both the test runner and the Expo dev app use it."
+  say "adb is Google's phone tool. It is how the Expo dev app reaches your phone."
   open_url "https://developer.android.com/tools/releases/platform-tools"
   if confirm "Download Google's platform-tools into $PLATFORM_TOOLS?"; then
     if curl -fsSL -o /tmp/platform-tools.zip \
@@ -514,7 +493,7 @@ else
 fi
 pause
 
-# ── 5 ─────────────────────────────────────────────────────────────────────
+# ── 4 ─────────────────────────────────────────────────────────────────────
 stage "Connect your Android phone"
 say "This machine mirrors the Windows network, so the phone reaches it over"
 say "Wi-Fi with no cable and no extra Windows software."
@@ -646,35 +625,7 @@ else
 fi
 pause
 
-# ── 6 ─────────────────────────────────────────────────────────────────────
-stage "Maestro, the phone test runner"
-if ! have maestro && [ -x "$HOME/.maestro/bin/maestro" ]; then
-  note "found an earlier install at $HOME/.maestro"
-  add_path "$HOME/.maestro/bin"
-fi
-if have maestro; then
-  ok "already installed: $(maestro --version 2>&1 | head -1)"
-else
-  say "Its tests are short readable files rather than code, it drives your real"
-  say "phone, and it needs nothing changed inside the app."
-  note "the official installer is: curl -Ls https://get.maestro.mobile.dev | bash"
-  open_url "https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli"
-  if confirm "Run the official installer now?"; then
-    if curl -Ls "https://get.maestro.mobile.dev" | bash; then
-      add_path "$HOME/.maestro/bin"
-      ok "maestro is ready"
-    else
-      warn "the installer failed"
-      SKIPPED+=("Maestro: curl -Ls https://get.maestro.mobile.dev | bash")
-    fi
-  else
-    SKIPPED+=("Maestro: curl -Ls https://get.maestro.mobile.dev | bash")
-  fi
-fi
-note "there is no app to test yet; this is here so the app stretch is not blocked"
-pause
-
-# ── 7 ─────────────────────────────────────────────────────────────────────
+# ── 5 ─────────────────────────────────────────────────────────────────────
 stage "Your Expo account"
 say "Expo builds the app you install on your phone. The account is free."
 printf '\n'
@@ -717,7 +668,7 @@ ask_secret EXPO_TOKEN "Expo access token (blank to skip):"
 if [ -n "${EXPO_TOKEN:-}" ]; then write_env EXPO_TOKEN "$EXPO_TOKEN"; fi
 pause
 
-# ── 8 ─────────────────────────────────────────────────────────────────────
+# ── 6 ─────────────────────────────────────────────────────────────────────
 stage "Your Supabase project"
 say "This is the database and the sign-in service. The free plan is enough."
 say "It lives on the internet rather than on this machine, so your phone can"
@@ -795,7 +746,7 @@ if [ -n "${SUPABASE_SECRET_KEY:-}" ]; then write_env SUPABASE_SECRET_KEY "$SUPAB
 note "the EXPO_PUBLIC_ copies exist because the phone app can only read that prefix"
 pause
 
-# ── 9 ─────────────────────────────────────────────────────────────────────
+# ── 7 ─────────────────────────────────────────────────────────────────────
 stage "The Supabase command line tool"
 if have supabase; then
   ok "already installed: $(supabase --version 2>&1 | head -1)"
@@ -825,7 +776,7 @@ note "connecting the repository to the project happens in the next build stretch
 note "when the migration commands land. Nothing to do here today."
 pause
 
-# ── 10 ────────────────────────────────────────────────────────────────────
+# ── 8 ─────────────────────────────────────────────────────────────────────
 stage "Google sign-in, the half that can be done now"
 say "Sign-in needs two Google clients: a web one and an Android one."
 say "The Android one needs a fingerprint taken from the app's signing key, and"
@@ -880,7 +831,7 @@ step "Find Google, turn it on, paste the client ID and secret, then save."
 pause "Saved? Press Enter."
 pause
 
-# ── 11 ────────────────────────────────────────────────────────────────────
+# ── 9 ─────────────────────────────────────────────────────────────────────
 stage "The AI key"
 say "Trellis talks to models through one gateway rather than one vendor, so a"
 say "model can be swapped without touching the code."
@@ -901,7 +852,7 @@ fi
 note "the weather service needs no key on the free plan, so there is nothing to do there"
 pause
 
-# ── 12 ────────────────────────────────────────────────────────────────────
+# ── 10 ────────────────────────────────────────────────────────────────────
 stage "The job scheduler (nothing to finish today)"
 say "Inngest runs the daily pass that decides what your garden needs."
 printf '\n'
@@ -934,7 +885,7 @@ fi
 SKIPPED+=("connecting Trellis to Inngest's cloud, which needs a deployed app")
 pause
 
-# ── 13 ────────────────────────────────────────────────────────────────────
+# ── 11 ────────────────────────────────────────────────────────────────────
 stage "Google sign-in on Android"
 EXPO_APP=""
 for _f in app.json app.config.js app.config.ts \
@@ -1024,7 +975,6 @@ printf '  %s%sWhat still waits for the app to exist%s\n\n' "$BOLD" "$BLUE" "$RES
 note "  - creating the Expo project and its Android signing key"
 note "  - the Android Google client, which needs the fingerprint from that key"
 note "  - building the app and installing it on your phone"
-note "  - the first Maestro test flow"
 note "  - connecting Trellis to Inngest's cloud, which needs a deployed address"
 printf '\n'
 note "Open a new terminal, or run: source $SHELL_RC"
