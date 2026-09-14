@@ -23,9 +23,9 @@ Every decision is seeded.
 Two runs with the same seed give the same answer, which is the only thing that makes the tool useful for judging a change to a rule.
 The seed is printed at the top of every report, so a surprising run can be reproduced exactly.
 
-## The figures other files quote
+## The figures this file quotes
 
-Readings from this tool are quoted in `packages/domain/src/constants.ts` and in this file, each with a date beside it, and a figure that goes stale is invisible until somebody re-runs the command by hand.
+Readings from this tool are quoted in this file, each with a date beside it, and a figure that goes stale is invisible until somebody re-runs the command by hand.
 
 ## The profiles
 

@@ -4,8 +4,9 @@ import { err, ok, type Result } from '@trellis/domain';
  * Taking a person's sign-in identity away, which is the last thing an account
  * deletion has to do and the one thing the migrations cannot.
  *
- * `packages/domain/src/identity.ts` holds the whole argument for why this call
- * is made here rather than on the phone. What this file holds is the order, and
+ * `packages/domain/src/identity.ts` holds the route and the answer shape, and the
+ * credential that can delete an auth user lives here rather than on the phone,
+ * which is why the call is made here. What this file holds is the order, and
  * the order is the point: the identity goes **after** the product database has
  * let go of the profile, never before. `apps/app/src/removal/write.ts` already
  * keeps that shape for the two acts it had, and the reasoning is its own: a

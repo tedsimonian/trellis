@@ -112,8 +112,8 @@ const publicEnvSchema = z.object({
    * Deleting an account has to take the sign-in identity too, and that call
    * needs Supabase's admin API and the secret key, which this contract keeps out
    * of the bundle. So the phone asks the engine to do it and this is the address
-   * it asks; `packages/domain/src/identity.ts` holds the whole argument and the
-   * path, so only the host is a value.
+   * it asks; `packages/domain/src/identity.ts` holds the route, so only the host
+   * is a value.
    *
    * Optional for the reason the Android client is: it cannot exist until the
    * engine is deployed, and every other surface in the app works without it. Its
