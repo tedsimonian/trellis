@@ -86,10 +86,10 @@ jobs:
       - name: Check the generated enumeration artefacts
         run: pnpm run enums:check
 
-      # The artefact the app opens on. Every task, window and garden the
-      # gardener sees is replayed into it at build time, so a hand edit to it,
-      # or curated data that changed without a regenerate, has to fail here
-      # rather than drift quietly into a build.
+      # The artefact is generated from the curated data by running the task
+      # engine over it, so a hand edit to it, or curated data that changed
+      # without a regenerate, has to fail here rather than drift quietly into
+      # a build.
       - name: Check the generated season artefact
         run: pnpm run seed:check
 

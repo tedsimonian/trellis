@@ -46,9 +46,7 @@ import {
  * anywhere fails when it does: it is prose, so no compiler reads it and no test
  * asks it anything. This branch corrected such a sentence in four separate
  * rounds before the rule was written down, and each round retyped a digit that
- * the next entry made stale again. So a count is said without a number, and
- * asserted by a test in the one place a number really carries the argument,
- * which is every document `read-failure.test.ts` reads.
+ * the next entry made stale again. So a count is said without a number.
  */
 
 /**
