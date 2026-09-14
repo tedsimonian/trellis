@@ -54,15 +54,11 @@ export function seasonSpanFor(crop: CropRecord, climate: ClimateCell, at: Date):
   const opens = fromDayOfYear(year, climate.last_spring_frost.p50_day_of_year);
   const season = climate.growing_season_days;
   const ready = addDays(goesIn, crop.sowing.days_to_maturity.max);
-  const start = clamped(differenceInDays(opens, goesIn) / season);
+  const start = clampToUnitInterval(differenceInDays(opens, goesIn) / season);
   const finish = differenceInDays(opens, ready) / season;
   return {
     start,
     length: clampToUnitInterval(Math.min(1 - start, finish - start)),
     overruns: finish > 1,
   };
-}
-
-function clamped(share: number): UnitInterval {
-  return clampToUnitInterval(share);
 }
