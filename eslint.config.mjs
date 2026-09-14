@@ -359,8 +359,9 @@ export default tseslint.config(
   },
   {
     // Node's globals, for everything that runs in Node: the tools, the CLIs,
-    // the configuration files, and the build-time half of the phone app. Stated as an exclusion rather than a file list because
-    // Node is the default here and the device is the exception.
+    // the configuration files, and the build-time half of the phone app.
+    // Stated as an exclusion rather than a file list because Node is the
+    // default here and the device is the exception.
     //
     // Flat config merges `languageOptions.globals` rather than replacing it,
     // so a later block cannot take these away again. Withholding them from the

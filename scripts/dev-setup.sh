@@ -311,7 +311,7 @@ case "${1:-}" in
   --check|-c) MODE=check ;;
   --help|-h)
     printf 'usage: setup.sh [--check]\n\n'
-    printf '  (no flag)   walk through all thirteen stages. Safe to re-run: it\n'
+    printf '  (no flag)   walk through all eleven stages. Safe to re-run: it\n'
     printf '              detects what is done and offers your saved values back.\n'
     printf '  --check     report what is in place. Installs nothing, opens no\n'
     printf '              browser, asks nothing, changes nothing.\n\n'
