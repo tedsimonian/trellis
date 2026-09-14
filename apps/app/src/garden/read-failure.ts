@@ -75,8 +75,7 @@ import {
  * sentence anywhere else says what puts a code on the list rather than which
  * codes are on it, and adding one changes no prose at all. Restating it is what
  * drifted four ways inside a single review pass, which is the same failure the
- * counted sentences above already record and is why the guard in
- * `read-failure.test.ts` now covers a name as well as a number.
+ * counted sentences above already record.
  *
  * Every one of these is claimed at the point it happens rather than worked out
  * afterwards from a sentence: a message is prose written by whatever refused,
