@@ -168,7 +168,7 @@ export interface WireSeededSeason {
   readonly days: readonly WireSeededDay[];
 }
 
-/** The season the app opens on. */
+/** The season the curated data produces, run through the task engine one day at a time. */
 export const SEEDED_SEASON: WireSeededSeason = {
   spaces: [
     {

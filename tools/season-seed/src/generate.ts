@@ -393,7 +393,7 @@ export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
     days: season.days,
   };
   const contents = `${headerFor(forecast)}
-/** The season the app opens on. */
+/** The season the curated data produces, run through the task engine one day at a time. */
 export const SEEDED_SEASON: WireSeededSeason = ${JSON.stringify(value, null, JSON_INDENT)};
 `;
   return [{ path: ARTEFACT_PATH, contents }, cropCatalogue(catalogue)];
