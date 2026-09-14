@@ -3,7 +3,7 @@ scope: database
 value_type: string
 postgres_type: planting_status
 ordered: false
-summary: What state a planting is in. The last two values exist for the perennial work in plan section 7.4 and are unused in v1.
+summary: What state a planting is in. The last two values exist for the perennial work and are unused in v1.
 values:
   - value: planned
     rationale: >-

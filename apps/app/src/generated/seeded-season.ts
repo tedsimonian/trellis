@@ -17,8 +17,8 @@
 //
 // The forecast behind it covers 2026-08-18 to 2026-08-24 and nothing
 // past that. After the last of those days the day's own quiet strip states that
-// the weather is out of date, which is what `component-states.html` asks for.
-// Retake it with `pnpm weather:record`, move `SEED` in
+// the weather is out of date. Retake it with `pnpm weather:record`, move
+// `SEED` in
 // `tools/season-seed/src/season.ts` and the planting dates with it, then
 // regenerate.
 
@@ -48,21 +48,19 @@ export type WireCandidate = Omit<TaskCandidate, 'window_start' | 'window_end'> &
  * the gardener.
  *
  * Adding a space re-plans from today across every space under the one shared
- * weekly budget, so work already promised in an existing space can move. The
- * captain accepted that cost on 12 August 2026 on one condition: the gardener
- * is told rather than having the plan quietly rewritten. This is what the day
- * reads to tell them.
+ * weekly budget, so work already promised in an existing space can move. That
+ * cost is accepted on one condition: the gardener is told rather than having
+ * the plan quietly rewritten. This is what the day reads to tell them.
  */
 export interface WireReplan {
   /**
    * The day the line about this rebuild was first said, or null for never.
    *
    * The one value behind the line, and it moves one way: never said, then said
-   * on this date, and never rewritten after that. `scenario-add-space.html`
-   * takes the rule from `foundations-dark-theme.html`'s own band and states it
-   * on 17 August 2026: the line is drawn while the stored date is today, so it
-   * is said on the first day the day screen is opened after the rebuild, it
-   * stands for the rest of that day, and it is gone by the morning after.
+   * on this date, and never rewritten after that. The line is drawn while the
+   * stored date is today, so it is said on the first day the day screen is
+   * opened after the rebuild, it stands for the rest of that day, and it is
+   * gone by the morning after.
    *
    * The day the rebuild happened is deliberately not recorded, because keying
    * the line to it "loses the line entirely for every gardener who adds a space
@@ -80,9 +78,9 @@ export interface WireReplan {
  * What the gardener had just added when the plan was rebuilt.
  *
  * The sentence on the day was written for a space and says the same thing about
- * a plant, so `scenario-add-planting.html` made its noun a counted slot on
- * 17 August 2026 rather than writing a second sentence: "I have moved two jobs
- * to fit your new plants in." Recorded here rather than worked out later,
+ * a plant, so its noun is a counted slot rather than a second sentence: "I have
+ * moved two jobs to fit your new plants in." Recorded here rather than worked
+ * out later,
  * because by the morning the gardener reads it the only thing that still knows
  * what they did is the plan.
  */

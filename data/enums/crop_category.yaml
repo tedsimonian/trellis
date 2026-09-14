@@ -5,8 +5,8 @@ postgres_type: crop_category
 ordered: false
 summary: >-
   What the plant is grown for. This is the axis that lets the recommendation
-  balance a first garden, and the axis plan section 7.4 needs so that fruit and
-  ornamentals are a data change rather than a rewrite.
+  balance a first garden, and the axis that keeps fruit and ornamentals a data
+  change rather than a rewrite.
 values:
   - value: vegetable_leaf
     rationale: The harvested part is foliage. Lettuce, rocket, chard, microgreens.
@@ -24,7 +24,7 @@ values:
   - value: flowering_annual
     rationale: >-
       Grown for flowers and raised from seed on a frost-anchored calendar.
-      The seven flowers plan section 7.5 admits to v1.
+      The seven flowers admitted to v1.
   - value: soft_fruit
     rationale: >-
       Perennial fruit on canes, bushes or runners. Distinct from `tree_fruit`

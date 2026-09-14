@@ -2,30 +2,15 @@ import { sqlComment } from './prose.js';
 
 import type { EnumSource } from './enum-source.js';
 
-/**
- * Every Postgres enum type a migration has already shipped, in label order,
- * keyed by the type's name.
- *
- * `supabase/migrations/0001_enums.sql` is generated and rewritten in place
- * whenever the catalogue grows, so a project that recorded it as applied can
- * never receive a type or a value added afterwards. Nothing reported that: the
- * migration ledger says 0001 is applied on both sides, and applying every
- * migration to an empty database always produces the current 0001.
- *
- * This is the record that closes the hole. It says what the migrations have
- * actually put in front of a deployed database, so the generator can work out
- * what such a database is still missing and write the catch-up step itself.
- */
+/** Supabase never re-applies a migration it has already recorded, so a rewritten 0001_enums.sql never reaches a database that has it. */
 export type ShippedEnums = Readonly<Record<string, readonly string[]>>;
 
-/** One label to add to a type that already exists, and the label it goes next to. */
 export interface EnumAddition {
   readonly value: string;
   readonly side: 'BEFORE' | 'AFTER';
   readonly neighbour: string;
 }
 
-/** What one Postgres enum type needs before a deployed database matches the catalogue. */
 export interface EnumCatchUp {
   readonly type: string;
   readonly summary: string;
@@ -34,18 +19,15 @@ export interface EnumCatchUp {
   readonly additions: readonly EnumAddition[];
 }
 
-/** What the catalogue is owed, and what the ledger will say once it is paid. */
 export interface CatchUpPlan {
   readonly steps: readonly EnumCatchUp[];
   readonly ledger: ShippedEnums;
 }
 
-/** The labels a vocabulary declares, as Postgres will hold them. */
 function declaredValues(source: EnumSource): readonly string[] {
   return source.values.map((entry) => String(entry.value));
 }
 
-/** Every vocabulary that reaches a column, keyed by the type name it reaches it as. */
 function postgresSources(sources: readonly EnumSource[]): ReadonlyMap<string, EnumSource> {
   const byType = new Map<string, EnumSource>();
   for (const source of sources) {
@@ -54,19 +36,7 @@ function postgresSources(sources: readonly EnumSource[]): ReadonlyMap<string, En
   return byType;
 }
 
-/**
- * Refuses a catalogue that has dropped a label some database already holds.
- *
- * Removing a label from a Postgres enum is not supported at all: it needs the
- * type rebuilt and every dependent column rewritten. A row already carrying the
- * label would be destroyed by that, so the generator stops rather than writing
- * a migration that would do it.
- *
- * @param type - The Postgres type name.
- * @param shipped - The labels the migrations have already shipped.
- * @param declared - The labels the catalogue declares now.
- * @throws {Error} Naming every label that went missing.
- */
+/** Postgres cannot remove a label from an enum: the type has to be rebuilt and every dependent column rewritten. */
 function assertNothingRemoved(
   type: string,
   shipped: readonly string[],
@@ -79,19 +49,7 @@ function assertNothingRemoved(
   );
 }
 
-/**
- * Refuses a catalogue that has moved a label some database already holds.
- *
- * A label's position is its sort order, so reordering two shipped labels would
- * make a fresh database and an upgraded one disagree about what `ORDER BY`
- * means. `ALTER TYPE ... ADD VALUE` can place a new label anywhere, and can
- * move nothing.
- *
- * @param type - The Postgres type name.
- * @param shipped - The labels the migrations have already shipped, in order.
- * @param declared - The labels the catalogue declares now, in order.
- * @throws {Error} Stating both orders.
- */
+/** A Postgres enum label's position is its sort order, and `ALTER TYPE ... ADD VALUE` can place a new label anywhere but move none. */
 function assertNothingReordered(
   type: string,
   shipped: readonly string[],
@@ -104,20 +62,6 @@ function assertNothingReordered(
   );
 }
 
-/**
- * Where each new label goes, so an upgraded database ends with the label order
- * a fresh one gets from 0001.
- *
- * The walk is in catalogue order, so the label before a new one always exists
- * by the time that new one is added: it was either already shipped or added a
- * statement ago. Only the very first label in the list has nothing before it,
- * and it is anchored before the first label already shipped instead.
- *
- * @param shipped - The labels the migrations have already shipped, in order.
- * @param declared - The labels the catalogue declares now, in order.
- * @param firstShipped - The earliest shipped label, which is what a leading addition anchors on.
- * @returns One addition per label the catalogue has gained, in catalogue order.
- */
 function additionsFor(
   shipped: readonly string[],
   declared: readonly string[],
@@ -138,15 +82,6 @@ function additionsFor(
   return additions;
 }
 
-/**
- * What one vocabulary owes a deployed database, or null when it owes nothing.
- *
- * @param source - The vocabulary, already validated.
- * @param type - The Postgres type name it reaches a column as.
- * @param shipped - The labels the migrations have already shipped, or undefined for a new type.
- * @returns The step, or null when the deployed database is already current.
- * @throws {Error} When the change cannot be expressed additively.
- */
 function catchUpFor(
   source: EnumSource,
   type: string,
@@ -170,16 +105,6 @@ function catchUpFor(
   return { type, summary: source.summary, create: null, additions };
 }
 
-/**
- * Refuses a type that has left the catalogue, or that a vocabulary has renamed.
- *
- * A rename is a drop and a create, and the drop is the half that destroys data,
- * so it is refused for the same reason a removed label is.
- *
- * @param types - Every type name the catalogue reaches a column as.
- * @param shipped - The ledger.
- * @throws {Error} Naming every type the ledger holds and the catalogue does not.
- */
 function assertNoTypeLost(types: ReadonlySet<string>, shipped: ShippedEnums): void {
   const lost = Object.keys(shipped).filter((type) => !types.has(type));
   if (lost.length === 0) return;
@@ -188,14 +113,6 @@ function assertNoTypeLost(types: ReadonlySet<string>, shipped: ShippedEnums): vo
   );
 }
 
-/**
- * Works out what a database that already applied the migrations is still owed.
- *
- * @param sources - Every vocabulary, already validated.
- * @param shipped - What the migrations have already put in front of a database.
- * @returns The steps to write, and the ledger to record once they are written.
- * @throws {Error} When a change cannot be expressed additively, naming the conflict.
- */
 export function planCatchUp(sources: readonly EnumSource[], shipped: ShippedEnums): CatchUpPlan {
   const byType = postgresSources(sources);
   assertNoTypeLost(new Set(byType.keys()), shipped);
@@ -210,7 +127,6 @@ export function planCatchUp(sources: readonly EnumSource[], shipped: ShippedEnum
   return { steps, ledger };
 }
 
-/** The `CREATE TYPE` a database that never saw the type at all still needs. */
 function createTypeSql(step: EnumCatchUp, values: readonly string[]): string {
   const labels = values.map((value) => `      '${value}'`).join(',\n');
   return [
@@ -227,7 +143,6 @@ function createTypeSql(step: EnumCatchUp, values: readonly string[]): string {
   ].join('\n');
 }
 
-/** The `ALTER TYPE` statements a database that has the type but not the labels still needs. */
 function addValuesSql(step: EnumCatchUp): string {
   const statements = step.additions.map(
     (addition) =>
@@ -236,22 +151,18 @@ function addValuesSql(step: EnumCatchUp): string {
   return [sqlComment(step.summary), ...statements].join('\n');
 }
 
-/** One step of the catch-up, as the SQL that pays it. */
 function stepSql(step: EnumCatchUp): string {
   if (step.create !== null) return createTypeSql(step, step.create);
   return addValuesSql(step);
 }
 
-/**
- * The header the catch-up migration carries, which is the whole explanation of
- * why the file exists.
- */
 const MIGRATION_HEADER = [
   '-- GENERATED FILE. DO NOT EDIT.',
   '-- Source of truth: data/enums/*.yaml',
   '-- Written once by: pnpm generate',
-  '-- Adding a value is the extension procedure in docs/enum-extension.md,',
-  '-- not an edit to this file.',
+  '-- Adding a value is a change to the source of truth above, not an edit to this',
+  '-- file, and a value that has shipped is never removed: the new one is added and',
+  '-- the old one is left in place.',
   '--',
   sqlComment(
     `This is the catch-up step for a database that applied 0001_enums.sql before
@@ -276,12 +187,6 @@ const MIGRATION_HEADER = [
   ),
 ].join('\n');
 
-/**
- * Renders a catch-up plan as one migration.
- *
- * @param steps - The steps to write, which must not be empty.
- * @returns The SQL, ending in a newline.
- */
 export function catchUpSql(steps: readonly EnumCatchUp[]): string {
   return [MIGRATION_HEADER, '', ...steps.map((step) => `${stepSql(step)}\n`)].join('\n');
 }

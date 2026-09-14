@@ -1,8 +1,9 @@
 // GENERATED FILE. DO NOT EDIT.
 // Source of truth: data/enums/*.yaml
 // Regenerate with: pnpm generate
-// Adding a value is the extension procedure in docs/enum-extension.md,
-// not an edit to this file.
+// Adding a value is a change to the source of truth above, not an edit to this
+// file, and a value that has shipped is never removed: the new one is added and
+// the old one is left in place.
 
 /**
  * JSON Schema `$defs` for every closed vocabulary, for use as structured-model
@@ -29,7 +30,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   confidence: {
     description:
-      'How well supported a field group is. This enumeration has teeth: `low` blocks task generation outright, per plan section 7.6. It is the mechanism behind the rule that silence is always safe and invention never is.',
+      'How well supported a field group is. This enumeration has teeth: `low` blocks task generation outright. It is the mechanism behind the rule that silence is always safe and invention never is.',
     type: 'string',
     enum: ['high', 'medium', 'low'],
   },
@@ -85,7 +86,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   crop_category: {
     description:
-      'What the plant is grown for. This is the axis that lets the recommendation balance a first garden, and the axis plan section 7.4 needs so that fruit and ornamentals are a data change rather than a rewrite.',
+      'What the plant is grown for. This is the axis that lets the recommendation balance a first garden, and the axis that keeps fruit and ornamentals a data change rather than a rewrite.',
     type: 'string',
     enum: [
       'vegetable_leaf',
@@ -107,7 +108,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   crop_family: {
     description:
-      'The practical rotation and pest family, which is the botanical family where the two agree. It drives the cross-crop consistency linter in plan section 7.7.',
+      'The practical rotation and pest family, which is the botanical family where the two agree. It drives the cross-crop consistency linter.',
     type: 'string',
     enum: [
       'brassica',
@@ -185,7 +186,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   frost_tolerance: {
     description:
-      'How much frost the plant survives during a growing season. Ordered from most to least tolerant so the consistency linter can compare within a family. This is not winter hardiness: that question lives in the `perennial` group and is a different field with different data, per plan section 7.4.2.',
+      'How much frost the plant survives during a growing season. Ordered from most to least tolerant so the consistency linter can compare within a family. This is not winter hardiness: that question lives in the `perennial` group and is a different field with different data.',
     type: 'string',
     enum: ['very_hardy', 'hardy', 'half_hardy', 'tender', 'very_tender'],
   },
@@ -361,7 +362,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   planting_status: {
     description:
-      'What state a planting is in. The last two values exist for the perennial work in plan section 7.4 and are unused in v1.',
+      'What state a planting is in. The last two values exist for the perennial work and are unused in v1.',
     type: 'string',
     enum: ['planned', 'active', 'harvested', 'failed', 'removed', 'overwintering', 'dormant'],
   },
@@ -378,7 +379,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   propagation_method: {
     description:
-      'How a planting is started. An array field on the crop record: a crop may legitimately support several. Six values exist for the perennial, soft-fruit and tree-fruit work in plan section 7.4 and are unused in v1.',
+      'How a planting is started. An array field on the crop record: a crop may legitimately support several. Six values exist for the perennial, soft-fruit and tree-fruit work and are unused in v1.',
     type: 'string',
     enum: [
       'direct_sow',
@@ -415,7 +416,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   source_tier: {
     description:
-      'How authoritative a reference is. Lower is stronger. The reconciliation rule in plan section 7.6 resolves a conflict by tier before anything else.',
+      'How authoritative a reference is. Lower is stronger. The reconciliation rule resolves a conflict by tier before anything else.',
     type: 'integer',
     enum: [1, 2, 3],
   },
@@ -478,7 +479,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   stage_key: {
     description:
-      'The growth stage spine. Ordered, because the engine advances a planting along it and the linter checks that stage durations sum consistently with `days_to_maturity`. The last three values exist for the recurring perennial cycle in plan section 7.4.3.',
+      'The growth stage spine. Ordered, because the engine advances a planting along it and the linter checks that stage durations sum consistently with `days_to_maturity`. The last three values exist for the recurring perennial cycle.',
     type: 'string',
     enum: [
       'sown',
@@ -496,7 +497,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   status_actor: {
     description:
-      'Who caused a status change. A closed vocabulary because an unknown actor is a bug rather than a new kind of actor. This is what makes the difference between a fact and an assumption legible in the diary, per plan section 5.10.',
+      'Who caused a status change. A closed vocabulary because an unknown actor is a bug rather than a new kind of actor. This is what makes the difference between a fact and an assumption legible in the diary.',
     type: 'string',
     enum: ['user', 'engine', 'agent', 'curator', 'system'],
   },
@@ -630,7 +631,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   water_need: {
     description:
-      'Coarse water demand, used for recommendation and for the container watering cadence. The actual volume is a number in the record and is range-checked, not enumerated: plan section 7.2.5 is explicit that a magnitude is not a vocabulary.',
+      'Coarse water demand, used for recommendation and for the container watering cadence. The actual volume is a number in the record and is range-checked, not enumerated, because a magnitude is not a vocabulary.',
     type: 'string',
     enum: ['low', 'moderate', 'high'],
   },

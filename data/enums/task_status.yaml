@@ -11,7 +11,7 @@ values:
       removing a Postgres enum value is not supported and requires rebuilding
       the type.
     reserved: >-
-      Reserved and unused, per plan section 4.9. Promotion inserts directly as
+      Reserved and unused. Promotion inserts directly as
       `released`, and a task whose window has not opened derives `scheduled` in
       the view, so nothing needs a `pending` row.
   - value: released

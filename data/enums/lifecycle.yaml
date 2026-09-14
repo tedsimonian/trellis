@@ -1,5 +1,5 @@
 # Source of truth for the `lifecycle` enumeration.
-# Edit this file, never a generated artefact. See docs/enum-extension.md.
+# Edit this file, never a generated artefact. A shipped value is never removed.
 name: lifecycle
 scope: crop
 value_type: string
@@ -29,7 +29,7 @@ values:
       Dies back to the ground each winter and regrows from the crown. Needs the
       `perennial` group and the recurring stage spine.
     reserved: >-
-      Chives carries this value once it is curated, per plan section 7.5.
+      Chives carries this value once it is curated.
   - value: woody_perennial
     rationale: >-
       Keeps permanent above-ground structure through winter, so pruning depends

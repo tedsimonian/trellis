@@ -5,7 +5,7 @@ postgres_type: confidence
 ordered: true
 summary: >-
   How well supported a field group is. This enumeration has teeth: `low` blocks
-  task generation outright, per plan section 7.6. It is the mechanism behind the
+  task generation outright. It is the mechanism behind the
   rule that silence is always safe and invention never is.
 values:
   - value: high

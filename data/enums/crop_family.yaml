@@ -5,7 +5,7 @@ postgres_type: crop_family
 ordered: false
 summary: >-
   The practical rotation and pest family, which is the botanical family where
-  the two agree. It drives the cross-crop consistency linter in plan section 7.7.
+  the two agree. It drives the cross-crop consistency linter.
 values:
   - value: brassica
     rationale: Brassicaceae. Radish, rocket, pak choi, mustard, kale. Shares flea beetle and club root.

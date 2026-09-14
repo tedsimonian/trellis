@@ -7,7 +7,7 @@ summary: >-
   How much frost the plant survives during a growing season. Ordered from most
   to least tolerant so the consistency linter can compare within a family. This
   is not winter hardiness: that question lives in the `perennial` group and is a
-  different field with different data, per plan section 7.4.2.
+  different field with different data.
 values:
   - value: very_hardy
     rationale: Survives a hard freeze in the open and often overwinters. Kale, garlic.

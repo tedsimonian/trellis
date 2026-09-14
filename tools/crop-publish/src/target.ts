@@ -2,57 +2,18 @@ import process from 'node:process';
 
 import { projectAddress, PROJECT_REF_PATTERN, readRepositoryEnvFile } from '@trellis/config';
 
-/**
- * The three names this tool reads, and the only three it will ever read.
- *
- * All three are read from the repository's `.env`. The same three names live in
- * a separate file, `.env.production`, which this command never opens, and
- * `apps/app/build-env.ts` still reads that file on its own, so the per-file
- * shape survives. Read on 1 September 2026, `.env` names the development
- * project and all three EAS environments name it too, so a run from a
- * maintainer's own machine reaches the catalogue every installed build reads.
- *
- * `--expect-project-ref` is what does the work now, and it is the only thing
- * left that does. A mis-set `.env` used to fail safe into a project nobody was
- * reading; the project `.env` names is the one every installed build reads, so
- * the flag is the whole of the check that a run writes where it was meant to.
- */
 const PROJECT_REF_NAME = 'SUPABASE_PROJECT_REF';
 const URL_NAME = 'SUPABASE_URL';
 const SECRET_KEY_NAME = 'SUPABASE_SECRET_KEY';
 
-/**
- * The prefix of a Supabase secret key.
- *
- * An allow list rather than a check that the publishable key was not pasted in
- * by mistake, because the failure a blocklist would miss is the expensive one:
- * a key this tool cannot write with produces a permission error per table
- * rather than one message saying which key is wrong.
- */
 const SECRET_KEY_PREFIX = 'sb_secret_';
 
-/** Where this command writes, once the environment has been checked. */
 export interface PublishTarget {
   readonly projectRef: string;
   readonly url: string;
   readonly secretKey: string;
 }
 
-/**
- * Checks a set of environment values and turns them into a target.
- *
- * Separated from the reading above so the guards can be tested without an
- * environment to arrange, which matters because they are the only thing
- * standing between this command and the wrong project.
- *
- * @param source - The environment to read.
- * @param expectedProjectRef - When given, the reference the caller believes it
- *   is writing to. The run is refused unless the environment names the same
- *   one, which is what lets a script pin its target rather than trusting
- *   whatever `.env` happens to hold.
- * @returns The address and key to write with.
- * @throws {Error} When a value is missing, malformed, or disagrees with another.
- */
 function checkPublishTarget(
   source: Readonly<Record<string, string | undefined>>,
   expectedProjectRef?: string,
@@ -87,16 +48,6 @@ function checkPublishTarget(
   return { projectRef, url, secretKey };
 }
 
-/**
- * Resolves the project this run will write to, from the repository's `.env`.
- *
- * The real environment wins over the file, so a shell export can point one run
- * somewhere else without editing anything.
- *
- * @param expectedProjectRef - Passed through to `checkPublishTarget`.
- * @returns The address and key to write with.
- * @throws {Error} When a value is missing, malformed, or disagrees with another.
- */
 export function resolvePublishTarget(expectedProjectRef?: string): PublishTarget {
   return checkPublishTarget({ ...readRepositoryEnvFile(), ...process.env }, expectedProjectRef);
 }

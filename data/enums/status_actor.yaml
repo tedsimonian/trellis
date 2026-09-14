@@ -6,7 +6,7 @@ ordered: false
 summary: >-
   Who caused a status change. A closed vocabulary because an unknown actor is a
   bug rather than a new kind of actor. This is what makes the difference between
-  a fact and an assumption legible in the diary, per plan section 5.10.
+  a fact and an assumption legible in the diary.
 values:
   - value: user
     rationale: The gardener acted in the app. The only actor whose events carry an `actor_profile_id`, enforced by a check constraint.

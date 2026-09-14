@@ -6,50 +6,19 @@ import { z } from 'zod';
 import type { CropChildRow, CropRow } from './rows.js';
 import type { PublishTarget } from './target.js';
 
-/**
- * How many rows one request may return.
- *
- * A thousand is PostgREST's own ceiling on a Supabase project, so asking for
- * more in one request silently returns a thousand. Every read below pages at
- * this size and stops on the first short page, which is what keeps a count
- * honest once the catalogue outgrows one page.
- */
+// A thousand rows is PostgREST's ceiling on a Supabase project, so a request for more silently returns a thousand.
 const PAGE_SIZE = 1000;
 
-/** The client this command writes with. */
 export type PublishClient = SupabaseClient<LooseDatabase>;
 
-/**
- * Opens a client against the project the target names.
- *
- * No session and no storage: this runs in a terminal against the secret key,
- * which bypasses row level security, so there is nothing to persist and
- * nothing to refresh.
- *
- * @param target - The checked address and key.
- * @returns A client for that project.
- */
+// The secret key bypasses row level security and carries no user session, so there is nothing to persist or refresh.
 export function createPublishClient(target: PublishTarget): PublishClient {
   return createClient<LooseDatabase>(target.url, target.secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
 
-/**
- * Reads a whole table, one page at a time.
- *
- * Ordered on purpose. Paging an unordered PostgREST query can return the same
- * row twice and miss another, because there is nothing making the server's page
- * boundaries stable between requests.
- *
- * @param client - The client to read with.
- * @param table - The table to read.
- * @param columns - The columns to select.
- * @param orderBy - The column to page in the order of.
- * @param rowSchema - The shape each row must have, checked at the boundary.
- * @returns Every row, in that order.
- * @throws {Error} When the request fails or a row is not the shape expected.
- */
+// Paging a PostgREST query that is not ordered can return one row twice and miss another.
 async function readAll<TRow>(
   client: PublishClient,
   table: string,
@@ -72,14 +41,6 @@ async function readAll<TRow>(
   }
 }
 
-/**
- * Counts the rows in a table without fetching any of them.
- *
- * @param client - The client to read with.
- * @param table - The table to count.
- * @returns The exact row count.
- * @throws {Error} When the request fails or the server returns no count.
- */
 export async function countRows(client: PublishClient, table: string): Promise<number> {
   const { count } = await send(table, () =>
     client.from(table).select('*', { count: 'exact', head: true }),
@@ -88,7 +49,6 @@ export async function countRows(client: PublishClient, table: string): Promise<n
   return count;
 }
 
-/** The `crops` columns this command needs to decide what to do. */
 const publishedCropSchema = z.object({
   id: z.uuid(),
   slug: z.string(),
@@ -97,18 +57,10 @@ const publishedCropSchema = z.object({
 });
 export type PublishedCropRow = z.infer<typeof publishedCropSchema>;
 
-/** A child row, read only to be counted against its crop. */
 const childRowSchema = z.object({ crop_id: z.uuid() });
 
-/** A published revision, read only to check that the current version has one. */
 const revisionRowSchema = z.object({ crop_id: z.uuid(), version: z.number().int() });
 
-/**
- * Reads every published crop.
- *
- * @param client - The client to read with.
- * @returns One row per slug, in slug order.
- */
 export async function readPublishedCrops(client: PublishClient): Promise<PublishedCropRow[]> {
   return readAll(
     client,
@@ -119,13 +71,6 @@ export async function readPublishedCrops(client: PublishClient): Promise<Publish
   );
 }
 
-/**
- * Counts a child table's rows against the crop each belongs to.
- *
- * @param client - The client to read with.
- * @param table - The child table to count.
- * @returns How many rows each crop has in that table.
- */
 export async function countChildRowsByCrop(
   client: PublishClient,
   table: string,
@@ -138,12 +83,6 @@ export async function countChildRowsByCrop(
   return counts;
 }
 
-/**
- * Reads which versions of which crops have a published revision.
- *
- * @param client - The client to read with.
- * @returns The set of `<crop id>@<version>` pairs that exist.
- */
 export async function readRevisionKeys(client: PublishClient): Promise<ReadonlySet<string>> {
   const rows = await readAll(
     client,
@@ -155,30 +94,11 @@ export async function readRevisionKeys(client: PublishClient): Promise<ReadonlyS
   return new Set(rows.map((row) => revisionKey(row.crop_id, row.version)));
 }
 
-/**
- * The key a revision is identified by, which is its primary key written out.
- *
- * @param cropId - The crop.
- * @param version - The published version.
- * @returns The key used in the set above.
- */
 export function revisionKey(cropId: string, version: number): string {
   return `${cropId}@${version}`;
 }
 
-/**
- * Writes one crop row, creating it or updating the one that holds its slug.
- *
- * `slug` is the identity a curated record carries, and it is unique in the
- * table, so conflicting on it is what makes a second run update rather than
- * duplicate. The row's `id` is never sent, so a crop that plantings already
- * point at keeps the identity they point at.
- *
- * @param client - The client to write with.
- * @param row - The crop row.
- * @returns The identity Postgres holds for that slug.
- * @throws {Error} When the write fails.
- */
+// A PostgREST upsert conflicts on a unique constraint, and slug is the one this table has.
 export async function upsertCrop(
   client: PublishClient,
   row: ColumnValues<CropRow>,
@@ -189,19 +109,7 @@ export async function upsertCrop(
   return z.object({ id: z.uuid() }).parse(data).id;
 }
 
-/**
- * Replaces every child row a crop holds in one table.
- *
- * Deleted and rewritten rather than upserted, because a record that lost a
- * stage or a citation must lose the row as well, and an upsert leaves the old
- * one behind.
- *
- * @param client - The client to write with.
- * @param table - The child table.
- * @param cropId - The crop whose rows these are.
- * @param rows - The rows to write, without their crop.
- * @throws {Error} When either half fails.
- */
+// An upsert leaves behind rows the record no longer has, so the old rows are deleted first.
 export async function replaceChildRows(
   client: PublishClient,
   table: string,
@@ -218,21 +126,7 @@ export async function replaceChildRows(
   );
 }
 
-/**
- * Records the revision this version was published as.
- *
- * Conflicting on the primary key rather than inserting blindly, so a run that
- * repairs a half-written crop writes the same revision again instead of
- * failing. Nothing here can touch an older revision: the key names one version,
- * and the caller has already refused any record whose content changed under a
- * version that is already published.
- *
- * @param client - The client to write with.
- * @param cropId - The crop.
- * @param version - The version being published.
- * @param document - The whole validated record.
- * @throws {Error} When the write fails.
- */
+// Conflicting on the revision primary key makes a repeated write of the same version succeed instead of failing on a duplicate key.
 export async function upsertRevision(
   client: PublishClient,
   cropId: string,

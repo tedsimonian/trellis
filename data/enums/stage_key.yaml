@@ -7,7 +7,7 @@ summary: >-
   The growth stage spine. Ordered, because the engine advances a planting along
   it and the linter checks that stage durations sum consistently with
   `days_to_maturity`. The last three values exist for the recurring perennial
-  cycle in plan section 7.4.3.
+  cycle.
 values:
   - value: sown
     rationale: Seed is in the ground or the tray and nothing is visible yet.
@@ -31,7 +31,7 @@ values:
       A perennial's first-year phase, before it produces anything. Distinct from
       `vegetative` because it recurs never and carries tasks (staking, watering
       in) that later years do not.
-    reserved: Declared for the post-v1 perennial pass, per plan section 7.4.3.
+    reserved: Declared for the post-v1 perennial pass.
   - value: dormant
     rationale: Above-ground growth has stopped for winter and the plant is alive but idle.
     reserved: Declared for the post-v1 perennial pass.

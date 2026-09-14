@@ -2,32 +2,18 @@ import type { TaskFamily } from '@trellis/domain';
 
 import { weekOf, type Resolution, type SeasonResult } from './simulate.js';
 
-/**
- * What a season run says, in the shape plan section 12.4 draws it.
- *
- * Three of that section's blocks are not here and each one is named in the
- * output rather than quietly dropped, because a report that prints a zero it
- * cannot compute reads exactly like a report that measured one. Silent
- * truncation is the failure this file is written against.
- */
-
-/** How many rows of a ranked list are worth reading before the tail is noise. */
 const TOP_ROWS = 8;
 
-/** Percent, for stating a share the way a person reads one. */
 const PERCENT = 100;
 
-/** The width the leading label is padded to, so the figures line up. */
 const LABEL_WIDTH = 28;
 
-/** Counts values into a map, in one place so every tally below reads the same. */
 function tally<T>(items: readonly T[], key: (item: T) => string): Map<string, number> {
   const counts = new Map<string, number>();
   for (const item of items) counts.set(key(item), (counts.get(key(item)) ?? 0) + 1);
   return counts;
 }
 
-/** The tallied entries, largest first, as `name n` pairs. */
 function ranked(counts: Map<string, number>, limit = TOP_ROWS): readonly string[] {
   return [...counts.entries()]
     .sort((left, right) => right[1] - left[1])
@@ -39,18 +25,15 @@ function row(label: string, figure: string, note = ''): string {
   return `${label.padEnd(LABEL_WIDTH, ' ')}${figure}${note === '' ? '' : `   ${note}`}`;
 }
 
-/** A count and its share of a total, which is how every outcome row reads. */
 function withShare(count: number, total: number): string {
   if (total === 0) return '0';
   return `${String(count).padStart(4, ' ')}   (${String(Math.round((count / total) * PERCENT))}%)`;
 }
 
-/** Every resolution of one outcome. */
 function of(resolutions: readonly Resolution[], outcome: Resolution['outcome']): Resolution[] {
   return resolutions.filter((entry) => entry.outcome === outcome);
 }
 
-/** The week that carried the most released tasks, and the one that carried the fewest. */
 function extremeWeeks(resolutions: readonly Resolution[]): readonly string[] {
   const counts = tally(resolutions, (entry) => weekOf(entry.releasedOn));
   const weeks = [...counts.entries()].sort((left, right) => right[1] - left[1]);
@@ -63,17 +46,6 @@ function extremeWeeks(resolutions: readonly Resolution[]): readonly string[] {
   ];
 }
 
-/**
- * The greenhouse families, broken out so two profiles can be set beside each other.
- *
- * The caveat is printed with the figures rather than left in this comment,
- * because the obvious reading of the two profiles side by side is the wrong one.
- * Answering a reading request does not put a reading in the space: an interior
- * temperature is a measurement, the simulator has no source for one, and
- * inventing it is the thing this product refuses to do. So what these two runs
- * measure is the answer rate on the family, which is not the same as how much
- * the feature degrades when the house goes unread.
- */
 function greenhouseLines(resolutions: readonly Resolution[]): readonly string[] {
   const greenhouse = resolutions.filter(
     (entry) => entry.family.startsWith('greenhouse.') || entry.family === 'water.greenhouse',
@@ -91,23 +63,6 @@ function greenhouseLines(resolutions: readonly Resolution[]): readonly string[] 
   ];
 }
 
-/**
- * How the season's expiries split between a fact and an assumption.
- *
- * The measure plan section 5.10 asks for, and the reason the `observe.confirm`
- * family exists. An engine expiry is the product talking to itself: a window
- * closed, the question about it went unanswered too, and nobody ever said what
- * happened. A user expiry is the gardener stating that it did not happen, which
- * `data/enums/status_reason.yaml` calls `user_declined` and calls a fact.
- *
- * The two must never be added together. A run whose engine share is climbing is
- * a run where the cadence is wrong for this gardener; one whose user share is
- * climbing is a gardener deciding against the work, and lowering the cadence for
- * the second would be reading the wrong signal.
- *
- * @param expired - Every expired resolution in the run.
- * @returns The two counted lines, indented under the total.
- */
 function expiryLines(expired: readonly Resolution[]): readonly string[] {
   const byEngine = expired.filter((entry) => entry.actor === 'engine');
   const byUser = expired.filter((entry) => entry.actor === 'user');
@@ -125,13 +80,6 @@ function expiryLines(expired: readonly Resolution[]): readonly string[] {
   ];
 }
 
-/**
- * The blocks this slice cannot fill, named rather than printed as zeros.
- *
- * Each one is a real part of section 12.4's output and each is waiting on work
- * that is not in this slice. Saying which is the difference between a report
- * that is incomplete and a report that is wrong.
- */
 function whatIsNotMeasuredYet(): readonly string[] {
   return [
     '',
@@ -148,7 +96,6 @@ function whatIsNotMeasuredYet(): readonly string[] {
   ];
 }
 
-/** The whole report, as lines. */
 export function reportLines(
   result: SeasonResult,
   meta: { readonly behaviour: string; readonly seed: string; readonly provenance: string },
@@ -172,20 +119,11 @@ export function reportLines(
     row('completed', withShare(completed.length, total), 'actor=user'),
     row('expired', withShare(expired.length, total)),
     ...expiryLines(expired),
-    // Its own row, under the two the plan asks for and never added to either;
-    // see `Resolution.outcome` for why a retired card is neither. It prints its
-    // nought like every other outcome row, because this run really did measure
-    // one: every committed recording produces nought supersessions, and the
-    // README says why that is a property of a recording rather than a gap.
     row(
       'superseded',
       withShare(superseded.length, total),
       'a fresher card replaced it; actor=engine',
     ),
-    // Its own row beside the supersession, and never folded into it. Both are
-    // the engine taking a card back and they are different events: one restates
-    // a job that is still needed and the other says the job is not needed at
-    // all. See `Resolution.outcome`.
     row(
       'withdrawn',
       withShare(withdrawn.length, total),
@@ -207,7 +145,6 @@ export function reportLines(
   ];
 }
 
-/** The families a run never produced, which is often the more useful list. */
 export function silentFamilies(
   result: SeasonResult,
   every: readonly TaskFamily[],

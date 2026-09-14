@@ -5,7 +5,7 @@ postgres_type: null
 ordered: true
 summary: >-
   How authoritative a reference is. Lower is stronger. The reconciliation rule
-  in plan section 7.6 resolves a conflict by tier before anything else.
+  resolves a conflict by tier before anything else.
 values:
   - value: 1
     rationale: >-

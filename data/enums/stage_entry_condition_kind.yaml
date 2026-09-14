@@ -10,8 +10,8 @@ values:
   - value: user_observation
     rationale: >-
       The user answered a confirmation question. Carries the prompt text. This
-      is the mechanism plan section 7.7 point 5 relies on to catch a wrong
-      germination figure in a real garden.
+      is the mechanism that catches a wrong germination figure in a real
+      garden.
   - value: elapsed_days
     rationale: Time since the previous stage. The weakest condition and the fallback when nothing observable marks the change.
   - value: date_relative_to_frost
