@@ -3,8 +3,8 @@ import { supabase } from '../supabase';
 
 import type { GardenReadSteps, ReadAnswer } from './restore';
 
-// A table with row level security on and no policy answers every reader with nought rows, no
-// error and HTTP 200. https://supabase.com/docs/guides/database/postgres/row-level-security
+// Row level security with no policy assumes a default deny, so rows are silently suppressed and a
+// read comes back empty, not failed. https://www.postgresql.org/docs/current/sql-createpolicy.html
 
 const READ_TIMEOUT_MS = 10_000;
 
