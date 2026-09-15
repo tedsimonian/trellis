@@ -16,7 +16,7 @@ edited by hand.
 | `packages/domain/src/generated/enum-json-schema.ts` | JSON Schema `$defs`, so a structured model output can be held to the same values |
 | `tools/codegen/src/generated/shipped-enums.ts`      | What the migrations have already put in front of a deployed database             |
 
-When a vocabulary with a Postgres type grows it writes a fifth,
+When a vocabulary with a Postgres type is added or grows it writes a fifth,
 `supabase/migrations/NNNN_enum_catchup.sql`.
 That one is history: written once, never rewritten.
 

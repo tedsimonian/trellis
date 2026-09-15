@@ -29,11 +29,11 @@ There is no command. `pnpm simulate:season` drives it over a recorded season.
 To change when a task appears, change its rule in `generate.ts`. `validate.ts` can still refuse a
 candidate the rule raised, so a task that never appears may be refused there instead. To change
 what it says, change `templates.ts`. To add a kind of task, add its family to
-`data/enums/task_family.yaml` and run `pnpm generate`. Every record keyed by `TaskFamily` needs an
-entry for the new family. `pnpm typecheck` names the ones that are still missing. Write the rule
-in `generate.ts` and put it in the rule list it belongs in. Give it a template in `templates.ts`.
+`data/enums/task_family.yaml` and run `pnpm generate`. Every record that covers every `TaskFamily`
+needs an entry for the new family. `pnpm typecheck` names the ones that are still missing. Write
+the rule in `generate.ts` and put it in the rule list it belongs in. Give it a template in
+`templates.ts`.
 
-Check a change by running `pnpm simulate:season` over a fixture garden and
-reading the season it produces. `data/fixtures/` is fixed input, not sample
-data: the simulator and the seeded season both read it, so editing a fixture
-changes what they mean.
+Check a change by running `pnpm simulate:season` over a fixture garden and reading the season it
+produces. `data/fixtures/` is fixed input, not sample data: the simulator and the seeded season
+both read it, so editing a fixture changes what they mean.
