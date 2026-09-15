@@ -41,7 +41,8 @@ step, so a hand edit to one of the four fails the build. The generator is
 3. Be honest in `why_not`. If an existing value covers the case at all, stop
    here. Most proposals should die at this step.
 4. Move the entry from `proposals` into `values`, keeping `rationale`,
-   `considered_instead` and `why_not`. A value takes no other field. If no
-   record uses it yet, add a `reserved` note saying which crop will.
+   `considered_instead` and `why_not`. `sources`, `proposed_by` and
+   `proposed_on` do not belong on a value. If no record uses it yet, add a
+   `reserved` note saying which crop will.
 5. Run `pnpm generate`. The regenerated artefacts and the catch-up migration go
    in the same commit.
