@@ -54,7 +54,7 @@ When the ledger is level but the schema is in doubt, `supabase db diff --linked`
 
 [AGENTS.md](AGENTS.md) carries the working notes: the commands, where the data lives, and the handful of rules that everything else rests on.
 
-[GLOSSARY.md](GLOSSARY.md) carries the words this codebase uses in a way you would not guess, each one naming where it lives.
+[GLOSSARY.md](GLOSSARY.md) carries the words this codebase uses in a way you would not guess, each one naming the module that owns it.
 
 `main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release.
 
