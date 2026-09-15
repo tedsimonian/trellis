@@ -3,7 +3,7 @@
 Words this codebase uses in a way you would not guess. If a word means what you
 already think it means, it is not here.
 
-Each entry names where the word lives, so you can check it.
+Each entry names the modules that own the word, so you can check it.
 
 ## The garden
 
