@@ -8,7 +8,6 @@ import {
   type GardenSpace,
   type GreenhouseThermometer,
   type GreenhouseVentilation,
-  type HeldNote,
   type Planting,
   type PositiveInt,
   type ReadinessMark,
@@ -25,6 +24,7 @@ import {
   withResting,
   withSupplyMark,
 } from '@trellis/domain';
+import type { SeededDay } from '@trellis/task-engine';
 
 import type { ContainerSize } from '../garden/edits';
 import { dayOfYear } from './calendar';
@@ -35,13 +35,6 @@ import {
   type WireSeededDay,
   type WireSeededSeason,
 } from '../generated/seeded-season';
-
-export interface SeededDay {
-  readonly date: CalendarDay;
-  readonly released: readonly TaskCandidate[];
-  readonly held: readonly HeldNote[];
-  readonly withdrawn: readonly TaskCandidate[];
-}
 
 export type SeasonOrigin = 'device' | 'database';
 

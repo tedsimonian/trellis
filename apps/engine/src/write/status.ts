@@ -1,7 +1,7 @@
 import { send } from '@trellis/db/postgrest';
 import type { StatusReason, TaskStatus } from '@trellis/domain';
 
-import type { DiaryLines } from '../copy.js';
+import type { StatusDiaryLines } from '../copy.js';
 import type { EngineClient } from '../supabase.js';
 
 export interface StatusChange {
@@ -10,7 +10,7 @@ export interface StatusChange {
   readonly reason: StatusReason;
   readonly detail: string;
   readonly effectiveAt: Date;
-  readonly diary: DiaryLines;
+  readonly diary: StatusDiaryLines;
 }
 
 export async function setTaskStatus(client: EngineClient, change: StatusChange): Promise<boolean> {

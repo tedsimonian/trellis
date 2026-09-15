@@ -13,7 +13,12 @@ import {
   validateCandidates,
 } from '@trellis/task-engine';
 
-import { assumedNotDoneLines, cancelledLines, supersededLines, type DiaryLines } from '../copy.js';
+import {
+  assumedNotDoneLines,
+  cancelledLines,
+  supersededLines,
+  type StatusDiaryLines,
+} from '../copy.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
@@ -47,7 +52,7 @@ export interface PassResult {
 
 const NO_SUCH_SPACE = null;
 
-function linesFor(cancellation: Cancellation): DiaryLines {
+function linesFor(cancellation: Cancellation): StatusDiaryLines {
   const { task, said, statusReason } = cancellation;
   return statusReason === 'superseded_by_new_task'
     ? supersededLines(task.headline)
