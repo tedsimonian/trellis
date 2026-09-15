@@ -38,3 +38,15 @@ carves it out by name. A route needs an entry under `apps/engine/api/` and a tar
 `apps/engine/build.ts`; Vercel matches `api/` against the cloned tree before it builds, so those
 entries are committed and the bundles they re-export are not. Check a change with `pnpm gate`, which
 typechecks, lints and formats this workspace.
+
+## Running it locally
+
+1. Write the repository `.env` first. `pnpm engine:dev` imports the handler at module scope, so it
+   reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` before it serves anything and refuses without them.
+2. Run `pnpm engine:dev`. It serves the same handler Vercel serves, over `node:http`, so the function
+   list is not wired twice.
+3. Run `npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest`. It discovers both functions,
+   runs the crons on their own schedule and gives a UI on `http://127.0.0.1:8288`. Without it nothing
+   fires, because Inngest is what drives `dailyPass`, `dailyDigest` and `forecastChanged`.
+4. To run one pass by hand instead, `pnpm engine:pass --space <garden space id>`. A project with no
+   garden in it has nothing to plan for; `tools/dev-garden/README.md` is how one is loaded.

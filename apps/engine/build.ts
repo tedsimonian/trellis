@@ -7,6 +7,8 @@ import { build } from 'esbuild';
 
 // Vercel's Node builder compiles the entry it is given and not TypeScript reached through
 // `node_modules`. https://vercel.com/docs/functions/runtimes/node-js
+// Nothing belongs in `vercel.json`'s `includeFiles`: a glob reaching outside the project root lands
+// in the function's `filePathMap` without copying the files, leaving it without `data/models`.
 const ROUTES = [
   { entry: 'apps/engine/src/handler.ts', outfile: 'apps/engine/dist/inngest.js' },
   { entry: 'apps/engine/src/identity/handler.ts', outfile: 'apps/engine/dist/identity.js' },
