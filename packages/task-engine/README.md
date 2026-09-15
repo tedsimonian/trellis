@@ -6,8 +6,8 @@ It is the product's judgment, and nothing in it touches a database or a network.
 
 ## What it does
 
-`generateCandidates(context)` takes a `GenerationContext` and returns candidates
-with their verdicts. The context is plain data, assembled by the caller:
+`generateCandidates(context)` takes a `GenerationContext` and returns the candidates it raises and
+the ones it held, each held one with its reason. The context is plain data, assembled by the caller:
 
 | In                                                             |                                                                              |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |

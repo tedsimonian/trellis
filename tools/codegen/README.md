@@ -27,8 +27,8 @@ pnpm generate:check  fail if they disagree with data/enums
 ## Contributing
 
 Change `data/enums/*.yaml`, never a generated file. `generate:check` is a gate
-step, so a hand edit fails the build. The generator is `src/generate.ts` and the
-schema that validates a source file is `src/enum-source.ts`.
+step, so a hand edit to one of the four fails the build. The generator is
+`src/generate.ts` and the schema that validates a source file is `src/enum-source.ts`.
 
 ## Extending a vocabulary
 
