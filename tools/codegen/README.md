@@ -36,7 +36,7 @@ step, so a hand edit to one of the four fails the build. The generator is
    rather than inside it. Nothing generated reads `proposals`, so this makes the
    value visible without making it usable.
 2. Give it a `rationale`, a `proposed_by` and a `proposed_on`, at least one tier
-   1 source showing a real crop needs it, and `considered_instead` with `why_not`
+   1 source showing the value is needed, and `considered_instead` with `why_not`
    naming the nearest existing value.
 3. Be honest in `why_not`. If an existing value covers the case at all, stop
    here. Most proposals should die at this step.
@@ -44,5 +44,5 @@ step, so a hand edit to one of the four fails the build. The generator is
    `considered_instead` and `why_not`. `sources`, `proposed_by` and
    `proposed_on` do not belong on a value. If no record uses it yet, add a
    `reserved` note saying which crop will.
-5. Run `pnpm generate`. The regenerated artefacts and the catch-up migration go
-   in the same commit.
+5. Run `pnpm generate`. The regenerated artefacts go in the same commit, together
+   with the catch-up migration when the vocabulary has a Postgres type.

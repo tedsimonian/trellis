@@ -30,9 +30,9 @@ There is no command. `pnpm simulate:season` drives it over a recorded season.
 
 To change when a task appears, change its rule in `generate.ts`. To change what it says, change
 `templates.ts`. To add a kind of task, add its family to `data/enums/task_family.yaml` and run
-`pnpm generate`. The per-family records in `packages/domain/src/constants.ts` are keyed by
-`TaskFamily`, so each one needs an entry for it. Write the rule in `generate.ts` and put it in the
-rule list it belongs in. Give it a template in `templates.ts`.
+`pnpm generate`. Every record keyed by `TaskFamily` needs an entry for the new family.
+`pnpm typecheck` names the ones that are still missing. Write the rule in `generate.ts` and put it
+in the rule list it belongs in. Give it a template in `templates.ts`.
 
 Check a change by running `pnpm simulate:season` over a fixture garden and
 reading the season it produces. `data/fixtures/` is fixed input, not sample
