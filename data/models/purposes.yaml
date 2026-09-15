@@ -7,7 +7,7 @@
 # Nothing here is chosen by reputation. `tier` is what the probe suite measured,
 # `min_judgement_score` is what the judgement cases measured, and every price
 # quoted below is from the catalogue pull recorded in `catalogue.json`. The
-# reasoning behind each ladder is `packages/agent/README.md`, in full.
+# reasoning behind each ladder is that purpose's own `reasoning` field, in full.
 purposes:
   - id: review.task_batch
     tier: full
