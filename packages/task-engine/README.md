@@ -17,22 +17,21 @@ the ones it held, each held one with its reason. The context is plain data, asse
 | `minutesAWeek`                                                 | What the gardener said they can give, or nothing                             |
 | `openTasks`, `unanswered`, `releasedToday`, `releasedThisWeek` | What has already been asked                                                  |
 
-The rules are functions in `generate.ts`, one to a task, gathered into the lists
-`generateCandidates` walks. The judgments they lean on live one to a file:
-`frost-anchor.ts` anchors a sowing window to a frost date, `capacity.ts` decides
-whether a crop fits a container, `watering.ts` and `hardening.ts` and the rest
-each own one kind of task's own state. `templates.ts` holds the wording and
-`synthesise.ts` fills its slots.
+The rules are functions in `generate.ts`, one to a task, in the lists `generateCandidates` walks.
+Their judgments live one to a file: `frost-anchor.ts` anchors a sowing window to a frost date,
+`capacity.ts` decides whether a crop fits a container, `watering.ts` and `hardening.ts` and the
+rest each own one task's state. `templates.ts` holds the wording, `synthesise.ts` fills its slots.
 
 There is no command. `pnpm simulate:season` drives it over a recorded season.
 
 ## Contributing
 
-To change when a task appears, change its rule in `generate.ts`. To change what it says, change
-`templates.ts`. To add a kind of task, add its family to `data/enums/task_family.yaml` and run
-`pnpm generate`. Every record keyed by `TaskFamily` needs an entry for the new family.
-`pnpm typecheck` names the ones that are still missing. Write the rule in `generate.ts` and put it
-in the rule list it belongs in. Give it a template in `templates.ts`.
+To change when a task appears, change its rule in `generate.ts`. `validate.ts` can still refuse a
+candidate the rule raised, so a task that never appears may be refused there instead. To change
+what it says, change `templates.ts`. To add a kind of task, add its family to
+`data/enums/task_family.yaml` and run `pnpm generate`. Every record keyed by `TaskFamily` needs an
+entry for the new family. `pnpm typecheck` names the ones that are still missing. Write the rule
+in `generate.ts` and put it in the rule list it belongs in. Give it a template in `templates.ts`.
 
 Check a change by running `pnpm simulate:season` over a fixture garden and
 reading the season it produces. `data/fixtures/` is fixed input, not sample
