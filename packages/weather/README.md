@@ -26,7 +26,8 @@ come from `packages/config/src/env.ts`. `pnpm weather:record` records one to
 
 Two entry points. `@trellis/weather/pure` is `packages/weather/src/frost.ts` and
 `packages/weather/src/open-meteo.ts` alone, because Metro bundles it into the phone app and nothing
-there may reach `node:fs`. `@trellis/weather` adds the two files that read and write recordings.
+there may reach `node:fs`. `@trellis/weather` adds `packages/weather/src/source.ts`, which reads and
+writes the recordings, and `packages/weather/src/observed.ts`, which asks the reanalysis archive.
 
 ## Contributing
 
@@ -35,6 +36,5 @@ The frost model is `packages/weather/src/frost.ts`, but the bands it reads are
 asked for are two separate lists, `packages/weather/src/open-meteo.ts` for the forecast and
 `packages/weather/src/observed.ts` for the archive, so a field added to a forecast day is added in
 both and in `forecastSchema` in `packages/domain/src/weather.ts`, which is strict. `refuseWhatTheMappingLost` throws when a day Open-Meteo answered
-completely does not survive the mapping, so a field that quietly drops days fails loudly. Keep
-`node:fs` out of the pure entry point or the phone build breaks. Check a change with `pnpm typecheck`
-and `pnpm lint`, then record a forecast and read the days it prints.
+completely does not survive the mapping, so a field that quietly drops days fails loudly. Check a
+change with `pnpm typecheck` and `pnpm lint`, then record a forecast and read the days it prints.
