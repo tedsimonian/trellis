@@ -1,73 +1,64 @@
-# Publishing the crop catalogue
+# @trellis/crop-publish
 
-`pnpm crops:publish` copies the curated crop records at `data/crops/*.yaml` into the `crops` tables of a Supabase project.
+Copies the curated crop records in `data/crops/` into the crop tables of the hosted Supabase
+project. The files stay the source of truth and the database holds a checked copy.
+`tools/dev-garden/src/cli.ts` reads `resolvePublishTarget` from here, so both write to that project.
 
-The YAML files stay the source of truth.
-The database holds a validated copy so the engine can join against it, which is what `supabase/migrations/0003_crops.sql` says the tables are for.
+## What it does
 
-## What it writes
+`pnpm crops:publish` lints every record, plans one action per crop, writes the crops that need it,
+then reads the database back and plans again from what it found. One record fills seven tables.
 
-One curated record fills six tables.
+| Table                     | What goes in it                                                     |
+| ------------------------- | ------------------------------------------------------------------- |
+| `crops`                   | One row, and the whole record in `document`                         |
+| `crop_stages`             | The stage spine, numbered from one along the record's own order     |
+| `crop_greenhouse_targets` | One row per curated greenhouse target                               |
+| `crop_problems`           | The curated pests, diseases and disorders                           |
+| `crop_sources`            | Every citation, filed under the field group that made the claim     |
+| `crop_conflicts`          | Every recorded disagreement between sources, and how it was settled |
+| `crop_revisions`          | The document at its published version, keyed by crop and version    |
 
-| Table                     | What goes in it                                                      |
-| ------------------------- | -------------------------------------------------------------------- |
-| `crops`                   | One row per record, plus the whole validated record in `document`.   |
-| `crop_stages`             | The stage spine, numbered from one along the record's own order.     |
-| `crop_greenhouse_targets` | The curated temperature, humidity and light targets, per stage.      |
-| `crop_problems`           | The curated pests, diseases and disorders.                           |
-| `crop_sources`            | Every citation, filed under the field group that made the claim.     |
-| `crop_conflicts`          | Every recorded disagreement between sources, and how it was settled. |
-| `crop_revisions`          | The published version, appended and never rewritten.                 |
-
-Three columns on `crops` are left null, because no curated field answers them.
-`sow_indoor_weeks_before_last_frost_min` and `_max` would be arithmetic over two other cited figures, which the task engine already does against a real climate cell.
-`soil_temp_germination_optimal_c` and `water_mm_per_week` are a band on the record and one number in the column, and picking a point out of a band would state a figure no source published.
-Nothing is lost: the whole record is in `document`.
-See `NOT_CURATED` in `src/rows.ts`.
-
-## Which project it writes to
-
-**The project `.env` names, which is the one database this product has.**
-AGENTS.md names it under "One database"; nothing here restates the reference, so there is one sentence to change the day it moves.
-
-It reads `SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the repository's `.env` at the root.
-All three EAS environments name that same project and every build profile reads one of them, so a run of this command from a maintainer's own machine writes to the database every installed build reads.
-The same names appear in `.env.production` and this command still never opens that file, which is what keeps it reading one half rather than a merge of two.
-A run whose project is provably not there is refused before the catalogue is read and before a client is made, by `refuseAProjectThatIsGone` in `@trellis/config`, and a lookup that could not be made carries on with a warning.
-
-It prints the project reference before it writes anything.
-**`--expect-project-ref <ref>` is the only thing standing between a mis-set `.env` and the live catalogue, and it matters more now than it did rather than less.**
-A wrong value used to fail safe, because the worst it could reach was a project nobody was reading; the project `.env` names is the one every installed build reads, so the flag is the whole of the check that the run is writing where it was meant to.
-Pass it on every run.
-
-## Running it
+Four columns on `crops` are written null, because no curated field answers them. They are the ones
+marked `NOT_CURATED` in `tools/crop-publish/src/rows.ts`. The whole record goes into `document`.
 
 ```
-pnpm crops:publish --expect-project-ref <the project AGENTS.md names>
+pnpm crops:publish --expect-project-ref <ref>   refuse unless .env names that project
+pnpm crops:publish --dry-run                    print the plan, write nothing
 ```
 
-`--dry-run` plans and prints without writing.
+Those are the only two flags and there is no `--help`. The target is `SUPABASE_PROJECT_REF`,
+`SUPABASE_URL` and `SUPABASE_SECRET_KEY`, read from `.env` at the repository root and then from
+the environment, which wins.
 
-Running it again is safe.
-A record whose version is already published and whose content has not changed is left alone, so a second run writes nothing and bumps nothing.
+## Contributing
 
-## What it refuses
+A new column on `crops` is filled in `rowsForCrop` in `tools/crop-publish/src/rows.ts`, and a
+migration under `supabase/migrations/` has to add it first. `tools/crop-publish/src/plan.ts` decides
+what is worth writing and `tools/crop-publish/src/apply.ts` writes it. Check a change with
+`pnpm typecheck` and with `pnpm crops:publish --dry-run`, which reads the database and writes
+nothing. It is not a `pnpm gate` step, because it needs a secret.
 
-`crop_revisions` is append-only, and every task and diary entry pins the crop version it was built from, so a published version is a promise about what the gardener was told at the time.
+## Publishing a change to a record
 
-- A record edited without a new `version` is refused.
-  Raise `version` in the YAML.
-- A record whose `version` is behind the database is refused, because publishing it would be a silent rollback.
-- Any record that fails the schema or the consistency linter stops the whole run, before the first write.
+1. Raise `version` in `data/crops/<slug>.yaml` in the same edit that changes the record. A record
+   whose content moved while its version stayed is refused, because the revision already published
+   is what a task or a diary entry points at.
+2. Run `pnpm crops:validate`. The publish runs the same schema and the same linter and refuses the
+   whole run before the first write, so a failure here costs nothing.
+3. Run `pnpm crops:publish --expect-project-ref <ref> --dry-run` and read the plan. Every record
+   gets one line: publish, republish, repair, already published, or REFUSED. One refusal stops the
+   run before anything is written. Pass `--expect-project-ref` every time. Without it, nothing
+   checks that `.env` names the project you meant.
+4. Run the same command without `--dry-run`. It writes only the crops whose line said publish,
+   republish or repair, so a second run over an unchanged catalogue writes nothing.
+5. Read the tail of the output. It prints the row count of each table before and after, then the
+   version it read back out of the database for every record. It reports success only when the plan
+   derived from that read-back says every crop is unchanged.
 
-A crop that is in the database and no longer has a file is reported and left alone, because deleting it would take its revisions with it.
+A crop that is in the database and has no file in `data/crops/` is printed as a note and left alone,
+because deleting it would take its revisions with it.
 
-## How it proves the write landed
-
-The run reads the database back afterwards and re-derives the same decision from what it found.
-Every crop has to come back as already published and matching its record, which is a stronger claim than any write reporting success.
-
-## Why it is not in CI
-
-It needs a secret and writes to a live project.
-`.github/workflows/ci.yml` runs only checks that read committed data, and it stays that way.
+There is no transaction around the writes for one crop, so a run interrupted part way leaves that
+crop half written. The next run finds a table holding a different number of rows than the record
+has and plans the crop as `repair`.
