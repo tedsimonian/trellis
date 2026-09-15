@@ -1,0 +1,107 @@
+# Glossary
+
+Words this codebase uses in a way you would not guess. If a word means what you
+already think it means, it is not here.
+
+Each entry names where the word lives, so you can check it.
+
+## The garden
+
+**Container** — What a planting grows in. One container can be several objects,
+so six pots is one container with a quantity of six. Open ground is a container.
+`packages/domain/src/garden.ts`
+
+**Bed** — In code, open ground or a raised bed: the two kinds measured by
+growing area rather than counted. On screen, a raised bed only.
+`packages/domain/src/garden.ts`
+
+**Planting** — One crop in one container. It can exist before anything is in the
+ground, so that a sowing task has something to be about.
+`packages/domain/src/garden.ts`
+
+**Crop** — The curated record for a species, not the gardener's plant. Their
+plant is a planting. `packages/crop-schema`
+
+**Recording** — A saved weather run, replayable as if live. Always weather,
+never the gardener's records. `packages/weather/src/source.ts`
+
+## The plan
+
+**Candidate** — A proposed task, with the facts but no sentences.
+`packages/domain/src/task.ts`
+
+**Task** — One card asking for one act. Built from a candidate when it is read,
+in the gardener's units, so a task on screen may never have been stored.
+`packages/domain/src/task.ts`
+
+**Job** — A task, as the gardener counts it. Two tasks can be one job, so five
+jobs a week and five tasks a week are different numbers.
+`apps/app/src/day/day.ts`
+
+**Family** — The act a task asks for. A crop's botanical group is also called a
+family. Always say which. `data/enums/task_family.yaml`
+
+**Sowing window** — When a crop may be sown in this climate. A crop can have
+more than one. Not a task window, which is one card's deadline.
+`packages/task-engine/src/dates.ts`
+
+**Confidence** — How well sourced a crop's field is. Low confidence stops the
+task being generated at all, because silence is safer than invention.
+`data/enums/confidence.yaml`
+
+**Urgency** — What it costs to miss a task, one to five. Three is the floor for
+the daily message. Five is the only level allowed to interrupt.
+`data/enums/urgency.yaml`
+
+**Held** — Work the engine chose not to ask for, with a reason worth telling.
+Only three reasons can be said, and a hold with any other reason is dropped.
+Elsewhere held means possessed, or suppressed, or not shown today.
+`packages/domain/src/held.ts`
+
+**Cap** — Three different limits. The gardener's jobs a week, a per-space safety
+limit, and a subscription limit. `packages/domain/src/time-investment.ts`,
+`packages/domain/src/constants.ts`, `packages/domain/src/entitlements.ts`
+
+**Degraded** — The engine ran with no model reachable and used the validator
+alone. Urgent work still goes out. Not the phone failing to reach the engine.
+`apps/engine/src/pipeline/review.ts`
+
+**Pass** — One run of the engine over one space. The model step inside it is
+also called a pass, and so is a body of future work in the crop data.
+`apps/engine/src/pipeline/pass.ts`
+
+**Season** — The replayable world the app reads from. The growing season is a
+number of days and is not this. `apps/app/src/day/season.ts`
+
+**Seeded season** — The season shipped in the app bundle. Nothing to do with
+seeds. `tools/season-seed`
+
+## The gardener
+
+**Gardener** — Who the copy is written for. In engine code, gardener text means
+text they typed, which is fenced against prompt injection.
+`packages/agent/src/gardener-text.ts`
+
+**Identity** — Four things: the account someone signs in with, the map from
+device ids to server ids, what makes two cards one job, and which build is
+running. Never say it alone. `packages/domain/src/identity.ts`,
+`apps/app/src/garden/identities.ts`, `apps/app/src/day/day.ts`,
+`apps/app/src/build-identity.ts`
+
+**Time investment** — What the gardener said they can give, as an amount, a unit
+and a period. Onboarding asks it as one of five bands, but the band is only the
+way in and nothing downstream reads it. `packages/domain/src/time-investment.ts`
+
+**Plan** — A subscription tier, or the schedule of jobs. Two unrelated things.
+`packages/domain/src/entitlements.ts`
+
+**Band** — A named range standing in for a number nobody can measure. Also a
+span of frost dates, and also a strip on a screen.
+`packages/domain/src/container-size.ts`
+
+**Diary** — What the product said and what the gardener did. Written, not
+derived: correcting a crop record cannot change what someone was told.
+`supabase/migrations/0005_tasks_immutability.sql`
+
+**Notice** — The one banner the app draws for itself. It never leaves the
+device. A notification is the thing that does. `apps/app/src/notice.ts`
