@@ -34,6 +34,6 @@ needs an entry for the new family. `pnpm typecheck` names the ones that are stil
 the rule in `generate.ts` and put it in the rule list it belongs in. Give it a template in
 `templates.ts`.
 
-Check a change by running `pnpm simulate:season` over a fixture garden and reading the season it
-produces. `data/fixtures/` is fixed input, not sample data: the simulator and the seeded season
-both read it, so editing a fixture changes what they mean.
+Check a change by running `pnpm simulate:season --space <garden> --recording <recorded season>`
+and reading the season it produces. `data/fixtures/` is fixed input, not sample data: the
+simulator and the seeded season both read it, so editing a fixture changes what they mean.
