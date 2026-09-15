@@ -59,7 +59,7 @@ purposes:
     # is a change to the guarantee rather than a restatement of it, and nothing
     # in the run asked for one.
     #
-    # On that run the choice was not load bearing and the README says so: no
+    # On that run the choice was not load bearing: no
     # model scored 19 or 20 of 21, so every bar above 18 of 21 admits the same
     # five models and neither rung moves. The choice is about what the figure
     # means on the next run rather than about what it admits on this one.
@@ -90,7 +90,7 @@ purposes:
     # exactly 20 of 21 on the run that stands and two of them are the rungs, so
     # the figure names something again: what it names is the one miss a rung is
     # allowed, and both rungs have taken it.
-    # See the README: the aggregate is a proxy for that one case, and it is the
+    # The aggregate is a proxy for that one case, and it is the
     # proxy the schema can express. The figure is chosen with the frost case
     # named beside it, and with every case having to have been answered at least
     # once, so a thin denominator cannot stand in for a full score.

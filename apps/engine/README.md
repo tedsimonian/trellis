@@ -45,7 +45,7 @@ typechecks, lints and formats this workspace.
    reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` before it serves anything and refuses without them.
 2. Run `pnpm engine:dev`. It serves the same handler Vercel serves, over `node:http`, so the function
    list is not wired twice.
-3. Run `npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest`. It discovers both functions,
+3. Run `npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest`. It discovers all three functions,
    runs the crons on their own schedule and gives a UI on `http://127.0.0.1:8288`. Without it nothing
    fires, because Inngest is what drives `dailyPass`, `dailyDigest` and `forecastChanged`.
 4. To run one pass by hand instead, `pnpm engine:pass --space <garden space id>`. A project with no
