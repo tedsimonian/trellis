@@ -1,4 +1,11 @@
-import { WEEKLY_RELEASE_WINDOW_DAYS, addDays, diaryLines, type Task } from '@trellis/domain';
+import {
+  WEEKLY_RELEASE_WINDOW_DAYS,
+  addDays,
+  diaryLines,
+  type CardBody,
+  type Task,
+  type TaskHeadline,
+} from '@trellis/domain';
 
 import { taskRowSchema, type TaskRow } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
@@ -19,8 +26,8 @@ function taskFrom(row: TaskRow): Task {
     template_id: row.template_id,
     slot_values: row.slot_values,
     crop_version: row.crop_version,
-    headline: row.headline,
-    card_body: row.card_body,
+    headline: row.headline as TaskHeadline,
+    card_body: row.card_body as CardBody,
     instructions: row.instructions,
     ...diaryLines(row.diary_headline, row.diary_note),
     success_criterion: row.success_criterion,

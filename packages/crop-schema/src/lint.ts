@@ -1,8 +1,11 @@
 import {
+  CARD_BODY_MAX_CHARS,
   ENUM_DEFINITIONS,
   FROST_TOLERANCE_VALUES,
   assertNever,
+  defaultUnitPreferences,
   mediaForContainer,
+  renderMeasurementProse,
   type ContainerKind,
   type CropCategory,
   type CropFamily,
@@ -10,6 +13,7 @@ import {
   type PlantArchetype,
   type StageKey,
   type TaskFamily,
+  type UnitPreferences,
 } from '@trellis/domain';
 
 import {
@@ -1035,6 +1039,36 @@ function checkIndoorLightPath(record: CropRecord, push: Push): void {
   }
 }
 
+const OBSERVATION_UNIT_SYSTEMS: readonly UnitPreferences[] = [
+  defaultUnitPreferences('GB'),
+  defaultUnitPreferences('US'),
+];
+
+function renderedPromptLength(prompt: string): number {
+  return Math.max(
+    ...OBSERVATION_UNIT_SYSTEMS.map((units) => renderMeasurementProse(prompt, units).length),
+  );
+}
+
+function checkObservationPrompts(record: CropRecord, push: Push): void {
+  for (const stage of record.stages) {
+    const conditions = [
+      ['entry_condition', stage.entry_condition],
+      ['entry_condition_direct_sown', stage.entry_condition_direct_sown],
+    ] as const;
+    for (const [field, condition] of conditions) {
+      if (condition?.kind !== 'user_observation') continue;
+      const rendered = renderedPromptLength(condition.prompt);
+      if (rendered <= CARD_BODY_MAX_CHARS) continue;
+      push(
+        'observation-prompt-length',
+        `stages.${stage.stage_key}.${field}.prompt`,
+        `A stage observation is the whole of a task card body, which holds ${String(CARD_BODY_MAX_CHARS)} characters, and this one reads as ${String(rendered)}.`,
+      );
+    }
+  }
+}
+
 const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkAppearance,
   checkFlowerSexes,
@@ -1047,6 +1081,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkStageSpine,
   checkStageFrostTolerance,
   checkStageDurationSum,
+  checkObservationPrompts,
   checkContainers,
   checkMediumCoherence,
   checkSupportPath,

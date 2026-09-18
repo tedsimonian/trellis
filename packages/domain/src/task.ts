@@ -25,7 +25,7 @@ export type SlotValue = string | number | boolean;
 
 const TASK_HEADLINE_MAX_CHARS = 48;
 
-const CARD_BODY_MAX_CHARS = 140;
+export const CARD_BODY_MAX_CHARS = 140;
 
 export const taskHeadlineSchema = z
   .string()
@@ -35,34 +35,28 @@ export const taskHeadlineSchema = z
 
 export type TaskHeadline = z.infer<typeof taskHeadlineSchema>;
 
-function isTaskHeadline(value: string): value is TaskHeadline {
-  return value.length > 0 && value.length <= TASK_HEADLINE_MAX_CHARS;
-}
-
 export function taskHeadline(value: string): TaskHeadline {
-  if (!isTaskHeadline(value)) {
+  const read = taskHeadlineSchema.safeParse(value);
+  if (!read.success) {
     throw new Error(
       `A task headline holds ${String(TASK_HEADLINE_MAX_CHARS)} characters at most, and this one is ${String(value.length)}: "${value}".`,
     );
   }
-  return value;
+  return read.data;
 }
 
 export const cardBodySchema = z.string().min(1).max(CARD_BODY_MAX_CHARS).brand<'CardBody'>();
 
 export type CardBody = z.infer<typeof cardBodySchema>;
 
-function isCardBody(value: string): value is CardBody {
-  return value.length > 0 && value.length <= CARD_BODY_MAX_CHARS;
-}
-
 export function cardBody(value: string): CardBody {
-  if (!isCardBody(value)) {
+  const read = cardBodySchema.safeParse(value);
+  if (!read.success) {
     throw new Error(
       `A card body holds ${String(CARD_BODY_MAX_CHARS)} characters at most, and this one is ${String(value.length)}: "${value}".`,
     );
   }
-  return value;
+  return read.data;
 }
 
 export const GARDENER_TYPED_SLOTS: ReadonlySet<string> = new Set(['container_label']);

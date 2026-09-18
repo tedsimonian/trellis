@@ -32,12 +32,14 @@ import {
   type SupplyKind,
 } from './generated/enums.js';
 
+export const GARDENER_LABEL_MAX_CHARS = 28;
+
 const DEGREES_IN_A_TURN = 360;
 
 const MAX_PLAUSIBLE_SUN_HOURS = 24;
 
 export const locationSchema = z.strictObject({
-  label: z.string().min(1),
+  label: z.string().min(1).max(GARDENER_LABEL_MAX_CHARS),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   timezone: z.string().min(1),
@@ -162,7 +164,7 @@ export const containerSchema = z
   .strictObject({
     id: z.string().min(1),
     kind: containerKindSchema,
-    label: z.string().min(1),
+    label: z.string().min(1).max(GARDENER_LABEL_MAX_CHARS),
     depth_cm: z.number().positive(),
     depth_band: containerDepthBandSchema.optional(),
     length_cm: z.number().positive().optional(),

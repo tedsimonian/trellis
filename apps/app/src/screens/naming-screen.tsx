@@ -1,9 +1,10 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { GARDENER_LABEL_MAX_CHARS } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { nameCounter, BACK_FROM_NAME, CALL_IT_THAT, NOTHING_TO_CALL_IT_YET } from '../garden/copy';
-import { nameGiven, NAME_MAX_CHARS, type NameRow } from '../garden/naming';
+import { nameGiven, type NameRow } from '../garden/naming';
 import { textStyle, useThemed } from '../theme';
 import { PrimaryButton } from '../ui/controls';
 import { PushedScreen } from '../ui/pushed-screen';
@@ -56,8 +57,8 @@ export function NamingScreen({
       <View>
         <Text style={styles.ask}>{row.question}</Text>
         <TextField
-          cap={NAME_MAX_CHARS}
-          counted={nameCounter(typed.length, NAME_MAX_CHARS)}
+          cap={GARDENER_LABEL_MAX_CHARS}
+          counted={nameCounter(typed.length, GARDENER_LABEL_MAX_CHARS)}
           label={row.question}
           labelled={false}
           onChange={setTyped}
