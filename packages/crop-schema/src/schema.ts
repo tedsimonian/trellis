@@ -43,6 +43,8 @@ import { findHardcodedUnit, hardcodedUnitMessage } from './unit-tokens.js';
 
 const TIER_1 = 1;
 
+export const GARDENER_PROSE = 'gardener prose';
+
 function gardenerProse() {
   return z
     .string()
@@ -52,7 +54,8 @@ function gardenerProse() {
       if (folk !== null) ctx.addIssue({ code: 'custom', message: folkMeasureMessage(folk) });
       const unit = findHardcodedUnit(text);
       if (unit !== null) ctx.addIssue({ code: 'custom', message: hardcodedUnitMessage(unit) });
-    });
+    })
+    .describe(GARDENER_PROSE);
 }
 
 export const REQUIRED_SOURCES_PER_FIELD_GROUP = 3;

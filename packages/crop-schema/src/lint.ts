@@ -16,6 +16,7 @@ import {
   type StageKey,
   type TaskFamily,
 } from '@trellis/domain';
+import { z } from 'zod';
 
 import {
   CONTAINER_DEPTH_CM_BOUND,
@@ -40,7 +41,14 @@ import {
   WATER_MM_PER_WEEK_BOUND,
   type Bound,
 } from './bounds.js';
-import { fieldConfidence, type CropRecord, type CropStage, type CuratedRange } from './schema.js';
+import {
+  cropRecordSchema,
+  fieldConfidence,
+  GARDENER_PROSE,
+  type CropRecord,
+  type CropStage,
+  type CuratedRange,
+} from './schema.js';
 import { findUnrenderablePlaceholder, unrenderablePlaceholderMessage } from './unit-tokens.js';
 
 type CitedGroup = Pick<
@@ -1051,31 +1059,55 @@ function renderedPromptLength(prompt: string): number {
   );
 }
 
-function walkForPlaceholders(value: unknown, path: string, push: Push): void {
-  if (typeof value === 'string') {
+function entrySegment(entry: unknown, index: number): string {
+  if (typeof entry === 'object' && entry !== null && 'stage_key' in entry) {
+    const stage: unknown = (entry as Record<string, unknown>)['stage_key'];
+    if (typeof stage === 'string') return `.${stage}`;
+  }
+  return `[${String(index)}]`;
+}
+
+function walkProse(schema: z.core.$ZodType, value: unknown, path: string, push: Push): void {
+  if (!(schema instanceof z.ZodType)) return;
+  if (schema.description === GARDENER_PROSE) {
+    if (typeof value !== 'string') return;
     const found = findUnrenderablePlaceholder(value);
     if (found !== null) {
       push('measurement-placeholder', path, unrenderablePlaceholderMessage(found));
     }
     return;
   }
-  if (Array.isArray(value)) {
+  if (
+    schema instanceof z.ZodOptional ||
+    schema instanceof z.ZodNullable ||
+    schema instanceof z.ZodDefault
+  ) {
+    walkProse(schema.unwrap(), value, path, push);
+    return;
+  }
+  if (schema instanceof z.ZodUnion) {
+    for (const option of schema.options) walkProse(option, value, path, push);
+    return;
+  }
+  if (schema instanceof z.ZodArray) {
+    if (!Array.isArray(value)) return;
     const entries: readonly unknown[] = value;
     entries.forEach((entry, index) => {
-      walkForPlaceholders(entry, `${path}[${String(index)}]`, push);
+      walkProse(schema.element, entry, `${path}${entrySegment(entry, index)}`, push);
     });
     return;
   }
+  if (!(schema instanceof z.ZodObject)) return;
   if (typeof value !== 'object' || value === null) return;
-  for (const [key, entry] of Object.entries(value)) {
-    walkForPlaceholders(entry, path === '' ? key : `${path}.${key}`, push);
+  const fields: Record<string, unknown> = { ...value };
+  const shape = schema.shape as Record<string, z.core.$ZodType>;
+  for (const [key, field] of Object.entries(shape)) {
+    walkProse(field, fields[key], path === '' ? key : `${path}.${key}`, push);
   }
 }
 
 function checkMeasurementPlaceholders(record: CropRecord, push: Push): void {
-  const { stages, ...rest } = record;
-  walkForPlaceholders(rest, '', push);
-  for (const stage of stages) walkForPlaceholders(stage, `stages.${stage.stage_key}`, push);
+  walkProse(cropRecordSchema, record, '', push);
 }
 
 function checkObservationPrompts(record: CropRecord, push: Push): void {
