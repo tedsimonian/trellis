@@ -21,6 +21,8 @@ export interface Justification {
 
 export type SlotValue = string | number | boolean;
 
+export const CARD_BODY_MAX_CHARS = 140;
+
 export const GARDENER_TYPED_SLOTS: ReadonlySet<string> = new Set(['container_label']);
 
 export interface TaskCandidate {

@@ -263,7 +263,7 @@ harvest:
   ripeness_cues:
     - The silks at the tip of the ear have gone brown and dry
     - 'Peel back a strip of husk. The kernels at the tip should be plump and squirt milky juice when you press one'
-    - Ears are ready about {{17 days}} to {{24 days}} after the silks first showed
+    - Ears are ready about 17 days to 24 days after the silks first showed
   overripe_cost: The whole picking lasts five to seven days, so an ear you walk past twice is an ear you have missed
   confidence: high
   sources:
