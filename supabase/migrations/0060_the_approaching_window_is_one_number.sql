@@ -19,11 +19,13 @@
 -- `generate:check` gate step when its hours differ from the constant. The
 -- generator cannot write the agreement itself, because writing it means writing
 -- a migration and a migration is history; it names the disagreement and the new
--- number is written by hand, here, in a file numbered after this one.
+-- number is written by hand, here, in a file numbered after this one. That file
+-- repeats the `trellis_approaching_window()` declaration below and nothing else;
+-- the window rule under it already calls the function and stays as it is.
 --
 -- The function is IMMUTABLE and its body is a constant, so Postgres folds it
 -- into the caller and the view costs what it cost before.
-CREATE FUNCTION trellis_approaching_window() RETURNS interval
+CREATE OR REPLACE FUNCTION trellis_approaching_window() RETURNS interval
 LANGUAGE sql IMMUTABLE
 AS $$ SELECT interval '24 hours' $$;
 
