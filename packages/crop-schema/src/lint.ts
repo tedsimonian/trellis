@@ -2,10 +2,12 @@ import {
   CARD_BODY_MAX_CHARS,
   ENUM_DEFINITIONS,
   FROST_TOLERANCE_VALUES,
+  TEMPERATURE_UNIT_VALUES,
+  UNIT_SYSTEM_VALUES,
   assertNever,
-  defaultUnitPreferences,
   mediaForContainer,
   renderMeasurementProse,
+  unitPreferencesOf,
   type ContainerKind,
   type CropCategory,
   type CropFamily,
@@ -13,7 +15,6 @@ import {
   type PlantArchetype,
   type StageKey,
   type TaskFamily,
-  type UnitPreferences,
 } from '@trellis/domain';
 
 import {
@@ -1039,14 +1040,13 @@ function checkIndoorLightPath(record: CropRecord, push: Push): void {
   }
 }
 
-const OBSERVATION_UNIT_SYSTEMS: readonly UnitPreferences[] = [
-  defaultUnitPreferences('GB'),
-  defaultUnitPreferences('US'),
-];
+const OBSERVATION_UNIT_PREFERENCES = UNIT_SYSTEM_VALUES.flatMap((length) =>
+  TEMPERATURE_UNIT_VALUES.map((temperature) => unitPreferencesOf(length, temperature)),
+);
 
 function renderedPromptLength(prompt: string): number {
   return Math.max(
-    ...OBSERVATION_UNIT_SYSTEMS.map((units) => renderMeasurementProse(prompt, units).length),
+    ...OBSERVATION_UNIT_PREFERENCES.map((units) => renderMeasurementProse(prompt, units).length),
   );
 }
 

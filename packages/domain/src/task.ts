@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 import type { CalendarDay } from './brands.js';
 import { formatIsoDate } from './clock.js';
 import { APPROACHING_WINDOW_HOURS } from './constants.js';
@@ -23,41 +21,7 @@ export interface Justification {
 
 export type SlotValue = string | number | boolean;
 
-const TASK_HEADLINE_MAX_CHARS = 48;
-
 export const CARD_BODY_MAX_CHARS = 140;
-
-export const taskHeadlineSchema = z
-  .string()
-  .min(1)
-  .max(TASK_HEADLINE_MAX_CHARS)
-  .brand<'TaskHeadline'>();
-
-export type TaskHeadline = z.infer<typeof taskHeadlineSchema>;
-
-export function taskHeadline(value: string): TaskHeadline {
-  const read = taskHeadlineSchema.safeParse(value);
-  if (!read.success) {
-    throw new Error(
-      `A task headline holds ${String(TASK_HEADLINE_MAX_CHARS)} characters at most, and this one is ${String(value.length)}: "${value}".`,
-    );
-  }
-  return read.data;
-}
-
-export const cardBodySchema = z.string().min(1).max(CARD_BODY_MAX_CHARS).brand<'CardBody'>();
-
-export type CardBody = z.infer<typeof cardBodySchema>;
-
-export function cardBody(value: string): CardBody {
-  const read = cardBodySchema.safeParse(value);
-  if (!read.success) {
-    throw new Error(
-      `A card body holds ${String(CARD_BODY_MAX_CHARS)} characters at most, and this one is ${String(value.length)}: "${value}".`,
-    );
-  }
-  return read.data;
-}
 
 export const GARDENER_TYPED_SLOTS: ReadonlySet<string> = new Set(['container_label']);
 
@@ -89,8 +53,8 @@ export type DiaryLines =
   | { readonly diary_headline: null; readonly diary_note: null };
 
 export interface TaskSentences {
-  readonly headline: TaskHeadline;
-  readonly card_body: CardBody;
+  readonly headline: string;
+  readonly card_body: string;
   readonly instructions: string;
   readonly success_criterion: string;
 }

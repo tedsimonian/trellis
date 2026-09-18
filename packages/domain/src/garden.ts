@@ -39,7 +39,7 @@ const DEGREES_IN_A_TURN = 360;
 const MAX_PLAUSIBLE_SUN_HOURS = 24;
 
 export const locationSchema = z.strictObject({
-  label: z.string().min(1).max(GARDENER_LABEL_MAX_CHARS),
+  label: z.string().min(1),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   timezone: z.string().min(1),

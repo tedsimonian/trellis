@@ -1,10 +1,8 @@
 import {
-  cardBody,
   diaryLines,
   formatMeasurement,
   formatWaterPerArea,
   renderMeasurementProse,
-  taskHeadline,
   type SlotValue,
   type Task,
   type TaskCandidate,
@@ -106,8 +104,8 @@ function writeCopy(
   const diary = diaryPairOf(template);
   return {
     copy: {
-      headline: taskHeadline(fill(template.headline, forFilling)),
-      card_body: cardBody(fill(template.card_body, forFilling)),
+      headline: fill(template.headline, forFilling),
+      card_body: fill(template.card_body, forFilling),
       instructions: fill(template.instructions, forFilling),
       success_criterion: fill(template.success_criterion, forFilling),
       ...(diary === null
