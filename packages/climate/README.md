@@ -36,5 +36,7 @@ constants in `packages/domain/src/constants.ts`. Keep file work in
 `packages/climate/src/store.ts`: Metro bundles `packages/climate/src/pure.ts`
 into the phone app, so nothing exported there may reach `node:fs`. `pnpm lint`
 holds the gardener's sentence in `packages/climate/src/frost-confidence.ts` to a
-stated unit. A file in `data/climate/` is generated and no `pnpm gate` step
-re-derives one, so rerun the command over that cell rather than editing it.
+stated unit. A file in `data/climate/` is generated, so rerun the command over that
+cell rather than editing it: `packages/climate/src/store.ts` writes a hash of the
+cell's values into the file's banner, `packages/climate/src/check.ts` recomputes it
+offline, and `pnpm generate:check` runs that as a gate step.

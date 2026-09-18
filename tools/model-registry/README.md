@@ -32,7 +32,7 @@ and the price arithmetic are `packages/agent/src/catalogue.ts`, and the probes
 themselves are `packages/agent/src/probe.ts`. Change those there.
 
 Neither file is a `pnpm generate:check` artefact. That step covers the codegen and
-season-seed outputs only. The gate's `format` step checks how these two are laid
+season-seed outputs and the climate cells only. The gate's `format` step checks how these two are laid
 out, never whether they are current, so a hand edit stands until someone runs the
 command again. Do not make one. Check a change with `pnpm typecheck` and `pnpm lint`.
 
