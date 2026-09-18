@@ -1,12 +1,13 @@
-import type {
-  CalendarDay,
-  GreenhouseThermometer,
-  GreenhouseVentilation,
-  PlantingStatus,
-  ReadinessMark,
-  ShadeLevel,
-  StageKey,
-  SupplyKind,
+import {
+  GARDENER_LABEL_MAX_CHARS,
+  type CalendarDay,
+  type GreenhouseThermometer,
+  type GreenhouseVentilation,
+  type PlantingStatus,
+  type ReadinessMark,
+  type ShadeLevel,
+  type StageKey,
+  type SupplyKind,
 } from '@trellis/domain';
 
 import { supabase } from '../supabase';
@@ -43,6 +44,8 @@ import type {
 
 const WRITE_TIMEOUT_MS = 10_000;
 
+const LABEL_TOO_LONG = `a name for a bed holds ${String(GARDENER_LABEL_MAX_CHARS)} characters at most`;
+
 // The signed-in role holds no UPDATE on `garden_spaces`, `containers` or `plantings`:
 // every call below is a SECURITY DEFINER function that takes the profile from the session.
 export const postSpaceName: SetSpaceNameCall = async (spaceId: string, name: string) => {
@@ -56,6 +59,9 @@ export const postContainerLabel: SetContainerLabelCall = async (
   containerId: string,
   label: string,
 ) => {
+  if (label.trim().length > GARDENER_LABEL_MAX_CHARS) {
+    return { error: { message: LABEL_TOO_LONG } };
+  }
   const { error } = await supabase
     .rpc('set_container_label', { p_container: containerId, p_label: label })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));

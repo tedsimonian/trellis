@@ -5,7 +5,9 @@ import {
   TEMPERATURE_UNIT_VALUES,
   UNIT_SYSTEM_VALUES,
   assertNever,
+  err,
   mediaForContainer,
+  ok,
   renderMeasurementProse,
   unitPreferencesOf,
   type ContainerKind,
@@ -13,6 +15,7 @@ import {
   type CropFamily,
   type DaysToMaturityBasis,
   type PlantArchetype,
+  type Result,
   type StageKey,
   type TaskFamily,
 } from '@trellis/domain';
@@ -1044,10 +1047,18 @@ const OBSERVATION_UNIT_PREFERENCES = UNIT_SYSTEM_VALUES.flatMap((length) =>
   TEMPERATURE_UNIT_VALUES.map((temperature) => unitPreferencesOf(length, temperature)),
 );
 
-function renderedPromptLength(prompt: string): number {
-  return Math.max(
-    ...OBSERVATION_UNIT_PREFERENCES.map((units) => renderMeasurementProse(prompt, units).length),
-  );
+function renderedPromptLength(prompt: string): Result<number, string> {
+  try {
+    return ok(
+      Math.max(
+        ...OBSERVATION_UNIT_PREFERENCES.map(
+          (units) => renderMeasurementProse(prompt, units).length,
+        ),
+      ),
+    );
+  } catch (error) {
+    return err(error instanceof Error ? error.message : String(error));
+  }
 }
 
 function checkObservationPrompts(record: CropRecord, push: Push): void {
@@ -1058,12 +1069,21 @@ function checkObservationPrompts(record: CropRecord, push: Push): void {
     ] as const;
     for (const [field, condition] of conditions) {
       if (condition?.kind !== 'user_observation') continue;
+      const path = `stages.${stage.stage_key}.${field}.prompt`;
       const rendered = renderedPromptLength(condition.prompt);
-      if (rendered <= CARD_BODY_MAX_CHARS) continue;
+      if (!rendered.ok) {
+        push(
+          'observation-prompt-unreadable',
+          path,
+          `A stage observation is read to the gardener in their own units, and this one cannot be read: ${rendered.error}`,
+        );
+        continue;
+      }
+      if (rendered.value <= CARD_BODY_MAX_CHARS) continue;
       push(
         'observation-prompt-length',
-        `stages.${stage.stage_key}.${field}.prompt`,
-        `A stage observation is the whole of a task card body, which holds ${String(CARD_BODY_MAX_CHARS)} characters, and this one reads as ${String(rendered)}.`,
+        path,
+        `A stage observation is the whole of a task card body, which holds ${String(CARD_BODY_MAX_CHARS)} characters, and this one reads as ${String(rendered.value)}.`,
       );
     }
   }
@@ -1106,17 +1126,7 @@ function lintRecordConsistency(record: CropRecord): LintIssue[] {
   const push: Push = (rule, path, message) => {
     issues.push({ rule, crop: record.slug, path, message });
   };
-  for (const rule of RECORD_RULES) {
-    try {
-      rule(record, push);
-    } catch (error) {
-      push(
-        'rule-unreadable',
-        rule.name,
-        `The check could not read this record: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
+  for (const rule of RECORD_RULES) rule(record, push);
   return issues;
 }
 
