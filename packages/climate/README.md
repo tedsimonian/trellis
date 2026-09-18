@@ -37,6 +37,8 @@ constants in `packages/domain/src/constants.ts`. Keep file work in
 into the phone app, so nothing exported there may reach `node:fs`. `pnpm lint`
 holds the gardener's sentence in `packages/climate/src/frost-confidence.ts` to a
 stated unit. A file in `data/climate/` is generated, so rerun the command over that
-cell rather than editing it: `packages/climate/src/store.ts` writes a hash of the
-cell's values into the file's banner, `packages/climate/src/check.ts` recomputes it
-offline, and `pnpm generate:check` runs that as a gate step.
+cell rather than editing it, with the `--timezone`, `--today`, `--zone` and
+`--zone-source` it was derived with, which its own `source_note`, `computed_at` and
+`zone_source` record. `packages/climate/src/store.ts` writes a hash of the cell's
+values into the file's banner, `packages/climate/src/check.ts` recomputes it offline,
+and `pnpm generate:check` runs that as a gate step.
