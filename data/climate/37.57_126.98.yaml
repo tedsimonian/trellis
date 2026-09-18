@@ -1,6 +1,6 @@
 # GENERATED FILE. Regenerate with: pnpm climate:derive -- --latitude <lat> --longitude <lon>
 # Every number here is counted from a reanalysis archive. See source_note.
-# content-sha256: c7505d51b17de2be8f332ab40d5bcc2118c5f5c3f19bad46c3bba7bbc2fe2080
+# content-sha256: b90211dc5a9fbb9eb72d3f0aaa329a966edac01c144a2847aef8a12129efd702
 cell_key: 37.57,126.98
 latitude: 37.57
 longitude: 126.98

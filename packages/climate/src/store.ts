@@ -12,8 +12,10 @@ function fileNameFor(cellKey: string): string {
   return `${cellKey.replace(',', '_')}.yaml`;
 }
 
-function contentHash(body: string): string {
-  return createHash('sha256').update(body).digest('hex');
+function contentHash(cell: ClimateCell): string {
+  return createHash('sha256')
+    .update(JSON.stringify(climateCellSchema.parse(cell)))
+    .digest('hex');
 }
 
 function bannerHash(text: string): string | undefined {
@@ -49,7 +51,7 @@ export async function editedClimateCells(
     const text = await readFile(path.join(directory, file), 'utf8');
     try {
       const cell = climateCellSchema.parse(parseYaml(text));
-      if (bannerHash(text) !== contentHash(stringifyYaml(cell))) edited.push(file);
+      if (bannerHash(text) !== contentHash(cell)) edited.push(file);
     } catch {
       edited.push(file);
     }
@@ -66,7 +68,7 @@ export async function writeClimateCell(
   const banner =
     '# GENERATED FILE. Regenerate with: pnpm climate:derive -- --latitude <lat> --longitude <lon>\n' +
     '# Every number here is counted from a reanalysis archive. See source_note.\n' +
-    `${CONTENT_HASH_PREFIX}${contentHash(body)}\n`;
+    `${CONTENT_HASH_PREFIX}${contentHash(cell)}\n`;
   await writeFile(target, banner + body, 'utf8');
   return target;
 }
