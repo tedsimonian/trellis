@@ -272,7 +272,7 @@ harvest:
   ripeness_cues:
     - The pod is full length but the seeds inside it are still small bumps
     - The pod snaps in half cleanly instead of bending
-    - Pods are ready about {{7 days}} to {{14 days}} after the flower opened
+    - Pods are ready about 7 days to 14 days after the flower opened
   overripe_cost: Left on the plant the seeds swell and the pod turns stringy, and the plant slows down on new flowers
   confidence: high
   sources:

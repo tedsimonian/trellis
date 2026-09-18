@@ -2373,7 +2373,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       ripeness_cues: [
         'The pod is full length but the seeds inside it are still small bumps',
         'The pod snaps in half cleanly instead of bending',
-        'Pods are ready about {{7 days}} to {{14 days}} after the flower opened',
+        'Pods are ready about 7 days to 14 days after the flower opened',
       ],
       overripe_cost:
         'Left on the plant the seeds swell and the pod turns stringy, and the plant slows down on new flowers',
@@ -12187,7 +12187,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       ripeness_cues: [
         'The pod has filled out and you can feel the round peas through the wall of it',
-        'Pods are ready about {{18 days}} to {{21 days}} after the flower opened',
+        'Pods are ready about 18 days to 21 days after the flower opened',
         'Pick every two or three days, because the plant stops flowering once pods are left to ripen',
       ],
       overripe_cost:
@@ -16612,7 +16612,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       ripeness_cues: [
         'The silks at the tip of the ear have gone brown and dry',
         'Peel back a strip of husk. The kernels at the tip should be plump and squirt milky juice when you press one',
-        'Ears are ready about {{17 days}} to {{24 days}} after the silks first showed',
+        'Ears are ready about 17 days to 24 days after the silks first showed',
       ],
       overripe_cost:
         'The whole picking lasts five to seven days, so an ear you walk past twice is an ear you have missed',

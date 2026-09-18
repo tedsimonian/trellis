@@ -243,7 +243,7 @@ harvest:
   harvest_window_days: { min: 21, max: 28 }
   ripeness_cues:
     - The pod has filled out and you can feel the round peas through the wall of it
-    - Pods are ready about {{18 days}} to {{21 days}} after the flower opened
+    - Pods are ready about 18 days to 21 days after the flower opened
     - Pick every two or three days, because the plant stops flowering once pods are left to ripen
   overripe_cost: A pod left on the vine goes starchy and tough, and the plant reads it as finished and stops setting new ones
   confidence: high
