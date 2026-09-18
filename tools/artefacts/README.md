@@ -36,7 +36,7 @@ report drift on whitespace `pnpm format` would rewrite anyway.
 The comparison and the formatting live in `tools/artefacts/src/artefact.ts`, the
 command shape in `tools/artefacts/src/command.ts`. A change to either moves every
 generated file, so run `pnpm generate` and commit the result. `generate:check` is a
-gate step, but it runs `tools/codegen` and `tools/season-seed` through this command
-and then checks the climate cells by their own hash, so a hand edit to what
+gate step, but it checks the climate cells by their own hash first and then runs
+`tools/codegen` and `tools/season-seed` through this command, so a hand edit to what
 `tools/model-registry/src/cli.ts` wrote is not caught. A new generator hands
 `runArtefactCommand` an `ArtefactCommand` and a `produce`, as `tools/codegen/src/run.ts` does.
