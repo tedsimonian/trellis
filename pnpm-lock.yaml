@@ -369,6 +369,9 @@ importers:
       '@trellis/crop-schema':
         specifier: workspace:*
         version: link:../../packages/crop-schema
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       yaml:
         specifier: ^2.8.1
         version: 2.9.0
