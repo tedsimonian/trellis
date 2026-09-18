@@ -1059,75 +1059,108 @@ function renderedPromptLength(prompt: string): number {
   );
 }
 
+const STAGE_KEYED = z.object({ stage_key: z.string() });
+
 function entrySegment(entry: unknown, index: number): string {
-  if (typeof entry === 'object' && entry !== null && 'stage_key' in entry) {
-    const stage: unknown = (entry as Record<string, unknown>)['stage_key'];
-    if (typeof stage === 'string') return `.${stage}`;
+  const keyed = STAGE_KEYED.safeParse(entry);
+  return keyed.success ? `.${keyed.data.stage_key}` : `[${String(index)}]`;
+}
+
+function checkProseValue(value: unknown, path: string, push: Push): void {
+  if (typeof value !== 'string') return;
+  const found = findUnrenderablePlaceholder(value);
+  if (found === null) return;
+  push('measurement-placeholder', path, unrenderablePlaceholderMessage(found));
+}
+
+function unwrapped(schema: z.ZodType): z.core.$ZodType | null {
+  if (schema instanceof z.ZodOptional) return schema.unwrap();
+  if (schema instanceof z.ZodNullable) return schema.unwrap();
+  if (schema instanceof z.ZodDefault) return schema.unwrap();
+  return null;
+}
+
+function walkUnion(schema: z.ZodType, value: unknown, path: string, push: Push): void {
+  if (!(schema instanceof z.ZodUnion)) return;
+  for (const option of schema.options) walkProse(option, value, path, push);
+}
+
+function walkArray(schema: z.ZodType, value: unknown, path: string, push: Push): void {
+  if (!(schema instanceof z.ZodArray)) return;
+  if (!Array.isArray(value)) return;
+  const entries: readonly unknown[] = value;
+  entries.forEach((entry, index) => {
+    walkProse(schema.element, entry, `${path}${entrySegment(entry, index)}`, push);
+  });
+}
+
+function childPath(path: string, key: string): string {
+  return path === '' ? key : `${path}.${key}`;
+}
+
+function fieldsOf(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== 'object' || value === null) return null;
+  return { ...value };
+}
+
+function walkObject(schema: z.ZodType, value: unknown, path: string, push: Push): void {
+  if (!(schema instanceof z.ZodObject)) return;
+  const fields = fieldsOf(value);
+  if (fields === null) return;
+  const shape = schema.shape as Record<string, z.core.$ZodType>;
+  for (const [key, field] of Object.entries(shape)) {
+    walkProse(field, fields[key], childPath(path, key), push);
   }
-  return `[${String(index)}]`;
+}
+
+function walkContainer(schema: z.ZodType, value: unknown, path: string, push: Push): void {
+  walkUnion(schema, value, path, push);
+  walkArray(schema, value, path, push);
+  walkObject(schema, value, path, push);
 }
 
 function walkProse(schema: z.core.$ZodType, value: unknown, path: string, push: Push): void {
   if (!(schema instanceof z.ZodType)) return;
   if (schema.description === GARDENER_PROSE) {
-    if (typeof value !== 'string') return;
-    const found = findUnrenderablePlaceholder(value);
-    if (found !== null) {
-      push('measurement-placeholder', path, unrenderablePlaceholderMessage(found));
-    }
+    checkProseValue(value, path, push);
     return;
   }
-  if (
-    schema instanceof z.ZodOptional ||
-    schema instanceof z.ZodNullable ||
-    schema instanceof z.ZodDefault
-  ) {
-    walkProse(schema.unwrap(), value, path, push);
+  const inner = unwrapped(schema);
+  if (inner !== null) {
+    walkProse(inner, value, path, push);
     return;
   }
-  if (schema instanceof z.ZodUnion) {
-    for (const option of schema.options) walkProse(option, value, path, push);
-    return;
-  }
-  if (schema instanceof z.ZodArray) {
-    if (!Array.isArray(value)) return;
-    const entries: readonly unknown[] = value;
-    entries.forEach((entry, index) => {
-      walkProse(schema.element, entry, `${path}${entrySegment(entry, index)}`, push);
-    });
-    return;
-  }
-  if (!(schema instanceof z.ZodObject)) return;
-  if (typeof value !== 'object' || value === null) return;
-  const fields: Record<string, unknown> = { ...value };
-  const shape = schema.shape as Record<string, z.core.$ZodType>;
-  for (const [key, field] of Object.entries(shape)) {
-    walkProse(field, fields[key], path === '' ? key : `${path}.${key}`, push);
-  }
+  walkContainer(schema, value, path, push);
 }
 
 function checkMeasurementPlaceholders(record: CropRecord, push: Push): void {
   walkProse(cropRecordSchema, record, '', push);
 }
 
-function checkObservationPrompts(record: CropRecord, push: Push): void {
-  for (const stage of record.stages) {
-    const conditions = [
-      ['entry_condition', stage.entry_condition],
-      ['entry_condition_direct_sown', stage.entry_condition_direct_sown],
-    ] as const;
-    for (const [field, condition] of conditions) {
-      if (condition?.kind !== 'user_observation') continue;
-      if (findUnrenderablePlaceholder(condition.prompt) !== null) continue;
-      const rendered = renderedPromptLength(condition.prompt);
-      if (rendered <= CARD_BODY_MAX_CHARS) continue;
-      push(
-        'observation-prompt-length',
-        `stages.${stage.stage_key}.${field}.prompt`,
-        `A stage observation is the whole of a task card body, which holds ${String(CARD_BODY_MAX_CHARS)} characters, and this one reads as ${String(rendered)}.`,
-      );
-    }
+function checkPromptLength(stageKey: string, field: string, prompt: string, push: Push): void {
+  if (findUnrenderablePlaceholder(prompt) !== null) return;
+  const rendered = renderedPromptLength(prompt);
+  if (rendered <= CARD_BODY_MAX_CHARS) return;
+  push(
+    'observation-prompt-length',
+    `stages.${stageKey}.${field}.prompt`,
+    `A stage observation is the whole of a task card body, which holds ${String(CARD_BODY_MAX_CHARS)} characters, and this one reads as ${String(rendered)}.`,
+  );
+}
+
+function checkStagePrompts(stage: CropRecord['stages'][number], push: Push): void {
+  const conditions = [
+    ['entry_condition', stage.entry_condition],
+    ['entry_condition_direct_sown', stage.entry_condition_direct_sown],
+  ] as const;
+  for (const [field, condition] of conditions) {
+    if (condition?.kind !== 'user_observation') continue;
+    checkPromptLength(stage.stage_key, field, condition.prompt, push);
   }
+}
+
+function checkObservationPrompts(record: CropRecord, push: Push): void {
+  for (const stage of record.stages) checkStagePrompts(stage, push);
 }
 
 const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
