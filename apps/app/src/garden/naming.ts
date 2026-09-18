@@ -4,6 +4,8 @@ import { askWhatYouCall, SPACE_NOUN } from '../onboarding/copy';
 
 import { changeWhatYouCall, whatYouCall } from './copy';
 
+export const NAME_MAX_CHARS = 28;
+
 export function nameGiven(typed: string): string | null {
   const name = typed.trim();
   return name === '' ? null : name;
