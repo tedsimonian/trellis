@@ -47,8 +47,12 @@ export async function editedClimateCells(
   const edited: string[] = [];
   for (const file of files) {
     const text = await readFile(path.join(directory, file), 'utf8');
-    const cell = climateCellSchema.parse(parseYaml(text));
-    if (bannerHash(text) !== contentHash(stringifyYaml(cell))) edited.push(file);
+    try {
+      const cell = climateCellSchema.parse(parseYaml(text));
+      if (bannerHash(text) !== contentHash(stringifyYaml(cell))) edited.push(file);
+    } catch {
+      edited.push(file);
+    }
   }
   return { checked: files.length, edited };
 }
