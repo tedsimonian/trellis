@@ -1,8 +1,9 @@
 # @trellis/artefacts
 
-The machinery under every generated file in the repository. It formats an artefact,
-writes it, and names the files on disk that no longer agree with what the generator
-produced. `tools/codegen`, `tools/season-seed` and `tools/model-registry` read it.
+The machinery under most of the generated files in the repository. It formats an
+artefact, writes it, and names the files on disk that no longer agree with what the
+generator produced. `tools/codegen`, `tools/season-seed` and `tools/model-registry`
+read it.
 
 ## What it does
 
