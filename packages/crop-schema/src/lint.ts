@@ -1106,7 +1106,17 @@ function lintRecordConsistency(record: CropRecord): LintIssue[] {
   const push: Push = (rule, path, message) => {
     issues.push({ rule, crop: record.slug, path, message });
   };
-  for (const rule of RECORD_RULES) rule(record, push);
+  for (const rule of RECORD_RULES) {
+    try {
+      rule(record, push);
+    } catch (error) {
+      push(
+        'rule-unreadable',
+        rule.name,
+        `The check could not read this record: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
   return issues;
 }
 
