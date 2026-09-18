@@ -1,4 +1,8 @@
-import { withoutMeasurementPlaceholders } from '@trellis/domain';
+import {
+  MEASUREMENT_PROSE_PATTERN_SOURCE,
+  MEASUREMENT_UNITS,
+  withoutMeasurementPlaceholders,
+} from '@trellis/domain';
 
 import vocabulary from './unit-tokens.json' with { type: 'json' };
 
@@ -13,4 +17,16 @@ export function hardcodedUnitMessage(match: string): string {
 export function findHardcodedUnit(text: string): string | null {
   const match = HARDCODED_UNIT_PATTERN.exec(withoutMeasurementPlaceholders(text))?.[0];
   return match === undefined ? null : match.replace(LEADING_SEPARATOR, '');
+}
+
+export function unreadableMeasurementMessage(unit: string): string {
+  return `"${unit}" is not a unit the conversion layer can read, so the measurement could never be stated to the gardener. A placeholder carries one of ${MEASUREMENT_UNITS.join(', ')}, such as {{21.1 C}} or {{12.7 mm}}.`;
+}
+
+export function findUnreadableMeasurement(text: string): string | null {
+  const readable: readonly string[] = MEASUREMENT_UNITS;
+  for (const [, , unit] of text.matchAll(new RegExp(MEASUREMENT_PROSE_PATTERN_SOURCE, 'gu'))) {
+    if (unit !== undefined && !readable.includes(unit)) return unit;
+  }
+  return null;
 }
