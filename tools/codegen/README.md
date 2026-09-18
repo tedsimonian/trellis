@@ -29,7 +29,7 @@ database is a migration and a migration is written by hand.
 
 ```
 pnpm generate        write them
-pnpm generate:check  fail if they disagree with data/enums
+pnpm generate:check  fail if any of them disagrees with its source
 ```
 
 ## Contributing
