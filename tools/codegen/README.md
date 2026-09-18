@@ -1,8 +1,9 @@
 # @trellis/codegen
 
-Turns the closed vocabularies in `data/enums/` into the artefacts that hold
-them. Dozens of fields on the crop record are enumerations, and those YAML
-files are the only place any of them is declared.
+Holds the database to what the source declares. Dozens of fields on the crop
+record are enumerations, and `data/enums/` is the only place any of them is
+declared; the approaching window is a number in `packages/domain`, and a
+migration repeats it.
 
 ## What it does
 
@@ -20,9 +21,15 @@ When a vocabulary with a Postgres type is added or grows it writes a fifth,
 `supabase/migrations/NNNN_enum_catchup.sql`.
 That one is history: written once, never rewritten.
 
+It also reads the newest migration declaring `trellis_approaching_window()` and
+compares the hours it returns with `APPROACHING_WINDOW_HOURS` in
+`packages/domain/src/constants.ts`. Both commands fail when the two disagree.
+Nothing is written for that one, because the only way to move the number in the
+database is a migration and a migration is written by hand.
+
 ```
 pnpm generate        write them
-pnpm generate:check  fail if they disagree with data/enums
+pnpm generate:check  fail if any of them disagrees with its source
 ```
 
 ## Contributing
@@ -30,6 +37,11 @@ pnpm generate:check  fail if they disagree with data/enums
 Change `data/enums/*.yaml`, never a generated file. `generate:check` is a gate
 step, so a hand edit to one of the four fails the build. The generator is
 `src/generate.ts` and the schema that validates a source file is `src/enum-source.ts`.
+
+Changing `APPROACHING_WINDOW_HOURS` fails the same step until a new migration
+redeclares `trellis_approaching_window()` with the number the constant now
+holds. `supabase/migrations/0060_the_approaching_window_is_one_number.sql` is
+the shape to copy, and `src/approaching-window.ts` is what reads it.
 
 ## Extending a vocabulary
 

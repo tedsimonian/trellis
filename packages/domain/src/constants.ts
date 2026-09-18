@@ -104,6 +104,7 @@ export const HOURS_PER_DAY = 24;
 
 export const SOWING_LOOKAHEAD_DAYS = 14;
 
+/** The database repeats this in `trellis_approaching_window()`, so moving it also takes a migration; `pnpm generate:check` fails until there is one. */
 export const APPROACHING_WINDOW_HOURS = 24;
 
 export interface WindowBounds {

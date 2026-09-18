@@ -33,6 +33,9 @@ Everything else is written by hand. A new shape goes in the module it belongs to
 and is exported from `packages/domain/src/index.ts`, or no caller can see it. A
 record keyed by `TaskFamily` in `packages/domain/src/constants.ts` needs an entry
 for every family, and `pnpm typecheck` names the ones that are missing.
+`APPROACHING_WINDOW_HOURS` is the one figure the database repeats, so
+moving it takes a migration as well; `tools/codegen/README.md` has the
+procedure.
 
 Check a change with `pnpm typecheck`, then `pnpm lint` and `pnpm format`. A change
 here reaches every workspace that imports it, so `pnpm gate` is the honest check.
