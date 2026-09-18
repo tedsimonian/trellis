@@ -10,9 +10,7 @@ const HARDCODED_UNIT_PATTERN = new RegExp(vocabulary.patterns.join('|'), 'u');
 
 const LEADING_SEPARATOR = /^[^A-Za-z°]+/u;
 
-const PLACEHOLDER_PATTERN = /\{\{[^}]*\}\}/gu;
-
-const RENDERABLE_PLACEHOLDER = new RegExp(`^${MEASUREMENT_PROSE_PATTERN_SOURCE}$`, 'u');
+const STRAY_BRACES = /\{\{[^}]*\}\}|[{}]+[^\s{}]*/u;
 
 export function hardcodedUnitMessage(match: string): string {
   return `"${match}" is a hardcoded unit. Design system amendment A6: the gardener chooses whether they read millimetres or inches and Celsius or Fahrenheit, so write the measurement as a placeholder carrying the source's own figure and unit, such as {{21.1 C}} or {{12.7 mm}}, and let the conversion layer state it. The vocabulary is packages/crop-schema/src/unit-tokens.json.`;
@@ -23,16 +21,19 @@ export function findHardcodedUnit(text: string): string | null {
   return match === undefined ? null : match.replace(LEADING_SEPARATOR, '');
 }
 
-export function unreadableMeasurementMessage(placeholder: string): string {
-  return `"${placeholder}" is not a measurement the conversion layer can read, so it would reach the gardener with its braces showing. A placeholder carries a figure and one of ${MEASUREMENT_UNITS.join(', ')}, such as {{21.1 C}} or {{12.7 mm}}. A figure every gardener reads the same way, such as a count of days, is plain text and takes no placeholder.`;
+export function unrenderablePlaceholderMessage(found: string): string {
+  return `"${found}" is not a placeholder the conversion layer will render, so it would reach the gardener with its braces showing. A measurement is written as a figure and one of ${MEASUREMENT_UNITS.join(', ')}, such as {{21.1 C}} or {{12.7 mm}}, and every brace in curated prose belongs to one. A figure every gardener reads the same way, such as a count of days, is plain text and takes no braces.`;
 }
 
-export function findUnreadableMeasurement(text: string): string | null {
+function withoutRenderablePlaceholders(text: string): string {
   const readable: readonly string[] = MEASUREMENT_UNITS;
-  for (const [placeholder] of text.matchAll(PLACEHOLDER_PATTERN)) {
-    const written = RENDERABLE_PLACEHOLDER.exec(placeholder);
-    if (written !== null && readable.includes(written[2] ?? '')) continue;
-    return placeholder;
-  }
-  return null;
+  return text.replace(
+    new RegExp(MEASUREMENT_PROSE_PATTERN_SOURCE, 'gu'),
+    (placeholder: string, _figure: string, unit: string) =>
+      readable.includes(unit) ? ' ' : placeholder,
+  );
+}
+
+export function findUnrenderablePlaceholder(text: string): string | null {
+  return STRAY_BRACES.exec(withoutRenderablePlaceholders(text))?.[0] ?? null;
 }

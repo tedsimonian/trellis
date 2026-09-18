@@ -41,7 +41,7 @@ import {
   type Bound,
 } from './bounds.js';
 import { fieldConfidence, type CropRecord, type CropStage, type CuratedRange } from './schema.js';
-import { findUnreadableMeasurement, unreadableMeasurementMessage } from './unit-tokens.js';
+import { findUnrenderablePlaceholder, unrenderablePlaceholderMessage } from './unit-tokens.js';
 
 type CitedGroup = Pick<
   CropRecord['suitability'],
@@ -1053,9 +1053,9 @@ function renderedPromptLength(prompt: string): number {
 
 function walkForPlaceholders(value: unknown, path: string, push: Push): void {
   if (typeof value === 'string') {
-    const placeholder = findUnreadableMeasurement(value);
-    if (placeholder !== null) {
-      push('measurement-placeholder', path, unreadableMeasurementMessage(placeholder));
+    const found = findUnrenderablePlaceholder(value);
+    if (found !== null) {
+      push('measurement-placeholder', path, unrenderablePlaceholderMessage(found));
     }
     return;
   }
@@ -1086,7 +1086,7 @@ function checkObservationPrompts(record: CropRecord, push: Push): void {
     ] as const;
     for (const [field, condition] of conditions) {
       if (condition?.kind !== 'user_observation') continue;
-      if (findUnreadableMeasurement(condition.prompt) !== null) continue;
+      if (findUnrenderablePlaceholder(condition.prompt) !== null) continue;
       const rendered = renderedPromptLength(condition.prompt);
       if (rendered <= CARD_BODY_MAX_CHARS) continue;
       push(
