@@ -1,0 +1,38 @@
+# @trellis/domain
+
+The words the rest of the repo speaks. Every closed vocabulary, every shape that
+crosses a package boundary, and the small judgments that go with them. Both apps
+and ten other workspaces import it, and nothing in it reaches a database, a file
+or a network.
+
+## What it does
+
+There is no command. The package exports one path, `packages/domain/src/index.ts`,
+which re-exports every module below. Nothing else can be imported from it.
+
+| File                                                                                                             | What it holds                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `packages/domain/src/generated/enums.ts`, `packages/domain/src/generated/enum-json-schema.ts`                    | Every vocabulary in `data/enums/`, as a values array, a union and a Zod schema, and the same values as JSON Schema `$defs`   |
+| `packages/domain/src/brands.ts`                                                                                  | `CalendarDay`, `MonthKey`, `PositiveInt`, `UnitInterval`, `ClockHour`. All but `MonthKey` have a constructor that throws     |
+| `packages/domain/src/garden.ts`, `packages/domain/src/container-size.ts`                                         | The space, container and planting records, and the size bands a container may be answered in instead of a measurement        |
+| `packages/domain/src/weather.ts`, `packages/domain/src/forecast-reading.ts`, `packages/domain/src/climate.ts`    | A forecast day, an observation, a climate cell, and the reader that finds a day by date rather than by row position          |
+| `packages/domain/src/task.ts`, `packages/domain/src/status.ts`, `packages/domain/src/held.ts`                    | A candidate and a released task, its window state and display order, which status changes are allowed, why one was held      |
+| `packages/domain/src/constants.ts`                                                                               | The figures the rules read, and the tables keyed by task family: window bounds, base urgency, repeat, confirmation grace     |
+| `packages/domain/src/units.ts`, `packages/domain/src/time-investment.ts`                                         | Length, temperature and volume measurements, unit preferences and the prose renderer; the time a gardener said they can give |
+| `packages/domain/src/entitlements.ts`, `packages/domain/src/notifications.ts`, `packages/domain/src/identity.ts` | Plan ceilings and the trial, the notification channel table and quiet hours, and the request that deletes a sign-in identity |
+| `packages/domain/src/clock.ts`, `packages/domain/src/result.ts`                                                  | Date arithmetic at UTC midnight, weekday and month names written out, and `Result`, `ok`, `err`, `assertNever`               |
+
+## Contributing
+
+`packages/domain/src/generated/` is written by `tools/codegen` and must never be
+edited by hand. To add or change a value, change `data/enums/*.yaml` and run
+`pnpm generate`. `pnpm generate:check` is a gate step and it compares both
+generated files against the source, so a hand edit to either one fails the build.
+
+Everything else is written by hand. A new shape goes in the module it belongs to
+and is exported from `packages/domain/src/index.ts`, or no caller can see it. A
+record keyed by `TaskFamily` in `packages/domain/src/constants.ts` needs an entry
+for every family, and `pnpm typecheck` names the ones that are missing.
+
+Check a change with `pnpm typecheck`, then `pnpm lint` and `pnpm format`. A change
+here reaches every workspace that imports it, so `pnpm gate` is the honest check.

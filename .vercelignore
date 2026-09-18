@@ -4,8 +4,7 @@
 # checkout uploads the working tree as it stands, which puts `.env` and every
 # credential this product holds into the deployment's stored source. Nothing in
 # the build needs it: the deployed function reads its environment from the
-# Vercel project, and `.env` exists so a local run can read one file. See
-# `apps/engine/README.md`.
+# Vercel project, and `.env` exists so a local run can read one file.
 
 .git
 node_modules
