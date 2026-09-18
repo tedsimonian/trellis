@@ -39,12 +39,7 @@ import {
 import { z } from 'zod';
 
 import { findFolkMeasure, folkMeasureMessage } from './folk-measures.js';
-import {
-  findHardcodedUnit,
-  findUnreadableMeasurement,
-  hardcodedUnitMessage,
-  unreadableMeasurementMessage,
-} from './unit-tokens.js';
+import { findHardcodedUnit, hardcodedUnitMessage } from './unit-tokens.js';
 
 const TIER_1 = 1;
 
@@ -57,9 +52,6 @@ function gardenerProse() {
       if (folk !== null) ctx.addIssue({ code: 'custom', message: folkMeasureMessage(folk) });
       const unit = findHardcodedUnit(text);
       if (unit !== null) ctx.addIssue({ code: 'custom', message: hardcodedUnitMessage(unit) });
-      const unreadable = findUnreadableMeasurement(text);
-      if (unreadable !== null)
-        ctx.addIssue({ code: 'custom', message: unreadableMeasurementMessage(unreadable) });
     });
 }
 

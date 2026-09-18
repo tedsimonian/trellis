@@ -41,6 +41,7 @@ import {
   type Bound,
 } from './bounds.js';
 import { fieldConfidence, type CropRecord, type CropStage, type CuratedRange } from './schema.js';
+import { findUnreadableMeasurement, unreadableMeasurementMessage } from './unit-tokens.js';
 
 type CitedGroup = Pick<
   CropRecord['suitability'],
@@ -1050,6 +1051,33 @@ function renderedPromptLength(prompt: string): number {
   );
 }
 
+function walkForPlaceholders(value: unknown, path: string, push: Push): void {
+  if (typeof value === 'string') {
+    const placeholder = findUnreadableMeasurement(value);
+    if (placeholder !== null) {
+      push('measurement-placeholder', path, unreadableMeasurementMessage(placeholder));
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    const entries: readonly unknown[] = value;
+    entries.forEach((entry, index) => {
+      walkForPlaceholders(entry, `${path}[${String(index)}]`, push);
+    });
+    return;
+  }
+  if (typeof value !== 'object' || value === null) return;
+  for (const [key, entry] of Object.entries(value)) {
+    walkForPlaceholders(entry, path === '' ? key : `${path}.${key}`, push);
+  }
+}
+
+function checkMeasurementPlaceholders(record: CropRecord, push: Push): void {
+  const { stages, ...rest } = record;
+  walkForPlaceholders(rest, '', push);
+  for (const stage of stages) walkForPlaceholders(stage, `stages.${stage.stage_key}`, push);
+}
+
 function checkObservationPrompts(record: CropRecord, push: Push): void {
   for (const stage of record.stages) {
     const conditions = [
@@ -1058,6 +1086,7 @@ function checkObservationPrompts(record: CropRecord, push: Push): void {
     ] as const;
     for (const [field, condition] of conditions) {
       if (condition?.kind !== 'user_observation') continue;
+      if (findUnreadableMeasurement(condition.prompt) !== null) continue;
       const rendered = renderedPromptLength(condition.prompt);
       if (rendered <= CARD_BODY_MAX_CHARS) continue;
       push(
@@ -1081,6 +1110,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkStageSpine,
   checkStageFrostTolerance,
   checkStageDurationSum,
+  checkMeasurementPlaceholders,
   checkObservationPrompts,
   checkContainers,
   checkMediumCoherence,
