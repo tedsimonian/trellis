@@ -8,7 +8,7 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason, seasonYearOf, synthesise } from '@trellis/task-engine';
+import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
 
 import {
   crossesAYear,
@@ -19,6 +19,7 @@ import {
   shortYear,
   yearOf,
 } from '../day/calendar';
+import { drawn } from '../day/drawn';
 import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, seasonPosition, type Season } from '../day/season';
 import { chosenAnyway } from '../garden/chosen-anyway';
@@ -96,7 +97,7 @@ function entryFor(
 ): BookEntry | null {
   const candidate = candidates.get(completion.taskId);
   if (candidate === undefined) return null;
-  const task = synthesise(candidate, candidate.window_start, units);
+  const task = drawn(candidate, candidate.window_start, units);
   const lines = diaryLines(task);
   if (lines === null) return null;
   return {

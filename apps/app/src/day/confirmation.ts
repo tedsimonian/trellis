@@ -1,9 +1,10 @@
 import type { Task, UnitPreferences } from '@trellis/domain';
-import { familyOf, isStageObservation, synthesise } from '@trellis/task-engine';
+import { familyOf, isStageObservation } from '@trellis/task-engine';
 
 import type { Answer } from '../record/answers';
 
 import { CONFIRMATION_LABELS, OBSERVATION_LABELS } from './copy';
+import { drawn } from './drawn';
 import { candidatesById, type Season } from './season';
 
 export interface ConfirmationDegree {
@@ -64,7 +65,7 @@ export function confirmationOf(
   return {
     asks,
     question: task,
-    subject: candidate === undefined ? null : synthesise(candidate, candidate.window_start, units),
+    subject: candidate === undefined ? null : drawn(candidate, candidate.window_start, units),
     degrees: DEGREES,
   };
 }

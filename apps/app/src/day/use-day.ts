@@ -1,5 +1,4 @@
 import type { CalendarDay, Task, TaskStatus, UnitPreferences } from '@trellis/domain';
-import { synthesise } from '@trellis/task-engine';
 
 import type { Reachability } from '../notice';
 import { useReachability } from '../use-reachability';
@@ -12,6 +11,7 @@ import { useSeason } from '../use-season';
 import { awayFor, type AwayRecord } from './away';
 import { deviceDateOf } from './calendar';
 import { jobsOn } from './day';
+import { drawn } from './drawn';
 import { candidatesById, type Season } from './season';
 import { dayScreen, type DayScreen } from './state';
 import { useAway } from './use-away';
@@ -47,9 +47,7 @@ function refusedHeadline(
   const last = refused.at(-1);
   if (last === undefined) return null;
   const candidate = candidatesById(season).get(last.record.taskId);
-  return candidate === undefined
-    ? null
-    : synthesise(candidate, candidate.window_start, units).headline;
+  return candidate === undefined ? null : drawn(candidate, candidate.window_start, units).headline;
 }
 
 interface ReadingInput {

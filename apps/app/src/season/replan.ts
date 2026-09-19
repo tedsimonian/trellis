@@ -4,6 +4,7 @@ import type { Forecast, ForecastDay, GardenSpace, TaskCandidate } from '@trellis
 import { replaySeason } from '@trellis/task-engine';
 
 import { jobKey } from '../day/day';
+import { drawn } from '../day/drawn';
 import { seasonFromWire } from '../day/season';
 import { trimmedSeason } from './trim';
 import type {
@@ -174,6 +175,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     timeInvestment: wire.timeInvestment,
     carried,
     answered: [...input.answered],
+    draw: drawn,
   });
 
   const days: readonly WireSeededDay[] = withoutTheCardsTakenBack(

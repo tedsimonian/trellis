@@ -35,6 +35,10 @@ never the gardener's records. `packages/weather/src/source.ts`
 in the gardener's units, so a task on screen may never have been stored.
 `packages/domain/src/task.ts`
 
+**Drawn** — A card's sentences, written from its candidate as the day is
+assembled. Not the drawing on a screen, which happens later and fails a
+different way. `apps/app/src/day/drawn.ts`
+
 **Job** — A task, as the gardener counts it. Two tasks can be one job, so five
 jobs a week and five tasks a week are different numbers.
 `apps/app/src/day/day.ts`
