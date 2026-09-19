@@ -16,10 +16,11 @@ Nothing here copies a list, because a copy goes stale and nothing tells you.
 Each workspace has a README saying what it holds and how to run it. Read the
 workspace README before the workspace.
 
-`data/` holds the inputs. It is hand-written unless a command writes it, and
-`generate:check` hashes only `data/climate`, so the rest can drift unnoticed:
-`models:pull` and the probe subcommand write under `data/models`, and
-`weather:record` writes the recordings under `data/fixtures/weather`.
+`data/` holds the inputs, and is hand-written unless a command writes it.
+`generate:check` catches a hand edit under `data/climate`, `data/enums` and
+`data/crops`, but nothing checks `data/models`, which `models:pull` and the
+probe subcommand write, or `data/fixtures/weather`, which `weather:record`
+writes.
 
 `decisions/` holds the numbered decision records: what was chosen, and what it
 rules out.
@@ -76,7 +77,7 @@ surface: `dead:check` spares an export the README names.
 
 ## The invariants
 
-Fifteen. Each is something the gate cannot see and the types do not hold, so
+Fourteen. Each is something the gate cannot see and the types do not hold, so
 breaking one costs a gardener something and nothing goes red.
 
 1. Never store a climate cell that has been through `guardFrostDates`. The guard
@@ -103,48 +104,45 @@ breaking one costs a gardener something and nothing goes red.
    replays the handler once per step, so a read outside gives a different
    instant at every step and cards are generated for one day and promoted
    against another. `apps/engine/src/clock.ts`
-7. An answered card is never replaced or withdrawn. The families that write a
-   durable fact when answered are the ones `supabase/migrations/0030` names, and
-   replacing one sows a planting twice. `packages/task-engine/src/replay.ts`
-8. `candidateId` is keyed on the UTC day of the pass instant,
-   `formatIsoDate(context.at)`, and `candidateKey` appends the instant, which
-   is what `task_candidates_candidate_key_idx` is unique over. Re-key it to
-   `context.today` and every gardener in every live garden wakes to a
-   duplicate of every open card. `packages/task-engine/src/generate.ts`,
-   `apps/engine/src/read/candidates.ts`, `supabase/migrations/0064`
-9. The only way into `tasks` is `promote_candidate`. INSERT is revoked from the
+7. An answered card is never replaced or withdrawn. `unsettledIn` drops the
+   answered before supersession and withdrawal are decided, because the answer
+   has already changed the garden: replace an answered sowing card and the
+   gardener sows the planting twice. `packages/task-engine/src/replay.ts`
+8. The only way into `tasks` is `promote_candidate`. INSERT is revoked from the
    application role and the diary line is written inside `set_task_status`, so a
    status change written anywhere else leaves an event with no diary entry.
    `supabase/migrations/0015_promotion_and_the_written_diary.sql`
-10. `.vercelignore` is the only thing keeping `.env` out of a Vercel deploy,
-    because the CLI does not read `.gitignore`. Narrow it and every credential
-    this product holds is uploaded with the source.
-11. Absent is not zero and is not a default. `growing_medium`, `already_filled`
+9. `.vercelignore` is the only thing keeping `.env` out of a Vercel deploy,
+   because the CLI does not read `.gitignore`. Narrow it and every credential
+   this product holds is uploaded with the source.
+10. Absent is not zero and is not a default. `growing_medium`, `already_filled`
     and `sun_hours_estimate` are null because nobody has answered, and so are
     the unit columns; default the sun hours to six and the sunlight floor clears
     almost the whole catalogue, for exactly the gardener who said they did not
     know. `packages/domain/src/garden.ts`, `packages/domain/src/units.ts`,
     `supabase/migrations/0035`
-12. A schema that is re-parsed at runtime against stored data never gets a new
-    constraint. A crop record is stored whole and read back through the schema
-    that validates its source, so a tightening refuses records this product
-    published, and no gate step can see it: the one command that reads stored
-    records needs a secret. `decisions/0001`, `packages/crop-schema/src/schema.ts`
-13. A weather card is never withdrawn on its own last day, and a day missing
+11. A crop record is stored whole and read back through the schema that
+    validates its source, so a tightening of that schema ships behind
+    `crops:rebuild`, which reports the stored records today's rules would refuse
+    and rebuilds them from the files. Run it before the tightening ships,
+    because no gate step can: it needs the secret key. `decisions/0001`,
+    `packages/crop-schema/src/schema.ts`
+12. A weather card is never withdrawn on its own last day, and a day missing
     from the forecast is silence rather than grounds to withdraw. Drop either
     guard and the frost card vanishes on the night of the frost, with no later
     pass able to put it back. `packages/task-engine/src/withdrawal.ts`
-14. The device season store reads any parse failure as "this phone has no
+13. The device season store reads any parse failure as "this phone has no
     garden", so a change to the stored wire shape needs a new `SEASON_KEY`
     version. Without one, every returning gardener is offered setup again.
     `apps/app/src/use-season.tsx`, `apps/app/src/device-keys.ts`
-15. Two allow-lists in `eslint.config.mjs` name every file the product speaks
+14. Two allow-lists in `eslint.config.mjs` name every file the product speaks
     from. A new copy file missing from them is unlinted, so folk measures and
     hardcoded units ship to a gardener who chose the other unit system.
 
-## Fifteen
+## Fourteen
 
-Fifteen is the count, not a target. A sixteenth displaces the weakest one here,
-in the same edit that adds it. If nothing here is weaker than what you want to
-add, then what you want to add is not an invariant — it is something the code
-already shows, and it belongs in the code.
+Fourteen is what there is and fifteen is the cap, not a target. A fifteenth is
+free; a sixteenth displaces the weakest one here, in the same edit that adds it.
+If nothing here is weaker than what you want to add, then what you want to add
+is not an invariant — it is something the code already shows, and it belongs in
+the code.
