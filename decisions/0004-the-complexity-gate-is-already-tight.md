@@ -107,8 +107,8 @@ Every cyclomatic setting is already covered, and none can add a refusal.
 Cognitive is the only one of the two that could add anything, and it adds almost
 nothing. Of the 17 functions above cognitive 10, one is not already a CRAP
 finding. Above cognitive 9 it is two. Both are low-branch, high-nesting
-components. Set a cognitive limit near 5 and it flags
-`packages/crop-schema/src/lint.ts` twenty times and `generate.ts` nineteen: the
+components. Set a cognitive limit of 5 and it flags
+`packages/crop-schema/src/lint.ts` thirteen times and `generate.ts` nine: the
 two long files of small sibling rules already argued to be correct.
 
 So the gate's real bar is cyclomatic 5 whatever the other two numbers say. That
