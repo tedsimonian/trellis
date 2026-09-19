@@ -105,7 +105,8 @@ developer running `pnpm gate` does not.
 ## What we refused
 
 **A whole-repo complexity step in the gate.** `fallow audit` is diff-scoped, so
-on a clean tree it prints `0 changed files` and passes having looked at nothing.
+on `main` itself, where nothing differs from the base, it prints `0 changed
+files` and passes having looked at nothing.
 That is real, and adding `fallow health` beside it to cover the gap was tempting.
 This measurement is what that step would have found: a health score of 94, and
 not one function over any complexity limit. A step that can only ever re-report
