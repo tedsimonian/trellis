@@ -1,6 +1,6 @@
 # @trellis/tiers
 
-Holds the workspace to a four-tier dependency graph, counted from the `package.json` files
+Holds the workspace to a tiered dependency graph, counted from the `package.json` files
 rather than from a list someone maintains.
 
 ## What it does

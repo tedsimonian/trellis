@@ -2,8 +2,8 @@
 
 The machinery under most of the generated files in the repository. It formats an
 artefact, writes it, and names the files on disk that no longer agree with what the
-generator produced. `tools/codegen`, `tools/season-seed` and `tools/model-registry`
-read it.
+generator produced. `tools/codegen`, `tools/season-seed`, `tools/tiers` and
+`tools/model-registry` read it.
 
 ## What it does
 
@@ -37,6 +37,6 @@ The comparison and the formatting live in `tools/artefacts/src/artefact.ts`, the
 command shape in `tools/artefacts/src/command.ts`. A change to either moves every
 generated file, so run `pnpm generate` and commit the result. `generate:check` is a
 gate step, but it checks the climate cells by their own hash first and then runs
-`tools/codegen` and `tools/season-seed` through this command, so a hand edit to what
-`tools/model-registry/src/cli.ts` wrote is not caught. A new generator hands
-`runArtefactCommand` an `ArtefactCommand` and a `produce`, as `tools/codegen/src/run.ts` does.
+`tools/codegen`, `tools/season-seed` and `tools/tiers` through this command, so a
+hand edit to what `tools/model-registry/src/cli.ts` wrote is not caught. A new
+generator hands `runArtefactCommand` an `ArtefactCommand` and a `produce`, as `tools/codegen/src/run.ts` does.
