@@ -45,9 +45,18 @@ own replay ledger. It has one root and one boundary.
 ## The decision
 
 **A card that cannot be drawn is drawn, and says so.** It keeps its place in the
-day, its order, its window and its tap target. Its sentences are replaced by one
-honest line: the words for this job are wrong, the garden is not, nothing has
-been lost, an update will bring the job back.
+day, its window and its tap target. Its sentences are replaced by one honest
+line: the words for this job are wrong, the garden is not, nothing has been
+lost, an update will bring the job back.
+
+**It costs only itself.** That is the whole point, and the day holds four cards,
+so keeping its place in the order would not have been free. Two qualifications
+follow from it. It sorts after every card that could be written, so it can never
+take a slot from work the gardener can act on; when the day is already full it is
+held back like any other card that did not fit, and counted the same way. And the
+day carries at most one of them - a broken template is usually broken for every
+planting that draws it, and four copies of one sentence are noise, not honesty.
+One says everything the gardener can act on.
 
 **The guard sits where the sentences are written, once.** Every place in the app
 that turns a candidate into a task goes through it, so no caller has to remember.

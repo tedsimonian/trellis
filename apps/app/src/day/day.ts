@@ -12,7 +12,7 @@ import { type SeededDay, workGroupOf } from '@trellis/task-engine';
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../record/answers';
 import { dayBounds, monthAfter, monthKey } from './calendar';
-import { drawn } from './drawn';
+import { couldNotBeWritten, drawn } from './drawn';
 import { NOTHING_CLOSING_CLAUSE, THIS_MONTH, beforeMonth, restReasonLine } from './copy';
 import { dayOf, lastDate, type Season } from './season';
 import { daysLeft } from './window';
@@ -21,12 +21,16 @@ const DAY_MAX_CARDS = 4;
 
 const CLOSING_WITHIN_DAYS = 7;
 
-const RANK = { weather: 0, late: 1, closing: 2, open: 3 } as const;
+const RANK = { weather: 0, late: 1, closing: 2, open: 3, unwritable: 4 } as const;
 
-function rankOf(task: Task, at: Date): number {
+function writableRank(task: Task, at: Date): number {
   if (task.weather_dependent) return RANK.weather;
   if (taskWindowState(task, at) === 'overdue') return RANK.late;
   return daysLeft(task, at) <= CLOSING_WITHIN_DAYS ? RANK.closing : RANK.open;
+}
+
+function rankOf(task: Task, at: Date): number {
+  return couldNotBeWritten(task) ? RANK.unwritable : writableRank(task, at);
 }
 
 function compareForDay(left: Task, right: Task, at: Date): number {
@@ -96,6 +100,11 @@ function orderedStack(
     tasks.push(drawn(candidate, at, units));
   }
   return tasks.sort((left, right) => compareForDay(left, right, at));
+}
+
+function atMostOneUnwritable(tasks: readonly Task[]): readonly Task[] {
+  const first = tasks.findIndex(couldNotBeWritten);
+  return tasks.filter((task, at) => !couldNotBeWritten(task) || at === first);
 }
 
 function heldBackCount(
@@ -199,7 +208,7 @@ export function buildDay(
 ): DayStack | null {
   const day = dayOf(season, date);
   if (day === null) return null;
-  const ordered = orderedStack(season, date, at, units, log);
+  const ordered = atMostOneUnwritable(orderedStack(season, date, at, units, log));
   const tasks = ordered.slice(0, DAY_MAX_CARDS);
   return {
     date,

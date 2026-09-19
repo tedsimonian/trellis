@@ -20,6 +20,12 @@ const COULD_NOT_WRITE_A_CARD = 'a card could not be written';
 
 const ALREADY_REPORTED = new Set<string>();
 
+const UNWRITTEN = new WeakSet<Task>();
+
+export function couldNotBeWritten(task: Task): boolean {
+  return UNWRITTEN.has(task);
+}
+
 function fallbackDiary(templateId: string): DiaryLines {
   const template = TEMPLATES_BY_ID.get(templateId);
   const pair = template === undefined ? null : diaryPairOf(template);
@@ -28,7 +34,7 @@ function fallbackDiary(templateId: string): DiaryLines {
 }
 
 function unwritten(candidate: TaskCandidate, createdAt: Date): Task {
-  return {
+  const task: Task = {
     headline: CARD_NOT_WRITTEN_HEADLINE,
     card_body: CARD_NOT_WRITTEN_BODY,
     instructions: CARD_NOT_WRITTEN_BODY,
@@ -49,6 +55,8 @@ function unwritten(candidate: TaskCandidate, createdAt: Date): Task {
     status: 'released',
     created_at: createdAt,
   };
+  UNWRITTEN.add(task);
+  return task;
 }
 
 // Decision 0002: what a gardener sees when a card cannot be drawn.
