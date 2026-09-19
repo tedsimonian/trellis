@@ -1,7 +1,12 @@
-import type { SlotValue, TaskCandidateStatus } from '@trellis/domain';
+import type { SlotValue, TaskCandidate, TaskCandidateStatus } from '@trellis/domain';
 
 import { taskCandidateRowSchema } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
+
+// Inngest memoises a step result, so the pass clock is one value per run and the same on every retry.
+export function candidateKey(candidate: TaskCandidate, at: Date): string {
+  return `${candidate.id}:${at.toISOString()}`;
+}
 
 export interface DecidedCandidate {
   readonly rowId: string;

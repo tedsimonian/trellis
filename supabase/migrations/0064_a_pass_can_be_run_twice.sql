@@ -4,21 +4,35 @@
 -- is ordinary operation rather than an exception. Two halves make the pass safe
 -- under it, and both are needed for the sentence to be true.
 --
--- **The candidate carries the key the engine already computes for it.**
--- `candidateId` in packages/task-engine/src/generate.ts is the space, the
--- planting, the family and the day, so the same job on the same day is the same
--- key on the first run and on the retry. Unique here, the retry's insert lands
--- on the row the first run wrote rather than beside it, and
--- `one_task_per_candidate` in 0015 finally has one candidate row to be unique
--- over. Nullable, because a row written before this migration has no key and a
--- unique index does not compare nulls.
+-- **The candidate carries the key of the pass that proposed it.** It is
+-- `candidateId` from packages/task-engine/src/generate.ts, which is the space,
+-- the planting, the family and the day, and the pass clock beside it. The clock
+-- is read inside an Inngest step, so it is one value for a run and the same on
+-- every retry of it. A retry therefore computes the key the first attempt
+-- computed and its insert lands on the row already there rather than beside it,
+-- and `one_task_per_candidate` in 0015 finally has one candidate row to be
+-- unique over instead of a fresh one per attempt.
+--
+-- The clock rather than the day alone, because a pass is not the only thing
+-- that runs one. `runSpacePass` is also reached from `trellis/forecast.changed`,
+-- and that pass is meant to reach a different answer on the same day: a card
+-- released this morning is superseded and replaced when the weather moves under
+-- it. Keyed by the day, that second pass would read as a retry of the first and
+-- the replacement card would never be written. Keyed by the run, it is what it
+-- is.
 --
 -- It also makes the stored row the record of what a pass decided, and that is
 -- what holds the model still. The reviewer is a model and a model re-judges:
--- the same candidate can be vetoed on one call and approved on the next. The
--- engine reads this row back before it calls the reviewer, so a candidate this
--- day already has a verdict for is neither judged again nor billed again, and
--- a veto cannot turn into a card on the second attempt.
+-- the same candidate can be vetoed on one call and approved on the next. Once
+-- a pass has written its candidate rows, its retry reads them back before it
+-- calls the reviewer, so a candidate that already carries a verdict is neither
+-- judged again nor billed again, and a veto cannot become a card on the second
+-- attempt. An attempt that fails before those rows land calls the model again,
+-- and the second `agent_runs` row is then the honest cost of a call that really
+-- happened twice.
+--
+-- Nullable, because a row written before this migration has no key and a unique
+-- index does not compare nulls.
 --
 -- **Promotion returns the task it already made.** A retry reaches
 -- `promote_candidate` with a candidate row that by now has a task. Raising

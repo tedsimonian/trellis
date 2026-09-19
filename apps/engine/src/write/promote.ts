@@ -3,13 +3,13 @@ import type { JudgedCandidate, Task, TaskCandidate, UnitPreferences } from '@tre
 import { synthesise } from '@trellis/task-engine';
 import { z } from 'zod';
 
-import { readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
+import { candidateKey, readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
 import type { EngineClient } from '../supabase.js';
 
-function candidateRow(judged: JudgedCandidate): Record<string, unknown> {
+function candidateRow(judged: JudgedCandidate, at: Date): Record<string, unknown> {
   const candidate = judged.candidate;
   return {
-    candidate_key: candidate.id,
+    candidate_key: candidateKey(candidate, at),
     garden_space_id: candidate.garden_space_id,
     planting_id: candidate.planting_id,
     rule_id: candidate.rule_id,
@@ -29,16 +29,18 @@ function candidateRow(judged: JudgedCandidate): Record<string, unknown> {
 export async function recordCandidates(
   client: EngineClient,
   judged: readonly JudgedCandidate[],
+  at: Date,
 ): Promise<ReadonlyMap<string, DecidedCandidate>> {
   if (judged.length === 0) return new Map();
   await send('task_candidates', () =>
-    client
-      .from('task_candidates')
-      .upsert(judged.map(candidateRow), { onConflict: 'candidate_key', ignoreDuplicates: true }),
+    client.from('task_candidates').upsert(
+      judged.map((entry) => candidateRow(entry, at)),
+      { onConflict: 'candidate_key', ignoreDuplicates: true },
+    ),
   );
   return readDecidedCandidates(
     client,
-    judged.map((entry) => entry.candidate.id),
+    judged.map((entry) => candidateKey(entry.candidate, at)),
   );
 }
 
