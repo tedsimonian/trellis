@@ -72,10 +72,10 @@ export function longerThanAName(cap: number): string {
   return `That is longer than a name. Take it to ${String(cap)} characters or fewer.`;
 }
 
-export const EDIT_NOT_SAVED_HEADING = 'I could not save that change';
+export const EDIT_NOT_SAVED_HEADING = 'I could not save a change here';
 
 export const EDIT_NOT_SAVED_SENTENCE =
-  'It is still here on this screen and I will keep trying. Nothing else you changed is waiting behind it.';
+  'The account has not taken it, and I will keep trying. Nothing else you changed is waiting behind it.';
 
 export const NO_NAME_HEADING = 'That is not in this bed any more';
 

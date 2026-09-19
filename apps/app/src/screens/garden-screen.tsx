@@ -18,7 +18,7 @@ import { ContentBlock } from '../ui/block';
 import { SpaceIndex } from '../ui/garden/space-index';
 import { SpaceViewBody } from '../ui/garden/space-view';
 import { BackIcon, EditIcon, GearIcon } from '../ui/icons';
-import { FailureCard } from '../ui/statements';
+import { StandingFailure } from '../ui/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
 
 export interface GardenWaysOut {
@@ -87,11 +87,12 @@ function OpenSpace({
         />
         <ScrollView>
           {refused.has(space.spaceId) ? (
-            <FailureCard
-              heading={EDIT_NOT_SAVED_HEADING}
-              sentence={EDIT_NOT_SAVED_SENTENCE}
-              standing
-            />
+            <View accessibilityLiveRegion="polite">
+              <StandingFailure
+                heading={EDIT_NOT_SAVED_HEADING}
+                sentence={EDIT_NOT_SAVED_SENTENCE}
+              />
+            </View>
           ) : null}
           <SpaceViewBody
             onAddContainer={() => {
