@@ -117,12 +117,14 @@ developer running `pnpm gate` does not.
 
 ## What we refused
 
-**A whole-repo complexity step in the gate.** `fallow audit` is diff-scoped, so
-on `main` itself, where nothing differs from the base, it prints `0 changed
-files` and passes having looked at nothing. That is real, and adding `fallow
-health` beside it to cover the gap was tempting. This measurement is what that
-step would have found: a health score of 83.2, grade B, and 227 findings, every
-one of them CRAP. `fallow health` exits 1 on this tree today, so the step would
+**A whole-repo complexity step in the gate.** `fallow audit` is diff-scoped. CI
+is covered: `ci.yml` passes an explicit `--base`, so a push to `main` audits the
+files that merge brought in. The case where the audit inspects nothing is a
+local `pnpm gate` run on a checkout with nothing ahead of the base, where it
+prints `0 changed files` and passes. That is real, and adding `fallow health`
+beside it to cover the gap was tempting. This measurement is what that step
+would have found: a health score of 83.2, grade B, and 227 findings, every one of
+them CRAP. `fallow health` exits 1 on this tree today, so the step would
 fail on its first run until a threshold was raised above the backlog. That is the
 same backlog the audit already grandfathers. The largest single penalty in the
 score is hotspots, at 10.0, which is churn rather than complexity. A step that
