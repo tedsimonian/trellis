@@ -5,10 +5,9 @@ import process from 'node:process';
 
 const READABLE = /\.(ts|tsx|js|jsx|mjs|cjs|json|md|sql|ya?ml|html|txt)$/;
 
-// A document this repository points at: a markdown file under a known top-level directory,
-// or a decision record cited by its number, which is the form the comment rule asks for.
-const POINTER =
-  /(?<![\w./@-])(?:apps|packages|tools|data|supabase|docs|scripts)\/[\w./-]+\.md|(?<![\w./@-])decisions\/\d{4}[\w./-]*|(?<![\w./@-])[A-Z][\w-]*\.md/g;
+const POINTER = /(?<![\w./@-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./@-])decisions\/\d{4}[\w./-]*/g;
+
+const NUMBERED = /^decisions\/\d{4}$/;
 
 const TRAILING = /[.,;:)\]}'"`]+$/;
 
@@ -24,6 +23,7 @@ const entries = new Set(tracked);
 
 function named(candidate: string): boolean {
   if (entries.has(candidate)) return true;
+  if (!NUMBERED.test(candidate)) return false;
   return [...entries].some((entry) => entry.startsWith(`${candidate}-`));
 }
 

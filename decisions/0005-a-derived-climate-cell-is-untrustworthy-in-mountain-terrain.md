@@ -24,7 +24,7 @@ Read against the air freeze it looks 5 to 18 days conservative; read against the
 The ground frost is what kills a tomato.
 
 **Flagstaff is not a near miss.**
-The last frost is 34 days early, the first frost 17 days late, the season 52 days too long, and the hardiness 10.7 F warm — more than two half-zones.
+The last frost is 34 days early, the first frost 17 days late against the 32 F air freeze, the season 52 days too long, and the hardiness 10.7 F warm — more than two half-zones.
 The autumn error is in the unsafe direction: it would tell a gardener their tomatoes have until mid-October when the station says the end of September.
 
 The cause is not an elevation mismatch; the grid cell sits at 2132 m against the station's 2135 m.
@@ -45,7 +45,7 @@ Denver and Phoenix are each exactly one half-zone cold, so neither fires, which 
 
 **The margin is 34 days at each end.**
 That is the largest single-ended error measured at the only location that fires.
-It is used at both ends rather than the smaller 26 day autumn error, because one mountain station is no basis for claiming the two ends fail by different amounts.
+It is used at both ends rather than the smaller 26 day autumn error against the 36 F ground frost, because one mountain station is no basis for claiming the two ends fail by different amounts.
 
 Guarded, Flagstaff plants on the station's own last freeze date, expects frost eight days before the station's own first ground frost, and is promised sixteen fewer growing days than the station saw.
 Every remaining error is the safe one.
@@ -61,7 +61,7 @@ The two locations that miss by a half-zone are both cities, both in the cold dir
 
 **Refusing to give dates in complex terrain.** A gardener with no dates plants on guesswork, which is worse than planting on dates that are deliberately early and say so.
 
-**A different margin at each end.** The autumn error at Flagstaff is 26 days and the spring error 34. Splitting them would claim the two ends fail differently on the evidence of a single mountain station.
+**A different margin at each end.** The autumn error at Flagstaff is 26 days against the ground frost and the spring error 34. Splitting them would claim the two ends fail differently on the evidence of a single mountain station.
 
 **Tuning the 1.5 C threshold to close the autumn gap.** The gap is a definition, not a bias: the raw 0 C crossing sits +1 to +6 days against the 32 F normal, mean +2.2. The threshold also does not cost a constant number of days — 4 at Minneapolis, 2 at Denver, 7 at Atlanta, 9 at Boston, 12 at Portland — because a fixed offset buys more days where autumn cools slowly. Moving it by a degree does not move every location alike.
 
