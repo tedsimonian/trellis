@@ -77,8 +77,8 @@ surface: `dead:check` spares an export the README names.
 
 ## The invariants
 
-Fourteen. Each is something the gate cannot see and the types do not hold, so
-breaking one costs a gardener something and nothing goes red.
+Each is something the gate cannot see and the types do not hold, so breaking one
+costs a gardener something and nothing goes red.
 
 1. Never store a climate cell that has been through `guardFrostDates`. The guard
    runs on every read, so a stored guarded cell is guarded twice and a Flagstaff
@@ -105,9 +105,11 @@ breaking one costs a gardener something and nothing goes red.
    instant at every step and cards are generated for one day and promoted
    against another. `apps/engine/src/clock.ts`
 7. An answered card is never replaced or withdrawn. `unsettledIn` drops the
-   answered before supersession and withdrawal are decided, because the answer
-   has already changed the garden: replace an answered sowing card and the
-   gardener sows the planting twice. `packages/task-engine/src/replay.ts`
+   answered before supersession and withdrawal are decided, and only the weather
+   families reach either: leave an answered one in and a gardener who has
+   already put the frost cover on is asked to put it on again, or watches the
+   card they acted on disappear. `packages/task-engine/src/replay.ts`,
+   `packages/task-engine/src/weather-supersession.ts`
 8. The only way into `tasks` is `promote_candidate`. INSERT is revoked from the
    application role and the diary line is written inside `set_task_status`, so a
    status change written anywhere else leaves an event with no diary entry.
@@ -139,10 +141,9 @@ breaking one costs a gardener something and nothing goes red.
     from. A new copy file missing from them is unlinted, so folk measures and
     hardcoded units ship to a gardener who chose the other unit system.
 
-## Fourteen
+## Adding one
 
-Fourteen is what there is and fifteen is the cap, not a target. A fifteenth is
-free; a sixteenth displaces the weakest one here, in the same edit that adds it.
-If nothing here is weaker than what you want to add, then what you want to add
-is not an invariant — it is something the code already shows, and it belongs in
-the code.
+A new invariant displaces the weakest one here, in the same edit that adds it,
+rather than being added beside it. If nothing here is weaker than what you want
+to add, then what you want to add is not an invariant — it is something the code
+already shows, and it belongs in the code.
