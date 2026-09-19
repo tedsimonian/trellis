@@ -32,7 +32,7 @@ pnpm engine:pass --space <garden space id> [--at <instant>]  run one pass and pr
 
 Both read `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the repository `.env` and refuse to start
 without them, and both check `process.env` against the `TRELLIS_*` schema `@trellis/config` owns, so a
-value it refuses stops the engine before it serves rather than part way through a pass
+value it refuses stops the engine at the start rather than part way through a pass
 (`decisions/0006-the-ensemble-setting-is-refused-until-someone-writes-it.md`). `apps/engine/src/schedules.ts` keeps both crons off a deployment that names itself `preview`.
 
 ## Contributing
