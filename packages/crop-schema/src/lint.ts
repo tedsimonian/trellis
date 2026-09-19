@@ -1530,7 +1530,7 @@ function checkUsedValues(enumName: string, used: ReadonlySet<string>): LintIssue
       crop: '(set)',
       path: `${enumName}.${value}`,
       message:
-        'The records use a value that is not declared. Follow the extension procedure in docs/enum-extension.md.',
+        'The records use a value that is not declared. Follow the extension procedure in tools/codegen/README.md.',
     });
   }
   for (const value of definition.values) {

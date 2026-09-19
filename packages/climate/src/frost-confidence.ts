@@ -64,7 +64,7 @@ export function guardFrostDates(cell: ClimateCell): GuardedClimate {
       source_note:
         `${cell.source_note} Frost dates pulled in by ${String(UNTRUSTED_TERRAIN_MARGIN_DAYS)} ` +
         'days at each end: the derived and official hardiness figures disagree by more than a ' +
-        'half-zone, which is where the dates were measured to be wrong. See docs/climate-validation.md.',
+        'half-zone, which is where the dates were measured to be wrong. See decisions/0005.',
     },
     warning: UNTRUSTED_TERRAIN_WARNING,
   };
