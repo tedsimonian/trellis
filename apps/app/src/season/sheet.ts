@@ -5,7 +5,6 @@ import {
   type Task,
   type UnitPreferences,
 } from '@trellis/domain';
-import { synthesise } from '@trellis/task-engine';
 
 import { statusRole, type StatusRole } from '../day/card';
 import {
@@ -23,6 +22,7 @@ import {
   yearOf,
 } from '../day/calendar';
 import { jobKey } from '../day/day';
+import { drawn } from '../day/drawn';
 import { daysLeft } from '../day/window';
 import { placeOf, seasonPosition, type Season } from '../day/season';
 import { completions, type AnswerLog } from '../record/answers';
@@ -93,7 +93,7 @@ function jobsOfSeason(
     for (const candidate of day.released) {
       if (seen.has(candidate.id)) continue;
       seen.add(candidate.id);
-      const task = synthesise(candidate, at, units);
+      const task = drawn(candidate, at, units);
       const key = jobKey(task);
       const already = byJob.get(key);
       if (already === undefined) byJob.set(key, [task]);

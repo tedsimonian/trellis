@@ -12,6 +12,8 @@ import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trelli
 import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
 import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
 
+import { drawn } from '../day/drawn';
+
 const ARCHIVE_ATTEMPT_CEILING_MS = 21_000;
 
 const FORECAST_ATTEMPT_CEILING_MS = 5_000;
@@ -89,6 +91,7 @@ export function plannedSeason(request: PlanRequest): PlannedSeason {
     forecast: readForecast(request.forecast),
     from: request.today,
     timeInvestment: request.timeInvestment,
+    draw: drawn,
   });
   return {
     climate: cell,

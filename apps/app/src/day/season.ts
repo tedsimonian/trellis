@@ -24,9 +24,10 @@ import {
   withResting,
   withSupplyMark,
 } from '@trellis/domain';
-import type { SeededDay } from '@trellis/task-engine';
+import { TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
 
 import type { ContainerSize } from '../garden/edits';
+import { logFailure } from '../log';
 import { dayOfYear } from './calendar';
 import {
   type WireCandidate,
@@ -375,11 +376,13 @@ function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeas
     timeInvestment: liftedInvestment(stored),
     replan: liftedReplan(stored['replan']),
   } as WireSeededSeason;
+  const dropped: string[] = [];
   const lifted = {
     ...wire,
     spaces: wire.spaces.map(liftedSpace),
-    days: wire.days.map(liftedDay),
+    days: wire.days.map((day) => liftedDay(day, dropped)),
   };
+  reportDropped(dropped);
   seasonFromWire(lifted);
   return lifted;
 }
@@ -400,8 +403,33 @@ function withoutTheBand(stored: Readonly<Record<string, unknown>>): Record<strin
   return rest;
 }
 
-function liftedDay(day: WireSeededDay): WireSeededDay {
-  return { ...day, withdrawn: (day as { withdrawn?: readonly WireCandidate[] }).withdrawn ?? [] };
+const STORED_CARDS_WITH_NO_TEMPLATE = 'stored cards were dropped';
+
+function stillInTheCatalogue(
+  candidates: readonly WireCandidate[],
+  dropped: string[],
+): readonly WireCandidate[] {
+  return candidates.filter((candidate) => {
+    if (TEMPLATES_BY_ID.has(candidate.template_id)) return true;
+    dropped.push(candidate.template_id);
+    return false;
+  });
+}
+
+function reportDropped(dropped: readonly string[]): void {
+  if (dropped.length === 0) return;
+  const templates = [...new Set(dropped)].join(', ');
+  logFailure(STORED_CARDS_WITH_NO_TEMPLATE, `${String(dropped.length)} from ${templates}`);
+}
+
+// Decision 0002: a stored candidate this build has no template for is a stale row, not a card.
+function liftedDay(day: WireSeededDay, dropped: string[]): WireSeededDay {
+  const withdrawn = (day as { withdrawn?: readonly WireCandidate[] }).withdrawn ?? [];
+  return {
+    ...day,
+    released: stillInTheCatalogue(day.released, dropped),
+    withdrawn: stillInTheCatalogue(withdrawn, dropped),
+  };
 }
 
 function liftedSpace(space: GardenSpace): GardenSpace {

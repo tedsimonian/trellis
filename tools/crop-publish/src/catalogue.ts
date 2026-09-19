@@ -1,0 +1,60 @@
+import { argument, refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
+import {
+  findProseThatWillNotRender,
+  formatLintIssues,
+  lintCropSet,
+  loadCropRecords,
+  type CropRecord,
+} from '@trellis/crop-schema';
+
+import { createPublishClient, type PublishClient } from './supabase.js';
+import { resolvePublishTarget } from './target.js';
+
+export interface OpenCatalogue {
+  readonly client: PublishClient;
+  readonly records: readonly CropRecord[];
+}
+
+function proseThatWillNotRender(records: readonly CropRecord[]): readonly string[] {
+  return records.flatMap((record) =>
+    findProseThatWillNotRender(record).map(
+      (failure) => `${record.slug}: ${failure.path}\n      ${failure.message}`,
+    ),
+  );
+}
+
+async function loadPublishableRecords(): Promise<readonly CropRecord[] | null> {
+  const { records, failures } = await loadCropRecords();
+  for (const failure of failures) {
+    console.error(`${failure.file}:`);
+    console.error(failure.problem.replace(/^/gm, '  '));
+  }
+  const issues = lintCropSet(records);
+  const unrenderable = proseThatWillNotRender(records);
+  for (const line of unrenderable) {
+    console.error(`  [render] ${line}`);
+  }
+  if (failures.length + issues.length + unrenderable.length > 0) {
+    console.error(formatLintIssues(issues));
+    console.error('\nRefusing to write. Fix the records and run pnpm crops:validate.');
+    return null;
+  }
+  return records;
+}
+
+export async function openCatalogue(argv: readonly string[]): Promise<OpenCatalogue | null> {
+  const target = resolvePublishTarget(argument('expect-project-ref', argv));
+  await refuseAProjectThatIsGone(
+    target.projectRef,
+    `${REPOSITORY_ENV_FILE_NAMES.development} at the repository root`,
+  );
+
+  console.log(`Supabase project ${target.projectRef}`);
+  console.log(`  ${target.url}`);
+
+  const records = await loadPublishableRecords();
+  if (records === null) return null;
+
+  console.log(`\n${records.length} curated crop records.`);
+  return { client: createPublishClient(target), records };
+}

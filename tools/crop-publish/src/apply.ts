@@ -1,5 +1,5 @@
 import type { PublishStep } from './plan.js';
-import { replaceChildRows, upsertCrop, upsertRevision, type PublishClient } from './supabase.js';
+import { insertRevision, replaceChildRows, upsertCrop, type PublishClient } from './supabase.js';
 
 // PostgREST has no transaction to wrap these statements in, so a failure part way through leaves the crop half written.
 export async function applyStep(client: PublishClient, step: PublishStep): Promise<void> {
@@ -12,5 +12,5 @@ export async function applyStep(client: PublishClient, step: PublishStep): Promi
   await replaceChildRows(client, 'crop_sources', cropId, rows.sources);
   await replaceChildRows(client, 'crop_conflicts', cropId, rows.conflicts);
 
-  await upsertRevision(client, cropId, rows.crop.published_version, rows.crop.document);
+  await insertRevision(client, cropId, rows.crop.published_version, rows.crop.document);
 }

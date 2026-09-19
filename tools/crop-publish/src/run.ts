@@ -1,12 +1,7 @@
-import { argument, refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
-import {
-  formatLintIssues,
-  lintCropSet,
-  loadCropRecords,
-  type CropRecord,
-} from '@trellis/crop-schema';
+import type { CropRecord } from '@trellis/crop-schema';
 
 import { applyStep } from './apply.js';
+import { openCatalogue } from './catalogue.js';
 import {
   describeAction,
   planCrop,
@@ -15,8 +10,7 @@ import {
   type PublishStep,
 } from './plan.js';
 import { readPublishedCatalogue } from './state.js';
-import { countRows, createPublishClient, type PublishClient } from './supabase.js';
-import { resolvePublishTarget } from './target.js';
+import { countRows, type PublishClient } from './supabase.js';
 
 const CROP_TABLES = [
   'crops',
@@ -65,37 +59,12 @@ function printPlan(steps: readonly PublishStep[]): void {
   }
 }
 
-async function loadPublishableRecords(): Promise<readonly CropRecord[] | null> {
-  const { records, failures } = await loadCropRecords();
-  for (const failure of failures) {
-    console.error(`${failure.file}:`);
-    console.error(failure.problem.replace(/^/gm, '  '));
-  }
-  const issues = lintCropSet(records);
-  if (failures.length > 0 || issues.length > 0) {
-    console.error(formatLintIssues(issues));
-    console.error('\nRefusing to publish. Fix the records and run pnpm crops:validate.');
-    return null;
-  }
-  return records;
-}
-
 export async function run(argv: readonly string[]): Promise<number> {
-  const target = resolvePublishTarget(argument('expect-project-ref', argv));
+  const opened = await openCatalogue(argv);
+  if (opened === null) return FAILURE;
+
+  const { client, records } = opened;
   const dryRun = argv.includes('--dry-run');
-  await refuseAProjectThatIsGone(
-    target.projectRef,
-    `${REPOSITORY_ENV_FILE_NAMES.development} at the repository root`,
-  );
-
-  console.log(`Supabase project ${target.projectRef}`);
-  console.log(`  ${target.url}`);
-
-  const records = await loadPublishableRecords();
-  if (records === null) return FAILURE;
-  console.log(`\n${records.length} curated crop records.`);
-
-  const client = createPublishClient(target);
   const before = await countEveryTable(client);
   const published = await readPublishedCatalogue(client);
 

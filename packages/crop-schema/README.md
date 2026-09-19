@@ -12,6 +12,9 @@ against `cropRecordSchema`. It hands back the records it could read and a failur
 for each file it could not, the file name being the identity a record's `slug`
 must match. `lintCropSet()` returns one `LintIssue` for each thing that does not
 hold across the set, carrying the rule, the crop, the field path and what is wrong.
+`findProseThatWillNotRender()` renders every piece of a record's gardener-facing
+prose in every unit setting and returns one failure per piece that throws, which
+is how the publisher proves a record renders before it writes.
 
 | Export   | What it carries                                                             |
 | -------- | --------------------------------------------------------------------------- |

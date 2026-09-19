@@ -7,11 +7,12 @@ import {
   taskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
-import { type SeededDay, synthesise, workGroupOf } from '@trellis/task-engine';
+import { type SeededDay, workGroupOf } from '@trellis/task-engine';
 
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../record/answers';
 import { dayBounds, monthAfter, monthKey } from './calendar';
+import { couldNotBeWritten, drawn } from './drawn';
 import { NOTHING_CLOSING_CLAUSE, THIS_MONTH, beforeMonth, restReasonLine } from './copy';
 import { dayOf, lastDate, type Season } from './season';
 import { daysLeft } from './window';
@@ -20,12 +21,16 @@ const DAY_MAX_CARDS = 4;
 
 const CLOSING_WITHIN_DAYS = 7;
 
-const RANK = { weather: 0, late: 1, closing: 2, open: 3 } as const;
+const RANK = { weather: 0, late: 1, closing: 2, open: 3, unwritable: 4 } as const;
 
-function rankOf(task: Task, at: Date): number {
+function writableRank(task: Task, at: Date): number {
   if (task.weather_dependent) return RANK.weather;
   if (taskWindowState(task, at) === 'overdue') return RANK.late;
   return daysLeft(task, at) <= CLOSING_WITHIN_DAYS ? RANK.closing : RANK.open;
+}
+
+function rankOf(task: Task, at: Date): number {
+  return couldNotBeWritten(task) ? RANK.unwritable : writableRank(task, at);
 }
 
 function compareForDay(left: Task, right: Task, at: Date): number {
@@ -92,20 +97,25 @@ function orderedStack(
   for (const candidate of releasedBy(season, date)) {
     if (seen.has(candidate.id) || !stillAsking(candidate, date, settled)) continue;
     seen.add(candidate.id);
-    tasks.push(synthesise(candidate, at, units));
+    tasks.push(drawn(candidate, at, units));
   }
   return tasks.sort((left, right) => compareForDay(left, right, at));
+}
+
+function atMostOneUnwritable(tasks: readonly Task[]): readonly Task[] {
+  const first = tasks.findIndex(couldNotBeWritten);
+  return tasks.filter((task, at) => !couldNotBeWritten(task) || at === first);
 }
 
 function heldBackCount(
   season: Season,
   date: CalendarDay,
   shown: readonly Task[],
-  droppedByCap: readonly Task[],
+  notShown: readonly Task[],
 ): number {
   const onScreen = new Set(shown.map(jobKey));
   const held = new Set<string>();
-  for (const task of droppedByCap) {
+  for (const task of notShown) {
     const key = jobKey(task);
     if (!onScreen.has(key)) held.add(key);
   }
@@ -199,11 +209,17 @@ export function buildDay(
   const day = dayOf(season, date);
   if (day === null) return null;
   const ordered = orderedStack(season, date, at, units, log);
-  const tasks = ordered.slice(0, DAY_MAX_CARDS);
+  const tasks = atMostOneUnwritable(ordered).slice(0, DAY_MAX_CARDS);
+  const drawnToday = new Set(tasks);
   return {
     date,
     tasks,
-    heldBack: heldBackCount(season, date, tasks, ordered.slice(DAY_MAX_CARDS)),
+    heldBack: heldBackCount(
+      season,
+      date,
+      tasks,
+      ordered.filter((task) => !drawnToday.has(task)),
+    ),
     heldBackHorizon: heldBackHorizon(season, date),
     next: nextThing(season, date, units, log),
     restReason: restReasonFor(season, date, day.held),
