@@ -21,33 +21,43 @@
 -- scale may move, and this figure should not move with it. It is the point past
 -- which the column is holding prose that belongs somewhere else.
 --
--- The figure is stated twice, here and as `NAME_MAX_CHARS` in the handset's
--- `packages/domain/src/constants.ts`. Two statements, because they answer two
--- different questions: this one is the guarantee, and that one is the sentence
--- a gardener reads before they ever reach this one. `pnpm generate:check` reads
--- every `char_length(...)` ceiling declared here back and fails when one of them
--- and the constant disagree, so the two are stated twice and checked once.
+-- The figure is stated twice, here as `trellis_name_ceiling()` and as
+-- `NAME_MAX_CHARS` in the handset's `packages/domain/src/constants.ts`. Two
+-- statements, because they answer two different questions: this one is the
+-- guarantee, and that one is the sentence a gardener reads before they ever
+-- reach this one. `tools/codegen` reads the newest declaration of the function
+-- and fails the `generate:check` gate step when its number differs from the
+-- constant, so the two are stated twice and checked once. The function holds
+-- the number the way `trellis_approaching_window()` holds the approaching band:
+-- one line holding one literal, replaced by one migration numbered after this
+-- one when the constant moves.
 --
 -- ---------------------------------------------------------------------------
--- NOT VALID, and why that is the whole point.
+-- A trigger, and why not a CHECK.
 -- ---------------------------------------------------------------------------
 --
--- A constraint added `NOT VALID` is enforced on every INSERT and UPDATE from
--- this statement onward and is never checked against the rows already there.
--- That is exactly the behaviour this needs. Some gardener's container carries a
--- label longer than sixty characters right now, written when nothing refused
--- it, and the read that gives a garden back must keep giving it back: a
--- constraint that refused it would not refuse one field, it would refuse the
--- garden, and the same reading runs in the engine. The bound is a promise about
--- what is written next, not a verdict on what is written.
+-- Some gardener's container carries a label longer than sixty characters right
+-- now, written when nothing refused it, and the same is true of some garden's
+-- name. Two things are owed to that row: the read that gives the garden back
+-- must keep giving it back, and the row must still be changeable in every other
+-- way -- resting the bed, setting its sun, ticking a container filled, changing
+-- a quantity.
 --
--- It is left `NOT VALID` permanently rather than validated later. Validating it
--- would be a second decision about somebody else's stored name, and nothing
--- here is owed that decision.
+-- A CHECK cannot do the second. Postgres re-evaluates a CHECK against the whole
+-- new row on every INSERT and UPDATE, including an UPDATE that never mentions
+-- the constrained column, and `NOT VALID` changes none of that: it skips the
+-- scan of the rows already there and nothing else. A CHECK here would mean that
+-- a gardener whose bed is called something ninety characters long could never
+-- write anything to that bed again -- every RPC that updates the row would fail
+-- on a name they did not touch, and the handset would retry it forever.
 --
--- Adding a `NOT VALID` constraint takes a brief lock to write the catalogue row
--- and scans no rows, so this costs the same on a full table as on an empty one.
--- https://www.postgresql.org/docs/current/sql-altertable.html
+-- A trigger can compare NEW to OLD, so it can bound what is being written
+-- without passing a verdict on what is already there. Each one fires
+-- `BEFORE INSERT OR UPDATE OF` its own column, so an update that does not
+-- mention the name never runs it, and returns early when the value is not
+-- actually changing, so an update that mentions the column but leaves it alone
+-- is let through too. The bound is a promise about what is written next, not a
+-- verdict on what is written.
 --
 -- ---------------------------------------------------------------------------
 -- Both columns, one ceiling.
@@ -58,11 +68,7 @@
 -- being capped at sixty in this same change, so no name a gardener types and no
 -- name the product derives can arrive over sixty. A space and the thing
 -- standing in it are named by the same gesture and read in the same places, so
--- one figure for both is the honest answer.
---
--- Its constraint is `NOT VALID` for the reason a label's is: some garden is
--- called something longer than sixty characters today, written when nothing
--- refused it, and the read that gives that garden back must keep giving it back.
+-- one figure for both is the honest answer, and both take it the same way.
 --
 -- ---------------------------------------------------------------------------
 -- What this deliberately does not do.
@@ -73,14 +79,47 @@
 -- the column's own business, and stating the figure inside the function as well
 -- would be a third place for it to drift.
 
-ALTER TABLE containers
-  ADD CONSTRAINT containers_label_is_a_name CHECK (char_length(label) <= 60) NOT VALID;
+CREATE FUNCTION trellis_name_ceiling() RETURNS integer
+LANGUAGE sql IMMUTABLE PARALLEL SAFE
+AS $$ SELECT 60 $$;
 
-COMMENT ON CONSTRAINT containers_label_is_a_name ON containers IS
-  'Sixty characters is where a name stops being a name. Left NOT VALID on purpose: a label already stored longer than this is still read back, because refusing it would refuse the whole garden rather than the one field.';
+COMMENT ON FUNCTION trellis_name_ceiling() IS
+  'Sixty characters is where a name stops being a name. The whole of what this database knows about that figure: one line holding one literal, replaced by a later migration when NAME_MAX_CHARS moves.';
 
-ALTER TABLE garden_spaces
-  ADD CONSTRAINT garden_spaces_name_is_a_name CHECK (char_length(name) <= 60) NOT VALID;
+CREATE FUNCTION containers_label_is_a_name() RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.label IS NOT DISTINCT FROM OLD.label THEN
+    RETURN NEW;
+  END IF;
+  IF char_length(NEW.label) > trellis_name_ceiling() THEN
+    RAISE EXCEPTION 'a container is called something, and this is longer than a name';
+  END IF;
+  RETURN NEW;
+END;
+$$;
 
-COMMENT ON CONSTRAINT garden_spaces_name_is_a_name ON garden_spaces IS
-  'Sixty characters is where a name stops being a name, the same figure a container label takes. Left NOT VALID on purpose: a name already stored longer than this is still read back, because refusing it would refuse the whole garden rather than the one field.';
+CREATE TRIGGER containers_label_is_a_name_trg
+  BEFORE INSERT OR UPDATE OF label ON containers
+  FOR EACH ROW EXECUTE FUNCTION containers_label_is_a_name();
+
+CREATE FUNCTION garden_spaces_name_is_a_name() RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.name IS NOT DISTINCT FROM OLD.name THEN
+    RETURN NEW;
+  END IF;
+  IF char_length(NEW.name) > trellis_name_ceiling() THEN
+    RAISE EXCEPTION 'a bed is called something, and this is longer than a name';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER garden_spaces_name_is_a_name_trg
+  BEFORE INSERT OR UPDATE OF name ON garden_spaces
+  FOR EACH ROW EXECUTE FUNCTION garden_spaces_name_is_a_name();

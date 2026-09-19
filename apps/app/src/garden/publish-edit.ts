@@ -372,16 +372,34 @@ async function sendAboutTheBed(
   return landed(await carry(steps, minted.space, edit));
 }
 
+const MINT_UNREACHED = 'unreached';
+
+type Minting = MintedGarden | null | typeof MINT_UNREACHED;
+
+async function mintOnce(
+  steps: EditWriteSteps,
+  request: EditsToWrite,
+  spaceId: string,
+): Promise<Minting> {
+  const space = request.spaces.find((one) => one.id === spaceId);
+  if (space === undefined) return null;
+  try {
+    return await mintedForSpace(steps, space, request.cellKey);
+  } catch (thrown) {
+    logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+    return MINT_UNREACHED;
+  }
+}
+
 async function namedSpace(
   steps: EditWriteSteps,
   request: EditsToWrite,
-  named: Map<string, MintedGarden | null>,
+  named: Map<string, Minting>,
   spaceId: string,
-): Promise<MintedGarden | null> {
+): Promise<Minting> {
   const held = named.get(spaceId);
   if (held !== undefined) return held;
-  const space = request.spaces.find((one) => one.id === spaceId);
-  const minted = space === undefined ? null : await mintedForSpace(steps, space, request.cellKey);
+  const minted = await mintOnce(steps, request, spaceId);
   named.set(spaceId, minted);
   return minted;
 }
@@ -389,10 +407,11 @@ async function namedSpace(
 async function sendOne(
   steps: EditWriteSteps,
   request: EditsToWrite,
-  named: Map<string, MintedGarden | null>,
+  named: Map<string, Minting>,
   edit: GardenEdit,
 ): Promise<SendOutcome> {
   const minted = await namedSpace(steps, request, named, edit.spaceId);
+  if (minted === MINT_UNREACHED) return 'refused';
   if (minted === null) return unaddressed(NO_SPACE_IDENTITY);
   return await sendNamed(steps, minted, edit);
 }
@@ -422,7 +441,7 @@ function refusedAt(held: string | null, outcome: SendOutcome, edit: GardenEdit):
 async function sendOrRefuse(
   steps: EditWriteSteps,
   request: EditsToWrite,
-  named: Map<string, MintedGarden | null>,
+  named: Map<string, Minting>,
   edit: GardenEdit,
 ): Promise<SendOutcome> {
   try {
@@ -437,7 +456,7 @@ export async function publishEdits(
   steps: EditWriteSteps,
   request: EditsToWrite,
 ): Promise<PublishedEdits> {
-  const named = new Map<string, MintedGarden | null>();
+  const named = new Map<string, Minting>();
   const sent: GardenEdit[] = [];
   let refused: string | null = null;
   for (const edit of request.edits) {

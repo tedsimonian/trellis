@@ -88,13 +88,20 @@ async function runOnce(
   cellKey: string,
 ): Promise<void> {
   const owed = editsOwed(spaces, held.current.known);
-  if (owed.length === 0) {
-    sayEditRefused(null);
-    return;
-  }
+  if (owed.length === 0) return;
   const { sent, refused } = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
   sayEditRefused(refused);
   held.current = { ...held.current, known: knownAfter(spaces, held.current.known, sent) };
+}
+
+function owedAfterTick(held: { current: Held }, spaces: readonly GardenSpace[]): boolean {
+  const owed = editsOwed(spaces, held.current.tried);
+  held.current = {
+    known: knownAfter(spaces, held.current.known, []),
+    tried: knownAfter(spaces, held.current.tried, owed),
+  };
+  if (editsOwed(spaces, held.current.known).length === 0) sayEditRefused(null);
+  return owed.length > 0;
 }
 
 export function useGardenEdits(): void {
@@ -112,12 +119,7 @@ export function useGardenEdits(): void {
       acted.current = clock;
       held.current = { ...held.current, tried: held.current.known };
     }
-    const owed = editsOwed(spaces, held.current.tried);
-    held.current = {
-      known: knownAfter(spaces, held.current.known, []),
-      tried: knownAfter(spaces, held.current.tried, owed),
-    };
-    if (owed.length === 0) return;
+    if (!owedAfterTick(held, spaces)) return;
     queue.current = queue.current.then(
       () => runOnce(held, spaces, cellKey),
       () => runOnce(held, spaces, cellKey),

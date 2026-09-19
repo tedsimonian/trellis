@@ -1,4 +1,5 @@
-import { readdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
 
 import { MIGRATIONS_DIR } from '@trellis/config';
 
@@ -21,4 +22,24 @@ function nextMigrationIdIn(files: readonly string[]): string {
 
 export async function nextMigrationId(): Promise<string> {
   return nextMigrationIdIn(await readdir(MIGRATIONS_DIR));
+}
+
+export interface ReadMigration {
+  readonly file: string;
+  readonly sql: string;
+}
+
+function byVersion(a: string, b: string): number {
+  return (migrationNumber(a) ?? 0) - (migrationNumber(b) ?? 0);
+}
+
+export async function migrationsInVersionOrder(): Promise<readonly ReadMigration[]> {
+  const files = (await readdir(MIGRATIONS_DIR))
+    .filter((name) => name.endsWith('.sql'))
+    .sort(byVersion);
+  const read: ReadMigration[] = [];
+  for (const file of files) {
+    read.push({ file, sql: await readFile(path.join(MIGRATIONS_DIR, file), 'utf8') });
+  }
+  return read;
 }

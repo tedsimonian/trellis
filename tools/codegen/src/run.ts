@@ -10,8 +10,8 @@ import { declaredApproachingWindow } from './approaching-window.js';
 import { loadEnumSources } from './enum-source.js';
 import { generateAll } from './generate.js';
 import { SHIPPED_ENUMS } from './generated/shipped-enums.js';
-import { nextMigrationId } from './migrations.js';
-import { declaredNameCeilings, type DeclaredNameCeiling } from './name-ceiling.js';
+import { migrationsInVersionOrder, nextMigrationId, type ReadMigration } from './migrations.js';
+import { declaredNameCeiling } from './name-ceiling.js';
 
 const CATCH_UP_SUFFIX = '_enum_catchup.sql';
 
@@ -33,8 +33,8 @@ function catchUpNote(artefacts: readonly GeneratedArtefact[]): string {
   return `\n${migration.path} is the catch-up step for a database that already applied 0001_enums.sql.`;
 }
 
-async function approachingWindowAgrees(): Promise<boolean> {
-  const declared = await declaredApproachingWindow();
+function approachingWindowAgrees(migrations: readonly ReadMigration[]): boolean {
+  const declared = declaredApproachingWindow(migrations);
   if (declared !== null && declared.hours === APPROACHING_WINDOW_HOURS) {
     console.log(
       `trellis_approaching_window() in supabase/migrations/${declared.migration} matches ${CONSTANT}.`,
@@ -53,27 +53,24 @@ async function approachingWindowAgrees(): Promise<boolean> {
   return false;
 }
 
-function ceilingDrift(one: DeclaredNameCeiling): string {
-  if (one.migration === null) {
-    return `\nNo migration in supabase/migrations declares ${one.constraint}, so nothing holds the database to ${CEILING_CONSTANT}.`;
-  }
-  return `\nsupabase/migrations/${one.migration} declares ${one.constraint} as ${String(one.chars)} characters, and ${CEILING_CONSTANT} is ${String(NAME_MAX_CHARS)}.`;
-}
-
-async function nameCeilingsAgree(): Promise<boolean> {
-  const declared = await declaredNameCeilings();
-  const adrift = declared.filter((one) => one.chars !== NAME_MAX_CHARS);
-  for (const one of adrift) console.error(ceilingDrift(one));
-  if (adrift.length > 0) {
-    console.error(
-      'A migration is history, so add a new one redeclaring the constraint with the number the constant now holds.',
+function nameCeilingAgrees(migrations: readonly ReadMigration[]): boolean {
+  const declared = declaredNameCeiling(migrations);
+  if (declared !== null && declared.chars === NAME_MAX_CHARS) {
+    console.log(
+      `trellis_name_ceiling() in supabase/migrations/${declared.migration} matches ${CEILING_CONSTANT}.`,
     );
-    return false;
+    return true;
   }
-  console.log(
-    `${String(declared.length)} name ceilings in supabase/migrations match ${CEILING_CONSTANT}.`,
+
+  console.error(
+    declared === null
+      ? '\nNo migration declares trellis_name_ceiling(), so nothing holds the database to the name ceiling.'
+      : `\nsupabase/migrations/${declared.migration} declares trellis_name_ceiling() as ${String(declared.chars)} characters, and ${CEILING_CONSTANT} is ${String(NAME_MAX_CHARS)}.`,
   );
-  return true;
+  console.error(
+    'A migration is history, so add a new one redeclaring trellis_name_ceiling() with the number the constant now holds.',
+  );
+  return false;
 }
 
 export async function run(argv: readonly string[]): Promise<number> {
@@ -89,7 +86,8 @@ export async function run(argv: readonly string[]): Promise<number> {
     };
   });
   if (code !== 0) return code;
-  const band = await approachingWindowAgrees();
-  const ceilings = await nameCeilingsAgree();
-  return band && ceilings ? 0 : 1;
+  const migrations = await migrationsInVersionOrder();
+  const band = approachingWindowAgrees(migrations);
+  const ceiling = nameCeilingAgrees(migrations);
+  return band && ceiling ? 0 : 1;
 }
