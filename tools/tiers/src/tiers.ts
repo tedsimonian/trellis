@@ -16,7 +16,7 @@ here, and \`pnpm generate:check\` fails when this file and the dependencies disa
 package that moves tier shows up as a diff in this file, which is where that move is
 accepted or rejected.
 
-Nothing may depend on an app, so the two apps are the top of the graph and cannot see each
+Nothing may depend on an app, so the apps are the top of the graph and cannot see each
 other.
 `;
 
@@ -87,16 +87,37 @@ export function appFaults(packages: readonly WorkspacePackage[]): readonly strin
   );
 }
 
-const WRITTEN_TIER = /^## L(\d+)$|^- `(@trellis\/[^`]+)`/gm;
+const WRITTEN_ENTRY = /^## L(\d+)$|^- `(@trellis\/[^`]+)`([^\n]*)$/gm;
 
-function writtenTiers(contents: string): ReadonlyMap<string, number> {
-  const written = new Map<string, number>();
+const WRITTEN_EDGE = /`(@trellis\/[^`]+)`/g;
+
+interface WrittenPackage {
+  readonly tier: number;
+  readonly edges: readonly string[];
+}
+
+function writtenPackages(contents: string): ReadonlyMap<string, WrittenPackage> {
+  const written = new Map<string, WrittenPackage>();
   let tier = 0;
-  for (const [, heading, name] of contents.matchAll(WRITTEN_TIER)) {
+  for (const [, heading, name, rest] of contents.matchAll(WRITTEN_ENTRY)) {
     if (heading !== undefined) tier = Number(heading);
-    else if (name !== undefined) written.set(name, tier);
+    else if (name !== undefined) {
+      const edges = [...(rest ?? '').matchAll(WRITTEN_EDGE)].map(([, edge]) => edge ?? '');
+      written.set(name, { tier, edges });
+    }
   }
   return written;
+}
+
+function changes(pkg: WorkspacePackage, now: number, before: WrittenPackage): readonly string[] {
+  const added = pkg.declared.filter((name) => !before.edges.includes(name));
+  const dropped = before.edges.filter((name) => !pkg.declared.includes(name));
+  const lines: string[] = [];
+  if (before.tier !== now)
+    lines.push(`  ${pkg.name} moves from L${String(before.tier)} to L${String(now)}.`);
+  if (added.length > 0) lines.push(`  ${pkg.name} now depends on ${added.join(', ')}.`);
+  if (dropped.length > 0) lines.push(`  ${pkg.name} no longer depends on ${dropped.join(', ')}.`);
+  return lines;
 }
 
 export function movements(
@@ -104,21 +125,18 @@ export function movements(
   layering: Layering,
   contents: string,
 ): readonly string[] {
-  const written = writtenTiers(contents);
-  const moved = packages.flatMap((pkg) => {
+  const written = writtenPackages(contents);
+  const changed = packages.flatMap((pkg) => {
     const now = layering.tiers.get(pkg.name) ?? 0;
     const before = written.get(pkg.name);
-    if (before === now) return [];
-    return [
-      before === undefined
-        ? `  ${pkg.name} is new, at L${String(now)}.`
-        : `  ${pkg.name} moves from L${String(before)} to L${String(now)}.`,
-    ];
+    return before === undefined
+      ? [`  ${pkg.name} is new, at L${String(now)}.`]
+      : changes(pkg, now, before);
   });
   const gone = [...written.keys()]
     .filter((name) => !packages.some((pkg) => pkg.name === name))
     .map((name) => `  ${name} is gone.`);
-  return ['', ...moved, ...gone];
+  return ['', ...changed, ...gone];
 }
 
 function line(pkg: WorkspacePackage): string {

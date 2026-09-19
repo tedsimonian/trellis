@@ -10,7 +10,7 @@ here, and `pnpm generate:check` fails when this file and the dependencies disagr
 package that moves tier shows up as a diff in this file, which is where that move is
 accepted or rejected.
 
-Nothing may depend on an app, so the two apps are the top of the graph and cannot see each
+Nothing may depend on an app, so the apps are the top of the graph and cannot see each
 other.
 
 ## L0

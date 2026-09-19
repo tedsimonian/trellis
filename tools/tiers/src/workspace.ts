@@ -76,7 +76,7 @@ async function readManifest(file: string): Promise<PackageManifest | null> {
 
 async function directories(group: string): Promise<readonly string[]> {
   const entries = await readdir(path.join(REPO_ROOT, group));
-  return entries.sort().map((entry) => path.join(group, entry));
+  return entries.sort().map((entry) => path.posix.join(group, entry));
 }
 
 async function readPackage(directory: string): Promise<WorkspacePackage | null> {

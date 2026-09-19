@@ -9,12 +9,12 @@ rather than from a list someone maintains.
 `tools/*` package, collects the `@trellis/*` names each one declares and the ones its
 source actually imports, and fails on four things:
 
-| Failure                                  | What it means                                                        |
-| ---------------------------------------- | -------------------------------------------------------------------- |
-| `imports X without declaring it`         | The real graph is wider than `package.json` says                     |
-| `declares X and imports nothing from it` | The declared graph is wider than the code                            |
-| `depends on @trellis/app`                | Something reaches into an app, which is the top of the graph         |
-| `A package moved tier`                   | `TIERS.md` is stale, so a package changed tier without anyone saying |
+| Failure                                  | What it means                                                   |
+| ---------------------------------------- | --------------------------------------------------------------- |
+| `imports X without declaring it`         | The real graph is wider than `package.json` says                |
+| `declares X and imports nothing from it` | The declared graph is wider than the code                       |
+| `depends on @trellis/app`                | Something reaches into an app, which is the top of the graph    |
+| `TIERS.md no longer matches`             | `TIERS.md` is stale, so the graph changed without anyone saying |
 
 A cycle is reported instead of a tier, because a graph with a cycle has no tiers at all.
 

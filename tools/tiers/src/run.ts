@@ -23,7 +23,7 @@ const COMMAND: ArtefactCommand = {
   writeWord: 'generate',
   usage: 'usage: tiers <generate|check>',
   agrees: () => 'TIERS.md matches the dependencies it is counted from.',
-  stale: 'A package moved tier and TIERS.md still holds the old shape:',
+  stale: 'TIERS.md no longer matches the dependencies it is counted from:',
   regenerate: 'pnpm generate',
 };
 
