@@ -1,12 +1,22 @@
-import { containerNoun, type Container, type GardenSpace } from '@trellis/domain';
+import { containerNoun, NAME_MAX_CHARS, type Container, type GardenSpace } from '@trellis/domain';
 
 import { askWhatYouCall, SPACE_NOUN } from '../onboarding/copy';
 
-import { changeWhatYouCall, whatYouCall } from './copy';
+import { changeWhatYouCall, longerThanAName, NOTHING_TO_CALL_IT_YET, whatYouCall } from './copy';
 
-export function nameGiven(typed: string): string | null {
+export interface NameTyped {
+  readonly given: string | null;
+  readonly shut: string | null;
+}
+
+export function nameTyped(typed: string): NameTyped {
+  // Postgres btrim() strips spaces alone.
   const name = typed.trim();
-  return name === '' ? null : name;
+  if (name === '') return { given: null, shut: NOTHING_TO_CALL_IT_YET };
+  if (name.length > NAME_MAX_CHARS) {
+    return { given: null, shut: longerThanAName(NAME_MAX_CHARS) };
+  }
+  return { given: name, shut: null };
 }
 
 export type NameTarget =

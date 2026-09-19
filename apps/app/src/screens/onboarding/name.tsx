@@ -1,4 +1,5 @@
 import { tokens } from '@trellis/design-tokens';
+import { NAME_MAX_CHARS } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
 import { WHAT_DO_YOU_CALL_THIS_SPACE } from '../../onboarding/copy';
@@ -28,6 +29,7 @@ export function NameScreen({ flow }: { readonly flow: OnboardingHandle }): React
       <Question title={WHAT_DO_YOU_CALL_THIS_SPACE} />
       <View style={styles.field}>
         <TextField
+          cap={NAME_MAX_CHARS}
           label={WHAT_DO_YOU_CALL_THIS_SPACE}
           labelled={false}
           onChange={(next) => {

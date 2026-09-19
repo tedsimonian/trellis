@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 
+import { sayEditRefused } from './edit-refusal';
 import { editsOwed, knownAfter, NOTHING_PUBLISHED, type PublishedAnswers } from './edits';
 import {
   forgetAccountName,
@@ -88,8 +89,19 @@ async function runOnce(
 ): Promise<void> {
   const owed = editsOwed(spaces, held.current.known);
   if (owed.length === 0) return;
-  const sent = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
+  const { sent, refused } = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
+  sayEditRefused(refused);
   held.current = { ...held.current, known: knownAfter(spaces, held.current.known, sent) };
+}
+
+function owedAfterTick(held: { current: Held }, spaces: readonly GardenSpace[]): boolean {
+  const owed = editsOwed(spaces, held.current.tried);
+  held.current = {
+    known: knownAfter(spaces, held.current.known, []),
+    tried: knownAfter(spaces, held.current.tried, owed),
+  };
+  if (editsOwed(spaces, held.current.known).length === 0) sayEditRefused([]);
+  return owed.length > 0;
 }
 
 export function useGardenEdits(): void {
@@ -107,12 +119,7 @@ export function useGardenEdits(): void {
       acted.current = clock;
       held.current = { ...held.current, tried: held.current.known };
     }
-    const owed = editsOwed(spaces, held.current.tried);
-    held.current = {
-      known: knownAfter(spaces, held.current.known, []),
-      tried: knownAfter(spaces, held.current.tried, owed),
-    };
-    if (owed.length === 0) return;
+    if (!owedAfterTick(held, spaces)) return;
     queue.current = queue.current.then(
       () => runOnce(held, spaces, cellKey),
       () => runOnce(held, spaces, cellKey),

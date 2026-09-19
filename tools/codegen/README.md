@@ -2,8 +2,8 @@
 
 Holds the database to what the source declares. Dozens of fields on the crop
 record are enumerations, and `data/enums/` is the only place any of them is
-declared; the approaching window is a number in `packages/domain`, and a
-migration repeats it.
+declared; the approaching window and the name ceiling are numbers in
+`packages/domain`, and a migration repeats each of them.
 
 ## What it does
 
@@ -22,10 +22,13 @@ When a vocabulary with a Postgres type is added or grows it writes a fifth,
 That one is history: written once, never rewritten.
 
 It also reads the newest migration declaring `trellis_approaching_window()` and
-compares the hours it returns with `APPROACHING_WINDOW_HOURS` in
-`packages/domain/src/constants.ts`. Both commands fail when the two disagree.
-Nothing is written for that one, because the only way to move the number in the
-database is a migration and a migration is written by hand.
+the newest declaring `trellis_name_ceiling()`, and compares the hours and the
+characters they return with `APPROACHING_WINDOW_HOURS` in
+`packages/domain/src/constants.ts` and `NAME_MAX_CHARS` in
+`packages/domain/src/task.ts`. Both functions are checked on every run, so
+both disagreements are reported, and both commands fail when either pair
+disagrees. Nothing is written for those two, because the only way to move a
+number in the database is a migration and a migration is written by hand.
 
 ```
 pnpm generate        write them
@@ -42,6 +45,9 @@ Changing `APPROACHING_WINDOW_HOURS` fails the same step until a new migration
 redeclares `trellis_approaching_window()` with the number the constant now
 holds. `supabase/migrations/0060_the_approaching_window_is_one_number.sql` is
 the shape to copy, and `src/approaching-window.ts` is what reads it.
+`NAME_MAX_CHARS` and `trellis_name_ceiling()` work the same way:
+`supabase/migrations/0061_a_name_a_caption_can_hold.sql` is the shape to copy,
+and `src/name-ceiling.ts` is what reads it.
 
 ## Extending a vocabulary
 

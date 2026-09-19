@@ -2,7 +2,13 @@ import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { SETTINGS_FOR_THIS_SPACE, UP_TO_GARDEN } from '../garden/copy';
+import {
+  EDIT_NOT_SAVED_HEADING,
+  EDIT_NOT_SAVED_SENTENCE,
+  SETTINGS_FOR_THIS_SPACE,
+  UP_TO_GARDEN,
+} from '../garden/copy';
+import { useEditRefused } from '../garden/edit-refusal';
 import type { NameTarget } from '../garden/naming';
 import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
@@ -12,6 +18,7 @@ import { ContentBlock } from '../ui/block';
 import { SpaceIndex } from '../ui/garden/space-index';
 import { SpaceViewBody } from '../ui/garden/space-view';
 import { BackIcon, EditIcon, GearIcon } from '../ui/icons';
+import { StandingFailure } from '../ui/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
 
 export interface GardenWaysOut {
@@ -51,6 +58,7 @@ function OpenSpace({
     waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
+  const refused = useEditRefused();
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
@@ -78,6 +86,14 @@ function OpenSpace({
           }
         />
         <ScrollView>
+          {refused.has(space.spaceId) ? (
+            <View accessibilityLiveRegion="polite">
+              <StandingFailure
+                heading={EDIT_NOT_SAVED_HEADING}
+                sentence={EDIT_NOT_SAVED_SENTENCE}
+              />
+            </View>
+          ) : null}
           <SpaceViewBody
             onAddContainer={() => {
               onAddContainer(space.spaceId);
