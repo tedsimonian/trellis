@@ -16,19 +16,20 @@ Nothing here copies a list, because a copy goes stale and nothing tells you.
 Each workspace has a README saying what it holds and how to run it. Read the
 workspace README before the workspace.
 
-`data/` holds the inputs: crop records, climate cells, enums, fixture gardens,
-recorded weather and the model registry. Hand-written except `data/climate`,
-which `climate:derive` writes and `generate:check` hashes cell by cell, and
-`data/models/catalogue.json` and `conformance.json`, which `models:pull` and the
-probe subcommand write and no gate step checks.
+`data/` holds the inputs. It is hand-written unless a command writes it, and
+`generate:check` hashes only `data/climate`, so the rest can drift unnoticed:
+`models:pull` and the probe subcommand write under `data/models`, and
+`weather:record` writes the recordings under `data/fixtures/weather`.
 
 `decisions/` holds the numbered decision records: what was chosen, and what it
 rules out.
 
 ## The gate
 
-`pnpm gate` is the whole check, in the order `package.json` gives, and CI runs
-it. About a minute and a half. Run it before you push. There are no tests.
+`pnpm gate` is the whole check, in the order `package.json` gives. About a
+minute and a half, and there are no tests. Run it before you push, because CI
+does not: `.github/workflows/ci.yml` lists the same checks again as its own
+steps, so a step added to the gate script and not there never runs.
 
 `fallow audit` fails only on findings a change introduces. `decisions/0004` has
 what it holds and what it does not.
@@ -96,9 +97,8 @@ breaking one costs a gardener something and nothing goes red.
    `apps/app/src/garden/post-planting.ts`, `packages/db/src/postgrest.ts`
 5. An ESLint block that sets `no-restricted-syntax` or `no-restricted-imports`
    replaces the whole option array for those files; flat config does not merge.
-   Several blocks carry bans forward by hand, and the file is the only place
-   that count lives. A three-line exemption silently switches off every other
-   ban, and lint stays green. `eslint.config.mjs`
+   Several blocks carry bans forward by hand. A three-line exemption silently
+   switches off every other ban, and lint stays green. `eslint.config.mjs`
 6. The engine's one legal wall-clock read must sit inside `step.run`. Inngest
    replays the handler once per step, so a read outside gives a different
    instant at every step and cards are generated for one day and promoted
