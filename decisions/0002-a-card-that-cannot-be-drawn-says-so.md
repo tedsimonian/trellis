@@ -57,6 +57,9 @@ drawn, not caught later: dropped at the one boundary every stale candidate comes
 through. No candidate downstream carries a template id this build has no entry
 for, so the catalogue's lookups stay strict and the engine's ledger stays sound,
 and the next replan builds the day again from the catalogue this build does have.
+The drop is not a view over the stored season. The filtered wire is the one the
+app holds and the one every later edit is written from, so the first save after
+a launch writes the dropped rows out of storage for good.
 
 **The replay is told how to draw, it does not decide.** `replaySeason` writes
 cards too, for its ledger of open tasks and for each day it plans, and the phone
@@ -82,10 +85,10 @@ in the book would hide it.
 the template that failed, so the failure is findable from a device log rather
 than only from a gardener's account of a strange card. Once per template: the
 day is re-drawn on every render and the season sheet draws every candidate of
-the season, and a line repeated a thousand times hides the one that matters. Dropped stale candidates get one line as the season is read,
-saying how many went and which templates they named - a season can hold hundreds
-of rows from one removed family, and the filtered season is not written back, so
-a line per row would be a line per row on every launch forever.
+the season, and a line repeated a thousand times hides the one that matters.
+Dropped stale candidates get one line as the season is read, saying how many
+went and which templates they named. One removed family can leave hundreds of
+rows across a season, and the fact worth reading is the template, not the row.
 
 ## What we refused
 
@@ -94,8 +97,9 @@ tidier and it is a lie. This app's whole contract with a gardener is that what
 is on the screen is the day: they act on absence as much as on presence. A card
 that quietly vanishes does not look like a fault, it looks like there is nothing
 to do, and the cost lands on the plant. An ugly card costs a moment of ugliness
-and the gardener can go and look at the bed themselves. It would also be a regression in honesty dressed as
-a fix: today the app at least says something is wrong.
+and the gardener can go and look at the bed themselves. It would also be a
+regression in honesty dressed as a fix: today the app at least says something is
+wrong.
 
 **A boundary around each card.** It is the obvious React answer and it catches
 nothing here, because the throw is in assembly, not in render.
@@ -120,12 +124,18 @@ before this, that same stored season took the whole screen down on every launch,
 and being asked again is a smaller harm than losing the day - the gardener can
 answer it.
 
-**Keeping a dropped candidate so the book can still show it.** Dropping a stale
-candidate at load takes the gardener's diary entry for it with it, and they see
-a gap where finished work used to be. We are not keeping the row to close that
-gap. A diary entry is derived, not stored prose: its words come from the
-template's diary pair, so when this build does not ship that template the entry
-cannot be derived at all, by anyone. Keeping the row only so the book can render
-"I could not write this card" into a permanent record is the fabrication the
-rule above exists to stop. This build shows nothing for it; a build that ships
-the template shows it again.
+**Keeping a dropped candidate against a build that might read it again.** The
+season in AsyncStorage is a copy, exactly as 0001 says a stored crop record is a
+copy. It is not the original of anything: the catalogue this build ships is, and
+replan rebuilds the season from it. A row naming a template this build has no
+entry for cannot be read by this build, and keeping it would be preserving it
+against a future that almost certainly never comes - a rename does not bring the
+old id back. So it is dropped, the season is rebuilt, and the drop is permanent.
+
+What that costs is real and this record will not soften it: a diary entry for a
+job the gardener actually completed under a removed template is gone for good,
+and they see a gap in the book with no explanation. It is still the right trade,
+because the entry's words were only ever derived from the template - no build
+could render it once the template is gone - and the only alternative that keeps
+the row would render the failure copy into the permanent book, which is the
+fabrication this record already refuses.
