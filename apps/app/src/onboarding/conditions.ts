@@ -26,19 +26,7 @@ import {
   wrongContainerLine,
   wrongFillLine,
 } from './copy';
-
-const GROWING_CONDITIONS = [
-  'season_length',
-  'space_type',
-  'starting_route',
-  'container_kind',
-  'rooting_depth',
-  'growing_medium',
-  'sunlight',
-  'sowing_window',
-] as const;
-
-export type GrowingCondition = (typeof GROWING_CONDITIONS)[number];
+import { GROWING_CONDITIONS, type CropStatus, type GrowingCondition } from './verdicts';
 
 export type ConditionMark = 'met' | 'unmet' | 'not_said';
 
@@ -65,10 +53,6 @@ export interface ConditionVerdict {
   readonly mark: ConditionMark;
   readonly struggle: Struggle | null;
 }
-
-export const CROP_STATUSES = ['fits_here', 'will_struggle', 'cannot_grow_here'] as const;
-
-export type CropStatus = (typeof CROP_STATUSES)[number];
 
 export interface ConditionReport {
   readonly verdicts: readonly ConditionVerdict[];

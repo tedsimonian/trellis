@@ -1,6 +1,6 @@
 import { typeToBeSure, WORDS_BY_KIND } from './copy';
 
-import type { RemovalKind } from './ask';
+import type { RemovalKind } from './what-goes';
 
 export interface TypedName {
   readonly label: string;

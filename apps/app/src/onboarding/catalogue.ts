@@ -6,13 +6,9 @@ import {
   CONDITION_SHAPE_SIZE,
   CONDITION_SHAPE_TO_WORD_GAP,
 } from './condition-appearance';
-import { CROP_STATUSES, type CropStatus } from './conditions';
 import { CONDITION_LABEL } from './copy';
 import type { CatalogueRow } from './shortlist';
-
-export const CATALOGUE_FILTERS = ['everything', ...CROP_STATUSES] as const;
-
-export type CatalogueFilter = (typeof CATALOGUE_FILTERS)[number];
+import type { CatalogueFilter, CropStatus } from './verdicts';
 
 export type CatalogueArrangement = 'grid' | 'list';
 

@@ -44,7 +44,7 @@ import { withGrowth } from './season/grown';
 import { withObservations, type Observation } from './season/observed';
 import { withOneTimeJobs, type OneTimeJob } from './season/once';
 import { withPickingAnswers, type PickingAnswers } from './season/picking';
-import type { Removal } from './removal/ask';
+import type { Removal } from './removal/what-goes';
 import { withoutRemoved } from './removal/gone';
 import type { ContainerSize } from './garden/edits';
 import {
