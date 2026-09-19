@@ -13,6 +13,9 @@
       "reason": "The generated season is the only part of that file that moves when the curated data moves, so it is what generate:check compares. Nothing imports the value yet; the app imports the wire types beside it and will read rows in that shape when the scheduler lands."
     }
   ],
+  "audit": {
+    "gate": "new-only"
+  },
   "duplicates": {
     "ignore": ["**/generated/**"]
   },
