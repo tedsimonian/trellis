@@ -376,11 +376,13 @@ function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeas
     timeInvestment: liftedInvestment(stored),
     replan: liftedReplan(stored['replan']),
   } as WireSeededSeason;
+  const dropped: string[] = [];
   const lifted = {
     ...wire,
     spaces: wire.spaces.map(liftedSpace),
-    days: wire.days.map(liftedDay),
+    days: wire.days.map((day) => liftedDay(day, dropped)),
   };
+  reportDropped(dropped);
   seasonFromWire(lifted);
   return lifted;
 }
@@ -401,23 +403,32 @@ function withoutTheBand(stored: Readonly<Record<string, unknown>>): Record<strin
   return rest;
 }
 
-const STORED_CARD_HAS_NO_TEMPLATE = 'a stored card was dropped';
+const STORED_CARDS_WITH_NO_TEMPLATE = 'stored cards were dropped';
 
-function stillInTheCatalogue(candidates: readonly WireCandidate[]): readonly WireCandidate[] {
+function stillInTheCatalogue(
+  candidates: readonly WireCandidate[],
+  dropped: string[],
+): readonly WireCandidate[] {
   return candidates.filter((candidate) => {
     if (TEMPLATES_BY_ID.has(candidate.template_id)) return true;
-    logFailure(STORED_CARD_HAS_NO_TEMPLATE, candidate.template_id);
+    dropped.push(candidate.template_id);
     return false;
   });
 }
 
+function reportDropped(dropped: readonly string[]): void {
+  if (dropped.length === 0) return;
+  const templates = [...new Set(dropped)].join(', ');
+  logFailure(STORED_CARDS_WITH_NO_TEMPLATE, `${String(dropped.length)} from ${templates}`);
+}
+
 // Decision 0002: a stored candidate this build has no template for is a stale row, not a card.
-function liftedDay(day: WireSeededDay): WireSeededDay {
+function liftedDay(day: WireSeededDay, dropped: string[]): WireSeededDay {
   const withdrawn = (day as { withdrawn?: readonly WireCandidate[] }).withdrawn ?? [];
   return {
     ...day,
-    released: stillInTheCatalogue(day.released),
-    withdrawn: stillInTheCatalogue(withdrawn),
+    released: stillInTheCatalogue(day.released, dropped),
+    withdrawn: stillInTheCatalogue(withdrawn, dropped),
   };
 }
 

@@ -53,10 +53,10 @@ been lost, an update will bring the job back.
 that turns a candidate into a task goes through it, so no caller has to remember.
 
 **A stored candidate with no template is dropped as the season is loaded.** Not
-drawn, not caught later: dropped at the one boundary every stale row comes
-through. Nothing downstream ever sees a template id this build has no entry for,
-so the catalogue's lookups stay strict and the engine's ledger stays sound, and
-the next replan builds the day again from the catalogue this build does have.
+drawn, not caught later: dropped at the one boundary every stale candidate comes
+through. No candidate downstream carries a template id this build has no entry
+for, so the catalogue's lookups stay strict and the engine's ledger stays sound,
+and the next replan builds the day again from the catalogue this build does have.
 
 **The replay is told how to draw, it does not decide.** `replaySeason` writes
 cards too, for its ledger of open tasks and for each day it plans, and the phone
@@ -74,8 +74,10 @@ day, rather than being stuck with a card that cannot be got rid of.
 the template that failed, so the failure is findable from a device log rather
 than only from a gardener's account of a strange card. Once per candidate: the
 day is re-drawn on every render, and a line repeated a thousand times hides the
-one that matters. A dropped stale row is logged the same way, once as the season
-is read.
+one that matters. Dropped stale candidates get one line as the season is read,
+saying how many went and which templates they named - a season can hold hundreds
+of rows from one removed family, and the filtered season is not written back, so
+a line per row would be a line per row on every launch forever.
 
 ## What we refused
 
@@ -97,3 +99,15 @@ today's gate, and the punishment for being wrong about it is the whole screen.
 **Falling back to the previous version of the card's words.** Refused for the
 same reason 0001 refused it for the engine: it plans a gardener against copy
 nobody can see.
+
+**Reconciling the template ids held in `planting.jobs_done`.** A candidate is
+not the only stored thing carrying a template id: settling a once-per-planting
+job writes that job's id into `jobs_done`, and those rows keep the ids of the
+build that wrote them. So if a template is renamed rather than removed, the
+guard that says the job is already done no longer recognises it, and the
+gardener is asked a second time for work they have already finished. That is a
+cache-versioning question, not a blast-radius one, and it belongs to whoever
+versions the stored season. It is also the direction we want to be wrong in:
+before this, that same stored season took the whole screen down on every launch,
+and being asked again is a smaller harm than losing the day - the gardener can
+answer it.
