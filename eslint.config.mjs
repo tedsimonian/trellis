@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 
@@ -215,26 +215,33 @@ const NO_UNBUNDLABLE_CROP_SCHEMA = {
  * `@trellis/domain`.
  */
 const WORKSPACE_PACKAGES = new Map(
-  readdirSync(join(import.meta.dirname, 'packages')).map((dir) => {
-    const manifest = JSON.parse(
-      readFileSync(join(import.meta.dirname, 'packages', dir, 'package.json'), 'utf8'),
-    );
-    return [manifest.name, { dir, exports: manifest.exports ?? {} }];
-  }),
+  readdirSync(join(import.meta.dirname, 'packages'), { withFileTypes: true })
+    .map((entry) => entry.name)
+    .filter((dir) => existsSync(join(import.meta.dirname, 'packages', dir, 'package.json')))
+    .map((dir) => {
+      const manifest = JSON.parse(
+        readFileSync(join(import.meta.dirname, 'packages', dir, 'package.json'), 'utf8'),
+      );
+      return [manifest.name, { dir, exports: manifest.exports ?? {} }];
+    }),
 );
+
+// An `exports` entry is either the path itself or a condition map holding it.
+const exportTarget = (entry) => {
+  const target = typeof entry === 'string' ? entry : (entry?.default ?? entry?.import);
+  return typeof target === 'string' ? target : undefined;
+};
 
 const resolveWorkspaceImport = (specifier, importer) => {
   if (specifier.startsWith('.')) {
-    return specifier.endsWith('.js')
-      ? join(dirname(importer), specifier.replace(/\.js$/u, '.ts'))
-      : undefined;
+    if (!specifier.endsWith('.js')) return undefined;
+    const target = join(dirname(importer), specifier.replace(/\.js$/u, '.ts'));
+    return existsSync(target) ? target : undefined;
   }
   const [scope, name, ...subpath] = specifier.split('/');
   const pkg = WORKSPACE_PACKAGES.get(`${scope}/${name}`);
-  const target = pkg?.exports[['.', ...subpath].join('/')];
-  return typeof target === 'string'
-    ? join(import.meta.dirname, 'packages', pkg.dir, target)
-    : undefined;
+  const target = exportTarget(pkg?.exports[['.', ...subpath].join('/')]);
+  return target === undefined ? undefined : join(import.meta.dirname, 'packages', pkg.dir, target);
 };
 
 const workspaceImportsOf = (file) =>
@@ -243,9 +250,10 @@ const workspaceImportsOf = (file) =>
     .filter((target) => target !== undefined);
 
 const PURE_REACHABLE_FILES = (() => {
-  const queue = [...WORKSPACE_PACKAGES.values()]
-    .filter((pkg) => typeof pkg.exports['./pure'] === 'string')
-    .map((pkg) => join(import.meta.dirname, 'packages', pkg.dir, pkg.exports['./pure']));
+  const queue = [...WORKSPACE_PACKAGES.values()].flatMap((pkg) => {
+    const target = exportTarget(pkg.exports['./pure']);
+    return target === undefined ? [] : [join(import.meta.dirname, 'packages', pkg.dir, target)];
+  });
   const reached = new Set();
   while (queue.length > 0) {
     const file = queue.pop();
@@ -260,7 +268,7 @@ const PURE_REACHABLE_FILES = (() => {
 const NO_PHONE_BUNDLE_IO = {
   regex: `^(node:.+|${builtinModules.filter((name) => !name.includes(':')).join('|')})$`,
   message:
-    'This file is reachable from a /pure entry point, which Metro bundles into the phone app, and Metro has no Node builtins. Keep the I/O behind the package root entry and pass the value in.',
+    'This file is reachable from a /pure entry point, which Metro bundles into the phone app, and Metro has no Node builtins. Either keep the I/O behind the package root entry and pass the value in, or stop importing this package root from a file the bundle reaches.',
 };
 
 /**
@@ -634,11 +642,14 @@ export default tseslint.config(
   {
     // Everything the phone's bundler can reach through a `/pure` export,
     // computed from the workspace rather than listed. See PURE_REACHABLE_FILES
-    // above. The provider ban is carried forward because
+    // above. The crop-schema and provider bans are carried forward because
     // `no-restricted-imports` replaces its options per file rather than merging.
     files: PURE_REACHABLE_FILES,
     rules: {
-      'no-restricted-imports': ['error', { patterns: [NO_PHONE_BUNDLE_IO, NO_PROVIDER_SDK] }],
+      'no-restricted-imports': [
+        'error',
+        { paths: [NO_UNBUNDLABLE_CROP_SCHEMA], patterns: [NO_PHONE_BUNDLE_IO, NO_PROVIDER_SDK] },
+      ],
     },
   },
   {
