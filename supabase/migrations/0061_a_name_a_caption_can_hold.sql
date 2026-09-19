@@ -53,11 +53,35 @@
 --
 -- A trigger can compare NEW to OLD, so it can bound what is being written
 -- without passing a verdict on what is already there. Each one fires
--- `BEFORE INSERT OR UPDATE OF` its own column, so an update that does not
--- mention the name never runs it, and returns early when the value is not
--- actually changing, so an update that mentions the column but leaves it alone
--- is let through too. The bound is a promise about what is written next, not a
--- verdict on what is written.
+-- `BEFORE UPDATE OF` its own column, so an update that does not mention the
+-- name never runs it, and returns early when the value is not actually
+-- changing, so an update that mentions the column but leaves it alone is let
+-- through too. The bound is a promise about what is written next, not a verdict
+-- on what is written.
+--
+-- ---------------------------------------------------------------------------
+-- A rename, and not an arrival.
+-- ---------------------------------------------------------------------------
+--
+-- Neither trigger fires on INSERT. What the ceiling binds is a rename, which is
+-- the write this ticket is about: `set_container_label` and `set_space_name`.
+--
+-- A row arriving at the account for the first time is a different thing. It
+-- carries whatever name it was given before the ceiling existed -- a garden set
+-- up offline on an older build sits in the handset's own storage until it can
+-- be written, and it is written by INSERT. Refusing it would strand that garden
+-- on the handset with nothing able to say so: catching up is not a gesture the
+-- gardener made, so there is no screen waiting on it and no card to carry the
+-- refusal, and the retry would simply run again on every tick. That is a worse
+-- failure than the one being fixed, and a silent one.
+--
+-- Nothing the product itself inserts can be over the ceiling in any case.
+-- `add_container` and the setting-up flow both derive their labels from
+-- `spaceLabelFor`, whose longest phrase is twenty-five characters, and the two
+-- fields a gardener types a name into -- the naming screen and the setting-up
+-- flow's own name field -- are both capped at sixty. An over-ceiling INSERT is
+-- therefore only ever a name that predates this migration, which is exactly the
+-- case the paragraph above refuses to pass a verdict on.
 --
 -- ---------------------------------------------------------------------------
 -- Both columns, one ceiling.
@@ -65,10 +89,10 @@
 --
 -- `garden_spaces.name` had the same gap, and the setting-up flow's own name
 -- field -- the one write path that reaches it and capped nothing at all -- is
--- being capped at sixty in this same change, so no name a gardener types and no
--- name the product derives can arrive over sixty. A space and the thing
--- standing in it are named by the same gesture and read in the same places, so
--- one figure for both is the honest answer, and both take it the same way.
+-- capped at sixty in this same change, so no name a gardener types from here on
+-- reaches either column over sixty. A space and the thing standing in it are
+-- named by the same gesture and read in the same places, so one figure for both
+-- is the honest answer, and both take it the same way.
 --
 -- ---------------------------------------------------------------------------
 -- What this deliberately does not do.
@@ -91,7 +115,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF TG_OP = 'UPDATE' AND NEW.label IS NOT DISTINCT FROM OLD.label THEN
+  IF NEW.label IS NOT DISTINCT FROM OLD.label THEN
     RETURN NEW;
   END IF;
   IF char_length(NEW.label) > trellis_name_ceiling() THEN
@@ -102,7 +126,7 @@ END;
 $$;
 
 CREATE TRIGGER containers_label_is_a_name_trg
-  BEFORE INSERT OR UPDATE OF label ON containers
+  BEFORE UPDATE OF label ON containers
   FOR EACH ROW EXECUTE FUNCTION containers_label_is_a_name();
 
 CREATE FUNCTION garden_spaces_name_is_a_name() RETURNS trigger
@@ -110,7 +134,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF TG_OP = 'UPDATE' AND NEW.name IS NOT DISTINCT FROM OLD.name THEN
+  IF NEW.name IS NOT DISTINCT FROM OLD.name THEN
     RETURN NEW;
   END IF;
   IF char_length(NEW.name) > trellis_name_ceiling() THEN
@@ -121,5 +145,5 @@ END;
 $$;
 
 CREATE TRIGGER garden_spaces_name_is_a_name_trg
-  BEFORE INSERT OR UPDATE OF name ON garden_spaces
+  BEFORE UPDATE OF name ON garden_spaces
   FOR EACH ROW EXECUTE FUNCTION garden_spaces_name_is_a_name();
