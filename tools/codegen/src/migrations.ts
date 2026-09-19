@@ -30,9 +30,7 @@ export interface ReadMigration {
 }
 
 export async function migrationsInVersionOrder(): Promise<readonly ReadMigration[]> {
-  const files = (await readdir(MIGRATIONS_DIR))
-    .filter((name) => name.endsWith('.sql'))
-    .sort();
+  const files = (await readdir(MIGRATIONS_DIR)).filter((name) => name.endsWith('.sql')).sort();
   const read: ReadMigration[] = [];
   for (const file of files) {
     read.push({ file, sql: await readFile(path.join(MIGRATIONS_DIR, file), 'utf8') });
