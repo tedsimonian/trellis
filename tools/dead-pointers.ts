@@ -3,13 +3,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-const READABLE = /\.(ts|tsx|js|jsx|mjs|cjs|json|md|sql|ya?ml|html|txt)$/;
-
 const POINTER = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./-])decisions\/\d{4}/g;
 
 const NUMBERED = /^decisions\/\d{4}$/;
-
-const TRAILING = /[.,;:)\]}'"`]+$/;
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
@@ -30,28 +26,21 @@ function resolves(candidate: string, from: string): boolean {
   return named(path.posix.join(path.posix.dirname(from), candidate));
 }
 
-const files = tracked.filter((file) => READABLE.test(file) && !file.includes('/generated/'));
-
-if (files.length === 0) {
-  console.error(
-    'No files to check. Nothing readable is tracked, which means this check would pass ' +
-      'without looking at anything.',
-  );
-  process.exit(1);
-}
-
 const dead = new Map<string, Set<string>>();
 let looked = 0;
+let read = 0;
 
-for (const file of files) {
+for (const file of tracked) {
   let text: string;
   try {
     text = readFileSync(path.join(root, file), 'utf8');
   } catch {
     continue;
   }
+  if (text.includes('\0')) continue;
+  read += 1;
   for (const match of text.matchAll(POINTER)) {
-    const candidate = match[0].replace(TRAILING, '');
+    const candidate = match[0];
     looked += 1;
     if (resolves(candidate, file)) continue;
     let where = dead.get(candidate);
@@ -60,7 +49,15 @@ for (const file of files) {
   }
 }
 
-console.log(`Checked ${String(looked)} document pointers across ${String(files.length)} files.`);
+console.log(`Checked ${String(looked)} document pointers across ${String(read)} files.`);
+
+if (looked === 0) {
+  console.error(
+    '\nNothing in the repository named a document, which means this check would pass ' +
+      'without looking at anything.',
+  );
+  process.exitCode = 1;
+}
 
 if (dead.size > 0) {
   const lines = [...dead]
