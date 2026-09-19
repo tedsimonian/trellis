@@ -1,0 +1,10 @@
+{
+  "name": "@trellis/tiers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@trellis/artefacts": "workspace:*",
+    "@trellis/config": "workspace:*"
+  }
+}
