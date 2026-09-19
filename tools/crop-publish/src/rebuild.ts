@@ -45,11 +45,11 @@ function verdictFor(slug: string, crop: PublishedCrop, record: CropRecord | unde
   if (record === undefined) {
     return { kind: 'stranded', slug, why: `no file in data/crops. ${why}` };
   }
-  if (record.version < crop.publishedVersion) {
+  if (record.version !== crop.publishedVersion) {
     return {
       kind: 'stranded',
       slug,
-      why: `data/crops/${slug}.yaml is version ${String(record.version)} and the database holds version ${String(crop.publishedVersion)}, so rebuilding from it would roll the catalogue back. ${why}`,
+      why: `data/crops/${slug}.yaml is version ${String(record.version)} and the database holds version ${String(crop.publishedVersion)}, so rebuilding from it would change which version is published, rolling the catalogue back or carrying it forward; crops:publish is the command for a file that has moved on. ${why}`,
     };
   }
   return { kind: 'rebuild', slug, why, record };
