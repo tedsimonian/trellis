@@ -34,7 +34,8 @@ reads and writes `data/climate/`.
 Change the counting in `packages/climate/src/derive.ts`; its thresholds are
 constants in `packages/domain/src/constants.ts`. Keep file work in
 `packages/climate/src/store.ts`: Metro bundles `packages/climate/src/pure.ts`
-into the phone app, so nothing exported there may reach `node:fs`. `pnpm lint`
+into the phone app, so no file that entry point reaches may import a Node
+builtin. `pnpm lint` refuses one, and also
 holds the gardener's sentence in `packages/climate/src/frost-confidence.ts` to a
 stated unit. A file in `data/climate/` is generated, so rerun the command over that
 cell rather than editing it, with the `--timezone`, `--today`, `--zone` and

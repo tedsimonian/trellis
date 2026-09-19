@@ -25,8 +25,8 @@ come from `packages/config/src/env.ts`. `pnpm weather:record` records one to
 | `--replay-as`                             | Relabel the dates from this day onward. The numbers do not change            |
 
 Two entry points. `@trellis/weather/pure` is `packages/weather/src/frost.ts` and
-`packages/weather/src/open-meteo.ts` alone, because Metro bundles it into the phone app and nothing
-there may reach `node:fs`. `@trellis/weather` adds `packages/weather/src/source.ts`, which reads and
+`packages/weather/src/open-meteo.ts` alone, because Metro bundles it into the phone app and no file
+it reaches may import a Node builtin, which `pnpm lint` refuses. `@trellis/weather` adds `packages/weather/src/source.ts`, which reads and
 writes the recordings, and `packages/weather/src/observed.ts`, which asks the reanalysis archive.
 
 ## Contributing
