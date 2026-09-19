@@ -17,7 +17,7 @@ const CATCH_UP_SUFFIX = '_enum_catchup.sql';
 
 const CONSTANT = 'APPROACHING_WINDOW_HOURS in packages/domain/src/constants.ts';
 
-const CEILING_CONSTANT = 'NAME_MAX_CHARS in packages/domain/src/constants.ts';
+const CEILING_CONSTANT = 'NAME_MAX_CHARS in packages/domain/src/task.ts';
 
 const COMMAND: ArtefactCommand = {
   writeWord: 'generate',

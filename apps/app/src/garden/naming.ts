@@ -4,8 +4,6 @@ import { askWhatYouCall, SPACE_NOUN } from '../onboarding/copy';
 
 import { changeWhatYouCall, longerThanAName, NOTHING_TO_CALL_IT_YET, whatYouCall } from './copy';
 
-export { NAME_MAX_CHARS };
-
 export interface NameTyped {
   readonly given: string | null;
   readonly shut: string | null;

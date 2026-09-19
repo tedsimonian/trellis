@@ -23,7 +23,7 @@ pnpm install
 pnpm gate
 ```
 
-`pnpm gate` is the check the pull request has to pass: the fallow audit, the crop data validation, the generated artefacts, the typecheck, the lint and the formatting, in that order.
+`pnpm gate` is the check the pull request has to pass: the fallow audit, the crop data validation, the card copy fit, the generated artefacts, the typecheck, the lint and the formatting, in that order.
 
 ## The design system
 
@@ -55,6 +55,8 @@ When the ledger is level but the schema is in doubt, `supabase db diff --linked`
 [AGENTS.md](AGENTS.md) carries the working notes: the commands, where the data lives, and the handful of rules that everything else rests on.
 
 [GLOSSARY.md](GLOSSARY.md) carries the words this codebase uses in a way you would not guess, each one naming the module that owns it.
+
+`decisions/` carries the decision records, numbered. A record is written by the grilling session that makes the decision, and it says what was chosen, what it rules out, and what was refused along the way.
 
 `main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release.
 

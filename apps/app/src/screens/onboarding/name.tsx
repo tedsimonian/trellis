@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
+import { NAME_MAX_CHARS } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
-import { NAME_MAX_CHARS } from '../../garden/naming';
 import { WHAT_DO_YOU_CALL_THIS_SPACE } from '../../onboarding/copy';
 import { spaceLabelFor } from '../../onboarding/space';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';

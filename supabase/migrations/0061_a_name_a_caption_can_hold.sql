@@ -1,42 +1,42 @@
--- A ceiling on what a gardener calls the thing the plants are in.
+-- A ceiling on what a gardener calls a bed, and on what they call the thing the
+-- plants are in.
 --
 -- `0025_what_a_gardener_calls_a_bed.sql` wrote `set_container_label` and said
--- outright that the cap was not there, because the only cap that existed then
--- was twenty-eight characters derived from a container caption at `bodyMedium`
--- on the narrowest screen the design system drew. That budget is gone, and what
--- replaced it is nothing: `containers.label` is plain `text`, the function
--- checks only that the label is not blank, and the field's own `maxLength` is a
--- convenience on one screen rather than a guarantee. A label of a megabyte is a
--- label this schema accepts today.
+-- outright that the cap was not there, because the cap that existed then was a
+-- render rule the design system owned and Postgres had no business restating.
+-- What is left is nothing: `containers.label` and `garden_spaces.name` are both
+-- plain `text`, the setters check only that the name is not blank, and the
+-- field's own `maxLength` is a convenience on two screens rather than a
+-- guarantee. A label of a megabyte is a label this schema accepts today.
 --
 -- ---------------------------------------------------------------------------
--- Sixty, and why.
+-- Twenty-eight, and why it is not the old number.
 -- ---------------------------------------------------------------------------
 --
--- Sixty characters is where a name stops being a name. It is more than twice
--- the longest phrase the product itself ever derives -- `spaceLabelFor` builds
--- "twelve plastic containers" at twenty-five -- and it is comfortably past any
--- name a gardener has written, while still being a caption rather than a
--- sentence. It is not a render budget and it is not derived from one: the type
--- scale may move, and this figure should not move with it. It is the point past
--- which the column is holding prose that belongs somewhere else.
+-- The figure is the same as the one 0025 declined to write down, and the reason
+-- for it is not. It was a caption measurement then. It is now the width
+-- `pnpm copy:check` proves every task headline and card body against:
+-- `tools/copy-fit` renders each of the forty-eight templates at its widest with
+-- `container_label` budgeted at `NAME_MAX_CHARS`, so a name a gardener can type
+-- and a name the card can hold are held to one number by the gate rather than
+-- by a memory of a type scale.
 --
--- The figure is stated twice, here as `trellis_name_ceiling()` and as
--- `NAME_MAX_CHARS` in the handset's `packages/domain/src/constants.ts`. Two
--- statements, because they answer two different questions: this one is the
--- guarantee, and that one is the sentence a gardener reads before they ever
--- reach this one. `tools/codegen` reads the newest declaration of the function
--- and fails the `generate:check` gate step when its number differs from the
--- constant, so the two are stated twice and checked once. The function holds
--- the number the way `trellis_approaching_window()` holds the approaching band:
--- one line holding one literal, replaced by one migration numbered after this
--- one when the constant moves.
+-- Thirty-four is where that stops being true. At thirty-five the card body of
+-- `water.outdoor.keep_it_even` reads one character over its hundred-and-forty
+-- cap, so thirty-four is the widest name every card in the product can still
+-- draw. Twenty-eight is under it by six, which is the slack a card writer
+-- spends on fixed text without a migration to pay for it. Choosing the maximum
+-- would mean a headline could not gain a word until Postgres agreed.
+--
+-- So the number did not move and the reason did. What this migration adds is
+-- the part that was missing: the figure now binds the column as well as the
+-- field, so a caller that never opens the naming screen is held to it too.
 --
 -- ---------------------------------------------------------------------------
 -- A trigger, and why not a CHECK.
 -- ---------------------------------------------------------------------------
 --
--- Some gardener's container carries a label longer than sixty characters right
+-- Some gardener's container carries a label longer than the ceiling right
 -- now, written when nothing refused it, and the same is true of some garden's
 -- name. Two things are owed to that row: the read that gives the garden back
 -- must keep giving it back, and the row must still be changeable in every other
@@ -79,7 +79,7 @@
 -- `add_container` and the setting-up flow both derive their labels from
 -- `spaceLabelFor`, whose longest phrase is twenty-five characters, and the two
 -- fields a gardener types a name into -- the naming screen and the setting-up
--- flow's own name field -- are both capped at sixty. An over-ceiling INSERT is
+-- flow's own name field -- are both capped at the ceiling. An over-ceiling INSERT is
 -- therefore only ever a name that predates this migration, which is exactly the
 -- case the paragraph above refuses to pass a verdict on.
 --
@@ -89,10 +89,25 @@
 --
 -- `garden_spaces.name` had the same gap, and the setting-up flow's own name
 -- field -- the one write path that reaches it and capped nothing at all -- is
--- capped at sixty in this same change, so no name a gardener types from here on
--- reaches either column over sixty. A space and the thing standing in it are
+-- capped in this same change, so no name a gardener types from here on reaches
+-- either column over the ceiling. A space and the thing standing in it are
 -- named by the same gesture and read in the same places, so one figure for both
 -- is the honest answer, and both take it the same way.
+--
+-- ---------------------------------------------------------------------------
+-- One figure, two statements, one check.
+-- ---------------------------------------------------------------------------
+--
+-- The number is written here as `trellis_name_ceiling()` and as `NAME_MAX_CHARS`
+-- in `packages/domain/src/task.ts`. Two statements, because they answer two
+-- different questions: this one is the guarantee, and that one is both the
+-- sentence a gardener reads before they ever reach this one and the budget
+-- `pnpm copy:check` measures a card against. `tools/codegen` reads the newest
+-- declaration of the function and fails the `generate:check` gate step when its
+-- number differs from the constant, so the two are stated twice and checked
+-- once. The function holds the number the way `trellis_approaching_window()`
+-- holds the approaching band: one line holding one literal, replaced by one
+-- migration numbered after this one when the constant moves.
 --
 -- ---------------------------------------------------------------------------
 -- What this deliberately does not do.
@@ -105,10 +120,10 @@
 
 CREATE FUNCTION trellis_name_ceiling() RETURNS integer
 LANGUAGE sql IMMUTABLE PARALLEL SAFE
-AS $$ SELECT 60 $$;
+AS $$ SELECT 28 $$;
 
 COMMENT ON FUNCTION trellis_name_ceiling() IS
-  'Sixty characters is where a name stops being a name. The whole of what this database knows about that figure: one line holding one literal, replaced by a later migration when NAME_MAX_CHARS moves.';
+  'The widest name a card in this product can draw, held to the same figure the copy gate measures a headline against. The whole of what this database knows about it: one line holding one literal, replaced by a later migration when NAME_MAX_CHARS moves.';
 
 CREATE FUNCTION containers_label_is_a_name() RETURNS trigger
 LANGUAGE plpgsql

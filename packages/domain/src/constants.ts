@@ -107,9 +107,6 @@ export const SOWING_LOOKAHEAD_DAYS = 14;
 /** The database repeats this in `trellis_approaching_window()`, so moving it also takes a migration; `pnpm generate:check` fails until there is one. */
 export const APPROACHING_WINDOW_HOURS = 24;
 
-/** The database repeats this in `trellis_name_ceiling()`, so moving it also takes a migration; `pnpm generate:check` fails until there is one. */
-export const NAME_MAX_CHARS = 60;
-
 export interface WindowBounds {
   readonly minHours: number;
   readonly maxHours: number;
