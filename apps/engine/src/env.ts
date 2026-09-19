@@ -27,6 +27,6 @@ export function loadEngineEnv(
   if (!parsed.success) {
     throw new Error(`The engine cannot start:\n${z.prettifyError(parsed.error)}`);
   }
-  loadEnv(source);
+  loadEnv();
   return parsed.data;
 }

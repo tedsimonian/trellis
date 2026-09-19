@@ -24,18 +24,21 @@ Nothing is stored. `frost_probability_resolution` is carried on the in-memory fo
 
 **`packages/config` refuses `TRELLIS_FROST_PROVIDER=ensemble` at load**, naming what it would do and citing this record.
 
-`loadEnv` is that load, and where a process calls it decides what the refusal costs. `packages/climate/src/cli.ts` and `packages/weather/src/cli.ts` call it at module scope, so they stop before doing anything. The engine calls it inside `forecastFor`, once per space per pass, so the refusal on its own would land mid-pass and cost that space every card rather than only the frost card — worse than the bug. So `loadEngineEnv` validates the shared environment alongside `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, and a refused provider now stops the engine where a bad secret key already stops it.
+`loadEnv` is that load, and where a process calls it decides what the refusal costs. `packages/climate/src/cli.ts` and `packages/weather/src/cli.ts` call it at module scope, so they stop before doing anything. The engine called it only inside `forecastFor`, once per space per pass, so the refusal on its own would have landed mid-pass and cost that space every card rather than only the frost card — worse than the bug. So the engine reads it at the top instead: `apps/engine/src/handler.ts` calls `loadEnv()` at module scope, and `loadEngineEnv` calls it beside the `SUPABASE_URL` and `SUPABASE_SECRET_KEY` parse, so a refused provider stops the engine where a bad secret key already stops it.
 
-Which leaves:
+Refused at start:
 
-- `pnpm engine:dev` and the Vercel deployment refuse before they serve a request. `apps/engine/src/handler.ts` calls `refuseUnrunnableSchedules()` at module scope and that reads the environment through `loadEngineEnv`. The deployment still reports Ready, because a module-scope throw in the bundled entry runs on the first invocation rather than during the build; Inngest's sync is that first invocation, so it takes the throw and never learns the functions.
-- `pnpm engine:pass` refuses on the first line of the run.
-- `pnpm climate:derive` and `pnpm weather:record` refuse at module scope.
-- A deployment naming itself `preview` is stood down from the hourly schedules, so `refuseUnrunnableSchedules` returns before reading anything and that deployment refuses on first use instead. It registers only `forecastChanged`, and the refusal comes from `createEngineClient` at the top of that handler, still ahead of the pass.
+- `pnpm engine:dev` and `/api/inngest` on Vercel, from that module-scope `loadEnv()` in `apps/engine/src/handler.ts`. It sits above the schedule check, so the refusal surfaces as itself rather than under a stand-down message, and it reaches a deployment stood down from the crons too. The Vercel deployment still reports Ready, because a module-scope throw in the bundled entry runs on the first invocation rather than during the build; Inngest's sync is that first invocation, so it takes the throw and never learns the functions.
+- `pnpm engine:pass`, on the first line of the run, from `loadEngineEnv`.
+- `pnpm climate:derive` and `pnpm weather:record`, at module scope.
 
-`loadEngineEnv` reads the repository `.env` under `process.env`, so the engine refuses a provider written in either, where `loadEnv` called on its own sees only `process.env`.
+Refused on first use:
 
-The per-call `loadEnv()` in `forecastFor` stays as it is. It is the read the pass needs, and no path reaches it with a value the start already refused.
+- `/api/identity`. `apps/engine/build.ts` bundles it from its own entry, which never imports `apps/engine/src/handler.ts`, so the first read is `createEngineClient` inside the request. It plans nothing and writes no card, so a refusal there costs an answered request rather than a garden.
+
+The start check reads `process.env`, which is the source `forecastFor` reads, so it refuses every value that can reach a pass and nothing that cannot. A `TRELLIS_*` line in the repository `.env` is not among them: `loadEngineEnv` takes only the two Supabase names from that file, and nothing in the engine reads a `TRELLIS_*` value out of it.
+
+The per-call `loadEnv()` in `forecastFor` stays as it is. It is the read the pass needs, and on every path that reaches it the same read has already been made and passed.
 
 Everything else stays: the enum keeps both values, `FROST_BAND_THRESHOLDS` keeps its `ensemble` row, `frost_member_count` keeps counting members, and `TRELLIS_ENSEMBLE_HOST` keeps its default. That is the shape a real ensemble reading needs, and it is the shape whoever writes the fetch would otherwise rebuild.
 
