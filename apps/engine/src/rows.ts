@@ -22,6 +22,7 @@ import {
   spacePurposeSchema,
   stageKeySchema,
   supplyKindSchema,
+  taskCandidateStatusSchema,
   taskStatusSchema,
   temperatureUnitSchema,
   timePeriodSchema,
@@ -193,3 +194,11 @@ export const taskRowSchema = z.object({
   created_at: timestampSchema,
 });
 export type TaskRow = z.infer<typeof taskRowSchema>;
+
+export const taskCandidateRowSchema = z.object({
+  id: z.uuid(),
+  candidate_key: z.string().min(1),
+  status: taskCandidateStatusSchema,
+  reason: z.string().nullable(),
+  slot_values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+});

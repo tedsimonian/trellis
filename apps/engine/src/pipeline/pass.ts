@@ -22,6 +22,7 @@ import {
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
+import { readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
 import { readNotificationAnswers } from '../read/reach.js';
 import { readDiaryWindow, readRecentTasks } from '../read/recent.js';
 import { readUnansweredTasks } from '../read/tasks.js';
@@ -96,15 +97,32 @@ async function recordRuns(
 
 function approvedWithRows(
   judged: readonly JudgedCandidate[],
-  rowIds: readonly string[],
+  stored: ReadonlyMap<string, DecidedCandidate>,
 ): readonly ApprovedCandidate[] {
   const approved: ApprovedCandidate[] = [];
-  for (const [index, entry] of judged.entries()) {
-    const candidateRowId = rowIds[index];
-    if (entry.status !== 'approved' || candidateRowId === undefined) continue;
-    approved.push({ candidate: entry.candidate, candidateRowId });
+  for (const entry of judged) {
+    const row = stored.get(entry.candidate.id);
+    if (row?.status !== 'approved') continue;
+    approved.push({ candidate: entry.candidate, candidateRowId: row.rowId });
   }
   return approved;
+}
+
+function judgedAlready(
+  validated: readonly TaskCandidate[],
+  decided: ReadonlyMap<string, DecidedCandidate>,
+): readonly JudgedCandidate[] {
+  const judged: JudgedCandidate[] = [];
+  for (const candidate of validated) {
+    const row = decided.get(candidate.id);
+    if (row === undefined) continue;
+    judged.push({
+      candidate: { ...candidate, slot_values: row.slotValues },
+      status: row.status,
+      reason: row.reason,
+    });
+  }
+  return judged;
 }
 
 function withClauses(
@@ -147,7 +165,13 @@ export async function runSpacePass(
     supersededTasks(proposed),
   );
 
-  const review = await reviewCandidates(agent.reviewer, validated, {
+  const decided = await readDecidedCandidates(
+    client,
+    validated.map((candidate) => candidate.id),
+  );
+  const unjudged = validated.filter((candidate) => !decided.has(candidate.id));
+
+  const review = await reviewCandidates(agent.reviewer, unjudged, {
     garden_space_id: spaceId,
     today: calendarDayIn(state.space.location.timezone, at),
     garden_summary: gardenSummary(state.space),
@@ -170,10 +194,14 @@ export async function runSpacePass(
 
   const clauseById = new Map(clauses.candidates.map((candidate) => [candidate.id, candidate]));
   const rejected = validatorJudged.filter((entry) => entry.status === 'rejected');
-  const judged = [...rejected, ...withClauses(review.judged, clauseById)];
+  const judged = [
+    ...rejected,
+    ...withClauses(review.judged, clauseById),
+    ...judgedAlready(validated, decided),
+  ];
 
-  const rowIds = await recordCandidates(client, judged);
-  const released = await promoteTasks(client, approvedWithRows(judged, rowIds), at, context.units);
+  const stored = await recordCandidates(client, judged);
+  const released = await promoteTasks(client, approvedWithRows(judged, stored), at, context.units);
 
   const cancellations = cancellationsToFile(context.space, proposed, released);
   await cancelAll(client, cancellations, at);
