@@ -21,10 +21,11 @@ before any card component exists. A boundary wrapped around each card would
 never see it. The blast radius has to be cut where the sentences are written,
 not where they are drawn.
 
-**The same call happens in five places.** The day, the season sheet, the diary,
-the confirmation subject and the refused-job notice all turn a candidate into a
-task through the same function. A guard at any one of them leaves the other four
-able to take the screen down.
+**The same call happens in six places.** The day, the season sheet, the diary,
+the confirmation subject, the refused-job notice and the season replay all turn
+a candidate into a task through the same function. A guard at any one of them
+leaves the rest able to take the screen down, and the replay is the worst of
+them: it runs on a stored season at launch, so the crash comes back every time.
 
 **`synthesise` throws two ways, and both have to be contained.** The first is a
 piece of prose that cannot be rendered. There the candidate still carries its
@@ -53,6 +54,15 @@ been lost, an update will bring the job back.
 that turns a candidate into a task goes through it, so no caller has to remember.
 The same holds for reading a template id: the app reads it through its own
 tolerant lookups rather than the catalogue's throwing ones.
+
+**The replay is told how to draw, it does not decide.** `replaySeason` writes
+cards too, for its ledger of open tasks and for each day it plans, and the phone
+reaches it on every forecast refresh. It takes a drawing function and defaults
+to the throwing one. The phone passes its own; `tools/season-seed` passes
+nothing. The two callers want opposite things and should: the phone has a
+gardener waiting and must draw something, while seeding is a gate that has to
+fail loudly, so `generate:check` still refuses prose that cannot be rendered
+before it ever ships.
 
 **It stays answerable.** The gardener can still settle it and clear it off the
 day, rather than being stuck with a card that cannot be got rid of.

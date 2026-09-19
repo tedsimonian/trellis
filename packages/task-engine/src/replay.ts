@@ -39,6 +39,8 @@ export interface SeededDay {
   readonly withdrawn: readonly TaskCandidate[];
 }
 
+export type DrawTask = (candidate: TaskCandidate, createdAt: Date, units: UnitPreferences) => Task;
+
 export interface SeasonInput {
   readonly spaces: readonly GardenSpace[];
   readonly crops: ReadonlyMap<string, CropRecord>;
@@ -49,6 +51,7 @@ export interface SeasonInput {
   readonly timeInvestment?: TimeInvestment | null;
   readonly carried?: readonly SeededDay[];
   readonly answered?: readonly string[];
+  readonly draw?: DrawTask;
 }
 
 export interface ReplayedSeason {
@@ -115,12 +118,16 @@ function planningDays(
   return dates;
 }
 
-function carriedTasks(days: readonly SeededDay[], units: UnitPreferences): readonly Task[] {
+function carriedTasks(
+  days: readonly SeededDay[],
+  units: UnitPreferences,
+  draw: DrawTask,
+): readonly Task[] {
   const tasks: Task[] = [];
   for (const day of days) {
     const at = parseIsoDate(day.date);
     for (const candidate of [...day.released, ...day.withdrawn]) {
-      tasks.push(synthesise(candidate, at, units));
+      tasks.push(draw(candidate, at, units));
     }
   }
   return tasks;
@@ -143,7 +150,8 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
   const investment = input.timeInvestment ?? null;
   const minutesAWeek = investment === null ? null : minutesAWeekOf(investment);
   const carried = input.carried ?? [];
-  const ledger: Task[] = [...carriedTasks(carried, units)];
+  const draw = input.draw ?? synthesise;
+  const ledger: Task[] = [...carriedTasks(carried, units, draw)];
   const answered = new Set(input.answered ?? []);
   const days: SeededDay[] = [];
   const withdrawn = new Set<string>(
@@ -161,6 +169,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
         at,
         today: date,
         units,
+        draw,
         space: settledSpace(space, input.crops, input.climate, date),
         crops: input.crops,
         climate: input.climate,
@@ -209,6 +218,7 @@ export interface DayInput {
   readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
   readonly releasedThisWeek: number;
+  readonly draw?: DrawTask;
 }
 
 export interface DayOutcome {
@@ -242,7 +252,9 @@ export function runDay(input: DayInput): DayOutcome {
   const { validated, judged } = validateCandidates(context, candidates, proposed);
   return {
     released: validated,
-    tasks: validated.map((candidate) => synthesise(candidate, input.at, input.units)),
+    tasks: validated.map((candidate) =>
+      (input.draw ?? synthesise)(candidate, input.at, input.units),
+    ),
     held,
     judged,
     superseded: supersessionsHonoured(input.space, proposed, validated),
