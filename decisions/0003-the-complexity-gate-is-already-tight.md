@@ -16,17 +16,17 @@ sitting on a backlog it quietly refuses to name.
 Whole repo, thresholds dropped to nothing so every function is reported:
 **4,781 functions in 582 files.**
 
-| default    | value    | functions over it | enforced          |
-| ---------- | -------- | ----------------- | ----------------- |
-| cyclomatic | 20       | 0                 | yes               |
-| cognitive  | 15       | 0                 | yes               |
-| unit size  | 60 lines | 33                | no, reported only |
-| CRAP       | 30.0     | 227               | yes               |
+| default    | value    | functions over it | fails the gate |
+| ---------- | -------- | ----------------- | -------------- |
+| cyclomatic | 20       | 0                 | yes            |
+| cognitive  | 15       | 0                 | yes            |
+| unit size  | 60 lines | 33                | no             |
+| CRAP       | 30.0     | 227               | yes            |
 
 Three of the four defaults catch nothing at all here. CRAP is the only one that
 ever fires, and it catches anything at cyclomatic 5 or more. Cyclomatic 20 and
-cognitive 15 have nothing to catch in this repo. Unit size gates nothing
-anywhere: fallow lists a large function and never fails on one.
+cognitive 15 have nothing to catch in this repo. Unit size never fails the gate
+anywhere.
 
 The rows count what each limit reports, and only CRAP reports at exactly its
 value: a function at CRAP 30.0 is listed. Cyclomatic, cognitive and unit size all
