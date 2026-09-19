@@ -102,7 +102,10 @@ empty. It is not: 29 functions are above cyclomatic 7, and 25 are above
 cognitive 9. The reason is subsumption. Cyclomatic reports strictly above its
 value, and CRAP fires at cyclomatic 5 or more. So a cyclomatic limit of 4 flags
 exactly the 227 CRAP findings, and any higher limit flags a subset of them.
-Every cyclomatic setting is already covered, and none can add a refusal.
+Every cyclomatic limit of 4 or more is covered, and those are the only settings
+anyone would consider. Going below 4 does add findings: a limit of 3 adds the
+348 functions at cyclomatic exactly 4. But that is refusing any function with
+three branches, which is not a rule this repo wants.
 
 Cognitive is the only one of the two that could add anything, and it adds almost
 nothing. Of the 17 functions above cognitive 10, one is not already a CRAP
