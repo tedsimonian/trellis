@@ -80,7 +80,7 @@ lines, and it holds more findings than any other file. It clears every threshold
 anyway, and the reason is stateable: **none of these limits measures a file.**
 They all measure a function. The biggest function in `generate.ts` is
 `pushFrostProtect` at 60 lines, and the file's worst score is cyclomatic 9, on
-`ruleHardenOff`. Twenty-two sibling rules behind a nine-line entry point is a
+`ruleHardenOff`. Twenty-two sibling rules behind an eleven-line entry point is a
 shape no per-function limit can see, which here is the right answer.
 
 ### Generated files
@@ -99,8 +99,11 @@ stays `new-only`.**
 
 Tightening cyclomatic or cognitive would change nothing, because there is no
 function to catch. To make either bite you would have to set it near 5, which is
-where the CRAP rule already sits by accident, and the first file it would flag
-twenty-four times is the one already argued to be correct.
+where the CRAP rule already sits by accident. A cyclomatic limit there flags
+`generate.ts` twenty-four times. A cognitive limit there flags
+`packages/crop-schema/src/lint.ts` twenty times and `generate.ts` nineteen.
+Either way, the files it hits hardest are the two long files of small sibling
+rules already argued to be correct.
 
 `new-only` stays because the live rule is cyclomatic ≥ 5 and 227 functions are
 over it. `gate = "all"` would fail any PR that touches any of 127 files, for code
