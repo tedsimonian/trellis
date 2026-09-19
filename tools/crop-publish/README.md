@@ -6,8 +6,10 @@ project. The files stay the source of truth and the database holds a checked cop
 
 ## What it does
 
-`pnpm crops:publish` lints every record, plans one action per crop, writes the crops that need it,
-then reads the database back and plans again from what it found. One record fills seven tables.
+`pnpm crops:publish` lints every record, renders every piece of its prose in every unit setting,
+plans one action per crop, writes the crops that need it, then reads the database back and plans
+again from what it found. One record fills seven tables. `pnpm crops:rebuild` goes the other way:
+it reads what is stored and asks whether it still fits.
 
 | Table                     | What goes in it                                                     |
 | ------------------------- | ------------------------------------------------------------------- |
@@ -23,16 +25,17 @@ Four columns on `crops` are written null, because no curated field answers them.
 marked `NOT_CURATED` in `tools/crop-publish/src/rows.ts`. The whole record goes into `document`.
 
 ```
-pnpm crops:publish --expect-project-ref <ref>   refuse unless .env names that project
-pnpm crops:publish --dry-run                    print the plan, write nothing
+--expect-project-ref <ref>   refuse unless .env names that project
+--dry-run                    print the plan, write nothing
 ```
 
-Those are the only two flags and there is no `--help`. The target is `SUPABASE_PROJECT_REF`,
+Both commands take those two flags, they are the only ones, and there is no `--help`. The target is `SUPABASE_PROJECT_REF`,
 `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, read from `.env` at the repository root and then from
 the environment, which wins.
 
 ## Contributing
 
+`crop_revisions` is append-only in the database, so a revision row is inserted and never rewritten.
 A new column on `crops` is filled in `rowsForCrop` in `tools/crop-publish/src/rows.ts`, and a
 migration under `supabase/migrations/` has to add it first. `tools/crop-publish/src/plan.ts` decides
 what is worth writing and `tools/crop-publish/src/apply.ts` writes it. Check a change with
@@ -62,3 +65,19 @@ because deleting it would take its revisions with it.
 There is no transaction around the writes for one crop, so a run interrupted part way leaves that
 crop half written. The next run finds a table holding a different number of rows than the record
 has and plans the crop as `repair`.
+
+## Rebuilding the stored records
+
+A stored record is a copy, so a rule that tightens can leave one behind. Run this before the
+tightening ships, not after. `decisions/0001-the-stored-crop-record-is-a-copy.md` says why.
+
+1. Run `pnpm crops:rebuild --expect-project-ref <ref> --dry-run`. It reads every stored record,
+   parses it through today's schema, renders its prose in every unit setting, and gives each crop
+   one line: it fits, it will be rebuilt from its file, or it cannot be rebuilt.
+2. Read the lines that say `CANNOT REBUILD`. A stored record that no longer fits and whose file is
+   gone from `data/crops/` is one, and so is one whose file sits at an older version than the
+   database holds. The command names it and stops without writing, because deleting a crop somebody
+   may still be growing is not a tool's decision. Restore the file, or settle the crop by hand.
+3. Run the same command without `--dry-run`. It writes the crop row, the document and the child
+   rows from the file. The revision row already published is left as it stands: it is the audit
+   trail of what was published, and the database refuses to rewrite it.

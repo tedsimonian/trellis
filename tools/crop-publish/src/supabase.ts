@@ -126,8 +126,8 @@ export async function replaceChildRows(
   );
 }
 
-// Conflicting on the revision primary key makes a repeated write of the same version succeed instead of failing on a duplicate key.
-export async function upsertRevision(
+// decisions/0001 asks which gives way when a stored crop record and today's schema disagree, and keeps the revision as an audit trail the database refuses to rewrite, so a repeated write of a version keeps the row already there.
+export async function insertRevision(
   client: PublishClient,
   cropId: string,
   version: number,
@@ -136,6 +136,9 @@ export async function upsertRevision(
   await send('crop_revisions', () =>
     client
       .from('crop_revisions')
-      .upsert({ crop_id: cropId, version, document }, { onConflict: 'crop_id,version' }),
+      .upsert(
+        { crop_id: cropId, version, document },
+        { onConflict: 'crop_id,version', ignoreDuplicates: true },
+      ),
   );
 }

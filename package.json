@@ -21,6 +21,7 @@
     "crops:validate": "tsx packages/crop-schema/src/cli.ts",
     "copy:check": "tsx tools/copy-fit/src/cli.ts",
     "crops:publish": "tsx tools/crop-publish/src/cli.ts",
+    "crops:rebuild": "tsx tools/crop-publish/src/rebuild-cli.ts",
     "dev:garden": "tsx tools/dev-garden/src/cli.ts",
     "eas": "tsx apps/app/scripts/eas.ts",
     "app:env:push": "tsx apps/app/scripts/push-eas-env.ts",
