@@ -1,4 +1,5 @@
 export { run } from './run.js';
+export { rebuild } from './rebuild.js';
 export { planCrop, describeAction, stepWrites } from './plan.js';
 export type { PublishAction, PublishStep, PublishedCrop, ChildRowCounts } from './plan.js';
 export { rowsForCrop } from './rows.js';
