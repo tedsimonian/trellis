@@ -56,6 +56,8 @@ When the ledger is level but the schema is in doubt, `supabase db diff --linked`
 
 [GLOSSARY.md](GLOSSARY.md) carries the words this codebase uses in a way you would not guess, each one naming the module that owns it.
 
+`decisions/` carries the decision records, numbered. A record is written by the grilling session that makes the decision, and it says what was chosen, what it rules out, and what was refused along the way.
+
 `main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release.
 
 The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is for non-commercial use only, which is a gate on releasing rather than a preference; the [licensing note](docs/licensing.md) has the detail.
