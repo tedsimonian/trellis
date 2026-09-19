@@ -12,10 +12,10 @@ export interface NameTyped {
 }
 
 export function nameTyped(typed: string): NameTyped {
-  // Postgres btrim() strips spaces alone, and char_length() counts code points.
+  // Postgres btrim() strips spaces alone.
   const name = typed.trim();
   if (name === '') return { given: null, shut: NOTHING_TO_CALL_IT_YET };
-  if (Array.from(name).length > NAME_MAX_CHARS) {
+  if (name.length > NAME_MAX_CHARS) {
     return { given: null, shut: longerThanAName(NAME_MAX_CHARS) };
   }
   return { given: name, shut: null };

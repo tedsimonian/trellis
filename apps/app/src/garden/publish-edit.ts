@@ -419,14 +419,18 @@ function refusedAt(held: string | null, outcome: SendOutcome, edit: GardenEdit):
   return outcome === 'refused' ? edit.spaceId : null;
 }
 
-function refusedAfterThrow(
-  held: string | null,
-  inFlight: GardenEdit | null,
-  thrown: unknown,
-): string | null {
-  logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
-  if (inFlight === null) return held;
-  return refusedAt(held, 'refused', inFlight);
+async function sendOrRefuse(
+  steps: EditWriteSteps,
+  request: EditsToWrite,
+  named: Map<string, MintedGarden | null>,
+  edit: GardenEdit,
+): Promise<SendOutcome> {
+  try {
+    return await sendOne(steps, request, named, edit);
+  } catch (thrown) {
+    logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+    return 'refused';
+  }
 }
 
 export async function publishEdits(
@@ -436,17 +440,10 @@ export async function publishEdits(
   const named = new Map<string, MintedGarden | null>();
   const sent: GardenEdit[] = [];
   let refused: string | null = null;
-  let inFlight: GardenEdit | null = null;
-  try {
-    for (const edit of request.edits) {
-      inFlight = edit;
-      const outcome = await sendOne(steps, request, named, edit);
-      refused = refusedAt(refused, outcome, edit);
-      if (outcome === 'sent') sent.push(edit);
-      inFlight = null;
-    }
-  } catch (thrown) {
-    refused = refusedAfterThrow(refused, inFlight, thrown);
+  for (const edit of request.edits) {
+    const outcome = await sendOrRefuse(steps, request, named, edit);
+    refused = refusedAt(refused, outcome, edit);
+    if (outcome === 'sent') sent.push(edit);
   }
   return { sent, refused };
 }

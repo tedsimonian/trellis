@@ -14,9 +14,11 @@ function version(file: string): string {
   return LEADING_DIGITS.exec(file)?.[0] ?? '';
 }
 
-function declarationOf(constraint: string): RegExp {
+function eventsOf(constraint: string): RegExp {
   return new RegExp(
-    `ADD\\s+CONSTRAINT\\s+${constraint}\\s+CHECK\\s*\\(\\s*char_length\\s*\\(\\s*\\w+\\s*\\)\\s*<=\\s*(\\d+)\\s*\\)`,
+    `ADD\\s+CONSTRAINT\\s+${constraint}\\s+CHECK\\s*\\(\\s*char_length\\s*\\(\\s*\\w+\\s*\\)\\s*<=\\s*(\\d+)\\s*\\)` +
+      `|DROP\\s+CONSTRAINT\\s+${constraint}\\b`,
+    'g',
   );
 }
 
@@ -42,15 +44,30 @@ export interface DeclaredNameCeiling {
   readonly chars: number | null;
 }
 
+function lastEvent(sql: string, events: RegExp): RegExpExecArray | null {
+  let found: RegExpExecArray | null = null;
+  for (const match of sql.matchAll(events)) found = match;
+  return found;
+}
+
+function standingAfter(
+  constraint: string,
+  file: string,
+  event: RegExpExecArray,
+): DeclaredNameCeiling {
+  if (event[1] === undefined) return { constraint, migration: null, chars: null };
+  return { constraint, migration: file, chars: Number(event[1]) };
+}
+
 function lastDeclaration(
   migrations: readonly ReadMigration[],
   constraint: string,
 ): DeclaredNameCeiling {
-  const declaration = declarationOf(constraint);
+  const events = eventsOf(constraint);
   let found: DeclaredNameCeiling = { constraint, migration: null, chars: null };
   for (const { file, sql } of migrations) {
-    const match = declaration.exec(sql);
-    if (match !== null) found = { constraint, migration: file, chars: Number(match[1]) };
+    const event = lastEvent(sql, events);
+    if (event !== null) found = standingAfter(constraint, file, event);
   }
   return found;
 }
