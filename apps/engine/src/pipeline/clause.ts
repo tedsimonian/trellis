@@ -11,7 +11,13 @@ import type {
   TaskCandidate,
   UnitPreferences,
 } from '@trellis/domain';
-import { addDays, formatIsoDate, lastUsableDate, parseIsoDate } from '@trellis/domain';
+import {
+  WEATHER_CLAUSE_MAX_CHARS,
+  addDays,
+  formatIsoDate,
+  lastUsableDate,
+  parseIsoDate,
+} from '@trellis/domain';
 import {
   TEMPLATES_BY_ID,
   establishedWeatherClauses,
@@ -20,8 +26,6 @@ import {
   synthesise,
   type TaskTemplate,
 } from '@trellis/task-engine';
-
-const CLAUSE_MAX_CHARS = 140;
 
 export interface ClauseOutcome {
   readonly candidates: readonly TaskCandidate[];
@@ -106,7 +110,7 @@ async function clauseFor(
     headline: synthesise(candidate, candidate.window_start, pass.units).headline,
     available_slots: renderedSlots(writable.template.id, candidate.slot_values, pass.units),
     offered_clauses: offered,
-    max_chars: CLAUSE_MAX_CHARS,
+    max_chars: WEATHER_CLAUSE_MAX_CHARS,
   });
   if (!outcome.result.ok) return { candidate, run: outcome.run };
   return {

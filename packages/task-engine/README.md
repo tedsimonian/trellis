@@ -32,7 +32,9 @@ what it says, change `templates.ts`. To add a kind of task, add its family to
 `data/enums/task_family.yaml` and run `pnpm generate`. Every record that covers every `TaskFamily`
 needs an entry for the new family. `pnpm typecheck` names the ones that are still missing. Write
 the rule in `generate.ts` and put it in the rule list it belongs in. Give it a template in
-`templates.ts`.
+`templates.ts`. A template's headline and card body have to fit the card at their widest, and
+`pnpm copy:check` is the gate step that proves it; `tools/copy-fit/README.md` is how a slot is
+budgeted.
 
 Check a change by running `pnpm simulate:season --space <garden> --recording <recorded season>`
 and reading the season it produces. `data/fixtures/` is fixed input, not sample data: the

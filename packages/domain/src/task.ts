@@ -21,7 +21,13 @@ export interface Justification {
 
 export type SlotValue = string | number | boolean;
 
+export const HEADLINE_MAX_CHARS = 48;
+
 export const CARD_BODY_MAX_CHARS = 140;
+
+export const WEATHER_CLAUSE_MAX_CHARS = 140;
+
+export const NAME_MAX_CHARS = 28;
 
 export const GARDENER_TYPED_SLOTS: ReadonlySet<string> = new Set(['container_label']);
 
