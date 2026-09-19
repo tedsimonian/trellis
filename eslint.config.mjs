@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
+import { dirname, join, relative } from 'node:path';
 
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
@@ -11,7 +12,7 @@ import tseslint from 'typescript-eslint';
 /**
  * Repository-wide ESLint configuration.
  *
- * Seven rule sets here are architectural rather than stylistic and are the
+ * Eight rule sets here are architectural rather than stylistic and are the
  * reason this file is not just the recommended presets:
  *
  * 1. `import-x/extensions` enforces the `.js` extension on every local import,
@@ -37,6 +38,10 @@ import tseslint from 'typescript-eslint';
  * 7. The `comments` plugin below refuses a date, an attribution and a JSDoc
  *    parameter or return tag inside any comment, which is the machine-checkable
  *    part of the comment rule. See COMMENT_BANS below.
+ * 8. `no-restricted-imports` refuses every Node builtin in every file the phone
+ *    app's bundler can reach through a `/pure` export, which is stated against
+ *    the module graph rather than against one importer. See
+ *    PURE_REACHABLE_FILES and NO_PHONE_BUNDLE_IO below.
  */
 
 /**
@@ -187,6 +192,75 @@ const NO_UNBUNDLABLE_CROP_SCHEMA = {
   name: '@trellis/crop-schema',
   message:
     'Import @trellis/crop-schema/pure. The package root also exports the loader that reads data/crops, and Metro cannot bundle node:fs into the phone app, which is where this engine now runs.',
+};
+
+/**
+ * The same guarantee again, stated once against the module graph instead of
+ * once per importer.
+ *
+ * A package that exports `./pure` is telling Metro that subpath is safe to
+ * bundle, and Metro has no Node builtins at all, not just no `node:fs`. What
+ * the promise covers is every file that entry point can reach, so the file list
+ * is walked from every `./pure` export in the workspace rather than written
+ * down. The package that adopts the idiom next is covered by its own
+ * package.json and needs no edit here.
+ *
+ * The walk follows relative imports and `@trellis/*` imports through each
+ * package's `exports` map. An npm dependency is Metro's problem rather than
+ * this rule's, and a builtin reached through one would be reported against the
+ * dependency's own file, which nothing here lints.
+ *
+ * The ban is a `regex` rather than a `group` because a `group` entry is matched
+ * the way a .gitignore line is, so the builtin named `domain` would also refuse
+ * `@trellis/domain`.
+ */
+const WORKSPACE_PACKAGES = new Map(
+  readdirSync(join(import.meta.dirname, 'packages')).map((dir) => {
+    const manifest = JSON.parse(
+      readFileSync(join(import.meta.dirname, 'packages', dir, 'package.json'), 'utf8'),
+    );
+    return [manifest.name, { dir, exports: manifest.exports ?? {} }];
+  }),
+);
+
+const resolveWorkspaceImport = (specifier, importer) => {
+  if (specifier.startsWith('.')) {
+    return specifier.endsWith('.js')
+      ? join(dirname(importer), specifier.replace(/\.js$/u, '.ts'))
+      : undefined;
+  }
+  const [scope, name, ...subpath] = specifier.split('/');
+  const pkg = WORKSPACE_PACKAGES.get(`${scope}/${name}`);
+  const target = pkg?.exports[['.', ...subpath].join('/')];
+  return typeof target === 'string'
+    ? join(import.meta.dirname, 'packages', pkg.dir, target)
+    : undefined;
+};
+
+const workspaceImportsOf = (file) =>
+  [...readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/gu)]
+    .map(([, specifier]) => resolveWorkspaceImport(specifier, file))
+    .filter((target) => target !== undefined);
+
+const PURE_REACHABLE_FILES = (() => {
+  const queue = [...WORKSPACE_PACKAGES.values()]
+    .filter((pkg) => typeof pkg.exports['./pure'] === 'string')
+    .map((pkg) => join(import.meta.dirname, 'packages', pkg.dir, pkg.exports['./pure']));
+  const reached = new Set();
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (!reached.has(file)) {
+      reached.add(file);
+      queue.push(...workspaceImportsOf(file));
+    }
+  }
+  return [...reached].map((file) => relative(import.meta.dirname, file));
+})();
+
+const NO_PHONE_BUNDLE_IO = {
+  regex: `^(node:.+|${builtinModules.filter((name) => !name.includes(':')).join('|')})$`,
+  message:
+    'This file is reachable from a /pure entry point, which Metro bundles into the phone app, and Metro has no Node builtins. Keep the I/O behind the package root entry and pass the value in.',
 };
 
 /**
@@ -555,6 +629,16 @@ export default tseslint.config(
         'error',
         { paths: [NO_UNBUNDLABLE_CROP_SCHEMA], patterns: [NO_ENGINE_IO, NO_PROVIDER_SDK] },
       ],
+    },
+  },
+  {
+    // Everything the phone's bundler can reach through a `/pure` export,
+    // computed from the workspace rather than listed. See PURE_REACHABLE_FILES
+    // above. The provider ban is carried forward because
+    // `no-restricted-imports` replaces its options per file rather than merging.
+    files: PURE_REACHABLE_FILES,
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [NO_PHONE_BUNDLE_IO, NO_PROVIDER_SDK] }],
     },
   },
   {
