@@ -25,10 +25,9 @@ rules out.
 
 ## The gate
 
-`pnpm gate` is the whole check, and it is exactly what CI runs, in this order:
-`fallow audit`, `dead:check`, `crops:validate`, `copy:check`, `generate:check`,
-`cycles:check`, `typecheck`, `lint`, `format`. About a minute and a half. Run it
-before you push. There are no tests.
+`pnpm gate` is the whole check, and CI runs the same steps in the same order;
+`package.json` holds the list. About a minute and a half. Run it before you
+push. There are no tests.
 
 `fallow audit` fails only on findings a change introduces. `decisions/0004` has
 what it holds and what it does not.
@@ -59,9 +58,10 @@ exists. An invariant a type can hold goes in the type.
 A process gets a test only if all four hold: it runs in plain Node with no
 service, no gate step already fails on it, a person using the app would not
 notice it break, and the break would give a gardener wrong horticultural advice.
-A test may read `data/` as input. It may never assert on this repository: not a
-document's contents, not a config's shape, not which files exist. Anything
-needing a database is a documented command, not a test.
+No runner exists yet, so the first process that earns a test brings one with
+it. A test may read `data/` as input. It may never assert on this repository:
+not a document's contents, not a config's shape, not which files exist.
+Anything needing a database is a documented command, not a test.
 
 ## READMEs
 
@@ -105,12 +105,12 @@ breaking one costs a gardener something and nothing goes red.
 7. An answered card is never replaced or withdrawn. Three families write a
    durable fact when answered, so replacing one sows a planting twice.
    `packages/task-engine/src/replay.ts`
-8. `candidateId` is keyed on `context.at`, the pass instant, not on
-   `context.today`. The database now refuses a second row for the same
-   candidate and pass, so a retried pass is safe; the key it is unique over is
-   still built here. Re-key it to the day and every gardener in every live
-   garden wakes to a duplicate of every open card.
-   `packages/task-engine/src/generate.ts`
+8. `candidateId` is keyed on the UTC day of the pass instant,
+   `formatIsoDate(context.at)`, and `candidateKey` appends the instant, which
+   is what `task_candidates_candidate_key_idx` is unique over. Re-key it to
+   `context.today` and every gardener in every live garden wakes to a
+   duplicate of every open card. `packages/task-engine/src/generate.ts`,
+   `apps/engine/src/read/candidates.ts`, `supabase/migrations/0064`
 9. The only way into `tasks` is `promote_candidate`. INSERT is revoked from the
    application role and the diary line is written inside `set_task_status`, so a
    status change written anywhere else leaves an event with no diary entry.
