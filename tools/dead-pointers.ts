@@ -5,13 +5,11 @@ import process from 'node:process';
 
 const READABLE = /\.(ts|tsx|js|jsx|mjs|cjs|json|md|sql|ya?ml|html|txt)$/;
 
-const POINTER = /(?<![\w./@-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./@-])decisions\/\d{4}[\w./-]*/g;
+const POINTER = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./-])decisions\/\d{4}/g;
 
 const NUMBERED = /^decisions\/\d{4}$/;
 
 const TRAILING = /[.,;:)\]}'"`]+$/;
-
-const SKIP = new Set(['pnpm-lock.yaml']);
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
@@ -32,9 +30,7 @@ function resolves(candidate: string, from: string): boolean {
   return named(path.posix.join(path.posix.dirname(from), candidate));
 }
 
-const files = tracked.filter(
-  (file) => READABLE.test(file) && !file.includes('/generated/') && !SKIP.has(file),
-);
+const files = tracked.filter((file) => READABLE.test(file) && !file.includes('/generated/'));
 
 if (files.length === 0) {
   console.error(
