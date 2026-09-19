@@ -16,18 +16,19 @@ Nothing here copies a list, because a copy goes stale and nothing tells you.
 Each workspace has a README saying what it holds and how to run it. Read the
 workspace README before the workspace.
 
-`data/` holds the curated inputs: crop records, climate cells, enums, fixture
-gardens and recorded weather. Hand-written except `data/climate`, which
-`pnpm climate:derive` writes and `generate:check` hashes.
+`data/` holds the inputs: crop records, climate cells, enums, fixture gardens,
+recorded weather and the model registry. Hand-written except `data/climate`,
+which `climate:derive` writes and `generate:check` hashes cell by cell, and
+`data/models/catalogue.json` and `conformance.json`, which `models:pull` and the
+probe subcommand write and no gate step checks.
 
 `decisions/` holds the numbered decision records: what was chosen, and what it
 rules out.
 
 ## The gate
 
-`pnpm gate` is the whole check, and CI runs the same steps in the same order;
-`package.json` holds the list. About a minute and a half. Run it before you
-push. There are no tests.
+`pnpm gate` is the whole check, in the order `package.json` gives, and CI runs
+it. About a minute and a half. Run it before you push. There are no tests.
 
 `fallow audit` fails only on findings a change introduces. `decisions/0004` has
 what it holds and what it does not.
@@ -35,8 +36,7 @@ what it holds and what it does not.
 ## How work moves
 
 Every session works in a treehouse worktree: `treehouse get --lease`, copy
-`.env` in by hand because treehouse does not, `treehouse return <path>` at the
-end.
+`.env` in by hand (treehouse does not), `treehouse return <path>` at the end.
 
 Every branch ships through no-mistakes: `no-mistakes axi run --wait 9m --intent
 "..."`. Never edit files while a run is active, and never ask it to reword a
@@ -102,9 +102,9 @@ breaking one costs a gardener something and nothing goes red.
    replays the handler once per step, so a read outside gives a different
    instant at every step and cards are generated for one day and promoted
    against another. `apps/engine/src/clock.ts`
-7. An answered card is never replaced or withdrawn. Three families write a
-   durable fact when answered, so replacing one sows a planting twice.
-   `packages/task-engine/src/replay.ts`
+7. An answered card is never replaced or withdrawn. The families that write a
+   durable fact when answered are the ones `supabase/migrations/0030` names, and
+   replacing one sows a planting twice. `packages/task-engine/src/replay.ts`
 8. `candidateId` is keyed on the UTC day of the pass instant,
    `formatIsoDate(context.at)`, and `candidateKey` appends the instant, which
    is what `task_candidates_candidate_key_idx` is unique over. Re-key it to
