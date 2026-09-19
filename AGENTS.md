@@ -53,7 +53,8 @@ written only where a reader tidying the code would otherwise break it. A pointer
 to a decision record, giving the question it answers and the record's number,
 never its reasoning. Never a date, an attribution, what the code used to do, a
 measurement, a `@param`, a `@returns`, or a pointer to anything that no longer
-exists. An invariant a type can hold goes in the type.
+exists: `pointers:check` fails on a document a tracked file names and the
+repository does not hold. An invariant a type can hold goes in the type.
 
 ## What gets a test
 
