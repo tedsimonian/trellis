@@ -2,6 +2,7 @@ import type { AgentLayer, AgentRunRecord } from '@trellis/agent';
 import {
   differenceInDays,
   type ForecastReading,
+  type GardenSpace,
   type JudgedCandidate,
   type Task,
   type TaskCandidate,
@@ -10,6 +11,7 @@ import {
 import {
   confirmationOpportunityDays,
   generateCandidates,
+  synthesise,
   validateCandidates,
 } from '@trellis/task-engine';
 
@@ -23,6 +25,7 @@ import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
 import { readNotificationAnswers } from '../read/reach.js';
+import { WHOLE_RECORD, type CropFault } from '../read/space.js';
 import { readDiaryWindow, readRecentTasks } from '../read/recent.js';
 import { readUnansweredTasks } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
@@ -48,6 +51,71 @@ export interface PassResult {
   readonly released: readonly Task[];
   readonly degradedReason: string | null;
   readonly interrupt: DeliveryOutcome | null;
+  readonly skipped: readonly CropFault[];
+}
+
+interface RefusedRenders {
+  readonly judged: readonly JudgedCandidate[];
+  readonly skipped: readonly CropFault[];
+}
+
+function cropSlugOf(space: GardenSpace, candidate: TaskCandidate): string {
+  const planting = space.plantings.find((row) => row.id === candidate.planting_id);
+  return planting?.crop_slug ?? 'no crop';
+}
+
+function faultOf(space: GardenSpace, candidate: TaskCandidate, error: unknown): CropFault {
+  return {
+    slug: cropSlugOf(space, candidate),
+    field: candidate.justification.crop_fields.join(', ') || WHOLE_RECORD,
+    error: error instanceof Error ? error.message : String(error),
+  };
+}
+
+function renderFault(
+  space: GardenSpace,
+  entry: JudgedCandidate,
+  at: Date,
+  units: UnitPreferences,
+): CropFault | null {
+  if (entry.status !== 'approved') return null;
+  try {
+    synthesise(entry.candidate, at, units);
+    return null;
+  } catch (error) {
+    return faultOf(space, entry.candidate, error);
+  }
+}
+
+function refuseUnrenderable(
+  judged: readonly JudgedCandidate[],
+  space: GardenSpace,
+  at: Date,
+  units: UnitPreferences,
+): RefusedRenders {
+  const rewritten: JudgedCandidate[] = [];
+  const skipped: CropFault[] = [];
+  for (const entry of judged) {
+    const fault = renderFault(space, entry, at, units);
+    if (fault === null) rewritten.push(entry);
+    else {
+      rewritten.push({ ...entry, status: 'rejected', reason: fault.error });
+      skipped.push(fault);
+    }
+  }
+  return { judged: rewritten, skipped };
+}
+
+function tasksOfSoundCrops(
+  space: GardenSpace,
+  openTasks: readonly Task[],
+  skipped: readonly CropFault[],
+): readonly Task[] {
+  const lost = new Set(skipped.map((fault) => fault.slug));
+  const unread = new Set(
+    space.plantings.filter((row) => lost.has(row.crop_slug)).map((row) => row.id),
+  );
+  return openTasks.filter((task) => task.planting_id === null || !unread.has(task.planting_id));
 }
 
 const NO_SUCH_SPACE = null;
@@ -132,7 +200,7 @@ export async function runSpacePass(
 
   const proposed = revalidate(
     context.space,
-    context.openTasks,
+    tasksOfSoundCrops(context.space, context.openTasks, state.skipped),
     candidates,
     held,
     context.forecast,
@@ -157,7 +225,8 @@ export async function runSpacePass(
   });
   await recordRuns(client, [review.run], state.profile.id, spaceId);
 
-  const approvedCandidates = review.judged
+  const refused = refuseUnrenderable(review.judged, context.space, at, context.units);
+  const approvedCandidates = refused.judged
     .filter((entry) => entry.status === 'approved')
     .map((entry) => entry.candidate);
   const clauses = await writeClauses(agent.clauseWriter, approvedCandidates, {
@@ -170,7 +239,7 @@ export async function runSpacePass(
 
   const clauseById = new Map(clauses.candidates.map((candidate) => [candidate.id, candidate]));
   const rejected = validatorJudged.filter((entry) => entry.status === 'rejected');
-  const judged = [...rejected, ...withClauses(review.judged, clauseById)];
+  const judged = [...rejected, ...withClauses(refused.judged, clauseById)];
 
   const rowIds = await recordCandidates(client, judged);
   const released = await promoteTasks(client, approvedWithRows(judged, rowIds), at, context.units);
@@ -195,6 +264,7 @@ export async function runSpacePass(
     released,
     degradedReason: review.degradedReason,
     interrupt,
+    skipped: [...state.skipped, ...refused.skipped],
   };
 }
 

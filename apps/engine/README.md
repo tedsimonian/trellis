@@ -17,8 +17,13 @@ answers a `DELETE` carrying a gardener's own session by deleting the sign-in ide
 | `forecastChanged` | `trellis/forecast.changed` | A pass over the one space the event names                                                                                           |
 
 `dailyPass` and `forecastChanged` share `runSpacePass` in `apps/engine/src/pipeline/pass.ts`: assemble,
-generate and validate through `@trellis/task-engine`, review through `@trellis/agent`, promote what
-survives, retire what no longer holds, and warn on a frost night.
+generate and validate through `@trellis/task-engine`, review through `@trellis/agent`, refuse what will
+not render into card text, promote what survives, retire what no longer holds, and warn on a frost night.
+
+A crop record the schema refuses, or whose prose will not render, costs that crop and nothing more: the
+pass skips it and plans every other crop in the garden. `dailyPass` then fails once every space is done,
+naming the crop, the field, the error and how many gardens were affected, so the run stays red until the
+file is fixed. `decisions/0001-the-stored-crop-record-is-a-copy.md` says why.
 
 ```
 pnpm engine:dev                                              serve both routes on port 3010
