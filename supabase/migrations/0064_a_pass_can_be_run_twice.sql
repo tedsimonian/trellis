@@ -42,6 +42,11 @@
 -- are therefore all read back, so the card the gardener is shown and the row it
 -- was promoted from say the same thing.
 --
+-- A recovered candidate then passes the render guard every other one passes.
+-- The row it was rebuilt from can name a template a deploy has since changed
+-- under it, and decisions/0001 says a record whose prose will not render costs
+-- that record and nothing more rather than the pass and every space after it.
+--
 -- Nullable, because a row written before this migration has no key and a unique
 -- index does not compare nulls.
 --
