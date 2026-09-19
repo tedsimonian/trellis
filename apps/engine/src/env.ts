@@ -1,6 +1,6 @@
 import process from 'node:process';
 
-import { readRepositoryEnvFile } from '@trellis/config';
+import { loadEnv, readRepositoryEnvFile } from '@trellis/config';
 import { z } from 'zod';
 
 // Supabase's publishable key reads under row level security and holds no INSERT, so an engine
@@ -17,6 +17,8 @@ const engineEnvSchema = z.object({
 
 export type EngineEnv = z.infer<typeof engineEnvSchema>;
 
+export class CredentialsReadFailed extends Error {}
+
 export function loadEngineEnv(
   source: Readonly<Record<string, string | undefined>> = {
     ...readRepositoryEnvFile(),
@@ -25,7 +27,8 @@ export function loadEngineEnv(
 ): EngineEnv {
   const parsed = engineEnvSchema.safeParse(source);
   if (!parsed.success) {
-    throw new Error(`The engine cannot start:\n${z.prettifyError(parsed.error)}`);
+    throw new CredentialsReadFailed(`The engine cannot start:\n${z.prettifyError(parsed.error)}`);
   }
+  loadEnv();
   return parsed.data;
 }
