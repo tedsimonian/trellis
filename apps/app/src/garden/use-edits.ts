@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 
+import { sayEditRefused } from './edit-refusal';
 import { editsOwed, knownAfter, NOTHING_PUBLISHED, type PublishedAnswers } from './edits';
 import {
   forgetAccountName,
@@ -88,7 +89,8 @@ async function runOnce(
 ): Promise<void> {
   const owed = editsOwed(spaces, held.current.known);
   if (owed.length === 0) return;
-  const sent = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
+  const { sent, refused } = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
+  sayEditRefused(refused);
   held.current = { ...held.current, known: knownAfter(spaces, held.current.known, sent) };
 }
 

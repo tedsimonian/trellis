@@ -1,0 +1,68 @@
+-- A ceiling on what a gardener calls the thing the plants are in.
+--
+-- `0025_what_a_gardener_calls_a_bed.sql` wrote `set_container_label` and said
+-- outright that the cap was not there, because the only cap that existed then
+-- was twenty-eight characters derived from a container caption at `bodyMedium`
+-- on the narrowest screen the design system drew. That budget is gone, and what
+-- replaced it is nothing: `containers.label` is plain `text`, the function
+-- checks only that the label is not blank, and the field's own `maxLength` is a
+-- convenience on one screen rather than a guarantee. A label of a megabyte is a
+-- label this schema accepts today.
+--
+-- ---------------------------------------------------------------------------
+-- Sixty, and why.
+-- ---------------------------------------------------------------------------
+--
+-- Sixty characters is where a name stops being a name. It is more than twice
+-- the longest phrase the product itself ever derives -- `spaceLabelFor` builds
+-- "twelve plastic containers" at twenty-five -- and it is comfortably past any
+-- name a gardener has written, while still being a caption rather than a
+-- sentence. It is not a render budget and it is not derived from one: the type
+-- scale may move, and this figure should not move with it. It is the point past
+-- which the column is holding prose that belongs somewhere else.
+--
+-- The figure is stated twice, here and as `NAME_MAX_CHARS` in the handset's
+-- `garden/naming.ts`. Two statements, because they answer two different
+-- questions: this one is the guarantee, and that one is the sentence a gardener
+-- reads before they ever reach this one.
+--
+-- ---------------------------------------------------------------------------
+-- NOT VALID, and why that is the whole point.
+-- ---------------------------------------------------------------------------
+--
+-- A constraint added `NOT VALID` is enforced on every INSERT and UPDATE from
+-- this statement onward and is never checked against the rows already there.
+-- That is exactly the behaviour this needs. Some gardener's container carries a
+-- label longer than sixty characters right now, written when nothing refused
+-- it, and the read that gives a garden back must keep giving it back: a
+-- constraint that refused it would not refuse one field, it would refuse the
+-- garden, and the same reading runs in the engine. The bound is a promise about
+-- what is written next, not a verdict on what is written.
+--
+-- It is left `NOT VALID` permanently rather than validated later. Validating it
+-- would be a second decision about somebody else's stored name, and nothing
+-- here is owed that decision.
+--
+-- Adding a `NOT VALID` constraint takes a brief lock to write the catalogue row
+-- and scans no rows, so this costs the same on a full table as on an empty one.
+-- https://www.postgresql.org/docs/current/sql-altertable.html
+--
+-- ---------------------------------------------------------------------------
+-- What this deliberately does not do.
+-- ---------------------------------------------------------------------------
+--
+-- It does not touch `garden_spaces.name`. That column has the same gap, but its
+-- write path is the setting-up flow's own name field, which caps nothing at
+-- all, so bounding it is a change to a screen this file cannot see and a
+-- question for its own ticket.
+--
+-- It does not replace `set_container_label`. The function's job is to say
+-- whether the caller owns the row and whether the name is blank; the length is
+-- the column's own business, and stating the figure inside the function as well
+-- would be a third place for it to drift.
+
+ALTER TABLE containers
+  ADD CONSTRAINT containers_label_is_a_name CHECK (char_length(label) <= 60) NOT VALID;
+
+COMMENT ON CONSTRAINT containers_label_is_a_name ON containers IS
+  'Sixty characters is where a name stops being a name. Left NOT VALID on purpose: a label already stored longer than this is still read back, because refusing it would refuse the whole garden rather than the one field.';

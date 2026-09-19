@@ -2,8 +2,8 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { nameCounter, BACK_FROM_NAME, CALL_IT_THAT, NOTHING_TO_CALL_IT_YET } from '../garden/copy';
-import { nameGiven, NAME_MAX_CHARS, type NameRow } from '../garden/naming';
+import { nameCounter, BACK_FROM_NAME, CALL_IT_THAT } from '../garden/copy';
+import { nameTyped, NAME_MAX_CHARS, type NameRow } from '../garden/naming';
 import { textStyle, useThemed } from '../theme';
 import { PrimaryButton } from '../ui/controls';
 import { PushedScreen } from '../ui/pushed-screen';
@@ -36,7 +36,7 @@ export function NamingScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [typed, setTyped] = useState(row.label);
-  const given = nameGiven(typed);
+  const { given, shut } = nameTyped(typed);
   const call = (): void => {
     if (given !== null) onName(given);
   };
@@ -46,7 +46,7 @@ export function NamingScreen({
       foot={
         <>
           <PrimaryButton disabled={given === null} label={CALL_IT_THAT} onPress={call} />
-          {given === null ? <Text style={styles.shut}>{NOTHING_TO_CALL_IT_YET}</Text> : null}
+          {shut === null ? null : <Text style={styles.shut}>{shut}</Text>}
         </>
       }
       listed

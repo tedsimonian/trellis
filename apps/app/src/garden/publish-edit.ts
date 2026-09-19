@@ -409,20 +409,26 @@ async function sendNamed(
   return await sendAboutAPlant(steps, minted, edit);
 }
 
+export interface PublishedEdits {
+  readonly sent: readonly GardenEdit[];
+  readonly refused: boolean;
+}
+
 export async function publishEdits(
   steps: EditWriteSteps,
   request: EditsToWrite,
-): Promise<readonly GardenEdit[]> {
+): Promise<PublishedEdits> {
   const named = new Map<string, MintedGarden | null>();
   const sent: GardenEdit[] = [];
+  let refused = false;
   try {
     for (const edit of request.edits) {
       const outcome = await sendOne(steps, request, named, edit);
-      if (outcome === 'refused') break;
+      if (outcome === 'refused') refused = true;
       if (outcome === 'sent') sent.push(edit);
     }
   } catch (thrown) {
     logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
   }
-  return sent;
+  return { sent, refused };
 }

@@ -2,13 +2,23 @@ import { containerNoun, type Container, type GardenSpace } from '@trellis/domain
 
 import { askWhatYouCall, SPACE_NOUN } from '../onboarding/copy';
 
-import { changeWhatYouCall, whatYouCall } from './copy';
+import { changeWhatYouCall, longerThanAName, NOTHING_TO_CALL_IT_YET, whatYouCall } from './copy';
 
-export const NAME_MAX_CHARS = 28;
+export const NAME_MAX_CHARS = 60;
 
-export function nameGiven(typed: string): string | null {
+export interface NameTyped {
+  readonly given: string | null;
+  readonly shut: string | null;
+}
+
+export function nameTyped(typed: string): NameTyped {
+  // Postgres btrim() strips spaces alone, and char_length() counts code points.
   const name = typed.trim();
-  return name === '' ? null : name;
+  if (name === '') return { given: null, shut: NOTHING_TO_CALL_IT_YET };
+  if (Array.from(name).length > NAME_MAX_CHARS) {
+    return { given: null, shut: longerThanAName(NAME_MAX_CHARS) };
+  }
+  return { given: name, shut: null };
 }
 
 export type NameTarget =
