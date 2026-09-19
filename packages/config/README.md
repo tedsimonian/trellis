@@ -1,7 +1,7 @@
 # @trellis/config
 
 Holds what a workspace needs before it can do work of its own: where the repository sits on disk,
-what the environment may say, and how a command line starts and stops. Fifteen workspaces use it.
+what the environment may say, and how a command line starts and stops. Sixteen workspaces use it.
 
 ## What it does
 

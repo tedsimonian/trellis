@@ -117,13 +117,18 @@ function specifiersIn(path: string): readonly string[] {
   return found;
 }
 
-function namedFile(
+function isOurs(specifier: string): boolean {
+  return specifier.startsWith('.') || specifier.startsWith('@trellis/');
+}
+
+function targetOf(
   file: string,
   specifier: string,
   packages: ReadonlyMap<string, string>,
 ): string | null {
-  if (specifier.startsWith('.')) return resolve(dirname(file), specifier);
-  return packages.get(specifier) ?? null;
+  if (specifier.startsWith('.')) return fileAt(resolve(dirname(file), specifier));
+  const entryPoint = packages.get(specifier);
+  return entryPoint === undefined ? null : fileAt(entryPoint);
 }
 
 function edgesFrom(
@@ -132,10 +137,8 @@ function edgesFrom(
   unresolved: Wrong[],
 ): string[] {
   const onwards: string[] = [];
-  for (const specifier of specifiersIn(file)) {
-    const named = namedFile(file, specifier, packages);
-    if (named === null) continue;
-    const target = fileAt(named);
+  for (const specifier of specifiersIn(file).filter(isOurs)) {
+    const target = targetOf(file, specifier, packages);
     if (target === null) unresolved.push({ file, specifier });
     else onwards.push(target);
   }
