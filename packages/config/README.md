@@ -11,7 +11,7 @@ Joined onto it are `DATA_DIR` (`data`), `ENUM_SOURCE_DIR` (`data/enums`), `CROP_
 `WEATHER_FIXTURE_DIR` (`data/fixtures/weather`), `CLIMATE_VALIDATION_FIXTURE_DIR`
 (`data/fixtures/climate-validation`) and `MIGRATIONS_DIR` (`supabase/migrations`).
 
-`loadEnv()` reads `process.env`. Every variable below has a default or is optional, so a missing
+`loadEnv()` reads `process.env`, or a source handed to it. Every variable below has a default or is optional, so a missing
 one is never an error. One that is there and wrong throws, naming it and what was expected.
 
 | Variable                     | Value                                                                      |

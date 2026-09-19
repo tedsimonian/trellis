@@ -57,7 +57,7 @@ export function refuseUnrunnableSchedules(
     readCredentials();
   } catch (cause) {
     throw new Error(
-      'This deployment would register the daily pass and the daily digest, and it cannot read the credentials a pass needs, ' +
+      'This deployment would register the daily pass and the daily digest, and it cannot read the environment a pass needs, ' +
         'so every hourly run would fail from the moment Inngest learned about it. ' +
         remediesFor(deployedEnvironment(source)),
       { cause },

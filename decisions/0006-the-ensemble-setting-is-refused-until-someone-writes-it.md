@@ -22,11 +22,24 @@ Nothing is stored. `frost_probability_resolution` is carried on the in-memory fo
 
 ## The decision
 
-**`packages/config` refuses `TRELLIS_FROST_PROVIDER=ensemble` at load**, naming what it would do and citing this record. The process does not start.
+**`packages/config` refuses `TRELLIS_FROST_PROVIDER=ensemble` at load**, naming what it would do and citing this record.
+
+`loadEnv` is that load, and where a process calls it decides what the refusal costs. `packages/climate/src/cli.ts` and `packages/weather/src/cli.ts` call it at module scope, so they stop before doing anything. The engine calls it inside `forecastFor`, once per space per pass, so the refusal on its own would land mid-pass and cost that space every card rather than only the frost card — worse than the bug. So `loadEngineEnv` validates the shared environment alongside `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, and a refused provider now stops the engine where a bad secret key already stops it.
+
+Which leaves:
+
+- `pnpm engine:dev` and the Vercel deployment refuse before they serve a request. `apps/engine/src/handler.ts` calls `refuseUnrunnableSchedules()` at module scope and that reads the environment through `loadEngineEnv`. The deployment still reports Ready, because a module-scope throw in the bundled entry runs on the first invocation rather than during the build; Inngest's sync is that first invocation, so it takes the throw and never learns the functions.
+- `pnpm engine:pass` refuses on the first line of the run.
+- `pnpm climate:derive` and `pnpm weather:record` refuse at module scope.
+- A deployment naming itself `preview` is stood down from the hourly schedules, so `refuseUnrunnableSchedules` returns before reading anything and that deployment refuses on first use instead. It registers only `forecastChanged`, and the refusal comes from `createEngineClient` at the top of that handler, still ahead of the pass.
+
+`loadEngineEnv` reads the repository `.env` under `process.env`, so the engine refuses a provider written in either, where `loadEnv` called on its own sees only `process.env`.
+
+The per-call `loadEnv()` in `forecastFor` stays as it is. It is the read the pass needs, and no path reaches it with a value the start already refused.
 
 Everything else stays: the enum keeps both values, `FROST_BAND_THRESHOLDS` keeps its `ensemble` row, `frost_member_count` keeps counting members, and `TRELLIS_ENSEMBLE_HOST` keeps its default. That is the shape a real ensemble reading needs, and it is the shape whoever writes the fetch would otherwise rebuild.
 
-The refusal is on the environment read only. `frostProviderSchema` is untouched, because the same enum names `frost_probability_resolution` on stored forecast days, and a schema re-parsed against stored data never gets a new constraint (`decisions/0001`).
+The refusal is on the environment read and not on `frostProviderSchema`, because what is refused is the deployed setting rather than the idea of an ensemble reading: `FROST_BAND_THRESHOLDS` still holds both rows and `frostProviderFor` still takes both names, so the enum still has both to describe. It types nothing stored either. `frost_probability_resolution` on a forecast day is typed by the generated `frostProbabilityResolutionSchema` out of `data/enums`, which carries `observed` as well, and `frostProviderSchema` is read only by `packages/config/src/env.ts`.
 
 ## What we refused
 
