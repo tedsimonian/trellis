@@ -177,7 +177,7 @@ async function readCrops(
   );
 }
 
-const WHOLE_RECORD = 'the whole record';
+export const WHOLE_RECORD = 'the whole record';
 
 function faultOf(slug: string, error: z.ZodError): CropFault {
   const issue = error.issues[0];

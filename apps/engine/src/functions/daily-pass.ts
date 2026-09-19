@@ -35,13 +35,17 @@ function gardensByFault(
   return gardens;
 }
 
+function countSkippedCrops(passes: readonly SkippedInSpace[]): number {
+  return new Set(passes.flatMap((pass) => pass.skipped.map((fault) => fault.slug))).size;
+}
+
 function failOnSkippedCrops(passes: readonly SkippedInSpace[]): void {
   const gardens = gardensByFault(passes);
   if (gardens.size === 0) return;
   const lines = [...gardens].map(([line, spaces]) => `${line} — gardens affected: ${spaces.size}`);
   throw new Error(
     [
-      `Crop records skipped in this pass: ${gardens.size}. Every other crop and garden was done.`,
+      `Crop records skipped in this pass: ${countSkippedCrops(passes)}. Every other crop and garden was done.`,
       ...lines,
     ].join('\n'),
   );
