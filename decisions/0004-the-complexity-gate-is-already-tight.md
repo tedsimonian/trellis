@@ -80,12 +80,13 @@ lines, and it holds 24 CRAP findings, more than any other file. It does not
 clear every threshold. The point is the other one: **none of these limits
 measures a file.** They all measure a function. Those 24 are the same
 four-branch rule that 126 other files trip, not a verdict on a 2,269-line file.
-They are grandfathered under `new-only`, and nothing new is refused there unless
-a change adds a function at cyclomatic 5 or more. The biggest function in
-`generate.ts` is `pushFrostProtect` at 60 lines, and the file's worst score is
-cyclomatic 9, on `ruleHardenOff`. Twenty-two sibling rules behind an eleven-line
-entry point is a shape no per-function limit can see, which here is the right
-answer.
+They are grandfathered under `new-only`, and what is refused there is any change
+that takes a function from under cyclomatic 5 to 5 or more, whether the change
+writes the function or adds a branch to one already sitting at 4. The biggest
+function in `generate.ts` is `pushFrostProtect` at 60 lines, and the worst score
+in the file is cyclomatic 9, on `ruleHardenOff`. Twenty-two sibling rules behind
+an eleven-line entry point is a shape no per-function limit can see, which here
+is the right answer.
 
 ### Generated files
 
@@ -128,9 +129,18 @@ out; if it lands, measure these thresholds again.
 over it. `gate = "all"` would fail any PR that touches any of 127 files, for code
 that PR did not write. That is not a standard, it is a stop.
 
-What that leaves is a ratchet, and a good one: old code keeps its four-branch
-functions and new code may not add one. It is the behaviour the repo already had.
-This record is what makes it chosen rather than inherited.
+What that leaves is a floor on crossing the line, not a ratchet. A change that
+takes any function to cyclomatic 5 or more is refused, new or not. A function
+already over it can be made worse and the audit stays quiet: an edit taking one
+from cyclomatic 7 to 10 passes, printed as an inherited finding. It is the
+behaviour the repo already had. This record is what makes it chosen rather than
+inherited.
+
+That leaves a hole, and it is worth naming. 227 functions are already over the
+line, and nothing stops any of them getting worse. `gate = "all"` is still not
+the answer, for the reason above. The mechanism that would close it is a saved
+health baseline compared per run. That is a different ticket and is not opened
+here.
 
 `audit.gate` is now written into `.fallowrc.json` as `new-only`. It was already
 the default. It is written down because it is a policy choice made here, not a
