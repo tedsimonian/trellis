@@ -40,7 +40,7 @@ What it does not stop:
 
 A refusal that is not about the credentials speaks for itself. `refuseUnrunnableSchedules` dresses only a `CredentialsReadFailed` in the stand-down remedy and rethrows the rest, because telling an operator to hand a deployment credentials it already holds sends them to stand production down over a frost setting.
 
-The gate reads `process.env`, which is the source `forecastFor` reads, so it refuses every value that can reach a pass and nothing that cannot. A `TRELLIS_*` line in the repository `.env` is not among them: `loadEngineEnv` takes only the two Supabase names from that file, and nothing in the engine reads a `TRELLIS_*` value out of it.
+The gate reads `process.env`, which is the source `forecastFor` reads, so it refuses every value that can reach a pass and nothing that cannot. A `TRELLIS_*` line in the repository `.env` is not among them: `loadEngineEnv` takes only the two Supabase names and the Expo token from that file, and nothing in the engine reads a `TRELLIS_*` value out of it.
 
 The per-call `loadEnv()` in `forecastFor` stays as it is. It is the read the pass needs, and every path that reaches it has already made the same read through `loadEngineEnv`.
 
