@@ -41,12 +41,12 @@ The Open Font Licence lets this file be bundled inside an application and asks f
 Nothing here modifies the font.
 
 `SourceSerif4-LICENSE.md` is that notice, byte for byte out of the release, and `.prettierignore` keeps it that way.
-It is committed beside the font rather than left in a download, and `docs/licensing.md` records it with the project's other outside terms.
+It is committed beside the font rather than left in a download.
 
 The notice also reaches a reader inside the installed app, in the file itself.
 Clause 2 of the licence accepts delivery "in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user", and this release carries the copyright line at name 0, the licence at name 13 and its address at name 14.
 `bundled-fonts.tsx` registers the file byte for byte, so a face swapped for a newer cut brings its own notice with it and nothing about it is written down twice.
-There was a notices screen that stated it as well, from 19 August 2026 until 3 September 2026; `docs/licensing.md` records why it went and what each obligation rests on now.
+So the obligation rests on those two, and the app carries no notices screen.
 
 ## Google Sans Medium, on Google's own button
 
