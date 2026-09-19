@@ -56,7 +56,7 @@ When the ledger is level but the schema is in doubt, `supabase db diff --linked`
 
 ## Where the decisions live
 
-[AGENTS.md](AGENTS.md) carries the working notes: the commands, where the data lives, and the handful of rules that everything else rests on.
+[AGENTS.md](AGENTS.md) carries the working notes: where things are, how a change moves through the gate, and the handful of rules that everything else rests on. It names no commands, because `package.json` already lists every one.
 
 [GLOSSARY.md](GLOSSARY.md) carries the words this codebase uses in a way you would not guess, each one naming the module that owns it.
 
