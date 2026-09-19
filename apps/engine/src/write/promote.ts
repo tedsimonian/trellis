@@ -38,10 +38,16 @@ export async function recordCandidates(
       { onConflict: 'candidate_key', ignoreDuplicates: true },
     ),
   );
-  return readDecidedCandidates(
+  const stored = await readDecidedCandidates(
     client,
     judged.map((entry) => candidateKey(entry.candidate, at)),
   );
+  if (stored.size !== judged.length) {
+    throw new Error(
+      `task_candidates: sent ${judged.length} candidates and read back ${stored.size} rows.`,
+    );
+  }
+  return stored;
 }
 
 export interface ApprovedCandidate {

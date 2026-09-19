@@ -110,12 +110,12 @@ function approvedWithRows(
 }
 
 function judgedAlready(
-  validated: readonly TaskCandidate[],
+  generated: readonly TaskCandidate[],
   decided: ReadonlyMap<string, DecidedCandidate>,
   at: Date,
 ): readonly JudgedCandidate[] {
   const judged: JudgedCandidate[] = [];
-  for (const candidate of validated) {
+  for (const candidate of generated) {
     const row = decided.get(candidateKey(candidate, at));
     if (row === undefined) continue;
     judged.push({
@@ -169,7 +169,7 @@ export async function runSpacePass(
 
   const decided = await readDecidedCandidates(
     client,
-    validated.map((candidate) => candidateKey(candidate, at)),
+    candidates.map((candidate) => candidateKey(candidate, at)),
   );
   const unjudged = validated.filter((candidate) => !decided.has(candidateKey(candidate, at)));
 
@@ -195,11 +195,13 @@ export async function runSpacePass(
   await recordRuns(client, clauses.runs, state.profile.id, spaceId);
 
   const clauseById = new Map(clauses.candidates.map((candidate) => [candidate.id, candidate]));
-  const rejected = validatorJudged.filter((entry) => entry.status === 'rejected');
+  const rejected = validatorJudged.filter(
+    (entry) => entry.status === 'rejected' && !decided.has(candidateKey(entry.candidate, at)),
+  );
   const judged = [
     ...rejected,
     ...withClauses(review.judged, clauseById),
-    ...judgedAlready(validated, decided, at),
+    ...judgedAlready(candidates, decided, at),
   ];
 
   const stored = await recordCandidates(client, judged, at);

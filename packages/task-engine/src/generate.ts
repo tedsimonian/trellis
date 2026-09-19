@@ -2167,29 +2167,33 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
 
   const bounds = windowFor('observe.confirm', passDay(context), request.windowDays);
 
-  push(builder, {
-    planting_id: planting.id,
-    subject_task_id: missed.id,
-    family: 'observe.confirm',
-    rule_id: 'observe.confirm.missed_job',
-    template_id: 'observe.confirm.missed_job',
-    slot_values: {
-      job,
-      plant_name: crop.common_name.toLowerCase(),
-      container_label: containerLabel(context, planting.container_id),
-      closed_on: dayAndShortMonth(lastUsableDate(missed)),
+  push(
+    builder,
+    {
+      planting_id: planting.id,
+      subject_task_id: missed.id,
+      family: 'observe.confirm',
+      rule_id: 'observe.confirm.missed_job',
+      template_id: 'observe.confirm.missed_job',
+      slot_values: {
+        job,
+        plant_name: crop.common_name.toLowerCase(),
+        container_label: containerLabel(context, planting.container_id),
+        closed_on: dayAndShortMonth(lastUsableDate(missed)),
+      },
+      weather_dependent: false,
+      window_start: bounds.start,
+      window_end: bounds.end,
+      justification: {
+        crop_fields: [],
+        crop_version: missed.crop_version ?? 0,
+        weather_rows: [],
+        observations: [],
+        precondition: `nothing has been said about the ${missed.template_id} job whose window closed on ${lastUsableDate(missed)}`,
+      },
     },
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    justification: {
-      crop_fields: [],
-      crop_version: missed.crop_version ?? 0,
-      weather_rows: [],
-      observations: [],
-      precondition: `nothing has been said about the ${missed.template_id} job whose window closed on ${lastUsableDate(missed)}`,
-    },
-  });
+    `:${missed.id}`,
+  );
 }
 
 function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
