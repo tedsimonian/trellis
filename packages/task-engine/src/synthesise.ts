@@ -22,6 +22,8 @@ const SLOT_PATTERN = /\{([a-z_]+)(?::([^{}|]*)\|([^{}|]*))?\}/g;
 
 const SINGULAR_FIGURE = '1';
 
+const WIDEST_CHARACTER = 'W';
+
 export function fill(text: string, slots: Readonly<Record<string, string>>): string {
   return text.replace(SLOT_PATTERN, (_match, name: string, one?: string, many?: string) => {
     const value = slots[name];
@@ -37,6 +39,14 @@ export function fill(text: string, slots: Readonly<Record<string, string>>): str
 
 export function slotNamesIn(text: string): readonly string[] {
   return [...text.matchAll(SLOT_PATTERN)].map((match) => match[1] ?? '');
+}
+
+export function widestFill(text: string, budgets: Readonly<Record<string, number>>): string {
+  return text.replace(SLOT_PATTERN, (_match, name: string, one?: string, many?: string) =>
+    one === undefined || many === undefined
+      ? WIDEST_CHARACTER.repeat(budgets[name] ?? 0)
+      : WIDEST_CHARACTER.repeat(Math.max(one.length, many.length)),
+  );
 }
 
 export function synthesise(

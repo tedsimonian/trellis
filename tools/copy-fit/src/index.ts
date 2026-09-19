@@ -1,0 +1,68 @@
+import { CARD_BODY_MAX_CHARS, HEADLINE_MAX_CHARS, WEATHER_CLAUSE_MAX_CHARS } from '@trellis/domain';
+import { TEMPLATES, slotNamesIn, widestFill, type TaskTemplate } from '@trellis/task-engine';
+
+export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
+  closed_on: 6,
+  connective_weather_clause: WEATHER_CLAUSE_MAX_CHARS,
+  container_label: 28,
+  crop_ceiling: 5,
+  damage_temp_min: 5,
+  day_temp_max: 5,
+  day_temp_min: 5,
+  days_since_last_sowing: 3,
+  empty_handed_count: 3,
+  fault_names: 40,
+  frost_probability_percent: 3,
+  hardening_day: 3,
+  hardening_days: 3,
+  job: 26,
+  medium_name: 16,
+  medium_volume: 13,
+  needed_by: 6,
+  night_temp_max: 5,
+  night_temp_min: 5,
+  observation: CARD_BODY_MAX_CHARS,
+  outdoor_hours: 3,
+  outdoor_max: 5,
+  peak_temperature: 5,
+  picking_ran_out_on: 6,
+  plant_count: 3,
+  plant_name: 18,
+  planting_out_date: 6,
+  run_days: 3,
+  sow_depth: 7,
+  soil_temp_min: 5,
+  spacing: 9,
+  support_kind: 10,
+  temperature_min: 5,
+  water_depth: 7,
+  weeks_to_planting_out: 3,
+};
+
+const CAPS = { headline: HEADLINE_MAX_CHARS, card_body: CARD_BODY_MAX_CHARS } as const;
+
+type CappedField = keyof typeof CAPS;
+
+const CAPPED_FIELDS: readonly CappedField[] = ['headline', 'card_body'];
+
+function undeclaredIn(text: string): readonly string[] {
+  return [...new Set(slotNamesIn(text))].filter((name) => SLOT_BUDGETS[name] === undefined);
+}
+
+function faultIn(template: TaskTemplate, field: CappedField): string | null {
+  const text = template[field];
+  const undeclared = undeclaredIn(text);
+  if (undeclared.length > 0) {
+    return `${template.id} ${field} fills {${undeclared.join('}, {')}}, which no slot budget covers.`;
+  }
+  const widest = widestFill(text, SLOT_BUDGETS).length;
+  const cap = CAPS[field];
+  if (widest <= cap) return null;
+  return `${template.id} ${field} reads as ${String(widest)} at its widest against a cap of ${String(cap)}, which is ${String(widest - cap)} over.`;
+}
+
+export function copyOverBudget(): readonly string[] {
+  return TEMPLATES.flatMap((template) =>
+    CAPPED_FIELDS.map((field) => faultIn(template, field)).filter((fault) => fault !== null),
+  );
+}

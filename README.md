@@ -23,7 +23,7 @@ pnpm install
 pnpm gate
 ```
 
-`pnpm gate` is the check the pull request has to pass: the fallow audit, the crop data validation, the generated artefacts, the typecheck, the lint and the formatting, in that order.
+`pnpm gate` is the check the pull request has to pass: the fallow audit, the crop data validation, the card copy fit, the generated artefacts, the typecheck, the lint and the formatting, in that order.
 
 ## The design system
 

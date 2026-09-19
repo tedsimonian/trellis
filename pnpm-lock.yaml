@@ -379,6 +379,15 @@ importers:
         specifier: ^4.1.12
         version: 4.4.3
 
+  tools/copy-fit:
+    dependencies:
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@trellis/task-engine':
+        specifier: workspace:*
+        version: link:../../packages/task-engine
+
   tools/crop-publish:
     dependencies:
       '@supabase/supabase-js':

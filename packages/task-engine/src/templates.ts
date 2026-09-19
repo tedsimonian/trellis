@@ -1201,7 +1201,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { medium_volume: LITRES },
     headline: 'Find {medium_name} for the {plant_name}',
     card_body:
-      'About {medium_volume} of {medium_name} for the {container_label}. The sowing is waiting on it, and the window is open until {needed_by}.',
+      'About {medium_volume} for the {container_label}. The sowing is waiting on it, and the window is open until {needed_by}.',
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill the {container_label}.',
       'The sowing job is already waiting on it. The window stays open until {needed_by}, and nothing goes into the {container_label} before it is filled.',
