@@ -96,8 +96,9 @@ breaking one costs a gardener something and nothing goes red.
    `apps/app/src/garden/post-planting.ts`, `packages/db/src/postgrest.ts`
 5. An ESLint block that sets `no-restricted-syntax` or `no-restricted-imports`
    replaces the whole option array for those files; flat config does not merge.
-   Thirteen blocks carry bans forward by hand. A three-line exemption silently
-   switches off every other ban, and lint stays green. `eslint.config.mjs`
+   Several blocks carry bans forward by hand, and the file is the only place
+   that count lives. A three-line exemption silently switches off every other
+   ban, and lint stays green. `eslint.config.mjs`
 6. The engine's one legal wall-clock read must sit inside `step.run`. Inngest
    replays the handler once per step, so a read outside gives a different
    instant at every step and cards are generated for one day and promoted
@@ -120,10 +121,10 @@ breaking one costs a gardener something and nothing goes red.
     this product holds is uploaded with the source.
 11. Absent is not zero and is not a default. `growing_medium`, `already_filled`
     and `sun_hours_estimate` are null because nobody has answered, and so are
-    the two unit columns; default the sun hours to six and the sunlight floor
-    clears almost the whole catalogue, for exactly the gardener who said they
-    did not know. `packages/domain/src/garden.ts`,
-    `packages/domain/src/units.ts`, `supabase/migrations/0035`
+    the unit columns; default the sun hours to six and the sunlight floor clears
+    almost the whole catalogue, for exactly the gardener who said they did not
+    know. `packages/domain/src/garden.ts`, `packages/domain/src/units.ts`,
+    `supabase/migrations/0035`
 12. A schema that is re-parsed at runtime against stored data never gets a new
     constraint. A crop record is stored whole and read back through the schema
     that validates its source, so a tightening refuses records this product
@@ -138,9 +139,8 @@ breaking one costs a gardener something and nothing goes red.
     version. Without one, every returning gardener is offered setup again.
     `apps/app/src/use-season.tsx`, `apps/app/src/device-keys.ts`
 15. Two allow-lists in `eslint.config.mjs` name every file the product speaks
-    from, eight for the engine and fourteen for the app. A new copy file missing
-    from them is unlinted, so folk measures and hardcoded units ship to a
-    gardener who chose the other unit system.
+    from. A new copy file missing from them is unlinted, so folk measures and
+    hardcoded units ship to a gardener who chose the other unit system.
 
 ## Fifteen
 
