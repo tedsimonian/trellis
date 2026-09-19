@@ -419,6 +419,16 @@ function refusedAt(held: string | null, outcome: SendOutcome, edit: GardenEdit):
   return outcome === 'refused' ? edit.spaceId : null;
 }
 
+function refusedAfterThrow(
+  held: string | null,
+  inFlight: GardenEdit | null,
+  thrown: unknown,
+): string | null {
+  logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+  if (inFlight === null) return held;
+  return refusedAt(held, 'refused', inFlight);
+}
+
 export async function publishEdits(
   steps: EditWriteSteps,
   request: EditsToWrite,
@@ -426,14 +436,17 @@ export async function publishEdits(
   const named = new Map<string, MintedGarden | null>();
   const sent: GardenEdit[] = [];
   let refused: string | null = null;
+  let inFlight: GardenEdit | null = null;
   try {
     for (const edit of request.edits) {
+      inFlight = edit;
       const outcome = await sendOne(steps, request, named, edit);
       refused = refusedAt(refused, outcome, edit);
       if (outcome === 'sent') sent.push(edit);
+      inFlight = null;
     }
   } catch (thrown) {
-    logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+    refused = refusedAfterThrow(refused, inFlight, thrown);
   }
   return { sent, refused };
 }

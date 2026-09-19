@@ -11,7 +11,7 @@ import { loadEnumSources } from './enum-source.js';
 import { generateAll } from './generate.js';
 import { SHIPPED_ENUMS } from './generated/shipped-enums.js';
 import { nextMigrationId } from './migrations.js';
-import { declaredNameCeilings } from './name-ceiling.js';
+import { declaredNameCeilings, type DeclaredNameCeiling } from './name-ceiling.js';
 
 const CATCH_UP_SUFFIX = '_enum_catchup.sql';
 
@@ -53,14 +53,17 @@ async function approachingWindowAgrees(): Promise<boolean> {
   return false;
 }
 
+function ceilingDrift(one: DeclaredNameCeiling): string {
+  if (one.migration === null) {
+    return `\nNo migration in supabase/migrations declares ${one.constraint}, so nothing holds the database to ${CEILING_CONSTANT}.`;
+  }
+  return `\nsupabase/migrations/${one.migration} declares ${one.constraint} as ${String(one.chars)} characters, and ${CEILING_CONSTANT} is ${String(NAME_MAX_CHARS)}.`;
+}
+
 async function nameCeilingsAgree(): Promise<boolean> {
   const declared = await declaredNameCeilings();
   const adrift = declared.filter((one) => one.chars !== NAME_MAX_CHARS);
-  for (const one of adrift) {
-    console.error(
-      `\nsupabase/migrations/${one.migration} declares ${one.constraint} as ${String(one.chars)} characters, and ${CEILING_CONSTANT} is ${String(NAME_MAX_CHARS)}.`,
-    );
-  }
+  for (const one of adrift) console.error(ceilingDrift(one));
   if (adrift.length > 0) {
     console.error(
       'A migration is history, so add a new one redeclaring the constraint with the number the constant now holds.',
