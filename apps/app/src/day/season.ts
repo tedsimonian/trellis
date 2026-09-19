@@ -24,9 +24,10 @@ import {
   withResting,
   withSupplyMark,
 } from '@trellis/domain';
-import type { SeededDay } from '@trellis/task-engine';
+import { TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
 
 import type { ContainerSize } from '../garden/edits';
+import { logFailure } from '../log';
 import { dayOfYear } from './calendar';
 import {
   type WireCandidate,
@@ -400,8 +401,24 @@ function withoutTheBand(stored: Readonly<Record<string, unknown>>): Record<strin
   return rest;
 }
 
+const STORED_CARD_HAS_NO_TEMPLATE = 'a stored card was dropped';
+
+function stillInTheCatalogue(candidates: readonly WireCandidate[]): readonly WireCandidate[] {
+  return candidates.filter((candidate) => {
+    if (TEMPLATES_BY_ID.has(candidate.template_id)) return true;
+    logFailure(STORED_CARD_HAS_NO_TEMPLATE, candidate.template_id);
+    return false;
+  });
+}
+
+// Decision 0002: a stored candidate this build has no template for is a stale row, not a card.
 function liftedDay(day: WireSeededDay): WireSeededDay {
-  return { ...day, withdrawn: (day as { withdrawn?: readonly WireCandidate[] }).withdrawn ?? [] };
+  const withdrawn = (day as { withdrawn?: readonly WireCandidate[] }).withdrawn ?? [];
+  return {
+    ...day,
+    released: stillInTheCatalogue(day.released),
+    withdrawn: stillInTheCatalogue(withdrawn),
+  };
 }
 
 function liftedSpace(space: GardenSpace): GardenSpace {

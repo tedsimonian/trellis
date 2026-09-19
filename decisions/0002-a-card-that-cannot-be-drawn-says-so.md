@@ -27,21 +27,20 @@ a candidate into a task through the same function. A guard at any one of them
 leaves the rest able to take the screen down, and the replay is the worst of
 them: it runs on a stored season at launch, so the crash comes back every time.
 
-**`synthesise` throws two ways, and both have to be contained.** The first is a
-piece of prose that cannot be rendered. There the candidate still carries its
-ids, its window, its urgency, its weather flag and its slot values, so status,
-ordering, the window bar and the confirmation buttons all still work on a card
-whose sentences did not come out.
+**`synthesise` throws two ways, and they are two different failures.** The first
+is a template whose prose cannot be rendered. The candidate is entirely valid -
+real window, real family, real work group - and only its words are broken, so
+status, ordering, the window bar and the confirmation buttons all still work.
+That is a card, and it is what the rest of this record is about.
 
-The second is a template id that is not in the catalogue, which a stored season
-can hand back after an id is renamed or removed. Catching that one is not
-enough on its own: the card that comes out of the catch still carries the
-unknown id, and the app then reads it again in a dozen places - the day's job
-key, the window bar's name, the weather tag, the confirmation question, the
-detail figures, the frost figures. Each of those lookups threw, so the app would
-crash a moment later than before rather than not at all. The app therefore reads
-a template id without throwing: an unknown template has no family, no technique,
-and is its own work group.
+The second is a candidate naming a template this build does not ship. That is
+not a card, it is a stale row: the season is cached in AsyncStorage unversioned
+and reloaded by a later build, so an id that was renamed or removed comes back
+from storage. The app knows nothing about such a row - no family, no work group,
+no technique - so it cannot rank it, group it, colour it or ask about it, and
+there is nothing honest it could say on a card. Chasing it downstream is endless,
+because the id is read again in a dozen places, in the app and in the engine's
+own replay ledger. It has one root and one boundary.
 
 ## The decision
 
@@ -52,8 +51,12 @@ been lost, an update will bring the job back.
 
 **The guard sits where the sentences are written, once.** Every place in the app
 that turns a candidate into a task goes through it, so no caller has to remember.
-The same holds for reading a template id: the app reads it through its own
-tolerant lookups rather than the catalogue's throwing ones.
+
+**A stored candidate with no template is dropped as the season is loaded.** Not
+drawn, not caught later: dropped at the one boundary every stale row comes
+through. Nothing downstream ever sees a template id this build has no entry for,
+so the catalogue's lookups stay strict and the engine's ledger stays sound, and
+the next replan builds the day again from the catalogue this build does have.
 
 **The replay is told how to draw, it does not decide.** `replaySeason` writes
 cards too, for its ledger of open tasks and for each day it plans, and the phone
@@ -71,15 +74,16 @@ day, rather than being stuck with a card that cannot be got rid of.
 the template that failed, so the failure is findable from a device log rather
 than only from a gardener's account of a strange card. Once per candidate: the
 day is re-drawn on every render, and a line repeated a thousand times hides the
-one that matters.
+one that matters. A dropped stale row is logged the same way, once as the season
+is read.
 
 ## What we refused
 
-**Leaving the card out of the day.** It is tidier and it is a lie. This app's
-whole contract with a gardener is that what is on the screen is the day: they
-act on absence as much as on presence. A card that quietly vanishes does not
-look like a fault, it looks like there is nothing to do, and the cost lands on
-the plant. An ugly card costs a moment of ugliness and the gardener can go and
+**Leaving the card out of the day.** For a card whose words are broken, it is
+tidier and it is a lie. This app's whole contract with a gardener is that what
+is on the screen is the day: they act on absence as much as on presence. A card
+that quietly vanishes does not look like a fault, it looks like there is nothing
+to do, and the cost lands on the plant. An ugly card costs a moment of ugliness and the gardener can go and
 look at the bed themselves. It would also be a regression in honesty dressed as
 a fix: today the app at least says something is wrong.
 

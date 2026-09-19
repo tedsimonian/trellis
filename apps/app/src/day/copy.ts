@@ -196,8 +196,8 @@ export function donePrimaryLabel(windowClosed: boolean): string {
 
 const I_HAVE = 'I have';
 
-export function jobPrimaryLabel(family: TaskFamily | null): string {
-  return family === null ? DONE : `${I_HAVE} ${COMPLETION_WORDS_BY_FAMILY[family].claimed}`;
+export function jobPrimaryLabel(family: TaskFamily): string {
+  return `${I_HAVE} ${COMPLETION_WORDS_BY_FAMILY[family].claimed}`;
 }
 
 export const LAST_OF_IT = 'That was the last of it';
@@ -216,8 +216,7 @@ export const YESTERDAY = 'Yesterday';
 
 export const PICK_A_DAY = 'Pick a day';
 
-export function whichDayQuestion(family: TaskFamily | null): string {
-  if (family === null) return WHEN_DID_YOU_DO_IT;
+export function whichDayQuestion(family: TaskFamily): string {
   return `Which day did you ${COMPLETION_WORDS_BY_FAMILY[family].asked}?`;
 }
 
@@ -269,7 +268,7 @@ export const FROST_FAMILY: TaskFamily = 'frost.protect';
 
 export const FROST_WORD = 'Frost';
 
-const WINDOW_NAME_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
+export const WINDOW_NAME_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
   'sow.indoor': 'Sowing window',
   'sow.direct': 'Sowing window',
   'sow.succession': 'Sowing window',
@@ -295,12 +294,6 @@ const WINDOW_NAME_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
   'observe.confirm': 'Checking window',
   end_of_life: 'Clearing window',
 };
-
-const WINDOW_NAME_WITHOUT_A_FAMILY = 'Window';
-
-export function windowName(family: TaskFamily | null): string {
-  return family === null ? WINDOW_NAME_WITHOUT_A_FAMILY : WINDOW_NAME_BY_FAMILY[family];
-}
 
 export const WEATHER_TAGS: Readonly<Partial<Record<TaskFamily, string>>> = {
   [FROST_FAMILY]: WINDOW_NAME_BY_FAMILY[FROST_FAMILY],

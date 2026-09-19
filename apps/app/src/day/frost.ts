@@ -47,7 +47,9 @@ function proseFigures(text: string, units: UnitPreferences): readonly string[] {
 
 export function freezingFigures(task: Task, units: UnitPreferences): readonly string[] {
   const template = TEMPLATES_BY_ID.get(task.template_id);
-  if (template === undefined) return [];
+  if (template === undefined) {
+    throw new Error(`Template ${task.template_id} is not in the catalogue.`);
+  }
   const figures = new Set<string>();
   for (const [name, value] of Object.entries(task.slot_values)) {
     const slot = template.measurement_slots[name];

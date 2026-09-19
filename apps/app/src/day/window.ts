@@ -7,10 +7,10 @@ import {
   type UnitInterval,
   type WindowClosing,
 } from '@trellis/domain';
+import { familyOf } from '@trellis/task-engine';
 
 import { daysBetween, shortDate, windowDateOf } from './calendar';
-import { familyOrNone } from './catalogue';
-import { daysLeftSentence, daysPastSentence, windowName } from './copy';
+import { WINDOW_NAME_BY_FAMILY, daysLeftSentence, daysPastSentence } from './copy';
 import { weatherTag } from './weather';
 
 export type WindowFill = 'growth' | 'due' | 'cold';
@@ -63,7 +63,7 @@ export function windowBar(task: Task, at: Date): WindowBar | null {
     fill: windowFill(task, spent),
     closingHatch: weatherTag(task) === null ? null : closingHatchShare(task),
     sentence: daysLeftSentence(daysLeft(task, at)),
-    name: windowName(familyOrNone(task.template_id)),
+    name: WINDOW_NAME_BY_FAMILY[familyOf(task.template_id)],
   };
 }
 
