@@ -99,21 +99,23 @@ stays `new-only`.**
 
 Tightening cyclomatic or cognitive is theatre, and not because the tail is
 empty. It is not: 29 functions are above cyclomatic 7, and 25 are above
-cognitive 9. The reason is subsumption. CRAP already fires at cyclomatic 5,
-which is stricter than any cyclomatic limit anyone would set, so a cyclomatic
-limit above 5 can only catch functions CRAP has caught already.
+cognitive 9. The reason is subsumption. Cyclomatic reports strictly above its
+value, and CRAP fires at cyclomatic 5 or more. So a cyclomatic limit of 4 flags
+exactly the 227 CRAP findings, and any higher limit flags a subset of them.
+Every cyclomatic setting is already covered, and none can add a refusal.
 
-Cognitive is not strictly subsumed, but it very nearly is. Of the 17 functions
-above cognitive 10, one is not already a CRAP finding. Above cognitive 9 it is
-two. Both are low-branch, high-nesting components.
+Cognitive is the only one of the two that could add anything, and it adds almost
+nothing. Of the 17 functions above cognitive 10, one is not already a CRAP
+finding. Above cognitive 9 it is two. Both are low-branch, high-nesting
+components. Set a cognitive limit near 5 and it flags
+`packages/crop-schema/src/lint.ts` twenty times and `generate.ts` nineteen: the
+two long files of small sibling rules already argued to be correct.
 
-To make either limit bite widely you would have to set it near 5, which is where
-the CRAP rule already sits by accident. A cyclomatic limit there flags
-`generate.ts` twenty-four times. A cognitive limit there flags
-`packages/crop-schema/src/lint.ts` twenty times and `generate.ts` nineteen.
-Either way, the files it hits hardest are the two long files of small sibling
-rules already argued to be correct. The gate's real bar is cyclomatic 5 whatever
-the other two numbers say.
+So the gate's real bar is cyclomatic 5 whatever the other two numbers say. That
+holds while there is no coverage file. With one, CRAP stops being a cyclomatic
+proxy, a well-covered complex function can fall under 30, and the cyclomatic and
+cognitive limits start to matter. Coverage is refused below rather than ruled
+out; if it lands, measure these thresholds again.
 
 `new-only` stays because the live rule is cyclomatic ≥ 5 and 227 functions are
 over it. `gate = "all"` would fail any PR that touches any of 127 files, for code
