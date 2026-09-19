@@ -47,7 +47,7 @@ const CAPS = { headline: HEADLINE_MAX_CHARS, card_body: CARD_BODY_MAX_CHARS } as
 
 type CappedField = keyof typeof CAPS;
 
-const CAPPED_FIELDS: readonly CappedField[] = ['headline', 'card_body'];
+const CAPPED_FIELDS = Object.keys(CAPS) as readonly CappedField[];
 
 function undeclaredIn(text: string): readonly string[] {
   return [...new Set(slotNamesIn(text))].filter((name) => SLOT_BUDGETS[name] === undefined);
