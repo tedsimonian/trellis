@@ -54,9 +54,15 @@ so keeping its place in the order would not have been free. Two qualifications
 follow from it. It sorts after every card that could be written, so it can never
 take a slot from work the gardener can act on; when the day is already full it is
 held back like any other card that did not fit, and counted the same way. And the
-day carries at most one of them - a broken template is usually broken for every
+day draws at most one of them - a broken template is usually broken for every
 planting that draws it, and four copies of one sentence are noise, not honesty.
 One says everything the gardener can act on.
+
+That second one collapses the drawing, not the day. The rest stay in the stack
+and are held back and counted like any other card that did not fit, so the line
+that says how much is left still tells the truth. Nothing is dropped: a day that
+ends saying "that is everything for today" while work is still due would be the
+same silent vanishing this record refuses.
 
 **The guard sits where the sentences are written, once.** Every place in the app
 that turns a candidate into a task goes through it, so no caller has to remember.

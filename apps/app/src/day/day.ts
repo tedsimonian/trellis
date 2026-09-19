@@ -111,11 +111,11 @@ function heldBackCount(
   season: Season,
   date: CalendarDay,
   shown: readonly Task[],
-  droppedByCap: readonly Task[],
+  notShown: readonly Task[],
 ): number {
   const onScreen = new Set(shown.map(jobKey));
   const held = new Set<string>();
-  for (const task of droppedByCap) {
+  for (const task of notShown) {
     const key = jobKey(task);
     if (!onScreen.has(key)) held.add(key);
   }
@@ -208,12 +208,18 @@ export function buildDay(
 ): DayStack | null {
   const day = dayOf(season, date);
   if (day === null) return null;
-  const ordered = atMostOneUnwritable(orderedStack(season, date, at, units, log));
-  const tasks = ordered.slice(0, DAY_MAX_CARDS);
+  const ordered = orderedStack(season, date, at, units, log);
+  const tasks = atMostOneUnwritable(ordered).slice(0, DAY_MAX_CARDS);
+  const drawnToday = new Set(tasks);
   return {
     date,
     tasks,
-    heldBack: heldBackCount(season, date, tasks, ordered.slice(DAY_MAX_CARDS)),
+    heldBack: heldBackCount(
+      season,
+      date,
+      tasks,
+      ordered.filter((task) => !drawnToday.has(task)),
+    ),
     heldBackHorizon: heldBackHorizon(season, date),
     next: nextThing(season, date, units, log),
     restReason: restReasonFor(season, date, day.held),
