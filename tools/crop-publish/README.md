@@ -29,9 +29,9 @@ marked `NOT_CURATED` in `tools/crop-publish/src/rows.ts`. The whole record goes 
 --dry-run                    print the plan, write nothing
 ```
 
-Both commands take those two flags, they are the only ones, and there is no `--help`. The target is `SUPABASE_PROJECT_REF`,
-`SUPABASE_URL` and `SUPABASE_SECRET_KEY`, read from `.env` at the repository root and then from
-the environment, which wins.
+Both commands take those two flags, they are the only ones, and there is no `--help`. The target
+is `SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, read from `.env` at the
+repository root and then from the environment, which wins.
 
 ## Contributing
 
@@ -73,7 +73,9 @@ tightening ships, not after. `decisions/0001-the-stored-crop-record-is-a-copy.md
 
 1. Run `pnpm crops:rebuild --expect-project-ref <ref> --dry-run`. It reads every stored record,
    parses it through today's schema, renders its prose in every unit setting, and gives each crop
-   one line: it fits, it will be rebuilt from its file, or it cannot be rebuilt.
+   one line: it fits, it will be rebuilt from its file, or it cannot be rebuilt. It reads the files
+   first and refuses the whole run before it reaches the database when one of them fails the
+   linter or the render, the way `crops:publish` does.
 2. Read the lines that say `CANNOT REBUILD`. A stored record that no longer fits and whose file is
    gone from `data/crops/` is one, and so is one whose file sits at an older version than the
    database holds, because rebuilding from it would roll the catalogue back. The command names the
@@ -82,5 +84,6 @@ tightening ships, not after. `decisions/0001-the-stored-crop-record-is-a-copy.md
 3. Run the same command without `--dry-run`. It writes the crop row, the document and the child
    rows from the file, at the file's version. A file the curator has moved on is rebuilt at its
    own version, and every line names the movement it will make, as `version 3 -> 4`, so nothing
-   is written that the dry run did not say. The revision row already published is left as it
-   stands: it is the audit trail of what was published, and the database refuses to rewrite it.
+   is written that the dry run did not say. A version the database has not published yet gets a
+   revision row of its own, and the row already published is left as it stands: it is the audit
+   trail of what was published, and the database refuses to rewrite it.
