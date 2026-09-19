@@ -26,6 +26,7 @@ type Verdict =
       readonly slug: string;
       readonly why: string;
       readonly record: CropRecord;
+      readonly publishedVersion: number;
     }
   | { readonly kind: 'stranded'; readonly slug: string; readonly why: string };
 
@@ -45,14 +46,14 @@ function verdictFor(slug: string, crop: PublishedCrop, record: CropRecord | unde
   if (record === undefined) {
     return { kind: 'stranded', slug, why: `no file in data/crops. ${why}` };
   }
-  if (record.version !== crop.publishedVersion) {
+  if (record.version < crop.publishedVersion) {
     return {
       kind: 'stranded',
       slug,
-      why: `data/crops/${slug}.yaml is version ${String(record.version)} and the database holds version ${String(crop.publishedVersion)}, so rebuilding from it would change which version is published, rolling the catalogue back or carrying it forward; crops:publish is the command for a file that has moved on. ${why}`,
+      why: `data/crops/${slug}.yaml is version ${String(record.version)} and the database holds version ${String(crop.publishedVersion)}, so rebuilding from it would roll the catalogue back. ${why}`,
     };
   }
-  return { kind: 'rebuild', slug, why, record };
+  return { kind: 'rebuild', slug, why, record, publishedVersion: crop.publishedVersion };
 }
 
 function describeVerdict(verdict: Verdict): string {
@@ -60,7 +61,7 @@ function describeVerdict(verdict: Verdict): string {
     case 'fits':
       return 'fits the rules as they stand';
     case 'rebuild':
-      return `rebuild from data/crops/${verdict.slug}.yaml: ${verdict.why}`;
+      return `rebuild from data/crops/${verdict.slug}.yaml, version ${String(verdict.publishedVersion)} -> ${String(verdict.record.version)}: ${verdict.why}`;
     case 'stranded':
       return `CANNOT REBUILD: ${verdict.why}`;
   }

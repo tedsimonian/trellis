@@ -75,11 +75,12 @@ tightening ships, not after. `decisions/0001-the-stored-crop-record-is-a-copy.md
    parses it through today's schema, renders its prose in every unit setting, and gives each crop
    one line: it fits, it will be rebuilt from its file, or it cannot be rebuilt.
 2. Read the lines that say `CANNOT REBUILD`. A stored record that no longer fits and whose file is
-   gone from `data/crops/` is one, and so is one whose file sits at a different version from the
-   one the database publishes: a rebuild rewrites the version that is published, it does not move
-   to another one, so `pnpm crops:publish` is the command for a file that has moved on. The
-   command names the crop and stops without writing, because deleting a crop somebody may still
-   be growing is not a tool's decision. Restore the file, or settle the crop by hand.
+   gone from `data/crops/` is one, and so is one whose file sits at an older version than the
+   database holds, because rebuilding from it would roll the catalogue back. The command names the
+   crop and stops without writing, because deleting a crop somebody may still be growing is not a
+   tool's decision. Restore the file, or settle the crop by hand.
 3. Run the same command without `--dry-run`. It writes the crop row, the document and the child
-   rows from the file. The revision row already published is left as it stands: it is the audit
-   trail of what was published, and the database refuses to rewrite it.
+   rows from the file, at the file's version. A file the curator has moved on is rebuilt at its
+   own version, and every line names the movement it will make, as `version 3 -> 4`, so nothing
+   is written that the dry run did not say. The revision row already published is left as it
+   stands: it is the audit trail of what was published, and the database refuses to rewrite it.
