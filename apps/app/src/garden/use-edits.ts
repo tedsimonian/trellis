@@ -100,7 +100,7 @@ function owedAfterTick(held: { current: Held }, spaces: readonly GardenSpace[]):
     known: knownAfter(spaces, held.current.known, []),
     tried: knownAfter(spaces, held.current.tried, owed),
   };
-  if (editsOwed(spaces, held.current.known).length === 0) sayEditRefused(null);
+  if (editsOwed(spaces, held.current.known).length === 0) sayEditRefused([]);
   return owed.length > 0;
 }
 

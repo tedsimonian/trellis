@@ -160,19 +160,21 @@ export function FailureCard({
   sentence,
   hue = 'late',
   onGone = null,
+  standing = false,
   children = null,
 }: {
   readonly heading: string;
   readonly sentence: string;
   readonly hue?: FailureHue;
   readonly onGone?: (() => void) | null;
+  readonly standing?: boolean;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   const carriesAnAction = children !== null;
   return (
     <Message
       key={`${heading}\n${sentence}`}
-      linger={leavesOnItsOwn(carriesAnAction) ? lingerFor(heading, sentence) : null}
+      linger={standing || !leavesOnItsOwn(carriesAnAction) ? null : lingerFor(heading, sentence)}
       onGone={onGone}
     >
       <StandingFailure heading={heading} hue={hue} sentence={sentence}>

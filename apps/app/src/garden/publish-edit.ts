@@ -430,12 +430,7 @@ async function sendNamed(
 
 export interface PublishedEdits {
   readonly sent: readonly GardenEdit[];
-  readonly refused: string | null;
-}
-
-function refusedAt(held: string | null, outcome: SendOutcome, edit: GardenEdit): string | null {
-  if (held !== null) return held;
-  return outcome === 'refused' ? edit.spaceId : null;
+  readonly refused: readonly string[];
 }
 
 async function sendOrRefuse(
@@ -458,11 +453,11 @@ export async function publishEdits(
 ): Promise<PublishedEdits> {
   const named = new Map<string, Minting>();
   const sent: GardenEdit[] = [];
-  let refused: string | null = null;
+  const refused = new Set<string>();
   for (const edit of request.edits) {
     const outcome = await sendOrRefuse(steps, request, named, edit);
-    refused = refusedAt(refused, outcome, edit);
+    if (outcome === 'refused') refused.add(edit.spaceId);
     if (outcome === 'sent') sent.push(edit);
   }
-  return { sent, refused };
+  return { sent, refused: [...refused] };
 }

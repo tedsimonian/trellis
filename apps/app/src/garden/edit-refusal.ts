@@ -2,19 +2,27 @@ import { useSyncExternalStore } from 'react';
 
 import { createBroadcast } from '../signals';
 
-let refused: string | null = null;
+let refused: ReadonlySet<string> = new Set();
+
+let held = '';
 
 const followers = createBroadcast(
   () => undefined,
   () => undefined,
 );
 
-export function sayEditRefused(next: string | null): void {
-  if (next === refused) return;
-  refused = next;
+function keyOf(ids: readonly string[]): string {
+  return [...ids].sort().join('\n');
+}
+
+export function sayEditRefused(ids: readonly string[]): void {
+  const next = keyOf(ids);
+  if (next === held) return;
+  held = next;
+  refused = new Set(ids);
   followers.tell();
 }
 
-export function useEditRefused(): string | null {
+export function useEditRefused(): ReadonlySet<string> {
   return useSyncExternalStore(followers.subscribe, () => refused);
 }
