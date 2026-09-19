@@ -456,8 +456,8 @@ export async function publishEdits(
   const refused = new Set<string>();
   for (const edit of request.edits) {
     const outcome = await sendOrRefuse(steps, request, named, edit);
-    if (outcome === 'refused') refused.add(edit.spaceId);
     if (outcome === 'sent') sent.push(edit);
+    else refused.add(edit.spaceId);
   }
   return { sent, refused: [...refused] };
 }
