@@ -16,18 +16,22 @@ sitting on a backlog it quietly refuses to name.
 Whole repo, thresholds dropped to nothing so every function is reported:
 **4,781 functions in 582 files.**
 
-| default    | value    | functions over it |
-| ---------- | -------- | ----------------- |
-| cyclomatic | 20       | 0                 |
-| cognitive  | 15       | 1                 |
-| unit size  | 60 lines | 33                |
-| CRAP       | 30.0     | 227               |
+| default    | value    | functions over it | enforced          |
+| ---------- | -------- | ----------------- | ----------------- |
+| cyclomatic | 20       | 0                 | yes               |
+| cognitive  | 15       | 1                 | yes               |
+| unit size  | 60 lines | 33                | no, reported only |
+| CRAP       | 30.0     | 227               | yes               |
 
-The rows count what each limit refuses. The boundary is not the same for all of
-them. CRAP and cognitive fire at exactly the threshold, so a function at
-cognitive 15 or CRAP 30.0 is a finding. Unit size fires strictly above it, so a
-function of exactly 60 lines is not. Counting at-or-over for unit size gives 39;
-33 is the number the gate would actually refuse.
+Of the four defaults only CRAP is enforced here, and it catches anything at
+cyclomatic 5 or more. Cyclomatic 20 and cognitive 15 are enforced too and catch
+nothing in this repo. Unit size gates nothing anywhere: fallow lists a large
+function and never fails on one.
+
+The rows count what each limit reports, and the boundary is not the same for all
+of them. CRAP and cognitive report at exactly the threshold, so a function at
+cognitive 15 or CRAP 30.0 is listed. Unit size starts above it, so a function of
+exactly 60 lines is not; counting at-or-over would give 39 instead of 33.
 
 The highest cyclomatic score anywhere is 14, on one function. The highest
 cognitive score is 15, which is the threshold itself, on that same function.
@@ -62,9 +66,9 @@ The two heads are `packages/task-engine/src/generate.ts` with 24 and
 file of small sibling rules.
 
 The gate bites harder than "no thresholds set" suggests. A throwaway commit
-proved it. A new function with five branches fails `fallow audit` on CRAP, and a
-new function of 74 trivial lines fails it as a large function. Both refusals are
-live today against any changed file.
+proved it. A new function with five branches fails `fallow audit` on CRAP. A new
+function of 74 trivial lines does not: it is listed as a large function and the
+audit still passes. That one refusal is live today against any changed file.
 
 ### Why generate.ts is safe
 
@@ -72,11 +76,9 @@ live today against any changed file.
 lines, and it holds more findings than any other file. It clears every threshold
 anyway, and the reason is stateable: **none of these limits measures a file.**
 They all measure a function. The biggest function in `generate.ts` is
-`pushFrostProtect` at 60 lines, and its worst score is cyclomatic 9. Sixty lines
-is exactly the limit and the limit fires above it, so the margin there is zero:
-the file clears every per-function limit today, and one more line in that
-function fails the gate. Twenty-two sibling rules behind a nine-line entry point
-is a shape no per-function limit can see, which here is the right answer.
+`pushFrostProtect` at 60 lines, and the file's worst score is cyclomatic 9, on
+`ruleHardenOff`. Twenty-two sibling rules behind a nine-line entry point is a
+shape no per-function limit can see, which here is the right answer.
 
 ### Generated files
 
@@ -116,12 +118,15 @@ developer running `pnpm gate` does not.
 on `main` itself, where nothing differs from the base, it prints `0 changed
 files` and passes having looked at nothing. That is real, and adding `fallow
 health` beside it to cover the gap was tempting. This measurement is what that
-step would have found: a health score of 83.2, grade B, and not one function over
-any complexity limit. The largest single penalty is hotspots, at 10.0, which is
-churn rather than complexity. A step that can only ever re-report the CRAP
-backlog needs a threshold set above the backlog, and a threshold set above what
-already exists catches nothing until something drifts past it. It would be a step
-that passes for the same reason the current one does.
+step would have found: a health score of 83.2, grade B, and 227 findings, every
+one of them CRAP. `fallow health` exits 1 on this tree today, so the step would
+fail on its first run until a threshold was raised above the backlog. That is the
+same backlog the audit already grandfathers. The largest single penalty in the
+score is hotspots, at 10.0, which is churn rather than complexity. A step that
+can only ever re-report the CRAP backlog needs a threshold set above the backlog,
+and a threshold set above what already exists catches nothing until something
+drifts past it. It would be a step that passes for the same reason the current
+one does.
 
 **Feeding coverage to fallow.** Exact CRAP scores need a
 `coverage-final.json`. It would cut 227 findings to a much smaller number and
