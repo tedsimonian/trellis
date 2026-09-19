@@ -24,6 +24,7 @@ import {
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
+import { candidateKey, readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
 import { readNotificationAnswers } from '../read/reach.js';
 import { WHOLE_RECORD, type CropFault } from '../read/space.js';
 import { readDiaryWindow, readRecentTasks } from '../read/recent.js';
@@ -164,15 +165,42 @@ async function recordRuns(
 
 function approvedWithRows(
   judged: readonly JudgedCandidate[],
-  rowIds: readonly string[],
+  stored: ReadonlyMap<string, DecidedCandidate>,
+  at: Date,
 ): readonly ApprovedCandidate[] {
   const approved: ApprovedCandidate[] = [];
-  for (const [index, entry] of judged.entries()) {
-    const candidateRowId = rowIds[index];
-    if (entry.status !== 'approved' || candidateRowId === undefined) continue;
-    approved.push({ candidate: entry.candidate, candidateRowId });
+  for (const entry of judged.filter((candidate) => candidate.status === 'approved')) {
+    const row = stored.get(candidateKey(entry.candidate, at));
+    if (row?.status !== 'approved') continue;
+    approved.push({ candidate: entry.candidate, candidateRowId: row.rowId });
   }
   return approved;
+}
+
+function judgedAlready(
+  generated: readonly TaskCandidate[],
+  decided: ReadonlyMap<string, DecidedCandidate>,
+  at: Date,
+): readonly JudgedCandidate[] {
+  const judged: JudgedCandidate[] = [];
+  for (const candidate of generated) {
+    const row = decided.get(candidateKey(candidate, at));
+    if (row === undefined) continue;
+    judged.push({
+      candidate: {
+        ...candidate,
+        template_id: row.templateId,
+        slot_values: row.slotValues,
+        urgency: row.urgency,
+        weather_dependent: row.weatherDependent,
+        window_start: row.windowStart,
+        window_end: row.windowEnd,
+      },
+      status: row.status,
+      reason: row.reason,
+    });
+  }
+  return judged;
 }
 
 function withClauses(
@@ -215,7 +243,13 @@ export async function runSpacePass(
     supersededTasks(proposed),
   );
 
-  const review = await reviewCandidates(agent.reviewer, validated, {
+  const decided = await readDecidedCandidates(
+    client,
+    candidates.map((candidate) => candidateKey(candidate, at)),
+  );
+  const unjudged = validated.filter((candidate) => !decided.has(candidateKey(candidate, at)));
+
+  const review = await reviewCandidates(agent.reviewer, unjudged, {
     garden_space_id: spaceId,
     today: calendarDayIn(state.space.location.timezone, at),
     garden_summary: gardenSummary(state.space),
@@ -238,11 +272,28 @@ export async function runSpacePass(
   await recordRuns(client, clauses.runs, state.profile.id, spaceId);
 
   const clauseById = new Map(clauses.candidates.map((candidate) => [candidate.id, candidate]));
-  const rejected = validatorJudged.filter((entry) => entry.status === 'rejected');
-  const judged = [...rejected, ...withClauses(refused.judged, clauseById)];
+  const rejected = validatorJudged.filter(
+    (entry) => entry.status === 'rejected' && !decided.has(candidateKey(entry.candidate, at)),
+  );
+  const guarded = refuseUnrenderable(
+    [
+      ...rejected,
+      ...withClauses(refused.judged, clauseById),
+      ...judgedAlready(candidates, decided, at),
+    ],
+    context.space,
+    at,
+    context.units,
+  );
+  const judged = guarded.judged;
 
-  const rowIds = await recordCandidates(client, judged);
-  const released = await promoteTasks(client, approvedWithRows(judged, rowIds), at, context.units);
+  const stored = await recordCandidates(client, judged, at);
+  const released = await promoteTasks(
+    client,
+    approvedWithRows(judged, stored, at),
+    at,
+    context.units,
+  );
 
   const cancellations = cancellationsToFile(context.space, proposed, released);
   await cancelAll(client, cancellations, at);
@@ -264,7 +315,7 @@ export async function runSpacePass(
     released,
     degradedReason: review.degradedReason,
     interrupt,
-    skipped: [...state.skipped, ...refused.skipped],
+    skipped: [...state.skipped, ...refused.skipped, ...guarded.skipped],
   };
 }
 

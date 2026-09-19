@@ -3,13 +3,13 @@ import type { JudgedCandidate, Task, TaskCandidate, UnitPreferences } from '@tre
 import { synthesise } from '@trellis/task-engine';
 import { z } from 'zod';
 
+import { candidateKey, readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
 import type { EngineClient } from '../supabase.js';
 
-const insertedRowSchema = z.object({ id: z.uuid(), template_id: z.string().min(1) });
-
-function candidateRow(judged: JudgedCandidate): Record<string, unknown> {
+function candidateRow(judged: JudgedCandidate, at: Date): Record<string, unknown> {
   const candidate = judged.candidate;
   return {
+    candidate_key: candidateKey(candidate, at),
     garden_space_id: candidate.garden_space_id,
     planting_id: candidate.planting_id,
     rule_id: candidate.rule_id,
@@ -26,42 +26,28 @@ function candidateRow(judged: JudgedCandidate): Record<string, unknown> {
   };
 }
 
-// PostgREST returns an insert's rows in the order they were sent.
-function identitiesInOrder(
-  table: string,
-  data: unknown,
-  sentTemplateIds: readonly string[],
-): readonly string[] {
-  const rows = insertedRowSchema.array().parse(data);
-  if (rows.length !== sentTemplateIds.length) {
-    throw new Error(
-      `${table}: sent ${sentTemplateIds.length} rows and got ${rows.length} identities back.`,
-    );
-  }
-  return rows.map((row, index) => {
-    const expected = sentTemplateIds[index];
-    if (row.template_id !== expected) {
-      throw new Error(
-        `${table}: row ${index} came back as ${row.template_id} and was sent as ${expected ?? 'nothing'}.`,
-      );
-    }
-    return row.id;
-  });
-}
-
 export async function recordCandidates(
   client: EngineClient,
   judged: readonly JudgedCandidate[],
-): Promise<readonly string[]> {
-  if (judged.length === 0) return [];
-  const { data } = await send('task_candidates', () =>
-    client.from('task_candidates').insert(judged.map(candidateRow)).select('id,template_id'),
+  at: Date,
+): Promise<ReadonlyMap<string, DecidedCandidate>> {
+  if (judged.length === 0) return new Map();
+  await send('task_candidates', () =>
+    client.from('task_candidates').upsert(
+      judged.map((entry) => candidateRow(entry, at)),
+      { onConflict: 'candidate_key', ignoreDuplicates: true },
+    ),
   );
-  return identitiesInOrder(
-    'task_candidates',
-    data,
-    judged.map((entry) => entry.candidate.template_id),
+  const stored = await readDecidedCandidates(
+    client,
+    judged.map((entry) => candidateKey(entry.candidate, at)),
   );
+  if (stored.size !== judged.length) {
+    throw new Error(
+      `task_candidates: sent ${judged.length} candidates and read back ${stored.size} rows.`,
+    );
+  }
+  return stored;
 }
 
 export interface ApprovedCandidate {
