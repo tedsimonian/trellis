@@ -172,7 +172,7 @@ files that merge brought in. The case where the audit inspects nothing is a
 local `pnpm gate` run on a checkout with nothing ahead of the base, where it
 prints `0 changed files` and passes. That is real, and adding `fallow health`
 beside it to cover the gap was tempting. This measurement is what that step
-would have found: a health score of 83.2, grade B, and 227 findings, every one of
+would have found: a health score of 84.1, grade B, and 227 findings, every one of
 them CRAP. `fallow health` exits 1 on this tree today, so the step would
 fail on its first run until a threshold was raised above the backlog. That is the
 same backlog the audit already grandfathers. The largest single penalty in the
