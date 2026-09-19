@@ -86,7 +86,7 @@ function OpenSpace({
           }
         />
         <ScrollView>
-          {refused ? (
+          {refused === space.spaceId ? (
             <FailureCard heading={EDIT_NOT_SAVED_HEADING} sentence={EDIT_NOT_SAVED_SENTENCE} />
           ) : null}
           <SpaceViewBody

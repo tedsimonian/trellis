@@ -88,7 +88,10 @@ async function runOnce(
   cellKey: string,
 ): Promise<void> {
   const owed = editsOwed(spaces, held.current.known);
-  if (owed.length === 0) return;
+  if (owed.length === 0) {
+    sayEditRefused(null);
+    return;
+  }
   const { sent, refused } = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
   sayEditRefused(refused);
   held.current = { ...held.current, known: knownAfter(spaces, held.current.known, sent) };

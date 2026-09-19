@@ -1,10 +1,10 @@
-import { containerNoun, type Container, type GardenSpace } from '@trellis/domain';
+import { containerNoun, NAME_MAX_CHARS, type Container, type GardenSpace } from '@trellis/domain';
 
 import { askWhatYouCall, SPACE_NOUN } from '../onboarding/copy';
 
 import { changeWhatYouCall, longerThanAName, NOTHING_TO_CALL_IT_YET, whatYouCall } from './copy';
 
-export const NAME_MAX_CHARS = 60;
+export { NAME_MAX_CHARS };
 
 export interface NameTyped {
   readonly given: string | null;

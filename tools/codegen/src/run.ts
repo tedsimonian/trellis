@@ -4,17 +4,20 @@ import {
   type GeneratedArtefact,
 } from '@trellis/artefacts';
 import { ENUM_SOURCE_DIR } from '@trellis/config';
-import { APPROACHING_WINDOW_HOURS } from '@trellis/domain';
+import { APPROACHING_WINDOW_HOURS, NAME_MAX_CHARS } from '@trellis/domain';
 
 import { declaredApproachingWindow } from './approaching-window.js';
 import { loadEnumSources } from './enum-source.js';
 import { generateAll } from './generate.js';
 import { SHIPPED_ENUMS } from './generated/shipped-enums.js';
 import { nextMigrationId } from './migrations.js';
+import { declaredNameCeilings } from './name-ceiling.js';
 
 const CATCH_UP_SUFFIX = '_enum_catchup.sql';
 
 const CONSTANT = 'APPROACHING_WINDOW_HOURS in packages/domain/src/constants.ts';
+
+const CEILING_CONSTANT = 'NAME_MAX_CHARS in packages/domain/src/constants.ts';
 
 const COMMAND: ArtefactCommand = {
   writeWord: 'generate',
@@ -50,6 +53,26 @@ async function approachingWindowAgrees(): Promise<boolean> {
   return false;
 }
 
+async function nameCeilingsAgree(): Promise<boolean> {
+  const declared = await declaredNameCeilings();
+  const adrift = declared.filter((one) => one.chars !== NAME_MAX_CHARS);
+  for (const one of adrift) {
+    console.error(
+      `\nsupabase/migrations/${one.migration} declares ${one.constraint} as ${String(one.chars)} characters, and ${CEILING_CONSTANT} is ${String(NAME_MAX_CHARS)}.`,
+    );
+  }
+  if (adrift.length > 0) {
+    console.error(
+      'A migration is history, so add a new one redeclaring the constraint with the number the constant now holds.',
+    );
+    return false;
+  }
+  console.log(
+    `${String(declared.length)} name ceilings in supabase/migrations match ${CEILING_CONSTANT}.`,
+  );
+  return true;
+}
+
 export async function run(argv: readonly string[]): Promise<number> {
   const code = await runArtefactCommand(argv, COMMAND, async () => {
     const sources = await loadEnumSources(ENUM_SOURCE_DIR);
@@ -63,5 +86,7 @@ export async function run(argv: readonly string[]): Promise<number> {
     };
   });
   if (code !== 0) return code;
-  return (await approachingWindowAgrees()) ? 0 : 1;
+  const band = await approachingWindowAgrees();
+  const ceilings = await nameCeilingsAgree();
+  return band && ceilings ? 0 : 1;
 }

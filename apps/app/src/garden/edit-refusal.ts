@@ -2,19 +2,19 @@ import { useSyncExternalStore } from 'react';
 
 import { createBroadcast } from '../signals';
 
-let refused = false;
+let refused: string | null = null;
 
 const followers = createBroadcast(
   () => undefined,
   () => undefined,
 );
 
-export function sayEditRefused(next: boolean): void {
+export function sayEditRefused(next: string | null): void {
   if (next === refused) return;
   refused = next;
   followers.tell();
 }
 
-export function useEditRefused(): boolean {
+export function useEditRefused(): string | null {
   return useSyncExternalStore(followers.subscribe, () => refused);
 }
