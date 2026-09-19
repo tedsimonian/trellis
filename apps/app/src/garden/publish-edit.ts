@@ -372,16 +372,34 @@ async function sendAboutTheBed(
   return landed(await carry(steps, minted.space, edit));
 }
 
+const MINT_UNREACHED = 'unreached';
+
+type Minting = MintedGarden | null | typeof MINT_UNREACHED;
+
+async function mintOnce(
+  steps: EditWriteSteps,
+  request: EditsToWrite,
+  spaceId: string,
+): Promise<Minting> {
+  const space = request.spaces.find((one) => one.id === spaceId);
+  if (space === undefined) return null;
+  try {
+    return await mintedForSpace(steps, space, request.cellKey);
+  } catch (thrown) {
+    logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+    return MINT_UNREACHED;
+  }
+}
+
 async function namedSpace(
   steps: EditWriteSteps,
   request: EditsToWrite,
-  named: Map<string, MintedGarden | null>,
+  named: Map<string, Minting>,
   spaceId: string,
-): Promise<MintedGarden | null> {
+): Promise<Minting> {
   const held = named.get(spaceId);
   if (held !== undefined) return held;
-  const space = request.spaces.find((one) => one.id === spaceId);
-  const minted = space === undefined ? null : await mintedForSpace(steps, space, request.cellKey);
+  const minted = await mintOnce(steps, request, spaceId);
   named.set(spaceId, minted);
   return minted;
 }
@@ -389,10 +407,11 @@ async function namedSpace(
 async function sendOne(
   steps: EditWriteSteps,
   request: EditsToWrite,
-  named: Map<string, MintedGarden | null>,
+  named: Map<string, Minting>,
   edit: GardenEdit,
 ): Promise<SendOutcome> {
   const minted = await namedSpace(steps, request, named, edit.spaceId);
+  if (minted === MINT_UNREACHED) return 'refused';
   if (minted === null) return unaddressed(NO_SPACE_IDENTITY);
   return await sendNamed(steps, minted, edit);
 }
@@ -409,20 +428,36 @@ async function sendNamed(
   return await sendAboutAPlant(steps, minted, edit);
 }
 
+export interface PublishedEdits {
+  readonly sent: readonly GardenEdit[];
+  readonly refused: readonly string[];
+}
+
+async function sendOrRefuse(
+  steps: EditWriteSteps,
+  request: EditsToWrite,
+  named: Map<string, Minting>,
+  edit: GardenEdit,
+): Promise<SendOutcome> {
+  try {
+    return await sendOne(steps, request, named, edit);
+  } catch (thrown) {
+    logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+    return 'refused';
+  }
+}
+
 export async function publishEdits(
   steps: EditWriteSteps,
   request: EditsToWrite,
-): Promise<readonly GardenEdit[]> {
-  const named = new Map<string, MintedGarden | null>();
+): Promise<PublishedEdits> {
+  const named = new Map<string, Minting>();
   const sent: GardenEdit[] = [];
-  try {
-    for (const edit of request.edits) {
-      const outcome = await sendOne(steps, request, named, edit);
-      if (outcome === 'refused') break;
-      if (outcome === 'sent') sent.push(edit);
-    }
-  } catch (thrown) {
-    logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+  const refused = new Set<string>();
+  for (const edit of request.edits) {
+    const outcome = await sendOrRefuse(steps, request, named, edit);
+    if (outcome === 'sent') sent.push(edit);
+    else refused.add(edit.spaceId);
   }
-  return sent;
+  return { sent, refused: [...refused] };
 }
