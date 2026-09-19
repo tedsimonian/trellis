@@ -19,19 +19,20 @@ Whole repo, thresholds dropped to nothing so every function is reported:
 | default    | value    | functions over it | enforced          |
 | ---------- | -------- | ----------------- | ----------------- |
 | cyclomatic | 20       | 0                 | yes               |
-| cognitive  | 15       | 1                 | yes               |
+| cognitive  | 15       | 0                 | yes               |
 | unit size  | 60 lines | 33                | no, reported only |
 | CRAP       | 30.0     | 227               | yes               |
 
-Of the four defaults only CRAP is enforced here, and it catches anything at
-cyclomatic 5 or more. Cyclomatic 20 and cognitive 15 are enforced too and catch
-nothing in this repo. Unit size gates nothing anywhere: fallow lists a large
-function and never fails on one.
+Three of the four defaults catch nothing at all here. CRAP is the only one that
+ever fires, and it catches anything at cyclomatic 5 or more. Cyclomatic 20 and
+cognitive 15 have nothing to catch in this repo. Unit size gates nothing
+anywhere: fallow lists a large function and never fails on one.
 
-The rows count what each limit reports, and the boundary is not the same for all
-of them. CRAP and cognitive report at exactly the threshold, so a function at
-cognitive 15 or CRAP 30.0 is listed. Unit size starts above it, so a function of
-exactly 60 lines is not; counting at-or-over would give 39 instead of 33.
+The rows count what each limit reports, and only CRAP reports at exactly its
+value: a function at CRAP 30.0 is listed. Cyclomatic, cognitive and unit size all
+start strictly above theirs. So `deriveClimateCell` at cognitive 15 is a near
+miss rather than a finding, and a function of exactly 60 lines is not one either;
+counting unit size at-or-over would give 39 instead of 33.
 
 The highest cyclomatic score anywhere is 14, on one function. The highest
 cognitive score is 15, which is the threshold itself, on that same function.
@@ -42,7 +43,7 @@ coverage file here, so it scores every function as untested. At zero coverage
 CRAP reduces to CC² + CC, and that identity holds for all 4,781 functions with
 no exceptions. So CRAP ≥ 30 is exactly cyclomatic ≥ 5. Both counts are 227.
 
-The only limit doing any work is a five-branch rule wearing a coverage metric's
+The only limit doing any work is a four-branch rule wearing a coverage metric's
 name.
 
 How far over the 227 sit:
@@ -66,7 +67,7 @@ The two heads are `packages/task-engine/src/generate.ts` with 24 and
 file of small sibling rules.
 
 The gate bites harder than "no thresholds set" suggests. A throwaway commit
-proved it. A new function with five branches fails `fallow audit` on CRAP. A new
+proved it. A new function with four branches fails `fallow audit` on CRAP. A new
 function of 74 trivial lines does not: it is listed as a large function and the
 audit still passes. That one refusal is live today against any changed file.
 
@@ -103,7 +104,7 @@ twenty-four times is the one already argued to be correct.
 over it. `gate = "all"` would fail any PR that touches any of 127 files, for code
 that PR did not write. That is not a standard, it is a stop.
 
-What that leaves is a ratchet, and a good one: old code keeps its five-branch
+What that leaves is a ratchet, and a good one: old code keeps its four-branch
 functions and new code may not add one. It is the behaviour the repo already had.
 This record is what makes it chosen rather than inherited.
 
