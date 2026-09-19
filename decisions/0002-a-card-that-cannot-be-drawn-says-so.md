@@ -134,8 +134,10 @@ old id back. So it is dropped, the season is rebuilt, and the drop is permanent.
 
 What that costs is real and this record will not soften it: a diary entry for a
 job the gardener actually completed under a removed template is gone for good,
-and they see a gap in the book with no explanation. It is still the right trade,
-because the entry's words were only ever derived from the template - no build
-could render it once the template is gone - and the only alternative that keeps
-the row would render the failure copy into the permanent book, which is the
-fabrication this record already refuses.
+and they see a gap in the book with no explanation. Keeping the row would not
+close that gap. The entry's words were only ever derived from the template, so
+once the template is gone no build can render it, and the fallback gives a row
+like that null diary lines and no entry at all. What keeping it would do is
+reopen the crash: a candidate naming a template this build has no entry for is
+read further down by lookups that throw on it, including the ledger the replay
+builds, which is the failure this whole record exists to remove.

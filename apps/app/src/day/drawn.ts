@@ -9,7 +9,12 @@ import { diaryPairOf, synthesise, TEMPLATES_BY_ID } from '@trellis/task-engine';
 
 import { crashFrom } from '../crash/crash';
 import { logFailure } from '../log';
-import { CARD_NOT_WRITTEN_BODY, CARD_NOT_WRITTEN_HEADLINE, CARD_NOT_WRITTEN_SUCCESS } from './copy';
+import {
+  CARD_NOT_WRITTEN_BODY,
+  CARD_NOT_WRITTEN_DIARY_NOTE,
+  CARD_NOT_WRITTEN_HEADLINE,
+  CARD_NOT_WRITTEN_SUCCESS,
+} from './copy';
 
 const COULD_NOT_WRITE_A_CARD = 'a card could not be written';
 
@@ -19,7 +24,7 @@ function fallbackDiary(templateId: string): DiaryLines {
   const template = TEMPLATES_BY_ID.get(templateId);
   const pair = template === undefined ? null : diaryPairOf(template);
   if (pair === null) return diaryLines(null, null);
-  return diaryLines(CARD_NOT_WRITTEN_HEADLINE, CARD_NOT_WRITTEN_BODY);
+  return diaryLines(CARD_NOT_WRITTEN_HEADLINE, CARD_NOT_WRITTEN_DIARY_NOTE);
 }
 
 function unwritten(candidate: TaskCandidate, createdAt: Date): Task {
