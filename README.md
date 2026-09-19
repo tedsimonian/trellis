@@ -10,7 +10,7 @@ A phone app and a server, over a set of shared packages and a body of curated da
 
 `apps/app` is the phone app, Expo and Android only. `apps/engine` runs the daily pass: once a day, for each garden, it decides what to ask and sends one message. The judgment it runs lives in `packages/task-engine` and the shared vocabulary in `packages/domain`; the rest of `packages/` holds the crop records, the long-run climate, the forecast, the model layer and the database. Nothing under `tools/` reaches a phone — those are the generators, the offline simulator and the publisher. `data/` holds the curated crops, the closed vocabularies, the climate cells and the fixtures, and `supabase/migrations` is the schema.
 
-[TIERS.md](TIERS.md) has every workspace with its tier and its dependencies, and each workspace has its own README saying what it holds and how to run it. Read the workspace README before the workspace.
+[TIERS.md](TIERS.md) lists the workspaces, and each has its own README saying what it holds and how to run it. Read the workspace README before the workspace.
 
 ## Running it
 
@@ -55,11 +55,11 @@ An applied migration is never edited. The one exception is `0001_enums.sql`, whi
 
 The free plan of [Open-Meteo](https://open-meteo.com/) is for non-commercial use only. That is a gate on releasing rather than a preference: no public release and no paying user is allowed on it, and it is not satisfiable by attribution or by lower volume. A commercial release needs a paid plan.
 
-The paid plan is also what buys the finer frost forecast. On the free path the probability is the share of four national models below freezing, so it can only ever be nought, a quarter, a half, three quarters or one, and the `watch` band is unreachable: a gardener sees three bands where the ensemble path gives four. Buying the plan changes configuration only — `TRELLIS_FORECAST_HOST`, `TRELLIS_ARCHIVE_HOST`, `TRELLIS_ENSEMBLE_HOST`, `TRELLIS_OPEN_METEO_API_KEY` and `TRELLIS_FROST_PROVIDER=ensemble` — and no code.
+The paid plan is also what a finer frost forecast would need, and the code to fetch it is not written. The probability is the share of four national models below freezing, so it can only ever be nought, a quarter, a half, three quarters or one, and the `watch` band is unreachable: a gardener sees three bands where an ensemble reading would give four. Setting `TRELLIS_FROST_PROVIDER=ensemble` today moves the band thresholds over those same four models and nothing else; the ensemble endpoint is never called.
 
 ## Where the decisions live
 
-[AGENTS.md](AGENTS.md) carries the working notes: where things are, how a change moves through the gate and out to GitHub, the house rules, and the invariants the gate cannot see. Read it before changing anything. The most surprising of those rules, and the one that fails a build: the default number of comments in this codebase is none, and the gate refuses a comment carrying a date, an attribution or a `@param` or `@returns` tag.
+[AGENTS.md](AGENTS.md) carries the working notes: where things are, how a change moves through the gate and out to GitHub, the house rules, and the invariants the gate cannot see. Read it before changing anything. The most surprising of those rules: the default number of comments in this codebase is none.
 
 [GLOSSARY.md](GLOSSARY.md) carries the words this codebase uses in a way you would not guess, each one naming the module that owns it.
 
