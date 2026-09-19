@@ -10,10 +10,11 @@
 -- family carries a variant where one planting can raise that family twice in a
 -- pass - a confirmation is asked once per unanswered task - and the variant is
 -- what keeps those two apart. The clock is read inside an Inngest step, so it
--- is one value for a run and the same on every retry of it. A retry therefore computes the key the first attempt
--- computed and its insert lands on the row already there rather than beside it,
--- and `one_task_per_candidate` in 0015 finally has one candidate row to be
--- unique over instead of a fresh one per attempt.
+-- is one value for a run and the same on every retry of it. A retry therefore
+-- computes the key the first attempt computed and its insert lands on the row
+-- already there rather than beside it, and `one_task_per_candidate` in 0015
+-- finally has one candidate row to be unique over instead of a fresh one per
+-- attempt.
 --
 -- The clock rather than the day alone, because a pass is not the only thing
 -- that runs one. `runSpacePass` is also reached from `trellis/forecast.changed`,
@@ -32,6 +33,14 @@
 -- attempt. An attempt that fails before those rows land calls the model again,
 -- and the second `agent_runs` row is then the honest cost of a call that really
 -- happened twice.
+--
+-- A candidate the retry recovers is rebuilt from that row rather than from the
+-- regeneration beside it. Generation reads the garden again, so a planting that
+-- moved between attempts can send a rule to a different template, and the copy
+-- is rendered from the candidate while the task is written from the row. The
+-- template, the slot values, the urgency, the weather dependence and the window
+-- are therefore all read back, so the card the gardener is shown and the row it
+-- was promoted from say the same thing.
 --
 -- Nullable, because a row written before this migration has no key and a unique
 -- index does not compare nulls.
