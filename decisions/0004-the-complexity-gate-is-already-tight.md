@@ -14,7 +14,8 @@ sitting on a backlog it quietly refuses to name.
 ## What we found
 
 Whole repo, thresholds dropped to nothing so every function is reported:
-**4,781 functions in 582 files.**
+**4,781 functions across 582 analysed files.** The functions sit in 509 of
+those files. The other 73 hold none.
 
 | default    | value    | functions over it | fails the gate |
 | ---------- | -------- | ----------------- | -------------- |
@@ -142,16 +143,18 @@ the answer, for the reason above. The mechanism that would close it is a saved
 health baseline compared per run. That is a different ticket and is not opened
 here.
 
-`audit.gate` is now written into `.fallowrc.json` as `new-only`. It was already
-the default. It is written down because it is a policy choice made here, not a
-number fallow chose.
+`audit.gate` is now written into `.fallowrc.json` as `new-only`. That was
+already the default, so setting it changes no behaviour. It is written down
+because this ticket was asked whether `new-only` is the right setting, and the
+answer is yes. The config file is where that answer belongs, so the next reader
+does not have to ask again.
 
-The four thresholds stay unwritten, and that is a different argument. Three of
-them are not load-bearing. Cyclomatic adds nothing at any setting of 4 or above.
-Cognitive adds nothing from 11 up; a limit of 10 adds exactly one function,
-`StageView` in `apps/app/src/screens/tasks-screen.tsx` at cyclomatic 4 and
-cognitive 11, and a limit of 9 adds two. One function is not a reason to set a
-threshold. Unit size never fails the gate.
+The four thresholds get no such line, because this ticket did not choose them.
+Three of them are not load-bearing. Cyclomatic adds nothing at any setting of 4
+or above. Cognitive adds nothing from 11 up; a limit of 10 adds exactly one
+function, `StageView` in `apps/app/src/screens/tasks-screen.tsx` at cyclomatic 4
+and cognitive 11, and a limit of 9 adds two. One function is not a reason to set
+a threshold. Unit size never fails the gate.
 
 CRAP's value is load-bearing. At zero coverage it is what puts the bar at
 cyclomatic 5. At 20 the bar would be 4, and at 42 it would be 6.
