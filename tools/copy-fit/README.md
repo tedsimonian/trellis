@@ -21,11 +21,16 @@ words, because the figure itself is never printed.
 | `... which no slot budget covers` | A template fills a slot nothing has budgeted. Add it to `SLOT_BUDGETS`                |
 
 Each budget is a stated ceiling, not a measurement of today's data. `container_label` is
-`NAME_MAX_CHARS`, the same number the naming card hands its text field, `plant_name` and `medium_name`
-sit above the longest curated names, a date is `30 Sep`, and a measurement is its widest
-rendering in either unit system, which is usually the imperial one. `medium_volume` is a
-container volume times a quantity and has no ceiling the product sets, so its budget is a
-judgement: a fill far beyond it makes one long card, never a failure.
+`NAME_MAX_CHARS`, the same number the naming card hands its text field, so the width this check
+measures and the width a gardener can type cannot drift apart. A date is `30 Sep`, and a
+measurement is its widest rendering in either unit system, which is usually the imperial one.
+
+Where a slot is filled from curated data, such as `plant_name` or `fault_names`, the budget is
+what the product says a card gives that slot, and nothing holds `data/crops/` to it:
+`pnpm crops:validate` bounds a stage observation, which is a whole card body, and no other
+curated string. `medium_volume` is a container volume times a quantity and has no ceiling the
+product sets at all. A value over its budget makes one long card and never a failure, which is
+why the half this check governs is the fixed text a developer writes.
 
 The caps themselves are `HEADLINE_MAX_CHARS` and `CARD_BODY_MAX_CHARS` in
 `@trellis/domain`, beside `WEATHER_CLAUSE_MAX_CHARS`, which is the budget the model is
