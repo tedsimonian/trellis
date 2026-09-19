@@ -174,7 +174,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   frost_band: {
     description:
-      'How likely frost is, as a band rather than a raw probability. Both frost providers produce a probability and this band is derived from it in exactly one place, so switching from the multi-model fallback to the 50-member ensemble changes a threshold table and nothing else.',
+      'How likely frost is, as a band rather than a raw probability. Both frost providers produce a probability and this band is derived from it in exactly one place, so moving from the multi-model fallback to the 50-member ensemble changes a threshold table here. It takes more than that elsewhere: the ensemble reading needs a fetch nobody has written, and changing the table without it grades the four-model reading down and withholds the frost card. decisions/0006.',
     type: 'string',
     enum: ['none', 'watch', 'elevated', 'high'],
   },

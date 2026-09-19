@@ -1,6 +1,6 @@
 import process from 'node:process';
 
-import { loadEngineEnv } from './env.js';
+import { CredentialsReadFailed, loadEngineEnv } from './env.js';
 
 // Vercel sets `VERCEL_ENV` to production, preview or development and `VERCEL_TARGET_ENV` to those
 // or a custom environment's name, and scopes environment variable values on the same axis.
@@ -56,6 +56,7 @@ export function refuseUnrunnableSchedules(
   try {
     readCredentials();
   } catch (cause) {
+    if (!(cause instanceof CredentialsReadFailed)) throw cause;
     throw new Error(
       'This deployment would register the daily pass and the daily digest, and it cannot read the credentials a pass needs, ' +
         'so every hourly run would fail from the moment Inngest learned about it. ' +

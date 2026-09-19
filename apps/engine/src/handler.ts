@@ -1,10 +1,8 @@
-import { loadEnv } from '@trellis/config';
 import { serve } from 'inngest/node';
 
 import { engineFunctions, inngest } from './index.js';
 import { refuseUnrunnableSchedules } from './schedules.js';
 
-loadEnv();
 refuseUnrunnableSchedules();
 
 // Vercel's Node runtime hands a function the same request and response objects `node:http` does,
