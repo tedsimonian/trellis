@@ -1,6 +1,16 @@
 # Trellis
 
-Trellis is an AI assisted Garden management application for users who want to start a garden and have no knowledge on how to or where to start. It uses your geolocation, weather, and other data to determine what are the best crops to get started.
+Trellis tells a gardener what to do in their garden today.
+
+It is for someone who wants to grow food and does not know where to start. It takes where you are, what you are growing in, and the weather above it, and asks for one thing at a time: sow this, water that, cover the bed tonight. It hands nobody a season plan to read on their own.
+
+## What is in here
+
+A phone app and a server, over a set of shared packages and a body of curated data, in one pnpm workspace. Everything is private; nothing is published.
+
+`apps/app` is the phone app, Expo and Android only. `apps/engine` runs the daily pass: once a day, for each garden, it decides what to ask and sends one message. The judgment it runs lives in `packages/task-engine` and the shared vocabulary in `packages/domain`; the rest of `packages/` holds the crop records, the long-run climate, the forecast, the model layer and the database. Nothing under `tools/` reaches a phone — those are the generators, the offline simulator and the publisher. `data/` holds the curated crops, the closed vocabularies, the climate cells and the fixtures, and `supabase/migrations` is the schema.
+
+[TIERS.md](TIERS.md) has every workspace with its tier and its dependencies, and each workspace has its own README saying what it holds and how to run it. Read the workspace README before the workspace.
 
 ## Running it
 
@@ -16,47 +26,40 @@ A new machine needs these before anything here runs:
 - An Inngest account, for the daily pass over each garden.
 - A Google Cloud project with a web sign-in client, and later an Android one keyed to the app's signing fingerprint.
 
-`.env` at the repository root holds the values: the Supabase project reference, address, publishable key, secret key and database password, the Expo access token, the Google web client id and secret, the AI gateway key and the two Inngest keys. It is never committed. `.env.example` is the template beside it, so a new machine copies that file to `.env` and fills each value in.
+`.env` at the repository root holds the values. `.env.example` is the template beside it, so a new machine copies that file to `.env` and fills each value in. `.env` is never committed, and `.vercelignore` is the only thing keeping it out of a deploy.
 
 ```
 pnpm install
 pnpm gate
 ```
 
-`pnpm gate` is the check the pull request has to pass: the fallow audit, the dead-export check, the crop data validation, the card copy fit, the generated artefacts, the import cycles, the typecheck, the lint and the formatting, in that order.
+`pnpm gate` is the check a pull request has to pass: the fallow audit, the dead-export check, the crop data validation, the card copy fit, the generated artefacts, the import cycles, the typecheck, the lint and the formatting, in that order. About a minute and a half. There are no tests.
 
-The fallow audit is scoped to the files that differ from the base branch and only fails on a finding that change introduces, so it looks at nothing only when nothing differs from the base. Its thresholds are the fallow defaults on purpose: `decisions/0004-the-complexity-gate-is-already-tight.md` counted every function in the repo and says why nothing was tightened. What it refuses in practice is any change that takes a function to four branches, whether it writes the function or adds a branch to an existing one.
+Two of those steps surprise people. The fallow audit only fails on a finding the change itself introduces, at the fallow defaults; `decisions/0004` counted every function in the repo and says why nothing was tightened. And the dead-export check exists because most packages publish through `export *`, which fallow reads as published surface and so can never call dead: `tools/dead-exports.ts` names a symbol nothing outside its own file mentions, and naming it in the package README is how a package says an export is surface waiting on a caller.
 
-The dead-export check is `tools/dead-exports.ts`. Most packages publish themselves through `src/index.ts`, and most of those use `export *`. fallow reads a module behind a star as published surface, so it cannot report anything there as dead. The check names a symbol exported from a hand-written file under `apps/*/src` or `packages/*/src`, generated files aside, whose name appears nowhere outside the file that declares it. Delete it, or, if it is public surface waiting on a caller, name it in the package README. It does not catch an export that only its own file uses; that is a narrower fault and fixing it is dropping the `export` keyword, not deleting the code.
+## The phone check
+
+The gate runs offline against committed data, so no step in it touches a phone. After an `internal` build — `apps/app/README.md` has how to make one — a maintainer checks by hand that it installs, that sign-in works, that a garden opens, that the day loads, and that there is no fingerprint mismatch, no missing environment value and no API error. Nothing automates this, and a release that skips it has not been checked.
 
 ## The design system
 
-The workspace package `packages/design-tokens`.
-
-It is one hand-maintained module, `packages/design-tokens/src/index.ts`, so a colour, a spacing step, a type step, a line weight or a duration is read from there.
-Nothing about it is generated, so a new value is added by editing that file.
-A figure that belongs to one component lives beside that component instead, as a named constant.
+Every value a gardener sees comes from `packages/design-tokens`, one hand-maintained module that nothing generates. A figure belonging to a single component lives beside that component instead, as a named constant. Its README has the groups.
 
 ## Migrations
 
-The schema is `supabase/migrations`, applied to the hosted project with the [Supabase CLI](https://supabase.com/docs/guides/cli) (2.115.0 or later) from the repository root.
-`SUPABASE_DB_PASSWORD` is the database password from the Supabase dashboard, under Project Settings, Database; `.env` holds it under that name, so export it before the push rather than passing `--password`.
-The project reference is `SUPABASE_PROJECT_REF` in the same file.
+The schema is `supabase/migrations`, applied to the hosted project with the Supabase CLI from the repository root. `packages/db/README.md` has the commands and what to do when the ledger and the schema disagree.
 
-```
-supabase link --project-ref <ref>   # once per machine; writes only under supabase/.temp, which is not committed
-supabase db push --dry-run          # says which migrations would be applied and applies nothing
-supabase db push                    # applies every migration the project lacks, in version order
-supabase migration list --linked    # the ledger: which versions the repository and the project each hold
-```
+An applied migration is never edited. The one exception is `0001_enums.sql`, which is regenerated in place, and whose new labels reach an already migrated project through the numbered `_enum_catchup.sql` migrations beside it.
 
-`db push` refuses a project that holds versions the repository does not, and records a migration only after every statement in it has succeeded.
-An applied migration is never edited; the one exception is the regenerated `0001_enums.sql`, whose new labels reach an already migrated project through the numbered `_enum_catchup.sql` migrations beside it.
-When the ledger is level but the schema is in doubt, `supabase db diff --linked` is the manual check; it needs Docker and is documented as unreliable on `security_invoker` views, which `task_view` is.
+## The weather service
+
+The free plan of [Open-Meteo](https://open-meteo.com/) is for non-commercial use only. That is a gate on releasing rather than a preference: no public release and no paying user is allowed on it, and it is not satisfiable by attribution or by lower volume. A commercial release needs a paid plan.
+
+The paid plan is also what buys the finer frost forecast. On the free path the probability is the share of four national models below freezing, so it can only ever be nought, a quarter, a half, three quarters or one, and the `watch` band is unreachable: a gardener sees three bands where the ensemble path gives four. Buying the plan changes configuration only — `TRELLIS_FORECAST_HOST`, `TRELLIS_ARCHIVE_HOST`, `TRELLIS_ENSEMBLE_HOST`, `TRELLIS_OPEN_METEO_API_KEY` and `TRELLIS_FROST_PROVIDER=ensemble` — and no code.
 
 ## Where the decisions live
 
-[AGENTS.md](AGENTS.md) carries the working notes: where things are, how a change moves through the gate, and the handful of rules that everything else rests on. It names no commands, because `package.json` already lists every one.
+[AGENTS.md](AGENTS.md) carries the working notes: where things are, how a change moves through the gate and out to GitHub, the house rules, and the invariants the gate cannot see. Read it before changing anything. The most surprising of those rules, and the one that fails a build: the default number of comments in this codebase is none, and the gate refuses a comment carrying a date, an attribution or a `@param` or `@returns` tag.
 
 [GLOSSARY.md](GLOSSARY.md) carries the words this codebase uses in a way you would not guess, each one naming the module that owns it.
 
@@ -66,8 +69,7 @@ When the ledger is level but the schema is in doubt, `supabase db diff --linked`
 
 `main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release.
 
-The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is for non-commercial use only, which is a gate on releasing rather than a preference; the [licensing note](docs/licensing.md) has the detail.
-The closed vocabularies the whole system shares are declared in one place and generated from there, so a new value follows [its own short procedure](docs/enum-extension.md) rather than being typed in by hand.
+The closed vocabularies the whole system shares are declared once under `data/enums/` and generated from there, so a new value follows the procedure in `tools/codegen/README.md` rather than being typed in by hand.
 
 The outside tools Trellis leans on are:
 
