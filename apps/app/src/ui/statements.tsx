@@ -171,15 +171,19 @@ export function FailureCard({
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   const carriesAnAction = children !== null;
+  const card = (
+    <StandingFailure heading={heading} hue={hue} sentence={sentence}>
+      {children}
+    </StandingFailure>
+  );
+  if (standing) return card;
   return (
     <Message
       key={`${heading}\n${sentence}`}
-      linger={standing || !leavesOnItsOwn(carriesAnAction) ? null : lingerFor(heading, sentence)}
+      linger={leavesOnItsOwn(carriesAnAction) ? lingerFor(heading, sentence) : null}
       onGone={onGone}
     >
-      <StandingFailure heading={heading} hue={hue} sentence={sentence}>
-        {children}
-      </StandingFailure>
+      {card}
     </Message>
   );
 }

@@ -29,8 +29,14 @@ export interface ReadMigration {
   readonly sql: string;
 }
 
+const LEADING_DIGITS = /^\d+/;
+
+function version(file: string): number {
+  return Number(LEADING_DIGITS.exec(file)?.[0] ?? 0);
+}
+
 function byVersion(a: string, b: string): number {
-  return (migrationNumber(a) ?? 0) - (migrationNumber(b) ?? 0);
+  return version(a) - version(b);
 }
 
 export async function migrationsInVersionOrder(): Promise<readonly ReadMigration[]> {
