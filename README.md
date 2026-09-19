@@ -60,8 +60,6 @@ When the ledger is level but the schema is in doubt, `supabase db diff --linked`
 
 [TIERS.md](TIERS.md) is generated, not written: it carries the tier of every package, counted from the dependencies each `package.json` declares, and `pnpm generate:check` fails when the file and those dependencies disagree. `tools/tiers/README.md` says why.
 
-What keeps the packages and the files from tangling is those tiers, `pnpm cycles:check` and `pnpm dead:check` — three rules that pass or fail — rather than a coupling score with a threshold on it. `decisions/0003-coupling-is-a-boundary-not-a-score.md` says why, and what `fallow health` is still good for.
-
 `decisions/` carries the decision records, numbered. A record is written by the grilling session that makes the decision, and it says what was chosen, what it rules out, and what was refused along the way.
 
 `main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release.

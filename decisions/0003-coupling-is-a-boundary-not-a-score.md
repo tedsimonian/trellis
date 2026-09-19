@@ -11,10 +11,10 @@ code, and `--type-coupling` measures public-signature coupling.
 
 Four hard boundaries landed first. `generate:check` counts the package tiers
 from the `package.json` files and fails on a cycle, an undeclared import, a
-declared-but-unimported dependency, a sideways tier move or a dependency on an
-app. `cycles:check` fails on any file-level import cycle, counting type-only
-edges. `dead:check` fails on an export nothing outside its own file names. The
-`/pure` rule refuses a Node builtin in any file a `./pure` export reaches.
+declared-but-unimported dependency or a dependency on an app. `cycles:check`
+fails on any file-level import cycle, counting type-only edges. `dead:check`
+fails on an export nothing outside its own file names. The `/pure` rule refuses
+a Node builtin in any file a `./pure` export reaches.
 
 So: does a coupling _score_ catch anything those four miss, and if it does, at
 what number?
