@@ -53,14 +53,12 @@ import {
 } from '../../onboarding/copy';
 import {
   CATALOGUE_COLUMN_GAP,
-  CATALOGUE_FILTERS,
   catalogueArrangement,
   catalogueColumns,
   catalogueCounts,
   gridLines,
   narrowedCatalogue,
   type CatalogueArrangement,
-  type CatalogueFilter,
 } from '../../onboarding/catalogue';
 import { plantListGroups, shortlistRows } from '../../onboarding/chosen';
 import {
@@ -75,8 +73,6 @@ import {
   refusingCondition,
   type ConditionMark,
   type ConditionVerdict,
-  type CropStatus,
-  type GrowingCondition,
   type Struggle,
 } from '../../onboarding/conditions';
 import type { GrowOutcome, GrowRequest } from '../../onboarding/grow-anyway';
@@ -84,6 +80,12 @@ import { shortlistFrom } from '../../onboarding/facts';
 import type { CatalogueRow, Shortlist, ShortlistRow } from '../../onboarding/shortlist';
 import { seasonSpanFor, shortlistOpensOn } from '../../onboarding/span';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
+import {
+  CATALOGUE_FILTERS,
+  type CatalogueFilter,
+  type CropStatus,
+  type GrowingCondition,
+} from '../../onboarding/verdicts';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';

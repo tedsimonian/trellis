@@ -8,9 +8,10 @@ import { useRecord } from '../record/provider';
 import { useClock } from '../use-clock';
 import { useSeason, useSeasonStore } from '../use-season';
 
-import { removalAsk, type Removal, type RemovalAsk } from './ask';
+import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
 import { typedNameMatches, type TypedName } from './typed-name';
+import type { Removal } from './what-goes';
 import { performRemoval, type RemovalSteps } from './write';
 
 export interface RemovalHandle {

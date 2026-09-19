@@ -2,7 +2,7 @@ import type { GardenSpace } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../generated/seeded-season';
 
-import type { Removal } from './ask';
+import type { Removal } from './what-goes';
 
 export function isTheOnlySpace(spaces: readonly GardenSpace[]): boolean {
   return spaces.length <= 1;

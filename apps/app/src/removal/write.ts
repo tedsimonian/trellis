@@ -5,9 +5,9 @@ import { plantingIdentityFor } from '../garden/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from '../garden/space-identity';
 import type { SignOutOutcome } from '../sign-out';
 
-import type { Removal } from './ask';
 import { SIGN_IN_STAYED } from './copy';
 import { isTheOnlySpace } from './gone';
+import type { Removal } from './what-goes';
 
 export interface RemovalCallAnswer {
   readonly error: { readonly message: string } | null;

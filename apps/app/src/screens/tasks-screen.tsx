@@ -22,7 +22,7 @@ import { asksIfFinished, takingOutAfter } from '../day/finished';
 import { offersTheLastOfIt } from '../day/last-of-it';
 import { moveOfferedBy } from '../day/moving';
 import type { Season } from '../day/season';
-import type { Removal } from '../removal/ask';
+import type { Removal } from '../removal/what-goes';
 import type { DayScreen, Stage } from '../day/state';
 import {
   confirmationOf,

@@ -104,6 +104,9 @@ jobs:
       - name: Check the generated artefacts
         run: pnpm run generate:check
 
+      - name: Check for import cycles
+        run: pnpm run cycles:check
+
       - name: Typecheck
         run: pnpm run typecheck
 

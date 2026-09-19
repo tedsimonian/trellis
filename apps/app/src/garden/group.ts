@@ -11,9 +11,14 @@ import {
 
 import { batchRowLabel, plantRowLabel } from './copy';
 import { sowingClosedOn } from './sowing-closed';
-import { drawnStateOf, isInTheGround, PLANNED, type DrawnState, type GrowthStage } from './stage';
-
-export type GroupState = 'planned' | 'sown' | 'growing' | 'finished' | 'failed' | 'shut' | 'spent';
+import {
+  drawnStateOf,
+  isInTheGround,
+  PLANNED,
+  type DrawnState,
+  type GroupState,
+  type GrowthStage,
+} from './stage';
 
 export interface PlantGroup {
   readonly plantingId: string;

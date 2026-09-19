@@ -10,7 +10,7 @@ import { dayAndShortMonth } from '../day/calendar';
 import { countWord, countWordCapitalised } from '../day/copy';
 import { bearingFromDegrees } from '../onboarding/answers';
 import { BEARING_WORD } from '../onboarding/copy';
-import type { GroupState } from './group';
+import type { GroupState } from './stage';
 
 export const GARDEN_HEADING = 'The garden';
 

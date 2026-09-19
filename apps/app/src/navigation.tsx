@@ -120,7 +120,7 @@ import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './onboarding/carry-over';
 import { lengthIn } from './onboarding/bands';
 import { readBuildIdentity } from './read-build-identity';
-import type { Removal } from './removal/ask';
+import type { Removal } from './removal/what-goes';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
 import { AddMoreScreen } from './screens/add-more-screen';

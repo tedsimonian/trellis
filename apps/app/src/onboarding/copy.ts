@@ -4,8 +4,7 @@ import { countWord, countWordCapitalised } from '../day/copy';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
 import { SUN_BOUNDARY, type SunHoursAnswer } from './answers';
-import type { CatalogueFilter } from './catalogue';
-import type { CropStatus, GrowingCondition } from './conditions';
+import type { CatalogueFilter, CropStatus, GrowingCondition } from './verdicts';
 
 export function stepCount(step: number, total: number): string {
   return `${String(step)} of ${String(total)}`;

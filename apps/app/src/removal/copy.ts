@@ -1,4 +1,4 @@
-import type { RemovalKind } from './ask';
+import type { RemovalKind } from './what-goes';
 
 export const ACCOUNT_NAME = 'Your account';
 
