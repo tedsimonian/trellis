@@ -4,7 +4,6 @@ import {
   FROST_TOLERANCE_VALUES,
   TEMPERATURE_UNIT_VALUES,
   UNIT_SYSTEM_VALUES,
-  assertNever,
   mediaForContainer,
   renderMeasurementProse,
   unitPreferencesOf,
@@ -1597,27 +1596,4 @@ export function formatLintIssues(issues: readonly LintIssue[]): string {
   lines.push('');
   lines.push(`${String(issues.length)} issue${issues.length === 1 ? '' : 's'}.`);
   return lines.join('\n');
-}
-
-export function describeEntryCondition(
-  condition: CropRecord['stages'][number]['entry_condition'],
-): string {
-  switch (condition.kind) {
-    case 'task_completed':
-      return `once the ${condition.family} task is done`;
-    case 'user_observation':
-      return `once you answer "${condition.prompt}"`;
-    case 'elapsed_days':
-      return `after ${String(condition.days)} days`;
-    case 'date_relative_to_frost':
-      return condition.weeks_after_last_frost === undefined
-        ? `${String(condition.weeks_after_first_frost ?? 0)} weeks from the first autumn frost`
-        : `${String(condition.weeks_after_last_frost)} weeks from the last spring frost`;
-    case 'soil_temp_reached':
-      return `once the soil reaches ${String(condition.soil_temp_c)} C`;
-    case 'photoperiod_reached':
-      return `once the day is ${String(condition.daylight_hours)} hours long`;
-    default:
-      return assertNever(condition, 'stage entry condition');
-  }
 }

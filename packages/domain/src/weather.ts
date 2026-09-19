@@ -38,7 +38,6 @@ export const frostUnansweredDaySchema = forecastDayFactsSchema.extend({
   frost_band: z.null(),
   frost_member_count: z.literal(0),
 });
-export type FrostUnansweredDay = z.infer<typeof frostUnansweredDaySchema>;
 
 export const forecastDaySchema = z.union([frostAnsweredDaySchema, frostUnansweredDaySchema]);
 export type ForecastDay = z.infer<typeof forecastDaySchema>;

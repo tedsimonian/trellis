@@ -25,12 +25,3 @@ export function withoutMarkers(value: string): string {
 export function gardenerText(value: string): string {
   return `${GARDENER_TEXT_OPEN}${withoutMarkers(value)}${GARDENER_TEXT_CLOSE}`;
 }
-
-const MARKED_SPAN = new RegExp(
-  `${GARDENER_TEXT_OPEN}[^${GARDENER_TEXT_OPEN}${GARDENER_TEXT_CLOSE}]*${GARDENER_TEXT_CLOSE}`,
-  'gu',
-);
-
-export function withoutMarkedSpans(prompt: string): string {
-  return prompt.replace(MARKED_SPAN, '');
-}

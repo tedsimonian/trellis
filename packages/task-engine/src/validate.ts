@@ -39,11 +39,6 @@ const RANGE_CHECKED_SLOTS: Readonly<
   spacing: (crop) => crop.sowing.spacing_in_row_cm,
 };
 
-export interface Rejection {
-  readonly candidate: TaskCandidate;
-  readonly reason: string;
-}
-
 export interface ValidationResult {
   readonly validated: readonly TaskCandidate[];
   readonly judged: readonly JudgedCandidate[];
