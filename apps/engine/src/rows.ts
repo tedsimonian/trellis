@@ -200,5 +200,10 @@ export const taskCandidateRowSchema = z.object({
   candidate_key: z.string().min(1),
   status: taskCandidateStatusSchema,
   reason: z.string().nullable(),
+  template_id: z.string().min(1),
   slot_values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+  urgency: urgencySchema,
+  weather_dependent: z.boolean(),
+  window_start: timestampSchema,
+  window_end: timestampSchema,
 });

@@ -119,7 +119,15 @@ function judgedAlready(
     const row = decided.get(candidateKey(candidate, at));
     if (row === undefined) continue;
     judged.push({
-      candidate: { ...candidate, slot_values: row.slotValues },
+      candidate: {
+        ...candidate,
+        template_id: row.templateId,
+        slot_values: row.slotValues,
+        urgency: row.urgency,
+        weather_dependent: row.weatherDependent,
+        window_start: row.windowStart,
+        window_end: row.windowEnd,
+      },
       status: row.status,
       reason: row.reason,
     });

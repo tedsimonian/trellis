@@ -1,4 +1,4 @@
-import type { SlotValue, TaskCandidate, TaskCandidateStatus } from '@trellis/domain';
+import type { SlotValue, TaskCandidate, TaskCandidateStatus, Urgency } from '@trellis/domain';
 
 import { taskCandidateRowSchema } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
@@ -15,7 +15,12 @@ export interface DecidedCandidate {
   readonly rowId: string;
   readonly status: TaskCandidateStatus;
   readonly reason: string | null;
+  readonly templateId: string;
   readonly slotValues: Readonly<Record<string, SlotValue>>;
+  readonly urgency: Urgency;
+  readonly weatherDependent: boolean;
+  readonly windowStart: Date;
+  readonly windowEnd: Date;
 }
 
 async function readKeyBatch(
@@ -27,13 +32,25 @@ async function readKeyBatch(
     () =>
       client
         .from('task_candidates')
-        .select('id,candidate_key,status,reason,slot_values')
+        .select(
+          'id,candidate_key,status,reason,template_id,slot_values,urgency,weather_dependent,window_start,window_end',
+        )
         .in('candidate_key', candidateKeys),
     taskCandidateRowSchema,
   );
   return rows.map((row) => [
     row.candidate_key,
-    { rowId: row.id, status: row.status, reason: row.reason, slotValues: row.slot_values },
+    {
+      rowId: row.id,
+      status: row.status,
+      reason: row.reason,
+      templateId: row.template_id,
+      slotValues: row.slot_values,
+      urgency: row.urgency,
+      weatherDependent: row.weather_dependent,
+      windowStart: new Date(row.window_start),
+      windowEnd: new Date(row.window_end),
+    },
   ]);
 }
 
