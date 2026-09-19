@@ -7,11 +7,12 @@ import {
   taskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
-import { type SeededDay, synthesise, workGroupOf } from '@trellis/task-engine';
+import { type SeededDay, workGroupOf } from '@trellis/task-engine';
 
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../record/answers';
 import { dayBounds, monthAfter, monthKey } from './calendar';
+import { drawn } from './drawn';
 import { NOTHING_CLOSING_CLAUSE, THIS_MONTH, beforeMonth, restReasonLine } from './copy';
 import { dayOf, lastDate, type Season } from './season';
 import { daysLeft } from './window';
@@ -92,7 +93,7 @@ function orderedStack(
   for (const candidate of releasedBy(season, date)) {
     if (seen.has(candidate.id) || !stillAsking(candidate, date, settled)) continue;
     seen.add(candidate.id);
-    tasks.push(synthesise(candidate, at, units));
+    tasks.push(drawn(candidate, at, units));
   }
   return tasks.sort((left, right) => compareForDay(left, right, at));
 }
