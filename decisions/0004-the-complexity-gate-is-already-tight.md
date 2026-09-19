@@ -97,13 +97,23 @@ answer it for itself.
 **Nothing is tightened. The thresholds stay at the fallow defaults and the gate
 stays `new-only`.**
 
-Tightening cyclomatic or cognitive would change nothing, because there is no
-function to catch. To make either bite you would have to set it near 5, which is
-where the CRAP rule already sits by accident. A cyclomatic limit there flags
+Tightening cyclomatic or cognitive is theatre, and not because the tail is
+empty. It is not: 29 functions are above cyclomatic 7, and 25 are above
+cognitive 9. The reason is subsumption. CRAP already fires at cyclomatic 5,
+which is stricter than any cyclomatic limit anyone would set, so a cyclomatic
+limit above 5 can only catch functions CRAP has caught already.
+
+Cognitive is not strictly subsumed, but it very nearly is. Of the 17 functions
+above cognitive 10, one is not already a CRAP finding. Above cognitive 9 it is
+two. Both are low-branch, high-nesting components.
+
+To make either limit bite widely you would have to set it near 5, which is where
+the CRAP rule already sits by accident. A cyclomatic limit there flags
 `generate.ts` twenty-four times. A cognitive limit there flags
 `packages/crop-schema/src/lint.ts` twenty times and `generate.ts` nineteen.
 Either way, the files it hits hardest are the two long files of small sibling
-rules already argued to be correct.
+rules already argued to be correct. The gate's real bar is cyclomatic 5 whatever
+the other two numbers say.
 
 `new-only` stays because the live rule is cyclomatic ≥ 5 and 227 functions are
 over it. `gate = "all"` would fail any PR that touches any of 127 files, for code
@@ -113,10 +123,13 @@ What that leaves is a ratchet, and a good one: old code keeps its four-branch
 functions and new code may not add one. It is the behaviour the repo already had.
 This record is what makes it chosen rather than inherited.
 
-`audit.gate` is now written into `.fallowrc.json` as `new-only`. It was already
-the default. The point is that a fallow release cannot change it under us, and a
-reader cannot assume nobody thought about it. CI pins the fallow version; a
-developer running `pnpm gate` does not.
+`audit.gate` is now written into `.fallowrc.json` as `new-only`, and the four
+thresholds are written beside it: cyclomatic 20, cognitive 15, CRAP 30.0 and unit
+size 60. All five were already the defaults. The numbers are written down, not
+changed. The point is that a fallow release cannot move them under us, and a
+reader cannot assume nobody thought about them. CI pins the fallow version; a
+developer running `pnpm gate` does not, so an upstream default that shifts would
+shift a local verdict without a commit here.
 
 ## What we refused
 
