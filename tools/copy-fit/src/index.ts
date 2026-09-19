@@ -1,10 +1,15 @@
-import { CARD_BODY_MAX_CHARS, HEADLINE_MAX_CHARS, WEATHER_CLAUSE_MAX_CHARS } from '@trellis/domain';
+import {
+  CARD_BODY_MAX_CHARS,
+  HEADLINE_MAX_CHARS,
+  NAME_MAX_CHARS,
+  WEATHER_CLAUSE_MAX_CHARS,
+} from '@trellis/domain';
 import { TEMPLATES, slotNamesIn, widestFill, type TaskTemplate } from '@trellis/task-engine';
 
 export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   closed_on: 6,
   connective_weather_clause: WEATHER_CLAUSE_MAX_CHARS,
-  container_label: 28,
+  container_label: NAME_MAX_CHARS,
   crop_ceiling: 5,
   damage_temp_min: 5,
   day_temp_max: 5,
@@ -30,12 +35,11 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   plant_name: 18,
   planting_out_date: 6,
   run_days: 3,
-  sow_depth: 7,
-  soil_temp_min: 5,
+  sow_depth: 8,
   spacing: 9,
   support_kind: 10,
   temperature_min: 5,
-  water_depth: 7,
+  water_depth: 8,
   weeks_to_planting_out: 3,
 };
 

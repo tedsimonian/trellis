@@ -1,9 +1,10 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { NAME_MAX_CHARS } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { nameCounter, BACK_FROM_NAME, CALL_IT_THAT, NOTHING_TO_CALL_IT_YET } from '../garden/copy';
-import { nameGiven, NAME_MAX_CHARS, type NameRow } from '../garden/naming';
+import { nameGiven, type NameRow } from '../garden/naming';
 import { textStyle, useThemed } from '../theme';
 import { PrimaryButton } from '../ui/controls';
 import { PushedScreen } from '../ui/pushed-screen';

@@ -21,7 +21,7 @@ words, because the figure itself is never printed.
 | `... which no slot budget covers` | A template fills a slot nothing has budgeted. Add it to `SLOT_BUDGETS`                |
 
 Each budget is a stated ceiling, not a measurement of today's data. `container_label` is
-the 28 characters the naming card lets a gardener type, `plant_name` and `medium_name`
+`NAME_MAX_CHARS`, the same number the naming card hands its text field, `plant_name` and `medium_name`
 sit above the longest curated names, a date is `30 Sep`, and a measurement is its widest
 rendering in either unit system, which is usually the imperial one. `medium_volume` is a
 container volume times a quantity and has no ceiling the product sets, so its budget is a
