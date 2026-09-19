@@ -49,5 +49,5 @@ extensions, which means adding `eslint-import-resolver-typescript` to make the r
 anything at all.
 
 A rule that reports zero on every cycle in the repository is worse than no rule, because
-it reads as proof. So the gate gets a step that counts every edge instead: about 1.5
+it reads as proof. So the gate gets a step that counts every edge instead: about two
 seconds over 517 files, against a lint run of around 45.
