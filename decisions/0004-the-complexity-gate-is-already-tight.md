@@ -1,4 +1,4 @@
-# 0003 — The complexity gate is already tight
+# 0004 — The complexity gate is already tight
 
 ## The question
 
