@@ -87,22 +87,27 @@ export function appFaults(packages: readonly WorkspacePackage[]): readonly strin
   );
 }
 
-const WRITTEN_ENTRY = /^## L(\d+)$|^- `(@trellis\/[^`]+)`([^\n]*)$/gm;
+const WRITTEN_SECTION = /^## L/m;
 
-const WRITTEN_EDGE = /`(@trellis\/[^`]+)`/g;
+const WRITTEN_ENTRY = /^- `@trellis\/.*$/gm;
+
+const WRITTEN_NAME = /`(@trellis\/[^`]+)`/g;
 
 interface WrittenPackage {
   readonly tier: number;
   readonly edges: readonly string[];
 }
 
+function namesIn(entry: string): readonly string[] {
+  return [...entry.matchAll(WRITTEN_NAME)].map(([, name]) => name ?? '');
+}
+
 function writtenPackages(contents: string): ReadonlyMap<string, WrittenPackage> {
   const written = new Map<string, WrittenPackage>();
-  let tier = 0;
-  for (const [, heading, name, rest] of contents.matchAll(WRITTEN_ENTRY)) {
-    if (heading !== undefined) tier = Number(heading);
-    else if (name !== undefined) {
-      const edges = [...(rest ?? '').matchAll(WRITTEN_EDGE)].map(([, edge]) => edge ?? '');
+  for (const section of contents.split(WRITTEN_SECTION).slice(1)) {
+    const tier = Number.parseInt(section, 10);
+    for (const [entry] of section.matchAll(WRITTEN_ENTRY)) {
+      const [name = '', ...edges] = namesIn(entry);
       written.set(name, { tier, edges });
     }
   }
