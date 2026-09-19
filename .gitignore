@@ -27,3 +27,8 @@ supabase/.temp/
 # this is repository content. Unanchored, because the CLI writes one of these
 # beside every project it builds.
 .vercel/
+
+# The knowledge graph `/graphify` builds from this repository. It is a reading of
+# the code rather than part of it, rebuilt from the source it describes, and it
+# carries an extraction cache of several hundred files.
+graphify-out/
