@@ -129,16 +129,19 @@ functions and new code may not add one. It is the behaviour the repo already had
 This record is what makes it chosen rather than inherited.
 
 `audit.gate` is now written into `.fallowrc.json` as `new-only`. It was already
-the default. The gate is a policy choice made here, so a fallow release must not
-move it under us. CI pins the fallow version; a developer running `pnpm gate`
-does not.
+the default. It is written down because it is a policy choice made here, not a
+number fallow chose.
 
-The four thresholds stay unwritten, and that is not the same argument. They are
-fallow's judgement, not ours, and the measurement is why we are content to
-inherit a change to them: none of the four is load-bearing here. Only CRAP ever
-fires, and it fires because there is no coverage file rather than because of its
-value. Pinning numbers we did not choose would block a fallow improvement from
-reaching us, and claim a decision this ticket did not make.
+The four thresholds stay unwritten, and that is a different argument. Three of
+them are not load-bearing: cyclomatic and cognitive can add nothing at any
+setting worth having, and unit size never fails the gate. CRAP's value is
+load-bearing. At zero coverage it is what puts the bar at cyclomatic 5. At 20
+the bar would be 4, and at 42 it would be 6.
+
+It stays unpinned anyway, because the verdict that matters cannot drift.
+`ci.yml` pins `FALLOW_VERSION`, and the README tells a developer to install that
+same version, so a default can only move behind a commit to `ci.yml`. A local
+`pnpm gate` run against some other fallow is a convenience, not the authority.
 
 ## What we refused
 
