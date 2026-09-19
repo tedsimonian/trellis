@@ -6,9 +6,11 @@
 --
 -- **The candidate carries the key of the pass that proposed it.** It is
 -- `candidateId` from packages/task-engine/src/generate.ts, which is the space,
--- the planting, the family and the day, and the pass clock beside it. The clock
--- is read inside an Inngest step, so it is one value for a run and the same on
--- every retry of it. A retry therefore computes the key the first attempt
+-- the planting, the family and the day, and the pass clock beside it. The
+-- family carries a variant where one planting can raise that family twice in a
+-- pass - a confirmation is asked once per unanswered task - and the variant is
+-- what keeps those two apart. The clock is read inside an Inngest step, so it
+-- is one value for a run and the same on every retry of it. A retry therefore computes the key the first attempt
 -- computed and its insert lands on the row already there rather than beside it,
 -- and `one_task_per_candidate` in 0015 finally has one candidate row to be
 -- unique over instead of a fresh one per attempt.

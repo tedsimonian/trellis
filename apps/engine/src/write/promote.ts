@@ -42,9 +42,9 @@ export async function recordCandidates(
     client,
     judged.map((entry) => candidateKey(entry.candidate, at)),
   );
-  if (stored.size !== judged.length) {
+  if (judged.some((entry) => !stored.has(candidateKey(entry.candidate, at)))) {
     throw new Error(
-      `task_candidates: sent ${judged.length} candidates and read back ${stored.size} rows.`,
+      `task_candidates: ${judged.length} candidates did not all come back with a row.`,
     );
   }
   return stored;
