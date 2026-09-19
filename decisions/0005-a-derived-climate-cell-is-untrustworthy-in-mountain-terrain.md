@@ -11,6 +11,8 @@ Is the derivation right, and if it is wrong somewhere, how does the product tell
 ## What we found
 
 The derivation was measured against NOAA NCEI's 1991-2020 U.S. Climate Normals and the USDA 2023 Plant Hardiness Zone Map, at seven locations chosen to be unlike each other: 3 m to 2135 m of elevation, a 115 day growing season to a year-round one, five USDA zones, and marine, continental, subtropical, high-plains, mountain and desert climates.
+The recordings it was measured from are tracked at `data/fixtures/climate-validation/`, one file per location.
+They hold daily minimum air temperature and nothing else, so no soil temperature was ever read here.
 
 **It is correct at every lowland location, and it fails in mountain terrain.**
 
