@@ -1,8 +1,10 @@
 import process from 'node:process';
 
+import { REPO_ROOT } from '@trellis/config';
+
 import { readImports } from './index.js';
 
-const reading = readImports(process.cwd());
+const reading = readImports(REPO_ROOT);
 
 console.log(
   `Read every import in ${String(reading.files)} source files under apps/ and packages/.`,

@@ -407,6 +407,10 @@ importers:
         version: 4.4.3
 
   tools/cycles:
+    dependencies:
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
     devDependencies:
       typescript:
         specifier: ^5.9.3

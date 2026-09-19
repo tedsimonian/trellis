@@ -6,6 +6,9 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "dependencies": {
+    "@trellis/config": "workspace:*"
+  },
   "devDependencies": {
     "typescript": "^5.9.3"
   }

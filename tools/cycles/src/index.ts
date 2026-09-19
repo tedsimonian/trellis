@@ -7,7 +7,7 @@ const SEARCHED = ['apps', 'packages'];
 
 const NOT_SOURCE = new Set(['node_modules', 'dist', '.expo']);
 
-const ENDINGS = ['.ts', '.tsx', '.mts', '.cts', '/index.ts', '/index.tsx'];
+const ENDINGS = ['.ts', '.tsx', '/index.ts', '/index.tsx'];
 
 const NOTHING: readonly string[] = [];
 
@@ -70,9 +70,51 @@ function workspacePackages(root: string): ReadonlyMap<string, string> {
   return new Map(directories.flatMap(entryPointsOf));
 }
 
+function isModuleCall(node: ts.Node): node is ts.CallExpression {
+  if (!ts.isCallExpression(node)) return false;
+  const called = node.expression;
+  return (
+    called.kind === ts.SyntaxKind.ImportKeyword ||
+    (ts.isIdentifier(called) && called.text === 'require')
+  );
+}
+
+const SPECIFIERS: readonly ((node: ts.Node) => ts.Node | undefined)[] = [
+  (node) => (ts.isImportDeclaration(node) ? node.moduleSpecifier : undefined),
+  (node) => (ts.isExportDeclaration(node) ? node.moduleSpecifier : undefined),
+  (node) =>
+    ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)
+      ? node.moduleReference.expression
+      : undefined,
+  (node) =>
+    ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)
+      ? node.argument.literal
+      : undefined,
+  (node) => (isModuleCall(node) ? node.arguments[0] : undefined),
+];
+
+function specifierOf(node: ts.Node): string | null {
+  const named = SPECIFIERS.map((read) => read(node)).find((one) => one !== undefined);
+  return named !== undefined && ts.isStringLiteral(named) ? named.text : null;
+}
+
 function specifiersIn(path: string): readonly string[] {
-  const read = ts.preProcessFile(readFileSync(path, 'utf8'), true, true);
-  return read.importedFiles.map((reference) => reference.fileName);
+  const kind = path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const page = ts.createSourceFile(
+    path,
+    readFileSync(path, 'utf8'),
+    ts.ScriptTarget.Latest,
+    false,
+    kind,
+  );
+  const found: string[] = [];
+  const walk = (node: ts.Node): void => {
+    const specifier = specifierOf(node);
+    if (specifier !== null) found.push(specifier);
+    ts.forEachChild(node, walk);
+  };
+  walk(page);
+  return found;
 }
 
 function namedFile(

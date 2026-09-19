@@ -5,8 +5,10 @@ imports.
 
 ## What it does
 
-`pnpm cycles:check` parses every `import`, `export ... from`, `import()` and `import(...)`
-type in every `.ts` and `.tsx` file under `apps/` and `packages/`, resolves each local and
+`pnpm cycles:check` walks the syntax tree of every `.ts` and `.tsx` file under `apps/` and
+`packages/` for the module specifier of every form that names one — `import`,
+`export ... from` including `export * as N from`, `import()`, `import(...)` type,
+`import x = require(...)` and `require()`, resolves each local and
 `@trellis/*` specifier to a file on disk, and fails the gate naming any loop it finds.
 
 It names one loop per import that closes one, not every route around a knot, because the
