@@ -1,5 +1,11 @@
-import { diaryLines, type Task, type TaskCandidate, type UnitPreferences } from '@trellis/domain';
-import { synthesise } from '@trellis/task-engine';
+import {
+  diaryLines,
+  type DiaryLines,
+  type Task,
+  type TaskCandidate,
+  type UnitPreferences,
+} from '@trellis/domain';
+import { diaryPairOf, synthesise, TEMPLATES_BY_ID } from '@trellis/task-engine';
 
 import { crashFrom } from '../crash/crash';
 import { logFailure } from '../log';
@@ -9,13 +15,20 @@ const COULD_NOT_WRITE_A_CARD = 'a card could not be written';
 
 const ALREADY_REPORTED = new Set<string>();
 
+function fallbackDiary(templateId: string): DiaryLines {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  const pair = template === undefined ? null : diaryPairOf(template);
+  if (pair === null) return diaryLines(null, null);
+  return diaryLines(CARD_NOT_WRITTEN_HEADLINE, CARD_NOT_WRITTEN_BODY);
+}
+
 function unwritten(candidate: TaskCandidate, createdAt: Date): Task {
   return {
     headline: CARD_NOT_WRITTEN_HEADLINE,
     card_body: CARD_NOT_WRITTEN_BODY,
     instructions: CARD_NOT_WRITTEN_BODY,
     success_criterion: CARD_NOT_WRITTEN_SUCCESS,
-    ...diaryLines(CARD_NOT_WRITTEN_HEADLINE, CARD_NOT_WRITTEN_BODY),
+    ...fallbackDiary(candidate.template_id),
     id: candidate.id,
     garden_space_id: candidate.garden_space_id,
     planting_id: candidate.planting_id,
@@ -38,8 +51,8 @@ export function drawn(candidate: TaskCandidate, createdAt: Date, units: UnitPref
   try {
     return synthesise(candidate, createdAt, units);
   } catch (thrown) {
-    if (!ALREADY_REPORTED.has(candidate.id)) {
-      ALREADY_REPORTED.add(candidate.id);
+    if (!ALREADY_REPORTED.has(candidate.template_id)) {
+      ALREADY_REPORTED.add(candidate.template_id);
       logFailure(COULD_NOT_WRITE_A_CARD, `${candidate.template_id}: ${crashFrom(thrown).message}`);
     }
     return unwritten(candidate, createdAt);

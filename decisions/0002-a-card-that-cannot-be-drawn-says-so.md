@@ -70,11 +70,19 @@ before it ever ships.
 **It stays answerable.** The gardener can still settle it and clear it off the
 day, rather than being stuck with a card that cannot be got rid of.
 
+**The fallback never invents a diary entry that would not otherwise exist.** A
+book entry is derived from the template's diary pair, and not every template
+declares one - a stage observation and "is it finished" declare none, and settling
+those writes nothing today. So the fallback carries diary lines only where the
+template declares a pair, and null lines where it does not. Where it does, the
+honest line stands: the gardener settled that job, they did the work, and a gap
+in the book would hide it.
+
 **Silence is not acceptable, here either.** The swallowed error is logged with
 the template that failed, so the failure is findable from a device log rather
-than only from a gardener's account of a strange card. Once per candidate: the
-day is re-drawn on every render, and a line repeated a thousand times hides the
-one that matters. Dropped stale candidates get one line as the season is read,
+than only from a gardener's account of a strange card. Once per template: the
+day is re-drawn on every render and the season sheet draws every candidate of
+the season, and a line repeated a thousand times hides the one that matters. Dropped stale candidates get one line as the season is read,
 saying how many went and which templates they named - a season can hold hundreds
 of rows from one removed family, and the filtered season is not written back, so
 a line per row would be a line per row on every launch forever.
@@ -85,8 +93,8 @@ a line per row would be a line per row on every launch forever.
 tidier and it is a lie. This app's whole contract with a gardener is that what
 is on the screen is the day: they act on absence as much as on presence. A card
 that quietly vanishes does not look like a fault, it looks like there is nothing
-to do, and the cost lands on the plant. An ugly card costs a moment of ugliness and the gardener can go and
-look at the bed themselves. It would also be a regression in honesty dressed as
+to do, and the cost lands on the plant. An ugly card costs a moment of ugliness
+and the gardener can go and look at the bed themselves. It would also be a regression in honesty dressed as
 a fix: today the app at least says something is wrong.
 
 **A boundary around each card.** It is the obvious React answer and it catches
@@ -111,3 +119,13 @@ versions the stored season. It is also the direction we want to be wrong in:
 before this, that same stored season took the whole screen down on every launch,
 and being asked again is a smaller harm than losing the day - the gardener can
 answer it.
+
+**Keeping a dropped candidate so the book can still show it.** Dropping a stale
+candidate at load takes the gardener's diary entry for it with it, and they see
+a gap where finished work used to be. We are not keeping the row to close that
+gap. A diary entry is derived, not stored prose: its words come from the
+template's diary pair, so when this build does not ship that template the entry
+cannot be derived at all, by anyone. Keeping the row only so the book can render
+"I could not write this card" into a permanent record is the fabrication the
+rule above exists to stop. This build shows nothing for it; a build that ships
+the template shows it again.
