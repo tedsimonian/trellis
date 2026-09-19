@@ -68,8 +68,10 @@ file of small sibling rules.
 
 The gate bites harder than "no thresholds set" suggests. A throwaway commit
 proved it. A new function with four branches fails `fallow audit` on CRAP. A new
-function of 74 trivial lines does not: it is listed as a large function and the
-audit still passes. That one refusal is live today against any changed file.
+function of 74 trivial lines does not: the audit prints `No issues` and never
+names it. The large-functions list only appears once a CRAP finding has opened
+the Complexity section, so on its own the length limit holds nothing and reports
+nothing. That one refusal is live today against any changed file.
 
 ### Why generate.ts is safe
 
