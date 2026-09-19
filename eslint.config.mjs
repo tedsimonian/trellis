@@ -227,22 +227,24 @@ const WORKSPACE_PACKAGES = new Map(
 );
 
 // An `exports` entry is either the path itself or a condition map holding it.
-const exportTarget = (entry) => {
-  const target = typeof entry === 'string' ? entry : (entry?.default ?? entry?.import);
-  return typeof target === 'string' ? target : undefined;
+const exportTarget = (entry) =>
+  [entry, entry?.default, entry?.import].find((target) => typeof target === 'string');
+
+const relativeTarget = (specifier, importer) => {
+  if (!specifier.endsWith('.js')) return undefined;
+  const target = join(dirname(importer), specifier.replace(/\.js$/u, '.ts'));
+  return existsSync(target) ? target : undefined;
 };
 
-const resolveWorkspaceImport = (specifier, importer) => {
-  if (specifier.startsWith('.')) {
-    if (!specifier.endsWith('.js')) return undefined;
-    const target = join(dirname(importer), specifier.replace(/\.js$/u, '.ts'));
-    return existsSync(target) ? target : undefined;
-  }
+const packageTarget = (specifier) => {
   const [scope, name, ...subpath] = specifier.split('/');
   const pkg = WORKSPACE_PACKAGES.get(`${scope}/${name}`);
   const target = exportTarget(pkg?.exports[['.', ...subpath].join('/')]);
   return target === undefined ? undefined : join(import.meta.dirname, 'packages', pkg.dir, target);
 };
+
+const resolveWorkspaceImport = (specifier, importer) =>
+  specifier.startsWith('.') ? relativeTarget(specifier, importer) : packageTarget(specifier);
 
 const workspaceImportsOf = (file) =>
   [...readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/gu)]
