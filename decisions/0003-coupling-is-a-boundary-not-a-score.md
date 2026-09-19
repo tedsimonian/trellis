@@ -72,7 +72,7 @@ true: this one cannot see them.
 
 ## The decision
 
-**Coupling is governed by boundaries, not by a score.** No eighth gate step, no
+**Coupling is governed by boundaries, not by a score.** No extra gate step, no
 threshold, no new tool.
 
 **What holds coupling is the four rules that already run.** Package coupling is
