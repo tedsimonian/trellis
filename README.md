@@ -56,6 +56,8 @@ When the ledger is level but the schema is in doubt, `supabase db diff --linked`
 
 [GLOSSARY.md](GLOSSARY.md) carries the words this codebase uses in a way you would not guess, each one naming the module that owns it.
 
+[TIERS.md](TIERS.md) is generated, not written: it carries the tier of every package, counted from the dependencies each `package.json` declares, and `pnpm generate:check` fails when the file and those dependencies disagree. `tools/tiers/README.md` says why.
+
 `decisions/` carries the decision records, numbered. A record is written by the grilling session that makes the decision, and it says what was chosen, what it rules out, and what was refused along the way.
 
 `main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release.

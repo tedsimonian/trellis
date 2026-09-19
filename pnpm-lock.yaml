@@ -520,6 +520,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/weather
 
+  tools/tiers:
+    dependencies:
+      '@trellis/artefacts':
+        specifier: workspace:*
+        version: link:../artefacts
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
 packages:
 
   '@ai-sdk/gateway@4.0.49':
