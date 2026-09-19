@@ -144,11 +144,6 @@ const AREA_UNIT_NAME: Readonly<Record<UnitSystem, string>> = {
   imperial: 'square yard',
 };
 
-const AREA_UNIT_SYMBOL: Readonly<Record<UnitSystem, string>> = {
-  metric: 'm\u00b2',
-  imperial: 'yd\u00b2',
-};
-
 // Canada is officially metric, so CA is on this list deliberately rather than by mistake.
 const IMPERIAL_DEFAULT_COUNTRIES: readonly string[] = ['US', 'CA'];
 
@@ -310,10 +305,6 @@ export function formatMeasurement(measurement: Measurement, preferences: UnitPre
 
 export function areaUnitName(preferences: UnitPreferences): string {
   return AREA_UNIT_NAME[preferences.length];
-}
-
-export function formatArea(area: string, preferences: UnitPreferences): string {
-  return `${area} ${AREA_UNIT_SYMBOL[preferences.length]}`;
 }
 
 export function formatWaterOverArea(

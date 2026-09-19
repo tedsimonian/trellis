@@ -124,23 +124,3 @@ export function taskWindowState(task: WindowBearing, at: Date): TaskWindowState 
   }
   return 'scheduled';
 }
-
-const WINDOW_STATE_ORDER: readonly TaskWindowState[] = [
-  'overdue',
-  'approaching',
-  'open',
-  'scheduled',
-  'inactive',
-];
-
-export function compareTasksForDisplay(left: Task, right: Task, at: Date): number {
-  const leftState = WINDOW_STATE_ORDER.indexOf(taskWindowState(left, at));
-  const rightState = WINDOW_STATE_ORDER.indexOf(taskWindowState(right, at));
-  if (leftState !== rightState) {
-    return leftState - rightState;
-  }
-  if (left.urgency !== right.urgency) {
-    return right.urgency - left.urgency;
-  }
-  return left.window_end.getTime() - right.window_end.getTime();
-}

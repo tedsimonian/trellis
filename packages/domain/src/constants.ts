@@ -50,9 +50,6 @@ const FURTHEST_PROTECTIVE_FROST_DAYS = Math.max(
 // A garden's own day and the UTC day the window is measured in are at most a whole day apart.
 const FROST_WINDOW_SLACK_DAYS = 2;
 
-/** An unheated structure loses heat to a clear sky all night and is near the outside air by dawn. */
-export const UNHEATED_GREENHOUSE_FROST_OFFSET_C = 0;
-
 /** A lower bound: the bottom of the published 10 to 20 F rise a ventilated greenhouse runs in extreme heat. https://farm-energy.extension.org/greenhouse-ventilation/ */
 export const VENTED_GREENHOUSE_MINIMUM_RISE_C = 5.6;
 
@@ -361,8 +358,6 @@ export const CONFIRMATION_GRACE_DAYS_BY_FAMILY: Readonly<Record<TaskFamily, numb
 
 export const CONFIRMATION_WINDOW_DAYS = 3;
 
-export const ENGINE_CANCEL_RATE_THRESHOLD = unitInterval(0.05);
-
 /** Sixty-four percent of users abandon an app that sends more than five pushes a week. */
 export const NOTIFICATION_POLICY: {
   readonly minimumDigestUrgency: Urgency;
@@ -404,10 +399,3 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   end_of_life: 1,
   'greenhouse.read': 1,
 };
-
-export const ENTITLEMENT_LIMITS = {
-  maxGardenSpaces: Number.POSITIVE_INFINITY,
-  maxPlantingsPerSpace: Number.POSITIVE_INFINITY,
-  maxOpenTasksPerSpace: TASK_VOLUME_CAPS.maxOpenPerSpace,
-  maxReviewCyclesPerMonth: Number.POSITIVE_INFINITY,
-} as const;

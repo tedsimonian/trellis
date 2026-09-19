@@ -1,6 +1,4 @@
 import {
-  containerDepthBandSchema,
-  containerLengthBandSchema,
   type ContainerDepthBand,
   type ContainerLengthBand,
   type UnitSystem,
@@ -229,12 +227,4 @@ export function redrawn(container: Container): Container {
     ...(figures.widthCm === null ? {} : { width_cm: figures.widthCm }),
     ...(figures.volumeL === null ? {} : { volume_l: figures.volumeL }),
   };
-}
-
-export function isLengthBand(id: string): id is ContainerLengthBand {
-  return containerLengthBandSchema.safeParse(id).success;
-}
-
-export function isDepthBand(id: string): id is ContainerDepthBand {
-  return containerDepthBandSchema.safeParse(id).success;
 }

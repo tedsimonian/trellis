@@ -6,12 +6,6 @@ import { sowingWaysFor, type SowingWay, type WayBlocked } from './sowing-outlook
 
 export type StartingRoute = 'under_cover' | 'where_it_grows' | 'bought_plants';
 
-export const STARTING_ROUTES: readonly StartingRoute[] = [
-  'under_cover',
-  'where_it_grows',
-  'bought_plants',
-];
-
 export type SeedRoute = Extract<StartingRoute, 'under_cover' | 'where_it_grows'>;
 
 export const SEED_ROUTES: readonly SeedRoute[] = ['under_cover', 'where_it_grows'];

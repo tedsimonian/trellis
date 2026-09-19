@@ -1,13 +1,5 @@
 import { isCalendarDay, type CalendarDay } from './brands.js';
 
-export interface Clock {
-  now(): Date;
-}
-
-export function fixedClock(instant: Date): Clock {
-  return { now: (): Date => new Date(instant.getTime()) };
-}
-
 export function parseIsoDate(value: string): Date {
   if (!isCalendarDay(value)) {
     throw new Error(`Expected a date in YYYY-MM-DD form, received "${value}"`);

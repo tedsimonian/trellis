@@ -18,7 +18,6 @@ const DEFAULT_REQUEST_TIMEOUT_MS = 20_000;
 
 // The ensemble path needs a paid Open-Meteo plan, so the free multi-model count is the default.
 export const frostProviderSchema = z.enum(['multi_model', 'ensemble']);
-export type FrostProvider = z.infer<typeof frostProviderSchema>;
 
 export const weatherSourceSchema = z.enum(['auto', 'live', 'archive', 'fixture']);
 export type WeatherSource = z.infer<typeof weatherSourceSchema>;

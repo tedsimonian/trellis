@@ -224,7 +224,6 @@ export const supplyMarkSchema = z.strictObject({
   supply: supplyKindSchema,
   mark: readinessMarkSchema,
 });
-export type SupplyMark = z.infer<typeof supplyMarkSchema>;
 
 export const jobDoneSchema = z.strictObject({
   template_id: z.string().min(1),
@@ -409,14 +408,4 @@ export function withRestedWhileAway<T extends GardenSpace>(space: T, on: Calenda
 // exactOptionalPropertyTypes: a key set to undefined is not absent, and a strict schema refuses it.
 function withoutTheKey<T extends object>(held: T, key: string): T {
   return Object.fromEntries(Object.entries(held).filter(([name]) => name !== key)) as T;
-}
-
-export function withRestOffered<T extends GardenSpace>(space: T, on: CalendarDay): T {
-  if (space.rest_offered_on !== undefined && on <= space.rest_offered_on) return space;
-  return { ...space, rest_offered_on: on };
-}
-
-export function withStillTending<T extends GardenSpace>(space: T, on: CalendarDay): T {
-  if (space.still_tending_said_on !== undefined && on <= space.still_tending_said_on) return space;
-  return { ...space, still_tending_said_on: on };
 }

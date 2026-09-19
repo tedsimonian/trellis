@@ -50,14 +50,6 @@ export interface Curve {
   readonly floor: number;
 }
 
-function ceilingOf(curve: Curve): CurveAnchor {
-  const [first] = curve.anchors;
-  return curve.anchors.reduce(
-    (furthest, anchor) => (anchor.minutesAWeek > furthest.minutesAWeek ? anchor : furthest),
-    first,
-  );
-}
-
 function rawFigureAt(
   anchors: readonly [CurveAnchor, ...CurveAnchor[]],
   minutesAWeek: number,
@@ -94,10 +86,6 @@ const WEEKLY_RELEASE_CAP_CURVE: Curve = {
   ],
   floor: 1,
 };
-
-export const MOST_JOBS_A_WEEK = ceilingOf(WEEKLY_RELEASE_CAP_CURVE).figure;
-
-export const FEWEST_JOBS_A_WEEK = WEEKLY_RELEASE_CAP_CURVE.floor;
 
 export function weeklyReleaseCap(minutesAWeek: number): number {
   return alongTheCurve(WEEKLY_RELEASE_CAP_CURVE, minutesAWeek);

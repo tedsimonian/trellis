@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { CLIMATE_DIR } from '@trellis/config';
-import { climateCellSchema, dayOfYear, fromDayOfYear, type ClimateCell } from '@trellis/domain';
+import { climateCellSchema, type ClimateCell } from '@trellis/domain';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 
 const CONTENT_HASH_PREFIX = '# content-sha256: ';
@@ -71,12 +71,4 @@ export async function writeClimateCell(
     `${CONTENT_HASH_PREFIX}${contentHash(cell)}\n`;
   await writeFile(target, banner + body, 'utf8');
   return target;
-}
-
-export function frostDateIn(year: number, dayOfYearValue: number): Date {
-  return fromDayOfYear(year, dayOfYearValue);
-}
-
-export function daysFromFrostDay(at: Date, dayOfYearValue: number): number {
-  return dayOfYear(at) - dayOfYearValue;
 }

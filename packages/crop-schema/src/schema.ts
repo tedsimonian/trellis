@@ -355,10 +355,7 @@ export const cropRecordSchema = z.strictObject({
 });
 
 export type CropRecord = z.infer<typeof cropRecordSchema>;
-export type CropAppearance = z.infer<typeof appearanceSchema>;
 export type CropStage = z.infer<typeof stageSchema>;
 export type StageEntryCondition = z.infer<typeof stageEntryConditionSchema>;
-export type CropTraining = z.infer<typeof trainingSchema>;
 export type CropHeat = z.infer<typeof heatSchema>;
 export type GreenhouseTarget = z.infer<typeof greenhouseTargetSchema>;
-export type CropProblem = z.infer<typeof problemSchema>;

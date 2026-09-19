@@ -17,9 +17,6 @@ export const MULTI_MODEL_MEMBERS: readonly string[] = [
   'gem_seamless',
 ];
 
-/** The ECMWF ensemble is 50 perturbed members plus the control run. https://open-meteo.com/en/docs/ensemble-api */
-export const ENSEMBLE_MEMBER_COUNT = 51;
-
 export interface FrostProbability {
   readonly probability: UnitInterval;
   readonly band: FrostBand;
