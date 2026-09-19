@@ -16,12 +16,18 @@ sitting on a backlog it quietly refuses to name.
 Whole repo, thresholds dropped to nothing so every function is reported:
 **4,781 functions in 582 files.**
 
-| default    | value    | functions at or over it |
-| ---------- | -------- | ----------------------- |
-| cyclomatic | 20       | 0                       |
-| cognitive  | 15       | 1                       |
-| unit size  | 60 lines | 39                      |
-| CRAP       | 30.0     | 227                     |
+| default    | value    | functions over it |
+| ---------- | -------- | ----------------- |
+| cyclomatic | 20       | 0                 |
+| cognitive  | 15       | 1                 |
+| unit size  | 60 lines | 33                |
+| CRAP       | 30.0     | 227               |
+
+The rows count what each limit refuses. The boundary is not the same for all of
+them. CRAP and cognitive fire at exactly the threshold, so a function at
+cognitive 15 or CRAP 30.0 is a finding. Unit size fires strictly above it, so a
+function of exactly 60 lines is not. Counting at-or-over for unit size gives 39;
+33 is the number the gate would actually refuse.
 
 The highest cyclomatic score anywhere is 14, on one function. The highest
 cognitive score is 15, which is the threshold itself, on that same function.
@@ -65,10 +71,12 @@ live today against any changed file.
 `packages/task-engine/src/generate.ts` is the largest hand-written file at 2,269
 lines, and it holds more findings than any other file. It clears every threshold
 anyway, and the reason is stateable: **none of these limits measures a file.**
-They all measure a function. The biggest function in `generate.ts` is 54 lines,
-and its worst score is cyclomatic 9. Twenty-two sibling rules behind a nine-line
-entry point is a shape no per-function limit can see, which here is the right
-answer.
+They all measure a function. The biggest function in `generate.ts` is
+`pushFrostProtect` at 60 lines, and its worst score is cyclomatic 9. Sixty lines
+is exactly the limit and the limit fires above it, so the margin there is zero:
+the file clears every per-function limit today, and one more line in that
+function fails the gate. Twenty-two sibling rules behind a nine-line entry point
+is a shape no per-function limit can see, which here is the right answer.
 
 ### Generated files
 
@@ -106,13 +114,14 @@ developer running `pnpm gate` does not.
 
 **A whole-repo complexity step in the gate.** `fallow audit` is diff-scoped, so
 on `main` itself, where nothing differs from the base, it prints `0 changed
-files` and passes having looked at nothing.
-That is real, and adding `fallow health` beside it to cover the gap was tempting.
-This measurement is what that step would have found: a health score of 94, and
-not one function over any complexity limit. A step that can only ever re-report
-the CRAP backlog needs a threshold set above the backlog, and a threshold set
-above what already exists catches nothing until something drifts past it. It
-would be a step that passes for the same reason the current one does.
+files` and passes having looked at nothing. That is real, and adding `fallow
+health` beside it to cover the gap was tempting. This measurement is what that
+step would have found: a health score of 83.2, grade B, and not one function over
+any complexity limit. The largest single penalty is hotspots, at 10.0, which is
+churn rather than complexity. A step that can only ever re-report the CRAP
+backlog needs a threshold set above the backlog, and a threshold set above what
+already exists catches nothing until something drifts past it. It would be a step
+that passes for the same reason the current one does.
 
 **Feeding coverage to fallow.** Exact CRAP scores need a
 `coverage-final.json`. It would cut 227 findings to a much smaller number and
