@@ -7,11 +7,12 @@ import {
   taskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
-import { type SeededDay, workGroupOf } from '@trellis/task-engine';
+import type { SeededDay } from '@trellis/task-engine';
 
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../record/answers';
 import { dayBounds, monthAfter, monthKey } from './calendar';
+import { workGroupOrItsOwn } from './catalogue';
 import { drawn } from './drawn';
 import { NOTHING_CLOSING_CLAUSE, THIS_MONTH, beforeMonth, restReasonLine } from './copy';
 import { dayOf, lastDate, type Season } from './season';
@@ -62,7 +63,7 @@ function stillAsking(
 export type JobIdentity = Pick<TaskCandidate, 'template_id' | 'planting_id' | 'garden_space_id'>;
 
 export function jobKey(job: JobIdentity): string {
-  return `${workGroupOf(job.template_id)}|${job.planting_id ?? job.garden_space_id}`;
+  return `${workGroupOrItsOwn(job.template_id)}|${job.planting_id ?? job.garden_space_id}`;
 }
 
 export interface OpenJobsInput {

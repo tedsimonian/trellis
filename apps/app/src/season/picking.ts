@@ -1,12 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { CalendarDay, GardenSpace, Planting } from '@trellis/domain';
 import {
-  familyOf,
   plantingAfterFinished,
   plantingAfterMorePickingToCome,
   plantingAfterPickings,
 } from '@trellis/task-engine';
 
+import { familyOrNone } from '../day/catalogue';
 import { candidatesById, type Season } from '../day/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { standingAnswers, type AnswerLog } from '../record/answers';
@@ -26,7 +26,7 @@ function saysWhat(
   answer: 'done' | 'declined' | 'not-today' | 'not-yet',
   lastOfIt: boolean,
 ): PickingSays | null {
-  const family = familyOf(templateId);
+  const family = familyOrNone(templateId);
   if (family === 'harvest') {
     if (answer === 'done') return 'in_hand';
     return answer === 'declined' ? 'empty_handed' : null;

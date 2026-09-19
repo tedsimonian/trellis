@@ -1,8 +1,9 @@
 import type { Task, UnitPreferences } from '@trellis/domain';
-import { familyOf, isStageObservation } from '@trellis/task-engine';
+import { isStageObservation } from '@trellis/task-engine';
 
 import type { Answer } from '../record/answers';
 
+import { familyOrNone } from './catalogue';
 import { CONFIRMATION_LABELS, OBSERVATION_LABELS } from './copy';
 import { drawn } from './drawn';
 import { candidatesById, type Season } from './season';
@@ -32,7 +33,7 @@ export interface Confirmation {
 }
 
 export function questionAbout(task: Task): QuestionAbout | null {
-  if (familyOf(task.template_id) !== 'observe.confirm') return null;
+  if (familyOrNone(task.template_id) !== 'observe.confirm') return null;
   return isStageObservation(task.template_id) ? 'plant' : 'job';
 }
 

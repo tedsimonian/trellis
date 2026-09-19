@@ -8,9 +8,10 @@ import {
   type TaskFamily,
   type UnitPreferences,
 } from '@trellis/domain';
-import { familyOf, techniqueFor, type TaskTechnique } from '@trellis/task-engine';
+import type { TaskTechnique } from '@trellis/task-engine';
 
 import { measured, words, type TableFigure } from '../figures';
+import { familyOrNone, techniqueOrNone } from './catalogue';
 import {
   HOW_DEEP,
   HOW_FAR_APART,
@@ -104,9 +105,10 @@ function writeFigure(range: Range, unit: MeasurementUnit | null, units: UnitPref
 function figuresFrom(
   cited: readonly string[],
   crop: CropRecord,
-  family: TaskFamily,
+  family: TaskFamily | null,
   units: UnitPreferences,
 ): readonly TableFigure[] {
+  if (family === null) return [];
   const rows: TableFigure[] = [];
   for (const [path, spec] of FIGURES) {
     if (!cited.includes(path)) continue;
@@ -171,7 +173,7 @@ export function taskDetail(
   const candidate = candidateFor(season, task);
   const crop = candidate === null ? null : cropFor(season, candidate);
   const whyNow = whyNowFrom(task);
-  const family = familyOf(task.template_id);
+  const family = familyOrNone(task.template_id);
   return {
     task,
     bar: windowBar(task, at),
@@ -180,7 +182,7 @@ export function taskDetail(
       candidate === null || crop === null
         ? []
         : figuresFrom(candidate.justification.crop_fields, crop, family, units),
-    technique: techniqueFor(task.template_id),
+    technique: techniqueOrNone(task.template_id),
     whyNow,
     primaryLabel: jobPrimaryLabel(family),
   };

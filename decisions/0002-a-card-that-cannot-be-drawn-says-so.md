@@ -26,11 +26,21 @@ the confirmation subject and the refused-job notice all turn a candidate into a
 task through the same function. A guard at any one of them leaves the other four
 able to take the screen down.
 
-**Everything a card needs except its words survives the failure.** What fails is
-writing the prose. The candidate still carries its ids, its window, its urgency,
-its weather flag and its slot values, so status, ordering, the window bar and
-the confirmation buttons all still work on a card whose sentences did not come
-out.
+**`synthesise` throws two ways, and both have to be contained.** The first is a
+piece of prose that cannot be rendered. There the candidate still carries its
+ids, its window, its urgency, its weather flag and its slot values, so status,
+ordering, the window bar and the confirmation buttons all still work on a card
+whose sentences did not come out.
+
+The second is a template id that is not in the catalogue, which a stored season
+can hand back after an id is renamed or removed. Catching that one is not
+enough on its own: the card that comes out of the catch still carries the
+unknown id, and the app then reads it again in a dozen places - the day's job
+key, the window bar's name, the weather tag, the confirmation question, the
+detail figures, the frost figures. Each of those lookups threw, so the app would
+crash a moment later than before rather than not at all. The app therefore reads
+a template id without throwing: an unknown template has no family, no technique,
+and is its own work group.
 
 ## The decision
 
@@ -41,13 +51,17 @@ been lost, an update will bring the job back.
 
 **The guard sits where the sentences are written, once.** Every place in the app
 that turns a candidate into a task goes through it, so no caller has to remember.
+The same holds for reading a template id: the app reads it through its own
+tolerant lookups rather than the catalogue's throwing ones.
 
 **It stays answerable.** The gardener can still settle it and clear it off the
 day, rather than being stuck with a card that cannot be got rid of.
 
 **Silence is not acceptable, here either.** The swallowed error is logged with
 the template that failed, so the failure is findable from a device log rather
-than only from a gardener's account of a strange card.
+than only from a gardener's account of a strange card. Once per candidate: the
+day is re-drawn on every render, and a line repeated a thousand times hides the
+one that matters.
 
 ## What we refused
 

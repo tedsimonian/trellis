@@ -7,6 +7,8 @@ import { CARD_NOT_WRITTEN_BODY, CARD_NOT_WRITTEN_HEADLINE, CARD_NOT_WRITTEN_SUCC
 
 const COULD_NOT_WRITE_A_CARD = 'a card could not be written';
 
+const ALREADY_REPORTED = new Set<string>();
+
 function unwritten(candidate: TaskCandidate, createdAt: Date): Task {
   return {
     headline: CARD_NOT_WRITTEN_HEADLINE,
@@ -36,7 +38,10 @@ export function drawn(candidate: TaskCandidate, createdAt: Date, units: UnitPref
   try {
     return synthesise(candidate, createdAt, units);
   } catch (thrown) {
-    logFailure(COULD_NOT_WRITE_A_CARD, `${candidate.template_id}: ${crashFrom(thrown).message}`);
+    if (!ALREADY_REPORTED.has(candidate.id)) {
+      ALREADY_REPORTED.add(candidate.id);
+      logFailure(COULD_NOT_WRITE_A_CARD, `${candidate.template_id}: ${crashFrom(thrown).message}`);
+    }
     return unwritten(candidate, createdAt);
   }
 }
