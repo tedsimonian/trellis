@@ -76,12 +76,16 @@ nothing. That one refusal is live today against any changed file.
 ### Why generate.ts is safe
 
 `packages/task-engine/src/generate.ts` is the largest hand-written file at 2,269
-lines, and it holds more findings than any other file. It clears every threshold
-anyway, and the reason is stateable: **none of these limits measures a file.**
-They all measure a function. The biggest function in `generate.ts` is
-`pushFrostProtect` at 60 lines, and the file's worst score is cyclomatic 9, on
-`ruleHardenOff`. Twenty-two sibling rules behind an eleven-line entry point is a
-shape no per-function limit can see, which here is the right answer.
+lines, and it holds 24 CRAP findings, more than any other file. It does not
+clear every threshold. The point is the other one: **none of these limits
+measures a file.** They all measure a function. Those 24 are the same
+four-branch rule that 126 other files trip, not a verdict on a 2,269-line file.
+They are grandfathered under `new-only`, and nothing new is refused there unless
+a change adds a function at cyclomatic 5 or more. The biggest function in
+`generate.ts` is `pushFrostProtect` at 60 lines, and the file's worst score is
+cyclomatic 9, on `ruleHardenOff`. Twenty-two sibling rules behind an eleven-line
+entry point is a shape no per-function limit can see, which here is the right
+answer.
 
 ### Generated files
 
@@ -133,10 +137,14 @@ the default. It is written down because it is a policy choice made here, not a
 number fallow chose.
 
 The four thresholds stay unwritten, and that is a different argument. Three of
-them are not load-bearing: cyclomatic and cognitive can add nothing at any
-setting worth having, and unit size never fails the gate. CRAP's value is
-load-bearing. At zero coverage it is what puts the bar at cyclomatic 5. At 20
-the bar would be 4, and at 42 it would be 6.
+them are not load-bearing. Cyclomatic adds nothing at any setting of 4 or above.
+Cognitive adds nothing from 11 up; a limit of 10 adds exactly one function,
+`StageView` in `apps/app/src/screens/tasks-screen.tsx` at cyclomatic 4 and
+cognitive 11, and a limit of 9 adds two. One function is not a reason to set a
+threshold. Unit size never fails the gate.
+
+CRAP's value is load-bearing. At zero coverage it is what puts the bar at
+cyclomatic 5. At 20 the bar would be 4, and at 42 it would be 6.
 
 It stays unpinned anyway, because the verdict that matters cannot drift.
 `ci.yml` pins `FALLOW_VERSION`, and the README tells a developer to install that
