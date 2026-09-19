@@ -2,6 +2,7 @@ import type { AgentLayer, AgentRunRecord } from '@trellis/agent';
 import {
   differenceInDays,
   type ForecastReading,
+  type GardenSpace,
   type JudgedCandidate,
   type Task,
   type TaskCandidate,
@@ -10,6 +11,7 @@ import {
 import {
   confirmationOpportunityDays,
   generateCandidates,
+  synthesise,
   validateCandidates,
 } from '@trellis/task-engine';
 
@@ -23,6 +25,7 @@ import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
 import { readNotificationAnswers } from '../read/reach.js';
+import type { CropFault } from '../read/space.js';
 import { readDiaryWindow, readRecentTasks } from '../read/recent.js';
 import { readUnansweredTasks } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
@@ -48,6 +51,44 @@ export interface PassResult {
   readonly released: readonly Task[];
   readonly degradedReason: string | null;
   readonly interrupt: DeliveryOutcome | null;
+  readonly skipped: readonly CropFault[];
+}
+
+interface RenderableCandidates {
+  readonly candidates: readonly TaskCandidate[];
+  readonly skipped: readonly CropFault[];
+}
+
+function cropSlugOf(space: GardenSpace, candidate: TaskCandidate): string {
+  const planting = space.plantings.find((row) => row.id === candidate.planting_id);
+  return planting?.crop_slug ?? 'no crop';
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function renderableCandidates(
+  candidates: readonly TaskCandidate[],
+  space: GardenSpace,
+  at: Date,
+  units: UnitPreferences,
+): RenderableCandidates {
+  const kept: TaskCandidate[] = [];
+  const skipped: CropFault[] = [];
+  for (const candidate of candidates) {
+    try {
+      synthesise(candidate, at, units);
+      kept.push(candidate);
+    } catch (error) {
+      skipped.push({
+        slug: cropSlugOf(space, candidate),
+        field: candidate.justification.crop_fields.join(', '),
+        error: messageOf(error),
+      });
+    }
+  }
+  return { candidates: kept, skipped };
 }
 
 const NO_SUCH_SPACE = null;
@@ -128,7 +169,13 @@ export async function runSpacePass(
   if (assembled === null) return NO_SUCH_SPACE;
   const { context, state, forecast } = assembled;
 
-  const { candidates, held } = generateCandidates(context);
+  const { candidates: proposedCandidates, held } = generateCandidates(context);
+  const { candidates, skipped } = renderableCandidates(
+    proposedCandidates,
+    context.space,
+    at,
+    context.units,
+  );
 
   const proposed = revalidate(
     context.space,
@@ -195,6 +242,7 @@ export async function runSpacePass(
     released,
     degradedReason: review.degradedReason,
     interrupt,
+    skipped: [...state.skipped, ...skipped],
   };
 }
 

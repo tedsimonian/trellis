@@ -7,7 +7,45 @@ import { readClock } from '../clock.js';
 import { inngest } from '../inngest.js';
 import { DAILY_PASS_LOCAL_HOUR, readLiveSpaces, spacesDueAt } from '../read/due.js';
 import { runExpirySweep, runSpacePass } from '../pipeline/pass.js';
+import type { CropFault } from '../read/space.js';
 import { createEngineClient } from '../supabase.js';
+
+interface SkippedInSpace {
+  readonly spaceId: string;
+  readonly skipped: readonly CropFault[];
+}
+
+function faultLine(fault: CropFault): string {
+  return `${fault.slug} (${fault.field}): ${fault.error}`;
+}
+
+function countGarden(gardens: Map<string, Set<string>>, line: string, spaceId: string): void {
+  const seen = gardens.get(line);
+  if (seen === undefined) gardens.set(line, new Set([spaceId]));
+  else seen.add(spaceId);
+}
+
+function gardensByFault(
+  passes: readonly SkippedInSpace[],
+): ReadonlyMap<string, ReadonlySet<string>> {
+  const gardens = new Map<string, Set<string>>();
+  for (const pass of passes) {
+    for (const fault of pass.skipped) countGarden(gardens, faultLine(fault), pass.spaceId);
+  }
+  return gardens;
+}
+
+function failOnSkippedCrops(passes: readonly SkippedInSpace[]): void {
+  const gardens = gardensByFault(passes);
+  if (gardens.size === 0) return;
+  const lines = [...gardens].map(([line, spaces]) => `${line} — gardens affected: ${spaces.size}`);
+  throw new Error(
+    [
+      `Crop records skipped in this pass: ${gardens.size}. Every other crop and garden was done.`,
+      ...lines,
+    ].join('\n'),
+  );
+}
 
 export const dailyPass = inngest.createFunction(
   { id: 'daily-pass', name: 'Daily pass, per timezone bucket' },
@@ -34,7 +72,14 @@ export const dailyPass = inngest.createFunction(
         await step.run(`pass-${spaceId}`, async () => {
           const result = await runSpacePass(client, agent, push, spaceId, at);
           if (result === null) {
-            return { spaceId, released: 0, cancelled: 0, degraded: null, interrupt: null };
+            return {
+              spaceId,
+              released: 0,
+              cancelled: 0,
+              degraded: null,
+              interrupt: null,
+              skipped: [] as readonly CropFault[],
+            };
           }
           return {
             spaceId,
@@ -42,10 +87,13 @@ export const dailyPass = inngest.createFunction(
             cancelled: result.cancelled.length,
             degraded: result.degradedReason,
             interrupt: result.interrupt?.kind ?? null,
+            skipped: result.skipped,
           };
         }),
       );
     }
+    // Why a skipped crop fails the run here and not inside a step: decisions/0001.
+    failOnSkippedCrops(passes);
     return { at: at.toISOString(), spaces: due.length, passes };
   },
 );

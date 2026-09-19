@@ -1,5 +1,6 @@
 import { cropRecordSchema, type CropRecord } from '@trellis/crop-schema/pure';
 import { gardenSpaceSchema, type GardenSpace } from '@trellis/domain';
+import type { z } from 'zod';
 
 import {
   containerRowSchema,
@@ -20,11 +21,18 @@ import {
 import { readOne, readRows, type EngineClient } from '../supabase.js';
 import { calendarDayIn } from '../timezone.js';
 
+export interface CropFault {
+  readonly slug: string;
+  readonly field: string;
+  readonly error: string;
+}
+
 export interface SpaceState {
   readonly space: GardenSpace;
   readonly profile: ProfileRow;
   readonly location: LocationRow;
   readonly crops: ReadonlyMap<string, CropRecord>;
+  readonly skipped: readonly CropFault[];
 }
 
 function optional<TValue>(key: string, value: TValue | null): Record<string, TValue> {
@@ -152,12 +160,45 @@ async function readGreenhouse(
   };
 }
 
-async function readCrops(client: EngineClient): Promise<readonly CropRow[]> {
+async function readCrops(
+  client: EngineClient,
+  cropIds: readonly string[],
+): Promise<readonly CropRow[]> {
+  if (cropIds.length === 0) return [];
   return readRows(
     'crops',
-    () => client.from('crops').select('id,slug,published_version,document').order('slug'),
+    () =>
+      client
+        .from('crops')
+        .select('id,slug,published_version,document')
+        .in('id', [...cropIds])
+        .order('slug'),
     cropRowSchema,
   );
+}
+
+const WHOLE_RECORD = 'the whole record';
+
+function faultOf(slug: string, error: z.ZodError): CropFault {
+  const issue = error.issues[0];
+  if (issue === undefined) return { slug, field: WHOLE_RECORD, error: 'It did not parse.' };
+  return { slug, field: issue.path.join('.') || WHOLE_RECORD, error: issue.message };
+}
+
+interface ReadCrops {
+  readonly records: ReadonlyMap<string, CropRecord>;
+  readonly skipped: readonly CropFault[];
+}
+
+function recordsOf(rows: readonly CropRow[]): ReadCrops {
+  const records = new Map<string, CropRecord>();
+  const skipped: CropFault[] = [];
+  for (const row of rows) {
+    const parsed = cropRecordSchema.safeParse(row.document);
+    if (parsed.success) records.set(row.slug, parsed.data);
+    else skipped.push(faultOf(row.slug, parsed.error));
+  }
+  return { records, skipped };
 }
 
 export async function readSpaceState(
@@ -218,7 +259,8 @@ export async function readSpaceState(
     plantingRowSchema,
   );
 
-  const crops = await readCrops(client);
+  const crops = await readCrops(client, [...new Set(plantings.map((row) => row.crop_id))]);
+  const grown = recordsOf(crops);
   const greenhouse = await readGreenhouse(client, spaceId);
   const slugById = new Map(crops.map((crop) => [crop.id, crop.slug]));
 
@@ -247,12 +289,7 @@ export async function readSpaceState(
     ...greenhouse,
   });
 
-  return {
-    space,
-    profile,
-    location,
-    crops: new Map(crops.map((crop) => [crop.slug, cropRecordSchema.parse(crop.document)])),
-  };
+  return { space, profile, location, crops: grown.records, skipped: grown.skipped };
 }
 
 export async function readOwnedSpaceIds(
