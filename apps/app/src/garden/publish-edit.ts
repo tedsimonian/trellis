@@ -363,6 +363,39 @@ function isAboutTheBed(edit: GardenEdit): edit is BedEdit {
   return edit.kind in CARRIED_BY_BED_KIND;
 }
 
+const FROM_A_GESTURE_BY_KIND: { readonly [K in GardenEdit['kind']]: boolean } = {
+  restOffered: false,
+  restedWhileAway: false,
+  stillTending: false,
+  name: true,
+  label: true,
+  filled: true,
+  count: true,
+  moved: true,
+  cover: true,
+  sown: true,
+  mark: true,
+  jobDone: true,
+  watered: true,
+  hardened: true,
+  shaded: true,
+  emptyHanded: true,
+  stillPicking: true,
+  stage: true,
+  ended: true,
+  resting: true,
+  containerResting: true,
+  sun: true,
+  thermometer: true,
+  vents: true,
+  containerSize: true,
+  containerCount: true,
+};
+
+function standsForAGesture(outcome: SendOutcome, edit: GardenEdit): boolean {
+  return outcome === 'refused' && FROM_A_GESTURE_BY_KIND[edit.kind];
+}
+
 async function sendAboutTheBed(
   steps: EditWriteSteps,
   minted: MintedGarden,
@@ -456,7 +489,7 @@ export async function publishEdits(
   const refused = new Set<string>();
   for (const edit of request.edits) {
     const outcome = await sendOrRefuse(steps, request, named, edit);
-    if (outcome === 'refused') refused.add(edit.spaceId);
+    if (standsForAGesture(outcome, edit)) refused.add(edit.spaceId);
     if (outcome === 'sent') sent.push(edit);
   }
   return { sent, refused: [...refused] };

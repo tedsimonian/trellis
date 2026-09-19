@@ -176,7 +176,7 @@ export function FailureCard({
       {children}
     </StandingFailure>
   );
-  if (standing) return card;
+  if (standing) return <View accessibilityLiveRegion="polite">{card}</View>;
   return (
     <Message
       key={`${heading}\n${sentence}`}
