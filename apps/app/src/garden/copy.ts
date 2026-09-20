@@ -9,7 +9,7 @@ import type { CapacityBasis } from '@trellis/task-engine';
 import { dayAndShortMonth } from '../model/calendar';
 import { countWord, countWordCapitalised } from '../day/copy';
 import { bearingFromDegrees } from '../model/answers';
-import { BEARING_WORD } from '../onboarding/copy';
+import { BEARING_WORD } from './onboarding-copy';
 import type { GroupState } from './stage';
 
 export const GARDEN_HEADING = 'The garden';

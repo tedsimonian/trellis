@@ -13,8 +13,8 @@ import {
 } from '@trellis/domain';
 
 import { SOMETHING_IS_ALREADY_GROWING } from '../model/answers';
-import { conditionsFor, firstUnmet } from '../onboarding/conditions';
-import type { QuestionId } from '../onboarding/questions';
+import { conditionsFor, firstUnmet } from './conditions';
+import type { QuestionId } from './questions';
 import {
   maturityOf,
   type CatalogueRow,
@@ -22,7 +22,7 @@ import {
   type ShortlistRow,
   type SpaceFacts,
   type StruggleKind,
-} from '../onboarding/shortlist';
+} from './shortlist';
 
 const SETTLED_BY_BEING_IN_THE_GROUND: Readonly<Record<StruggleKind, boolean>> = {
   runs_past_your_season: false,

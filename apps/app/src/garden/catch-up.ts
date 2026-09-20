@@ -11,7 +11,7 @@ import {
   type CreateGardenCall,
   type GardenToWrite,
   type GardenWriteOutcome,
-} from '../onboarding/publish';
+} from './publish';
 
 import {
   mintedFor,

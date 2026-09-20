@@ -12,14 +12,14 @@ import {
   OUTDOORS,
   START_WITH_ONE,
   WHERE_IT_GROWS,
-} from '../../onboarding/copy';
+} from '../../garden/onboarding-copy';
 import {
   COUNT_OPENS_AT,
   countWithin,
   onboardingQuestionsFor,
   type SettingUpQuestion,
-} from '../../onboarding/questions';
-import type { OnboardingHandle } from '../../onboarding/use-onboarding';
+} from '../../garden/questions';
+import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, PrimaryButton } from '../../ui/controls';
 import { BandAnswers } from '../../ui/band-answers';

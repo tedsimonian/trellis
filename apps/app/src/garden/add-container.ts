@@ -8,9 +8,9 @@ import {
 } from '@trellis/domain';
 
 import type { AlreadyFilledAnswer, AlreadyGrowingAnswer } from '../model/answers';
-import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from '../onboarding/bands';
-import { questionsFor, type Question } from '../onboarding/questions';
-import { spaceLabelFor } from '../onboarding/space';
+import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
+import { questionsFor, type Question } from './questions';
+import { spaceLabelFor } from './space';
 
 export interface AddContainerAnswers {
   readonly containerKind: ContainerKind | null;

@@ -6,7 +6,7 @@ import {
 } from '@trellis/domain';
 
 import { bearingFromDegrees, sunHoursAnswerFor } from '../model/answers';
-import { BEARING_WORD, SUN_HOURS_LABEL } from '../onboarding/copy';
+import { BEARING_WORD, SUN_HOURS_LABEL } from './onboarding-copy';
 import { settingValueLabel } from '../ui/settings';
 
 import {

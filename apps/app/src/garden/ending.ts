@@ -1,4 +1,4 @@
-import { nowhereToPutAnyLine, nowhereToPutHeading, nowhereToPutSomeLine } from '../garden/copy';
+import { nowhereToPutAnyLine, nowhereToPutHeading, nowhereToPutSomeLine } from './copy';
 import {
   ADDING_THIS_SPACE,
   ADD_THIS_SPACE,
@@ -10,7 +10,7 @@ import {
   PLANT_NONE_OF_THESE,
   PLANT_NOTHING_YET,
   plantLabel,
-} from './copy';
+} from './onboarding-copy';
 import type { FailureHue } from '../ui/missing-answer';
 import type { FlowKind } from './steps';
 import type { Phase } from './use-onboarding';

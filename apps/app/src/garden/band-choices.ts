@@ -1,7 +1,7 @@
 import type { UnitPreferences } from '@trellis/domain';
 
 import { bandLabel, depthBands, lengthBands } from './bands';
-import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from './copy';
+import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from './onboarding-copy';
 import type { ChoiceOption, Question } from './questions';
 
 const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;

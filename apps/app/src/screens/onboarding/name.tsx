@@ -2,9 +2,9 @@ import { tokens } from '@trellis/design-tokens';
 import { NAME_MAX_CHARS } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
-import { WHAT_DO_YOU_CALL_THIS_SPACE } from '../../onboarding/copy';
-import { spaceLabelFor } from '../../onboarding/space';
-import type { OnboardingHandle } from '../../onboarding/use-onboarding';
+import { WHAT_DO_YOU_CALL_THIS_SPACE } from '../../garden/onboarding-copy';
+import { spaceLabelFor } from '../../garden/space';
+import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { Question } from '../../ui/onboarding';
 import { TextField } from '../../ui/text-field';
 

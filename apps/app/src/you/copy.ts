@@ -7,7 +7,7 @@ import type {
   UnitPreferences,
 } from '@trellis/domain';
 
-import { timePhrase } from '../onboarding/copy';
+import { timePhrase } from '../garden/onboarding-copy';
 import { settingValueLabel } from '../ui/settings';
 
 export const YOU_TITLE = 'You';

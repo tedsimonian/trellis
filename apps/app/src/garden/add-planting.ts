@@ -23,16 +23,16 @@ import {
 } from '@trellis/domain';
 
 import type { StartingAnswer } from '../model/answers';
-import { lengthIn } from '../onboarding/bands';
+import { lengthIn } from './bands';
 import {
   shortlistFor,
   type Shortlist,
   type ShortlistRow,
   type SpaceFacts,
   type Struggle,
-} from '../onboarding/shortlist';
-import { routeFor } from '../onboarding/route';
-import { raisedUnderCoverField, sourceForPick, startingStageFor } from '../onboarding/space';
+} from './shortlist';
+import { routeFor } from './route';
+import { raisedUnderCoverField, sourceForPick, startingStageFor } from './space';
 
 const SHORTLIST_IS_NOT_NARROWED: SpacePurpose = 'trying_it';
 

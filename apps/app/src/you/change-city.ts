@@ -1,6 +1,6 @@
 import type { Location as GardenLocation } from '@trellis/domain';
 
-import type { Phase } from '../onboarding/use-onboarding';
+import type { Phase } from '../garden/use-onboarding';
 
 import type { AccountCity } from './city';
 

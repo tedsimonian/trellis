@@ -28,7 +28,7 @@ import {
   THE_GROUND_IS_NOT_WARM_ENOUGH_YET,
   THE_ONLY_SOWING_IT_TAKES,
   WHICHEVER_YOU_PICK,
-} from './copy';
+} from './onboarding-copy';
 
 export interface RouteJudgement {
   readonly climate: ClimateCell;

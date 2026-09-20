@@ -1,6 +1,6 @@
 import { isBedKind, type ContainerKind, type Exposure } from '@trellis/domain';
 
-import { LENGTH, SUN, WIDTH } from '../garden/copy';
+import { LENGTH, SUN, WIDTH } from './copy';
 
 import {
   ABOVE_LABEL,
@@ -24,7 +24,7 @@ import {
   SHADED_FROM_OUTSIDE_BODY,
   SOIL_DEPTH,
   SUN_HOURS_LABEL,
-} from './copy';
+} from './onboarding-copy';
 import {
   ABOVE_ANSWERS,
   ALREADY_FILLED_ANSWERS,

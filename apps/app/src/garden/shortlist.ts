@@ -20,7 +20,7 @@ import {
   plantListReason,
   shortlistFullLine,
   shortlistReason,
-} from './copy';
+} from './onboarding-copy';
 
 const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
   vegetable_leaf: 'eating',

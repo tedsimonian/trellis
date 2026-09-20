@@ -21,10 +21,10 @@ import {
   WHICH_TOWN_BODY,
   WHY_LOCATION,
   WRONG_CITY,
-} from '../../onboarding/copy';
-import { recordLine } from '../../onboarding/give-back';
-import type { PlaceQuestionHandle } from '../../onboarding/place-question';
-import type { OnboardingHandle } from '../../onboarding/use-onboarding';
+} from '../../garden/onboarding-copy';
+import { recordLine } from '../../garden/give-back';
+import type { PlaceQuestionHandle } from '../../garden/place-question';
+import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { zoneLine } from '../../you/copy';

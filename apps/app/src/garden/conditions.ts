@@ -25,7 +25,7 @@ import {
   underCoverWindowShutLine,
   wrongContainerLine,
   wrongFillLine,
-} from './copy';
+} from './onboarding-copy';
 import { GROWING_CONDITIONS, type CropStatus, type GrowingCondition } from './verdicts';
 
 export type ConditionMark = 'met' | 'unmet' | 'not_said';

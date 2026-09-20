@@ -1,4 +1,4 @@
-import { THIS_ONE_STAYS } from './copy';
+import { THIS_ONE_STAYS } from './onboarding-copy';
 import type { OnboardingRoute } from './steps';
 
 const ASKS_A_FIXED_QUESTION: readonly OnboardingRoute[] = ['Live', 'Town', 'Grow'];
