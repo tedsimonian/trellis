@@ -10,8 +10,8 @@ import {
 import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
 import { z } from 'zod';
 
-import { daysBetween } from './calendar';
-import type { Season } from './season';
+import { daysBetween } from '../model/calendar';
+import type { Season } from '../model/season';
 
 export interface AwayRecord {
   readonly openedOn: CalendarDay;

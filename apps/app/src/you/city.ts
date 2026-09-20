@@ -6,7 +6,7 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
-import type { Season } from '../day/season';
+import type { Season } from '../model/season';
 
 export interface AccountCity {
   readonly location: Location;

@@ -10,7 +10,7 @@ import {
   deviceDateOf,
   monthName,
   windowDateOf,
-} from '../../day/calendar';
+} from '../../model/calendar';
 import { plantingRoomIsSpent } from '../../entitlement/caps';
 import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import { useContainerWidth } from '../../layout/use-width';

@@ -32,7 +32,7 @@ import {
   BESIDE_ANSWERS,
   SUN_HOURS_ANSWERS,
   type OnboardingAnswers,
-} from './answers';
+} from '../model/answers';
 
 export type QuestionId =
   | 'containerKind'

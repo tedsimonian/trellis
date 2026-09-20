@@ -12,7 +12,7 @@ import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trelli
 import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
 import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
 
-import { drawn } from '../day/drawn';
+import { drawn } from '../model/drawn';
 
 const ARCHIVE_ATTEMPT_CEILING_MS = 21_000;
 

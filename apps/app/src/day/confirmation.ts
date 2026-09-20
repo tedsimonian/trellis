@@ -4,8 +4,8 @@ import { familyOf, isStageObservation } from '@trellis/task-engine';
 import type { Answer } from '../record/answers';
 
 import { CONFIRMATION_LABELS, OBSERVATION_LABELS } from './copy';
-import { drawn } from './drawn';
-import { candidatesById, type Season } from './season';
+import { drawn } from '../model/drawn';
+import { candidatesById, type Season } from '../model/season';
 
 export interface ConfirmationDegree {
   readonly label: string;

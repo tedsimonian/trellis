@@ -5,9 +5,9 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { dayAndShortMonth, instantOn } from '../day/calendar';
+import { dayAndShortMonth, instantOn } from '../model/calendar';
 import { jobsOn } from '../day/day';
-import type { Season } from '../day/season';
+import type { Season } from '../model/season';
 import type { AnswerLog } from '../record/answers';
 import { needsByPlanting, type Need } from './attention';
 import { nextOn, spaceAspect, spaceMeta } from './copy';

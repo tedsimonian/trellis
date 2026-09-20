@@ -1,8 +1,8 @@
 import type { CalendarDay, HeldNote, Task, UnitPreferences } from '@trellis/domain';
 
-import { deviceDateOf, instantOn } from '../day/calendar';
+import { deviceDateOf, instantOn } from '../model/calendar';
 import { jobsOn } from '../day/day';
-import { dayOf, type Season } from '../day/season';
+import { dayOf, type Season } from '../model/season';
 import type { AnswerLog } from '../record/answers';
 import { useRecord } from '../record/provider';
 import { useClock } from '../device/use-clock';

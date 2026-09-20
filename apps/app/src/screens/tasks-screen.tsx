@@ -3,7 +3,7 @@ import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { nearDayName } from '../day/calendar';
+import { nearDayName } from '../model/calendar';
 import type { CompletionDay } from '../day/completion';
 import {
   LAST_OF_IT,
@@ -21,7 +21,7 @@ import type { NextThing } from '../day/day';
 import { asksIfFinished, takingOutAfter } from '../day/finished';
 import { offersTheLastOfIt } from '../day/last-of-it';
 import { moveOfferedBy } from '../day/moving';
-import type { Season } from '../day/season';
+import type { Season } from '../model/season';
 import type { Removal } from '../removal/what-goes';
 import type { DayScreen, Stage } from '../day/state';
 import {

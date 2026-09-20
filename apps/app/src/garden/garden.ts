@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, GardenSpace } from '@trellis/domain';
 
-import type { Season } from '../day/season';
+import type { Season } from '../model/season';
 
 export interface Garden {
   readonly spaces: readonly GardenSpace[];

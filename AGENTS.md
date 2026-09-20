@@ -93,7 +93,7 @@ costs a gardener something and nothing goes red.
 3. `deviceDateOf` is the phone's local day and `windowDateOf` is the UTC day.
    Both return a `CalendarDay`, so the brand will not stop you swapping them,
    and a gardener in Seoul then reads yesterday's day screen.
-   `apps/app/src/day/calendar.ts`
+   `apps/app/src/model/calendar.ts`
 4. The four garden-write RPCs — `create_garden`, `add_space`, `add_container`,
    `add_planting` — must never be retried. They call Supabase directly rather
    than through `send()`, which tries three times, and a retried timeout gives

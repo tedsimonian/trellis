@@ -13,7 +13,7 @@ import {
 } from '@trellis/domain';
 import type { StartingRoute } from '@trellis/task-engine';
 
-import { middleOf } from './bands';
+import { middleOf } from '../onboarding/bands';
 
 export interface FoundPlace {
   readonly location: Location;

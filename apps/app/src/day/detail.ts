@@ -21,7 +21,7 @@ import {
   figureRange,
   jobPrimaryLabel,
 } from './copy';
-import { spaceIn, type Season } from './season';
+import { spaceIn, type Season } from '../model/season';
 import { windowBar, type WindowBar } from './window';
 
 interface Range {

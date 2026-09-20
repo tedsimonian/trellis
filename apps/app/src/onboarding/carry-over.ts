@@ -1,8 +1,8 @@
 import type { TimeInvestment } from '@trellis/domain';
 
-import type { Season } from '../day/season';
+import type { Season } from '../model/season';
 import type { AccountCity } from '../you/city';
-import type { FoundPlace } from './answers';
+import type { FoundPlace } from '../model/answers';
 
 export interface CarriedAnswers {
   readonly place: FoundPlace;

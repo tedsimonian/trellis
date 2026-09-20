@@ -13,7 +13,7 @@ import {
 import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trellis/domain';
 import { z } from 'zod';
 
-import { deviceDateOf } from '../day/calendar';
+import { deviceDateOf } from '../model/calendar';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { readWasAnswered } from '../account/unit-preferences';
 import { plannedSeason, type PlaceRequest } from '../onboarding/season-for';

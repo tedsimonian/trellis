@@ -37,7 +37,7 @@ in the gardener's units, so a task on screen may never have been stored.
 
 **Drawn** — A card's sentences, written from its candidate as the day is
 assembled. Not the drawing on a screen, which happens later and fails a
-different way. `apps/app/src/day/drawn.ts`
+different way. `apps/app/src/model/drawn.ts`
 
 **Job** — A task, as the gardener counts it. Two tasks can be one job, so five
 jobs a week and five tasks a week are different numbers.
@@ -76,7 +76,7 @@ also called a pass, and so is a body of future work in the crop data.
 `apps/engine/src/pipeline/pass.ts`
 
 **Season** — The replayable world the app reads from. The growing season is a
-number of days and is not this. `apps/app/src/day/season.ts`
+number of days and is not this. `apps/app/src/model/season.ts`
 
 **Seeded season** — The season shipped in the app bundle. Nothing to do with
 seeds. `tools/season-seed`
@@ -90,7 +90,7 @@ text they typed, which is fenced against prompt injection.
 **Identity** — Four things: the account someone signs in with, the map from
 device ids to server ids, what makes two cards one job, and which build is
 running. Never say it alone. `packages/domain/src/identity.ts`,
-`apps/app/src/garden/identities.ts`, `apps/app/src/day/day.ts`,
+`apps/app/src/model/identities.ts`, `apps/app/src/day/day.ts`,
 `apps/app/src/device/build-identity.ts`
 
 **Time investment** — What the gardener said they can give, as an amount, a unit

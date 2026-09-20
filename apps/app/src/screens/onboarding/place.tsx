@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { deviceDateOf } from '../../day/calendar';
+import { deviceDateOf } from '../../model/calendar';
 import {
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,

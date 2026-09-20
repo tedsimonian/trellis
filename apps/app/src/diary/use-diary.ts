@@ -1,7 +1,7 @@
 import type { CalendarDay, UnitPreferences } from '@trellis/domain';
 
-import { deviceDateOf } from '../day/calendar';
-import { lastForecastDateBy } from '../day/season';
+import { deviceDateOf } from '../model/calendar';
+import { lastForecastDateBy } from '../model/season';
 import { noticeFor, type Notice } from '../notice';
 import { useReachability } from '../device/use-reachability';
 import { useRecord } from '../record/provider';

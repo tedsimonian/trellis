@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { TaskStatus } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
-import type { SeasonOrigin } from '../day/season';
+import type { SeasonOrigin } from '../model/season';
 import { OUTBOX_KEY } from '../device/device-keys';
 
 import type { AnswerLog } from './answers';

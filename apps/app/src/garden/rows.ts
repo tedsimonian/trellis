@@ -10,7 +10,7 @@ import {
   uniformContainerKind,
 } from '@trellis/domain';
 
-import { dayAndShortMonth } from '../day/calendar';
+import { dayAndShortMonth } from '../model/calendar';
 import { drawnTextWidth } from '../layout/text-advance';
 import { needOf, outranks, pressureRank, type Need } from './attention';
 import {

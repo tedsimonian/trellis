@@ -1,4 +1,4 @@
-import { dayAndShortMonth } from '../day/calendar';
+import { dayAndShortMonth } from '../model/calendar';
 import { capitalised } from '../day/copy';
 import { growingLeft } from '../season/copy';
 

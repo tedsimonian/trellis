@@ -10,7 +10,7 @@ import {
 import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 
 import type { Away, AwayPlace } from './away';
-import { dayAndMonth, monthName } from './calendar';
+import { dayAndMonth, monthName } from '../model/calendar';
 
 const SMALL_NUMBER_WORDS = [
   'nothing',

@@ -1,7 +1,7 @@
 import type { ColorRole } from '@trellis/design-tokens';
 import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
 
-import { weekdayName } from './calendar';
+import { weekdayName } from '../model/calendar';
 import { questionAbout } from './confirmation';
 import { NOTHING_WRITTEN_DOWN, deadlineKicker } from './copy';
 import { weatherTag } from './weather';

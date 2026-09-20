@@ -3,7 +3,7 @@ import { alongTheCurve } from '@trellis/domain';
 import type { CropCategory, Curve, SpacePurpose } from '@trellis/domain';
 import { sowingOutlookFor, type SowingOutlook } from '@trellis/task-engine';
 
-import { dayAndMonth, windowDateOf } from '../day/calendar';
+import { dayAndMonth, windowDateOf } from '../model/calendar';
 import {
   conditionsFor,
   firstUnmet,

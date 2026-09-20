@@ -15,7 +15,7 @@ import {
 import { taskDetail, type TaskDetail } from '../day/detail';
 import { offersTheLastOfIt } from '../day/last-of-it';
 import { moveOfferedBy } from '../day/moving';
-import type { Season } from '../day/season';
+import type { Season } from '../model/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';

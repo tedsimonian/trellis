@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, Planting, Task } from '@trellis/domain';
 import { jobMovesThePlant } from '@trellis/task-engine';
 
-import type { Season } from './season';
+import type { Season } from '../model/season';
 
 export interface MoveSubject {
   readonly space: GardenSpace;

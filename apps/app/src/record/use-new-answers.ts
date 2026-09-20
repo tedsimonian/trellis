@@ -1,8 +1,8 @@
 import type { CalendarDay } from '@trellis/domain';
 import { useEffect, useRef } from 'react';
 
-import { deviceDateOf } from '../day/calendar';
-import type { Season } from '../day/season';
+import { deviceDateOf } from '../model/calendar';
+import type { Season } from '../model/season';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../use-season';
 

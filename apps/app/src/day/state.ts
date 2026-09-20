@@ -5,11 +5,11 @@ import { gardenRestOffer } from '../garden/offer-to-rest';
 import { noticeFor, type Notice, type Reachability } from '../notice';
 import { answersOn, type AnswerLog, type Answers } from '../record/answers';
 import type { Away } from './away';
-import { instantOn } from './calendar';
+import { instantOn } from '../model/calendar';
 import { statusRole, type StatusRole } from './card';
 import { THIS_MONTH, afterLine, dayCountLine } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
-import { lastForecastDateBy, weatherOf, type Season } from './season';
+import { lastForecastDateBy, weatherOf, type Season } from '../model/season';
 
 export type ProgressSegment =
   | { readonly kind: 'answered' }

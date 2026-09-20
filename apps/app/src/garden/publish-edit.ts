@@ -14,7 +14,7 @@ import type {
 import { logFailure } from '../crash/log';
 
 import type { ContainerSize, GardenEdit } from './edits';
-import { plantingIdentityFor } from './identities';
+import { plantingIdentityFor } from '../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
 export type SetSpaceNameCall = (

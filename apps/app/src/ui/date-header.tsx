@@ -3,7 +3,7 @@ import type { CalendarDay, ForecastDay, UnitPreferences } from '@trellis/domain'
 import { useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
-import { longDate } from '../day/calendar';
+import { longDate } from '../model/calendar';
 import { weatherLine, type WeatherLine } from '../day/copy';
 import { weatherTakesItsOwnRow } from '../day/day-bar';
 import { SEASON_CONTROL_LABEL } from '../season/copy';

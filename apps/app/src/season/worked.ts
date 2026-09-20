@@ -14,7 +14,7 @@ import {
   type HarvestAnswer,
 } from '@trellis/task-engine';
 
-import { candidatesById, type Season } from '../day/season';
+import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { completions, type AnswerLog } from '../record/answers';
 

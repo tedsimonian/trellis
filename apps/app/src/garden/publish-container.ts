@@ -1,7 +1,7 @@
 import { containerColumns, type ContainerColumns, type MintedGarden } from '@trellis/db/garden';
 import type { Container, GardenSpace } from '@trellis/domain';
 
-import { withContainerIdentity } from './identities';
+import { withContainerIdentity } from '../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
 export type ContainerWriteOutcome =

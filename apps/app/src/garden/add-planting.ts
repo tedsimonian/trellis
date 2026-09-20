@@ -22,7 +22,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import type { StartingAnswer } from '../onboarding/answers';
+import type { StartingAnswer } from '../model/answers';
 import { lengthIn } from '../onboarding/bands';
 import {
   shortlistFor,

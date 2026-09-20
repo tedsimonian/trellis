@@ -7,7 +7,7 @@ import {
   type AboveAnswer,
   type BesideAnswer,
   type SunHoursAnswer,
-} from '../onboarding/answers';
+} from '../model/answers';
 import { questionsFor, type Question } from '../onboarding/questions';
 
 import type { Ask } from './ask';

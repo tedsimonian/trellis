@@ -14,7 +14,7 @@ import {
   type AccountNames,
   type GardenIdentities,
   type GardenLedger,
-} from './identities';
+} from '../model/identities';
 
 export async function readLedger(): Promise<GardenLedger> {
   try {

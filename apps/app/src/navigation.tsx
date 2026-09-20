@@ -17,9 +17,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CROP_CATALOGUE } from './generated/crop-catalogue';
 import { useAccount } from './account/account';
-import { dayStartOf, deviceDateOf } from './day/calendar';
+import { dayStartOf, deviceDateOf } from './model/calendar';
 import { moveOfferedBy } from './day/moving';
-import { weatherOf } from './day/season';
+import { weatherOf } from './model/season';
 import { theDayStillCarries } from './day/still-carries';
 import { useDay } from './day/use-day';
 import { BACK, TAB_LABELS } from './day/copy';
@@ -97,7 +97,7 @@ import {
   type SunQuestion,
   type SunRun,
 } from './garden/sun';
-import { IT_IS_ALREADY_FILLED } from './onboarding/answers';
+import { IT_IS_ALREADY_FILLED } from './model/answers';
 import type { Question } from './onboarding/questions';
 import {
   readAccountNames,

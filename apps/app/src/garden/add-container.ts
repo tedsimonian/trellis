@@ -7,7 +7,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import type { AlreadyFilledAnswer, AlreadyGrowingAnswer } from '../onboarding/answers';
+import type { AlreadyFilledAnswer, AlreadyGrowingAnswer } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from '../onboarding/bands';
 import { questionsFor, type Question } from '../onboarding/questions';
 import { spaceLabelFor } from '../onboarding/space';

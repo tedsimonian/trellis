@@ -14,7 +14,7 @@ import {
   CARD_NOT_WRITTEN_DIARY_NOTE,
   CARD_NOT_WRITTEN_HEADLINE,
   CARD_NOT_WRITTEN_SUCCESS,
-} from './copy';
+} from '../day/copy';
 
 const COULD_NOT_WRITE_A_CARD = 'a card could not be written';
 

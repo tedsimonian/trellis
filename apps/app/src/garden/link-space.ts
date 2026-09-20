@@ -2,7 +2,7 @@ import { heldSpaceIdentitySchema, type MintedGarden } from '@trellis/db/garden';
 import type { Container, GardenSpace } from '@trellis/domain';
 import { z } from 'zod';
 
-import { accountNameFor, type AccountNames } from './identities';
+import { accountNameFor, type AccountNames } from '../model/identities';
 
 const heldContainerSchema = z.object({
   id: z.string().min(1),

@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { bandAppearance, type QuietNotice } from './band-appearance';
-import { nearDayName } from '../day/calendar';
+import { nearDayName } from '../model/calendar';
 import {
   FAILED_HEADING,
   REFUSED_HEADING,

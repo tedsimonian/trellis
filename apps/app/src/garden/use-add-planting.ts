@@ -10,10 +10,10 @@ import type {
 import type { StartingRoute } from '@trellis/task-engine';
 import { useState } from 'react';
 
-import { dayStartOf, deviceDateOf } from '../day/calendar';
+import { dayStartOf, deviceDateOf } from '../model/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { togglePick, withPick, type StartingAnswer } from '../onboarding/answers';
+import { togglePick, withPick, type StartingAnswer } from '../model/answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../onboarding/grow-anyway';
 import { COULD_NOT_FINISH } from '../onboarding/copy';
 import { nowhereToPutAnyLine, roomOnTheRowLine } from './copy';

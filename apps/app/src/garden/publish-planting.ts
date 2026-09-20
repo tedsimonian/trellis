@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { newPlanting, type MintedGarden, type NewPlantingInSpace } from '@trellis/db/garden';
 import type { GardenSpace, Planting } from '@trellis/domain';
 
-import { plantingIdentityFrom, plantingTarget, withPlantingIdentities } from './identities';
+import { plantingIdentityFrom, plantingTarget, withPlantingIdentities } from '../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
 export type PlantingWriteOutcome =

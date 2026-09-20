@@ -9,7 +9,7 @@ import {
 } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
-import { daysBetween, shortDate, windowDateOf } from './calendar';
+import { daysBetween, shortDate, windowDateOf } from '../model/calendar';
 import { WINDOW_NAME_BY_FAMILY, daysLeftSentence, daysPastSentence } from './copy';
 import { weatherTag } from './weather';
 
