@@ -53,13 +53,14 @@ Every other directory is a feature. No two directories may import each other bot
 4. For a development client, run `pnpm eas build --profile development --platform android`. Install
    the APK, then run `pnpm app:start` and open the app. It reads its bundle from Metro on the same
    network, so the terminal has to stay up.
-5. For the real app with no Metro, run
-   `pnpm eas workflow:run .eas/workflows/internal-android.yml --ref main`. Nothing starts this on
-   its own. It fingerprints the native project, looks for an `internal` build already carrying that
-   fingerprint, and builds a new APK only when there is none. Where one exists it publishes to the
-   `internal` update branch instead, and the APK already on the phone takes the change as an update.
-6. Keep the `--ref`. Without it EAS packages the local project directory and builds that, so an
-   uncommitted experiment is what gets built.
-7. The store shape needs no step here. `apps/app/.eas/workflows/production-android.yml` starts itself on a
-   push to `main` and makes an app bundle or publishes to the `production` update branch. Nothing
-   submits the bundle.
+5. For the real app with no Metro, run `pnpm eas build --profile internal --platform android` and
+   install the APK by hand. Nothing starts this on its own, and nothing else here produces an
+   installable copy of the real app.
+6. A change to JavaScript alone needs no build. `pnpm eas build:list --profile internal --limit 1`
+   names the build on the phone. Then
+   `pnpm eas fingerprint:compare --build-id <id> --environment preview` says whether this tree
+   still matches it. Where it does, `pnpm eas update --branch internal` reaches that APK. Where it
+   does not, the native side moved and only step 5 reaches it.
+7. The store shape is `pnpm eas build --profile production --platform android`, an app bundle a
+   phone cannot sideload. Nothing submits it. `decisions/0014` says why no pipeline starts any of
+   this.

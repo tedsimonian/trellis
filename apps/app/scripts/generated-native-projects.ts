@@ -53,11 +53,9 @@ export const GENERATED_NATIVE_PROJECT_DIRS = ['android', 'ios'] as const;
  * whatever this machine read and every installed app that disagrees simply
  * never sees it.
  *
- * `workflow:run` is deliberately absent. That command starts the pipeline on
- * EAS, where every reading is taken of one tree, so it cannot disagree with
- * itself. Every other EAS command is absent because it reads no fingerprint at
- * all, and refusing `eas credentials` because a directory exists would be a
- * guard that costs more than the fault it prevents.
+ * Every other EAS command is absent because it reads no fingerprint at all, and
+ * refusing `eas credentials` because a directory exists would be a guard that
+ * costs more than the fault it prevents.
  */
 const FINGERPRINTED_EAS_COMMANDS = ['build', 'update'] as const;
 
