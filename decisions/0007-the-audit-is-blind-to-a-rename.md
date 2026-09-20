@@ -48,6 +48,12 @@ the binary.
 `--base` is still passed. The diff decides which lines count; `--base` decides
 which files are looked at, and they have to agree on the same commit.
 
+An untracked file is appended to that diff, one `git diff --no-index` against
+`/dev/null` per file. `git diff <base>` emits no hunk for a file git does not
+track, and a file with no hunk has every line-scoped finding in it filtered out.
+Without this the local gate would pass on a new file the old step failed on, and
+a developer would only hear about it from CI after the commit.
+
 **The scoping is narrower than the file, not narrower than the function.**
 A function made complex by an edit twelve lines below its declaration is still
 caught: fallow anchors a complexity finding to the whole function and asks
