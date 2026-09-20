@@ -19,7 +19,6 @@ const SHARED = new Set([
   'layout',
   'device',
   'backend',
-  'session',
   'account',
   'crash',
   'generated',
