@@ -23,6 +23,8 @@ was written for were seven such imports across three directories.
 | `Features importing each other both ways:`      | Two features under `apps/app/src` each import the other. Keep one direction and remove the other                                   |
 | `Named directories that hold no source file`    | `SHARED`, `COMPOSES` or `LEAVES` in `src/index.ts` names a directory that is gone. Follow the rename there                         |
 | `Directories importing a file at the ... root:` | A directory under `apps/app/src` imports a file at that root. Move the file into a shared directory, or pass the value in          |
+| `No feature directory was found`                | Nothing under `apps/app/src` is a feature, so the shape rules checked nothing. Teach `APP` in `src/index.ts` where the app went    |
+| `No file sits at the ... root`                  | The root holds no file, so the rule that nothing may import one checked nothing. Teach `APP` in `src/index.ts` where the app went  |
 
 The second failure matters as much as the first. An import this check cannot follow is an
 edge it cannot see, and a check that cannot see an edge reports a clean graph. So it fails
