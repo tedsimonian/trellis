@@ -40,7 +40,7 @@ diff touches. A rename-detected diff carries no lines for a file that only moved
 ## The decision
 
 **`tools/audit.ts` builds the diff with rename detection and hands it to fallow
-on `--diff-stdin`.** It is `pnpm run audit`, the gate's first step, and
+on `--diff-stdin`.** It is `pnpm run audit:check`, the gate's first step, and
 `ci.yml` runs the same script with the base it works out and `FALLOW_AUDIT_BIN`
 set to the pinned version, so the two call sites cannot drift on anything but
 the binary.
