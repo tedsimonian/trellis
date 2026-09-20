@@ -2,18 +2,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { TemperatureUnit, UnitPreferences, UnitSystem } from '@trellis/domain';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
-import { accountWrites } from './account-writes';
-import { UNIT_PREFERENCES_KEY, UNIT_PRESS_KEY } from './device-keys';
-import { logFailure } from './log';
-import { readUnitPreferences, writeUnitPreferences } from './unit-preferences-account';
+import { accountWrites } from './account/account-writes';
+import { UNIT_PREFERENCES_KEY, UNIT_PRESS_KEY } from './device/device-keys';
+import { logFailure } from './crash/log';
+import { readUnitPreferences, writeUnitPreferences } from './account/unit-preferences-account';
 import {
   deviceUnitPreferences,
   owedPressFrom,
   sameUnits,
   unitPreferencesFrom,
-} from './unit-preferences';
-import { useClock } from './use-clock';
-import { useReachability } from './use-reachability';
+} from './account/unit-preferences';
+import { useClock } from './device/use-clock';
+import { useReachability } from './device/use-reachability';
 
 export interface UnitPreferencesHandle {
   readonly preferences: UnitPreferences;

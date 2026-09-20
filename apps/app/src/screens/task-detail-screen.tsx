@@ -20,7 +20,7 @@ import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { BackControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { Disclosure, DisclosureButton, OutlineButton, PrimaryButton } from '../ui/controls';

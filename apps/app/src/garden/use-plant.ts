@@ -5,7 +5,7 @@ import { jobsOn } from '../day/day';
 import { dayOf, type Season } from '../day/season';
 import type { AnswerLog } from '../record/answers';
 import { useRecord } from '../record/provider';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeason } from '../use-season';
 import { gardenOf, spaceNamed, type Garden } from './garden';
 import { plantDetail, type PlantDetail } from './plant';

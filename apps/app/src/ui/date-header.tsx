@@ -7,7 +7,7 @@ import { longDate } from '../day/calendar';
 import { weatherLine, type WeatherLine } from '../day/copy';
 import { weatherTakesItsOwnRow } from '../day/day-bar';
 import { SEASON_CONTROL_LABEL } from '../season/copy';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from './theme';
 import { FrostSentence } from './frost';
 import { SEASON_RING_SIZE, SeasonButton } from './icons';
 

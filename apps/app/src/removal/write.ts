@@ -3,7 +3,7 @@ import type { GardenSpace } from '@trellis/domain';
 
 import { plantingIdentityFor } from '../garden/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from '../garden/space-identity';
-import type { SignOutOutcome } from '../sign-out';
+import type { SignOutOutcome } from '../account/sign-out';
 
 import { SIGN_IN_STAYED } from './copy';
 import { isTheOnlySpace } from './gone';

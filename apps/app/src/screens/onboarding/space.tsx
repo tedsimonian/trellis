@@ -20,7 +20,7 @@ import {
   type SettingUpQuestion,
 } from '../../onboarding/questions';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
-import { useScheme } from '../../theme';
+import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, PrimaryButton } from '../../ui/controls';
 import { BandAnswers } from '../../ui/band-answers';
 import { CountAnswer } from '../../ui/count-answer';

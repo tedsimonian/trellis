@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Container, GardenSpace, Planting } from '@trellis/domain';
 import { capacityFor, type Capacity, type CapacityBasis } from '@trellis/task-engine';
 
-import type { BandAppearance } from '../band';
+import type { BandAppearance } from '../ui/band-appearance';
 import {
   crowdedHereLine,
   noCountForTheDepthLine,

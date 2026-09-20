@@ -6,7 +6,7 @@ import { ALREADY_GONE, BACK_TO_YOUR_GARDEN, NOTHING_TO_TAKE_OUT } from '../remov
 import { typedNameLines } from '../removal/typed-label';
 import type { TypedName } from '../removal/typed-name';
 import type { RemovalHandle } from '../removal/use-removal';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';

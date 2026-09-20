@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { STATUS_BASE_ROLE } from '../day/card';
 import type { ProgressSegment } from '../day/state';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from './theme';
 
 const PIP_HEIGHT = 4;
 

@@ -33,7 +33,7 @@ colour and size comes from `@trellis/design-tokens`, and lint fails a `.tsx` tha
 literal. A control takes its `Pressable` from `apps/app/src/ui/pressable.tsx`, and a surface takes
 its width from `apps/app/src/layout/use-width.ts`. Prose a gardener reads belongs in the `copy.ts`
 files `eslint.config.mjs` names. `apps/app/src/generated/` is written by `pnpm generate` and never
-by hand. A new public value goes in `apps/app/src/env-contract.ts` first, and reaches a build only
+by hand. A new public value goes in `apps/app/src/device/env-contract.ts` first, and reaches a build only
 once `pnpm app:env:push` has run. Check a change with `pnpm gate`.
 
 ## Putting the app on a phone

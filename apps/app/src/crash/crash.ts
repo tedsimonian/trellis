@@ -1,4 +1,4 @@
-import { logFailure } from '../log';
+import { logFailure } from './log';
 
 export interface Crash {
   readonly message: string;

@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { useThemed } from '../theme';
+import { useThemed } from './theme';
 
 // Android enters touch mode on every tap and leaves it on the first key or D-pad press, and React
 // Native sets `focusable` without `focusableInTouchMode`, so `onFocus` fires for keyboard and D-pad

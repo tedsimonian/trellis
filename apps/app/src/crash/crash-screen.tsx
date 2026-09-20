@@ -1,8 +1,8 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
 
-import { type BuildIdentity } from '../build-identity';
-import { textStyle } from '../type';
+import { type BuildIdentity } from '../device/build-identity';
+import { textStyle } from '../ui/type';
 import { PROSE_MEASURE } from '../ui/prose';
 import { STATUS_BAR_STRIP } from '../ui/status-strip';
 import { THIS_BUILD, buildLine, commitLine } from '../you/copy';

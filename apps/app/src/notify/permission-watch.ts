@@ -1,4 +1,4 @@
-import { createBroadcast, type Unwatch } from '../signals';
+import { createBroadcast, type Unwatch } from '../device/signals';
 import type { PermissionState } from './asking';
 
 export interface PermissionSource {

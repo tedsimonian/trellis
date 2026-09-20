@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { useThemed } from '../theme';
+import { useThemed } from './theme';
 import { BackBar } from './app-bar';
 import { ContentBlock } from './block';
 import { KeyboardClear } from './keyboard-clear';

@@ -1,4 +1,4 @@
-import { supabase } from '../supabase';
+import { supabase } from '../account/supabase';
 
 import type { PostStatus, SendOutcome } from './send';
 

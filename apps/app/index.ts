@@ -4,14 +4,14 @@ import type { ComponentType } from 'react';
 // puts a `require` above the `try` the way a value import would. They are what
 // keeps the deferred loads below typed without an inline `import()` type.
 import type * as AppModule from './src/app';
-import type * as GoogleAuthModule from './src/google-auth';
+import type * as GoogleAuthModule from './src/account/google-auth';
 
 import { rootComponent } from './src/boot';
 
 // **The app is loaded on demand, and that is load bearing rather than
 // stylistic.**
 //
-// Were `./src/app` and `./src/google-auth` static imports and
+// Were `./src/app` and `./src/account/google-auth` static imports and
 // `configureGoogleSignIn()` a bare call, the whole of this file would run before
 // React exists: every module body under the app would evaluate, and any one of
 // them throwing would kill the launch with no screen and nothing said. An error
@@ -46,7 +46,7 @@ import { rootComponent } from './src/boot';
  */
 function loadTheApp(): ComponentType {
   const app = require('./src/app') as typeof AppModule;
-  const googleAuth = require('./src/google-auth') as typeof GoogleAuthModule;
+  const googleAuth = require('./src/account/google-auth') as typeof GoogleAuthModule;
   googleAuth.configureGoogleSignIn();
   return app.default;
 }

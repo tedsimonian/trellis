@@ -3,7 +3,7 @@ import type { TaskStatus } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
 import type { SeasonOrigin } from '../day/season';
-import { OUTBOX_KEY } from '../device-keys';
+import { OUTBOX_KEY } from '../device/device-keys';
 
 import type { AnswerLog } from './answers';
 import { outboxFrom, refusals, stillOwed, type Outbox } from './outbox';

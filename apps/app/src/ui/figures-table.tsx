@@ -1,8 +1,8 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { TableFigure } from '../figures';
-import { textStyle, useThemed } from '../theme';
+import type { TableFigure } from './figures';
+import { textStyle, useThemed } from './theme';
 
 // React Native has no table layout, so a browser's rule that the first column takes its widest cell has to be stated as a share rather than measured.
 const COLUMNS = {

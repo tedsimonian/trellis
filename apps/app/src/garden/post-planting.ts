@@ -1,4 +1,4 @@
-import { supabase } from '../supabase';
+import { supabase } from '../account/supabase';
 
 import type { AddContainerCall } from './publish-container';
 import type { AddPlantingCall } from './publish-planting';

@@ -2,7 +2,7 @@ import { color, tokens } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { STATUS_INK_ROLE, type StatusMark, type StatusRole } from '../day/card';
-import { textStyle, useScheme } from '../theme';
+import { textStyle, useScheme } from './theme';
 import {
   AlertIcon,
   ClockIcon,

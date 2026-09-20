@@ -91,7 +91,7 @@ text they typed, which is fenced against prompt injection.
 device ids to server ids, what makes two cards one job, and which build is
 running. Never say it alone. `packages/domain/src/identity.ts`,
 `apps/app/src/garden/identities.ts`, `apps/app/src/day/day.ts`,
-`apps/app/src/build-identity.ts`
+`apps/app/src/device/build-identity.ts`
 
 **Time investment** — What the gardener said they can give, as an amount, a unit
 and a period. Onboarding asks it as one of five bands, but the band is only the

@@ -86,8 +86,8 @@ import {
   type CropStatus,
   type GrowingCondition,
 } from '../../onboarding/verdicts';
-import { textStyle, useScheme, useThemed } from '../../theme';
-import { useClock } from '../../use-clock';
+import { textStyle, useScheme, useThemed } from '../../ui/theme';
+import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
 import { CheckIcon, CrossIcon } from '../../ui/icons';
 import { Card, CropPick, MissingAnswer, Note, Question, type CardRule } from '../../ui/onboarding';

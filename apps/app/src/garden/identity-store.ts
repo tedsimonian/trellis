@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MintedGarden } from '@trellis/db/garden';
 
-import { GARDEN_IDENTITIES_KEY } from '../device-keys';
+import { GARDEN_IDENTITIES_KEY } from '../device/device-keys';
 
 import {
   accountNamesIn,

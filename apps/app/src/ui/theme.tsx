@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { useTheme, type ThemeHandle } from './use-theme';
-import { useThemeCrossFade } from './use-theme-cross-fade';
+import { useThemeCrossFade } from '../use-theme-cross-fade';
 
 export { DISPLAY_FONT_FAMILY, textStyle } from './type';
 

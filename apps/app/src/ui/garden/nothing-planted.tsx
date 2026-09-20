@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { NOTHING_PLANTED, NOTHING_PLANTED_SENTENCE } from '../../garden/copy';
-import { textStyle, useThemed } from '../../theme';
+import { textStyle, useThemed } from '../theme';
 import { PROSE_MEASURE } from '../prose';
 
 function createStyles(scheme: ColorScheme) {

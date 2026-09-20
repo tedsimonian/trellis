@@ -11,7 +11,7 @@ import { FAILED_HEADING } from '../day/copy';
 import { openNotificationSettings } from '../notify/settings-link';
 import { useNotificationPermission } from '../notify/use-permission';
 import { notificationsAreOn } from '../notify/permission-watch';
-import { useThemed } from '../theme';
+import { useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { HourPickerSheet } from '../ui/hour-picker';

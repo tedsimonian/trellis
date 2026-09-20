@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-import { PUBLIC_ENV_EXTRA_KEY, readPartialPublicEnv } from '../env-contract';
+import { PUBLIC_ENV_EXTRA_KEY, readPartialPublicEnv } from '../device/env-contract';
 import type { AnalyticsConfiguration } from './analytics';
 
 const TRAILING_SLASHES = /\/+$/u;

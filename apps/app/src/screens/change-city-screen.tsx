@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { deviceDateOf } from '../day/calendar';
 import { CITY } from '../garden/copy';
 import { recordLine } from '../onboarding/give-back';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
 import { Band } from '../ui/band';
 import { ContentBlock } from '../ui/block';
@@ -13,7 +13,7 @@ import { PrimaryButton, QuietButton } from '../ui/controls';
 import { LeafIcon } from '../ui/icons';
 import { Card } from '../ui/onboarding';
 import { useFootPadding } from '../ui/screen-edges';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import type { AccountCity } from '../you/city';
 import {
   A_LONGER_SEASON,

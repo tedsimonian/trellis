@@ -11,7 +11,7 @@ import type {
   SupplyKind,
 } from '@trellis/domain';
 
-import { logFailure } from '../log';
+import { logFailure } from '../crash/log';
 
 import type { ContainerSize, GardenEdit } from './edits';
 import { plantingIdentityFor } from './identities';

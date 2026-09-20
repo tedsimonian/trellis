@@ -1,4 +1,4 @@
-import { DAY_MOVED_ON_HEADING, DAY_MOVED_ON_SENTENCE } from './day/copy';
+import { DAY_MOVED_ON_HEADING, DAY_MOVED_ON_SENTENCE } from '../day/copy';
 import {
   NO_NAME_HEADING,
   NO_NAME_SENTENCE,
@@ -6,8 +6,8 @@ import {
   NO_SPACE_SENTENCE,
   NO_WEEK_HEADING,
   NO_WEEK_SENTENCE,
-} from './garden/copy';
-import { logFailure } from './log';
+} from '../garden/copy';
+import { logFailure } from '../crash/log';
 
 export type MissingAnswerCase = 'week' | 'space' | 'named' | 'job';
 

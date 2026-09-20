@@ -28,7 +28,7 @@ import {
 import { forecastFor } from '../onboarding/season-for';
 import type { Shortlist } from '../onboarding/shortlist';
 import type { Phase } from '../onboarding/use-onboarding';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../use-season';
 import {
   namesOf,

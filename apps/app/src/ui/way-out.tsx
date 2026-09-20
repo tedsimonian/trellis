@@ -2,11 +2,11 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { logFailure } from '../log';
+import { logFailure } from '../crash/log';
 import { SIGN_OUT_NOT_ANSWERED } from '../removal/budget';
-import type { SignOutOutcome } from '../sign-out';
-import { useThemed } from '../theme';
-import type { SurfaceHeldByTheApp, SurfaceWithItsOwnWayOn } from '../way-out';
+import type { SignOutOutcome } from '../account/sign-out';
+import { useThemed } from './theme';
+import type { SurfaceHeldByTheApp, SurfaceWithItsOwnWayOn } from './standing-surface';
 import { COULD_NOT_SIGN_YOU_OUT, SIGNING_YOU_OUT, SIGN_OUT } from '../you/copy';
 import { ContentBlock } from './block';
 import { OutlineButton } from './controls';

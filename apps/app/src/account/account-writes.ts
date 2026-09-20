@@ -1,4 +1,4 @@
-import { logFailure } from './log';
+import { logFailure } from '../crash/log';
 
 export type AccountSetting = 'units' | 'notifications' | 'time_investment';
 

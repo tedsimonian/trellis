@@ -8,7 +8,7 @@ import type {
 } from '@trellis/domain';
 
 import { timePhrase } from '../onboarding/copy';
-import { settingValueLabel } from '../settings';
+import { settingValueLabel } from '../ui/settings';
 
 export const YOU_TITLE = 'You';
 

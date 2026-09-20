@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { watchForeground } from '../device-signals';
+import { watchForeground } from '../device/device-signals';
 import type { PermissionState } from './asking';
 import { createPermissionWatch, type PermissionSource } from './permission-watch';
 import { readPermission } from './platform';

@@ -1,7 +1,7 @@
 import { sameInvestment, type TimeInvestment } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
-import { accountWrites } from '../account-writes';
+import { accountWrites } from '../account/account-writes';
 
 import { ACCOUNT_DEFAULT_TIME_INVESTMENT } from './time-investment';
 import { readTimeInvestment, writeTimeInvestment } from './time-investment-account';

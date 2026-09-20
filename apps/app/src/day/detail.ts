@@ -10,7 +10,7 @@ import {
 } from '@trellis/domain';
 import { familyOf, techniqueFor, type TaskTechnique } from '@trellis/task-engine';
 
-import { measured, words, type TableFigure } from '../figures';
+import { measured, words, type TableFigure } from '../ui/figures';
 import {
   HOW_DEEP,
   HOW_FAR_APART,

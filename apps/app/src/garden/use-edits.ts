@@ -1,7 +1,7 @@
 import type { GardenSpace } from '@trellis/domain';
 import { useEffect, useRef } from 'react';
 
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../use-season';
 
 import { sayEditRefused } from './edit-refusal';

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { AWAY_KEY } from '../device-keys';
+import { AWAY_KEY } from '../device/device-keys';
 import { awayRecordFrom, type AwayRecord } from './away';
 
 export async function readAwayRecord(): Promise<AwayRecord | null> {

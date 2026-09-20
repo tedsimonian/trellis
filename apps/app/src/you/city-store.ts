@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { ACCOUNT_CITY_KEY } from '../device-keys';
+import { ACCOUNT_CITY_KEY } from '../device/device-keys';
 
 import { accountCityFrom, type AccountCity } from './city';
 

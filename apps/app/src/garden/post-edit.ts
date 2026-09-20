@@ -9,7 +9,7 @@ import type {
   SupplyKind,
 } from '@trellis/domain';
 
-import { supabase } from '../supabase';
+import { supabase } from '../account/supabase';
 
 import type { ContainerSize } from './edits';
 import type {

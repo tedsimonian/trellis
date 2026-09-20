@@ -21,7 +21,7 @@ import {
   markBoxStyle,
 } from '../../garden/mark-appearance';
 import type { ContainerSpec } from '../../garden/spec';
-import { textStyle, useScheme, useThemed } from '../../theme';
+import { textStyle, useScheme, useThemed } from '../theme';
 import { CountedLine, DisclosureButton } from '../controls';
 import { CheckIcon } from '../icons';
 import { Pressable } from '../pressable';

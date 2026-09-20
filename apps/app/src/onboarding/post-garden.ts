@@ -1,6 +1,6 @@
 import type { NewGarden, NewSpace } from '@trellis/db/garden';
 
-import { supabase } from '../supabase';
+import { supabase } from '../account/supabase';
 
 import type { AddSpaceCall, CreateGardenCall } from './publish';
 

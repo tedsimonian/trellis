@@ -12,7 +12,7 @@ import { useEditRefused } from '../garden/edit-refusal';
 import type { NameTarget } from '../garden/naming';
 import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
-import { useThemed } from '../theme';
+import { useThemed } from '../ui/theme';
 import { AppBar, GlyphControl, UpPill } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { SpaceIndex } from '../ui/garden/space-index';

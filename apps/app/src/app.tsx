@@ -3,20 +3,20 @@ import type { Session } from '@supabase/supabase-js';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AccountProvider } from './account';
+import { AccountProvider } from './account/account';
 import { useAnalyticsFlags, useAppOpened } from './analytics/use-analytics';
-import { BundledFontGate } from './bundled-fonts';
+import { BundledFontGate } from './ui/bundled-fonts';
 import { CrashBoundary } from './crash/boundary';
 import { useGardenCatchUp } from './garden/use-catch-up';
 import { useGardenEdits } from './garden/use-edits';
 import { useGardenRestore } from './garden/use-restore';
 import { useRestWhileAway } from './garden/use-rest-while-away';
 import { useHandsetSettled } from './garden/use-claim';
-import { hasSignedInBefore, signInWithGoogle, signOutWithinTheBudget } from './google-auth';
+import { hasSignedInBefore, signInWithGoogle, signOutWithinTheBudget } from './account/google-auth';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './record/provider';
-import { SafeArea } from './safe-area';
+import { SafeArea } from './ui/safe-area';
 import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
@@ -31,12 +31,12 @@ import { useStockedSupplies } from './season/use-stocked';
 import { useShadedBeds } from './season/use-shaded';
 import { useWateredPlants } from './season/use-watered';
 import { useWorkedPlantings } from './season/use-worked';
-import { SystemBars } from './system-bars';
-import { ThemeProvider, useScheme, useThemed } from './theme';
+import { SystemBars } from './ui/system-bars';
+import { ThemeProvider, useScheme, useThemed } from './ui/theme';
 import { useHeadPadding } from './ui/screen-edges';
 import { useSeasonStore, SeasonProvider } from './use-season';
-import { useSession } from './use-session';
-import { useAccount } from './account';
+import { useSession } from './account/use-session';
+import { useAccount } from './account/account';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

@@ -2,8 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { recordAnalytics } from '../analytics/use-analytics';
-import { now } from '../clock';
-import { ANSWER_LOG_KEY } from '../device-keys';
+import { now } from '../device/clock';
+import { ANSWER_LOG_KEY } from '../device/device-keys';
 import {
   answersFrom,
   settledTasks,

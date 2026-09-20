@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 
-import { clearLandingNote } from './sign-in/landing-note';
+import { clearLandingNote } from '../sign-in/landing-note';
 import { supabase } from './supabase';
 
 export type SessionState =

@@ -12,7 +12,7 @@ import { NEXT, TIME_A_WEEK, TIME_BODY, TIME_BUDGET_ANSWER, TIME_NOTE } from '../
 import { TIME_BUDGET_OPENS_AT, type SunHoursAnswer } from '../../onboarding/answers';
 import { SUN_QUESTION } from '../../onboarding/questions';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
-import { useScheme } from '../../theme';
+import { useScheme } from '../../ui/theme';
 import { PrimaryButton } from '../../ui/controls';
 import { ClockIcon } from '../../ui/icons';
 import { BandAnswers } from '../../ui/band-answers';

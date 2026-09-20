@@ -3,7 +3,7 @@ import type { CalendarDay, GardenSpace, Planting, TaskCandidate } from '@trellis
 import { dayAndShortMonth } from '../day/calendar';
 import { jobKey } from '../day/day';
 import { spaceIn, type Season } from '../day/season';
-import { measured, type TableFigure } from '../figures';
+import { measured, type TableFigure } from '../ui/figures';
 import { settledTasks, type AnswerLog } from '../record/answers';
 
 import {

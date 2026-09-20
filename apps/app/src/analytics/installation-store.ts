@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { now } from '../clock';
-import { ANALYTICS_INSTALLATION_KEY } from '../device-keys';
+import { now } from '../device/clock';
+import { ANALYTICS_INSTALLATION_KEY } from '../device/device-keys';
 import { installationIdFrom, mintInstallationId } from './installation';
 
 export async function installationName(): Promise<string | null> {

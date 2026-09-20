@@ -1,12 +1,12 @@
 import type { CalendarDay, Task, TaskStatus, UnitPreferences } from '@trellis/domain';
 
 import type { Reachability } from '../notice';
-import { useReachability } from '../use-reachability';
+import { useReachability } from '../device/use-reachability';
 import type { Answer, AnswerDraft, AnswerLog } from '../record/answers';
 import { useRecord } from '../record/provider';
 import { useOutbox } from '../record/use-outbox';
 import { seasonSheet, type SeasonSheet } from '../season/sheet';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeason } from '../use-season';
 import { awayFor, type AwayRecord } from './away';
 import { deviceDateOf } from './calendar';

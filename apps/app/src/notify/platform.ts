@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { z } from 'zod';
 
-import { supabase } from '../supabase';
+import { supabase } from '../account/supabase';
 import type { PermissionState } from './asking';
 import { channelsToCreate, type ChannelSpec, type RegistrationCalls } from './register';
 

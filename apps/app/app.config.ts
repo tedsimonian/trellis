@@ -5,8 +5,8 @@ import { color } from '@trellis/design-tokens';
 // The `.ts` extension is required here, because Expo transpiles this one file
 // and then lets Node resolve whatever it imports. See build-env.ts.
 import { resolveBuildCommit, resolveBuildEnv } from './build-env.ts';
-import { BUILD_COMMIT_EXTRA_KEY } from './src/build-identity.ts';
-import { PUBLIC_ENV_EXTRA_KEY } from './src/env-contract.ts';
+import { BUILD_COMMIT_EXTRA_KEY } from './src/device/build-identity.ts';
+import { PUBLIC_ENV_EXTRA_KEY } from './src/device/env-contract.ts';
 
 /**
  * The application identifier, used for the Android package and the iOS bundle
@@ -154,7 +154,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // explained to a store reviewer.
     plugins: [
       // Both bars are asked for as hidden here as well as at run time, and the
-      // two are not the same request. `src/system-bars.tsx` hides them once the
+      // two are not the same request. `src/ui/system-bars.tsx` hides them once the
       // JavaScript has mounted; these two entries write the flag into the
       // Android theme, which each package's own activity lifecycle listener
       // reads before the engine starts. Without them the phone draws its
@@ -208,7 +208,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
       // Which commit this bundle was made from, so the Account screen can say
       // it. EAS sets the variable on its own build workers and nowhere else, so
       // a bundle from the development server publishes nothing here and the row
-      // states that rather than a figure it made up. See `src/build-identity.ts`.
+      // states that rather than a figure it made up. See `src/device/build-identity.ts`.
       //
       // It is also the one field `fingerprint.config.js` takes back out of the
       // EAS fingerprint, and the only one: a value only the worker knows puts a

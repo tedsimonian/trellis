@@ -2,8 +2,8 @@ import type { ColorScheme } from '@trellis/design-tokens';
 import { Image, StyleSheet, Text } from 'react-native';
 
 import GOOGLE_G from '../../assets/google/google-g.png';
-import { GOOGLE_SANS_FAMILY } from '../bundled-fonts';
-import { useThemed } from '../theme';
+import { GOOGLE_SANS_FAMILY } from './bundled-fonts';
+import { useThemed } from './theme';
 import { WorkingMark } from './controls';
 import { Pressable } from './pressable';
 

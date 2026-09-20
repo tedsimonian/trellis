@@ -37,7 +37,7 @@ import {
   withSupplyMarked,
   type Season,
 } from './day/season';
-import { SEASON_KEY } from './device-keys';
+import { SEASON_KEY } from './device/device-keys';
 import { useSettledJobs } from './record/provider';
 import type { WireSeededSeason } from './generated/seeded-season';
 import { withGrowth } from './season/grown';

@@ -5,7 +5,7 @@ import {
   noteMissingAnswer,
   statementForMissing,
   type MissingAnswerCase,
-} from '../missing-answer';
+} from '../ui/missing-answer';
 import { PushedScreen } from '../ui/pushed-screen';
 import { StandingFailure } from '../ui/statements';
 

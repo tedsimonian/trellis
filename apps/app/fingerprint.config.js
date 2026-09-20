@@ -23,7 +23,7 @@
 //
 // The two literals are `@expo/fingerprint`'s own name for the evaluated config
 // and this app's own name for the field. `BUILD_COMMIT_EXTRA_KEY` in
-// `src/build-identity.ts` is where the second is really declared, and it cannot
+// `src/device/build-identity.ts` is where the second is really declared, and it cannot
 // be imported here because Node loads this file with no transpiler. A
 // divergence between the two copies is caught behaviourally rather than by a
 // comparison: either literal drifting stops the removal, so the two machines

@@ -25,8 +25,8 @@ import {
 import { recordLine } from '../../onboarding/give-back';
 import type { PlaceQuestionHandle } from '../../onboarding/place-question';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
-import { textStyle, useScheme, useThemed } from '../../theme';
-import { useClock } from '../../use-clock';
+import { textStyle, useScheme, useThemed } from '../../ui/theme';
+import { useClock } from '../../device/use-clock';
 import { zoneLine } from '../../you/copy';
 import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
 import { SunIcon } from '../../ui/icons';

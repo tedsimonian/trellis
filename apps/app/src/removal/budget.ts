@@ -1,4 +1,4 @@
-import type { SignOutOutcome } from '../sign-out';
+import type { SignOutOutcome } from '../account/sign-out';
 
 import type { EndSessionCall } from './write';
 
