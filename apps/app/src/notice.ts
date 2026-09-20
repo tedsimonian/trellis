@@ -21,7 +21,12 @@ export type Notice =
 
 export type Reachability = 'reachable' | 'unreachable' | 'unknown';
 
-export interface NoticeInput {
+export interface RestNotice {
+  readonly offer: RestOffer | null;
+  readonly comingBack: ComingBack | null;
+}
+
+export interface NoticeInput extends RestNotice {
   readonly today: CalendarDay;
   readonly lastKnown: CalendarDay | null;
   readonly reachability: Reachability;
@@ -29,8 +34,6 @@ export interface NoticeInput {
   readonly refusedJob: string | null;
   readonly replan: WireReplan | null;
   readonly away: Away | null;
-  readonly offer: RestOffer | null;
-  readonly comingBack: ComingBack | null;
 }
 
 export function noticeFor(input: NoticeInput): Notice | null {

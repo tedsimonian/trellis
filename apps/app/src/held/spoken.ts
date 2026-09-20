@@ -1,8 +1,11 @@
 import type { HeldReasonKind, RainCoversWateringReason, SowingOpensReason } from '@trellis/domain';
 
 import { dayAndMonth } from '../model/calendar';
-import { countWord } from '../day/copy';
-import { notSownUntilLine } from '../garden/onboarding-copy';
+import { countWord } from '../model/words';
+
+export function notSownUntilLine(opensOn: string, lastDay: string): string {
+  return `I will not sow it until ${opensOn}, and I will take no sowing after ${lastDay}.`;
+}
 
 const RAIN_HORIZON_IS_TODAY = 1;
 

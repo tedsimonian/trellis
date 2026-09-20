@@ -1,7 +1,7 @@
-import type { FlowKind } from '../garden/steps';
-import { FLOW_KINDS, totalSteps } from '../garden/steps';
-import type { Answer } from '../record/answers';
-import { ANSWERS } from '../record/answers';
+import type { FlowKind } from '../model/steps';
+import { FLOW_KINDS, totalSteps } from '../model/steps';
+import type { Answer } from '../model/job-answer';
+import { ANSWERS } from '../model/job-answer';
 
 type PropertyShape =
   | { readonly kind: 'one_of'; readonly words: readonly string[] }

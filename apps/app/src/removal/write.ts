@@ -7,7 +7,7 @@ import type { SignOutOutcome } from '../account/sign-out';
 
 import { SIGN_IN_STAYED } from './copy';
 import { isTheOnlySpace } from './gone';
-import type { Removal } from './what-goes';
+import type { Removal } from '../model/what-goes';
 
 export interface RemovalCallAnswer {
   readonly error: { readonly message: string } | null;

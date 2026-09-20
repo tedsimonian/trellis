@@ -11,19 +11,7 @@ import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 
 import type { Away, AwayPlace } from './away';
 import { dayAndMonth, monthName } from '../model/calendar';
-
-const SMALL_NUMBER_WORDS = [
-  'nothing',
-  'one',
-  'two',
-  'three',
-  'four',
-  'five',
-  'six',
-  'seven',
-  'eight',
-  'nine',
-] as const;
+import { countWord } from '../model/words';
 
 const SMALL_ORDINAL_WORDS = [
   'first',
@@ -50,10 +38,6 @@ const STILL_UP_TO_KMH = 11;
 const SKY_BRIGHT_FROM = GREENHOUSE_SUNNY_DAY_FRACTION;
 
 const SKY_OVERCAST_BELOW = 0.125;
-
-export function countWord(count: number): string {
-  return SMALL_NUMBER_WORDS[count] ?? String(count);
-}
 
 export function daysLeftSentence(days: number): string {
   if (days <= 0) return TODAY_IS_THE_LAST_DAY;
@@ -122,6 +106,8 @@ export function capitalised(phrase: string): string {
 export function countWordCapitalised(count: number): string {
   return capitalised(countWord(count));
 }
+
+export const SEASON_CONTROL_LABEL = 'The whole season';
 
 export const THIS_MONTH = 'this month';
 

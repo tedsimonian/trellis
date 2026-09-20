@@ -1,7 +1,7 @@
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { familyOf, isStageObservation } from '@trellis/task-engine';
 
-import type { Answer } from '../record/answers';
+import type { Answer } from '../model/job-answer';
 
 import { CONFIRMATION_LABELS, OBSERVATION_LABELS } from './copy';
 import { drawn } from '../model/drawn';

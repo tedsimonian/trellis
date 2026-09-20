@@ -19,6 +19,7 @@ import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
+import { useRestNotice } from '../garden/use-rest-notice';
 import { textStyle, useThemed } from '../ui/theme';
 import { BACK } from '../ui/copy';
 import { BackControl } from '../ui/app-bar';
@@ -281,7 +282,7 @@ export function TaskDetailScreen({
   readonly onMovePlant: (taskId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const day = useDay(units);
+  const day = useDay(units, useRestNotice());
   const inFront = jobInFront(day.screen, day.season, day.openJobs, taskId);
 
   if (inFront === 'reading') return <View style={styles.page} />;

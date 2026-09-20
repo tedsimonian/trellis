@@ -10,7 +10,7 @@ import {
   NO_SUCH_PLACE,
 } from './onboarding-copy';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
-import { climateFor } from './season-for';
+import { climateFor } from '../season/season-for';
 
 export interface PlaceFinderSteps {
   readonly working: () => void;

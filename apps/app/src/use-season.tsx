@@ -45,7 +45,7 @@ import { withGrowth } from './season/grown';
 import { withObservations, type Observation } from './season/observed';
 import { withOneTimeJobs, type OneTimeJob } from './season/once';
 import { withPickingAnswers, type PickingAnswers } from './season/picking';
-import type { Removal } from './removal/what-goes';
+import type { Removal } from './model/what-goes';
 import { withoutRemoved } from './removal/gone';
 import {
   recontainedSeason,

@@ -11,7 +11,7 @@ import { useSeason, useSeasonStore } from '../use-season';
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
 import { typedNameMatches, type TypedName } from './typed-name';
-import type { Removal } from './what-goes';
+import type { Removal } from '../model/what-goes';
 import { performRemoval, type RemovalSteps } from './write';
 
 export interface RemovalHandle {

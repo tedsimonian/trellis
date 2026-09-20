@@ -1,4 +1,4 @@
-import type { FailureHue } from './missing-answer';
+import type { FailureHue } from '../message/statements';
 import { logFailure } from '../crash/log';
 
 import {

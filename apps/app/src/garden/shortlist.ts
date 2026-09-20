@@ -16,11 +16,11 @@ import {
   DISTINGUISHING_CLAUSE,
   crowdedOutLine,
   maturityClause,
-  notSownUntilLine,
   plantListReason,
   shortlistFullLine,
   shortlistReason,
 } from './onboarding-copy';
+import { notSownUntilLine } from '../held/spoken';
 
 const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
   vegetable_leaf: 'eating',

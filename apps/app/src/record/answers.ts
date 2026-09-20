@@ -1,9 +1,7 @@
 import { calendarDaySchema, type CalendarDay } from '@trellis/domain';
 import { z } from 'zod';
 
-export const ANSWERS = ['done', 'declined', 'not-today', 'not-yet'] as const;
-
-export type Answer = (typeof ANSWERS)[number];
+import type { Answer } from '../model/job-answer';
 
 const completionSourceSchema = z.enum(['just-now', 'yesterday', 'picker']);
 export type CompletionSource = z.infer<typeof completionSourceSchema>;
