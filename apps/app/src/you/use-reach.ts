@@ -1,7 +1,7 @@
 import { type ClockHour, type NotificationKind } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
-import { accountWrites } from '../account/account-writes';
+import { accountWrites } from '../backend/account-writes';
 
 import { readReach, writeReach } from './reach-account';
 import { ACCOUNT_DEFAULT_REACH, withNotification, type Reach } from './reach';

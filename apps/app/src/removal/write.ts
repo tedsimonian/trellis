@@ -3,7 +3,7 @@ import type { GardenSpace } from '@trellis/domain';
 
 import { plantingIdentityFor } from '../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from '../garden/space-identity';
-import type { SignOutOutcome } from '../account/sign-out';
+import type { EndSessionCall, SignOutOutcome } from '../account/sign-out';
 
 import { SIGN_IN_STAYED } from './copy';
 import { isTheOnlySpace } from '../model/containers';
@@ -25,8 +25,6 @@ export type ArchiveContainerCall = (
 ) => PromiseLike<RemovalCallAnswer>;
 
 export type RemovePlantingCall = (planting: string, on: string) => PromiseLike<RemovalCallAnswer>;
-
-export type EndSessionCall = () => PromiseLike<SignOutOutcome>;
 
 export type LeaveNoteCall = (sentence: string) => void;
 

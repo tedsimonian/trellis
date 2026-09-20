@@ -1,6 +1,4 @@
-import type { SignOutOutcome } from '../account/sign-out';
-
-import type { EndSessionCall } from './write';
+import type { EndSessionCall, SignOutOutcome } from './sign-out';
 
 export const WRITE_TIMEOUT_MS = 10_000;
 

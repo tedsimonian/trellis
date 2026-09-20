@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { TemperatureUnit, UnitPreferences, UnitSystem } from '@trellis/domain';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
-import { accountWrites } from './account-writes';
+import { accountWrites } from '../backend/account-writes';
 import { UNIT_PREFERENCES_KEY, UNIT_PRESS_KEY } from '../device/device-keys';
 import { logFailure } from '../crash/log';
 import { readUnitPreferences, writeUnitPreferences } from './unit-preferences-account';

@@ -21,24 +21,11 @@ const SHARED = new Set([
   'backend',
   'analytics',
   'store',
-  'account',
   'crash',
   'generated',
 ]);
 
 const COMPOSES = new Set(['screens']);
-
-const LEAVES = [
-  'model',
-  'ui',
-  'layout',
-  'device',
-  'backend',
-  'crash',
-  'analytics',
-  'store',
-  'generated',
-];
 
 export interface Wrong {
   readonly file: string;
@@ -63,6 +50,7 @@ export interface Reading {
   readonly bothWays: readonly BothWays[];
   readonly intoShell: readonly Reach[];
   readonly features: readonly string[];
+  readonly directories: number;
   readonly shell: readonly string[];
   readonly missing: readonly string[];
   readonly files: number;
@@ -120,13 +108,12 @@ function crossingsIn(reaches: readonly Reach[]): Between {
 
 function reachingIn(between: Between): Reach[] {
   return [...between]
-    .filter(([key]) => LEAVES.includes(endsOf(key)[0]) && isFeature(endsOf(key)[1]))
+    .filter(([key]) => SHARED.has(endsOf(key)[0]) && isFeature(endsOf(key)[1]))
     .flatMap(([, reaches]) => reaches);
 }
 
 function isPair(key: string, between: Between): boolean {
-  const [one, other] = endsOf(key);
-  return isFeature(one) && isFeature(other) && between.has(`${other}>${one}`);
+  return between.has(key.split('>').reverse().join('>'));
 }
 
 function pairedIn(between: Between): BothWays[] {
@@ -150,7 +137,7 @@ function shellIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): st
 }
 
 function missingFrom(directories: ReadonlySet<string>): string[] {
-  const named = new Set([...SHARED, ...COMPOSES, ...LEAVES]);
+  const named = new Set([...SHARED, ...COMPOSES]);
   return [...named].filter((name) => !directories.has(name)).sort();
 }
 
@@ -316,6 +303,7 @@ export function readImports(root: string): Reading {
     bothWays: pairedIn(between),
     intoShell: intoShellIn(reaches),
     features: [...directories].filter(isFeature).sort(),
+    directories: directories.size,
     shell: shellIn(edges, named),
     missing: missingFrom(directories),
     cycles: loops(edges).map((loop) => loop.map(named)),

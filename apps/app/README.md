@@ -32,12 +32,11 @@ a control goes in `apps/app/src/ui/copy.ts`. Every colour and size comes from
 `@trellis/design-tokens`, whose README says where a control takes its `Pressable` from and a surface
 its width. Prose a gardener reads belongs in the files `eslint.config.mjs` names. A type, a table or
 a word more than one feature reads lives in `apps/app/src/model/`. The shared directories are
-`model/`, `ui/`, `layout/`, `device/`, `crash/`, `analytics/`, `backend/`, `generated/` (written by
-`pnpm generate`, never by hand), `account/` and `store/`. All but `account/` are leaves: they hold
-what the features read and read none of them back. `screens/` and the `src/` root compose them all,
-and no directory reads a root file back. Every other directory is a feature, and two features may
-import each other one way round but never both; `decisions/0008` to `decisions/0012` say what that
-leaves alone. Check a change with `pnpm gate`.
+`model/`, `ui/`, `layout/`, `device/`, `crash/`, `analytics/`, `backend/`, `store/` and `generated/`
+(written by `pnpm generate`, never by hand). Each is read by the features and reads none of them
+back. `screens/` and the `src/` root compose them all, and no directory reads a root file back.
+Every other directory is a feature. No two directories may import each other both ways;
+`decisions/0008` to `decisions/0013` say how that was reached. Check a change with `pnpm gate`.
 
 ## Putting the app on a phone
 

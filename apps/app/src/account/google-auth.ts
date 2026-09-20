@@ -10,7 +10,7 @@ import type { Session } from '@supabase/supabase-js';
 import { forgetGardener } from '../device/device-store';
 import { env } from '../device/env';
 import { ensureProfile } from './profile';
-import { withinTheWaitBudget } from '../removal/budget';
+import { withinTheWaitBudget } from './budget';
 import { openLandingNote } from './landing-note';
 import { performSignOut, type SignOutOutcome } from './sign-out';
 import { supabase } from '../backend/supabase';
