@@ -10,7 +10,7 @@ console.log(
   `Read every import in ${String(reading.files)} source files under apps/ and packages/.`,
 );
 
-console.log(`Held ${String(reading.features.length)} features in apps/app/src to one-way imports.`);
+console.log(`Held ${String(reading.directories)} directories in apps/app/src to one-way imports.`);
 
 console.log(
   `Held the ${String(reading.shell.length)} files at the apps/app/src root to composing the rest.`,

@@ -50,6 +50,7 @@ export interface Reading {
   readonly bothWays: readonly BothWays[];
   readonly intoShell: readonly Reach[];
   readonly features: readonly string[];
+  readonly directories: number;
   readonly shell: readonly string[];
   readonly missing: readonly string[];
   readonly files: number;
@@ -302,6 +303,7 @@ export function readImports(root: string): Reading {
     bothWays: pairedIn(between),
     intoShell: intoShellIn(reaches),
     features: [...directories].filter(isFeature).sort(),
+    directories: directories.size,
     shell: shellIn(edges, named),
     missing: missingFrom(directories),
     cycles: loops(edges).map((loop) => loop.map(named)),
