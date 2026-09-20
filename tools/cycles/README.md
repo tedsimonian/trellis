@@ -34,12 +34,12 @@ Every directory under `apps/app/src` is a feature unless `SHARED` or `COMPOSES` 
 `src/index.ts` names it. A directory added tomorrow is a feature, and gets the rule without
 anyone remembering to add it.
 
-`model/` and `ui/` are what every feature reads, so neither reads a feature back. A root
-file is not a feature, so `ui/` reading one is not a crossing; `decisions/0008` names the
-three that exist. `screens/` and the files at `src/` root compose the features, so they
-reach into all of them and nothing here stops that. `layout/`, `device/`, `account/`,
-`crash/` and `generated/` are shared but are not leaves; this check says nothing about
-them, and `decisions/0008` says why.
+`model/` and `ui/` are what every feature reads, so neither reads a feature back. A root file
+is not a feature, so a shared directory reading one is not a crossing; `decisions/0008` counts
+them. `screens/` and the files at `src/` root compose the features, so they reach into all of
+them and nothing here stops that. `layout/`, `device/`, `account/`, `crash/` and `generated/`
+are shared but are not leaves; this check says nothing about them, and `decisions/0008` says
+why.
 
 Two features may import each other one way round. Both ways means neither can be read on
 its own, and that is the failure. Which direction survives is a judgement, so the check
