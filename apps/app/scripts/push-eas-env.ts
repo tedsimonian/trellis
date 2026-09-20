@@ -52,7 +52,7 @@ const PRODUCTION_EAS_ENVIRONMENT = 'production';
  * project without hiding them from anybody holding the app. It would also stop
  * EAS printing them back, which is how a wrong value gets spotted. Do not
  * "fix" this to `secret` or `sensitive`. The values that are genuinely secret
- * are not in this list at all: `src/env-contract.ts` is the allow list, and it
+ * are not in this list at all: `src/device/env-contract.ts` is the allow list, and it
  * declares only the Supabase address, its publishable key and the Google client
  * identifiers.
  */
@@ -156,7 +156,7 @@ async function refuseAProjectThatIsNotThere(
  * every environment a build profile can name.
  *
  * Neither file is in git, so an EAS worker has no way to read one. This is the
- * sync that closes that gap, and it sends exactly what `src/env-contract.ts`
+ * sync that closes that gap, and it sends exactly what `src/device/env-contract.ts`
  * declares: the schema strips everything else, so a secret sitting in the same
  * file cannot travel with them.
  *

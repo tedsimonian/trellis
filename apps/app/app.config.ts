@@ -208,7 +208,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
       // Which commit this bundle was made from, so the Account screen can say
       // it. EAS sets the variable on its own build workers and nowhere else, so
       // a bundle from the development server publishes nothing here and the row
-      // states that rather than a figure it made up. See `src/build-identity.ts`.
+      // states that rather than a figure it made up. See `src/device/build-identity.ts`.
       //
       // It is also the one field `fingerprint.config.js` takes back out of the
       // EAS fingerprint, and the only one: a value only the worker knows puts a
