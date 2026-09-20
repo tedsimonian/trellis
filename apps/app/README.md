@@ -55,12 +55,15 @@ Every other directory is a feature. No two directories may import each other bot
    network, so the terminal has to stay up.
 5. For the real app with no Metro, run `pnpm eas build --profile internal --platform android` and
    install the APK by hand. Nothing starts this on its own, and nothing else here produces an
-   installable copy of the real app.
-6. A change to JavaScript alone needs no build. `pnpm eas build:list --profile internal --limit 1`
-   names the build on the phone. Then
+   installable copy of the real app. This command and the ones in step 6 package this working tree
+   rather than a commit, so commit first or an uncommitted experiment is what ships.
+6. A change to JavaScript alone needs no build.
+   `pnpm eas build:list --profile internal --limit 1 --status finished` names the most recent
+   finished `internal` build, and you confirm that is the copy installed on the phone. Then
    `pnpm eas fingerprint:compare --build-id <id> --environment preview` says whether this tree
-   still matches it. Where it does, `pnpm eas update --branch internal` reaches that APK. Where it
-   does not, the native side moved and only step 5 reaches it.
+   still matches it. Where it does, `pnpm eas update --branch internal --environment preview`
+   reaches that APK, reading the same environment the comparison did. Where it does not, the native
+   side moved and only step 5 reaches it.
 7. The store shape is `pnpm eas build --profile production --platform android`, an app bundle a
    phone cannot sideload. Nothing submits it. `decisions/0014` says why no pipeline starts any of
    this.
