@@ -15,11 +15,11 @@ import {
   DiaryFailureRow,
   DiaryQuietLine,
   DiaryTodayMark,
-} from '../ui/diary-entry';
+} from '../diary/diary-entry';
 import { Pressable } from '../ui/pressable';
 import { useTabBottomInset } from '../ui/screen-edges';
-import { DiarySkeleton } from '../ui/skeleton';
-import { NoticeStrip } from '../ui/statements';
+import { DiarySkeleton } from '../diary/skeleton';
+import { NoticeStrip } from '../message/statements';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

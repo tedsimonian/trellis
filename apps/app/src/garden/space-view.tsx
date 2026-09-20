@@ -1,14 +1,14 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { RESTING_BAND } from '../band-appearance';
-import { ADD_A_CONTAINER, ADD_A_PLANT } from '../../garden/copy';
-import type { SpaceView } from '../../garden/screen';
-import type { SetupCall } from '../../garden/setup';
-import { textStyle, useThemed } from '../theme';
-import { Band } from '../band';
-import { OutlineButton } from '../controls';
-import { PROSE_MEASURE } from '../prose';
+import { RESTING_BAND } from '../ui/band-appearance';
+import { ADD_A_CONTAINER, ADD_A_PLANT } from './copy';
+import type { SpaceView } from './screen';
+import type { SetupCall } from './setup';
+import { textStyle, useThemed } from '../ui/theme';
+import { Band } from '../ui/band';
+import { OutlineButton } from '../ui/controls';
+import { PROSE_MEASURE } from '../ui/prose';
 import { NothingPlanted } from './nothing-planted';
 import { PlantsList } from './plants-list';
 

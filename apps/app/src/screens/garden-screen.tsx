@@ -15,10 +15,10 @@ import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { useThemed } from '../ui/theme';
 import { AppBar, GlyphControl, UpPill } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { SpaceIndex } from '../ui/garden/space-index';
-import { SpaceViewBody } from '../ui/garden/space-view';
+import { SpaceIndex } from '../garden/space-index';
+import { SpaceViewBody } from '../garden/space-view';
 import { BackIcon, EditIcon, GearIcon } from '../ui/icons';
-import { StandingFailure } from '../ui/statements';
+import { StandingFailure } from '../message/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
 
 export interface GardenWaysOut {

@@ -10,7 +10,7 @@ import {
 import type { RouteAsk } from '../../garden/route';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { ChoiceButton } from '../../ui/controls';
-import { Card, MissingAnswer, Note, Question } from '../../ui/onboarding';
+import { Card, MissingAnswer, Note, Question } from '../../garden/onboarding';
 
 const styles = StyleSheet.create({
   answers: {

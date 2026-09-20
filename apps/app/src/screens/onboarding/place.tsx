@@ -30,9 +30,9 @@ import { useClock } from '../../device/use-clock';
 import { zoneLine } from '../../you/copy';
 import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
 import { SunIcon } from '../../ui/icons';
-import { Card, MissingAnswer, Question } from '../../ui/onboarding';
+import { Card, MissingAnswer, Question } from '../../garden/onboarding';
 import { TextField } from '../../ui/text-field';
-import { FailureCard } from '../../ui/statements';
+import { FailureCard } from '../../message/statements';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

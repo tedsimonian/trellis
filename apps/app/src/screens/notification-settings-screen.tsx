@@ -14,11 +14,11 @@ import { notificationsAreOn } from '../notify/permission-watch';
 import { useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { HourPickerSheet } from '../ui/hour-picker';
+import { HourPickerSheet } from '../you/hour-picker';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
-import { FailureCard } from '../ui/statements';
+import { FailureCard } from '../message/statements';
 import {
   BACK_TO_YOU,
   COULD_NOT_SAVE_NOTIFICATIONS,

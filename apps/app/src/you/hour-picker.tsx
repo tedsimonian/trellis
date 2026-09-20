@@ -1,7 +1,7 @@
 import { type ClockHour } from '@trellis/domain';
 
-import { CLOSE_AND_KEEP_THE_HOUR, WHEN_IT_ARRIVES, hourBoundLine, hourLabel } from '../you/copy';
-import { PickSheet } from './pick-sheet';
+import { CLOSE_AND_KEEP_THE_HOUR, WHEN_IT_ARRIVES, hourBoundLine, hourLabel } from './copy';
+import { PickSheet } from '../ui/pick-sheet';
 
 export function HourPickerSheet({
   hours,

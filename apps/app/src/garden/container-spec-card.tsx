@@ -13,18 +13,13 @@ import {
   SHOW_WHAT_IT_NEEDS,
   WHAT_EACH_NEEDS,
   putOnTheListLabel,
-} from '../../garden/copy';
-import {
-  MARK_LABEL_ROLE,
-  MARK_SHAPE,
-  MARK_SHAPE_SIZE,
-  markBoxStyle,
-} from '../../garden/mark-appearance';
-import type { ContainerSpec } from '../../garden/spec';
-import { textStyle, useScheme, useThemed } from '../theme';
-import { CountedLine, DisclosureButton } from '../controls';
-import { CheckIcon } from '../icons';
-import { Pressable } from '../pressable';
+} from './copy';
+import { MARK_LABEL_ROLE, MARK_SHAPE, MARK_SHAPE_SIZE, markBoxStyle } from './mark-appearance';
+import type { ContainerSpec } from './spec';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { CountedLine, DisclosureButton } from '../ui/controls';
+import { CheckIcon } from '../ui/icons';
+import { Pressable } from '../ui/pressable';
 
 const SHAPE_TO_WORD_GAP = 6;
 

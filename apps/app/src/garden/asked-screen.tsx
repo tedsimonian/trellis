@@ -2,10 +2,10 @@ import { tokens } from '@trellis/design-tokens';
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useThemed } from './theme';
-import { ChoiceButton } from './controls';
+import { textStyle, useThemed } from '../ui/theme';
+import { ChoiceButton } from '../ui/controls';
 import { Question } from './onboarding';
-import { PushedScreen } from './pushed-screen';
+import { PushedScreen } from '../ui/pushed-screen';
 
 export interface AskedChoice<Key extends string> {
   readonly key: Key;

@@ -48,14 +48,14 @@ import {
   PrimaryButton,
   QuietButton,
 } from '../ui/controls';
-import { DateHeader } from '../ui/date-header';
-import { DayCount, DayProgress } from '../ui/day-progress';
-import { DayPickerSheet } from '../ui/day-picker';
-import { SeasonSheetView } from '../ui/season-sheet';
+import { DateHeader } from '../day/date-header';
+import { DayCount, DayProgress } from '../day/day-progress';
+import { DayPickerSheet } from '../day/day-picker';
+import { SeasonSheetView } from '../season/season-sheet';
 import { useTabBottomInset } from '../ui/screen-edges';
-import { NoticeStrip, Statement } from '../ui/statements';
-import { TaskCard } from '../ui/task-card';
-import { WhenQuestion } from '../ui/when-question';
+import { NoticeStrip, Statement } from '../message/statements';
+import { TaskCard } from '../day/task-card';
+import { WhenQuestion } from '../day/when-question';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

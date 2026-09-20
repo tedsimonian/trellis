@@ -6,12 +6,12 @@ import type {
   UnitPreferences,
 } from '@trellis/domain';
 
-import { BACK } from '../day/copy';
+import { BACK } from '../ui/copy';
 import { namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle } from '../garden/use-add-planting';
 import { growingHere } from '../garden/growing-here';
 import type { PlantGroup } from '../garden/group';
-import { PlantsList } from '../ui/garden/plants-list';
+import { PlantsList } from '../garden/plants-list';
 import { PushedScreen } from '../ui/pushed-screen';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';

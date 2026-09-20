@@ -12,7 +12,7 @@ import { ChoiceButton } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
 import { KeyboardClear } from '../ui/keyboard-clear';
 import { useFootPadding, useHeadPadding } from '../ui/screen-edges';
-import { FailureCard, RuledCard, RuledSentence } from '../ui/statements';
+import { FailureCard, RuledCard, RuledSentence } from '../message/statements';
 import { TextField } from '../ui/text-field';
 
 function createStyles(scheme: ColorScheme) {

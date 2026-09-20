@@ -1,8 +1,8 @@
 import { color, tokens } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { STATUS_INK_ROLE, type StatusMark, type StatusRole } from '../day/card';
-import { textStyle, useScheme } from './theme';
+import { STATUS_INK_ROLE, type StatusMark, type StatusRole } from './card';
+import { textStyle, useScheme } from '../ui/theme';
 import {
   AlertIcon,
   ClockIcon,
@@ -11,7 +11,7 @@ import {
   LeafIcon,
   QuestionIcon,
   type IconProps,
-} from './icons';
+} from '../ui/icons';
 
 const STATUS_GLYPH_SIZE = tokens.icon.size.sm;
 

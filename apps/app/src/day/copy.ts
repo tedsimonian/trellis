@@ -235,8 +235,6 @@ export function filedOnLine(day: string): string {
   return `Filed on ${day}, which is the day you did it and not today.`;
 }
 
-export const BACK = 'Back';
-
 export const THE_FIGURES = 'The figures';
 
 export const KNOW_IT_WORKED = 'You will know it worked when';

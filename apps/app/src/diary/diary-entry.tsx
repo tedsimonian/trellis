@@ -5,12 +5,12 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { dayOfMonth, longDate, shortWeekdayName } from '../model/calendar';
 import { FROST_WORD } from '../day/copy';
 import { markFreezing } from '../day/frost';
-import { CHANGED_LABEL, FIRST_OF_THE_YEAR, TODAY_LABEL } from '../diary/copy';
-import type { DiaryEntry, DiaryFailureEntry } from '../diary/book';
-import { textStyle, useScheme, useThemed } from './theme';
-import { FrostMarkedText, FrostTag } from './frost';
-import { LeafIcon } from './icons';
-import { PROSE_MEASURE } from './prose';
+import { CHANGED_LABEL, FIRST_OF_THE_YEAR, TODAY_LABEL } from './copy';
+import type { DiaryEntry, DiaryFailureEntry } from './book';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { FrostMarkedText, FrostTag } from '../day/frost-text';
+import { LeafIcon } from '../ui/icons';
+import { PROSE_MEASURE } from '../ui/prose';
 
 const BADGE_GLYPH_SIZE = tokens.icon.size.sm;
 

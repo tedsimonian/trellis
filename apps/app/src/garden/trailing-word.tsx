@@ -1,10 +1,10 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { StatusRole } from '../../day/card';
-import type { Need } from '../../garden/attention';
-import { INDEX_PILL_PADDING_X } from '../../garden/rows';
-import { textStyle, useScheme, useThemed } from '../theme';
+import type { StatusRole } from '../day/card';
+import type { Need } from './attention';
+import { INDEX_PILL_PADDING_X } from './rows';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
 
 const INK_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
   late: 'status.late.ink',

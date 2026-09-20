@@ -2,10 +2,10 @@ import { tokens } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { Animated, PanResponder, StyleSheet } from 'react-native';
 
-import { swipeHasBegun, takenBySwipe } from '../message/dismiss';
-import { useLinger } from '../message/use-linger';
-import { ARRIVING, LEAVING, motionDuration } from './motion';
-import { useReducedMotion } from './use-reduced-motion';
+import { swipeHasBegun, takenBySwipe } from './dismiss';
+import { useLinger } from './use-linger';
+import { ARRIVING, LEAVING, motionDuration } from '../ui/motion';
+import { useReducedMotion } from '../ui/use-reduced-motion';
 
 const TRAVEL_OFF_SHARE = 1;
 

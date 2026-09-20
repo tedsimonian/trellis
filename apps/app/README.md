@@ -28,7 +28,10 @@ builds.
 
 ## Contributing
 
-Screens live in `apps/app/src/screens/` and the surfaces they share in `apps/app/src/ui/`. Every
+Screens live in `apps/app/src/screens/` and the surfaces they share in `apps/app/src/ui/`, which
+imports no feature directory: a component reaching for a feature's words or shapes lives with that
+feature, and a word belonging to a control rather than to a feature goes in
+`apps/app/src/ui/copy.ts`. Every
 colour and size comes from `@trellis/design-tokens`, and lint fails a `.tsx` that writes one as a
 literal. A control takes its `Pressable` from `apps/app/src/ui/pressable.tsx`, and a surface takes
 its width from `apps/app/src/layout/use-width.ts`. Prose a gardener reads belongs in the `copy.ts`

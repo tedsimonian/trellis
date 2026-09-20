@@ -2,9 +2,9 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View, type EasingFunction } from 'react-native';
 
-import { ARRIVING, LEAVING } from './motion';
-import { useThemed } from './theme';
-import { useReducedMotion } from './use-reduced-motion';
+import { ARRIVING, LEAVING } from '../ui/motion';
+import { useThemed } from '../ui/theme';
+import { useReducedMotion } from '../ui/use-reduced-motion';
 import { DIARY_DATE_MARGIN_WIDTH, DIARY_ROW_GAP } from './diary-entry';
 
 const PULSE_FROM = 0.45;

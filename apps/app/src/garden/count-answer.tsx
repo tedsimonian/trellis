@@ -2,11 +2,11 @@ import { tokens } from '@trellis/design-tokens';
 import type { ContainerKind } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
-import { ONE_FEWER, ONE_MORE } from '../garden/copy';
-import { countIsCapped, countWithin, COUNT_OPENS_AT } from '../garden/questions';
-import { containerCountNoun } from '../garden/space';
+import { ONE_FEWER, ONE_MORE } from './copy';
+import { countIsCapped, countWithin, COUNT_OPENS_AT } from './questions';
+import { containerCountNoun } from './space';
 import { ContainerRoom } from './container-room';
-import { CountedField } from './counted-field';
+import { CountedField } from '../ui/counted-field';
 
 const styles = StyleSheet.create({
   panel: {

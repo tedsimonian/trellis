@@ -21,10 +21,10 @@ import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { PrimaryButton } from '../../ui/controls';
 import { ClockIcon } from '../../ui/icons';
-import { BandAnswers } from '../../ui/band-answers';
-import { Note, Question } from '../../ui/onboarding';
+import { BandAnswers } from '../../garden/band-answers';
+import { Note, Question } from '../../garden/onboarding';
 import { PickRow } from '../../ui/pick-row';
-import { TimeBudgetSheet } from '../../ui/time-budget-picker';
+import { TimeBudgetSheet } from '../../garden/time-budget-picker';
 
 const styles = StyleSheet.create({
   budgetRow: {

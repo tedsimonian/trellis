@@ -7,21 +7,21 @@ import {
   removePlantLabel,
   SPAN_FILL_LEGEND,
   SPAN_TRACK_LEGEND,
-} from '../garden/onboarding-copy';
-import type { SeasonSpan } from '../garden/span';
-import { textStyle, useScheme, useThemed } from './theme';
-import { elevation } from './elevation';
-import { useBottomInset, useFootPadding } from './screen-edges';
-import { BACK } from '../day/copy';
-import { BACK_TARGET_INSET } from './app-bar';
-import { ContentBlock } from './block';
-import { ChoiceButton } from './controls';
-import { MinusIcon, PlusIcon } from './icons';
-import { KeyboardClear } from './keyboard-clear';
-import { Pressable } from './pressable';
-import { StandingFailure } from './statements';
-import { WINDOW_BAR_TRACK_HEIGHT } from './window-bar';
-import { PROSE_MEASURE } from './prose';
+} from './onboarding-copy';
+import type { SeasonSpan } from './span';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { elevation } from '../ui/elevation';
+import { useBottomInset, useFootPadding } from '../ui/screen-edges';
+import { BACK } from '../ui/copy';
+import { BACK_TARGET_INSET } from '../ui/app-bar';
+import { ContentBlock } from '../ui/block';
+import { ChoiceButton } from '../ui/controls';
+import { MinusIcon, PlusIcon } from '../ui/icons';
+import { KeyboardClear } from '../ui/keyboard-clear';
+import { Pressable } from '../ui/pressable';
+import { StandingFailure } from '../message/statements';
+import { WINDOW_BAR_TRACK_HEIGHT } from '../day/window-bar';
+import { PROSE_MEASURE } from '../ui/prose';
 
 const STEP_TRACK_HEIGHT = tokens.space.xs;
 

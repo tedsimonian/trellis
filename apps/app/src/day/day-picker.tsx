@@ -2,11 +2,11 @@ import type { CalendarDay } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { FlatList, StyleSheet, Text } from 'react-native';
 
-import type { CompletionPicker, PickerRow } from '../day/completion';
-import { CLOSE_WITHOUT_ANSWERING } from '../day/copy';
-import { textStyle, useThemed } from './theme';
-import { SheetHead, SheetSurface } from './sheet';
-import { Pressable } from './pressable';
+import type { CompletionPicker, PickerRow } from './completion';
+import { CLOSE_WITHOUT_ANSWERING } from './copy';
+import { textStyle, useThemed } from '../ui/theme';
+import { SheetHead, SheetSurface } from '../ui/sheet';
+import { Pressable } from '../ui/pressable';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

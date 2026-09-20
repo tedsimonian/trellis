@@ -18,10 +18,10 @@ import { AppMark } from '../ui/app-mark';
 import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';
 import { GoogleButton } from '../ui/google-button';
-import { FailureCard } from '../ui/statements';
+import { FailureCard } from '../message/statements';
 import { Band } from '../ui/band';
 import { PROSE_MEASURE } from '../ui/prose';
-import { StandingScreen } from '../ui/way-out';
+import { StandingScreen } from '../account/way-out';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
