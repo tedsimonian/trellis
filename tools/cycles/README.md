@@ -37,9 +37,9 @@ anyone remembering to add it.
 `model/` and `ui/` are what every feature reads, so neither reads a feature back. A root file
 is not a feature, so a shared directory reading one is not a crossing; `decisions/0008` counts
 them. `screens/` and the files at `src/` root compose the features, so they reach into all of
-them and nothing here stops that. `layout/`, `device/`, `backend/`, `account/`, `crash/` and `generated/`
-are shared but are not leaves; this check says nothing about them, and `decisions/0008` says
-why.
+them and nothing here stops that. `layout/`, `device/`, `backend/`, `account/`, `crash/` and
+`generated/` are shared but are not leaves; this check says nothing about them, and
+`decisions/0008` says why.
 
 Two features may import each other one way round. Both ways means neither can be read on
 its own, and that is the failure. Which direction survives is a judgement, so the check
