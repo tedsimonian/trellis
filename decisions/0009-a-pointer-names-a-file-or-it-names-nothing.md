@@ -69,9 +69,14 @@ database has already run. A record is refused for the opposite reason — its
 paths are ruled to be a snapshot of when it was written, so a stale one there is
 not stale at all.
 
-A `.js` or `.jsx` specifier is resolved against `.ts` and `.tsx` as well,
-because NodeNext writes the suffix of a TypeScript module that way and
-`apps/app/metro.config.js` quotes one in prose.
+Only a `.js` specifier is expanded, and only against `.ts` and `.tsx`, because
+NodeNext writes the suffix of a TypeScript module that way and
+`apps/app/metro.config.js` quotes one in prose. `.jsx` does not appear at all.
+Every other extension is read only while a tracked file carries it: the set is a
+curated list narrowed at run time to what `git ls-files` holds, so an extension
+this repository has none of cannot turn a correct mention of somebody else's
+file into a failure. `js` is exempt from that narrowing, because it earns its
+place by expanding rather than by a tracked `.js` file existing.
 
 ## What was refused
 
@@ -85,11 +90,10 @@ because NodeNext writes the suffix of a TypeScript module that way and
 
 ## What it still misses
 
-A pointer written bare. A pointer whose written suffix survives the move: a
-pointer to `day/calendar.ts` goes on resolving wherever that file lands, so the
-reader is still told the wrong place and the check says nothing. And the cost
-the other way, which the check reports rather than misses: a pointer whose
-suffix stops being unique because a second file somewhere else takes the same
-name fails the check though it names something real, and the only remedy is to
-lengthen it. The fourteen escapes behind `decisions/0008` were all full paths,
-and all fourteen fail under this rule.
+A pointer written bare. A pointer whose written suffix survives the move: the
+file lands elsewhere, the suffix still names exactly one file, and the check
+stays quiet while the reader is sent to the wrong place. And the cost the other
+way, which the check reports rather than misses: a new file somewhere else takes
+the same name, the suffix stops being unique, and a pointer that still names
+something real fails until it is lengthened. The fourteen escapes behind
+`decisions/0008` were all full paths, and all fourteen fail under this rule.

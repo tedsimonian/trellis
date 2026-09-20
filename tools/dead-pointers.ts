@@ -6,20 +6,7 @@ import process from 'node:process';
 const DOCUMENT = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./-])decisions\/\d{4}/g;
 
 // The upper bound on what may be read as a source pointer, not the list that is read.
-const EXTENSIONS = [
-  'ts',
-  'tsx',
-  'js',
-  'jsx',
-  'mjs',
-  'cjs',
-  'json',
-  'sql',
-  'yml',
-  'yaml',
-  'sh',
-  'toml',
-];
+const EXTENSIONS = ['ts', 'tsx', 'js', 'mjs', 'cjs', 'json', 'sql', 'yml', 'yaml', 'sh', 'toml'];
 
 // NodeNext writes the specifier of a TypeScript module with a .js suffix.
 const COMPILED = '.js';
@@ -41,10 +28,13 @@ const entries = new Set(tracked);
 
 const carried = new Set(tracked.map((entry) => path.posix.extname(entry).slice(1)));
 
+// A .js pointer earns its place by expanding to .ts and .tsx, not by a tracked .js file.
+const alternation = EXTENSIONS.filter(
+  (extension) => `.${extension}` === COMPILED || carried.has(extension),
+).join('|');
+
 const SOURCE = new RegExp(
-  String.raw`(?<![\w./-])(?:[\w.-]+/)+[\w.-]+\.(?:` +
-    EXTENSIONS.filter((extension) => carried.has(extension)).join('|') +
-    String.raw`)(?![\w/-])`,
+  String.raw`(?<![\w./-])(?:[\w.-]+/)+[\w.-]+\.(?:` + alternation + String.raw`)(?![\w/-])`,
   'g',
 );
 
