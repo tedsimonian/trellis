@@ -8,13 +8,8 @@ import {
   WHATEVER_YOU_SAY_NOTHING_MOVES,
   YES_PICK_IT_UP,
 } from './copy';
+import type { ComingBack } from '../model/coming-back';
 import type { RestAnswer, RestingScreen } from './resting';
-
-export interface ComingBack {
-  readonly spaceId: string;
-  readonly spaceName: string;
-  readonly since: CalendarDay;
-}
 
 export function comingBackQuestion(spaces: readonly GardenSpace[]): ComingBack | null {
   for (const space of spaces) {

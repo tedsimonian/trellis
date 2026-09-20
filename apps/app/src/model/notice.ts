@@ -1,8 +1,8 @@
 import type { CalendarDay } from '@trellis/domain';
-import type { Away } from './day/away';
-import type { ComingBack } from './garden/coming-back';
-import type { RestOffer } from './garden/offer-to-rest';
-import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
+import type { Away } from './away';
+import type { ComingBack } from './coming-back';
+import type { RestOffer } from './rest-offer';
+import type { WireReplan, WireReplanAdded } from '../generated/seeded-season';
 
 export type Notice =
   | { readonly kind: 'neverKnown' }

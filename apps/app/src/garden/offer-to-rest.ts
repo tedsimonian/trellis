@@ -8,6 +8,7 @@ import {
 } from '@trellis/domain';
 
 import type { AnswerLog } from '../record/answers';
+import type { RestOffer } from '../model/rest-offer';
 
 const WEEKS_OF_SILENCE = 4;
 
@@ -25,13 +26,6 @@ export interface PlannedJob {
 export interface PlanDay {
   readonly date: CalendarDay;
   readonly released: readonly PlannedJob[];
-}
-
-export interface RestOffer {
-  readonly spaceId: string;
-  readonly spaceName: string;
-  readonly jobs: number;
-  readonly since: CalendarDay;
 }
 
 interface RestOfferInput {

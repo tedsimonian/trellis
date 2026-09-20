@@ -1,4 +1,4 @@
-import type { Reachability } from '../notice';
+import type { Reachability } from '../model/notice';
 
 const PROBE_TIMEOUT_MS = 4000;
 

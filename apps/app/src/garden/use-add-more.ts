@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useSeason, useSeasonStore } from '../use-season';
+import { useSeason, useSeasonStore } from '../store/season';
 import { addMoreForm, ADDING_OPENS_AT, type AddMoreForm } from './add-more';
 import { gardenOf, spaceNamed } from './garden';
 import { countAfterStep } from './group';

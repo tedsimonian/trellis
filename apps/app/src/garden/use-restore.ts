@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../use-season';
+import { useSeasonStore } from '../store/season';
 
 import { rememberSpace } from './identity-store';
 import { rememberMeasuredCell } from './measured-cell-store';

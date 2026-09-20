@@ -14,7 +14,7 @@ import {
   staleWeatherLine,
 } from '../day/copy';
 import { FailureCard } from '../message/statements';
-import type { Notice } from '../notice';
+import type { Notice } from '../model/notice';
 import { nothingHasHappenedLine, restedWhileYouWereAwayLine } from './copy';
 import { planMovedLine } from './onboarding-copy';
 import { Band } from '../ui/band';

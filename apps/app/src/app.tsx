@@ -34,7 +34,7 @@ import { useWorkedPlantings } from './season/use-worked';
 import { SystemBars } from './ui/system-bars';
 import { ThemeProvider, useScheme, useThemed } from './ui/theme';
 import { useHeadPadding } from './ui/screen-edges';
-import { useSeasonStore, SeasonProvider } from './use-season';
+import { useSeasonStore, SeasonProvider } from './store/season';
 import { useSession } from './account/use-session';
 import { useAccount } from './account/account';
 

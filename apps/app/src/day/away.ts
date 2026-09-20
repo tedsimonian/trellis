@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import { daysBetween } from '../model/calendar';
 import type { Season } from '../model/season';
+import type { Away, AwayEnding, AwayPlace } from '../model/away';
 
 export interface AwayRecord {
   readonly openedOn: CalendarDay;
@@ -38,24 +39,6 @@ export function openingRecord(previous: AwayRecord | null, today: CalendarDay): 
     ? { openedOn: today, reported: { from: previous.openedOn, on: today } }
     : { openedOn: today, reported: null };
 }
-
-export interface AwayEnding {
-  readonly crop: string;
-  readonly on: CalendarDay;
-}
-
-export type Away =
-  | { readonly kind: 'nothing_ended'; readonly place: AwayPlace; readonly days: number }
-  | {
-      readonly kind: 'something_ended';
-      readonly place: AwayPlace;
-      readonly days: number;
-      readonly ending: AwayEnding;
-    }
-  | { readonly kind: 'season_turned'; readonly place: AwayPlace; readonly since: CalendarDay };
-
-export type AwayPlace =
-  { readonly kind: 'space'; readonly name: string } | { readonly kind: 'garden' };
 
 function tendedOverTheAbsence(space: GardenSpace): boolean {
   return !isResting(space) || wasRestedWhileAway(space);

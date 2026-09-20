@@ -15,13 +15,16 @@ It names one loop per import that closes one, not every route around a knot, bec
 import that closes a loop is the thing somebody has to move. The eleven cycles this check
 was written for were seven such imports across three directories.
 
-| Failure                                       | What it means                                                                                                                      |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `Import cycles:` followed by a list of files  | Those files import each other in a loop. Move what both ends share into a file that imports neither                                |
-| `... imports <specifier>`                     | The specifier names something inside the repository that the resolver could not find, so the graph behind it went unread           |
-| `Shared directories reaching into a feature:` | A file in `apps/app/src/model` or `apps/app/src/ui` imports a feature. Move it into that feature, or take the value as an argument |
-| `Features importing each other both ways:`    | Two features under `apps/app/src` each import the other. Keep one direction and remove the other                                   |
-| `Named directories that hold no source file`  | `SHARED`, `COMPOSES` or `LEAVES` in `src/index.ts` names a directory that is gone. Follow the rename there                         |
+| Failure                                         | What it means                                                                                                                      |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Import cycles:` followed by a list of files    | Those files import each other in a loop. Move what both ends share into a file that imports neither                                |
+| `... imports <specifier>`                       | The specifier names something inside the repository that the resolver could not find, so the graph behind it went unread           |
+| `Shared directories reaching into a feature:`   | A file in `apps/app/src/model` or `apps/app/src/ui` imports a feature. Move it into that feature, or take the value as an argument |
+| `Features importing each other both ways:`      | Two features under `apps/app/src` each import the other. Keep one direction and remove the other                                   |
+| `Named directories that hold no source file`    | `SHARED`, `COMPOSES` or `LEAVES` in `src/index.ts` names a directory that is gone. Follow the rename there                         |
+| `Directories importing a file at the ... root:` | A directory under `apps/app/src` imports a file at that root. Move the file into a shared directory, or pass the value in          |
+| `No feature directory was found`                | Nothing under `apps/app/src` is a feature, so the shape rules checked nothing. Teach `APP` in `src/index.ts` where the app went    |
+| `No file sits at the ... root`                  | The root holds no file, so the rule that nothing may import one checked nothing. Teach `APP` in `src/index.ts` where the app went  |
 
 The second failure matters as much as the first. An import this check cannot follow is an
 edge it cannot see, and a check that cannot see an edge reports a clean graph. So it fails
@@ -34,12 +37,11 @@ Every directory under `apps/app/src` is a feature unless `SHARED` or `COMPOSES` 
 `src/index.ts` names it. A directory added tomorrow is a feature, and gets the rule without
 anyone remembering to add it.
 
-`model/` and `ui/` are what every feature reads, so neither reads a feature back. A root file
-is not a feature, so a shared directory reading one is not a crossing; `decisions/0008` counts
-them. `screens/` and the files at `src/` root compose the features, so they reach into all of
-them and nothing here stops that. `layout/`, `device/`, `backend/`, `account/`, `crash/` and
-`generated/` are shared but are not leaves; this check says nothing about them, and
-`decisions/0008` says why.
+`model/` and `ui/` are what every feature reads, so neither reads a feature back. The files at
+`src/` root compose the directories and none of them reads one back, which is what makes the
+root the shell rather than a directory nobody named; `screens/` composes too, and nothing here
+stops it reaching into all of them. `apps/app/README.md` names the shared directories, and the
+ones that are not leaves carry no rule here; `decisions/0008` and `decisions/0010` say why.
 
 Two features may import each other one way round. Both ways means neither can be read on
 its own, and that is the failure. Which direction survives is a judgement, so the check

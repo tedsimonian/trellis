@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'reac
 import type { DiaryChrome, DiaryRow, StripMonth } from '../diary/book';
 import { DIARY_TITLE, openMonthLabel, seasonProgressLine } from '../diary/copy';
 import { useDiary } from '../diary/use-diary';
-import type { Notice } from '../notice';
+import type { Notice } from '../model/notice';
 import { textStyle, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
 import {

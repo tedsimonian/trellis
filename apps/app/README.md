@@ -32,13 +32,12 @@ feature, and a word belonging to a control goes in `apps/app/src/ui/copy.ts`. Ev
 comes from `@trellis/design-tokens`, whose README says where a control takes its `Pressable` from
 and a surface its width. Prose a gardener reads belongs in the files `eslint.config.mjs` names. A
 type, a table or a word more than one feature reads lives in `apps/app/src/model/`, which imports
-none either; what only one feature reads stays with that feature. `generated/` is written by
-`pnpm generate`, never by hand, and is shared, as are `model/`, `ui/`, `layout/`, `device/`,
-`account/`, `crash/` and `backend/`, while `screens/` and the `src/` root compose them all. Every
-other directory is a feature, and two features may import each other one way round but never both;
-`decisions/0008` says what that leaves alone. A new public value goes in
-`apps/app/src/device/env-contract.ts` and reaches a build only once `pnpm app:env:push` has run.
-Check a change with `pnpm gate`.
+none either; what only one feature reads stays with that feature. The shared directories are
+`model/`, `ui/`, `layout/`, `device/`, `account/`, `crash/`, `backend/`, `store/` and `generated/`,
+which `pnpm generate` writes and nobody edits. `screens/` and the `src/` root compose them all, and
+no directory reads a root file back. Every other directory is a feature, and two features may import
+each other one way round but never both; `decisions/0008` and `decisions/0010` say what that leaves
+alone. Check a change with `pnpm gate`.
 
 ## Putting the app on a phone
 
@@ -47,7 +46,8 @@ Check a change with `pnpm gate`.
 2. Run `pnpm app:env:push`. It reads `.env` and `.env.production` at the repository root and fills
    the `development`, `preview` and `production` EAS environments. Nothing else fills them, and
    `apps/app/app.config.ts` validates the environment before it returns a config, so a build whose
-   environment is empty fails outright.
+   environment is empty fails outright. A new public value goes in
+   `apps/app/src/device/env-contract.ts` and reaches a build only once this has run.
 3. Delete `apps/app/android` and `apps/app/ios` if either is on disk. `pnpm eas build` and
    `pnpm eas update` refuse to run while one is there and print the command that removes it. No
    other `eas` command is refused.

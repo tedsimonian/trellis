@@ -29,7 +29,7 @@ import { forecastFor } from '../season/season-for';
 import type { Shortlist } from './shortlist';
 import type { Phase } from './use-onboarding';
 import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../use-season';
+import { useSeasonStore } from '../store/season';
 import {
   namesOf,
   plantingsFor,

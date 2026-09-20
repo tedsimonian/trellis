@@ -109,4 +109,4 @@ derived: correcting a crop record cannot change what someone was told.
 `supabase/migrations/0005_tasks_immutability.sql`
 
 **Notice** — The one banner the app draws for itself. It never leaves the
-device. A notification is the thing that does. `apps/app/src/notice.ts`
+device. A notification is the thing that does. `apps/app/src/model/notice.ts`

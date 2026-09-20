@@ -1,4 +1,4 @@
-import type { Reachability } from '../notice';
+import type { Reachability } from '../model/notice';
 import { createBroadcast, type Unwatch } from './signals';
 
 const RETRY_WHILE_UNREACHABLE_MS = 30_000;

@@ -19,6 +19,7 @@ const SHARED = new Set([
   'layout',
   'device',
   'backend',
+  'store',
   'account',
   'crash',
   'generated',
@@ -49,7 +50,9 @@ export interface Reading {
   readonly unresolved: readonly Wrong[];
   readonly reaching: readonly Reach[];
   readonly bothWays: readonly BothWays[];
+  readonly intoShell: readonly Reach[];
   readonly features: readonly string[];
+  readonly shell: readonly string[];
   readonly missing: readonly string[];
   readonly files: number;
 }
@@ -67,6 +70,10 @@ function isFeature(part: string | null): part is string {
   return part !== null && !SHARED.has(part) && !COMPOSES.has(part);
 }
 
+function isShell(named: string): boolean {
+  return named.startsWith(`${APP}/`) && partOf(named) === null;
+}
+
 type Between = ReadonlyMap<string, readonly Reach[]>;
 
 const NO_REACHES: readonly Reach[] = [];
@@ -82,14 +89,18 @@ function crosses(reach: Reach): boolean {
 }
 
 function reachesIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): Reach[] {
-  return [...edges]
-    .flatMap(([from, onwards]) => onwards.map((to) => ({ file: named(from), to: named(to) })))
-    .filter(crosses);
+  return [...edges].flatMap(([from, onwards]) =>
+    onwards.map((to) => ({ file: named(from), to: named(to) })),
+  );
 }
 
-function crossingsIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): Between {
+function intoShellIn(reaches: readonly Reach[]): Reach[] {
+  return reaches.filter((reach) => partOf(reach.file) !== null && isShell(reach.to));
+}
+
+function crossingsIn(reaches: readonly Reach[]): Between {
   const between = new Map<string, readonly Reach[]>();
-  for (const reach of reachesIn(edges, named)) {
+  for (const reach of reaches.filter(crosses)) {
     const key = `${String(partOf(reach.file))}>${String(partOf(reach.to))}`;
     between.set(key, [...(between.get(key) ?? NO_REACHES), reach]);
   }
@@ -121,6 +132,10 @@ function pairedIn(between: Between): BothWays[] {
 function directoriesIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): Set<string> {
   const parts = [...edges.keys()].map((file) => partOf(named(file)));
   return new Set(parts.filter((part): part is string => part !== null));
+}
+
+function shellIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): string[] {
+  return [...edges.keys()].map(named).filter(isShell).sort();
 }
 
 function missingFrom(directories: ReadonlySet<string>): string[] {
@@ -282,12 +297,15 @@ export function readImports(root: string): Reading {
     ]),
   );
   const named = (path: string): string => relative(root, path);
-  const between = crossingsIn(edges, named);
+  const reaches = reachesIn(edges, named);
+  const between = crossingsIn(reaches);
   const directories = directoriesIn(edges, named);
   return {
     reaching: reachingIn(between),
     bothWays: pairedIn(between),
+    intoShell: intoShellIn(reaches),
     features: [...directories].filter(isFeature).sort(),
+    shell: shellIn(edges, named),
     missing: missingFrom(directories),
     cycles: loops(edges).map((loop) => loop.map(named)),
     unresolved: unresolved.map((wrong) => ({
