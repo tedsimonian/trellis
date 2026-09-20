@@ -81,7 +81,9 @@ jobs:
           echo "sha=$base" >> "$GITHUB_OUTPUT"
 
       - name: Audit the change
-        run: pnpm dlx fallow@"$FALLOW_VERSION" audit --base "${{ steps.base.outputs.sha }}"
+        env:
+          FALLOW_AUDIT_BIN: pnpm dlx fallow@${{ env.FALLOW_VERSION }}
+        run: pnpm run audit -- --base "${{ steps.base.outputs.sha }}"
 
       # fallow reads a package's `export *` barrel as published surface, so it
       # cannot report anything behind one as dead. This covers that gap.
