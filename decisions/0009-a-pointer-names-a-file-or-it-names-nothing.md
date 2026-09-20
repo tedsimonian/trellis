@@ -62,6 +62,13 @@ pointer at all.
   one can never resolve. `.fallowrc.json` and `apps/engine/build.ts` both name
   one on purpose.
 
+A migration is read, though an applied one is otherwise never edited. The rule
+holds its SQL, not its comments: what a migration says about where a file lives
+is a claim about the repository today, and correcting it changes nothing a
+database has already run. A record is refused for the opposite reason — its
+paths are ruled to be a snapshot of when it was written, so a stale one there is
+not stale at all.
+
 A `.js` or `.jsx` specifier is resolved against `.ts` and `.tsx` as well,
 because NodeNext writes the suffix of a TypeScript module that way and
 `apps/app/metro.config.js` quotes one in prose.

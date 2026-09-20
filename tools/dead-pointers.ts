@@ -16,7 +16,7 @@ const SPECIFIER = /\bfrom\s*['"][^'"]*['"]|require\s*\(\s*['"]|^\s*import\s*['"]
 const NUMBERED = /^decisions\/\d{4}$/;
 
 // A pattern file lists globs, not pointers, and a glob names nothing on its own.
-const PATTERNS = new Set(['.gitignore', '.vercelignore', '.prettierignore', '.eslintignore']);
+const PATTERNS = new Set(['.gitignore', '.vercelignore', '.prettierignore']);
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 

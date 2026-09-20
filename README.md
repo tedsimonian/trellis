@@ -49,7 +49,7 @@ Every value a gardener sees comes from `packages/design-tokens`, one hand-mainta
 
 The schema is `supabase/migrations`, applied to the hosted project with the Supabase CLI from the repository root. `packages/db/README.md` has the commands and what to do when the ledger and the schema disagree.
 
-An applied migration is never edited. The one exception is `0001_enums.sql`, which is regenerated in place, and whose new labels reach an already migrated project through the numbered `_enum_catchup.sql` migrations beside it.
+The SQL of an applied migration is never edited; a comment in one may be corrected when the file it names moves. The one exception is `0001_enums.sql`, which is regenerated in place, and whose new labels reach an already migrated project through the numbered `_enum_catchup.sql` migrations beside it.
 
 ## The weather service
 
