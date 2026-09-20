@@ -35,7 +35,7 @@ pnpm gate
 
 `pnpm gate` is the check a pull request has to pass: the fallow audit, the dead-export check, the dead-pointer check, the crop data validation, the card copy fit, the generated artefacts, the import cycles, the typecheck, the lint and the formatting, in that order. About a minute and a half. There are no tests.
 
-Two of those steps surprise people. The fallow audit only fails on a finding the change itself introduces, at the fallow defaults; `decisions/0004` counted every function in the repo and says why nothing was tightened. And the dead-export check exists because most packages publish through `export *`, which fallow reads as published surface and so can never call dead: `tools/dead-exports.ts` names a symbol nothing outside its own file mentions, and naming it in the package README is how a package says an export is surface waiting on a caller.
+Two of those steps surprise people. The fallow audit only fails on a finding the change itself introduces, at the fallow defaults; `decisions/0004` counted every function in the repo and says why nothing was tightened, and `decisions/0007` says why `tools/audit.ts` runs it over a rename-detected diff. And the dead-export check exists because most packages publish through `export *`, which fallow reads as published surface and so can never call dead: `tools/dead-exports.ts` names a symbol nothing outside its own file mentions, and naming it in the package README is how a package says an export is surface waiting on a caller.
 
 ## The phone check
 

@@ -32,8 +32,10 @@ minute and a half, and there are no tests. Run it before you push, because CI
 does not: `.github/workflows/ci.yml` lists the same checks again as its own
 steps, so a step added to the gate script and not there never runs.
 
-`fallow audit` fails only on findings a change introduces. `decisions/0004` has
-what it holds and what it does not.
+`pnpm run audit:check` fails only on findings a change introduces.
+`decisions/0004` has what it holds and what it does not, and `decisions/0007`
+says why it reads a rename-detected diff rather than calling `fallow audit`
+straight.
 
 ## How work moves
 
