@@ -33,9 +33,9 @@ colour and size comes from `@trellis/design-tokens`, and lint fails a `.tsx` tha
 literal. A control takes its `Pressable` from `apps/app/src/ui/pressable.tsx`, and a surface takes
 its width from `apps/app/src/layout/use-width.ts`. Prose a gardener reads belongs in the `copy.ts`
 files `eslint.config.mjs` names. A type more than one feature reads lives in `apps/app/src/model/`,
-which imports no feature directory; its one sibling is the crash log, which imports nothing outside
-itself. A type only one feature reads stays with that feature. `apps/app/src/generated/` is written
-by `pnpm generate` and never by hand. A new public value goes in
+which imports no feature directory; the siblings it reads are the crash log, which imports nothing
+outside itself, and `apps/app/src/generated/`, which is written by `pnpm generate` and never by
+hand. A type only one feature reads stays with that feature. A new public value goes in
 `apps/app/src/device/env-contract.ts` first, and reaches a build only once `pnpm app:env:push` has
 run. Check a change with `pnpm gate`.
 
