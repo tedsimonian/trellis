@@ -827,6 +827,7 @@ export default tseslint.config(
       'apps/app/src/entitlement/copy.ts',
       'apps/app/src/garden/copy.ts',
       'apps/app/src/held/spoken.ts',
+      'apps/app/src/model/drawn.ts',
       'apps/app/src/notify/copy.ts',
       'apps/app/src/onboarding/copy.ts',
       'apps/app/src/removal/copy.ts',

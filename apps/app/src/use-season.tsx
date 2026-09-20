@@ -35,6 +35,7 @@ import {
   withSpaceSun,
   withStillTending,
   withSupplyMarked,
+  type ContainerSize,
   type Season,
 } from './model/season';
 import { SEASON_KEY } from './device/device-keys';
@@ -46,7 +47,6 @@ import { withOneTimeJobs, type OneTimeJob } from './season/once';
 import { withPickingAnswers, type PickingAnswers } from './season/picking';
 import type { Removal } from './removal/what-goes';
 import { withoutRemoved } from './removal/gone';
-import type { ContainerSize } from './garden/edits';
 import {
   recontainedSeason,
   refittedSeason,

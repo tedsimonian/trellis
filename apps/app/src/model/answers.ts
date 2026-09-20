@@ -1,6 +1,7 @@
 import {
   WEEKLY_TIME_BUDGET_VALUES,
   defaultUnitPreferences,
+  middleOf,
   type ClimateCell,
   type ContainerKind,
   type Exposure,
@@ -12,8 +13,6 @@ import {
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 import type { StartingRoute } from '@trellis/task-engine';
-
-import { middleOf } from '../onboarding/bands';
 
 export interface FoundPlace {
   readonly location: Location;

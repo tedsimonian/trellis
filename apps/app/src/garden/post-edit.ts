@@ -11,7 +11,7 @@ import type {
 
 import { supabase } from '../account/supabase';
 
-import type { ContainerSize } from './edits';
+import type { ContainerSize } from '../model/season';
 import type {
   AdvancePlantingStageCall,
   EndPlantingCall,

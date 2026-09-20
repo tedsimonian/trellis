@@ -13,7 +13,8 @@ import type {
 
 import { logFailure } from '../crash/log';
 
-import type { ContainerSize, GardenEdit } from './edits';
+import type { ContainerSize } from '../model/season';
+import type { GardenEdit } from './edits';
 import { plantingIdentityFor } from '../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 

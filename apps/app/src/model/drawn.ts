@@ -9,12 +9,17 @@ import { diaryPairOf, synthesise, TEMPLATES_BY_ID } from '@trellis/task-engine';
 
 import { crashFrom } from '../crash/crash';
 import { logFailure } from '../crash/log';
-import {
-  CARD_NOT_WRITTEN_BODY,
-  CARD_NOT_WRITTEN_DIARY_NOTE,
-  CARD_NOT_WRITTEN_HEADLINE,
-  CARD_NOT_WRITTEN_SUCCESS,
-} from '../day/copy';
+
+const CARD_NOT_WRITTEN_HEADLINE = 'I could not write this card';
+
+const CARD_NOT_WRITTEN_BODY =
+  'Something is wrong with the words for this job, not with your garden. Nothing has been lost, and an update will bring the job back.';
+
+const CARD_NOT_WRITTEN_DIARY_NOTE =
+  'The words for this job did not come out, so this is all I could write down.';
+
+const CARD_NOT_WRITTEN_SUCCESS =
+  'I cannot tell you, because the words for this job did not come out.';
 
 const COULD_NOT_WRITE_A_CARD = 'a card could not be written';
 

@@ -55,7 +55,8 @@ import {
   WIDTH,
 } from './copy';
 import { sentenceCase } from './copy';
-import { sizeOfContainer, type ContainerSize } from './edits';
+import type { ContainerSize } from '../model/season';
+import { sizeOfContainer } from './edits';
 import type { AskAnswers } from './ask';
 import { containerRestingRowValue } from './resting';
 

@@ -23,7 +23,8 @@ probe subcommand write, or `data/fixtures/weather`, which `weather:record`
 writes.
 
 `decisions/` holds the numbered decision records: what was chosen, and what it
-rules out.
+rules out. A record is a snapshot of what was true when it was written, so the
+file paths in one are never updated when a file moves.
 
 ## The gate
 
