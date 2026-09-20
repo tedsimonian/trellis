@@ -19,7 +19,7 @@ import {
   stillHereSentence,
 } from './copy';
 import { LAST_SPACE_ROW } from '../garden/copy';
-import { isTheOnlySpace } from './gone';
+import { isTheOnlySpace } from '../model/containers';
 import { typedNameFor, type TypedName } from './typed-name';
 import type { Removal, RemovalKind } from '../model/what-goes';
 

@@ -19,9 +19,11 @@ So the transforms moved to `store/`, which is where the thing that applies them 
   `store/`. It was in `day/day.ts` only because that is where it was first needed.
 - **`isTheOnlyContainer` to `model/containers.ts`.** Three lines over a `GardenSpace`, and the one
   thing `withoutRemoved` needed from the 400 lines of `garden/containers.ts`.
+- **`isTheOnlySpace` to `model/containers.ts`.** It went beside `isTheOnlyContainer` because the
+  removal path and the fold have to agree on it.
 - **`withoutRemoved` to `store/gone.ts`.** It is a transform the store applies, the same shape as
-  the other ten, and the store was its only caller. `removal/gone.ts` keeps `isTheOnlySpace`, which
-  `removal/ask.ts` and `removal/write.ts` use.
+  the other ten, and the store was its only caller. `removal/gone.ts` held nothing else, so it went
+  and `removal/ask.ts` and `removal/write.ts` read `model/containers.ts` instead.
 - **`trimmedSeason` to `store/trim.ts`.** Pure, and read by `store/replan.ts` alone.
 - **`record/provider.tsx` to `store/answers.tsx`.** `decisions/0010` named it as the same shape as
   the season store and left it alone, because moving it then would have carried a `record/answers`

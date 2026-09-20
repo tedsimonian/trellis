@@ -6,7 +6,7 @@ import { mintedForSpace, type SpaceIdentitySteps } from '../garden/space-identit
 import type { SignOutOutcome } from '../account/sign-out';
 
 import { SIGN_IN_STAYED } from './copy';
-import { isTheOnlySpace } from './gone';
+import { isTheOnlySpace } from '../model/containers';
 import type { Removal } from '../model/what-goes';
 
 export interface RemovalCallAnswer {
