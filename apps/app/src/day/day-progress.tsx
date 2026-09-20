@@ -1,9 +1,9 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { STATUS_BASE_ROLE } from '../day/card';
-import type { ProgressSegment } from '../day/state';
-import { textStyle, useScheme, useThemed } from './theme';
+import { STATUS_BASE_ROLE } from './card';
+import type { ProgressSegment } from './state';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
 
 const PIP_HEIGHT = 4;
 

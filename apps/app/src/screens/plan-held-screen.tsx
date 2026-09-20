@@ -1,8 +1,8 @@
 import type { GardenCap } from '@trellis/domain';
 
-import { BACK } from '../day/copy';
+import { BACK } from '../ui/copy';
 import { capHeading } from '../entitlement/copy';
-import { Card } from '../ui/onboarding';
+import { Card } from '../garden/onboarding';
 import { PushedScreen } from '../ui/pushed-screen';
 
 export function PlanHeldScreen({

@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { longDate } from '../model/calendar';
-import { weatherLine, type WeatherLine } from '../day/copy';
-import { weatherTakesItsOwnRow } from '../day/day-bar';
+import { weatherLine, type WeatherLine } from './copy';
+import { weatherTakesItsOwnRow } from './day-bar';
 import { SEASON_CONTROL_LABEL } from '../season/copy';
-import { textStyle, useThemed } from './theme';
-import { FrostSentence } from './frost';
-import { SEASON_RING_SIZE, SeasonButton } from './icons';
+import { textStyle, useThemed } from '../ui/theme';
+import { FrostSentence } from './frost-text';
+import { SEASON_RING_SIZE, SeasonButton } from '../ui/icons';
 
 const DAY_BAR_MIN_HEIGHT = 42;
 

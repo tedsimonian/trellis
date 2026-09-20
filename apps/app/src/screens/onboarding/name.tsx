@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { WHAT_DO_YOU_CALL_THIS_SPACE } from '../../garden/onboarding-copy';
 import { spaceLabelFor } from '../../garden/space';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
-import { Question } from '../../ui/onboarding';
+import { Question } from '../../garden/onboarding';
 import { TextField } from '../../ui/text-field';
 
 const styles = StyleSheet.create({

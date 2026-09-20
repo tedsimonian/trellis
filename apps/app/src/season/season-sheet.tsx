@@ -12,16 +12,16 @@ import {
 
 import { STATUS_BASE_ROLE, type StatusRole } from '../day/card';
 import { useRailInset } from '../layout/use-width';
-import { ARRIVING, LEAVING, motionDuration } from './motion';
-import { CLOSE_THE_SEASON } from '../season/copy';
-import type { SeasonSheet, SeasonSheetGroup, SeasonSheetRow } from '../season/sheet';
-import { textStyle, useThemed } from './theme';
-import { useReducedMotion } from './use-reduced-motion';
-import { ContentBlock } from './block';
-import { elevation } from './elevation';
-import { useFootPadding } from './screen-edges';
-import { Pressable } from './pressable';
-import { SheetGrab } from './sheet';
+import { ARRIVING, LEAVING, motionDuration } from '../ui/motion';
+import { CLOSE_THE_SEASON } from './copy';
+import type { SeasonSheet, SeasonSheetGroup, SeasonSheetRow } from './sheet';
+import { textStyle, useThemed } from '../ui/theme';
+import { useReducedMotion } from '../ui/use-reduced-motion';
+import { ContentBlock } from '../ui/block';
+import { elevation } from '../ui/elevation';
+import { useFootPadding } from '../ui/screen-edges';
+import { Pressable } from '../ui/pressable';
+import { SheetGrab } from '../ui/sheet';
 
 const SEASON_SHEET_ID = 'season-sheet';
 

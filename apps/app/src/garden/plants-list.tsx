@@ -1,9 +1,9 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { SEE_HOW_THIS_PLANT_IS_DOING, WHAT_IS_GROWING_HERE } from '../../garden/copy';
-import type { PlantRow } from '../../garden/screen';
-import { textStyle, useThemed } from '../theme';
+import { SEE_HOW_THIS_PLANT_IS_DOING, WHAT_IS_GROWING_HERE } from './copy';
+import type { PlantRow } from './screen';
+import { textStyle, useThemed } from '../ui/theme';
 import { PlantCard } from './plant-card';
 
 const CARD_GAP = tokens.space.sm;

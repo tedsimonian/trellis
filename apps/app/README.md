@@ -8,8 +8,7 @@ the day the task engine decided. It declares Android and iOS, and only Android i
 `apps/app/index.ts` registers the root component and `apps/app/src/app.tsx` is the tree behind it.
 `apps/app/src/navigation.tsx` holds the four tabs a signed-in gardener moves between: Tasks, Garden,
 Diary and You, each one a stack of screens from `apps/app/src/screens/`. The native side is
-`apps/app/app.config.ts` and nothing else, because `android` and `ios` are generated from it rather
-than kept in git.
+`apps/app/app.config.ts` alone: `android` and `ios` are generated from it rather than kept in git.
 
 ```
 pnpm app:start        serve a bundle to a development build on the phone
@@ -17,8 +16,7 @@ pnpm eas <arguments>  run eas in apps/app, with one guard in front of it
 pnpm app:env:push     copy the public environment up to EAS
 ```
 
-`apps/app/eas.json` declares three build profiles, and Android is the only platform any of them
-builds.
+`apps/app/eas.json` declares these three build profiles, all of them Android only.
 
 | Profile       | What it makes                                               |
 | ------------- | ----------------------------------------------------------- |
@@ -28,16 +26,18 @@ builds.
 
 ## Contributing
 
-Screens live in `apps/app/src/screens/` and the surfaces they share in `apps/app/src/ui/`. Every
-colour and size comes from `@trellis/design-tokens`, and lint fails a `.tsx` that writes one as a
-literal. A control takes its `Pressable` from `apps/app/src/ui/pressable.tsx`, and a surface takes
-its width from `apps/app/src/layout/use-width.ts`. Prose a gardener reads belongs in the `copy.ts`
-files `eslint.config.mjs` names. A type more than one feature reads lives in `apps/app/src/model/`,
-which imports no feature directory; the siblings it reads are the crash log, which imports nothing
-outside itself, and `apps/app/src/generated/`, which is written by `pnpm generate` and never by
-hand. A type only one feature reads stays with that feature. A new public value goes in
-`apps/app/src/device/env-contract.ts` first, and reaches a build only once `pnpm app:env:push` has
-run. Check a change with `pnpm gate`.
+Screens live in `apps/app/src/screens/` and the surfaces they share in `apps/app/src/ui/`, which
+imports no feature directory: a component reaching for a feature's words or shapes lives with that
+feature, and a word belonging to a control goes in `apps/app/src/ui/copy.ts`. Every colour and size
+comes from `@trellis/design-tokens`, and lint fails a `.tsx` that writes one as a literal. A control
+takes its `Pressable` from `apps/app/src/ui/pressable.tsx` and a surface its width from
+`apps/app/src/layout/use-width.ts`. Prose a gardener reads belongs in the `copy.ts` files
+`eslint.config.mjs` names. A type more than one feature reads lives in `apps/app/src/model/`, which
+imports no feature directory; the siblings it reads are the crash log, which imports nothing outside
+itself, and `apps/app/src/generated/`, written by `pnpm generate` and never by hand. A type only one
+feature reads stays with that feature. A new public value goes in
+`apps/app/src/device/env-contract.ts` and reaches a build only once `pnpm app:env:push` has run.
+Check a change with `pnpm gate`.
 
 ## Putting the app on a phone
 

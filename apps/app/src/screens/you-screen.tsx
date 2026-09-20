@@ -14,7 +14,7 @@ import { ContentBlock } from '../ui/block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
-import { FailureCard } from '../ui/statements';
+import { FailureCard } from '../message/statements';
 import { nextLengthSystem, nextTemperatureUnit } from '../account/unit-preferences';
 import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import type { AccountCity } from '../you/city';

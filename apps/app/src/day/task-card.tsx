@@ -8,18 +8,18 @@ import {
   statusKicker,
   statusRole,
   type StatusRole,
-} from '../day/card';
-import { isConfirmation, type ConfirmationDegree } from '../day/confirmation';
-import { freezingFigures, markFreezing } from '../day/frost';
-import { overdueLine, windowBar } from '../day/window';
-import { textStyle, useScheme, useThemed } from './theme';
-import { ChoiceButton } from './controls';
-import { elevation } from './elevation';
-import { FrostMarkedText } from './frost';
-import { Pressable } from './pressable';
+} from './card';
+import { isConfirmation, type ConfirmationDegree } from './confirmation';
+import { freezingFigures, markFreezing } from './frost';
+import { overdueLine, windowBar } from './window';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { ChoiceButton } from '../ui/controls';
+import { elevation } from '../ui/elevation';
+import { FrostMarkedText } from './frost-text';
+import { Pressable } from '../ui/pressable';
 import { StatusLine } from './status-line';
 import { WindowBar } from './window-bar';
-import { PROSE_MEASURE } from './prose';
+import { PROSE_MEASURE } from '../ui/prose';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

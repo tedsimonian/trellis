@@ -1,6 +1,6 @@
 import { BACK_FROM_MOVE } from '../garden/copy';
 import type { MoveScreen as MoveScreenState } from '../garden/move';
-import { AskedScreen } from '../ui/asked-screen';
+import { AskedScreen } from '../garden/asked-screen';
 
 export function MoveScreen({
   title,

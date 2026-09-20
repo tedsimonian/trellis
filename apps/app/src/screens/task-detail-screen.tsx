@@ -3,7 +3,6 @@ import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
-  BACK,
   COULD_NOT_DO_THIS_TODAY,
   KNOW_IT_WORKED,
   LAST_OF_IT,
@@ -21,14 +20,15 @@ import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
 import { textStyle, useThemed } from '../ui/theme';
+import { BACK } from '../ui/copy';
 import { BackControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { Disclosure, DisclosureButton, OutlineButton, PrimaryButton } from '../ui/controls';
-import { DayPickerSheet } from '../ui/day-picker';
+import { DayPickerSheet } from '../day/day-picker';
 import { FiguresTable } from '../ui/figures-table';
 import { useFootPadding } from '../ui/screen-edges';
-import { WhenQuestion } from '../ui/when-question';
-import { WindowBar } from '../ui/window-bar';
+import { WhenQuestion } from '../day/when-question';
+import { WindowBar } from '../day/window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
 import { theDayStillCarries } from '../day/still-carries';
 

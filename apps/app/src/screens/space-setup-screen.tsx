@@ -2,8 +2,8 @@ import type { ReadinessMark } from '@trellis/domain';
 
 import { BACK_FROM_SETUP } from '../garden/copy';
 import type { SetupScreen } from '../garden/setup';
-import { ContainerSpecList } from '../ui/garden/container-spec-card';
-import { NothingPlanted } from '../ui/garden/nothing-planted';
+import { ContainerSpecList } from '../garden/container-spec-card';
+import { NothingPlanted } from '../garden/nothing-planted';
 import { PushedScreen } from '../ui/pushed-screen';
 
 export function SpaceSetupScreen({

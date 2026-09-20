@@ -1,6 +1,6 @@
 import { BACK_FROM_RESTING } from '../garden/copy';
 import type { RestAnswer, RestingScreen as RestingScreenState } from '../garden/resting';
-import { AskedScreen } from '../ui/asked-screen';
+import { AskedScreen } from '../garden/asked-screen';
 
 export function RestingScreen({
   title,

@@ -833,6 +833,7 @@ export default tseslint.config(
       'apps/app/src/removal/copy.ts',
       'apps/app/src/season/copy.ts',
       'apps/app/src/sign-in/copy.ts',
+      'apps/app/src/ui/copy.ts',
       'apps/app/src/you/copy.ts',
     ],
     rules: {

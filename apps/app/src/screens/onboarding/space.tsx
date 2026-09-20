@@ -22,10 +22,10 @@ import {
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, PrimaryButton } from '../../ui/controls';
-import { BandAnswers } from '../../ui/band-answers';
-import { CountAnswer } from '../../ui/count-answer';
+import { BandAnswers } from '../../garden/band-answers';
+import { CountAnswer } from '../../garden/count-answer';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
-import { Question } from '../../ui/onboarding';
+import { Question } from '../../garden/onboarding';
 
 const styles = StyleSheet.create({
   answers: {

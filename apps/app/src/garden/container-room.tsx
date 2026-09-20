@@ -2,7 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
 import { CONTAINER_ROOM_NOTE, roomHeading } from '../entitlement/copy';
-import { countIsCapped } from '../garden/questions';
+import { countIsCapped } from './questions';
 import { Card } from './onboarding';
 
 function createStyles() {

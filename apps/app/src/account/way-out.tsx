@@ -4,14 +4,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { logFailure } from '../crash/log';
 import { SIGN_OUT_NOT_ANSWERED } from '../removal/budget';
-import type { SignOutOutcome } from '../account/sign-out';
-import { useThemed } from './theme';
-import type { SurfaceHeldByTheApp, SurfaceWithItsOwnWayOn } from './standing-surface';
+import type { SignOutOutcome } from './sign-out';
+import { useThemed } from '../ui/theme';
+import type { SurfaceHeldByTheApp, SurfaceWithItsOwnWayOn } from '../ui/standing-surface';
 import { COULD_NOT_SIGN_YOU_OUT, SIGNING_YOU_OUT, SIGN_OUT } from '../you/copy';
-import { ContentBlock } from './block';
-import { OutlineButton } from './controls';
-import { useFootPadding } from './screen-edges';
-import { FailureCard } from './statements';
+import { ContentBlock } from '../ui/block';
+import { OutlineButton } from '../ui/controls';
+import { useFootPadding } from '../ui/screen-edges';
+import { FailureCard } from '../message/statements';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

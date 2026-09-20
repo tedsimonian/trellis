@@ -22,7 +22,8 @@ import { moveOfferedBy } from './day/moving';
 import { weatherOf } from './model/season';
 import { theDayStillCarries } from './day/still-carries';
 import { useDay } from './day/use-day';
-import { BACK, TAB_LABELS } from './day/copy';
+import { TAB_LABELS } from './day/copy';
+import { BACK } from './ui/copy';
 import {
   gardenCaps,
   heldFromAddingAContainer,

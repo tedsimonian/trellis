@@ -5,9 +5,9 @@ import {
   noteMissingAnswer,
   statementForMissing,
   type MissingAnswerCase,
-} from '../ui/missing-answer';
+} from '../garden/missing-answer';
 import { PushedScreen } from '../ui/pushed-screen';
-import { StandingFailure } from '../ui/statements';
+import { StandingFailure } from '../message/statements';
 
 export function MissingAnswerScreen({
   missing,

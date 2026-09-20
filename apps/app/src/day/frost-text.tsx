@@ -1,9 +1,9 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
-import type { Run } from '../day/frost';
-import { textStyle, useScheme, useThemed } from './theme';
-import { FrostIcon } from './icons';
+import type { Run } from './frost';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { FrostIcon } from '../ui/icons';
 import { StatusLine } from './status-line';
 
 const SENTENCE_GLYPH_SIZE = tokens.icon.size.sm;

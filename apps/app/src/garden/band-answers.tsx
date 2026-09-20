@@ -2,9 +2,9 @@ import { tokens } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
-import { bandChoicesFor } from '../garden/band-choices';
-import type { Question } from '../garden/questions';
-import { ChoiceButton } from './controls';
+import { bandChoicesFor } from './band-choices';
+import type { Question } from './questions';
+import { ChoiceButton } from '../ui/controls';
 
 const styles = StyleSheet.create({
   answers: {

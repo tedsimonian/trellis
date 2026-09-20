@@ -12,8 +12,8 @@ import { fixedQuestionLine } from '../garden/what-is-fixed';
 import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';
 import { Band } from '../ui/band';
 import { PrimaryButton } from '../ui/controls';
-import { OnboardingFrame } from '../ui/onboarding';
-import { StandingScreen } from '../ui/way-out';
+import { OnboardingFrame } from '../garden/onboarding';
+import { StandingScreen } from '../account/way-out';
 import {
   FoundFoot,
   FoundScreen,

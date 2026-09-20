@@ -6,7 +6,7 @@ import {
   NO_SPACE_SENTENCE,
   NO_WEEK_HEADING,
   NO_WEEK_SENTENCE,
-} from '../garden/copy';
+} from './copy';
 import { logFailure } from '../crash/log';
 
 export type MissingAnswerCase = 'week' | 'space' | 'named' | 'job';

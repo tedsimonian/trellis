@@ -1,12 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { Need } from '../../garden/attention';
-import { plantCountLabel } from '../../garden/copy';
-import { textStyle, useScheme, useThemed } from '../theme';
-import { cardSurface, pressedCardSurface } from '../card-surface';
-import { ChevronIcon } from '../icons';
-import { Pressable } from '../pressable';
+import type { Need } from './attention';
+import { plantCountLabel } from './copy';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { cardSurface, pressedCardSurface } from '../ui/card-surface';
+import { ChevronIcon } from '../ui/icons';
+import { Pressable } from '../ui/pressable';
 import { TrailingWord } from './trailing-word';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;

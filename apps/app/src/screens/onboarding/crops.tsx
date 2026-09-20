@@ -90,8 +90,15 @@ import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
 import { CheckIcon, CrossIcon } from '../../ui/icons';
-import { Card, CropPick, MissingAnswer, Note, Question, type CardRule } from '../../ui/onboarding';
-import { StandingFailure } from '../../ui/statements';
+import {
+  Card,
+  CropPick,
+  MissingAnswer,
+  Note,
+  Question,
+  type CardRule,
+} from '../../garden/onboarding';
+import { StandingFailure } from '../../message/statements';
 import { TextField } from '../../ui/text-field';
 
 const STATUS_RULE: Readonly<Record<CropStatus, CardRule>> = {

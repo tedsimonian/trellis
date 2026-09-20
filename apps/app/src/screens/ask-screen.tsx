@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Ask, AskAnswers } from '../garden/ask';
 import { textStyle, useThemed } from '../ui/theme';
 import { ChoiceButton, PrimaryButton } from '../ui/controls';
-import { CountAnswer } from '../ui/count-answer';
+import { CountAnswer } from '../garden/count-answer';
 import { PushedScreen } from '../ui/pushed-screen';
 
 function createStyles(scheme: ColorScheme) {

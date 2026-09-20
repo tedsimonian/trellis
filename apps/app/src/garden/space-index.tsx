@@ -9,16 +9,16 @@ import {
   NOTHING_DATED,
   RESTING,
   gardenMeta,
-} from '../../garden/copy';
-import type { IndexSearch } from '../../garden/find';
-import type { GardenIndex, SpaceRow } from '../../garden/rows';
-import { textStyle, useThemed } from '../theme';
-import { AppBar, UpPill } from '../app-bar';
-import { ContentBlock } from '../block';
-import { GridIcon } from '../icons';
-import { PROSE_MEASURE } from '../prose';
-import { useTabBottomInset } from '../screen-edges';
-import { TextField } from '../text-field';
+} from './copy';
+import type { IndexSearch } from './find';
+import type { GardenIndex, SpaceRow } from './rows';
+import { textStyle, useThemed } from '../ui/theme';
+import { AppBar, UpPill } from '../ui/app-bar';
+import { ContentBlock } from '../ui/block';
+import { GridIcon } from '../ui/icons';
+import { PROSE_MEASURE } from '../ui/prose';
+import { useTabBottomInset } from '../ui/screen-edges';
+import { TextField } from '../ui/text-field';
 import { AddSpaceCard, SpaceCardView } from './space-card';
 
 const CARD_GAP = tokens.space.sm;

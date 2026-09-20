@@ -11,7 +11,7 @@ import { Band } from '../ui/band';
 import { ContentBlock } from '../ui/block';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { LeafIcon } from '../ui/icons';
-import { Card } from '../ui/onboarding';
+import { Card } from '../garden/onboarding';
 import { useFootPadding } from '../ui/screen-edges';
 import { useClock } from '../device/use-clock';
 import type { AccountCity } from '../you/city';

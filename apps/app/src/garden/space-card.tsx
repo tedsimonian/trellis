@@ -1,12 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { Need } from '../../garden/attention';
-import { ADD_A_SPACE } from '../../garden/copy';
-import { textStyle, useScheme, useThemed } from '../theme';
-import { cardSurface, pressedCardSurface } from '../card-surface';
-import { PlusIcon } from '../icons';
-import { Pressable } from '../pressable';
+import type { Need } from './attention';
+import { ADD_A_SPACE } from './copy';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { cardSurface, pressedCardSurface } from '../ui/card-surface';
+import { PlusIcon } from '../ui/icons';
+import { Pressable } from '../ui/pressable';
 import { QUIET_NAME_WEIGHT, TrailingWord } from './trailing-word';
 
 const META_LINES = 1;

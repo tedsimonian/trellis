@@ -18,7 +18,7 @@ import { OutlineButton } from '../ui/controls';
 import { PickGroup } from '../ui/pick-row';
 import { PROSE_MEASURE } from '../ui/prose';
 import { PushedScreen } from '../ui/pushed-screen';
-import { TaskCard } from '../ui/task-card';
+import { TaskCard } from '../day/task-card';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
