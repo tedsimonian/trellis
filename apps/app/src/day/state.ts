@@ -1,7 +1,7 @@
 import type { CalendarDay, ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
 import { noticeFor, type Notice, type Reachability, type RestNotice } from '../model/notice';
-import { answersOn, type AnswerLog, type Answers } from '../record/answers';
+import { answersOn, type AnswerLog, type Answers } from '../model/answer-log';
 import type { Away } from '../model/away';
 import { instantOn } from '../model/calendar';
 import { statusRole, type StatusRole } from './card';

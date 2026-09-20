@@ -10,7 +10,7 @@ import {
 import { type SeededDay, workGroupOf } from '@trellis/task-engine';
 
 import { HELD_SENTENCE } from '../held/spoken';
-import { answersOn, settledBefore, type AnswerLog } from '../record/answers';
+import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
 import { dayBounds, monthAfter, monthKey } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
 import { NOTHING_CLOSING_CLAUSE, THIS_MONTH, beforeMonth, restReasonLine } from './copy';

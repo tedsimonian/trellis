@@ -8,7 +8,7 @@ import {
 import { dayAndShortMonth, instantOn } from '../model/calendar';
 import { jobsOn } from '../day/day';
 import type { Season } from '../model/season';
-import type { AnswerLog } from '../record/answers';
+import type { AnswerLog } from '../model/answer-log';
 import { needsByPlanting, type Need } from './attention';
 import { nextOn, spaceAspect, spaceMeta } from './copy';
 import { indexFound, type IndexSearch } from './find';

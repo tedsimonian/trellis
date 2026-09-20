@@ -1,4 +1,4 @@
-import type { AnswerLog } from '../record/answers';
+import type { AnswerLog } from '../model/answer-log';
 
 const COMPLETIONS_BEFORE_ASKING = 1;
 

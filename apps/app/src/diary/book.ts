@@ -24,7 +24,7 @@ import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, seasonPosition, type Season } from '../model/season';
 import { chosenAnyway } from '../garden/chosen-anyway';
 import { sowingClosedOn } from '../garden/sowing-closed';
-import { completions, type AnswerLog, type Completion } from '../record/answers';
+import { completions, type AnswerLog, type Completion } from '../model/answer-log';
 import {
   NOTHING_FILED,
   NOTHING_WRITTEN,

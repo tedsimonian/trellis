@@ -69,9 +69,9 @@ if (reading.reaching.length > 0) {
   console.error('\nShared directories reaching into a feature:\n');
   for (const reach of reading.reaching) console.error(`  ${reach.file}\n    -> ${reach.to}`);
   console.error(
-    '\napps/app/src/model and apps/app/src/ui hold what every feature reads, so neither may ' +
-      'read a feature back. Move what needs a feature into that feature, or take the value as ' +
-      'an argument.',
+    '\nA leaf holds what the features read, so it reads none of them back. LEAVES in ' +
+      'tools/cycles/src/index.ts names them. Move what needs a feature into that feature, or ' +
+      'take the value as an argument.',
   );
   process.exitCode = 1;
 }

@@ -6,7 +6,7 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
-import type { AnswerLog, AnswerRecord } from './answers';
+import type { AnswerLog, AnswerRecord } from '../model/answer-log';
 
 const deliverySchema = z.union([z.literal('sent'), z.strictObject({ refused: z.string().min(1) })]);
 

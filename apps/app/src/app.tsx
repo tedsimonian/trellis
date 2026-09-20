@@ -20,7 +20,7 @@ import { SafeArea } from './ui/safe-area';
 import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
-import { takeLandingNote } from './sign-in/landing-note';
+import { takeLandingNote } from './account/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
 import { useGrowingPlants } from './season/use-growth';
 import { useObservedPlantings } from './season/use-observed';

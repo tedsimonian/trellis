@@ -11,7 +11,7 @@ import { forgetGardener } from '../device/device-store';
 import { env } from '../device/env';
 import { ensureProfile } from './profile';
 import { withinTheWaitBudget } from '../removal/budget';
-import { openLandingNote } from '../sign-in/landing-note';
+import { openLandingNote } from './landing-note';
 import { performSignOut, type SignOutOutcome } from './sign-out';
 import { supabase } from '../backend/supabase';
 

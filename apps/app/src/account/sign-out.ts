@@ -1,4 +1,4 @@
-import type { LandingNote } from '../sign-in/landing-note';
+import type { LandingNote } from './landing-note';
 
 export type SignOutOutcome =
   | {

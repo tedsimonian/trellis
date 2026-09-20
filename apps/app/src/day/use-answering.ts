@@ -1,7 +1,7 @@
 import type { CalendarDay, Task } from '@trellis/domain';
 import { useState } from 'react';
 
-import type { AnswerDraft, CompletionSource } from '../record/answers';
+import type { AnswerDraft, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { useRecord } from '../record/provider';
 import {

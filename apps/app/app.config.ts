@@ -148,7 +148,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // module's own XML, which keeps the keystore-backed entries out of Android
     // Auto Backup and out of an ADB backup. That is the second half of keeping
     // the session out of reach, the first half being that it is encrypted at
-    // all; see `src/session/store.ts`. Face ID is
+    // all; see `src/backend/session-store.ts`. Face ID is
     // refused rather than left at its default, because the app never passes
     // `requireAuthentication` and an unused permission string still has to be
     // explained to a store reviewer.

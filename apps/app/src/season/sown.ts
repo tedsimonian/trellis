@@ -11,7 +11,7 @@ import { SOWING_FAMILIES, batchSownBySuccession, plantingAfterSowing } from '@tr
 
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
-import { completions, type AnswerLog } from '../record/answers';
+import { completions, type AnswerLog } from '../model/answer-log';
 import { forecastCarriesARebuild } from './replan';
 
 export interface Sowing {
