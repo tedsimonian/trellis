@@ -11,8 +11,8 @@ import {
   PLANT_NOTHING_YET,
   plantLabel,
 } from './onboarding-copy';
-import type { FailureHue } from './missing-answer';
-import type { FlowKind } from './steps';
+import type { FailureHue } from '../message/statements';
+import type { FlowKind } from '../model/steps';
 import type { Phase } from './use-onboarding';
 
 export type EndingKind = FlowKind | 'a-plant-here';

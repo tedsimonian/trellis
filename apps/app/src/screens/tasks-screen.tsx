@@ -22,7 +22,7 @@ import { asksIfFinished, takingOutAfter } from '../day/finished';
 import { offersTheLastOfIt } from '../day/last-of-it';
 import { moveOfferedBy } from '../day/moving';
 import type { Season } from '../model/season';
-import type { Removal } from '../removal/what-goes';
+import type { Removal } from '../model/what-goes';
 import type { DayScreen, Stage } from '../day/state';
 import {
   confirmationOf,
@@ -33,6 +33,8 @@ import {
 } from '../day/confirmation';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
+import { useRestNotice } from '../garden/use-rest-notice';
+import { useSeasonSheet } from '../season/use-sheet';
 import { usePlanMoved } from '../day/use-plan-moved';
 import { useRestOffered } from '../day/use-rest-offered';
 import type { ComingBack } from '../garden/coming-back';
@@ -53,7 +55,8 @@ import { DayCount, DayProgress } from '../day/day-progress';
 import { DayPickerSheet } from '../day/day-picker';
 import { SeasonSheetView } from '../season/season-sheet';
 import { useTabBottomInset } from '../ui/screen-edges';
-import { NoticeStrip, Statement } from '../message/statements';
+import { Statement } from '../message/statements';
+import { NoticeStrip } from '../garden/notice-strip';
 import { TaskCard } from '../day/task-card';
 import { WhenQuestion } from '../day/when-question';
 
@@ -362,6 +365,7 @@ function SheetsOver({
 interface DayViewProps {
   readonly screen: DayScreen;
   readonly day: DayHandle;
+  readonly sheet: SeasonSheet | null;
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
@@ -402,6 +406,7 @@ function comingBackPress(
 function DayView({
   screen,
   day,
+  sheet,
   units,
   onOpenGarden,
   onOpenTask,
@@ -495,7 +500,7 @@ function DayView({
           setSeasonOpen(false);
         }}
         seasonOpen={seasonOpen}
-        sheet={day.sheet}
+        sheet={sheet}
       />
     </View>
   );
@@ -521,7 +526,8 @@ export function TasksScreen({
   readonly showing: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const day = useDay(units);
+  const day = useDay(units, useRestNotice());
+  const sheet = useSeasonSheet(units);
   const screen = day.screen;
   usePlanMoved(screen?.notice ?? null, day.today, showing);
   useRestOffered(screen?.notice ?? null, day.today, showing);
@@ -538,6 +544,7 @@ export function TasksScreen({
       onOpenTask={onOpenTask}
       onTakeOut={onTakeOut}
       screen={screen}
+      sheet={sheet}
       units={units}
     />
   );

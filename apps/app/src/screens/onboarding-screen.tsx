@@ -6,7 +6,7 @@ import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../garden/carry-over';
 import type { EndingState } from '../garden/ending';
 import { NEXT, stepCount } from '../garden/onboarding-copy';
-import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../garden/steps';
+import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../model/steps';
 import { questionAt } from '../garden/questions';
 import { fixedQuestionLine } from '../garden/what-is-fixed';
 import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';

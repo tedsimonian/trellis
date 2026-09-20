@@ -1,7 +1,7 @@
 import type { Task } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
-import type { Removal } from '../removal/what-goes';
+import type { Removal } from '../model/what-goes';
 
 export function asksIfFinished(task: Task | null): boolean {
   return task !== null && familyOf(task.template_id) === 'end_of_life';

@@ -12,16 +12,16 @@ import {
   ASK_BY_KIND,
   BLOCK_HEADING,
   COULD_NOT,
-  LAST_SPACE_ROW,
   PLACE_CLOSING,
   PLANT_CLOSING,
   ROW_NAME,
   WORDS_BY_KIND,
   stillHereSentence,
 } from './copy';
+import { LAST_SPACE_ROW } from '../garden/copy';
 import { isTheOnlySpace } from './gone';
 import { typedNameFor, type TypedName } from './typed-name';
-import type { Removal, RemovalKind } from './what-goes';
+import type { Removal, RemovalKind } from '../model/what-goes';
 
 export interface RemovalAsk {
   readonly ask: string;

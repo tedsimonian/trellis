@@ -51,10 +51,10 @@ import {
   type GardenWriteOutcome,
 } from './publish';
 import { placeFinder } from './place-finder';
-import { forecastFor, plannedSeason } from './season-for';
+import { forecastFor, plannedSeason } from '../season/season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
-import type { FlowKind, OnboardingRoute } from './steps';
-import { stepOf } from './steps';
+import type { FlowKind, OnboardingRoute } from '../model/steps';
+import { stepOf } from '../model/steps';
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 

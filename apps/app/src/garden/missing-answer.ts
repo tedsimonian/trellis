@@ -8,6 +8,7 @@ import {
   NO_WEEK_SENTENCE,
 } from './copy';
 import { logFailure } from '../crash/log';
+import type { FailureHue } from '../message/statements';
 
 export type MissingAnswerCase = 'week' | 'space' | 'named' | 'job';
 
@@ -22,8 +23,6 @@ const STATEMENT_BY_ANSWER: Readonly<Record<MissingAnswerCase, MissingAnswerState
   named: { heading: NO_NAME_HEADING, sentence: NO_NAME_SENTENCE },
   job: { heading: DAY_MOVED_ON_HEADING, sentence: DAY_MOVED_ON_SENTENCE },
 };
-
-export type FailureHue = 'late' | 'rest';
 
 const HUE_BY_ANSWER: Readonly<Record<MissingAnswerCase, FailureHue>> = {
   week: 'late',

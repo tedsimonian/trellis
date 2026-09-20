@@ -1,6 +1,7 @@
 import type { TimeUnit, WeeklyTimeBudget } from '@trellis/domain';
 
-import { countWord, countWordCapitalised } from '../day/copy';
+import { countWordCapitalised } from '../day/copy';
+import { countWord } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
 import { SUN_BOUNDARY, type SunHoursAnswer } from '../model/answers';
@@ -332,10 +333,6 @@ export const DISTINGUISHING_CLAUSE = {
 
   succession: 'a second sowing still has time',
 } as const;
-
-export function notSownUntilLine(opensOn: string, lastDay: string): string {
-  return `I will not sow it until ${opensOn}, and I will take no sowing after ${lastDay}.`;
-}
 
 export function shortlistReason(
   maturity: string,

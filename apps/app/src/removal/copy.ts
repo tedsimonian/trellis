@@ -1,4 +1,4 @@
-import type { RemovalKind } from './what-goes';
+import type { RemovalKind } from '../model/what-goes';
 
 export const ACCOUNT_NAME = 'Your account';
 
@@ -55,21 +55,9 @@ export const DELETE_ACCOUNT_ROW = {
   under: 'Everything goes, and none of it comes back',
 } as const;
 
-export const DELETE_SPACE_ROW = {
-  label: 'Delete this space',
-  under: 'The plants and the jobs go with it',
-} as const;
-
 export const ALREADY_GONE = 'It has already gone';
 
 export const NOTHING_TO_TAKE_OUT =
   'I could not find it in your garden, so there is nothing here to take out.';
 
 export const BACK_TO_YOUR_GARDEN = 'Go back to your garden';
-
-export const LAST_SPACE_ROW = {
-  label: 'Delete this space',
-  under: 'This is your only garden space. Add another and this one can go.',
-} as const;
-
-export const ASK_BEFORE_THIS_SPACE_GOES = 'Asks first, then takes this space out';

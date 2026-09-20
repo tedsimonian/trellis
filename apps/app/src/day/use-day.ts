@@ -1,11 +1,11 @@
 import type { CalendarDay, Task, TaskStatus, UnitPreferences } from '@trellis/domain';
 
-import type { Reachability } from '../notice';
+import type { Reachability, RestNotice } from '../notice';
 import { useReachability } from '../device/use-reachability';
-import type { Answer, AnswerDraft, AnswerLog } from '../record/answers';
+import type { AnswerDraft, AnswerLog } from '../record/answers';
+import type { Answer } from '../model/job-answer';
 import { useRecord } from '../record/provider';
 import { useOutbox } from '../record/use-outbox';
-import { seasonSheet, type SeasonSheet } from '../season/sheet';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../use-season';
 import { awayFor, type AwayRecord } from './away';
@@ -18,7 +18,6 @@ import { useAway } from './use-away';
 
 export interface DayHandle {
   readonly screen: DayScreen | null;
-  readonly sheet: SeasonSheet | null;
   readonly openJobs: readonly Task[] | null;
   readonly today: CalendarDay;
   readonly season: Season;
@@ -60,11 +59,12 @@ interface ReadingInput {
   readonly saveFailed: boolean;
   readonly refusedJob: string | null;
   readonly awayRecord: AwayRecord | null;
+  readonly rest: RestNotice;
 }
 
-function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'sheet' | 'openJobs'> {
+function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'openJobs'> {
   const { season, log, today, clock, units, reachability, saveFailed, refusedJob } = input;
-  if (log === null) return { screen: null, sheet: null, openJobs: null };
+  if (log === null) return { screen: null, openJobs: null };
 
   const screen = dayScreen({
     season,
@@ -76,15 +76,15 @@ function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'sheet' | 'o
     saveFailed,
     refusedJob,
     away: awayFor(season, input.awayRecord, today),
+    rest: input.rest,
   });
   return {
     screen,
-    sheet: seasonSheet({ season, date: screen.date, at: screen.at, units, log }),
     openJobs: jobsOn({ season, date: screen.date, today, at: screen.at, units, log }),
   };
 }
 
-export function useDay(units: UnitPreferences): DayHandle {
+export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
   const SEASON = useSeason();
   const clock = useClock();
   const today = deviceDateOf(clock);
@@ -109,6 +109,7 @@ export function useDay(units: UnitPreferences): DayHandle {
     saveFailed: record.saveFailed,
     refusedJob,
     awayRecord,
+    rest,
   });
 
   return { ...reading, today, season: SEASON, answer: record.append, retry: record.retry };

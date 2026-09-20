@@ -7,7 +7,8 @@ import {
 import type { CapacityBasis } from '@trellis/task-engine';
 
 import { dayAndShortMonth } from '../model/calendar';
-import { countWord, countWordCapitalised } from '../day/copy';
+import { countWordCapitalised } from '../day/copy';
+import { countWord } from '../model/words';
 import { bearingFromDegrees } from '../model/answers';
 import { BEARING_WORD } from './onboarding-copy';
 import type { GroupState } from './stage';
@@ -565,3 +566,15 @@ export function nowhereToPutAnyLine(names: readonly string[]): string {
   const them = names.length === 1 ? 'it' : 'them';
   return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}. Add a container that suits ${them}, or add a plant this bed can hold.`;
 }
+
+export const DELETE_SPACE_ROW = {
+  label: 'Delete this space',
+  under: 'The plants and the jobs go with it',
+} as const;
+
+export const LAST_SPACE_ROW = {
+  label: 'Delete this space',
+  under: 'This is your only garden space. Add another and this one can go.',
+} as const;
+
+export const ASK_BEFORE_THIS_SPACE_GOES = 'Asks first, then takes this space out';

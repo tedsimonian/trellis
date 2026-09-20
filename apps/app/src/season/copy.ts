@@ -1,8 +1,6 @@
-import { countWord } from '../day/copy';
+import { countWord } from '../model/words';
 
 export const SEASON_TITLE = 'Your first season';
-
-export const SEASON_CONTROL_LABEL = 'The whole season';
 
 export const CLOSE_THE_SEASON = 'Close the season and go back to the day';
 

@@ -80,6 +80,7 @@ import {
   type ContainerQuestion,
 } from './garden/containers';
 import { comingBackScreen, restingAfterComingBack, type ComingBack } from './garden/coming-back';
+import { useRestNotice } from './garden/use-rest-notice';
 import type { RestOffer } from './garden/offer-to-rest';
 import { moveScreen } from './garden/move';
 import {
@@ -121,7 +122,7 @@ import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './garden/carry-over';
 import { lengthIn } from './garden/bands';
 import { readBuildIdentity } from './read-build-identity';
-import type { Removal } from './removal/what-goes';
+import type { Removal } from './model/what-goes';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
 import { AddMoreScreen } from './screens/add-more-screen';
@@ -451,7 +452,7 @@ function MovePlantRoute({
 }: NativeStackScreenProps<TasksStackParamList, 'Move'>): React.JSX.Element {
   const { units } = useAccount();
   const store = useSeasonStore();
-  const day = useDay(units.preferences);
+  const day = useDay(units.preferences, useRestNotice());
   const onTheDay =
     day.openJobs === null
       ? null

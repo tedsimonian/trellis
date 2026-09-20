@@ -1,5 +1,5 @@
 import { THIS_ONE_STAYS } from './onboarding-copy';
-import type { OnboardingRoute } from './steps';
+import type { OnboardingRoute } from '../model/steps';
 
 const ASKS_A_FIXED_QUESTION: readonly OnboardingRoute[] = ['Live', 'Town', 'Grow'];
 

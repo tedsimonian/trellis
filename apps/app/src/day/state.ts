@@ -1,8 +1,6 @@
 import type { CalendarDay, ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
-import { comingBackQuestion } from '../garden/coming-back';
-import { gardenRestOffer } from '../garden/offer-to-rest';
-import { noticeFor, type Notice, type Reachability } from '../notice';
+import { noticeFor, type Notice, type Reachability, type RestNotice } from '../notice';
 import { answersOn, type AnswerLog, type Answers } from '../record/answers';
 import type { Away } from './away';
 import { instantOn } from '../model/calendar';
@@ -46,6 +44,7 @@ export interface DayInput {
   readonly saveFailed: boolean;
   readonly refusedJob: string | null;
   readonly away: Away | null;
+  readonly rest: RestNotice;
 }
 
 function segmentFor(task: Task, current: Task | null, answers: Answers, at: Date): ProgressSegment {
@@ -119,13 +118,7 @@ export function dayScreen(input: DayInput): DayScreen {
       refusedJob: input.refusedJob,
       replan: input.season.replan,
       away: input.away,
-      offer: gardenRestOffer({
-        spaces: input.season.spaces,
-        days: input.season.days,
-        log: input.log,
-        today,
-      }),
-      comingBack: comingBackQuestion(input.season.spaces),
+      ...input.rest,
     }),
   };
 }

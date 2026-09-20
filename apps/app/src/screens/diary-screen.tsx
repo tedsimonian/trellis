@@ -19,7 +19,7 @@ import {
 import { Pressable } from '../ui/pressable';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { DiarySkeleton } from '../diary/skeleton';
-import { NoticeStrip } from '../message/statements';
+import { NoticeStrip } from '../garden/notice-strip';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

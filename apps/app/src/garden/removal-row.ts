@@ -1,4 +1,4 @@
-import { ASK_BEFORE_THIS_SPACE_GOES, DELETE_SPACE_ROW, LAST_SPACE_ROW } from '../removal/copy';
+import { ASK_BEFORE_THIS_SPACE_GOES, DELETE_SPACE_ROW, LAST_SPACE_ROW } from './copy';
 
 export interface RemovalRow {
   readonly label: string;
