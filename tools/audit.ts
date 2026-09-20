@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import process from 'node:process';
 
 // Why the audit reads a rename-detected diff rather than calling fallow straight: decisions/0007.
-const FALLOW = process.env['FALLOW_AUDIT_BIN'] || 'fallow';
+const FALLOW = process.env['FALLOW_AUDIT_BIN'] ?? 'fallow';
 
 const flagged = process.argv.indexOf('--base');
 const inlined = process.argv.find((argument) => argument.startsWith('--base='));
@@ -30,12 +30,12 @@ const added = untracked.map(
     spawnSync('git', ['diff', '-M', '--no-color', '--no-index', '--', '/dev/null', file], {
       encoding: 'utf8',
       maxBuffer: Number.POSITIVE_INFINITY,
-    }).stdout ?? '',
+    }).stdout,
 );
 
 const diff = [git(['diff', '-M', '--no-color', base]), ...added].join('');
 
-const [command = 'fallow', ...fixed] = FALLOW.split(' ');
+const [command = 'fallow', ...fixed] = FALLOW.split(' ').filter(Boolean);
 
 const run = spawnSync(command, [...fixed, 'audit', '--base', base, '--diff-stdin'], {
   input: diff,
