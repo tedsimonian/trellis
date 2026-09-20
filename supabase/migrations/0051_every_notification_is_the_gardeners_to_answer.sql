@@ -104,7 +104,7 @@ COMMENT ON COLUMN profiles.daily_digest_enabled IS
 -- answer they hold, and the hour the daily message arrives on.
 --
 -- It is one call rather than one per row, and that is a property the app needs
--- rather than a saved round trip. `apps/app/src/account/account-writes.ts` keeps one
+-- rather than a saved round trip. `apps/app/src/backend/account-writes.ts` keeps one
 -- write in the air per setting and drops an offer made while one is out, which
 -- is safe only because a setting's write carries the whole of that setting's
 -- answer. A press per row would land some and refuse others, and the view would

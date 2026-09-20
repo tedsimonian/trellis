@@ -36,7 +36,7 @@ if (reading.missing.length > 0) {
   console.error('\nNamed directories that hold no source file under apps/app/src:\n');
   for (const name of reading.missing) console.error(`  ${name}`);
   console.error(
-    '\nSHARED, COMPOSES and LEAVES in tools/cycles/src/index.ts name these by hand, so a rename ' +
+    '\nSHARED and COMPOSES in tools/cycles/src/index.ts name these by hand, so a rename ' +
       'leaves a name behind that matches nothing and a rule that checks nothing. Follow the ' +
       'rename there.',
   );
@@ -69,8 +69,8 @@ if (reading.reaching.length > 0) {
   console.error('\nShared directories reaching into a feature:\n');
   for (const reach of reading.reaching) console.error(`  ${reach.file}\n    -> ${reach.to}`);
   console.error(
-    '\nA leaf holds what the features read, so it reads none of them back. LEAVES in ' +
-      'tools/cycles/src/index.ts names them. Move what needs a feature into that feature, or ' +
+    '\nA shared directory holds what the features read, so it reads none of them back. SHARED ' +
+      'in tools/cycles/src/index.ts names them. Move what needs a feature into that feature, or ' +
       'take the value as an argument.',
   );
   process.exitCode = 1;
@@ -88,13 +88,13 @@ if (reading.intoShell.length > 0) {
 }
 
 if (reading.bothWays.length > 0) {
-  console.error('\nFeatures importing each other both ways:\n');
+  console.error('\nDirectories importing each other both ways:\n');
   for (const pair of reading.bothWays) {
     console.error(`  ${pair.one} <-> ${pair.other}`);
     for (const reach of pair.reaches) console.error(`    ${reach.file}\n      -> ${reach.to}`);
   }
   console.error(
-    '\nOne feature may read another; both reading each other means neither can be read ' +
+    '\nOne directory may read another; both reading each other means neither can be read ' +
       'alone. Pick the direction that survives and remove the other, by moving what both ' +
       'share into apps/app/src/model or by passing the value in.',
   );

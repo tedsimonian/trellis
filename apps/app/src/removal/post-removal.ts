@@ -5,7 +5,7 @@ import { signOutWithinTheBudget } from '../account/google-auth';
 import { recordLandingNote } from '../account/landing-note';
 import { supabase } from '../backend/supabase';
 
-import { WRITE_TIMEOUT_MS } from './budget';
+import { WRITE_TIMEOUT_MS } from '../account/budget';
 import { askToDeleteTheIdentity, NO_SESSION, type SendCall } from './identity-call';
 import type { RemovalCallAnswer, RemovalSteps } from './write';
 

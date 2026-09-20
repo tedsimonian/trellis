@@ -7,6 +7,8 @@ export type SignOutOutcome =
     }
   | { readonly kind: 'failed'; readonly message: string };
 
+export type EndSessionCall = () => PromiseLike<SignOutOutcome>;
+
 export type SupabaseSignOutCall = () => PromiseLike<{
   readonly error: { readonly message: string } | null;
 }>;
