@@ -37,12 +37,12 @@ Every directory under `apps/app/src` is a feature unless `SHARED` or `COMPOSES` 
 `src/index.ts` names it. A directory added tomorrow is a feature, and gets the rule without
 anyone remembering to add it.
 
-A shared directory is what the features read, so it reads none of them back. All nine are,
-and `decisions/0013` says how the last one got there. The files at
-`src/` root compose the directories and none of them reads one back, which is what makes the
-root the shell rather than a directory nobody named; `screens/` composes too, and nothing here
-stops it reaching into all of them. `apps/app/README.md` names the shared directories;
-`decisions/0008` to `decisions/0013` say how the rules here were reached.
+A shared directory is what the features read, so it reads none of them back. All nine are, and
+`decisions/0013` says how the last one got there. The files at `src/` root compose the
+directories and none of them reads one back, which is what makes the root the shell rather
+than a directory nobody named; `screens/` composes too, and nothing here stops it reaching
+into all of them. `apps/app/README.md` names the shared directories; `decisions/0008` to
+`decisions/0013` say how the rules here were reached.
 
 Two directories may import each other one way round. Both ways means neither can be read on
 its own, and that is the failure. Which direction survives is a judgement, so the check
