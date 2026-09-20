@@ -20,6 +20,17 @@ if (reading.features.length === 0) {
   process.exitCode = 1;
 }
 
+if (reading.missing.length > 0) {
+  console.error('\nNamed directories that hold no source file under apps/app/src:\n');
+  for (const name of reading.missing) console.error(`  ${name}`);
+  console.error(
+    '\nSHARED, COMPOSES and LEAVES in tools/cycles/src/index.ts name these by hand, so a rename ' +
+      'leaves a name behind that matches nothing and a rule that checks nothing. Follow the ' +
+      'rename there.',
+  );
+  process.exitCode = 1;
+}
+
 if (reading.unresolved.length > 0) {
   console.error('\nImports this check could not follow, so nothing behind them was read:\n');
   for (const wrong of reading.unresolved) {

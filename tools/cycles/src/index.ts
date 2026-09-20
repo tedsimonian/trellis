@@ -41,6 +41,7 @@ export interface Reading {
   readonly reaching: readonly Reach[];
   readonly bothWays: readonly BothWays[];
   readonly features: readonly string[];
+  readonly missing: readonly string[];
   readonly files: number;
 }
 
@@ -108,9 +109,14 @@ function pairedIn(between: Between): BothWays[] {
   return [...found.values()];
 }
 
-function featuresIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): string[] {
+function directoriesIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): Set<string> {
   const parts = [...edges.keys()].map((file) => partOf(named(file)));
-  return [...new Set(parts.filter(isFeature))].sort();
+  return new Set(parts.filter((part): part is string => part !== null));
+}
+
+function missingFrom(directories: ReadonlySet<string>): string[] {
+  const named = new Set([...SHARED, ...COMPOSES, ...LEAVES]);
+  return [...named].filter((name) => !directories.has(name)).sort();
 }
 
 function isFile(path: string): boolean {
@@ -268,10 +274,12 @@ export function readImports(root: string): Reading {
   );
   const named = (path: string): string => relative(root, path);
   const between = crossingsIn(edges, named);
+  const directories = directoriesIn(edges, named);
   return {
     reaching: reachingIn(between),
     bothWays: pairedIn(between),
-    features: featuresIn(edges, named),
+    features: [...directories].filter(isFeature).sort(),
+    missing: missingFrom(directories),
     cycles: loops(edges).map((loop) => loop.map(named)),
     unresolved: unresolved.map((wrong) => ({
       file: named(wrong.file),
