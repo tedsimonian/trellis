@@ -1,7 +1,7 @@
 import { useNewAnswers } from '../record/use-new-answers';
 import { useSeasonStore } from '../store/season';
 
-import { shadingsFrom } from './shaded';
+import { shadingsFrom } from '../store/shaded';
 
 export function useShadedBeds(): void {
   const { shade } = useSeasonStore();

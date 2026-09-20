@@ -4,7 +4,7 @@ import type { Reachability, RestNotice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
 import type { AnswerDraft, AnswerLog } from '../model/answer-log';
 import type { Answer } from '../model/job-answer';
-import { useRecord } from '../record/provider';
+import { useRecord } from '../store/answers';
 import { useOutbox } from '../record/use-outbox';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';

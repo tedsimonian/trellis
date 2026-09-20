@@ -21,6 +21,7 @@ import {
   type SizeDimension,
 } from './bands';
 import type { AlreadyFilledAnswer } from '../model/answers';
+import { isTheOnlyContainer } from '../model/containers';
 import { questionsFor, type Question } from './questions';
 import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from './onboarding-copy';
 
@@ -255,11 +256,6 @@ function whatIsInThem(space: GardenSpace, container: Container): ContainerGroup 
       { kind: 'stated', label: PLANTS, value: plantsInThemValue(plants) },
     ],
   };
-}
-
-export function isTheOnlyContainer(space: GardenSpace | undefined, containerId: string): boolean {
-  if (space === undefined) return false;
-  return space.containers.length <= 1 && space.containers.some((one) => one.id === containerId);
 }
 
 function restingAndRemoving(space: GardenSpace, container: Container): ContainerGroup {

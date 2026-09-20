@@ -37,13 +37,12 @@ Every directory under `apps/app/src` is a feature unless `SHARED` or `COMPOSES` 
 `src/index.ts` names it. A directory added tomorrow is a feature, and gets the rule without
 anyone remembering to add it.
 
-A leaf is what the features read, so it reads none of them back. Eight of the ten shared
-directories are leaves; `account/` and `store/` are not, and `decisions/0011` says why. The files at
+A leaf is what the features read, so it reads none of them back. Nine of the ten shared
+directories are leaves; `account/` is not, and `decisions/0012` says why. The files at
 `src/` root compose the directories and none of them reads one back, which is what makes the
 root the shell rather than a directory nobody named; `screens/` composes too, and nothing here
 stops it reaching into all of them. `apps/app/README.md` names the shared directories, and the
-ones that are not leaves carry no rule here; `decisions/0008`, `decisions/0010` and
-`decisions/0011` say why.
+ones that are not leaves carry no rule here; `decisions/0008` to `decisions/0012` say why.
 
 Two features may import each other one way round. Both ways means neither can be read on
 its own, and that is the failure. Which direction survives is a judgement, so the check

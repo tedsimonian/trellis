@@ -15,7 +15,7 @@ import { useHandsetSettled } from './garden/use-claim';
 import { hasSignedInBefore, signInWithGoogle, signOutWithinTheBudget } from './account/google-auth';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
-import { RecordProvider } from './record/provider';
+import { RecordProvider } from './store/answers';
 import { SafeArea } from './ui/safe-area';
 import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
 import { OnboardingScreen } from './screens/onboarding-screen';

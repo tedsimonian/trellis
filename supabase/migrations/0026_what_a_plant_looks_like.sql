@@ -10,7 +10,7 @@
 -- a whole season of a real garden came out as watering.
 --
 -- `packages/task-engine/src/observe.ts` is the rule that asks it, and
--- `apps/app/src/season/observed.ts` is what the answer does to the plant on the
+-- `apps/app/src/store/observed.ts` is what the answer does to the plant on the
 -- handset. This file is the half that has to survive a reinstall, and it is the
 -- same shape `0023_a_seed_in_the_ground.sql` is for the half before it.
 --

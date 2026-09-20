@@ -4,7 +4,7 @@ import { deviceDateOf } from '../model/calendar';
 import { lastForecastDateBy } from '../model/season';
 import { noticeFor, type Notice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
-import { useRecord } from '../record/provider';
+import { useRecord } from '../store/answers';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
 import { bookChrome, bookRows, type DiaryChrome, type DiaryRow } from './book';

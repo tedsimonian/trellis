@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { deviceDateOf } from '../model/calendar';
 import { useContainerWidth } from '../layout/use-width';
 
-import { useRecord } from '../record/provider';
+import { useRecord } from '../store/answers';
 import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore } from '../store/season';
 import { gardenOf } from './garden';

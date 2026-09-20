@@ -7,8 +7,9 @@ import {
   taskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
-import { type SeededDay, workGroupOf } from '@trellis/task-engine';
+import { type SeededDay } from '@trellis/task-engine';
 
+import { jobKey } from '../model/job-key';
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
 import { dayBounds, monthAfter, monthKey } from '../model/calendar';
@@ -61,12 +62,6 @@ function stillAsking(
   settled: ReadonlySet<string>,
 ): boolean {
   return !settled.has(candidate.id) && coversDay(candidate, date);
-}
-
-export type JobIdentity = Pick<TaskCandidate, 'template_id' | 'planting_id' | 'garden_space_id'>;
-
-export function jobKey(job: JobIdentity): string {
-  return `${workGroupOf(job.template_id)}|${job.planting_id ?? job.garden_space_id}`;
 }
 
 export interface OpenJobsInput {

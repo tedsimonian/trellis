@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
-import { useRecord } from '../record/provider';
+import { useRecord } from '../store/answers';
 import {
   asksWhen,
   completionPicker,

@@ -39,14 +39,14 @@ import {
   type Season,
 } from '../model/season';
 import { SEASON_KEY } from '../device/device-keys';
-import { useSettledJobs } from '../record/provider';
+import { useSettledJobs } from './answers';
 import type { WireSeededSeason } from '../generated/seeded-season';
-import { withGrowth } from '../season/grown';
-import { withObservations, type Observation } from '../season/observed';
-import { withOneTimeJobs, type OneTimeJob } from '../season/once';
-import { withPickingAnswers, type PickingAnswers } from '../season/picking';
+import { withGrowth } from './grown';
+import { withObservations, type Observation } from './observed';
+import { withOneTimeJobs, type OneTimeJob } from './once';
+import { withPickingAnswers, type PickingAnswers } from './picking';
 import type { Removal } from '../model/what-goes';
-import { withoutRemoved } from '../removal/gone';
+import { withoutRemoved } from './gone';
 import {
   recontainedSeason,
   refittedSeason,
@@ -63,12 +63,12 @@ import {
   rewateredSeason,
   reworkedSeason,
   type ReplanInput,
-} from '../season/replan';
-import { withStockings, type Stocking } from '../season/stocked';
-import { forecastStillReaches, withSowings, type Sown } from '../season/sown';
-import { withShadings, type Shading } from '../season/shaded';
-import { withWaterings, type Watering } from '../season/watered';
-import { withWorkDone, type WorkDone } from '../season/worked';
+} from './replan';
+import { withStockings, type Stocking } from './stocked';
+import { forecastStillReaches, withSowings, type Sown } from './sown';
+import { withShadings, type Shading } from './shaded';
+import { withWaterings, type Watering } from './watered';
+import { withWorkDone, type WorkDone } from './worked';
 
 export interface SeasonHandle {
   readonly season: Season | null;

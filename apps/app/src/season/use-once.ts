@@ -1,7 +1,7 @@
 import { useNewAnswers } from '../record/use-new-answers';
 import { useSeasonStore } from '../store/season';
 
-import { oneTimeJobsFrom } from './once';
+import { oneTimeJobsFrom } from '../store/once';
 
 export function useSettledJobs(): void {
   const { settle } = useSeasonStore();

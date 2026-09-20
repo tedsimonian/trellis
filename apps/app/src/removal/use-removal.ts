@@ -4,7 +4,7 @@ import { useAccount } from '../account/account';
 import { deviceDateOf } from '../model/calendar';
 import { bookRows } from '../diary/book';
 import { logFailure } from '../crash/log';
-import { useRecord } from '../record/provider';
+import { useRecord } from '../store/answers';
 import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore } from '../store/season';
 
