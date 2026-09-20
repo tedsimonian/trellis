@@ -38,6 +38,8 @@ each other: the old rule saw nothing and the new one fails.
 ## What is still outside every rule
 
 `screens/` and the three files at the `src/` root compose the directories. Nothing reads them back,
-`decisions/0010` holds that rule, and the both-ways rule now covers them too. The remaining
-judgement the gate cannot make is which direction survives when two directories do reach each
-other; the check names the pair and leaves that to a person.
+`decisions/0010` holds that rule, and the both-ways rule now covers `screens/`. It cannot cover the
+root files: a crossing is between two directories and a root file is in none, so it never reaches
+the pair rule. What holds them is the separate `intoShell` rule, that no directory imports a file at
+the root. The remaining judgement the gate cannot make is which direction survives when two
+directories do reach each other; the check names the pair and leaves that to a person.

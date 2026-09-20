@@ -112,8 +112,7 @@ function reachingIn(between: Between): Reach[] {
 }
 
 function isPair(key: string, between: Between): boolean {
-  const [one, other] = endsOf(key);
-  return one !== '' && other !== '' && between.has(`${other}>${one}`);
+  return between.has(key.split('>').reverse().join('>'));
 }
 
 function pairedIn(between: Between): BothWays[] {
