@@ -71,9 +71,9 @@ hooks that consume it, not a tangle. Twenty of the 31 crossings into `garden/` a
 `navigation.tsx` naming a screen's route. A ban there would be a ban on composition.
 
 A shared directory reading a file at `src/` root is not a crossing either, because a root
-file is not a feature. Three exist: `ui/use-theme.ts` reads `ambient-scheme.ts`,
-`ui/band-appearance.ts` reads `notice.ts`, and `ui/theme.tsx` reads
-`use-theme-cross-fade.ts`.
+file is not a feature. Nine exist: three in `ui/`, four in `device/`, one in `account/` and
+one in `crash/`, reaching `ambient-scheme.ts`, `notice.ts`, `use-theme-cross-fade.ts`,
+`use-unit-preferences.ts` and `read-build-identity.ts`.
 
 **Splitting `ui/` into `ui/<feature>/`.** `ui/garden/` existed and was the shape being
 argued against: it put eight garden components one directory away from garden, so both the

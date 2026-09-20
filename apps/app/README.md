@@ -29,15 +29,15 @@ pnpm app:env:push     copy the public environment up to EAS
 Screens live in `apps/app/src/screens/` and the surfaces they share in `apps/app/src/ui/`, which
 imports no feature directory: a component reaching for a feature's words or shapes lives with that
 feature, and a word belonging to a control goes in `apps/app/src/ui/copy.ts`. Every colour and size
-comes from `@trellis/design-tokens`, whose README says which file a control takes its `Pressable`
-from and which one a surface takes its width from. Prose a gardener reads belongs in the files
-`eslint.config.mjs` names. A type, a table or a word more than one feature reads lives in
-`apps/app/src/model/`, which imports no feature directory; what only one feature reads stays with
-that feature. `apps/app/src/generated/` is written by `pnpm generate` and never by hand. Every
-other directory is a feature, and two features may import each other one way round but never both;
-`decisions/0008` says what the rule leaves alone. A new public value goes in
-`apps/app/src/device/env-contract.ts` and reaches a build only once `pnpm app:env:push` has run.
-Check a change with `pnpm gate`.
+comes from `@trellis/design-tokens`, whose README says where a control takes its `Pressable` from
+and a surface its width. Prose a gardener reads belongs in the files `eslint.config.mjs` names. A
+type, a table or a word more than one feature reads lives in `apps/app/src/model/`, which imports
+none either; what only one feature reads stays with that feature. `generated/` is written by
+`pnpm generate` and never by hand; it is shared, as are `model/`, `ui/`, `layout/`, `device/`,
+`account/` and `crash/`, while `screens/` and the `src/` root compose them. Every other directory is
+a feature, and two features may import each other one way round but never both; `decisions/0008`
+says what that leaves alone. A new public value goes in `apps/app/src/device/env-contract.ts` and
+reaches a build only once `pnpm app:env:push` has run. Check a change with `pnpm gate`.
 
 ## Putting the app on a phone
 
