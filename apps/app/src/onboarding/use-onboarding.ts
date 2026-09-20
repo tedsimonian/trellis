@@ -10,19 +10,25 @@ import {
 import { useEffect, useReducer, useRef } from 'react';
 
 import { recordAnalytics } from '../analytics/use-analytics';
-import { placeFor } from '../garden/identities';
+import { placeFor } from '../model/identities';
 import { readIdentities, rememberSpace } from '../garden/identity-store';
 import { readMeasuredCell } from '../garden/measured-cell-store';
 import { mintOneAtATime } from '../garden/minting';
-import { NO_MEASUREMENT } from '../garden/measured-cells';
+import { NO_MEASUREMENT } from '../model/measured-cells';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { deviceDateOf } from '../day/calendar';
+import { deviceDateOf } from '../model/calendar';
 import { logFailure } from '../crash/log';
 import { refusesPick, type FlowRoom } from '../entitlement/caps';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../use-season';
 import { wireOf } from '../season/wire';
-import { NO_ANSWERS, answersAfter, togglePick, withPick, type OnboardingAnswers } from './answers';
+import {
+  NO_ANSWERS,
+  answersAfter,
+  togglePick,
+  withPick,
+  type OnboardingAnswers,
+} from '../model/answers';
 import {
   routeChosen,
   routesAfterPicks,

@@ -1,7 +1,7 @@
 import type { UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
-import { deviceDateOf } from '../day/calendar';
+import { deviceDateOf } from '../model/calendar';
 import { useContainerWidth } from '../layout/use-width';
 
 import { useRecord } from '../record/provider';

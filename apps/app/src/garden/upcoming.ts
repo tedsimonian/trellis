@@ -1,5 +1,5 @@
 import type { CalendarDay } from '@trellis/domain';
-import type { Season } from '../day/season';
+import type { Season } from '../model/season';
 
 function nextDayBy(
   season: Season,

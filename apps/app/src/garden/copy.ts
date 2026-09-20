@@ -6,9 +6,9 @@ import {
 } from '@trellis/domain';
 import type { CapacityBasis } from '@trellis/task-engine';
 
-import { dayAndShortMonth } from '../day/calendar';
+import { dayAndShortMonth } from '../model/calendar';
 import { countWord, countWordCapitalised } from '../day/copy';
-import { bearingFromDegrees } from '../onboarding/answers';
+import { bearingFromDegrees } from '../model/answers';
 import { BEARING_WORD } from '../onboarding/copy';
 import type { GroupState } from './stage';
 

@@ -12,7 +12,7 @@ import {
   positiveInt,
 } from '@trellis/domain';
 
-import { SOMETHING_IS_ALREADY_GROWING } from '../onboarding/answers';
+import { SOMETHING_IS_ALREADY_GROWING } from '../model/answers';
 import { conditionsFor, firstUnmet } from '../onboarding/conditions';
 import type { QuestionId } from '../onboarding/questions';
 import {

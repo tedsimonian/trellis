@@ -1,7 +1,7 @@
 import type { MintedGarden } from '@trellis/db/garden';
 import type { GardenSpace } from '@trellis/domain';
 
-import { plantingIdentityFor } from '../garden/identities';
+import { plantingIdentityFor } from '../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from '../garden/space-identity';
 import type { SignOutOutcome } from '../account/sign-out';
 

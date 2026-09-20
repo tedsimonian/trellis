@@ -1,7 +1,7 @@
 import type { Task } from '@trellis/domain';
 
 import { jobKey } from './day';
-import { candidatesById, type Season } from './season';
+import { candidatesById, type Season } from '../model/season';
 
 export function theDayStillCarries(
   season: Season,

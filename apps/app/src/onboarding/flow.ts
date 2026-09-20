@@ -1,4 +1,4 @@
-import type { OnboardingAnswers } from './answers';
+import type { OnboardingAnswers } from '../model/answers';
 import { onboardingQuestionsFor } from './questions';
 import { routesToAsk } from './route';
 import { lineOf, type FlowKind, type OnboardingRoute } from './steps';

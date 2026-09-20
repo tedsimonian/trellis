@@ -11,10 +11,10 @@ import { type SeededDay, workGroupOf } from '@trellis/task-engine';
 
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../record/answers';
-import { dayBounds, monthAfter, monthKey } from './calendar';
-import { couldNotBeWritten, drawn } from './drawn';
+import { dayBounds, monthAfter, monthKey } from '../model/calendar';
+import { couldNotBeWritten, drawn } from '../model/drawn';
 import { NOTHING_CLOSING_CLAUSE, THIS_MONTH, beforeMonth, restReasonLine } from './copy';
-import { dayOf, lastDate, type Season } from './season';
+import { dayOf, lastDate, type Season } from '../model/season';
 import { daysLeft } from './window';
 
 const DAY_MAX_CARDS = 4;

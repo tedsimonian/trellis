@@ -20,11 +20,11 @@ import {
   shortMonthName,
   shortWeekdayName,
   yearOf,
-} from '../day/calendar';
+} from '../model/calendar';
 import { jobKey } from '../day/day';
-import { drawn } from '../day/drawn';
+import { drawn } from '../model/drawn';
 import { daysLeft } from '../day/window';
-import { placeOf, seasonPosition, type Season } from '../day/season';
+import { placeOf, seasonPosition, type Season } from '../model/season';
 import { completions, type AnswerLog } from '../record/answers';
 import {
   SEASON_TITLE,

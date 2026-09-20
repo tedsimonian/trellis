@@ -2,7 +2,7 @@ import type { CalendarDay } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
-import { dayOfMonth, longDate, shortWeekdayName } from '../day/calendar';
+import { dayOfMonth, longDate, shortWeekdayName } from '../model/calendar';
 import { FROST_WORD } from '../day/copy';
 import { markFreezing } from '../day/frost';
 import { CHANGED_LABEL, FIRST_OF_THE_YEAR, TODAY_LABEL } from '../diary/copy';

@@ -10,7 +10,7 @@ import {
 import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 
 import type { Away, AwayPlace } from './away';
-import { dayAndMonth, monthName } from './calendar';
+import { dayAndMonth, monthName } from '../model/calendar';
 
 const SMALL_NUMBER_WORDS = [
   'nothing',
@@ -354,17 +354,6 @@ export function refusedSentence(job: string): string {
 }
 
 export const NOTHING_WRITTEN_DOWN = 'Nothing written down';
-
-export const CARD_NOT_WRITTEN_HEADLINE = 'I could not write this card';
-
-export const CARD_NOT_WRITTEN_BODY =
-  'Something is wrong with the words for this job, not with your garden. Nothing has been lost, and an update will bring the job back.';
-
-export const CARD_NOT_WRITTEN_DIARY_NOTE =
-  'The words for this job did not come out, so this is all I could write down.';
-
-export const CARD_NOT_WRITTEN_SUCCESS =
-  'I cannot tell you, because the words for this job did not come out.';
 
 export const CONFIRMATION_LABELS = {
   did: 'I did',

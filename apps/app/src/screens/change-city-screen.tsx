@@ -2,7 +2,7 @@ import type { CalendarDay } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { deviceDateOf } from '../day/calendar';
+import { deviceDateOf } from '../model/calendar';
 import { CITY } from '../garden/copy';
 import { recordLine } from '../onboarding/give-back';
 import { textStyle, useScheme, useThemed } from '../ui/theme';

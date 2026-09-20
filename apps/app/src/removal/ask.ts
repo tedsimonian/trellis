@@ -1,8 +1,8 @@
 import type { CalendarDay, GardenSpace, Planting, TaskCandidate } from '@trellis/domain';
 
-import { dayAndShortMonth } from '../day/calendar';
+import { dayAndShortMonth } from '../model/calendar';
 import { jobKey } from '../day/day';
-import { spaceIn, type Season } from '../day/season';
+import { spaceIn, type Season } from '../model/season';
 import { measured, type TableFigure } from '../ui/figures';
 import { settledTasks, type AnswerLog } from '../record/answers';
 

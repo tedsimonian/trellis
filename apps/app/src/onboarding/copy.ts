@@ -3,7 +3,7 @@ import type { TimeUnit, WeeklyTimeBudget } from '@trellis/domain';
 import { countWord, countWordCapitalised } from '../day/copy';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
-import { SUN_BOUNDARY, type SunHoursAnswer } from './answers';
+import { SUN_BOUNDARY, type SunHoursAnswer } from '../model/answers';
 import type { CatalogueFilter, CropStatus, GrowingCondition } from './verdicts';
 
 export function stepCount(step: number, total: number): string {

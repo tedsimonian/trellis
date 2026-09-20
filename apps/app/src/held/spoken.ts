@@ -1,6 +1,6 @@
 import type { HeldReasonKind, RainCoversWateringReason, SowingOpensReason } from '@trellis/domain';
 
-import { dayAndMonth } from '../day/calendar';
+import { dayAndMonth } from '../model/calendar';
 import { countWord } from '../day/copy';
 import { notSownUntilLine } from '../onboarding/copy';
 

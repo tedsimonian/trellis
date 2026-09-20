@@ -18,10 +18,10 @@ import {
   monthNameWithYear,
   shortYear,
   yearOf,
-} from '../day/calendar';
-import { drawn } from '../day/drawn';
+} from '../model/calendar';
+import { drawn } from '../model/drawn';
 import { freezingFigures } from '../day/frost';
-import { candidatesById, placeOf, seasonPosition, type Season } from '../day/season';
+import { candidatesById, placeOf, seasonPosition, type Season } from '../model/season';
 import { chosenAnyway } from '../garden/chosen-anyway';
 import { sowingClosedOn } from '../garden/sowing-closed';
 import { completions, type AnswerLog, type Completion } from '../record/answers';

@@ -27,7 +27,7 @@ import {
   type FoundPlace,
   type OnboardingAnswers,
   type SunHoursAnswer,
-} from './answers';
+} from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import {
   A_CONTAINER,

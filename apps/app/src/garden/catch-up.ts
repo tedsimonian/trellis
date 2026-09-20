@@ -19,8 +19,8 @@ import {
   NO_ACCOUNT_NAMES,
   type AccountNames,
   type GardenIdentities,
-} from './identities';
-import { NO_MEASUREMENT } from './measured-cells';
+} from '../model/identities';
+import { NO_MEASUREMENT } from '../model/measured-cells';
 import {
   deviceSpaceFingerprint,
   heldSpacesFrom,

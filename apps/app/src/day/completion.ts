@@ -8,7 +8,7 @@ import {
   ordinalDay,
   weekdayName,
   windowDateOf,
-} from './calendar';
+} from '../model/calendar';
 import {
   GAVE_YOU_THIS,
   JUST_NOW,

@@ -2,7 +2,7 @@ import type { CalendarDay, GardenSpace, TaskCandidate } from '@trellis/domain';
 import { REPEAT_BY_FAMILY } from '@trellis/domain';
 import { plantingAfterOneTimeJob } from '@trellis/task-engine';
 
-import { candidatesById, type Season } from '../day/season';
+import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { completions, type AnswerLog } from '../record/answers';
 

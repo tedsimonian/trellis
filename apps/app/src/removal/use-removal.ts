@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useAccount } from '../account/account';
-import { deviceDateOf } from '../day/calendar';
+import { deviceDateOf } from '../model/calendar';
 import { bookRows } from '../diary/book';
 import { logFailure } from '../crash/log';
 import { useRecord } from '../record/provider';

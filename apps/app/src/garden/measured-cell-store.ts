@@ -9,7 +9,7 @@ import {
   withMeasuredCell,
   NO_MEASURED_CELLS,
   type MeasuredCells,
-} from './measured-cells';
+} from '../model/measured-cells';
 
 async function read(): Promise<MeasuredCells> {
   try {

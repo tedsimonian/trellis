@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 import { endOfTheGrowingSeason } from '@trellis/task-engine';
 
-import { addDays } from '../day/calendar';
+import { addDays } from '../model/calendar';
 import type { WireSeededDay, WireSeededSeason } from '../generated/seeded-season';
 
 const CARRIES_ON_BY_STATUS: Readonly<Record<PlantingStatus, boolean>> = {

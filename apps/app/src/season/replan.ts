@@ -4,8 +4,8 @@ import type { Forecast, ForecastDay, GardenSpace, TaskCandidate } from '@trellis
 import { replaySeason } from '@trellis/task-engine';
 
 import { jobKey } from '../day/day';
-import { drawn } from '../day/drawn';
-import { seasonFromWire } from '../day/season';
+import { drawn } from '../model/drawn';
+import { seasonFromWire } from '../model/season';
 import { trimmedSeason } from './trim';
 import type {
   WireCandidate,

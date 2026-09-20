@@ -1,6 +1,6 @@
 import type { CalendarDay, ClimateCell } from '@trellis/domain';
 
-import { dateOfDayOfYear, dayAndMonth } from '../day/calendar';
+import { dateOfDayOfYear, dayAndMonth } from '../model/calendar';
 
 import { frostDatesLine, seasonLengthLine } from './copy';
 

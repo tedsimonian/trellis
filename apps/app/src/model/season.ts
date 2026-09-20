@@ -3,6 +3,8 @@ import {
   type CalendarDay,
   type ClimateCell,
   type Container,
+  type ContainerDepthBand,
+  type ContainerLengthBand,
   type Forecast,
   type ForecastDay,
   type GardenSpace,
@@ -26,7 +28,6 @@ import {
 } from '@trellis/domain';
 import { TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
 
-import type { ContainerSize } from '../garden/edits';
 import { logFailure } from '../crash/log';
 import { dayOfYear } from './calendar';
 import {
@@ -160,6 +161,16 @@ function withContainerAnswer(
         : one,
     ),
   };
+}
+
+export interface ContainerSize {
+  readonly depthCm: number;
+  readonly depthBand: ContainerDepthBand | null;
+  readonly lengthCm: number | null;
+  readonly lengthBand: ContainerLengthBand | null;
+  readonly widthCm: number | null;
+  readonly widthBand: ContainerLengthBand | null;
+  readonly volumeL: number | null;
 }
 
 export function withContainerSize(

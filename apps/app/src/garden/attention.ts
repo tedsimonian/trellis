@@ -1,6 +1,6 @@
 import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
 
-import { shortWeekdayName } from '../day/calendar';
+import { shortWeekdayName } from '../model/calendar';
 import { statusRole, type StatusRole } from '../day/card';
 import { weatherTag } from '../day/weather';
 import { whenByWeekday } from '../season/copy';

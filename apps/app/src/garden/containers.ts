@@ -21,7 +21,7 @@ import {
   type SizeDimension,
 } from '../onboarding/bands';
 import { isTheOnlyContainer } from '../removal/gone';
-import type { AlreadyFilledAnswer } from '../onboarding/answers';
+import type { AlreadyFilledAnswer } from '../model/answers';
 import { questionsFor, type Question } from '../onboarding/questions';
 import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from '../onboarding/copy';
 
@@ -55,7 +55,8 @@ import {
   WIDTH,
 } from './copy';
 import { sentenceCase } from './copy';
-import { sizeOfContainer, type ContainerSize } from './edits';
+import type { ContainerSize } from '../model/season';
+import { sizeOfContainer } from './edits';
 import type { AskAnswers } from './ask';
 import { containerRestingRowValue } from './resting';
 

@@ -12,9 +12,9 @@ import {
   type StartingRoutes,
 } from '@trellis/task-engine';
 
-import { dayAndMonth, windowDateOf } from '../day/calendar';
+import { dayAndMonth, windowDateOf } from '../model/calendar';
 
-import type { StartingAnswer } from './answers';
+import type { StartingAnswer } from '../model/answers';
 import {
   BOTH_START_ON_THE_SAME_DAY,
   howShouldIStartIt,

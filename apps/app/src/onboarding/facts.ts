@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { CONTAINER_KIND_NAMES, minutesAWeekOf, type UnitPreferences } from '@trellis/domain';
 
-import { answered, sunHoursFrom, type OnboardingAnswers } from './answers';
+import { answered, sunHoursFrom, type OnboardingAnswers } from '../model/answers';
 import { bandById, depthBands, figureOf, lengthIn } from './bands';
 import {
   shortlistFor,

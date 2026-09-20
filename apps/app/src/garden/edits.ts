@@ -1,8 +1,6 @@
 import type {
   CalendarDay,
   Container,
-  ContainerDepthBand,
-  ContainerLengthBand,
   GardenSpace,
   GreenhouseThermometer,
   GreenhouseVentilation,
@@ -13,6 +11,8 @@ import type {
   StageKey,
   SupplyKind,
 } from '@trellis/domain';
+
+import type { ContainerSize } from '../model/season';
 
 const TERMINAL_STATUSES: readonly PlantingStatus[] = ['harvested', 'failed', 'removed'];
 
@@ -188,16 +188,6 @@ export interface GardenAnswers {
 export interface SunAnswer {
   readonly hours: number | undefined;
   readonly shade: ShadeLevel;
-}
-
-export interface ContainerSize {
-  readonly depthCm: number;
-  readonly depthBand: ContainerDepthBand | null;
-  readonly lengthCm: number | null;
-  readonly lengthBand: ContainerLengthBand | null;
-  readonly widthCm: number | null;
-  readonly widthBand: ContainerLengthBand | null;
-  readonly volumeL: number | null;
 }
 
 export function sizeOfContainer(container: Container): ContainerSize {

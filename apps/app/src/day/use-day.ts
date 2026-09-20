@@ -9,10 +9,10 @@ import { seasonSheet, type SeasonSheet } from '../season/sheet';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../use-season';
 import { awayFor, type AwayRecord } from './away';
-import { deviceDateOf } from './calendar';
+import { deviceDateOf } from '../model/calendar';
 import { jobsOn } from './day';
-import { drawn } from './drawn';
-import { candidatesById, type Season } from './season';
+import { drawn } from '../model/drawn';
+import { candidatesById, type Season } from '../model/season';
 import { dayScreen, type DayScreen } from './state';
 import { useAway } from './use-away';
 

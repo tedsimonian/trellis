@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { CalendarDay, GardenSpace, Planting, StageKey, TaskCandidate } from '@trellis/domain';
 import { plantingAfterObservation, stageObservedBy } from '@trellis/task-engine';
 
-import { candidatesById, type Season } from '../day/season';
+import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { completions, type AnswerLog } from '../record/answers';
 
