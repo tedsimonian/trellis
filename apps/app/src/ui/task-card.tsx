@@ -12,7 +12,7 @@ import {
 import { isConfirmation, type ConfirmationDegree } from '../day/confirmation';
 import { freezingFigures, markFreezing } from '../day/frost';
 import { overdueLine, windowBar } from '../day/window';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from './theme';
 import { ChoiceButton } from './controls';
 import { elevation } from './elevation';
 import { FrostMarkedText } from './frost';

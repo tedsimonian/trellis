@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { COMPLETION_DEGREES, type CompletionDay, type CompletionDegree } from '../day/completion';
 import { WHEN_DID_YOU_DO_IT } from '../day/copy';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from './theme';
 import { ChoiceButton, ChoiceRow, PrimaryButton } from './controls';
 
 const [PRIMARY_DEGREE, ...ALTERNATIVE_DEGREES] = COMPLETION_DEGREES;

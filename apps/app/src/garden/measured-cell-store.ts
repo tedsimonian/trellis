@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ClimateCell } from '@trellis/domain';
 
-import { MEASURED_CELLS_KEY } from '../device-keys';
+import { MEASURED_CELLS_KEY } from '../device/device-keys';
 
 import {
   measuredCellFor,

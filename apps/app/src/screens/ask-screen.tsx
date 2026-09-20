@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Ask, AskAnswers } from '../garden/ask';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { ChoiceButton, PrimaryButton } from '../ui/controls';
 import { CountAnswer } from '../ui/count-answer';
 import { PushedScreen } from '../ui/pushed-screen';

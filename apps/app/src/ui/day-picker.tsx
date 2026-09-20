@@ -4,7 +4,7 @@ import { FlatList, StyleSheet, Text } from 'react-native';
 
 import type { CompletionPicker, PickerRow } from '../day/completion';
 import { CLOSE_WITHOUT_ANSWERING } from '../day/copy';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from './theme';
 import { SheetHead, SheetSurface } from './sheet';
 import { Pressable } from './pressable';
 

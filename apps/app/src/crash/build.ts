@@ -1,4 +1,4 @@
-import { type BuildIdentity } from '../build-identity';
+import { type BuildIdentity } from '../device/build-identity';
 // Type-only, so it is erased before the bundler sees this file and carries no `require` of its own.
 import type * as ReadBuildIdentityModule from '../read-build-identity';
 

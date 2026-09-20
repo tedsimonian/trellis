@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { nameCounter, BACK_FROM_NAME, CALL_IT_THAT } from '../garden/copy';
 import { nameTyped, type NameRow } from '../garden/naming';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { PrimaryButton } from '../ui/controls';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TextField } from '../ui/text-field';

@@ -1,4 +1,4 @@
-import type { Notice } from './notice';
+import type { Notice } from '../notice';
 
 export type QuietNotice = Exclude<Notice, { kind: 'failed' } | { kind: 'refused' }>;
 

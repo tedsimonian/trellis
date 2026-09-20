@@ -5,8 +5,8 @@ import { color } from '@trellis/design-tokens';
 // The `.ts` extension is required here, because Expo transpiles this one file
 // and then lets Node resolve whatever it imports. See build-env.ts.
 import { resolveBuildCommit, resolveBuildEnv } from './build-env.ts';
-import { BUILD_COMMIT_EXTRA_KEY } from './src/build-identity.ts';
-import { PUBLIC_ENV_EXTRA_KEY } from './src/env-contract.ts';
+import { BUILD_COMMIT_EXTRA_KEY } from './src/device/build-identity';
+import { PUBLIC_ENV_EXTRA_KEY } from './src/device/env-contract';
 
 /**
  * The application identifier, used for the Android package and the iOS bundle

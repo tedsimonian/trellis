@@ -13,7 +13,7 @@ import {
   TASKS,
 } from '../garden/copy';
 import type { PlantDetail } from '../garden/plant';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { OutlineButton } from '../ui/controls';
 import { PickGroup } from '../ui/pick-row';
 import { PROSE_MEASURE } from '../ui/prose';

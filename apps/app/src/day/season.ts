@@ -27,7 +27,7 @@ import {
 import { TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
 
 import type { ContainerSize } from '../garden/edits';
-import { logFailure } from '../log';
+import { logFailure } from '../crash/log';
 import { dayOfYear } from './calendar';
 import {
   type WireCandidate,

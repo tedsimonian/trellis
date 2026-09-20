@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import { schedule, watchForeground } from './device-signals';
 import { env } from './env';
-import type { Reachability } from './notice';
+import type { Reachability } from '../notice';
 import { probeHost } from './probe-host';
 import { createReachabilityWatch, type ReachabilitySource } from './reachability';
 

@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { SignInOutcome } from '../google-auth';
+import type { SignInOutcome } from '../account/google-auth';
 import {
   CONTINUE_WITH_GOOGLE,
   COULD_NOT_SIGN_YOU_IN,
@@ -13,7 +13,7 @@ import {
   RETURNING_TITLE,
   SIGNING_YOU_IN,
 } from '../sign-in/copy';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { AppMark } from '../ui/app-mark';
 import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';

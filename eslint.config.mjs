@@ -768,7 +768,7 @@ export default tseslint.config(
     // ban is on the engine reading a clock, never on the edge that has to hand
     // it one. Every other rule stays on, which is why this restates the
     // hardcoded-unit selectors rather than turning the whole rule off.
-    files: ['apps/app/src/clock.ts', 'apps/engine/src/clock.ts'],
+    files: ['apps/app/src/device/clock.ts', 'apps/engine/src/clock.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...NO_HARDCODED_UNITS],
     },

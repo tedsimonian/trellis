@@ -12,7 +12,7 @@ import {
 } from '../../garden/copy';
 import type { IndexSearch } from '../../garden/find';
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
-import { textStyle, useThemed } from '../../theme';
+import { textStyle, useThemed } from '../theme';
 import { AppBar, UpPill } from '../app-bar';
 import { ContentBlock } from '../block';
 import { GridIcon } from '../icons';

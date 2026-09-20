@@ -12,7 +12,7 @@ import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
 import type { FlowRoom } from '../entitlement/caps';
 import { NEXT, QUESTION_LABEL, questionCount } from '../onboarding/copy';
 import { askedNumber, COUNT_OPENS_AT } from '../onboarding/questions';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { BandAnswers } from '../ui/band-answers';
 import { PrimaryButton } from '../ui/controls';
 import { CountAnswer } from '../ui/count-answer';

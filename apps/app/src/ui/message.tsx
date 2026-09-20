@@ -4,8 +4,8 @@ import { Animated, PanResponder, StyleSheet } from 'react-native';
 
 import { swipeHasBegun, takenBySwipe } from '../message/dismiss';
 import { useLinger } from '../message/use-linger';
-import { ARRIVING, LEAVING, motionDuration } from '../motion';
-import { useReducedMotion } from '../use-reduced-motion';
+import { ARRIVING, LEAVING, motionDuration } from './motion';
+import { useReducedMotion } from './use-reduced-motion';
 
 const TRAVEL_OFF_SHARE = 1;
 

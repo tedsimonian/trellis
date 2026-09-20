@@ -14,7 +14,7 @@ import { tokens } from '@trellis/design-tokens';
 import { View } from 'react-native';
 import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
 
-import { useScheme } from '../theme';
+import { useScheme } from './theme';
 
 const APP_MARK_ID = 'app-mark';
 

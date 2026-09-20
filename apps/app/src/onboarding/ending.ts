@@ -11,7 +11,7 @@ import {
   PLANT_NOTHING_YET,
   plantLabel,
 } from './copy';
-import type { FailureHue } from '../missing-answer';
+import type { FailureHue } from '../ui/missing-answer';
 import type { FlowKind } from './steps';
 import type { Phase } from './use-onboarding';
 

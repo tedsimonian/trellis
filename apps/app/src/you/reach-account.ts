@@ -1,4 +1,4 @@
-import { supabase } from '../supabase';
+import { supabase } from '../account/supabase';
 import { REACH_COLUMNS, reachFrom, type Reach } from './reach';
 
 // Row level security limits an unfiltered select on `profiles` and its embedded `notification_preferences` to the caller's own row.

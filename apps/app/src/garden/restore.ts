@@ -15,7 +15,7 @@ import { z } from 'zod';
 
 import { deviceDateOf } from '../day/calendar';
 import type { WireSeededSeason } from '../generated/seeded-season';
-import { readWasAnswered } from '../unit-preferences';
+import { readWasAnswered } from '../account/unit-preferences';
 import { plannedSeason, type PlaceRequest } from '../onboarding/season-for';
 import { wireOf } from '../season/wire';
 

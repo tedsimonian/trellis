@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { createBroadcast } from '../signals';
+import { createBroadcast } from '../device/signals';
 
 let refused: ReadonlySet<string> = new Set();
 

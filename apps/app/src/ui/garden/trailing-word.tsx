@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { StatusRole } from '../../day/card';
 import type { Need } from '../../garden/attention';
 import { INDEX_PILL_PADDING_X } from '../../garden/rows';
-import { textStyle, useScheme, useThemed } from '../../theme';
+import { textStyle, useScheme, useThemed } from '../theme';
 
 const INK_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
   late: 'status.late.ink',

@@ -12,11 +12,11 @@ import {
 
 import { STATUS_BASE_ROLE, type StatusRole } from '../day/card';
 import { useRailInset } from '../layout/use-width';
-import { ARRIVING, LEAVING, motionDuration } from '../motion';
+import { ARRIVING, LEAVING, motionDuration } from './motion';
 import { CLOSE_THE_SEASON } from '../season/copy';
 import type { SeasonSheet, SeasonSheetGroup, SeasonSheetRow } from '../season/sheet';
-import { textStyle, useThemed } from '../theme';
-import { useReducedMotion } from '../use-reduced-motion';
+import { textStyle, useThemed } from './theme';
+import { useReducedMotion } from './use-reduced-motion';
 import { ContentBlock } from './block';
 import { elevation } from './elevation';
 import { useFootPadding } from './screen-edges';

@@ -11,7 +11,7 @@ import {
   THAT_IS_HOW_MANY_MORE,
 } from '../garden/copy';
 import { GROUP_STEP, stepIsSpent } from '../garden/group';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { Band } from '../ui/band';
 import { PrimaryButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';

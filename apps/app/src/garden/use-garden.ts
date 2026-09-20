@@ -5,7 +5,7 @@ import { deviceDateOf } from '../day/calendar';
 import { useContainerWidth } from '../layout/use-width';
 
 import { useRecord } from '../record/provider';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore } from '../use-season';
 import { gardenOf } from './garden';
 import { gardenScreen, type GardenScreen } from './screen';

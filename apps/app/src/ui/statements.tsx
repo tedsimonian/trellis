@@ -3,7 +3,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { createContext, useContext } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { bandAppearance, type QuietNotice } from '../band';
+import { bandAppearance, type QuietNotice } from './band-appearance';
 import { nearDayName } from '../day/calendar';
 import {
   FAILED_HEADING,
@@ -20,11 +20,11 @@ import {
 } from '../day/copy';
 import type { NextThing } from '../day/day';
 import { leavesOnItsOwn, lingerFor } from '../message/dismiss';
-import type { FailureHue } from '../missing-answer';
+import type { FailureHue } from './missing-answer';
 import type { Notice } from '../notice';
 import { nothingHasHappenedLine, restedWhileYouWereAwayLine } from '../garden/copy';
 import { planMovedLine } from '../onboarding/copy';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from './theme';
 import { Band } from './band';
 import { Pressable } from './pressable';
 import { ChoiceButton } from './controls';

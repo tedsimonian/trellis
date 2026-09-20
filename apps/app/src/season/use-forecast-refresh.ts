@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { deviceDateOf } from '../day/calendar';
 import { forecastFor } from '../onboarding/season-for';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../use-season';
 import { forecastIsWorthFetching } from './refresh';
 

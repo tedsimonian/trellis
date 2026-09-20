@@ -1,4 +1,4 @@
-import type { LandingNote } from './sign-in/landing-note';
+import type { LandingNote } from '../sign-in/landing-note';
 
 export type SignOutOutcome =
   | {
@@ -7,7 +7,7 @@ export type SignOutOutcome =
     }
   | { readonly kind: 'failed'; readonly message: string };
 
-export type EndSessionCall = () => PromiseLike<{
+export type SupabaseSignOutCall = () => PromiseLike<{
   readonly error: { readonly message: string } | null;
 }>;
 
@@ -35,7 +35,7 @@ async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<s
 }
 
 // Supabase resolves to `{ error }` where the server refuses the sign-out, and throws where it cannot be reached at all.
-async function endSessionFailure(endSession: EndSessionCall): Promise<string | null> {
+async function endSessionFailure(endSession: SupabaseSignOutCall): Promise<string | null> {
   try {
     const { error } = await endSession();
     return error === null ? null : error.message;
@@ -45,7 +45,7 @@ async function endSessionFailure(endSession: EndSessionCall): Promise<string | n
 }
 
 export async function performSignOut(
-  endSession: EndSessionCall,
+  endSession: SupabaseSignOutCall,
   forgetAccount: ForgetAccountCall,
   forgetGardener: ForgetGardenerCall,
   landingNote: LandingNote,

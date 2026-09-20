@@ -38,7 +38,7 @@ import { useRestOffered } from '../day/use-rest-offered';
 import type { ComingBack } from '../garden/coming-back';
 import type { RestOffer } from '../garden/offer-to-rest';
 import type { Notice } from '../notice';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import type { SeasonSheet } from '../season/sheet';
 import { ContentBlock } from '../ui/block';
 import {

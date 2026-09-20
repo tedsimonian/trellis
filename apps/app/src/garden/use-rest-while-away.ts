@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { awayFor } from '../day/away';
 import { deviceDateOf } from '../day/calendar';
 import { useAway } from '../day/use-away';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../use-season';
 
 import { bedsRestedWhileAway } from './rest-while-away';

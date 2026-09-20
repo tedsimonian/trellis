@@ -1,5 +1,5 @@
 import { forecastFor } from '../onboarding/season-for';
-import { supabase } from '../supabase';
+import { supabase } from '../account/supabase';
 
 import type { GardenReadSteps, ReadAnswer } from './restore';
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../use-season';
 
 import { rememberSpace } from './identity-store';

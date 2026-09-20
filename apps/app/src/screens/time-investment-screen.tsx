@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { withAmountStep, withUnit, type TimeInvestment } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { Band } from '../ui/band';
 import { ChoiceButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';

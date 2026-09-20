@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { SEE_HOW_THIS_PLANT_IS_DOING, WHAT_IS_GROWING_HERE } from '../../garden/copy';
 import type { PlantRow } from '../../garden/screen';
-import { textStyle, useThemed } from '../../theme';
+import { textStyle, useThemed } from '../theme';
 import { PlantCard } from './plant-card';
 
 const CARD_GAP = tokens.space.sm;

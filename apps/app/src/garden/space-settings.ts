@@ -7,7 +7,7 @@ import {
 
 import { bearingFromDegrees, sunHoursAnswerFor } from '../onboarding/answers';
 import { BEARING_WORD, SUN_HOURS_LABEL } from '../onboarding/copy';
-import { settingValueLabel } from '../settings';
+import { settingValueLabel } from '../ui/settings';
 
 import {
   CONTAINERS,

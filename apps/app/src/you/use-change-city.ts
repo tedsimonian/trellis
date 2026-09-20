@@ -3,7 +3,7 @@ import { useReducer } from 'react';
 
 import type { PlaceQuestionHandle } from '../onboarding/place-question';
 import { placeFinder } from '../onboarding/place-finder';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 
 import type { AccountCity } from './city';
 import { NO_CHANGE, backFromStep, reduceChangeCity, type ChangeCityStep } from './change-city';

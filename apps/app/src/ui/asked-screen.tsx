@@ -2,7 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from './theme';
 import { ChoiceButton } from './controls';
 import { Question } from './onboarding';
 import { PushedScreen } from './pushed-screen';

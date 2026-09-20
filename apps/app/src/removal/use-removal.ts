@@ -1,11 +1,11 @@
 import { useState } from 'react';
 
-import { useAccount } from '../account';
+import { useAccount } from '../account/account';
 import { deviceDateOf } from '../day/calendar';
 import { bookRows } from '../diary/book';
-import { logFailure } from '../log';
+import { logFailure } from '../crash/log';
 import { useRecord } from '../record/provider';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore } from '../use-season';
 
 import { removalAsk, type RemovalAsk } from './ask';

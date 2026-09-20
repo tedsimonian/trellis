@@ -9,7 +9,7 @@ import {
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { mintedFrom } from '../garden/identities';
-import { logFailure } from '../log';
+import { logFailure } from '../crash/log';
 
 export type GardenWriteOutcome =
   | {

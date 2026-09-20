@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Need } from '../../garden/attention';
 import { plantCountLabel } from '../../garden/copy';
-import { textStyle, useScheme, useThemed } from '../../theme';
+import { textStyle, useScheme, useThemed } from '../theme';
 import { cardSurface, pressedCardSurface } from '../card-surface';
 import { ChevronIcon } from '../icons';
 import { Pressable } from '../pressable';

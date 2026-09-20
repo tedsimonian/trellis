@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 
 import { useRailInset } from '../layout/use-width';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from './theme';
 import { ContentBlock } from './block';
 import { elevation } from './elevation';
 import { useFootPadding } from './screen-edges';

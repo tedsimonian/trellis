@@ -1,9 +1,9 @@
-import { env } from '../env';
+import { env } from '../device/env';
 import { readAccountNames, readIdentities, rememberSpace } from '../garden/identity-store';
 import { readOwnSpaces } from '../garden/post-planting';
-import { signOutWithinTheBudget } from '../google-auth';
+import { signOutWithinTheBudget } from '../account/google-auth';
 import { recordLandingNote } from '../sign-in/landing-note';
-import { supabase } from '../supabase';
+import { supabase } from '../account/supabase';
 
 import { WRITE_TIMEOUT_MS } from './budget';
 import { askToDeleteTheIdentity, NO_SESSION, type SendCall } from './identity-call';

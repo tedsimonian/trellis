@@ -8,7 +8,7 @@ import {
   statementForReadFailure,
   type GardenReadCase,
 } from '../garden/read-failure';
-import { useThemed } from '../theme';
+import { useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
 import { StandingFailure } from '../ui/statements';

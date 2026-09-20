@@ -1,11 +1,11 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from '../attribution-copy';
-import { VERSION, versionLine } from '../build-copy';
-import type { BuildIdentity } from '../build-identity';
+import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from './attribution-copy';
+import { VERSION, versionLine } from './build-copy';
+import type { BuildIdentity } from '../device/build-identity';
 import { DELETE_ACCOUNT_ROW } from '../removal/copy';
-import { useThemed } from '../theme';
+import { useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';

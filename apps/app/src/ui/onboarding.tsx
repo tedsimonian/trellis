@@ -9,7 +9,7 @@ import {
   SPAN_TRACK_LEGEND,
 } from '../onboarding/copy';
 import type { SeasonSpan } from '../onboarding/span';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from './theme';
 import { elevation } from './elevation';
 import { useBottomInset, useFootPadding } from './screen-edges';
 import { BACK } from '../day/copy';

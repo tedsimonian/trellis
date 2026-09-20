@@ -8,7 +8,7 @@ import {
 import { diaryPairOf, synthesise, TEMPLATES_BY_ID } from '@trellis/task-engine';
 
 import { crashFrom } from '../crash/crash';
-import { logFailure } from '../log';
+import { logFailure } from '../crash/log';
 import {
   CARD_NOT_WRITTEN_BODY,
   CARD_NOT_WRITTEN_DIARY_NOTE,

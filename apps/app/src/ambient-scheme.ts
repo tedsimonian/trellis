@@ -1,7 +1,7 @@
 import { clampToUnitInterval, type UnitInterval } from '@trellis/domain';
 import { type ColorScheme } from '@trellis/design-tokens';
 
-import { type ThemeChoice } from './theme-choice';
+import { type ThemeChoice } from './ui/theme-choice';
 
 export type AmbientReading =
   | { readonly kind: 'illuminance'; readonly lux: number }

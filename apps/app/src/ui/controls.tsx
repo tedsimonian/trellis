@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Children, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from './theme';
 import { ArrowIcon, CheckIcon } from './icons';
 import { Pressable } from './pressable';
 import { WORKING_PIP_GAP, WORKING_PIP_OPACITIES, WORKING_PIP_SIZE } from './working-mark';

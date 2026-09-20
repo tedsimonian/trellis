@@ -1,5 +1,5 @@
-import type { FailureHue } from '../missing-answer';
-import { logFailure } from '../log';
+import type { FailureHue } from '../ui/missing-answer';
+import { logFailure } from '../crash/log';
 
 import {
   COULD_NOT_CHECK_YOUR_WEATHER,

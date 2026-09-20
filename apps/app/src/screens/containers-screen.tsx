@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { ContainerGroup, ContainerList, ContainerRow } from '../garden/containers';
 import { ADD_A_PLANT, BACK_FROM_CONTAINERS } from '../garden/copy';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { OutlineButton } from '../ui/controls';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';

@@ -7,7 +7,7 @@ import { FROST_WORD } from '../day/copy';
 import { markFreezing } from '../day/frost';
 import { CHANGED_LABEL, FIRST_OF_THE_YEAR, TODAY_LABEL } from '../diary/copy';
 import type { DiaryEntry, DiaryFailureEntry } from '../diary/book';
-import { textStyle, useScheme, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from './theme';
 import { FrostMarkedText, FrostTag } from './frost';
 import { LeafIcon } from './icons';
 import { PROSE_MEASURE } from './prose';

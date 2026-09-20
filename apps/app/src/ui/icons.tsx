@@ -2,7 +2,7 @@ import { color as colorRole, tokens, type ColorScheme } from '@trellis/design-to
 import { StyleSheet } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-import { useThemed } from '../theme';
+import { useThemed } from './theme';
 import { Pressable } from './pressable';
 
 const VIEW_BOX_UNITS = 24;

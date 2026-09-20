@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { postGarden, postSpace } from '../onboarding/post-garden';
-import { useClock } from '../use-clock';
+import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../use-season';
 
 import { catchUpGarden } from './catch-up';

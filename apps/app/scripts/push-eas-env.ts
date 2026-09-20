@@ -9,8 +9,8 @@ import {
   resolveBuildEnv,
   resolveProductionEnv,
 } from '../build-env';
-import { PUBLIC_ENV_KEYS } from '../src/env-contract';
-import type { PartialPublicEnv } from '../src/env-contract';
+import { PUBLIC_ENV_KEYS } from '../src/device/env-contract';
+import type { PartialPublicEnv } from '../src/device/env-contract';
 
 /**
  * The EAS environments filled from the repository's `.env`.

@@ -2,7 +2,7 @@ import * as Brightness from 'expo-brightness';
 import { LightSensor } from 'expo-sensors';
 import { Platform } from 'react-native';
 
-import { ambientFromBrightness, type AmbientReading } from './ambient-scheme';
+import { ambientFromBrightness, type AmbientReading } from '../ambient-scheme';
 
 const AMBIENT_SAMPLE_INTERVAL_MS = 1_000;
 
