@@ -2,7 +2,7 @@ import type { HeldReasonKind, RainCoversWateringReason, SowingOpensReason } from
 
 import { dayAndMonth } from '../model/calendar';
 import { countWord } from '../day/copy';
-import { notSownUntilLine } from '../onboarding/copy';
+import { notSownUntilLine } from '../garden/onboarding-copy';
 
 const RAIN_HORIZON_IS_TODAY = 1;
 

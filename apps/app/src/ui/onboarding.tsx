@@ -7,8 +7,8 @@ import {
   removePlantLabel,
   SPAN_FILL_LEGEND,
   SPAN_TRACK_LEGEND,
-} from '../onboarding/copy';
-import type { SeasonSpan } from '../onboarding/span';
+} from '../garden/onboarding-copy';
+import type { SeasonSpan } from '../garden/span';
 import { textStyle, useScheme, useThemed } from './theme';
 import { elevation } from './elevation';
 import { useBottomInset, useFootPadding } from './screen-edges';

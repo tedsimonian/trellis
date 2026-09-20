@@ -23,7 +23,7 @@ import { leavesOnItsOwn, lingerFor } from '../message/dismiss';
 import type { FailureHue } from './missing-answer';
 import type { Notice } from '../notice';
 import { nothingHasHappenedLine, restedWhileYouWereAwayLine } from '../garden/copy';
-import { planMovedLine } from '../onboarding/copy';
+import { planMovedLine } from '../garden/onboarding-copy';
 import { textStyle, useScheme, useThemed } from './theme';
 import { Band } from './band';
 import { Pressable } from './pressable';

@@ -1,8 +1,8 @@
 import { guardFrostDates } from '@trellis/climate/pure';
 import { useReducer } from 'react';
 
-import type { PlaceQuestionHandle } from '../onboarding/place-question';
-import { placeFinder } from '../onboarding/place-finder';
+import type { PlaceQuestionHandle } from '../garden/place-question';
+import { placeFinder } from '../garden/place-finder';
 import { useClock } from '../device/use-clock';
 
 import type { AccountCity } from './city';

@@ -10,15 +10,15 @@ import {
 } from '../garden/add-container';
 import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
 import type { FlowRoom } from '../entitlement/caps';
-import { NEXT, QUESTION_LABEL, questionCount } from '../onboarding/copy';
-import { askedNumber, COUNT_OPENS_AT } from '../onboarding/questions';
+import { NEXT, QUESTION_LABEL, questionCount } from '../garden/onboarding-copy';
+import { askedNumber, COUNT_OPENS_AT } from '../garden/questions';
 import { textStyle, useThemed } from '../ui/theme';
 import { BandAnswers } from '../ui/band-answers';
 import { PrimaryButton } from '../ui/controls';
 import { CountAnswer } from '../ui/count-answer';
 import { Question as QuestionHeading } from '../ui/onboarding';
 import { GrowingBody } from './onboarding/crops';
-import type { Shortlist } from '../onboarding/shortlist';
+import type { Shortlist } from '../garden/shortlist';
 import { PushedScreen } from '../ui/pushed-screen';
 
 function createStyles(scheme: ColorScheme) {

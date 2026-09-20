@@ -1,9 +1,14 @@
 import type { Location as GardenLocation } from '@trellis/domain';
 import * as Device from 'expo-location';
 
-import { rememberMeasuredCell } from '../garden/measured-cell-store';
+import { rememberMeasuredCell } from './measured-cell-store';
 import type { FoundPlace } from '../model/answers';
-import { COULD_NOT_LOOK, LOCATION_FAILED, LOCATION_REFUSED, NO_SUCH_PLACE } from './copy';
+import {
+  COULD_NOT_LOOK,
+  LOCATION_FAILED,
+  LOCATION_REFUSED,
+  NO_SUCH_PLACE,
+} from './onboarding-copy';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import { climateFor } from './season-for';
 

@@ -8,10 +8,16 @@ import {
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { NEXT, TIME_A_WEEK, TIME_BODY, TIME_BUDGET_ANSWER, TIME_NOTE } from '../../onboarding/copy';
+import {
+  NEXT,
+  TIME_A_WEEK,
+  TIME_BODY,
+  TIME_BUDGET_ANSWER,
+  TIME_NOTE,
+} from '../../garden/onboarding-copy';
 import { TIME_BUDGET_OPENS_AT, type SunHoursAnswer } from '../../model/answers';
-import { SUN_QUESTION } from '../../onboarding/questions';
-import type { OnboardingHandle } from '../../onboarding/use-onboarding';
+import { SUN_QUESTION } from '../../garden/questions';
+import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { PrimaryButton } from '../../ui/controls';
 import { ClockIcon } from '../../ui/icons';

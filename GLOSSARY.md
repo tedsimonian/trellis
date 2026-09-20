@@ -14,7 +14,7 @@ so six pots is one container with a quantity of six. Open ground is a container.
 **Bed** — On screen, usually a whole garden space, and open ground is a bed in
 the ground. In code, a container kind: open ground or a raised bed, measured by
 growing area rather than counted. `packages/domain/src/garden.ts`,
-`apps/app/src/onboarding/copy.ts`
+`apps/app/src/garden/onboarding-copy.ts`
 
 **Planting** — One crop in one container. It can exist before anything is in the
 ground, so that a sowing task has something to be about.

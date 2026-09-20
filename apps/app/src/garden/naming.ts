@@ -1,6 +1,6 @@
 import { containerNoun, NAME_MAX_CHARS, type Container, type GardenSpace } from '@trellis/domain';
 
-import { askWhatYouCall, SPACE_NOUN } from '../onboarding/copy';
+import { askWhatYouCall, SPACE_NOUN } from './onboarding-copy';
 
 import { changeWhatYouCall, longerThanAName, NOTHING_TO_CALL_IT_YET, whatYouCall } from './copy';
 

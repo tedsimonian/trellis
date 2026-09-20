@@ -3,8 +3,8 @@ import type { ContainerKind } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
 import { ONE_FEWER, ONE_MORE } from '../garden/copy';
-import { countIsCapped, countWithin, COUNT_OPENS_AT } from '../onboarding/questions';
-import { containerCountNoun } from '../onboarding/space';
+import { countIsCapped, countWithin, COUNT_OPENS_AT } from '../garden/questions';
+import { containerCountNoun } from '../garden/space';
 import { ContainerRoom } from './container-room';
 import { CountedField } from './counted-field';
 

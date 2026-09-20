@@ -11,9 +11,9 @@ import { useEffect, useReducer, useRef } from 'react';
 
 import { recordAnalytics } from '../analytics/use-analytics';
 import { placeFor } from '../model/identities';
-import { readIdentities, rememberSpace } from '../garden/identity-store';
-import { readMeasuredCell } from '../garden/measured-cell-store';
-import { mintOneAtATime } from '../garden/minting';
+import { readIdentities, rememberSpace } from './identity-store';
+import { readMeasuredCell } from './measured-cell-store';
+import { mintOneAtATime } from './minting';
 import { NO_MEASUREMENT } from '../model/measured-cells';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { deviceDateOf } from '../model/calendar';
@@ -37,7 +37,7 @@ import {
   type RouteJudgement,
   type RouteAsk,
 } from './route';
-import { COULD_NOT_FINISH } from './copy';
+import { COULD_NOT_FINISH } from './onboarding-copy';
 import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';

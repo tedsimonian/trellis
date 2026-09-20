@@ -50,7 +50,7 @@ import {
   nothingMatchedLine,
   shortlistBody,
   shortlistTitle,
-} from '../../onboarding/copy';
+} from '../../garden/onboarding-copy';
 import {
   CATALOGUE_COLUMN_GAP,
   catalogueArrangement,
@@ -59,8 +59,8 @@ import {
   gridLines,
   narrowedCatalogue,
   type CatalogueArrangement,
-} from '../../onboarding/catalogue';
-import { plantListGroups, shortlistRows } from '../../onboarding/chosen';
+} from '../../garden/catalogue';
+import { plantListGroups, shortlistRows } from '../../garden/chosen';
 import {
   CONDITION_INK,
   CONDITION_MARK_GAP,
@@ -68,24 +68,24 @@ import {
   CONDITION_SHAPE_SIZE,
   CONDITION_SHAPE_TO_WORD_GAP,
   conditionBoxStyle,
-} from '../../onboarding/condition-appearance';
+} from '../../garden/condition-appearance';
 import {
   refusingCondition,
   type ConditionMark,
   type ConditionVerdict,
   type Struggle,
-} from '../../onboarding/conditions';
-import type { GrowOutcome, GrowRequest } from '../../onboarding/grow-anyway';
-import { shortlistFrom } from '../../onboarding/facts';
-import type { CatalogueRow, Shortlist, ShortlistRow } from '../../onboarding/shortlist';
-import { seasonSpanFor, shortlistOpensOn } from '../../onboarding/span';
-import type { OnboardingHandle } from '../../onboarding/use-onboarding';
+} from '../../garden/conditions';
+import type { GrowOutcome, GrowRequest } from '../../garden/grow-anyway';
+import { shortlistFrom } from '../../garden/facts';
+import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist';
+import { seasonSpanFor, shortlistOpensOn } from '../../garden/span';
+import type { OnboardingHandle } from '../../garden/use-onboarding';
 import {
   CATALOGUE_FILTERS,
   type CatalogueFilter,
   type CropStatus,
   type GrowingCondition,
-} from '../../onboarding/verdicts';
+} from '../../garden/verdicts';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';

@@ -14,8 +14,8 @@ import { dayStartOf, deviceDateOf } from '../model/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type StartingAnswer } from '../model/answers';
-import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../onboarding/grow-anyway';
-import { COULD_NOT_FINISH } from '../onboarding/copy';
+import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
+import { COULD_NOT_FINISH } from './onboarding-copy';
 import { nowhereToPutAnyLine, roomOnTheRowLine } from './copy';
 import {
   routeChosen,
@@ -24,10 +24,10 @@ import {
   routesToAsk,
   type RouteJudgement,
   type RouteAsk,
-} from '../onboarding/route';
-import { forecastFor } from '../onboarding/season-for';
-import type { Shortlist } from '../onboarding/shortlist';
-import type { Phase } from '../onboarding/use-onboarding';
+} from './route';
+import { forecastFor } from './season-for';
+import type { Shortlist } from './shortlist';
+import type { Phase } from './use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../use-season';
 import {

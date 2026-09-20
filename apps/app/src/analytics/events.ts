@@ -1,5 +1,5 @@
-import type { FlowKind } from '../onboarding/steps';
-import { FLOW_KINDS, totalSteps } from '../onboarding/steps';
+import type { FlowKind } from '../garden/steps';
+import { FLOW_KINDS, totalSteps } from '../garden/steps';
 import type { Answer } from '../record/answers';
 import { ANSWERS } from '../record/answers';
 

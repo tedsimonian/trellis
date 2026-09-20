@@ -7,7 +7,7 @@ import {
   type TimeUnit,
 } from '@trellis/domain';
 
-import { timeNoun } from '../onboarding/copy';
+import { timeNoun } from '../garden/onboarding-copy';
 import { PERIOD_LABEL, UNIT_LABEL, investmentPhrase } from './copy';
 
 export interface Dial {

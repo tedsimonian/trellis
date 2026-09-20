@@ -6,9 +6,9 @@ import {
   CHANGE_SOMETHING,
   NO_RECORD_FOR_THAT_CROP_HEADING,
   NO_RECORD_FOR_THAT_CROP_SENTENCE,
-} from '../../onboarding/copy';
-import type { RouteAsk } from '../../onboarding/route';
-import type { OnboardingHandle } from '../../onboarding/use-onboarding';
+} from '../../garden/onboarding-copy';
+import type { RouteAsk } from '../../garden/route';
+import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { ChoiceButton } from '../../ui/controls';
 import { Card, MissingAnswer, Note, Question } from '../../ui/onboarding';
 

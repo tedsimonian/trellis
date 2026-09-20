@@ -6,7 +6,7 @@ import {
   CONDITION_SHAPE_SIZE,
   CONDITION_SHAPE_TO_WORD_GAP,
 } from './condition-appearance';
-import { CONDITION_LABEL } from './copy';
+import { CONDITION_LABEL } from './onboarding-copy';
 import type { CatalogueRow } from './shortlist';
 import type { CatalogueFilter, CropStatus } from './verdicts';
 

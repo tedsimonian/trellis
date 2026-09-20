@@ -19,11 +19,11 @@ import {
   unitOfAnswer,
   type SizeAnswer,
   type SizeDimension,
-} from '../onboarding/bands';
+} from './bands';
 import { isTheOnlyContainer } from '../removal/gone';
 import type { AlreadyFilledAnswer } from '../model/answers';
-import { questionsFor, type Question } from '../onboarding/questions';
-import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from '../onboarding/copy';
+import { questionsFor, type Question } from './questions';
+import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from './onboarding-copy';
 
 import {
   ADD_A_CONTAINER,

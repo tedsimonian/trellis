@@ -8,7 +8,7 @@ import {
   type BesideAnswer,
   type SunHoursAnswer,
 } from '../model/answers';
-import { questionsFor, type Question } from '../onboarding/questions';
+import { questionsFor, type Question } from './questions';
 
 import type { Ask } from './ask';
 import { THINGS_GROW_AND_FENCES_GO_UP } from './copy';

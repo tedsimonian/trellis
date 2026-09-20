@@ -98,7 +98,7 @@ import {
   type SunRun,
 } from './garden/sun';
 import { IT_IS_ALREADY_FILLED } from './model/answers';
-import type { Question } from './onboarding/questions';
+import type { Question } from './garden/questions';
 import {
   readAccountNames,
   readIdentities,
@@ -109,7 +109,7 @@ import { postContainer, postPlanting, readOwnSpaces } from './garden/post-planti
 import { publishContainer } from './garden/publish-container';
 import { publishPlantings } from './garden/publish-planting';
 import { nameRowFor, type NameTarget } from './garden/naming';
-import { SPACE_NOUN } from './onboarding/copy';
+import { SPACE_NOUN } from './garden/onboarding-copy';
 import { gardenOf } from './garden/garden';
 import { plantGroups } from './garden/group';
 import { useAddMore } from './garden/use-add-more';
@@ -117,8 +117,8 @@ import { usePlant } from './garden/use-plant';
 import { useSetup } from './garden/use-setup';
 import { signOutWithinTheBudget } from './account/google-auth';
 import { useNavigationRail } from './layout/use-width';
-import { carriedFrom } from './onboarding/carry-over';
-import { lengthIn } from './onboarding/bands';
+import { carriedFrom } from './garden/carry-over';
+import { lengthIn } from './garden/bands';
 import { readBuildIdentity } from './read-build-identity';
 import type { Removal } from './removal/what-goes';
 import { useRemoval } from './removal/use-removal';

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { deviceDateOf } from '../model/calendar';
 import { CITY } from '../garden/copy';
-import { recordLine } from '../onboarding/give-back';
+import { recordLine } from '../garden/give-back';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
 import { Band } from '../ui/band';

@@ -35,7 +35,7 @@ import {
   CONTAINER_SINGULAR,
   SOME_CONTAINERS,
   containerPhrase,
-} from './copy';
+} from './onboarding-copy';
 import { struggleFrom } from './facts';
 import { isBed } from './questions';
 import { routeFor } from './route';

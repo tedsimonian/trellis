@@ -9,7 +9,7 @@
 -- The cost of reusing it is a row nobody wanted. `create_garden` mints a fresh
 -- `locations` row every time it is called, so a gardener with four beds added
 -- one at a time has four rows describing one place. The product itself treats
--- that place as an account fact and not a bed's: `onboarding/carry-over.ts`
+-- that place as an account fact and not a bed's: `garden/carry-over.ts`
 -- never asks for it a second time, and `cityOf` in `apps/app/src/you/city.ts`
 -- reads it off the first space because "every space carries the same
 -- location". Four rows for one account fact is the database disagreeing with
@@ -84,7 +84,7 @@
 -- had nothing honest to send.
 --
 -- It writes nothing on `profiles`. The week the gardener has is asked once, at
--- setting up, and `onboarding/carry-over.ts` carries the answer into this flow
+-- setting up, and `garden/carry-over.ts` carries the answer into this flow
 -- rather than asking again; sending it back would let a device's stale copy
 -- overwrite an answer the gardener has since corrected, which is the posture
 -- 0012 settled and 0020 kept.
