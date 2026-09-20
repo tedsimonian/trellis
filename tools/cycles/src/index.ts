@@ -11,15 +11,106 @@ const ENDINGS = ['.ts', '.tsx', '/index.ts', '/index.tsx'];
 
 const NOTHING: readonly string[] = [];
 
+const APP = 'apps/app/src';
+
+const SHARED = new Set(['model', 'ui', 'layout', 'device', 'account', 'crash', 'generated']);
+
+const COMPOSES = new Set(['screens']);
+
+const LEAVES = ['model', 'ui'];
+
 export interface Wrong {
   readonly file: string;
   readonly specifier: string;
 }
 
+export interface Reach {
+  readonly file: string;
+  readonly to: string;
+}
+
+export interface BothWays {
+  readonly one: string;
+  readonly other: string;
+  readonly reaches: readonly Reach[];
+}
+
 export interface Reading {
   readonly cycles: readonly (readonly string[])[];
   readonly unresolved: readonly Wrong[];
+  readonly reaching: readonly Reach[];
+  readonly bothWays: readonly BothWays[];
+  readonly features: readonly string[];
   readonly files: number;
+}
+
+type Name = (path: string) => string;
+
+function partOf(named: string): string | null {
+  if (!named.startsWith(`${APP}/`)) return null;
+  const rest = named.slice(APP.length + 1);
+  const cut = rest.indexOf('/');
+  return cut === -1 ? null : rest.slice(0, cut);
+}
+
+function isFeature(part: string | null): part is string {
+  return part !== null && !SHARED.has(part) && !COMPOSES.has(part);
+}
+
+type Between = ReadonlyMap<string, readonly Reach[]>;
+
+const NO_REACHES: readonly Reach[] = [];
+
+function endsOf(key: string): [string, string] {
+  const [here = '', there = ''] = key.split('>');
+  return [here, there];
+}
+
+function crosses(reach: Reach): boolean {
+  const [here, there] = [partOf(reach.file), partOf(reach.to)];
+  return here !== null && there !== null && here !== there;
+}
+
+function reachesIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): Reach[] {
+  return [...edges]
+    .flatMap(([from, onwards]) => onwards.map((to) => ({ file: named(from), to: named(to) })))
+    .filter(crosses);
+}
+
+function crossingsIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): Between {
+  const between = new Map<string, readonly Reach[]>();
+  for (const reach of reachesIn(edges, named)) {
+    const key = `${String(partOf(reach.file))}>${String(partOf(reach.to))}`;
+    between.set(key, [...(between.get(key) ?? NO_REACHES), reach]);
+  }
+  return between;
+}
+
+function reachingIn(between: Between): Reach[] {
+  return [...between]
+    .filter(([key]) => LEAVES.includes(endsOf(key)[0]) && isFeature(endsOf(key)[1]))
+    .flatMap(([, reaches]) => reaches);
+}
+
+function isPair(key: string, between: Between): boolean {
+  const [one, other] = endsOf(key);
+  return isFeature(one) && isFeature(other) && between.has(`${other}>${one}`);
+}
+
+function pairedIn(between: Between): BothWays[] {
+  const reaches = (key: string): readonly Reach[] => between.get(key) ?? NO_REACHES;
+  const found = new Map<string, BothWays>();
+  for (const key of [...between.keys()].filter((one) => isPair(one, between))) {
+    const [one, other] = endsOf(key);
+    const pair = [one, other].sort().join('>');
+    found.set(pair, { one, other, reaches: [...reaches(key), ...reaches(`${other}>${one}`)] });
+  }
+  return [...found.values()];
+}
+
+function featuresIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): string[] {
+  const parts = [...edges.keys()].map((file) => partOf(named(file)));
+  return [...new Set(parts.filter(isFeature))].sort();
 }
 
 function isFile(path: string): boolean {
@@ -176,7 +267,11 @@ export function readImports(root: string): Reading {
     ]),
   );
   const named = (path: string): string => relative(root, path);
+  const between = crossingsIn(edges, named);
   return {
+    reaching: reachingIn(between),
+    bothWays: pairedIn(between),
+    features: featuresIn(edges, named),
     cycles: loops(edges).map((loop) => loop.map(named)),
     unresolved: unresolved.map((wrong) => ({
       file: named(wrong.file),
