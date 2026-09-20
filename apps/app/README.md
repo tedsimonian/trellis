@@ -31,12 +31,12 @@ component reaching for a feature's words or shapes lives with that feature, and 
 a control goes in `apps/app/src/ui/copy.ts`. Every colour and size comes from
 `@trellis/design-tokens`, whose README says where a control takes its `Pressable` from and a surface
 its width. Prose a gardener reads belongs in the files `eslint.config.mjs` names. A type, a table or
-a word more than one feature reads lives in `apps/app/src/model/`; what only one feature reads stays
-with that feature. The shared directories are `model/`, `ui/`, `layout/`, `device/`, `crash/`,
-`analytics/`, `backend/`, `generated/`, `account/` and `store/`. All but the last two are leaves:
-they hold what the features read and read none of them back. `screens/` and the `src/` root compose
-them all, and no directory reads a root file back. Every other directory is a feature, and two
-features may import each other one way round but never both; `decisions/0008`, `decisions/0010` and
+a word more than one feature reads lives in `apps/app/src/model/`. The shared directories are
+`model/`, `ui/`, `layout/`, `device/`, `crash/`, `analytics/`, `backend/`, `generated/` (written by
+`pnpm generate`, never by hand), `account/` and `store/`. All but the last two are leaves: they hold
+what the features read and read none of them back. `screens/` and the `src/` root compose them all,
+and no directory reads a root file back. Every other directory is a feature, and two features may
+import each other one way round but never both; `decisions/0008`, `decisions/0010` and
 `decisions/0011` say what that leaves alone. Check a change with `pnpm gate`.
 
 ## Putting the app on a phone

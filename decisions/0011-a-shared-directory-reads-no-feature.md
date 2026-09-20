@@ -1,13 +1,14 @@
 # 0011 — A shared directory reads no feature
 
-`decisions/0010` left ten shared directories under `apps/app/src` with no rule over them. Only
-`model/` and `ui/` were leaves. The other eight could import any feature, and three of the five
+`decisions/0010` left nine shared directories under `apps/app/src` with no rule over them. Only
+`model/` and `ui/` were leaves. The other seven could import any feature, and three of the five
 remaining two-way pairs sat behind that: `store/` against `season`, `record` and `removal`.
 
-Measuring first turned a rule that looked expensive into one that was nearly free. Of the ten,
-**seven already read no feature at all**, and `ui/`'s three apparent feature imports were
-`../../assets/` paths a first pass mis-read. `crash/` read exactly one. So the leaf rule goes from
-two directories to eight, and `account/` and `store/` are the only two left outside it.
+Measuring first turned a rule that looked expensive into one that was nearly free. Of those nine
+and `analytics/`, which joins them here to make ten, **six already read no feature at all**, and
+`ui/`'s three apparent feature imports were `../../assets/` paths a first pass mis-read. `crash/`
+read exactly one and `backend/` read exactly one. So the leaf rule goes from two directories to
+eight, and `account/` and `store/` are the only two left outside it.
 
 ## What moved
 
