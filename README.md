@@ -65,7 +65,7 @@ The paid plan is also what a finer frost forecast would need, and the code to fe
 
 `decisions/` carries the decision records, numbered. A record is written by the grilling session that makes the decision, and it says what was chosen, what it rules out, and what was refused along the way.
 
-`main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release.
+`main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release. No merge builds anything, though: every build is a command somebody types, `apps/app/README.md` has them, and `decisions/0014` says why.
 
 The closed vocabularies the whole system shares are declared once under `data/enums/` and generated from there, so a new value follows the procedure in `tools/codegen/README.md` rather than being typed in by hand.
 

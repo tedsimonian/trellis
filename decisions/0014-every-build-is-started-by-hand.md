@@ -28,7 +28,8 @@ a person knows and a push to `main` does not.
 `internal-android.yml` did one thing worth keeping: it fingerprinted the project, looked for an
 `internal` build already carrying that fingerprint, and published a free update instead of building
 when it found one. That arithmetic is still available, as two commands in step 6 of
-`apps/app/README.md` rather than a pipeline: `eas build:list` names the installed build and
+`apps/app/README.md` rather than a pipeline: `eas build:list` names the most recent finished
+`internal` build, which the person confirms is the copy on the phone, and
 `eas fingerprint:compare --build-id` says whether this tree still matches it.
 
 The judgement it automated — is this change JavaScript alone? — is now the person's, and the
