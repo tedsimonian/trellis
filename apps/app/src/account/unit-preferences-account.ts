@@ -1,6 +1,6 @@
 import type { UnitPreferences } from '@trellis/domain';
 
-import { supabase } from './supabase';
+import { supabase } from '../backend/supabase';
 import {
   accountUnitPreferencesFrom,
   unitWriteOutcomeFrom,

@@ -118,7 +118,7 @@ GRANT EXECUTE ON FUNCTION set_unit_preferences(unit_system, temperature_unit) TO
 -- when the amendment moves. The phone already derives that default for the
 -- region it is in and has been showing it to the gardener since their first
 -- screen, so the phone is what writes it up the first time it reads an account
--- that has said nothing. See `apps/app/src/use-unit-preferences.ts`.
+-- that has said nothing. See `apps/app/src/account/use-unit-preferences.ts`.
 
 -- No change to `ensure_profile`.
 --

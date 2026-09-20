@@ -121,7 +121,7 @@ import { signOutWithinTheBudget } from './account/google-auth';
 import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './garden/carry-over';
 import { lengthIn } from './garden/bands';
-import { readBuildIdentity } from './read-build-identity';
+import { readBuildIdentity } from './device/read-build-identity';
 import type { Removal } from './model/what-goes';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';

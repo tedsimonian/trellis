@@ -3,7 +3,7 @@ import { readAccountNames, readIdentities, rememberSpace } from '../garden/ident
 import { readOwnSpaces } from '../garden/post-planting';
 import { signOutWithinTheBudget } from '../account/google-auth';
 import { recordLandingNote } from '../sign-in/landing-note';
-import { supabase } from '../account/supabase';
+import { supabase } from '../backend/supabase';
 
 import { WRITE_TIMEOUT_MS } from './budget';
 import { askToDeleteTheIdentity, NO_SESSION, type SendCall } from './identity-call';

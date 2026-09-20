@@ -12,7 +12,7 @@ import { useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
 import { StandingFailure } from '../message/statements';
-import { StandingScreen, type EndTheSession } from '../account/way-out';
+import { StandingScreen, type EndTheSession } from './way-out';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

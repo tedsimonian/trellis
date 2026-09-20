@@ -33,11 +33,12 @@ comes from `@trellis/design-tokens`, whose README says where a control takes its
 and a surface its width. Prose a gardener reads belongs in the files `eslint.config.mjs` names. A
 type, a table or a word more than one feature reads lives in `apps/app/src/model/`, which imports
 none either; what only one feature reads stays with that feature. `generated/` is written by
-`pnpm generate` and never by hand; it is shared, as are `model/`, `ui/`, `layout/`, `device/`,
-`account/` and `crash/`, while `screens/` and the `src/` root compose them. Every other directory is
-a feature, and two features may import each other one way round but never both; `decisions/0008`
-says what that leaves alone. A new public value goes in `apps/app/src/device/env-contract.ts` and
-reaches a build only once `pnpm app:env:push` has run. Check a change with `pnpm gate`.
+`pnpm generate`, never by hand, and is shared, as are `model/`, `ui/`, `layout/`, `device/`,
+`account/`, `crash/` and `backend/`, while `screens/` and the `src/` root compose them all. Every
+other directory is a feature, and two features may import each other one way round but never both;
+`decisions/0008` says what that leaves alone. A new public value goes in
+`apps/app/src/device/env-contract.ts` and reaches a build only once `pnpm app:env:push` has run.
+Check a change with `pnpm gate`.
 
 ## Putting the app on a phone
 

@@ -1,7 +1,7 @@
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
 import Constants from 'expo-constants';
 
-import { buildCommitIn, type BuildIdentity } from './device/build-identity';
+import { buildCommitIn, type BuildIdentity } from './build-identity';
 
 // `eas.json` sets `appVersionSource: remote`, so EAS owns the version code and `app.config.ts` never carries one.
 // `expo-application` reads the installed binary, which the web bundle and the development server have none of, so `Constants.expoConfig` answers there.

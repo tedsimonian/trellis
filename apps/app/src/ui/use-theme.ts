@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { watchAmbientLight } from '../device/ambient-light';
-import { nextOverride, resolveScheme, type AmbientOverride } from '../ambient-scheme';
+import { nextOverride, resolveScheme, type AmbientOverride } from './ambient-scheme';
 import { THEME_CHOICE_KEY } from '../device/device-keys';
 import { themeChoiceFrom, type ThemeChoice } from './theme-choice';
 

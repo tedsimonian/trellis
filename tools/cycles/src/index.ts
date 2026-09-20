@@ -13,7 +13,16 @@ const NOTHING: readonly string[] = [];
 
 const APP = 'apps/app/src';
 
-const SHARED = new Set(['model', 'ui', 'layout', 'device', 'account', 'crash', 'generated']);
+const SHARED = new Set([
+  'model',
+  'ui',
+  'layout',
+  'device',
+  'backend',
+  'account',
+  'crash',
+  'generated',
+]);
 
 const COMPOSES = new Set(['screens']);
 

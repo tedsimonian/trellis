@@ -1,6 +1,6 @@
 import type { TimeInvestment } from '@trellis/domain';
 
-import { supabase } from '../account/supabase';
+import { supabase } from '../backend/supabase';
 import { TIME_INVESTMENT_COLUMNS, timeInvestmentFrom } from './time-investment';
 
 // Row level security limits an unfiltered select on `profiles` to the caller's own row.
