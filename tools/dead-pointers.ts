@@ -5,11 +5,24 @@ import process from 'node:process';
 
 const DOCUMENT = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./-])decisions\/\d{4}/g;
 
-const SOURCE =
-  /(?<![\w./-])(?:[\w.-]+\/)+[\w.-]+\.(?:tsx?|jsx?|mjs|cjs|json|sql|ya?ml|sh|toml)(?![\w/-])/g;
+// The upper bound on what may be read as a source pointer, not the list that is read.
+const EXTENSIONS = [
+  'ts',
+  'tsx',
+  'js',
+  'jsx',
+  'mjs',
+  'cjs',
+  'json',
+  'sql',
+  'yml',
+  'yaml',
+  'sh',
+  'toml',
+];
 
 // NodeNext writes the specifier of a TypeScript module with a .js suffix.
-const COMPILED = /\.(js|jsx)$/;
+const COMPILED = '.js';
 
 const SPECIFIER = /\bfrom\s*['"][^'"]*['"]|require\s*\(\s*['"]|^\s*import\s*['"]/;
 
@@ -26,6 +39,15 @@ const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' 
 
 const entries = new Set(tracked);
 
+const carried = new Set(tracked.map((entry) => path.posix.extname(entry).slice(1)));
+
+const SOURCE = new RegExp(
+  String.raw`(?<![\w./-])(?:[\w.-]+/)+[\w.-]+\.(?:` +
+    EXTENSIONS.filter((extension) => carried.has(extension)).join('|') +
+    String.raw`)(?![\w/-])`,
+  'g',
+);
+
 function named(candidate: string): boolean {
   if (entries.has(candidate)) return true;
   if (!NUMBERED.test(candidate)) return false;
@@ -39,13 +61,23 @@ function resolves(candidate: string, from: string): boolean {
 
 function endings(candidate: string): readonly string[] {
   const normal = path.posix.normalize(candidate);
-  if (!COMPILED.test(normal)) return [normal];
-  return [normal, normal.replace(COMPILED, '.ts'), normal.replace(COMPILED, '.tsx')];
+  if (!normal.endsWith(COMPILED)) return [normal];
+  const stem = normal.slice(0, -COMPILED.length);
+  return [normal, `${stem}.ts`, `${stem}.tsx`];
+}
+
+function matches(ending: string): number {
+  return tracked.filter((entry) => entry === ending || entry.endsWith(`/${ending}`)).length;
 }
 
 function alone(ending: string): boolean {
-  const named = tracked.filter((entry) => entry === ending || entry.endsWith(`/${ending}`));
-  return named.length === 1;
+  return matches(ending) === 1;
+}
+
+function ambiguity(candidate: string): string {
+  const held = Math.max(...endings(candidate).map(matches));
+  if (held < 2) return '';
+  return ` — a suffix of ${String(held)} tracked files`;
 }
 
 function points(candidate: string, from: string): boolean {
@@ -90,8 +122,9 @@ for (const file of tracked) {
     if (path.posix.normalize(candidate).split('/').includes('dist')) continue;
     counted.source += 1;
     if (points(candidate, file)) continue;
-    let where = dead.get(candidate);
-    if (!where) dead.set(candidate, (where = new Set()));
+    const shown = `${candidate}${ambiguity(candidate)}`;
+    let where = dead.get(shown);
+    if (!where) dead.set(shown, (where = new Set()));
     where.add(file);
   }
 }
@@ -113,12 +146,14 @@ if (dead.size > 0) {
   const lines = [...dead]
     .map(([candidate, where]) => `  ${candidate}\n    named by ${[...where].sort().join(', ')}`)
     .sort();
-  console.error('\nPointed at and not in the repository:\n');
+  console.error('\nPointed at and not resolved to one file in the repository:\n');
   console.error(lines.join('\n'));
   console.error(
     '\nA pointer to something that no longer exists is worse than no pointer: it sends a ' +
       'reader looking for what was deleted or moved, and nothing tells them it went.\n\n' +
-      'Rewrite it to name what exists now, or delete it. If it should come back, bring it back.',
+      'Rewrite it to name what exists now, or delete it. If it should come back, bring it back. ' +
+      'One shown as a suffix of several tracked files is here more than once: write enough of ' +
+      'the path to name one of them.',
   );
   process.exitCode = 1;
 }

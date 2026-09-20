@@ -85,8 +85,11 @@ because NodeNext writes the suffix of a TypeScript module that way and
 
 ## What it still misses
 
-A pointer written bare. A pointer to a file that moved _within_ its own parent
-directory, if the parent and filename together are still unique — a pointer to
-`day/calendar.ts` survives the move of that file to `model/calendar.ts` only if
-it was written with enough of the path to break. The fourteen escapes behind
-`decisions/0008` were all full paths, and all fourteen fail under this rule.
+A pointer written bare. A pointer whose written suffix survives the move: a
+pointer to `day/calendar.ts` goes on resolving wherever that file lands, so the
+reader is still told the wrong place and the check says nothing. And the cost
+the other way, which the check reports rather than misses: a pointer whose
+suffix stops being unique because a second file somewhere else takes the same
+name fails the check though it names something real, and the only remedy is to
+lengthen it. The fourteen escapes behind `decisions/0008` were all full paths,
+and all fourteen fail under this rule.
