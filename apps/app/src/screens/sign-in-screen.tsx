@@ -21,7 +21,7 @@ import { GoogleButton } from '../ui/google-button';
 import { FailureCard } from '../message/statements';
 import { Band } from '../ui/band';
 import { PROSE_MEASURE } from '../ui/prose';
-import { StandingScreen } from '../account/way-out';
+import { StandingScreen } from './way-out';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

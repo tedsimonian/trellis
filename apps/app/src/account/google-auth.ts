@@ -13,7 +13,7 @@ import { ensureProfile } from './profile';
 import { withinTheWaitBudget } from '../removal/budget';
 import { openLandingNote } from '../sign-in/landing-note';
 import { performSignOut, type SignOutOutcome } from './sign-out';
-import { supabase } from './supabase';
+import { supabase } from '../backend/supabase';
 
 export type SignInOutcome =
   | { readonly kind: 'signed-in' }

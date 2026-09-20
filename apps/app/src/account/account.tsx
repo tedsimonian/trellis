@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext } from 'react';
 
-import { useUnitPreferences, type UnitPreferencesHandle } from '../use-unit-preferences';
+import { useUnitPreferences, type UnitPreferencesHandle } from './use-unit-preferences';
 import { useCity, type CityHandle } from '../you/use-city';
 import { useReach, type ReachHandle } from '../you/use-reach';
 import { useTimeInvestment, type TimeInvestmentHandle } from '../you/use-time-investment';

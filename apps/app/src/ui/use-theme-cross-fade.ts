@@ -2,8 +2,8 @@ import { type ColorScheme } from '@trellis/design-tokens';
 import { useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 
-import { ARRIVING, LEAVING, motionDuration } from './ui/motion';
-import { useReducedMotion } from './ui/use-reduced-motion';
+import { ARRIVING, LEAVING, motionDuration } from './motion';
+import { useReducedMotion } from './use-reduced-motion';
 
 const CROSS_FADE_HALVES = 2;
 

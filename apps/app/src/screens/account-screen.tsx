@@ -11,7 +11,7 @@ import { ContentBlock } from '../ui/block';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
-import { WayOut, type EndTheSession } from '../account/way-out';
+import { WayOut, type EndTheSession } from './way-out';
 import {
   ACCOUNT_TITLE,
   APP,
