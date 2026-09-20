@@ -2,12 +2,12 @@
 
 Two, and only one of them is this design system's.
 
-`src/bundled-fonts.tsx` registers both, behind one gate, because React Native substitutes a family it cannot find rather than failing.
+`src/ui/bundled-fonts.tsx` registers both, behind one gate, because React Native substitutes a family it cannot find rather than failing.
 
 ## Source Serif 4 Semibold, the display face
 
 The design system sets everything that narrates in it, and everything that asks for an action in the platform sans, which is already on the phone.
-`src/theme.tsx` is what asks for it, off the family each step of the type scale declares.
+`src/ui/theme.tsx` is what asks for it, off the family each step of the type scale declares.
 
 ### Where it came from
 

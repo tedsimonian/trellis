@@ -819,8 +819,8 @@ export default tseslint.config(
     // the engine's. Add a file here the moment the product speaks from a new
     // one.
     files: [
-      'apps/app/src/attribution-copy.ts',
-      'apps/app/src/build-copy.ts',
+      'apps/app/src/screens/attribution-copy.ts',
+      'apps/app/src/screens/build-copy.ts',
       'apps/app/src/crash/copy.ts',
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',

@@ -5,8 +5,8 @@ import { color } from '@trellis/design-tokens';
 // The `.ts` extension is required here, because Expo transpiles this one file
 // and then lets Node resolve whatever it imports. See build-env.ts.
 import { resolveBuildCommit, resolveBuildEnv } from './build-env.ts';
-import { BUILD_COMMIT_EXTRA_KEY } from './src/device/build-identity';
-import { PUBLIC_ENV_EXTRA_KEY } from './src/device/env-contract';
+import { BUILD_COMMIT_EXTRA_KEY } from './src/device/build-identity.ts';
+import { PUBLIC_ENV_EXTRA_KEY } from './src/device/env-contract.ts';
 
 /**
  * The application identifier, used for the Android package and the iOS bundle
@@ -154,7 +154,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // explained to a store reviewer.
     plugins: [
       // Both bars are asked for as hidden here as well as at run time, and the
-      // two are not the same request. `src/system-bars.tsx` hides them once the
+      // two are not the same request. `src/ui/system-bars.tsx` hides them once the
       // JavaScript has mounted; these two entries write the flag into the
       // Android theme, which each package's own activity lifecycle listener
       // reads before the engine starts. Without them the phone draws its

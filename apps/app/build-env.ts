@@ -8,9 +8,9 @@ import { parseEnv } from 'node:util';
 // lets Node resolve whatever it imports, and Node resolves a path exactly as
 // written. Everything under `src/` goes through Metro instead, which resolves
 // extensionless paths the way a bundler does.
-import { EAS_COMMIT_ENV_KEY } from './src/device/build-identity';
-import { readPartialPublicEnv, readPublicEnv } from './src/device/env-contract';
-import type { PartialPublicEnv, PublicEnv } from './src/device/env-contract';
+import { EAS_COMMIT_ENV_KEY } from './src/device/build-identity.ts';
+import { readPartialPublicEnv, readPublicEnv } from './src/device/env-contract.ts';
+import type { PartialPublicEnv, PublicEnv } from './src/device/env-contract.ts';
 
 /** Where the repository root sits, relative to `apps/app`. */
 const REPO_ROOT_FROM_APP = '../..';
