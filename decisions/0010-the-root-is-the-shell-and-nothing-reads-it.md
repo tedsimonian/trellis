@@ -73,7 +73,7 @@ whole into `device/` it gave `device/ambient-scheme` → `ui/theme-choice` again
 ## What was refused
 
 - **A rule over the shared directories.** `layout/`, `device/`, `backend/`, `store/`, `account/`,
-  `crash/`, `session/` and `generated/` are shared without being leaves, and nothing here
+  `crash/` and `generated/` are shared without being leaves, and nothing here
   constrains them. Naming a rule already broken is what this record set out not to do.
 - **Asserting a README's prose from the gate.** The shared list lived in three places and was
   edited twice in one change. One copy was deleted rather than checked: `tools/cycles/README.md`
