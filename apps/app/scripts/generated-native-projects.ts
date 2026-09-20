@@ -43,7 +43,8 @@
 export const GENERATED_NATIVE_PROJECT_DIRS = ['android', 'ios'] as const;
 
 /**
- * The EAS commands that read a runtime version off this machine's working tree.
+ * The EAS commands that publish under a runtime version read off this
+ * machine's working tree.
  *
  * `build` is one: EAS recomputes the fingerprint on the worker, compares it
  * with the one sent from here, and refuses the whole build when they differ.
@@ -53,11 +54,9 @@ export const GENERATED_NATIVE_PROJECT_DIRS = ['android', 'ios'] as const;
  * whatever this machine read and every installed app that disagrees simply
  * never sees it.
  *
- * `workflow:run` is deliberately absent. That command starts the pipeline on
- * EAS, where every reading is taken of one tree, so it cannot disagree with
- * itself. Every other EAS command is absent because it reads no fingerprint at
- * all, and refusing `eas credentials` because a directory exists would be a
- * guard that costs more than the fault it prevents.
+ * Every other EAS command is absent because it publishes nothing, and refusing
+ * `eas credentials` because a directory exists would be a guard that costs more
+ * than the fault it prevents.
  */
 const FINGERPRINTED_EAS_COMMANDS = ['build', 'update'] as const;
 
