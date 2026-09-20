@@ -31,10 +31,10 @@ imports no feature directory: a component reaching for a feature's words or shap
 feature, and a word belonging to a control goes in `apps/app/src/ui/copy.ts`. Every colour and size
 comes from `@trellis/design-tokens`, and lint fails a `.tsx` that writes one as a literal. A control
 takes its `Pressable` from `apps/app/src/ui/pressable.tsx` and a surface its width from
-`apps/app/src/layout/use-width.ts`. Prose a gardener reads belongs in the `copy.ts` files
-`eslint.config.mjs` names. A type more than one feature reads lives in `apps/app/src/model/`, which
+`apps/app/src/layout/use-width.ts`. Prose a gardener reads belongs in the files `eslint.config.mjs`
+names. A type, a table or a word more than one feature reads lives in `apps/app/src/model/`, which
 imports no feature directory; the siblings it reads are the crash log, which imports nothing outside
-itself, and `apps/app/src/generated/`, written by `pnpm generate` and never by hand. A type only one
+itself, and `apps/app/src/generated/`, written by `pnpm generate` and never by hand. What only one
 feature reads stays with that feature. A new public value goes in
 `apps/app/src/device/env-contract.ts` and reaches a build only once `pnpm app:env:push` has run.
 Check a change with `pnpm gate`.
