@@ -1,6 +1,6 @@
 import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
 
-import { useSeason, useSeasonStore } from '../use-season';
+import { useSeason, useSeasonStore } from '../store/season';
 import { gardenOf, spaceNamed } from './garden';
 import { nextMark } from './marks';
 import { setupScreen, type SetupScreen } from './setup';

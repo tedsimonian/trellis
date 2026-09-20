@@ -6,7 +6,7 @@ import { dayOf, type Season } from '../model/season';
 import type { AnswerLog } from '../record/answers';
 import { useRecord } from '../record/provider';
 import { useClock } from '../device/use-clock';
-import { useSeason } from '../use-season';
+import { useSeason } from '../store/season';
 import { gardenOf, spaceNamed, type Garden } from './garden';
 import { plantDetail, type PlantDetail } from './plant';
 

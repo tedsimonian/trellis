@@ -2,7 +2,7 @@ import type { GardenSpace } from '@trellis/domain';
 import { useEffect, useRef } from 'react';
 
 import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../use-season';
+import { useSeasonStore } from '../store/season';
 
 import { sayEditRefused } from './edit-refusal';
 import { editsOwed, knownAfter, NOTHING_PUBLISHED, type PublishedAnswers } from './edits';

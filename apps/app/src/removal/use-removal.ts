@@ -6,7 +6,7 @@ import { bookRows } from '../diary/book';
 import { logFailure } from '../crash/log';
 import { useRecord } from '../record/provider';
 import { useClock } from '../device/use-clock';
-import { useSeason, useSeasonStore } from '../use-season';
+import { useSeason, useSeasonStore } from '../store/season';
 
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';

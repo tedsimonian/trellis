@@ -6,7 +6,7 @@ import { useContainerWidth } from '../layout/use-width';
 
 import { useRecord } from '../record/provider';
 import { useClock } from '../device/use-clock';
-import { useSeason, useSeasonStore } from '../use-season';
+import { useSeason, useSeasonStore } from '../store/season';
 import { gardenOf } from './garden';
 import { gardenScreen, type GardenScreen } from './screen';
 

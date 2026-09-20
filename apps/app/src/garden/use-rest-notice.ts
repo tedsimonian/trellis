@@ -1,8 +1,8 @@
 import { useClock } from '../device/use-clock';
 import { deviceDateOf } from '../model/calendar';
-import type { RestNotice } from '../notice';
+import type { RestNotice } from '../model/notice';
 import { useRecord } from '../record/provider';
-import { useSeason } from '../use-season';
+import { useSeason } from '../store/season';
 import { comingBackQuestion } from './coming-back';
 import { gardenRestOffer } from './offer-to-rest';
 

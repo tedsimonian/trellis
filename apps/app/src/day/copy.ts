@@ -9,7 +9,7 @@ import {
 } from '@trellis/domain';
 import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 
-import type { Away, AwayPlace } from './away';
+import type { Away, AwayPlace } from '../model/away';
 import { dayAndMonth, monthName } from '../model/calendar';
 import { countWord } from '../model/words';
 

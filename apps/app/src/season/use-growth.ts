@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { deviceDateOf } from '../model/calendar';
 import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../use-season';
+import { useSeasonStore } from '../store/season';
 
 export function useGrowingPlants(): void {
   const { season, grow } = useSeasonStore();

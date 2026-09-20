@@ -79,9 +79,10 @@ import {
   containerSizeAfter,
   type ContainerQuestion,
 } from './garden/containers';
-import { comingBackScreen, restingAfterComingBack, type ComingBack } from './garden/coming-back';
+import { comingBackScreen, restingAfterComingBack } from './garden/coming-back';
+import type { ComingBack } from './model/coming-back';
 import { useRestNotice } from './garden/use-rest-notice';
-import type { RestOffer } from './garden/offer-to-rest';
+import type { RestOffer } from './model/rest-offer';
 import { moveScreen } from './garden/move';
 import {
   containerAfterRestAnswer,
@@ -150,7 +151,7 @@ import { TimeInvestmentScreen } from './screens/time-investment-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './ui/theme';
 import { useClock } from './device/use-clock';
-import { useSeason, useSeasonStore } from './use-season';
+import { useSeason, useSeasonStore } from './store/season';
 import { cityOf } from './you/city';
 import { useChangeCity } from './you/use-change-city';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';

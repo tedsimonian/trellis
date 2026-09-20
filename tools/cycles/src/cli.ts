@@ -12,10 +12,22 @@ console.log(
 
 console.log(`Held ${String(reading.features.length)} features in apps/app/src to one-way imports.`);
 
+console.log(
+  `Held the ${String(reading.shell.length)} files at the apps/app/src root to composing the rest.`,
+);
+
 if (reading.features.length === 0) {
   console.error(
     '\nNo feature directory was found under apps/app/src, so the shape rules checked nothing. ' +
       'If the app moved, teach APP in tools/cycles/src/index.ts where it went.',
+  );
+  process.exitCode = 1;
+}
+
+if (reading.shell.length === 0) {
+  console.error(
+    '\nNo file sits at the apps/app/src root, so the rule that nothing may import one checked ' +
+      'nothing. If the app moved, teach APP in tools/cycles/src/index.ts where it went.',
   );
   process.exitCode = 1;
 }
@@ -60,6 +72,17 @@ if (reading.reaching.length > 0) {
     '\napps/app/src/model and apps/app/src/ui hold what every feature reads, so neither may ' +
       'read a feature back. Move what needs a feature into that feature, or take the value as ' +
       'an argument.',
+  );
+  process.exitCode = 1;
+}
+
+if (reading.intoShell.length > 0) {
+  console.error('\nDirectories importing a file at the apps/app/src root:\n');
+  for (const reach of reading.intoShell) console.error(`  ${reach.file}\n    -> ${reach.to}`);
+  console.error(
+    '\nA file at the root composes the directories and is read by none of them, which is what ' +
+      'makes the root the shell rather than a directory with no name. A file more than one ' +
+      'directory reads belongs in a shared directory; the README says which those are.',
   );
   process.exitCode = 1;
 }

@@ -31,7 +31,7 @@ import {
   YES_LET_IT_REST,
   YOU_CAN_START_AGAIN,
 } from './copy';
-import type { RestOffer } from './offer-to-rest';
+import type { RestOffer } from '../model/rest-offer';
 
 export function restingRowValue(space: GardenSpace): string {
   return isResting(space) ? YES : NO;

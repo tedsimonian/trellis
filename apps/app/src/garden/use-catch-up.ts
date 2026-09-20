@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { postGarden, postSpace } from './post-garden';
 import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../use-season';
+import { useSeasonStore } from '../store/season';
 
 import { catchUpGarden } from './catch-up';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';

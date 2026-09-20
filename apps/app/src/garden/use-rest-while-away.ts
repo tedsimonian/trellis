@@ -4,7 +4,7 @@ import { awayFor } from '../day/away';
 import { deviceDateOf } from '../model/calendar';
 import { useAway } from '../day/use-away';
 import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../use-season';
+import { useSeasonStore } from '../store/season';
 
 import { bedsRestedWhileAway } from './rest-while-away';
 
