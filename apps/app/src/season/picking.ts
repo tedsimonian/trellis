@@ -9,7 +9,7 @@ import {
 
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
-import { standingAnswers, type AnswerLog } from '../record/answers';
+import { standingAnswers, type AnswerLog } from '../model/answer-log';
 
 export interface PickingAnswers {
   readonly spaceId: string;

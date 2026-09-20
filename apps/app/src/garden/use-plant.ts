@@ -3,7 +3,7 @@ import type { CalendarDay, HeldNote, Task, UnitPreferences } from '@trellis/doma
 import { deviceDateOf, instantOn } from '../model/calendar';
 import { jobsOn } from '../day/day';
 import { dayOf, type Season } from '../model/season';
-import type { AnswerLog } from '../record/answers';
+import type { AnswerLog } from '../model/answer-log';
 import { useRecord } from '../record/provider';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';

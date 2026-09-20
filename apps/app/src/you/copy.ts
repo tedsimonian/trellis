@@ -165,19 +165,3 @@ export const APP = 'App';
 export const EMAIL = 'Email';
 export const SIGNED_IN_WITH = 'Signed in with';
 export const GOOGLE = 'Google';
-
-export const THIS_BUILD = 'This build';
-
-const NO_BUILD_NUMBER = 'no build number on this copy';
-
-const NO_COMMIT = 'No commit recorded';
-
-const SHORT_COMMIT_LENGTH = 7;
-
-export function buildLine(versionCode: string | null): string {
-  return versionCode === null ? NO_BUILD_NUMBER : `Build ${versionCode}`;
-}
-
-export function commitLine(commit: string | null): string {
-  return commit === null ? NO_COMMIT : `From commit ${commit.slice(0, SHORT_COMMIT_LENGTH)}`;
-}

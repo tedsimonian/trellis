@@ -11,7 +11,7 @@ import {
   withAnswer,
   type AnswerDraft,
   type AnswerLog,
-} from './answers';
+} from '../model/answer-log';
 
 export interface RecordHandle {
   readonly log: AnswerLog | null;

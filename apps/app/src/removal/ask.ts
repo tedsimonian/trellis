@@ -4,7 +4,7 @@ import { dayAndShortMonth } from '../model/calendar';
 import { jobKey } from '../day/day';
 import { spaceIn, type Season } from '../model/season';
 import { measured, type TableFigure } from '../ui/figures';
-import { settledTasks, type AnswerLog } from '../record/answers';
+import { settledTasks, type AnswerLog } from '../model/answer-log';
 
 import {
   ACCOUNT_CLOSING,

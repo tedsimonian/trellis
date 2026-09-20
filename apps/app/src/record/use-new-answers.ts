@@ -7,7 +7,7 @@ import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 
 import { useRecord } from './provider';
-import type { AnswerLog } from './answers';
+import type { AnswerLog } from '../model/answer-log';
 
 export function useNewAnswers(
   act: (season: Season, log: AnswerLog, today: CalendarDay) => void,

@@ -19,6 +19,7 @@ const SHARED = new Set([
   'layout',
   'device',
   'backend',
+  'analytics',
   'store',
   'account',
   'crash',
@@ -27,7 +28,7 @@ const SHARED = new Set([
 
 const COMPOSES = new Set(['screens']);
 
-const LEAVES = ['model', 'ui'];
+const LEAVES = ['model', 'ui', 'layout', 'device', 'backend', 'crash', 'analytics', 'generated'];
 
 export interface Wrong {
   readonly file: string;

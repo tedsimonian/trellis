@@ -5,13 +5,15 @@ import { type BuildIdentity } from '../device/build-identity';
 import { textStyle } from '../ui/type';
 import { PROSE_MEASURE } from '../ui/prose';
 import { STATUS_BAR_STRIP } from '../ui/status-strip';
-import { THIS_BUILD, buildLine, commitLine } from '../you/copy';
 import {
   COULD_NOT_START_HEADING,
   COULD_NOT_START_SENTENCE,
   NO_STACK_RECORDED,
+  THIS_BUILD,
   WHAT_STOPPED_IT,
   WHERE_IT_STOPPED,
+  buildLine,
+  commitLine,
 } from './copy';
 import { type Crash } from './crash';
 

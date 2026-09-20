@@ -25,7 +25,7 @@ import { jobKey } from '../day/day';
 import { drawn } from '../model/drawn';
 import { daysLeft } from '../day/window';
 import { placeOf, seasonPosition, type Season } from '../model/season';
-import { completions, type AnswerLog } from '../record/answers';
+import { completions, type AnswerLog } from '../model/answer-log';
 import {
   SEASON_TITLE,
   WHEN_DONE,

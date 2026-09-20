@@ -1,6 +1,6 @@
 import type { TaskStatus } from '@trellis/domain';
 
-import type { AnswerLog } from './answers';
+import type { AnswerLog } from '../model/answer-log';
 import {
   deliveryKey,
   sendableOf,

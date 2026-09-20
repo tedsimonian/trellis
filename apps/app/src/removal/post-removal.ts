@@ -2,7 +2,7 @@ import { env } from '../device/env';
 import { readAccountNames, readIdentities, rememberSpace } from '../garden/identity-store';
 import { readOwnSpaces } from '../garden/post-planting';
 import { signOutWithinTheBudget } from '../account/google-auth';
-import { recordLandingNote } from '../sign-in/landing-note';
+import { recordLandingNote } from '../account/landing-note';
 import { supabase } from '../backend/supabase';
 
 import { WRITE_TIMEOUT_MS } from './budget';

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SeasonOrigin } from '../model/season';
 import { OUTBOX_KEY } from '../device/device-keys';
 
-import type { AnswerLog } from './answers';
+import type { AnswerLog } from '../model/answer-log';
 import { outboxFrom, refusals, stillOwed, type Outbox } from './outbox';
 import { postStatus } from './post-status';
 import { drain, type PostStatus } from './send';
