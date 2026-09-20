@@ -1,4 +1,4 @@
-import type { FailureHue } from '../garden/missing-answer';
+import type { FailureHue } from './missing-answer';
 import { logFailure } from '../crash/log';
 
 import {
