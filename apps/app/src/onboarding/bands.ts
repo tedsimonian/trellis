@@ -8,7 +8,6 @@ export {
   figureInUnit,
   figureOf,
   lengthBands,
-  middleOf,
   sizeAnswerFor,
   unitOfAnswer,
   type SizeAnswer,
