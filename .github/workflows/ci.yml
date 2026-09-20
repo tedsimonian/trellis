@@ -92,7 +92,7 @@ jobs:
 
       # The comment rule bans a pointer to something that no longer exists, and
       # nothing else enforces it.
-      - name: Check for dead document pointers
+      - name: Check for dead document and source pointers
         run: pnpm run pointers:check
 
       # Ahead of the generated-artefact check on purpose: the generator loads

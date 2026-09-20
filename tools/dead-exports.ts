@@ -81,9 +81,9 @@ if (dead.length > 0) {
   console.error('\nExported and named nowhere else in the repository:\n');
   console.error(dead.join('\n'));
   console.error(
-    '\nMost packages publish themselves through `src/index.ts`, and most of those use `export *`. ' +
-      'fallow reads a module behind a star as published surface, so it never reports anything ' +
-      'there as dead. This check is what covers that gap.\n\n' +
+    '\nMost packages publish themselves through an `index.ts` barrel, and most of those use ' +
+      '`export *`. fallow reads a module behind a star as published surface, so it never ' +
+      'reports anything there as dead. This check is what covers that gap.\n\n' +
       'Delete the symbol. If it is public surface waiting on a caller, name it in the package ' +
       'README, which is where this repository declares what a package offers.',
   );

@@ -71,7 +71,8 @@ from the Supabase dashboard under Project Settings, Database.
    supabase migration list --linked
    ```
 
-An applied migration is never edited. The one exception is `0001_enums.sql`, which the
+The SQL of an applied migration is never edited; a comment in one may be corrected
+when the file it names moves. The one exception is `0001_enums.sql`, which the
 generator rewrites in place; its new labels reach an already migrated project through
 the numbered `_enum_catchup.sql` migrations beside it, which are written once and never
 rewritten.

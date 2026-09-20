@@ -17,9 +17,9 @@ edited by hand.
 | `packages/domain/src/generated/enum-json-schema.ts` | JSON Schema `$defs`, so a structured model output can be held to the same values |
 | `tools/codegen/src/generated/shipped-enums.ts`      | What the migrations have already put in front of a deployed database             |
 
-When a vocabulary with a Postgres type is added or grows it writes a fifth,
-`supabase/migrations/NNNN_enum_catchup.sql`.
-That one is history: written once, never rewritten.
+When a vocabulary with a Postgres type is added or grows it writes a fifth
+migration under `supabase/migrations/`, numbered next and named
+`NNNN_enum_catchup.sql`. That one is history: written once, never rewritten.
 
 It also reads the newest migration declaring `trellis_approaching_window()` and
 the newest declaring `trellis_name_ceiling()`, and compares the hours and the
