@@ -1,7 +1,7 @@
 # @trellis/cycles
 
 Proves at gate time that no file under `apps/` or `packages/` can reach itself through
-imports.
+imports, and holds the phone app's directories to the shape someone chose for them.
 
 ## What it does
 
@@ -15,15 +15,35 @@ It names one loop per import that closes one, not every route around a knot, bec
 import that closes a loop is the thing somebody has to move. The eleven cycles this check
 was written for were seven such imports across three directories.
 
-| Failure                                      | What it means                                                                                                            |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `Import cycles:` followed by a list of files | Those files import each other in a loop. Move what both ends share into a file that imports neither                      |
-| `... imports <specifier>`                    | The specifier names something inside the repository that the resolver could not find, so the graph behind it went unread |
+| Failure                                       | What it means                                                                                                                      |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Import cycles:` followed by a list of files  | Those files import each other in a loop. Move what both ends share into a file that imports neither                                |
+| `... imports <specifier>`                     | The specifier names something inside the repository that the resolver could not find, so the graph behind it went unread           |
+| `Shared directories reaching into a feature:` | A file in `apps/app/src/model` or `apps/app/src/ui` imports a feature. Move it into that feature, or take the value as an argument |
+| `Features importing each other both ways:`    | Two features under `apps/app/src` each import the other. Keep one direction and remove the other                                   |
+| `Named directories that hold no source file`  | `SHARED`, `COMPOSES` or `LEAVES` in `src/index.ts` names a directory that is gone. Follow the rename there                         |
 
 The second failure matters as much as the first. An import this check cannot follow is an
 edge it cannot see, and a check that cannot see an edge reports a clean graph. So it fails
 rather than passing quietly, and teaching it a new kind of specifier is a change to
 `src/index.ts`.
+
+## The shape it holds
+
+Every directory under `apps/app/src` is a feature unless `SHARED` or `COMPOSES` in
+`src/index.ts` names it. A directory added tomorrow is a feature, and gets the rule without
+anyone remembering to add it.
+
+`model/` and `ui/` are what every feature reads, so neither reads a feature back. A root file
+is not a feature, so a shared directory reading one is not a crossing; `decisions/0008` counts
+them. `screens/` and the files at `src/` root compose the features, so they reach into all of
+them and nothing here stops that. `layout/`, `device/`, `account/`, `crash/` and `generated/`
+are shared but are not leaves; this check says nothing about them, and `decisions/0008` says
+why.
+
+Two features may import each other one way round. Both ways means neither can be read on
+its own, and that is the failure. Which direction survives is a judgement, so the check
+names the crossings and leaves the choice.
 
 ## Why a type-only import counts
 
@@ -50,4 +70,4 @@ anything at all.
 
 A rule that reports zero on every cycle in the repository is worse than no rule, because
 it reads as proof. So the gate gets a step that counts every edge instead: about two
-seconds over 517 files, against a lint run of around 45.
+seconds, against a lint run of around 45. It prints the file count it walked on every run.

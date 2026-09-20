@@ -10,6 +10,27 @@ console.log(
   `Read every import in ${String(reading.files)} source files under apps/ and packages/.`,
 );
 
+console.log(`Held ${String(reading.features.length)} features in apps/app/src to one-way imports.`);
+
+if (reading.features.length === 0) {
+  console.error(
+    '\nNo feature directory was found under apps/app/src, so the shape rules checked nothing. ' +
+      'If the app moved, teach APP in tools/cycles/src/index.ts where it went.',
+  );
+  process.exitCode = 1;
+}
+
+if (reading.missing.length > 0) {
+  console.error('\nNamed directories that hold no source file under apps/app/src:\n');
+  for (const name of reading.missing) console.error(`  ${name}`);
+  console.error(
+    '\nSHARED, COMPOSES and LEAVES in tools/cycles/src/index.ts name these by hand, so a rename ' +
+      'leaves a name behind that matches nothing and a rule that checks nothing. Follow the ' +
+      'rename there.',
+  );
+  process.exitCode = 1;
+}
+
 if (reading.unresolved.length > 0) {
   console.error('\nImports this check could not follow, so nothing behind them was read:\n');
   for (const wrong of reading.unresolved) {
@@ -28,6 +49,31 @@ if (reading.cycles.length > 0) {
   console.error(
     '\nBreak each one by moving what both ends share into a file that imports neither. A ' +
       'type-only import counts: it is a cycle the day someone inlines the type.',
+  );
+  process.exitCode = 1;
+}
+
+if (reading.reaching.length > 0) {
+  console.error('\nShared directories reaching into a feature:\n');
+  for (const reach of reading.reaching) console.error(`  ${reach.file}\n    -> ${reach.to}`);
+  console.error(
+    '\napps/app/src/model and apps/app/src/ui hold what every feature reads, so neither may ' +
+      'read a feature back. Move what needs a feature into that feature, or take the value as ' +
+      'an argument.',
+  );
+  process.exitCode = 1;
+}
+
+if (reading.bothWays.length > 0) {
+  console.error('\nFeatures importing each other both ways:\n');
+  for (const pair of reading.bothWays) {
+    console.error(`  ${pair.one} <-> ${pair.other}`);
+    for (const reach of pair.reaches) console.error(`    ${reach.file}\n      -> ${reach.to}`);
+  }
+  console.error(
+    '\nOne feature may read another; both reading each other means neither can be read ' +
+      'alone. Pick the direction that survives and remove the other, by moving what both ' +
+      'share into apps/app/src/model or by passing the value in.',
   );
   process.exitCode = 1;
 }
