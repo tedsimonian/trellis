@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
+// Which shapes this reads and which it refuses: decisions/0009.
 const DOCUMENT = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./-])decisions\/\d{4}/g;
 
-// The upper bound on what may be read as a source pointer, not the list that is read.
 const EXTENSIONS = ['ts', 'tsx', 'js', 'mjs', 'cjs', 'json', 'sql', 'yml', 'yaml', 'sh', 'toml'];
 
 // NodeNext writes the specifier of a TypeScript module with a .js suffix.
@@ -15,7 +15,6 @@ const SPECIFIER = /\bfrom\s*['"][^'"]*['"]|require\s*\(\s*['"]|^\s*import\s*['"]
 
 const NUMBERED = /^decisions\/\d{4}$/;
 
-// A pattern file lists globs, not pointers, and a glob names nothing on its own.
 const PATTERNS = new Set(['.gitignore', '.vercelignore', '.prettierignore']);
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
@@ -97,10 +96,8 @@ for (const file of tracked) {
     where.add(file);
   }
 
-  // A record is a snapshot, so AGENTS.md rules its paths are never updated when a file moves.
   if (file.startsWith('decisions/') || PATTERNS.has(path.posix.basename(file))) continue;
 
-  // tools/cycles resolves every import and fails on one it cannot, so an import is not a pointer.
   const prose = text
     .split('\n')
     .map((line) => (SPECIFIER.test(line) ? '' : line))
@@ -108,7 +105,6 @@ for (const file of tracked) {
 
   for (const match of prose.matchAll(SOURCE)) {
     const candidate = match[0];
-    // A build output is never tracked, so a path through one can never name a file here.
     if (path.posix.normalize(candidate).split('/').includes('dist')) continue;
     counted.source += 1;
     if (points(candidate, file)) continue;
