@@ -24,7 +24,7 @@
 -- grant 0017 wrote stands exactly as it stood.
 --
 -- It is safe for a build already in a gardener's hand, because no caller has ever
--- read the value. `apps/app/src/onboarding/post-garden.ts` reads the error and
+-- read the value. `apps/app/src/garden/post-garden.ts` reads the error and
 -- discards the rest, which is the only reason the gap this closes existed at all.
 -- An older app therefore keeps writing gardens against the new function and
 -- ignores a document instead of ignoring a uuid.
