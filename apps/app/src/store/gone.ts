@@ -1,13 +1,8 @@
 import type { GardenSpace } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../generated/seeded-season';
-
-import { isTheOnlyContainer } from '../garden/containers';
+import { isTheOnlyContainer, isTheOnlySpace } from '../model/containers';
 import type { Removal } from '../model/what-goes';
-
-export function isTheOnlySpace(spaces: readonly GardenSpace[]): boolean {
-  return spaces.length <= 1;
-}
 
 function isTheLastOfItsKind(wire: WireSeededSeason, removal: Removal): boolean {
   if (removal.kind === 'space') return isTheOnlySpace(wire.spaces);

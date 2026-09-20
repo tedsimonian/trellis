@@ -21,7 +21,7 @@ import {
   shortWeekdayName,
   yearOf,
 } from '../model/calendar';
-import { jobKey } from '../day/day';
+import { jobKey } from '../model/job-key';
 import { drawn } from '../model/drawn';
 import { daysLeft } from '../day/window';
 import { placeOf, seasonPosition, type Season } from '../model/season';

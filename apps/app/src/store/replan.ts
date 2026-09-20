@@ -3,7 +3,7 @@ import { type CalendarDay, readForecast } from '@trellis/domain';
 import type { Forecast, ForecastDay, GardenSpace, TaskCandidate } from '@trellis/domain';
 import { replaySeason } from '@trellis/task-engine';
 
-import { jobKey } from '../day/day';
+import { jobKey } from '../model/job-key';
 import { drawn } from '../model/drawn';
 import { seasonFromWire } from '../model/season';
 import { trimmedSeason } from './trim';

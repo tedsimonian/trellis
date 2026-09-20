@@ -1,7 +1,7 @@
 import { useNewAnswers } from '../record/use-new-answers';
 import { useSeasonStore } from '../store/season';
 
-import { workDoneFrom } from './worked';
+import { workDoneFrom } from '../store/worked';
 
 export function useWorkedPlantings(): void {
   const { work } = useSeasonStore();

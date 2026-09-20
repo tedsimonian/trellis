@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useRecord } from '../record/provider';
+import { useRecord } from '../store/answers';
 import { shouldAskNow, type PermissionState } from './asking';
 import { createNotificationChannels, readPermission, registrationCalls } from './platform';
 import { registerThisPhone } from './register';

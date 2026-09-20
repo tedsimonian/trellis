@@ -1,7 +1,7 @@
 import type { CalendarDay, GardenSpace, Planting, TaskCandidate } from '@trellis/domain';
 
 import { dayAndShortMonth } from '../model/calendar';
-import { jobKey } from '../day/day';
+import { jobKey } from '../model/job-key';
 import { spaceIn, type Season } from '../model/season';
 import { measured, type TableFigure } from '../ui/figures';
 import { settledTasks, type AnswerLog } from '../model/answer-log';
@@ -19,7 +19,7 @@ import {
   stillHereSentence,
 } from './copy';
 import { LAST_SPACE_ROW } from '../garden/copy';
-import { isTheOnlySpace } from './gone';
+import { isTheOnlySpace } from '../model/containers';
 import { typedNameFor, type TypedName } from './typed-name';
 import type { Removal, RemovalKind } from '../model/what-goes';
 

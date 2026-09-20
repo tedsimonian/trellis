@@ -41,7 +41,7 @@ different way. `apps/app/src/model/drawn.ts`
 
 **Job** — A task, as the gardener counts it. Two tasks can be one job, so five
 jobs a week and five tasks a week are different numbers.
-`apps/app/src/day/day.ts`
+`apps/app/src/model/job-key.ts`
 
 **Family** — The act a task asks for. A crop's botanical group is also called a
 family. Always say which. `data/enums/task_family.yaml`
@@ -90,7 +90,7 @@ text they typed, which is fenced against prompt injection.
 **Identity** — Four things: the account someone signs in with, the map from
 device ids to server ids, what makes two cards one job, and which build is
 running. Never say it alone. `packages/domain/src/identity.ts`,
-`apps/app/src/model/identities.ts`, `apps/app/src/day/day.ts`,
+`apps/app/src/model/identities.ts`, `apps/app/src/model/job-key.ts`,
 `apps/app/src/device/build-identity.ts`
 
 **Time investment** — What the gardener said they can give, as an amount, a unit
