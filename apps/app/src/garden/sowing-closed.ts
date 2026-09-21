@@ -7,7 +7,7 @@ import {
   parseIsoDate,
   type Planting,
 } from '@trellis/domain';
-import { sowingOutlookFor } from '@trellis/task-engine';
+import { type SowingContainers, sowingOutlookFor } from '@trellis/task-engine';
 
 import { PLANNED } from './stage';
 
@@ -22,10 +22,11 @@ export function sowingClosedOn(
   crop: CropRecord | undefined,
   climate: ClimateCell,
   exposure: Exposure,
+  containers: SowingContainers,
   today: CalendarDay,
 ): CalendarDay | null {
   if (crop === undefined || !isWaitingOnASowing(planting)) return null;
-  const outlook = sowingOutlookFor(crop, climate, parseIsoDate(today), exposure);
+  const outlook = sowingOutlookFor(crop, climate, parseIsoDate(today), exposure, containers);
   if (outlook.kind !== 'shut' || chosenAfterItShut(planting, outlook.on)) return null;
   return formatIsoDate(outlook.on);
 }

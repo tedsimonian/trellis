@@ -163,7 +163,7 @@ function closingOf(
   today: CalendarDay,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
-  const on = sowingClosedOn(planting, crop, season.climate, space.exposure, today);
+  const on = sowingClosedOn(planting, crop, season.climate, space.exposure, space.containers, today);
   if (crop === undefined || on === null) return null;
   return {
     entry: {
