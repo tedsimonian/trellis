@@ -37,9 +37,8 @@ import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './
 import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
+  CONTAINERS_AND_PLOTS,
   containerPhrase,
-  containerSetPhrase,
-  type ContainerCount,
 } from './onboarding-copy';
 import { struggleFrom } from './facts';
 import { planIsComplete } from './recommend';
@@ -132,17 +131,15 @@ export function spaceLabelFor(kind: ContainerKind, count: number): string {
   return containerPhrase(count, containerCountNoun(kind, count));
 }
 
-const KIND_ORDER: readonly ContainerKind[] = ['container', 'plot'];
-
 export function spaceLabelForPlans(plans: readonly ContainerPlan[]): string {
-  const [first, second] = KIND_ORDER.flatMap<ContainerCount>((kind) => {
-    const count = plans
-      .filter((plan) => plan.kind === kind)
-      .reduce((sum, plan) => sum + plan.count, 0);
-    return count === 0 ? [] : [{ count, noun: containerCountNoun(kind, count) }];
-  });
-  if (first === undefined) return '';
-  return containerSetPhrase(first, second ?? null);
+  const kinds = new Set(plans.map((plan) => plan.kind));
+  const [only] = [...kinds];
+  if (only === undefined) return '';
+  if (kinds.size > 1) return CONTAINERS_AND_PLOTS;
+  return spaceLabelFor(
+    only,
+    plans.reduce((sum, plan) => sum + plan.count, 0),
+  );
 }
 
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {

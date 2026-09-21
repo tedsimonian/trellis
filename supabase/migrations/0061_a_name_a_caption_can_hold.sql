@@ -77,7 +77,8 @@
 --
 -- Nothing the product itself inserts can be over the ceiling in any case.
 -- `add_container` and the setting-up flow both derive their labels from
--- `spaceLabelFor`, whose longest phrase is twenty-five characters, and the two
+-- `spaceLabelFor`, whose longest phrase is twenty-five characters, or from a
+-- fixed phrase shorter again where a space holds both kinds, and the two
 -- fields a gardener types a name into -- the naming screen and the setting-up
 -- flow's own name field -- are both capped at the ceiling. An over-ceiling INSERT is
 -- therefore only ever a name that predates this migration, which is exactly the

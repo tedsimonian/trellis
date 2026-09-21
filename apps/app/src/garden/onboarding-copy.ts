@@ -162,15 +162,7 @@ export function containerPhrase(count: number, kind: string): string {
   return `${countWordCapitalised(count)} ${kind}`;
 }
 
-export interface ContainerCount {
-  readonly count: number;
-  readonly noun: string;
-}
-
-export function containerSetPhrase(first: ContainerCount, second: ContainerCount | null): string {
-  const head = containerPhrase(first.count, first.noun);
-  return second === null ? head : `${head} and ${countWord(second.count)} ${second.noun}`;
-}
+export const CONTAINERS_AND_PLOTS = 'Containers and plots';
 
 export const WHAT_I_WOULD_PUT_THESE_IN = 'What I would put these in';
 
