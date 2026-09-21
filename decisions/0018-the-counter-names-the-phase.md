@@ -22,8 +22,9 @@ A screen fills its share of the segment once it is answered and left. That is wh
 running backwards: an answer can add screens to the phase the gardener is standing in, and a fill
 counted from the screens behind them cannot shrink when it does.
 
-The catalogue is a detour off the shortlist rather than a screen on the line, which is why the
-table gives it none. Standing in it holds the bar where the shortlist left it.
+The catalogue and the type-your-town screen are reached sideways rather than stepped into, so the
+line does not count them. The table gives each of them no screens. Standing in one holds the bar
+where the screen it hangs off left it.
 
 A weight is read from the answers as they stand, so an answer that adds screens widens the phase
 it is in and every other segment narrows to make room. The filled ones stay full, but they lose

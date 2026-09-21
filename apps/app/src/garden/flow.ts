@@ -46,6 +46,7 @@ const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
   Route: (answers) => routesToAsk(answers.routes).length,
   Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Plants: () => 0,
+  Town: () => 0,
 };
 
 function screensInLine(route: OnboardingRoute, answers: OnboardingAnswers): number {
