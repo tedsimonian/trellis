@@ -24,6 +24,8 @@ import { PROSE_MEASURE } from '../ui/prose';
 
 const STEP_TRACK_HEIGHT = tokens.space['2xs'];
 
+export const WIZARD_GUTTER = tokens.space.lg;
+
 const PICK_CHOSEN_BORDER = tokens.border.meaningful;
 
 const PICK_CHOSEN_PADDING = tokens.space.sm - (tokens.border.meaningful - tokens.border.hairline);
@@ -75,8 +77,8 @@ function createStyles(scheme: ColorScheme) {
     },
 
     foot: {
-      gap: tokens.space.xs,
-      paddingHorizontal: tokens.layout.screenGutter,
+      gap: tokens.space.sm,
+      paddingHorizontal: WIZARD_GUTTER,
     },
     note: {
       ...textStyle('bodyMedium'),
@@ -131,18 +133,18 @@ function createStyles(scheme: ColorScheme) {
     stage: {
       flexGrow: 1,
       justifyContent: 'center',
-      paddingHorizontal: tokens.layout.screenGutter,
-      paddingVertical: tokens.space.lg,
+      paddingHorizontal: WIZARD_GUTTER,
+      paddingVertical: tokens.space.xl,
     },
     stageList: {
       flexGrow: 1,
-      paddingHorizontal: tokens.layout.screenGutter,
-      paddingVertical: tokens.space.md,
+      paddingHorizontal: WIZARD_GUTTER,
+      paddingVertical: tokens.space.lg,
     },
     steps: {
       gap: tokens.space.xs,
       paddingBottom: tokens.space.xs,
-      paddingHorizontal: tokens.layout.screenGutter,
+      paddingHorizontal: WIZARD_GUTTER,
       paddingTop: tokens.space.xs,
     },
     stepsHead: {
@@ -250,11 +252,11 @@ export function OnboardingFrame({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
 
-  const footPadding = useFootPadding(tokens.space.md);
+  const footPadding = useFootPadding(tokens.space.lg);
   return (
     <View style={styles.page} testID={ONBOARDING_PAGE_ID}>
       <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
-        <ContentBlock style={styles.block}>
+        <ContentBlock gutter={WIZARD_GUTTER} style={styles.block}>
           <StepBar steps={steps} />
           <ScrollView
             contentContainerStyle={listed ? styles.stageList : styles.stage}

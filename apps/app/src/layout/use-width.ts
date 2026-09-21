@@ -10,8 +10,8 @@ export function useNavigationRail(): boolean {
   return railBeside(useWindowDimensions().width);
 }
 
-export function useContainerWidth(): number {
-  return containerWidth(useWindowDimensions().width);
+export function useContainerWidth(gutter?: number): number {
+  return containerWidth(useWindowDimensions().width, gutter);
 }
 
 export function useRailInset(): number {

@@ -96,6 +96,7 @@ import {
   MissingAnswer,
   Note,
   Question,
+  WIZARD_GUTTER,
   type CardRule,
 } from '../../garden/onboarding';
 import { StandingFailure } from '../../message/statements';
@@ -441,7 +442,7 @@ export function PlantsScreen({
 }): React.JSX.Element {
   const narrowing = useNarrowing(flow, units);
   if (narrowing === null) return <NothingToNarrow flow={flow} />;
-  return <PlantsBody {...narrowing} />;
+  return <PlantsBody {...narrowing} gutter={WIZARD_GUTTER} />;
 }
 
 interface PlantGroup {
@@ -469,11 +470,13 @@ function PlantGroups({ groups }: { readonly groups: readonly PlantGroup[] }): Re
   );
 }
 
-export function PlantsBody(props: NarrowingProps): React.JSX.Element {
+export function PlantsBody(
+  props: NarrowingProps & { readonly gutter?: number },
+): React.JSX.Element {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<CatalogueFilter>('everything');
   const [arrangement, setArrangement] = useState<CatalogueArrangement | null>(null);
-  const width = useContainerWidth();
+  const width = useContainerWidth(props.gutter);
   const catalogue = props.shortlist.catalogue;
   return (
     <>
