@@ -55,13 +55,21 @@ wizard named `one 15 cm container` beside one added afterwards and named `one co
 The whole answer to both is still a container identity the account and the device can both hold,
 which is a schema question.
 
-## A stored label keeps the unit system it was written in
+## A label is a name, not a derivation
 
-A label is stored text and is never re-rendered, so a gardener who later switches length system
-reads the label in the system they set up under while `depth_cm` is re-rendered in the new one:
-`one 15 cm container` above a Depth row reading `6 in`. Any depth held in a stored name has this.
-The label is a name the gardener can change, the two figures are the same depth, and no advice is
-wrong, so the wording stands and nothing re-renders a label.
+A container's label is written once, when the container is written, and never re-derived. It does
+not follow a later change to the unit system, to the count, or to the depth. Switch length system
+and the label still reads `one 15 cm container` above a Depth row re-rendered as `6 in`; answer the
+Depth row again at 30 cm to 60 cm and it still reads `one 15 cm container` above `45 cm`; add a
+container to the count and it still says `one`. The count already behaved this way — editing a
+quantity has never rewritten `one container` — so carrying the depth adds a second stale field to a
+name that already had one. No advice moves with it: every check reads `depth_cm` and none reads the
+label.
+
+The label is not rewritten on an edit because it is the gardener's to change. A rename is
+remembered on the account and read back through `accountNameFor` in
+`apps/app/src/model/identities.ts`, so re-deriving the label whenever a size or a count changes
+would overwrite a name they chose.
 
 ## What this rules out
 
