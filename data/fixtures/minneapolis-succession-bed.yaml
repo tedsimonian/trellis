@@ -32,7 +32,7 @@ grow_light: none
 
 containers:
   - id: side-bed
-    kind: raised_bed
+    kind: plot
     label: side bed
     depth_cm: 30
     volume_l: 220

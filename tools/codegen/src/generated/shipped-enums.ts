@@ -30,14 +30,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
     '12in-24in',
     'over-24in',
   ],
-  container_kind: [
-    'ground',
-    'raised_bed',
-    'pot',
-    'plastic_container',
-    'grow_bag',
-    'windowsill_tray',
-  ],
+  container_kind: ['container', 'plot'],
   container_length_band: [
     'under-1m',
     '1m-2m',
@@ -48,6 +41,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
     '6ft-12ft',
     'over-12ft',
   ],
+  container_material: ['terracotta', 'plastic', 'wood', 'fabric', 'metal'],
   correction_blast_radius: [
     'cosmetic',
     'single_planting',

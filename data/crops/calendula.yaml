@@ -55,7 +55,7 @@ suitability:
   # inches. Six inches is 15.2 cm. See the conflict note: neither names a
   # calendula.
   container_depth_min_cm: 15.2
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

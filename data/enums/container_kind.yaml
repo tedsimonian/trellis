@@ -4,21 +4,29 @@ value_type: string
 postgres_type: container_kind
 ordered: false
 summary: >-
-  What the plants are growing in. Shared between the crop record's
+  What the plants are growing in, at the only grain a gardener can answer
+  without being taught the vocabulary first. Shared between the crop record's
   `container_kinds` allow-list and the `containers.kind` column, so a crop
   cannot declare suitability for something a user cannot own.
 values:
-  - value: ground
-    rationale: Open soil. Effectively unlimited depth, so it never fails a depth check.
-  - value: raised_bed
-    rationale: A contained bed above the soil line. Depth is finite and is the number that matters for a root crop.
-  - value: pot
-    rationale: A rigid container, usually terracotta or thick plastic, with drainage.
-  - value: plastic_container
+  - value: container
     rationale: >-
-      A thin-walled container, often a repurposed one. Kept separate from `pot`
-      because it heats and dries faster, which changes the watering cadence.
-  - value: grow_bag
-    rationale: A shallow bag of compost laid flat. Shallow, so it fails depth checks a pot would pass.
-  - value: windowsill_tray
-    rationale: A shallow indoor tray. The only container that suits microgreens and nothing that roots.
+      Anything a plant sits in: a pot, a tub, a bag, a tray. Finite on every
+      side and filled rather than dug, so the depth the gardener states is the
+      figure every rooting check reads.
+    considered_instead: pot, plastic_container, grow_bag, windowsill_tray
+    why_not: >-
+      Four names for one thing. They shared a growing medium, nothing in the
+      task engine branched on any of them, and a gardener asked to choose
+      between a pot and a plastic container is being asked about a label rather
+      than about their garden. The size and the material carry what differs.
+  - value: plot
+    rationale: >-
+      Ground a plant goes into: open soil, or a raised bed standing on it.
+      Worked in place rather than filled, and measured by growing area rather
+      than counted.
+    considered_instead: ground, raised_bed
+    why_not: >-
+      A raised bed is open ground with sides on it. Both are dug, both are
+      measured by area, and the depth a bed's sides limit is already stated as a
+      figure, so the second name bought nothing the depth did not already say.

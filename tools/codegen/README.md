@@ -38,7 +38,8 @@ pnpm generate:check  fail if any of them disagrees with its source
 ## Contributing
 
 Change `data/enums/*.yaml`, never a generated file. `generate:check` is a gate
-step, so a hand edit to one of the four fails the build. The generator is
+step, so a hand edit to one of the four fails the build. The one exception is
+the ledger, and only when a value is being removed; see below. The generator is
 `src/generate.ts` and the schema that validates a source file is `src/enum-source.ts`.
 
 Changing `APPROACHING_WINDOW_HOURS` fails the same step until a new migration
@@ -66,3 +67,27 @@ and `src/name-ceiling.ts` is what reads it.
    `reserved` note saying what will use it.
 5. Run `pnpm generate`. The regenerated artefacts go in the same commit, together
    with the catch-up migration when the vocabulary has a Postgres type.
+
+## Removing a value
+
+Postgres cannot drop an enum label, so the generator refuses the removal outright
+and names what has already shipped. Taking one out is a migration written by hand
+and one edit to the ledger, in this order.
+
+1. Take the value out of `values` in `data/enums/<name>.yaml`, and out of every
+   record, column, fixture and table that still states it. `pnpm crops:validate`
+   and `pnpm typecheck` name what is left.
+2. Write the migration. It renames the type, creates the new one, rewrites every
+   dependent column through a function that maps each old label to its
+   replacement, and drops the old type.
+   `supabase/migrations/0066_two_container_kinds_and_what_one_is_made_of.sql` is
+   the shape to copy.
+3. Replace the type's labels in `tools/codegen/src/generated/shipped-enums.ts` by
+   hand with what that migration leaves behind. Until this is done the generator
+   refuses to run at all, so it is the one hand edit to a generated file this
+   repository allows.
+4. Run `pnpm generate`. The four artefacts follow, and the ledger is rewritten to
+   the labels typed in step 3.
+5. A stored crop record still holds the old label wherever its document states
+   one, so `pnpm crops:rebuild` follows the migration. `decisions/0001` says why,
+   and `tools/crop-publish/README.md` has the procedure.

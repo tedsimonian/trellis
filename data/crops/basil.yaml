@@ -44,7 +44,7 @@ suitability:
   # takes the bottom of that range, as it does for every other crop. 4 inches is
   # 10.2 cm.
   container_depth_min_cm: 10.2
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag, windowsill_tray]
+  container_kinds: [plot, container]
   indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   support_required: none

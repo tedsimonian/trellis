@@ -38,7 +38,7 @@ greenhouse:
 
 containers:
   - id: nine-crop-glass-bed
-    kind: raised_bed
+    kind: plot
     label: the tunnel bed
     depth_cm: 40
     volume_l: 900

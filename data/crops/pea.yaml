@@ -37,7 +37,7 @@ suitability:
   container_depth_min_cm: 30.5
   # NC State Table 18-1, 2 gallon, which is 7.6 L.
   container_volume_min_l: 7.6
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   # Utah State: "Most pea varieties are self-supporting during growth." The

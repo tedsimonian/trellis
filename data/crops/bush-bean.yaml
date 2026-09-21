@@ -37,7 +37,7 @@ suitability:
   # NC State Table 18-1 gives 2 gallons and Maryland gives 2 gallons for bush
   # beans. Both are 7.6 L, so the two tables agree.
   container_volume_min_l: 7.6
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   # Utah State: "Most bean varieties are bush plants that do not need support

@@ -66,7 +66,7 @@ suitability:
   # NC State Table 18-1, squash summer: 2 gallon, one plant per container. Two
   # US gallons is 7.6 L.
   container_volume_min_l: 7.6
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

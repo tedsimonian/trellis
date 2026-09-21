@@ -68,7 +68,7 @@ suitability:
   container_depth_min_cm: 15.2
   # No consulted source publishes a minimum container volume for a bedding
   # annual, so the field is absent rather than converted out of a diameter.
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

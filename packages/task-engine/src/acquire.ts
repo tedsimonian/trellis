@@ -3,6 +3,7 @@ import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   lastDayHasPassed,
+  isPlot,
   mediaForContainer,
   type Container,
   type GrowingMedium,
@@ -286,8 +287,16 @@ function mediumFor(container: Container, crop: CropRecord): GrowingMedium | null
   return obtainable[0] ?? null;
 }
 
+// Open ground and a raised bed are one kind, so a plot nobody has answered may be ground, and
+// ground needs nothing bought. A container nobody has answered is empty, which 0036 states.
+function needsFilling(container: Container): boolean {
+  return isPlot(container.kind)
+    ? container.already_filled === false
+    : container.already_filled !== true;
+}
+
 function fillVolume(container: Container): number | null {
-  if (container.already_filled === true) return null;
+  if (!needsFilling(container)) return null;
   if (container.growing_medium !== undefined) return null;
   if (container.volume_l === undefined) return null;
   return container.volume_l * container.quantity;

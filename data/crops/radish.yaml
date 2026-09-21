@@ -48,7 +48,7 @@ suitability:
   container_depth_min_cm: 10.2
   # NC State Table 18-1, 2 quart. Two US quarts is 1.9 L.
   container_volume_min_l: 1.9
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag, windowsill_tray]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

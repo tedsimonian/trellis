@@ -1,0 +1,36 @@
+-- GENERATED FILE. DO NOT EDIT.
+-- Source of truth: data/enums/*.yaml
+-- Written once by: pnpm generate
+-- Adding a value is a change to the source of truth above, not an edit to this
+-- file, and a value that has shipped is never removed: the new one is added and
+-- the old one is left in place.
+--
+-- This is the catch-up step for a database that applied 0001_enums.sql before these labels existed.
+-- 0001 is rewritten in place every time the catalogue grows, so a project that has already recorded
+-- it as applied can never receive a later type or label from it, and nothing reports that: the
+-- migration ledger reads as current on both sides.
+--
+-- Every statement here is additive and idempotent. Nothing drops, renames or reorders a label, and
+-- a database built from the current 0001 already holds all of it, so this file does nothing there.
+-- Each new label states the neighbour it goes next to, so an upgraded database ends with the same
+-- label order a fresh one gets from 0001.
+--
+-- Unlike the four artefacts the catalogue generates, this file is history and is never rewritten:
+-- the next addition writes the next numbered migration beside it.
+
+-- What a container is made of, asked once the gardener has said they have a container rather than a
+-- plot. Null is a real answer and means nobody has said, which is not a default: the question
+-- offers a way to skip it and a skipped answer is recorded as skipped.
+DO $$
+BEGIN
+  IF to_regtype('container_material') IS NULL THEN
+    CREATE TYPE container_material AS ENUM (
+      'terracotta',
+      'plastic',
+      'wood',
+      'fabric',
+      'metal'
+    );
+  END IF;
+END
+$$;

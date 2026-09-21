@@ -65,7 +65,7 @@ suitability:
   # "to a depth of 6 to 10 inches". Both name six inches as the floor, and 6
   # inches is 15.2 cm. See the conflict note: neither figure names a nasturtium.
   container_depth_min_cm: 15.2
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   # Wisconsin is explicit that the trailing types "lack tendrils and do not

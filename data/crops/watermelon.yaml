@@ -41,7 +41,7 @@ suitability:
   container_depth_min_cm: 61.0
   # Beds and open ground only. No consulted source publishes a pot size for a
   # crop that runs four to six feet between rows.
-  container_kinds: [ground, raised_bed]
+  container_kinds: [plot]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

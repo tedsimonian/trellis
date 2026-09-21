@@ -10,6 +10,8 @@ import {
   containerKindSchema,
   type ContainerLengthBand,
   containerLengthBandSchema,
+  type ContainerMaterial,
+  containerMaterialSchema,
   type Exposure,
   exposureSchema,
   type GardenSpace,
@@ -101,6 +103,7 @@ export function climateCellColumns(cell: ClimateCell): ClimateCellColumns {
 
 export interface ContainerColumns {
   readonly kind: ContainerKind;
+  readonly material: ContainerMaterial | null;
   readonly label: string;
   readonly depth_cm: number;
   readonly depth_band: ContainerDepthBand | null;
@@ -117,6 +120,7 @@ export interface ContainerColumns {
 export function containerColumns(container: Container): ContainerColumns {
   return {
     kind: container.kind,
+    material: container.material ?? null,
     label: container.label,
     depth_cm: container.depth_cm,
     depth_band: container.depth_band ?? null,
@@ -368,6 +372,7 @@ export function newPlanting(input: NewPlantingInput): NewPlantingInSpace {
 export const heldContainerSchema = z.object({
   id: z.string().min(1),
   kind: containerKindSchema,
+  material: containerMaterialSchema.nullable(),
   label: z.string(),
   depth_cm: z.number(),
   depth_band: containerDepthBandSchema.nullable(),
@@ -506,6 +511,7 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
     label: row.label,
     depth_cm: row.depth_cm,
     quantity: row.quantity,
+    ...optional('material', row.material),
     ...optional('depth_band', row.depth_band),
     ...optional('length_cm', row.length_cm),
     ...optional('length_band', row.length_band),
