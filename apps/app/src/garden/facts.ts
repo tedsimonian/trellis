@@ -2,10 +2,16 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { CONTAINER_KIND_NAMES, type UnitPreferences } from '@trellis/domain';
 import type { ContainerFacts } from '@trellis/task-engine';
 
-import { answered, sunHoursFrom, type OnboardingAnswers } from '../model/answers';
+import {
+  answered,
+  sunHoursFrom,
+  type ContainerPlan,
+  type OnboardingAnswers,
+} from '../model/answers';
 import { bandById, depthBands, figureOf, lengthIn } from './bands';
 import { A_CONTAINER } from './onboarding-copy';
 import {
+  containerStruggleFor,
   shortlistFor,
   struggleFor,
   type Shortlist,
@@ -13,48 +19,38 @@ import {
   type Struggle,
 } from './shortlist';
 
-function containersFrom(
-  answers: OnboardingAnswers,
-  units: UnitPreferences,
-): readonly ContainerFacts[] {
-  const given = answered(answers, ['containerKind', 'depthBandId']);
-  if (given === null) return [];
+function containersFrom(plan: ContainerPlan, units: UnitPreferences): readonly ContainerFacts[] {
+  if (plan.depthBandId === null) return [];
   return [
-    {
-      kind: given.containerKind,
-      depthCm: figureOf(bandById(depthBands(units.length), given.depthBandId)),
-    },
+    { kind: plan.kind, depthCm: figureOf(bandById(depthBands(units.length), plan.depthBandId)) },
   ];
 }
 
 function spaceFactsFrom(
   answers: OnboardingAnswers,
-  units: UnitPreferences,
   today: Date,
+  containers: readonly ContainerFacts[],
 ): SpaceFacts | null {
   const given = answered(answers, ['place', 'exposure']);
   if (given === null) return null;
   return {
     exposure: given.exposure,
-    containers: containersFrom(answers, units),
+    containers,
     sunHours: answers.sunHours === null ? undefined : sunHoursFrom(answers.sunHours),
     climate: given.place.climate,
     today,
   };
 }
 
-function containerNameFrom(answers: OnboardingAnswers): string {
-  const kind = answers.containerKind;
-  return kind === null ? A_CONTAINER : CONTAINER_KIND_NAMES[kind];
-}
-
+// The crop list is drawn before the container step, so it is given no container rather than the one
+// recommended from the very picks it is narrowing: decisions/0017.
 export function shortlistFrom(
   answers: OnboardingAnswers,
   units: UnitPreferences,
   catalogue: readonly CropRecord[],
   today: Date,
 ): Shortlist | null {
-  const facts = spaceFactsFrom(answers, units, today);
+  const facts = spaceFactsFrom(answers, today, []);
   if (facts === null) return null;
   return shortlistFor({
     catalogue,
@@ -62,8 +58,25 @@ export function shortlistFrom(
     purpose: 'trying_it',
     minutesAWeek: null,
     depthOf: (centimetres) => lengthIn(centimetres, units),
-    containerName: containerNameFrom(answers),
+    containerName: A_CONTAINER,
   });
+}
+
+export function containerStruggleFrom(
+  answers: OnboardingAnswers,
+  units: UnitPreferences,
+  crop: CropRecord,
+  today: Date,
+  plan: ContainerPlan,
+): Struggle | null {
+  const facts = spaceFactsFrom(answers, today, containersFrom(plan, units));
+  if (facts === null) return null;
+  return containerStruggleFor(
+    crop,
+    facts,
+    (centimetres) => lengthIn(centimetres, units),
+    CONTAINER_KIND_NAMES[plan.kind],
+  );
 }
 
 export function struggleFrom(
@@ -71,13 +84,14 @@ export function struggleFrom(
   units: UnitPreferences,
   crop: CropRecord,
   today: Date,
+  plan: ContainerPlan,
 ): Struggle | null {
-  const facts = spaceFactsFrom(answers, units, today);
+  const facts = spaceFactsFrom(answers, today, containersFrom(plan, units));
   if (facts === null) return null;
   return struggleFor(
     crop,
     facts,
     (centimetres) => lengthIn(centimetres, units),
-    containerNameFrom(answers),
+    CONTAINER_KIND_NAMES[plan.kind],
   );
 }

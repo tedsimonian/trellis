@@ -25,8 +25,11 @@ import { wireOf } from '../season/wire';
 import {
   NO_ANSWERS,
   answersAfter,
+  containerEdited,
   togglePick,
   withPick,
+  type ContainerEdit,
+  type ContainerPlan,
   type OnboardingAnswers,
 } from '../model/answers';
 import {
@@ -45,9 +48,11 @@ import {
   CATALOGUE_CURSOR,
   firstCursor,
   nextAfter,
+  SHORTLIST_CURSOR,
   TOWN_CURSOR,
   type Cursor,
 } from './flow';
+import { plansFor } from './recommend';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { postGarden, postSpace } from './post-garden';
 import {
@@ -94,6 +99,7 @@ function startFor(kind: FlowKind, carried: CarriedAnswers | null): OnboardingSta
 type Action =
   | { readonly type: 'back' }
   | { readonly type: 'answer'; readonly patch: Partial<OnboardingAnswers> }
+  | { readonly type: 'container'; readonly key: string; readonly edit: ContainerEdit }
   | { readonly type: 'next' }
   | { readonly type: 'go'; readonly cursor: Cursor }
   | { readonly type: 'working' }
@@ -134,6 +140,14 @@ type Chosen = Extract<Action, { type: 'answer' | 'route' }>;
 
 function reducePicking(state: OnboardingState, action: Exclude<Action, Chosen>): OnboardingState {
   switch (action.type) {
+    case 'container':
+      return {
+        ...state,
+        answers: {
+          ...state.answers,
+          containerEdits: containerEdited(state.answers, action.key, action.edit),
+        },
+      };
     case 'toggle':
       return {
         ...state,
@@ -168,7 +182,7 @@ function judgementFrom(answers: OnboardingAnswers, at: Date): RouteJudgement | n
   return { climate: place.climate, exposure, at, soilTemperatureC: null };
 }
 
-type Picking = Extract<Action, { type: 'toggle' | 'grow' }>;
+type Picking = Extract<Action, { type: 'toggle' | 'grow' | 'container' }>;
 
 function moved(state: OnboardingState, to: Cursor | null): OnboardingState {
   return to === null ? state : { ...state, cursor: to, phase: { kind: 'asking' } };
@@ -213,6 +227,9 @@ const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 export interface OnboardingHandle {
   readonly state: OnboardingState;
   readonly catalogue: readonly CropRecord[];
+  readonly plans: readonly ContainerPlan[];
+  readonly editContainer: (key: string, edit: ContainerEdit) => void;
+  readonly backToThePlants: () => void;
   readonly back: () => void;
   readonly hasWayBack: boolean;
   readonly answer: (patch: Partial<OnboardingAnswers>) => void;
@@ -290,11 +307,14 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     clock,
   );
 
+  const plans = plansFor(state.answers, units, room.containers);
+
   const builtSpace = (answers: CompletedAnswers, at: Date): GardenSpace | null => {
     try {
       return spaceFrom({
         id: `space-${String(at.getTime())}`,
         answers,
+        plans,
         units,
         plannedOn: formatIsoDate(at),
         catalogue: CROP_CATALOGUE,
@@ -386,7 +406,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
 
   const finish = async (): Promise<void> => {
     const { answers } = state;
-    if (writing.current || !isComplete(answers)) return;
+    if (writing.current || !isComplete(answers, plans)) return;
     writing.current = true;
     dispatch({ type: 'working' });
     const space = builtSpace(answers, clock);
@@ -397,6 +417,13 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   return {
     state,
     catalogue: CATALOGUE,
+    plans,
+    editContainer: (key, edit) => {
+      dispatch({ type: 'container', key, edit });
+    },
+    backToThePlants: () => {
+      dispatch({ type: 'go', cursor: SHORTLIST_CURSOR });
+    },
     hasWayBack: backFrom(state.cursor, state.answers, state.kind) !== null || onLeave !== undefined,
     back: () => {
       if (backFrom(state.cursor, state.answers, state.kind) === null) onLeave?.();
@@ -405,7 +432,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     answer: (patch) => {
       dispatch({ type: 'answer', patch });
     },
-    answered: answeredAt(state.cursor, state.answers, state.kind),
+    answered: answeredAt(state.cursor, state.answers, state.kind, plans),
     next: () => {
       dispatch({ type: 'next' });
     },

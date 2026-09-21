@@ -118,6 +118,19 @@ export function struggleFor(
   return firstUnmet(reportFor({ crop, facts, depthOf, containerName }));
 }
 
+export function containerStruggleFor(
+  crop: CropRecord,
+  facts: SpaceFacts,
+  depthOf: (centimetres: number) => string,
+  containerName: string,
+): Struggle | null {
+  const report = reportFor({ crop, facts, depthOf, containerName });
+  const unmet = report.verdicts.find(
+    (verdict) => verdict.struggle !== null && ASKED_OF_A_CONTAINER.includes(verdict.condition),
+  );
+  return unmet?.struggle ?? null;
+}
+
 function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
   return sowingOutlookFor(crop, facts.climate, facts.today, facts.exposure);
 }

@@ -352,6 +352,12 @@ export function sentenceCase(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+const WHATEVER_YOU_PLANT_IN_IT = 'Whatever you plant in it';
+
+export function plantsInThisOne(names: readonly string[]): string {
+  return names.length === 0 ? WHATEVER_YOU_PLANT_IN_IT : sentenceCase(andList(names));
+}
+
 export const ENVIRONMENT = 'Environment';
 export const CONTENTS = 'Contents';
 export const GREENHOUSE = 'Greenhouse';

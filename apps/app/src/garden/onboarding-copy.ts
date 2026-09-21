@@ -162,6 +162,35 @@ export function containerPhrase(count: number, kind: string): string {
   return `${countWordCapitalised(count)} ${kind}`;
 }
 
+export function containerAtDepthPhrase(count: number, kind: string, depth: string): string {
+  return containerPhrase(count, `${depth} ${kind}`);
+}
+
+export const CONTAINERS_AND_PLOTS = 'Containers and plots';
+
+export const WHAT_I_WOULD_PUT_THESE_IN = 'What I would put these in';
+
+export const CHANGE_ANYTHING_THAT_IS_WRONG =
+  'Filled in from the plants you picked. Change anything that is not right.';
+
+export const CONTAINER_ROW_LABEL = {
+  kind: 'What it is',
+  material: 'Made of',
+  depthBandId: 'Depth',
+  lengthBandId: 'Length',
+  widthBandId: 'Width',
+  alreadyFilled: 'Soil in it already',
+} as const;
+
+export const KEEP_WHAT_IS_THERE = 'Close and keep what is there';
+
+export const SOME_WILL_STRUGGLE_NOW = 'Some of these will struggle in that';
+
+export const SOME_WILL_STRUGGLE_BODY =
+  'I could not ask this until the container was described. Change the card holding it above, or go back and change the plants.';
+
+export const GO_BACK_TO_THE_PLANTS = 'Go back to the plants';
+
 const TIME_NOUN: Readonly<Record<TimeUnit, { readonly one: string; readonly many: string }>> = {
   minute: { one: 'minute', many: 'minutes' },
   hour: { one: 'hour', many: 'hours' },

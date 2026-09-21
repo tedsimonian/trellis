@@ -36,7 +36,6 @@ import {
   BESIDE_ANSWERS,
   MATERIAL_ANSWERS,
   SUN_HOURS_ANSWERS,
-  type OnboardingAnswers,
 } from '../model/answers';
 
 export type QuestionId =
@@ -73,7 +72,9 @@ export interface Question {
 }
 
 // Ground indoors is not a thing a gardener has, so indoors offers the one kind it can.
-const KINDS_BY_EXPOSURE: Readonly<Record<Exposure, readonly ContainerKind[]>> = {
+export const KINDS_BY_EXPOSURE: Readonly<
+  Record<Exposure, readonly [ContainerKind, ...ContainerKind[]]>
+> = {
   outdoor: ['container', 'plot'],
   greenhouse: ['container', 'plot'],
   indoor: ['container'],
@@ -241,38 +242,6 @@ export function questionsFor(
     FILLED_QUESTION,
     GROWING_QUESTION,
   ];
-}
-
-export function onboardingQuestionsFor(
-  exposure: Exposure,
-  containerKind: ContainerKind | null,
-): readonly SettingUpQuestion[] {
-  const asked = questionsFor(exposure, containerKind).filter(askedWhileSettingUp);
-  if (containerKind !== null && isPlot(containerKind)) return asked;
-  return asked.filter((question) => question.id !== 'alreadyFilled');
-}
-
-const ASKED_WHILE_SETTING_UP = [
-  'containerKind',
-  'material',
-  'count',
-  'lengthBandId',
-  'widthBandId',
-  'depthBandId',
-  'alreadyFilled',
-] as const satisfies readonly QuestionId[];
-
-export type SettingUpQuestionId = (typeof ASKED_WHILE_SETTING_UP)[number];
-
-export type SettingUpQuestion = Question & { readonly id: SettingUpQuestionId };
-
-function askedWhileSettingUp(question: Question): question is SettingUpQuestion {
-  return (ASKED_WHILE_SETTING_UP as readonly QuestionId[]).includes(question.id);
-}
-
-export function questionAt(answers: OnboardingAnswers, index: number): SettingUpQuestion | null {
-  if (answers.exposure === null) return null;
-  return onboardingQuestionsFor(answers.exposure, answers.containerKind)[index] ?? null;
 }
 
 export function countWithin(count: number, containersLeft: number | null): number {

@@ -107,8 +107,9 @@ and a period. Onboarding and settings ask it with the same control. The five
 now only reads one back off a phone that stored one.
 `packages/domain/src/time-investment.ts`
 
-**Plan** — A subscription tier, or the schedule of jobs. Two unrelated things.
-`packages/domain/src/entitlements.ts`
+**Plan** — Three unrelated things. A subscription tier, the schedule of jobs,
+and the container setting up recommends for one group of picks.
+`packages/domain/src/entitlements.ts`, `apps/app/src/garden/recommend.ts`
 
 **Band** — A named range standing in for a number nobody can measure. Also a
 span of frost dates, and also a strip on a screen.

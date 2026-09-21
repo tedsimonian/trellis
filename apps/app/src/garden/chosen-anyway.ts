@@ -21,10 +21,11 @@ export function chosenAnyway(
 ): Struggle | null {
   if (crop === undefined || planting.status !== PLANNED) return null;
   const chosenOn = parseIsoDate(planting.stage_entered_on);
+  const container = space.containers.find((one) => one.id === planting.container_id) ?? null;
   return struggleFor(
     crop,
-    factsForSpace(space, climate, chosenOn),
+    factsForSpace(space, climate, chosenOn, container),
     (centimetres) => lengthIn(centimetres, units),
-    containerNameFor(space),
+    containerNameFor(space, container),
   );
 }

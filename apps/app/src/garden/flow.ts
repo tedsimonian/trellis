@@ -1,5 +1,5 @@
-import type { OnboardingAnswers } from '../model/answers';
-import { onboardingQuestionsFor, questionAt } from './questions';
+import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
+import { planIsComplete } from './recommend';
 import { routesToAsk } from './route';
 import { stepCount } from './onboarding-copy';
 import {
@@ -26,7 +26,7 @@ const LIVE_CURSOR: Cursor = { route: 'Live', question: 0 };
 
 const FOUND_CURSOR: Cursor = { route: 'Found', question: 0 };
 
-const SHORTLIST_CURSOR: Cursor = { route: 'Shortlist', question: 0 };
+export const SHORTLIST_CURSOR: Cursor = { route: 'Shortlist', question: 0 };
 
 export function firstCursor(kind: FlowKind): Cursor {
   const [first] = lineOf(kind);
@@ -34,15 +34,9 @@ export function firstCursor(kind: FlowKind): Cursor {
   return { route: first, question: 0 };
 }
 
-function questionCount(answers: OnboardingAnswers): number {
-  if (answers.exposure === null) return 0;
-  return onboardingQuestionsFor(answers.exposure, answers.containerKind).length;
-}
-
 type Screens = (answers: OnboardingAnswers) => number;
 
 const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
-  Question: questionCount,
   Route: (answers) => routesToAsk(answers.routes).length,
   Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Plants: () => 0,
@@ -157,33 +151,34 @@ export function backFrom(
   return along(cursor.route, answers, kind, -1);
 }
 
-type Answered = (answers: OnboardingAnswers, at: number, kind: FlowKind) => boolean;
+interface Asked {
+  readonly answers: OnboardingAnswers;
+  readonly kind: FlowKind;
+  readonly plans: readonly ContainerPlan[];
+}
+
+type Answered = (asked: Asked) => boolean;
 
 const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
-  Live: (answers) => answers.place !== null,
-  Town: (answers) => answers.place !== null,
-  Found: (answers) => answers.place !== null,
-  Grow: (answers) => answers.exposure !== null,
-  Greenhouse: (answers) => answers.greenhouseStructure !== null,
-  Question: questionAnswered,
+  Live: ({ answers }) => answers.place !== null,
+  Town: ({ answers }) => answers.place !== null,
+  Found: ({ answers }) => answers.place !== null,
+  Grow: ({ answers }) => answers.exposure !== null,
+  Greenhouse: ({ answers }) => answers.greenhouseStructure !== null,
+  Containers: ({ plans }) => plans.length > 0 && plans.every(planIsComplete),
   Time: () => true,
-  Sun: (answers) => answers.sunHours !== null,
+  Sun: ({ answers }) => answers.sunHours !== null,
   Plants: () => true,
-  Shortlist: (answers, _at, kind) => kind === 'another-space' || answers.picks.length > 0,
+  Shortlist: ({ answers, kind }) => kind === 'another-space' || answers.picks.length > 0,
   Route: () => true,
   Name: () => true,
 };
 
-function questionAnswered(answers: OnboardingAnswers, at: number): boolean {
-  const question = questionAt(answers, at);
-  if (question === null) return false;
-  const given = answers[question.id];
-  if (question.answered.kind === 'choice') {
-    return question.answered.options.some((option) => option.value === given);
-  }
-  return question.answered.kind === 'count' || given !== null;
-}
-
-export function answeredAt(cursor: Cursor, answers: OnboardingAnswers, kind: FlowKind): boolean {
-  return ANSWERED[cursor.route](answers, cursor.question, kind);
+export function answeredAt(
+  cursor: Cursor,
+  answers: OnboardingAnswers,
+  kind: FlowKind,
+  plans: readonly ContainerPlan[],
+): boolean {
+  return ANSWERED[cursor.route]({ answers, kind, plans });
 }
