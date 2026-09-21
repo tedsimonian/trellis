@@ -4,7 +4,14 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { bandOptionsFor } from '../../garden/band-choices';
-import { LENGTH, ONE_FEWER, ONE_MORE, plantsInThisOne, WIDTH } from '../../garden/copy';
+import {
+  LENGTH,
+  NOT_SAID_YET,
+  ONE_FEWER,
+  ONE_MORE,
+  plantsInThisOne,
+  WIDTH,
+} from '../../garden/copy';
 import {
   ALREADY_FILLED_LABEL,
   CHANGE_ANYTHING_THAT_IS_WRONG,
@@ -14,7 +21,6 @@ import {
   IS_THERE_SOIL_IN_IT_ALREADY,
   KEEP_WHAT_IS_THERE,
   MATERIAL_LABEL,
-  NOT_SAID_YET,
   SOIL_DEPTH,
   SOME_WILL_STRUGGLE_BODY,
   SOME_WILL_STRUGGLE_NOW,

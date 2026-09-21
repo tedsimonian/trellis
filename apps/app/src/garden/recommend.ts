@@ -75,9 +75,11 @@ function groupsWithinRoom(groups: readonly Group[], room: number | null): readon
 
 function kindFor(slugs: readonly string[], exposure: Exposure): ContainerKind {
   const offered = KINDS_BY_EXPOSURE[exposure];
-  const shared = offered.find((kind) =>
-    slugs.every((slug) => recordFor(slug)?.suitability.container_kinds.includes(kind) ?? false),
-  );
+  const stated = slugs.flatMap((slug) => {
+    const kinds = recordFor(slug)?.suitability.container_kinds ?? [];
+    return kinds.length === 0 ? [] : [kinds];
+  });
+  const shared = offered.find((kind) => stated.every((kinds) => kinds.includes(kind)));
   return shared ?? offered[0];
 }
 

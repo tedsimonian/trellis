@@ -178,8 +178,6 @@ export const CONTAINER_ROW_LABEL = {
   alreadyFilled: 'Soil in it already',
 } as const;
 
-export const NOT_SAID_YET = 'Not said';
-
 export const KEEP_WHAT_IS_THERE = 'Close and keep what is there';
 
 export const SOME_WILL_STRUGGLE_NOW = 'Some of these will struggle in that';

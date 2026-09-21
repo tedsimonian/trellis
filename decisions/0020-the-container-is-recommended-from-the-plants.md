@@ -19,8 +19,9 @@ every time it is read. Nothing stores a recommendation, so nothing goes stale.
 ## What is recommended, and what is only asked
 
 Recommended: the kind, the depth and the count. The kind is the first kind the exposure offers that
-every crop in the group accepts, which prefers a container, because a container is possible anywhere
-and ground is not. The depth is the band the group was formed from. The count is one container per
+every crop in the group stating a kind accepts, which prefers a container, because a container is
+possible anywhere and ground is not. A crop stating no kind states nothing, so it narrows nothing;
+`container_kind` still refuses it, which is what the struggles below are for. The depth is the band the group was formed from. The count is one container per
 crop in the group, capped by the plan's container allowance.
 
 Asked and never invented: the material, and a plot's length, width and whether it is filled
