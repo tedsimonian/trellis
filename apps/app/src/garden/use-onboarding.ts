@@ -153,11 +153,12 @@ function moved(state: OnboardingState, to: Cursor | null): OnboardingState {
 }
 
 function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>): OnboardingState {
+  const held = writingTheGarden(state);
   switch (action.type) {
     case 'back':
-      return moved(state, backFrom(state.cursor, state.answers, state.kind));
+      return held ? state : moved(state, backFrom(state.cursor, state.answers, state.kind));
     case 'next':
-      return moved(state, nextAfter(state.cursor, state.answers, state.kind));
+      return held ? state : moved(state, nextAfter(state.cursor, state.answers, state.kind));
     case 'ask-town':
       return moved(state, TOWN_CURSOR);
     default:
@@ -424,6 +425,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
 
 function endsTheFlow(state: OnboardingState): boolean {
   return nextAfter(state.cursor, state.answers, state.kind) === null;
+}
+
+function writingTheGarden(state: OnboardingState): boolean {
+  return state.phase.kind === 'working' && endsTheFlow(state);
 }
 
 function askedNow(state: OnboardingState, at: Date): RouteAsk | null {
