@@ -24,9 +24,7 @@ import { PROSE_MEASURE } from '../ui/prose';
 
 const STEP_TRACK_HEIGHT = tokens.space['2xs'];
 
-const WIZARD_GUTTER = tokens.space.lg;
-
-const PICK_MARK_SIZE = tokens.icon.size.md;
+export const WIZARD_GUTTER = tokens.space.lg;
 
 const PICK_CHOSEN_BORDER = tokens.border.meaningful;
 

@@ -15,7 +15,7 @@ function contentRegion(width: number): number {
   return railBeside(width) ? width - tokens.layout.navRailWidth : width;
 }
 
-export function containerWidth(width: number): number {
-  const filled = contentRegion(width) - tokens.layout.screenGutter * 2;
+export function containerWidth(width: number, gutter: number = tokens.layout.screenGutter): number {
+  const filled = contentRegion(width) - gutter * 2;
   return Math.max(tokens.layout.containerMin, filled);
 }
