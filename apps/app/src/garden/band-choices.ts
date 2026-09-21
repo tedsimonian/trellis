@@ -1,6 +1,6 @@
 import type { UnitPreferences } from '@trellis/domain';
 
-import { bandById, bandLabel, depthBands, lengthBands } from './bands';
+import { bandLabel, depthBands, lengthBands } from './bands';
 import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from './onboarding-copy';
 import type { ChoiceOption, Dimension, Question } from './questions';
 
@@ -17,16 +17,6 @@ export function bandOptionsFor(
     value: band.id,
     label: bandLabel(band, units, UNDER, OPEN_HIGH[dimension], BAND_JOINER),
   }));
-}
-
-export function depthWordsFor(bandId: string, units: UnitPreferences): string {
-  return bandLabel(
-    bandById(depthBands(units.length), bandId),
-    units,
-    UNDER,
-    OPEN_HIGH.depth,
-    BAND_JOINER,
-  );
 }
 
 export function bandChoicesFor(

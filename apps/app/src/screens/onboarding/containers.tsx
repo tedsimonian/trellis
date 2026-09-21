@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { bandOptionsFor } from '../../garden/band-choices';
-import { LENGTH, ONE_FEWER, ONE_MORE, WIDTH } from '../../garden/copy';
+import { LENGTH, ONE_FEWER, ONE_MORE, plantsInThisOne, WIDTH } from '../../garden/copy';
 import {
   ALREADY_FILLED_LABEL,
   CHANGE_ANYTHING_THAT_IS_WRONG,
@@ -21,7 +21,6 @@ import {
   WHAT_IS_IT_MADE_OF,
   WHAT_IT_GROWS_IN,
   WHAT_I_WOULD_PUT_THESE_IN,
-  plantsInThisOne,
 } from '../../garden/onboarding-copy';
 import { Card, Note, Question } from '../../garden/onboarding';
 import { containerCountNoun } from '../../garden/space';

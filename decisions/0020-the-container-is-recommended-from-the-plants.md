@@ -54,6 +54,22 @@ checks that need only place and exposure stop. `shortlistFrom` in
 `apps/app/src/garden/facts.ts` passes no container for that reason; `spaceFrom` passes the real ones,
 so what is written still reads them.
 
+## The label is not an identity
+
+A container's label is its count phrase, the same string the add-container flow writes, so two
+containers of the same kind and count in one space are called the same thing. `unmistakableContainers`
+in `apps/app/src/garden/link-space.ts` fingerprints a held container by kind and label and drops any
+fingerprint it meets twice, so linking a space again — a reinstall, a second device, a write whose
+identity was never remembered — matches neither of the pair, and `sendEach` refuses the plantings in
+them. Setting up meets that pair far more often now that a space starts with one container per depth
+group rather than one in total.
+
+It is left as it is. A label cannot carry an identity in the first place: `set_container_label` lets a
+gardener call two containers the same thing whatever setting up wrote. The fix is in
+`linkedContainers`, pairing the containers behind a repeated fingerprint in order rather than
+discarding them, and it has to land with the add-container flow, which labels the same way. Doing it
+here would put matching machinery in a change about recommending a container.
+
 ## What this rules out
 
 A single container per space during setup. `spaceFrom` writes one per group and each planting names

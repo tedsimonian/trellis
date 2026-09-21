@@ -1,6 +1,6 @@
 import type { TimeUnit } from '@trellis/domain';
 
-import { capitalised, countWordCapitalised } from '../day/copy';
+import { countWordCapitalised } from '../day/copy';
 import { countWord } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
@@ -167,32 +167,12 @@ export interface ContainerCount {
   readonly noun: string;
 }
 
-export function containerSetPhrase(parts: readonly ContainerCount[]): string {
-  const [first, ...rest] = parts;
-  if (first === undefined) return '';
+export function containerSetPhrase(first: ContainerCount, second: ContainerCount | null): string {
   const head = containerPhrase(first.count, first.noun);
-  if (rest.length === 0) return head;
-  return `${head} and ${rest.map((one) => `${countWord(one.count)} ${one.noun}`).join(', ')}`;
-}
-
-export function namesInAList(names: readonly string[]): string {
-  const last = names.at(-1);
-  if (last === undefined) return '';
-  if (names.length === 1) return last;
-  return `${names.slice(0, -1).join(', ')} and ${last}`;
+  return second === null ? head : `${head} and ${countWord(second.count)} ${second.noun}`;
 }
 
 export const WHAT_I_WOULD_PUT_THESE_IN = 'What I would put these in';
-
-const WHATEVER_YOU_PLANT_IN_IT = 'Whatever you plant in it';
-
-export function plantsInThisOne(names: readonly string[]): string {
-  return names.length === 0 ? WHATEVER_YOU_PLANT_IN_IT : capitalised(namesInAList(names));
-}
-
-export function containerDepthLabel(container: string, depth: string): string {
-  return `${container}, ${depth}`;
-}
 
 export const CHANGE_ANYTHING_THAT_IS_WRONG =
   'Filled in from the plants you picked. Change anything that is not right.';

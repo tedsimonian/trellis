@@ -37,12 +37,10 @@ import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './
 import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
-  containerDepthLabel,
   containerPhrase,
   containerSetPhrase,
   type ContainerCount,
 } from './onboarding-copy';
-import { depthWordsFor } from './band-choices';
 import { struggleFrom } from './facts';
 import { planIsComplete } from './recommend';
 import { routeFor } from './route';
@@ -137,13 +135,14 @@ export function spaceLabelFor(kind: ContainerKind, count: number): string {
 const KIND_ORDER: readonly ContainerKind[] = ['container', 'plot'];
 
 export function spaceLabelForPlans(plans: readonly ContainerPlan[]): string {
-  const parts: ContainerCount[] = KIND_ORDER.flatMap((kind) => {
+  const [first, second] = KIND_ORDER.flatMap<ContainerCount>((kind) => {
     const count = plans
       .filter((plan) => plan.kind === kind)
       .reduce((sum, plan) => sum + plan.count, 0);
     return count === 0 ? [] : [{ count, noun: containerCountNoun(kind, count) }];
   });
-  return containerSetPhrase(parts);
+  if (first === undefined) return '';
+  return containerSetPhrase(first, second ?? null);
 }
 
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {
@@ -238,10 +237,7 @@ function bedFigures(
 
 function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences): PlannedContainer {
   const { depthBand, depthCm, sides } = sizeOf(plan, units);
-  const label = containerDepthLabel(
-    spaceLabelFor(plan.kind, plan.count),
-    depthWordsFor(depthBand, units),
-  );
+  const label = spaceLabelFor(plan.kind, plan.count);
   return {
     id,
     kind: plan.kind,
