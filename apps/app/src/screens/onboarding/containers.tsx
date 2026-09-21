@@ -21,6 +21,7 @@ import {
   WHAT_IS_IT_MADE_OF,
   WHAT_IT_GROWS_IN,
   WHAT_I_WOULD_PUT_THESE_IN,
+  WHATEVER_YOU_PLANT_IN_IT,
   namesInAList,
 } from '../../garden/onboarding-copy';
 import { Card, Note, Question } from '../../garden/onboarding';
@@ -123,6 +124,11 @@ function fieldsOf(plan: ContainerPlan): readonly PlanField[] {
   return isPlot(plan.kind) ? [...shared, ...PLOT_FIELDS] : [...shared, 'material'];
 }
 
+function headingFor(plan: ContainerPlan): string {
+  const names = namesOf(plan);
+  return names.length === 0 ? WHATEVER_YOU_PLANT_IN_IT : namesInAList([...names]);
+}
+
 interface Editing {
   readonly key: string;
   readonly field: PlanField;
@@ -152,7 +158,7 @@ function PlanCard({
           },
         }));
   return (
-    <Card heading={namesInAList([...namesOf(plan)])}>
+    <Card heading={headingFor(plan)}>
       <View style={styles.count}>
         <CountedField
           fewerDisabled={plan.count <= COUNT_OPENS_AT}
@@ -182,12 +188,14 @@ function Struggles({
   readonly units: UnitPreferences;
 }): React.JSX.Element | null {
   const today = dayStartOf(deviceDateOf(useClock()));
-  const found = flow.state.answers.picks.flatMap((slug) => {
-    const crop = flow.catalogue.find((one) => one.slug === slug);
-    if (crop === undefined) return [];
-    const struggle = struggleFrom(flow.state.answers, units, crop, today, flow.plans);
-    return struggle === null ? [] : [{ name: crop.common_name, reason: struggle.reason }];
-  });
+  const found = flow.plans.flatMap((plan) =>
+    plan.slugs.flatMap((slug) => {
+      const crop = flow.catalogue.find((one) => one.slug === slug);
+      if (crop === undefined) return [];
+      const struggle = struggleFrom(flow.state.answers, units, crop, today, [plan]);
+      return struggle === null ? [] : [{ name: crop.common_name, reason: struggle.reason }];
+    }),
+  );
   if (found.length === 0) return null;
   return (
     <View style={styles.struggles}>

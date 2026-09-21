@@ -65,6 +65,14 @@ function groupsOf(picks: readonly string[], system: UnitSystem): readonly Group[
   return orderedGroups(byKey, system);
 }
 
+function groupsWithinRoom(groups: readonly Group[], room: number | null): readonly Group[] {
+  if (room === null || groups.length <= Math.max(COUNT_OPENS_AT, room)) return groups;
+  const [shallowest, next, ...rest] = groups;
+  if (shallowest === undefined || next === undefined) return groups;
+  const merged = { key: next.key, slugs: [...shallowest.slugs, ...next.slugs] };
+  return groupsWithinRoom([merged, ...rest], room);
+}
+
 function kindFor(slugs: readonly string[], exposure: Exposure): ContainerKind {
   const offered = KINDS_BY_EXPOSURE[exposure];
   const shared = offered.find((kind) =>
@@ -108,9 +116,8 @@ export function plansFor(
 ): readonly ContainerPlan[] {
   const { exposure } = answers;
   if (exposure === null) return [];
-  const recommended = groupsOf(answers.picks, units.length).map((group) =>
-    recommendedFor(group, exposure),
-  );
+  const groups = groupsWithinRoom(groupsOf(answers.picks, units.length), room);
+  const recommended = groups.map((group) => recommendedFor(group, exposure));
   const edited = recommended.map((plan) => ({ ...plan, ...answers.containerEdits[plan.key] }));
   return withinRoom(edited, room);
 }

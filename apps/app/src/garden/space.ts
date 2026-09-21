@@ -277,6 +277,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
           container: containers[at],
           slug,
           input,
+          plan,
           sharing: plan.slugs.length,
         }),
       ),
@@ -289,17 +290,18 @@ interface ChosenPlantingInput {
   readonly container: PlannedContainer | undefined;
   readonly slug: string;
   readonly input: SpaceInput;
+  readonly plan: ContainerPlan;
   readonly sharing: number;
 }
 
 function chosenPlanting(chosen: ChosenPlantingInput): unknown {
-  const { id, container, slug, input, sharing } = chosen;
+  const { id, container, slug, input, plan, sharing } = chosen;
   if (container === undefined) throw new Error(`${slug} has no container to grow in.`);
   const crop = input.catalogue[slug];
   const struggle =
     crop === undefined
       ? null
-      : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn), input.plans);
+      : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn), [plan]);
   const route = routeFor(input.answers.routes, slug);
   const source = sourceForPick(crop, struggle, route);
   return {

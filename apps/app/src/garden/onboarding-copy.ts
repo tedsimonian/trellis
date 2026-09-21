@@ -184,6 +184,8 @@ export function namesInAList(names: readonly string[]): string {
 
 export const WHAT_I_WOULD_PUT_THESE_IN = 'What I would put these in';
 
+export const WHATEVER_YOU_PLANT_IN_IT = 'Whatever you plant in it';
+
 export const CHANGE_ANYTHING_THAT_IS_WRONG =
   'Filled in from the plants you picked. Change anything that is not right.';
 

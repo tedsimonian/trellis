@@ -18,8 +18,6 @@ import {
   type Struggle,
 } from './shortlist';
 
-const NO_CONTAINER_YET: readonly ContainerPlan[] = [];
-
 function containersFrom(
   plans: readonly ContainerPlan[],
   units: UnitPreferences,
@@ -67,7 +65,7 @@ export function shortlistFrom(
   catalogue: readonly CropRecord[],
   today: Date,
 ): Shortlist | null {
-  const facts = spaceFactsFrom(answers, units, today, NO_CONTAINER_YET);
+  const facts = spaceFactsFrom(answers, units, today, []);
   if (facts === null) return null;
   return shortlistFor({
     catalogue,
@@ -75,7 +73,7 @@ export function shortlistFrom(
     purpose: 'trying_it',
     minutesAWeek: null,
     depthOf: (centimetres) => lengthIn(centimetres, units),
-    containerName: containerNameFrom(NO_CONTAINER_YET),
+    containerName: A_CONTAINER,
   });
 }
 
