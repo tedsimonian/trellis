@@ -62,7 +62,7 @@ import { placeFinder } from './place-finder';
 import { forecastFor, plannedSeason } from '../season/season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind, OnboardingRoute } from '../model/steps';
-import { stepOf } from '../model/steps';
+import { stepOf, totalSteps } from '../model/steps';
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 
@@ -259,7 +259,7 @@ function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
     const step = stepOf(kind, route);
     if (recorded.current.has(step)) return;
     recorded.current.add(step);
-    recordAnalytics({ name: 'setting.up.reached', flow: kind, step });
+    recordAnalytics({ name: 'setting.up.reached', flow: kind, step, steps: totalSteps(kind) });
   }, [kind, route]);
 }
 

@@ -7,6 +7,7 @@ import { dayAndMonth, windowDateOf } from '../model/calendar';
 import {
   conditionsFor,
   firstUnmet,
+  refusingCondition,
   type ConditionInput,
   type ConditionReport,
   type ConditionVerdict,
@@ -14,7 +15,7 @@ import {
   type Struggle,
   type StruggleKind,
 } from './conditions';
-import type { GrowingCondition } from './verdicts';
+import type { CropStatus, GrowingCondition } from './verdicts';
 import {
   DISTINGUISHING_CLAUSE,
   crowdedOutLine,
@@ -93,14 +94,16 @@ function unasked(verdict: ConditionVerdict): ConditionVerdict {
     : verdict;
 }
 
+function statusOf(report: ConditionReport): CropStatus {
+  if (refusingCondition(report) !== null) return 'cannot_grow_here';
+  return firstUnmet(report) === null ? 'fits_here' : 'will_struggle';
+}
+
 function reportFor(input: ConditionInput): ConditionReport {
   const report = conditionsFor(input);
   if (input.facts.containers.length > 0) return report;
-  const verdicts = report.verdicts.map(unasked);
-  if (report.status === 'cannot_grow_here') return { verdicts, status: report.status };
-  const status =
-    firstUnmet({ verdicts, status: report.status }) === null ? 'fits_here' : 'will_struggle';
-  return { verdicts, status };
+  const masked: ConditionReport = { verdicts: report.verdicts.map(unasked), status: report.status };
+  return { verdicts: masked.verdicts, status: statusOf(masked) };
 }
 
 export function struggleFor(

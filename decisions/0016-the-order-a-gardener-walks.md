@@ -25,10 +25,11 @@ The catalogue is reached forwards, by the shortlist's own button, and returns to
 
 `container_kind`, `rooting_depth` and `growing_medium` need a container. Drawn before one is
 answered, they are marked not said rather than unmet, so no crop is refused for a container nobody
-has described. No screen redraws the list once the container and sun answers arrive, so those
-three marks stay not said for the whole wizard. The answers are read when the space is written:
-`spaceFrom` calls `struggleFrom` with the full facts, so the struggle still decides whether a pick
-starts as seed or seedling.
+has described. Walk back to the shortlist after answering them and it is drawn again with the
+container and the sun in hand, so the marks are real there. Nothing walks the gardener back on its
+own, so a pick made before the container was described is never revisited unless they go looking.
+What is written reads them either way: `spaceFrom` calls `struggleFrom` with the full facts, so the
+struggle still decides whether a pick starts as seed or seedling.
 
 ## The onboarding shortlist is never sized by time
 
@@ -44,8 +45,8 @@ Time sizes how much of each crop to grow, not how long the list is.
 ## What this leaves open
 
 A pick is no longer withdrawn when the container or the sun answer turns out to be wrong for it.
-Both are asked after the picks are made, and nothing redraws the list from them. The gardener is
-left with a planting the space does not suit and is never told. The container recommended from the
+Both are asked after the picks are made, and nothing brings the gardener back to the list to show
+them. The gardener is left with a planting the space does not suit and is never told. The container recommended from the
 picks in [tedsimonian/trellis#524](https://github.com/tedsimonian/trellis/issues/524) is what closes
 that, and it is not built.
 
