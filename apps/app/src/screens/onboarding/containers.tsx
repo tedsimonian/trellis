@@ -23,6 +23,7 @@ import {
   WHAT_I_WOULD_PUT_THESE_IN,
 } from '../../garden/onboarding-copy';
 import { Card, Note, Question } from '../../garden/onboarding';
+import { ContainerRoom } from '../../garden/container-room';
 import { containerCountNoun } from '../../garden/space';
 import { namesOf, roomLeftFor } from '../../garden/recommend';
 import {
@@ -151,25 +152,28 @@ function PlanCard({
           },
         }));
   return (
-    <Card heading={plantsInThisOne(namesOf(plan))}>
-      <View style={styles.count}>
-        <CountedField
-          fewerDisabled={plan.count <= COUNT_OPENS_AT}
-          fewerLabel={ONE_FEWER}
-          moreDisabled={countIsCapped(plan.count, room)}
-          moreLabel={ONE_MORE}
-          noun={containerCountNoun(plan.kind, plan.count)}
-          onFewer={() => {
-            flow.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
-          }}
-          onMore={() => {
-            flow.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
-          }}
-          value={plan.count}
-        />
-      </View>
-      <PickGroup rows={rows} />
-    </Card>
+    <>
+      <Card heading={plantsInThisOne(namesOf(plan))}>
+        <View style={styles.count}>
+          <CountedField
+            fewerDisabled={plan.count <= COUNT_OPENS_AT}
+            fewerLabel={ONE_FEWER}
+            moreDisabled={countIsCapped(plan.count, room)}
+            moreLabel={ONE_MORE}
+            noun={containerCountNoun(plan.kind, plan.count)}
+            onFewer={() => {
+              flow.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
+            }}
+            onMore={() => {
+              flow.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
+            }}
+            value={plan.count}
+          />
+        </View>
+        <PickGroup rows={rows} />
+      </Card>
+      <ContainerRoom count={plan.count} room={room} />
+    </>
   );
 }
 

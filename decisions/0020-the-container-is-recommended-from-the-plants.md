@@ -54,21 +54,26 @@ checks that need only place and exposure stop. `shortlistFrom` in
 `apps/app/src/garden/facts.ts` passes no container for that reason; `spaceFrom` passes the real ones,
 so what is written still reads them.
 
-## The label is not an identity
+## The label is not an identity, so the fingerprint stopped reading it alone
 
 A container's label is its count phrase, the same string the add-container flow writes, so two
-containers of the same kind and count in one space are called the same thing. `unmistakableContainers`
-in `apps/app/src/garden/link-space.ts` fingerprints a held container by kind and label and drops any
-fingerprint it meets twice, so linking a space again — a reinstall, a second device, a write whose
-identity was never remembered — matches neither of the pair, and `sendEach` refuses the plantings in
-them. Setting up meets that pair far more often now that a space starts with one container per depth
-group rather than one in total.
+containers of the same kind and count in one space are called the same thing. That is the ordinary
+shape of a space now: one container per depth group, and two groups each holding one crop are both
+`one container`. `unmistakableContainers` in `apps/app/src/garden/link-space.ts` drops any
+fingerprint it meets twice, so a space linked again — a reinstall, a second device, a write whose
+identity was never remembered — matched neither of the pair, and `sendEach` refused every planting in
+the space with nothing said to the gardener.
 
-It is left as it is. A label cannot carry an identity in the first place: `set_container_label` lets a
-gardener call two containers the same thing whatever setting up wrote. The fix is in
-`linkedContainers`, pairing the containers behind a repeated fingerprint in order rather than
-discarding them, and it has to land with the add-container flow, which labels the same way. Doing it
-here would put matching machinery in a change about recommending a container.
+A label is a name, so it is not asked to carry an identity. The fingerprint reads the kind, the
+label, the depth and the count, and `apps/app/src/garden/post-planting.ts` carries those columns
+back. Two depth groups always differ in depth, because the depth is what grouped them, so the pair
+setting up produces is no longer a tie at all. The depth is compared to one decimal place: the column
+is a Postgres `real` and the figure comes back near rather than equal.
+
+What stays ambiguous is two containers a gardener has genuinely made the same — same kind, same
+label, same depth, same count — which the add-container flow could already produce and which the
+repository still drops. Nothing on the device tells them apart either, so pairing them in order would
+be a guess at which is which.
 
 ## What this rules out
 
