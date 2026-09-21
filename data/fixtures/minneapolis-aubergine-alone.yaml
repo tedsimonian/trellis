@@ -35,7 +35,7 @@ grow_light: none
 
 containers:
   - id: aubergine-bed
-    kind: raised_bed
+    kind: plot
     label: the aubergine bed
     depth_cm: 40
     volume_l: 900

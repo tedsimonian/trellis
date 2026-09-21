@@ -91,18 +91,11 @@ export type ContainerDepthBand = (typeof CONTAINER_DEPTH_BAND_VALUES)[number];
 export const containerDepthBandSchema = z.enum(CONTAINER_DEPTH_BAND_VALUES);
 
 /**
- * What the plants are growing in. Shared between the crop record's `container_kinds` allow-list and
- * the `containers.kind` column, so a crop cannot declare suitability for something a user cannot
- * own.
+ * What the plants are growing in, at the only grain a gardener can answer without being taught the
+ * vocabulary first. Shared between the crop record's `container_kinds` allow-list and the
+ * `containers.kind` column, so a crop cannot declare suitability for something a user cannot own.
  */
-export const CONTAINER_KIND_VALUES = [
-  'ground',
-  'raised_bed',
-  'pot',
-  'plastic_container',
-  'grow_bag',
-  'windowsill_tray',
-] as const;
+export const CONTAINER_KIND_VALUES = ['container', 'plot'] as const;
 
 export type ContainerKind = (typeof CONTAINER_KIND_VALUES)[number];
 
@@ -133,6 +126,23 @@ export const CONTAINER_LENGTH_BAND_VALUES = [
 export type ContainerLengthBand = (typeof CONTAINER_LENGTH_BAND_VALUES)[number];
 
 export const containerLengthBandSchema = z.enum(CONTAINER_LENGTH_BAND_VALUES);
+
+/**
+ * What a container is made of, asked once the gardener has said they have a container rather than a
+ * plot. Null is a real answer and means nobody has said, which is not a default: the question
+ * offers a way to skip it and a skipped answer is recorded as skipped.
+ */
+export const CONTAINER_MATERIAL_VALUES = [
+  'terracotta',
+  'plastic',
+  'wood',
+  'fabric',
+  'metal',
+] as const;
+
+export type ContainerMaterial = (typeof CONTAINER_MATERIAL_VALUES)[number];
+
+export const containerMaterialSchema = z.enum(CONTAINER_MATERIAL_VALUES);
 
 /**
  * How far a wrong crop fact reaches. This is what triage sorts on, because one report of a wrong
@@ -1439,40 +1449,18 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'container_kind',
     ordered: false,
     summary:
-      "What the plants are growing in. Shared between the crop record's `container_kinds` allow-list and the `containers.kind` column, so a crop cannot declare suitability for something a user cannot own.",
+      "What the plants are growing in, at the only grain a gardener can answer without being taught the vocabulary first. Shared between the crop record's `container_kinds` allow-list and the `containers.kind` column, so a crop cannot declare suitability for something a user cannot own.",
     values: [
       {
-        value: 'ground',
-        rationale: 'Open soil. Effectively unlimited depth, so it never fails a depth check.',
-        reserved: null,
-      },
-      {
-        value: 'raised_bed',
+        value: 'container',
         rationale:
-          'A contained bed above the soil line. Depth is finite and is the number that matters for a root crop.',
+          'Anything a plant sits in: a pot, a tub, a bag, a tray. Finite on every side and filled rather than dug, so the depth the gardener states is the figure every rooting check reads.',
         reserved: null,
       },
       {
-        value: 'pot',
-        rationale: 'A rigid container, usually terracotta or thick plastic, with drainage.',
-        reserved: null,
-      },
-      {
-        value: 'plastic_container',
+        value: 'plot',
         rationale:
-          'A thin-walled container, often a repurposed one. Kept separate from `pot` because it heats and dries faster, which changes the watering cadence.',
-        reserved: null,
-      },
-      {
-        value: 'grow_bag',
-        rationale:
-          'A shallow bag of compost laid flat. Shallow, so it fails depth checks a pot would pass.',
-        reserved: null,
-      },
-      {
-        value: 'windowsill_tray',
-        rationale:
-          'A shallow indoor tray. The only container that suits microgreens and nothing that roots.',
+          'Ground a plant goes into: open soil, or a raised bed standing on it. Worked in place rather than filled, and measured by growing area rather than counted.',
         reserved: null,
       },
     ],
@@ -1532,6 +1520,43 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'over-12ft',
         rationale:
           'Longer than twelve feet, imperial. Open at the top and therefore planned at its floor, which is the least the gardener can have meant.',
+        reserved: null,
+      },
+    ],
+  },
+  container_material: {
+    name: 'container_material',
+    scope: 'database',
+    valueType: 'string',
+    postgresType: 'container_material',
+    ordered: false,
+    summary:
+      'What a container is made of, asked once the gardener has said they have a container rather than a plot. Null is a real answer and means nobody has said, which is not a default: the question offers a way to skip it and a skipped answer is recorded as skipped.',
+    values: [
+      {
+        value: 'terracotta',
+        rationale: 'Fired clay, left unglazed, so the wall itself passes water and air.',
+        reserved: null,
+      },
+      {
+        value: 'plastic',
+        rationale: 'A moulded wall that passes nothing, from a thin repurposed tub to a rigid pot.',
+        reserved: null,
+      },
+      {
+        value: 'wood',
+        rationale:
+          'Sawn boards, which is what a raised bed and a built planter usually have for sides.',
+        reserved: null,
+      },
+      {
+        value: 'fabric',
+        rationale: 'A woven or felted bag, open on every side and collapsible when it is empty.',
+        reserved: null,
+      },
+      {
+        value: 'metal',
+        rationale: 'Sheet steel or a galvanised trough, passing nothing and quick to take the sun.',
         reserved: null,
       },
     ],

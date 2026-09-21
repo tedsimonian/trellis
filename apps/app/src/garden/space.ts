@@ -10,6 +10,8 @@ import {
   type ContainerDepthBand,
   type ContainerKind,
   type ContainerLengthBand,
+  type ContainerMaterial,
+  isPlot,
   type Exposure,
   type GardenSpace,
   gardenSpaceSchema,
@@ -23,8 +25,10 @@ import {
 } from '@trellis/domain';
 
 import {
+  materialFrom,
   sunHoursFrom,
   type FoundPlace,
+  type MaterialAnswer,
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
@@ -37,7 +41,6 @@ import {
   containerPhrase,
 } from './onboarding-copy';
 import { struggleFrom } from './facts';
-import { isBed } from './questions';
 import { routeFor } from './route';
 import type { Struggle, StruggleKind } from './shortlist';
 
@@ -64,11 +67,9 @@ const ALWAYS_ASKED = [
 export function isComplete(answers: OnboardingAnswers): answers is CompletedAnswers {
   if (ALWAYS_ASKED.some((key) => answers[key] === null)) return false;
   if (answers.exposure === 'greenhouse' && answers.greenhouseStructure === null) return false;
-  return (
-    answers.containerKind === null ||
-    !isBed(answers.containerKind) ||
-    (answers.lengthBandId !== null && answers.widthBandId !== null)
-  );
+  if (answers.containerKind === null) return true;
+  if (!isPlot(answers.containerKind)) return answers.material !== null;
+  return answers.lengthBandId !== null && answers.widthBandId !== null;
 }
 
 const PLACEMENT_BY_EXPOSURE: Readonly<Record<Exposure, SpacePlacement>> = {
@@ -109,7 +110,7 @@ function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSiz
   const depth = bandById(depthBands(units.length), answers.depthBandId);
   const depthAnswer = { depthBand: depth.id, depthCm: figureOf(depth) };
   if (
-    !isBed(answers.containerKind) ||
+    !isPlot(answers.containerKind) ||
     answers.lengthBandId === null ||
     answers.widthBandId === null
   ) {
@@ -190,6 +191,13 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
   return source === 'seed' ? 'sown' : 'seedling';
 }
 
+function materialAnswered(answer: MaterialAnswer | null): {
+  readonly material?: ContainerMaterial;
+} {
+  const material = answer === null ? undefined : materialFrom(answer);
+  return material === undefined ? {} : { material };
+}
+
 function sunAnswered(answer: SunHoursAnswer): { readonly sun_hours_estimate?: number } {
   const hours = sunHoursFrom(answer);
   return hours === undefined ? {} : { sun_hours_estimate: hours };
@@ -204,6 +212,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
   const container = {
     id: containerId,
     kind: answers.containerKind,
+    ...materialAnswered(answers.material),
     label: label.toLowerCase(),
     depth_cm: depthCm,
     depth_band: depthBand,

@@ -64,7 +64,7 @@ suitability:
   # NC State Table 18-1, cucumber: 1 gallon, one plant per container. One US
   # gallon is 3.8 L.
   container_volume_min_l: 3.8
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: trellis

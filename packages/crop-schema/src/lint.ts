@@ -617,13 +617,13 @@ function checkContainers(record: CropRecord, push: Push): void {
   }
 }
 
-const GROUND_ONLY: readonly ContainerKind[] = ['ground'];
+const PLOT_ONLY: readonly ContainerKind[] = ['plot'];
 
 function checkMediumCoherence(record: CropRecord, push: Push): void {
   const { media } = record.medium;
   const kinds = record.suitability.container_suitable
     ? record.suitability.container_kinds
-    : GROUND_ONLY;
+    : PLOT_ONLY;
 
   for (const kind of kinds) {
     if (mediaForContainer(kind, media).length > 0) continue;

@@ -38,7 +38,7 @@ suitability:
   # NC State Table 18-1 gives 2 quarts and Maryland gives half a gallon for leaf
   # lettuce. Both are 1.9 L, so the two tables agree.
   container_volume_min_l: 1.9
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   # Maryland: "Increasing day-length and high temperatures usually cause
   # seedstalk formation (bolting) and bitter flavor."

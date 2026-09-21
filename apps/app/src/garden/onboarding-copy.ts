@@ -4,7 +4,7 @@ import { countWordCapitalised } from '../day/copy';
 import { countWord } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
-import { SUN_BOUNDARY, type SunHoursAnswer } from '../model/answers';
+import { SUN_BOUNDARY, type MaterialAnswer, type SunHoursAnswer } from '../model/answers';
 import type { CatalogueFilter, CropStatus, GrowingCondition } from './verdicts';
 
 export function stepCount(step: number, total: number): string {
@@ -93,7 +93,14 @@ export function questionCount(question: number, total: number): string {
   return `${String(question)} of ${String(total)}`;
 }
 
-export const CONTAINERS_TITLE = 'Containers';
+export const WHAT_IT_GROWS_IN = 'What it grows in';
+
+export const WHAT_IT_SITS_IN = 'Anything the plant sits in, or ground it goes into.';
+
+export const WHAT_IS_IT_MADE_OF = 'What is it made of?';
+
+export const NO_NEED_TO_BE_SURE =
+  'If they are not all the same, say what most of them are. Say nothing if you would rather not.';
 
 export const HOW_MANY = 'How many';
 
@@ -385,33 +392,30 @@ export function noSowingToStandBehindLine(): string {
 }
 
 export const CONTAINER_CHOICE_LABEL = {
-  ground: 'A bed in the ground',
-  raised_bed: 'A raised bed',
-  pot: 'Pots or containers',
-  grow_bag: 'A grow bag',
-  windowsill_tray: 'A tray on the windowsill',
-  plastic_container: 'A plastic container',
+  container: 'Pots, tubs or trays',
+  plot: 'Ground or a raised bed',
 } as const;
 
+export const MATERIAL_LABEL: Readonly<Record<MaterialAnswer, string>> = {
+  terracotta: 'Terracotta or clay',
+  plastic: 'Plastic',
+  wood: 'Wood',
+  fabric: 'Fabric',
+  metal: 'Metal',
+  not_said: 'I would rather not say',
+};
+
 export const CONTAINER_PLURAL = {
-  ground: 'beds in the ground',
-  raised_bed: 'raised beds',
-  pot: 'pots',
-  grow_bag: 'grow bags',
-  windowsill_tray: 'windowsill trays',
-  plastic_container: 'plastic containers',
+  container: 'containers',
+  plot: 'plots',
 } as const;
 
 export const A_CONTAINER = 'container';
 export const SOME_CONTAINERS = 'containers';
 
 export const CONTAINER_SINGULAR = {
-  ground: 'bed in the ground',
-  raised_bed: 'raised bed',
-  pot: 'pot',
-  grow_bag: 'grow bag',
-  windowsill_tray: 'windowsill tray',
-  plastic_container: 'plastic container',
+  container: 'container',
+  plot: 'plot',
 } as const;
 
 export const UNDER = 'Under';

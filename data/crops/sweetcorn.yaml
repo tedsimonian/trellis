@@ -42,7 +42,7 @@ suitability:
   # inches". Six inches is 15.2 cm, and the record takes the bottom of the band
   # the passage names the crop in. No volume, because a bed does not have one.
   container_depth_min_cm: 15.2
-  container_kinds: [ground, raised_bed]
+  container_kinds: [plot]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

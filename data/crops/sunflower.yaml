@@ -54,7 +54,7 @@ suitability:
   # Maryland's medium class asks for a minimum of 4 to 6 gallons of growing
   # media. Four US gallons is 15.1 L.
   container_volume_min_l: 15.1
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

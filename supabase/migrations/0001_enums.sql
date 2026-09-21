@@ -65,16 +65,12 @@ CREATE TYPE container_depth_band AS ENUM (
   'over-24in'
 );
 
--- What the plants are growing in. Shared between the crop record's `container_kinds` allow-list and
--- the `containers.kind` column, so a crop cannot declare suitability for something a user cannot
--- own.
+-- What the plants are growing in, at the only grain a gardener can answer without being taught the
+-- vocabulary first. Shared between the crop record's `container_kinds` allow-list and the
+-- `containers.kind` column, so a crop cannot declare suitability for something a user cannot own.
 CREATE TYPE container_kind AS ENUM (
-  'ground',
-  'raised_bed',
-  'pot',
-  'plastic_container',
-  'grow_bag',
-  'windowsill_tray'
+  'container',
+  'plot'
 );
 
 -- How long or how wide a gardener said a bed is, as the banded answers both questions offer. One
@@ -95,6 +91,17 @@ CREATE TYPE container_length_band AS ENUM (
   '3ft-6ft',
   '6ft-12ft',
   'over-12ft'
+);
+
+-- What a container is made of, asked once the gardener has said they have a container rather than a
+-- plot. Null is a real answer and means nobody has said, which is not a default: the question
+-- offers a way to skip it and a skipped answer is recorded as skipped.
+CREATE TYPE container_material AS ENUM (
+  'terracotta',
+  'plastic',
+  'wood',
+  'fabric',
+  'metal'
 );
 
 -- How far a wrong crop fact reaches. This is what triage sorts on, because one report of a wrong

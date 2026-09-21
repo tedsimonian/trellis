@@ -250,7 +250,7 @@ export const HAVE_IT = 'Have it';
 export const NEED_IT = 'Need it';
 export const NOT_SAID = 'Not said';
 
-export const MATERIAL = 'Material';
+export const GROWS_IN = 'Grows in';
 export const FILL = 'Fill';
 export const SPACING = 'Spacing';
 
@@ -482,6 +482,7 @@ export const CONTAINER = 'Container';
 export const SIZE = 'Size';
 
 export const KIND = 'Kind';
+export const MATERIAL = 'Material';
 export const QUANTITY = 'Quantity';
 export const NAME = 'Name';
 

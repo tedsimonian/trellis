@@ -59,9 +59,9 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   container_kind: {
     description:
-      "What the plants are growing in. Shared between the crop record's `container_kinds` allow-list and the `containers.kind` column, so a crop cannot declare suitability for something a user cannot own.",
+      "What the plants are growing in, at the only grain a gardener can answer without being taught the vocabulary first. Shared between the crop record's `container_kinds` allow-list and the `containers.kind` column, so a crop cannot declare suitability for something a user cannot own.",
     type: 'string',
-    enum: ['ground', 'raised_bed', 'pot', 'plastic_container', 'grow_bag', 'windowsill_tray'],
+    enum: ['container', 'plot'],
   },
   container_length_band: {
     description:
@@ -77,6 +77,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       '6ft-12ft',
       'over-12ft',
     ],
+  },
+  container_material: {
+    description:
+      'What a container is made of, asked once the gardener has said they have a container rather than a plot. Null is a real answer and means nobody has said, which is not a default: the question offers a way to skip it and a skipped answer is recorded as skipped.',
+    type: 'string',
+    enum: ['terracotta', 'plastic', 'wood', 'fabric', 'metal'],
   },
   correction_blast_radius: {
     description:

@@ -67,7 +67,7 @@ suitability:
   # See the conflict note. Oregon State prepares a sweet pea bed by digging a
   # trench about 10 inches deep, and 10 inches is 25.4 cm.
   container_depth_min_cm: 25.4
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   # NC State: plants "may be grown in bushy mounds or as climbers, but climbers

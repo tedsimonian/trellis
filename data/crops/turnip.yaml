@@ -35,7 +35,7 @@ suitability:
   container_suitable: true
   # See the conflict note. No consulted source publishes a container for turnip.
   container_depth_min_cm: 20.3
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

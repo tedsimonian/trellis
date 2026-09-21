@@ -29,14 +29,14 @@ grow_light: none
 
 containers:
   - id: back-raised-bed
-    kind: raised_bed
+    kind: plot
     label: back raised bed
     depth_cm: 30
     volume_l: 340
     growing_medium: raised_bed_mix
     quantity: 1
   - id: grow-bags
-    kind: grow_bag
+    kind: container
     label: grow bags by the fence
     depth_cm: 35
     volume_l: 40

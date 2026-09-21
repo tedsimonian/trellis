@@ -1,19 +1,25 @@
 import {
   containerSchema,
-  isBedKind,
+  isPlot,
   type Container,
   type ContainerKind,
   type GardenSpace,
   type UnitPreferences,
 } from '@trellis/domain';
 
-import type { AlreadyFilledAnswer, AlreadyGrowingAnswer } from '../model/answers';
+import {
+  materialFrom,
+  type AlreadyFilledAnswer,
+  type AlreadyGrowingAnswer,
+  type MaterialAnswer,
+} from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import { questionsFor, type Question } from './questions';
 import { spaceLabelFor } from './space';
 
 export interface AddContainerAnswers {
   readonly containerKind: ContainerKind | null;
+  readonly material: MaterialAnswer | null;
   readonly count: number | null;
   readonly lengthBandId: string | null;
   readonly widthBandId: string | null;
@@ -25,6 +31,7 @@ export interface AddContainerAnswers {
 
 export const NOTHING_SAID: AddContainerAnswers = {
   containerKind: null,
+  material: null,
   count: null,
   lengthBandId: null,
   widthBandId: null,
@@ -38,6 +45,7 @@ export const CONTAINERS_ASK = 3;
 
 const ABOUT_THE_CONTAINER = [
   'containerKind',
+  'material',
   'count',
   'lengthBandId',
   'widthBandId',
@@ -80,12 +88,18 @@ export function containerFrom(
   return containerSchema.parse({
     id: nextContainerId(space),
     kind: containerKind,
+    ...materialOf(answers.material),
     label,
     quantity: count,
     already_filled: alreadyFilled === 'yes',
     ...depthOf(depthBandId, units),
     ...sidesOf(containerKind, answers, units),
   });
+}
+
+function materialOf(answer: MaterialAnswer | null): Readonly<Record<string, unknown>> {
+  const material = answer === null ? undefined : materialFrom(answer);
+  return material === undefined ? {} : { material };
 }
 
 function depthOf(depthBandId: string, units: UnitPreferences): Readonly<Record<string, unknown>> {
@@ -99,7 +113,7 @@ function sidesOf(
   units: UnitPreferences,
 ): Readonly<Record<string, unknown>> {
   const { lengthBandId, widthBandId, depthBandId } = answers;
-  if (!isBedKind(kind) || lengthBandId === null || widthBandId === null || depthBandId === null) {
+  if (!isPlot(kind) || lengthBandId === null || widthBandId === null || depthBandId === null) {
     return {};
   }
   const lengths = lengthBands(units.length);

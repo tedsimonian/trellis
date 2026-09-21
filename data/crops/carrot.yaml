@@ -47,7 +47,7 @@ suitability:
   # NC State Table 18-1, 2 quart. Two US quarts is 1.9 L. See the conflict note
   # for Maryland's larger figure.
   container_volume_min_l: 1.9
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

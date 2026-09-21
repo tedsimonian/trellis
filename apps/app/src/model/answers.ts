@@ -1,8 +1,10 @@
 import {
+  CONTAINER_MATERIAL_VALUES,
   defaultUnitPreferences,
   middleOf,
   type ClimateCell,
   type ContainerKind,
+  type ContainerMaterial,
   type Exposure,
   type GreenhouseStructure,
   type Location,
@@ -22,6 +24,13 @@ export type BesideAnswer = (typeof BESIDE_ANSWERS)[number];
 
 export const ABOVE_ANSWERS = ['open_sky', 'tree', 'roof', 'one_end'] as const;
 export type AboveAnswer = (typeof ABOVE_ANSWERS)[number];
+
+export const MATERIAL_ANSWERS = [...CONTAINER_MATERIAL_VALUES, 'not_said'] as const;
+export type MaterialAnswer = (typeof MATERIAL_ANSWERS)[number];
+
+export function materialFrom(answer: MaterialAnswer): ContainerMaterial | undefined {
+  return answer === 'not_said' ? undefined : answer;
+}
 
 export const ALREADY_FILLED_ANSWERS = ['yes', 'no'] as const;
 export type AlreadyFilledAnswer = (typeof ALREADY_FILLED_ANSWERS)[number];
@@ -47,6 +56,7 @@ export interface OnboardingAnswers {
   readonly exposure: Exposure | null;
   readonly greenhouseStructure: GreenhouseStructure | null;
   readonly containerKind: ContainerKind | null;
+  readonly material: MaterialAnswer | null;
   readonly count: number | null;
   readonly lengthBandId: string | null;
   readonly widthBandId: string | null;
@@ -63,6 +73,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   exposure: null,
   greenhouseStructure: null,
   containerKind: null,
+  material: null,
   count: null,
   lengthBandId: null,
   widthBandId: null,

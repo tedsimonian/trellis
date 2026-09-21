@@ -5,7 +5,7 @@ interface DeviceKey {
   readonly owner: KeyOwner;
 }
 
-export const SEASON_KEY = 'trellis.season.v3';
+export const SEASON_KEY = 'trellis.season.v4';
 
 export const ANSWER_LOG_KEY = 'trellis.answers.v2';
 

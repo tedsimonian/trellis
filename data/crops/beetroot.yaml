@@ -41,7 +41,7 @@ suitability:
   # NC State Table 18-1, 2 quart, which is 1.9 L. Maryland's container guide
   # gives half a gallon, which is the same figure.
   container_volume_min_l: 1.9
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

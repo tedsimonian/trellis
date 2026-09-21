@@ -31,7 +31,7 @@ grow_light: none
 
 containers:
   - id: mountain-direct-sown-bed
-    kind: raised_bed
+    kind: plot
     label: the bed by the porch
     depth_cm: 30
     volume_l: 340

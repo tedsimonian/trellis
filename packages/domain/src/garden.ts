@@ -6,6 +6,7 @@ import {
   containerDepthBandSchema,
   containerKindSchema,
   containerLengthBandSchema,
+  containerMaterialSchema,
   exposureSchema,
   greenhouseHeatingSchema,
   greenhouseReadingKindSchema,
@@ -49,21 +50,13 @@ export type Location = z.infer<typeof locationSchema>;
 
 /** Field soil compacts in a container and starves roots of air: NC State Extension handbook 18. */
 export const MEDIA_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, readonly GrowingMedium[]>> = {
-  ground: ['garden_soil'],
-  raised_bed: ['garden_soil', 'raised_bed_mix'],
-  pot: ['soilless_potting_mix'],
-  plastic_container: ['soilless_potting_mix'],
-  grow_bag: ['soilless_potting_mix'],
-  windowsill_tray: ['soilless_potting_mix'],
+  plot: ['garden_soil', 'raised_bed_mix'],
+  container: ['soilless_potting_mix'],
 };
 
 const FINAL_POSITION_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, boolean>> = {
-  ground: true,
-  raised_bed: true,
-  pot: true,
-  plastic_container: true,
-  grow_bag: true,
-  windowsill_tray: false,
+  plot: true,
+  container: true,
 };
 
 export function isFinalPosition(kind: ContainerKind): boolean {
@@ -92,34 +85,24 @@ export const GROWING_MEDIUM_NAMES: Readonly<Record<GrowingMedium, string>> = {
 };
 
 export const CONTAINER_KIND_NAMES: Readonly<Record<ContainerKind, string>> = {
-  ground: 'open ground',
-  raised_bed: 'a raised bed',
-  pot: 'a pot',
-  plastic_container: 'a plastic container',
-  grow_bag: 'a grow bag',
-  windowsill_tray: 'a windowsill tray',
+  plot: 'a plot',
+  container: 'a container',
 };
 
 const CONTAINER_KIND_COUNTED: Readonly<
-  Record<Exclude<ContainerKind, 'ground'>, { readonly one: string; readonly many: string }>
+  Record<ContainerKind, { readonly one: string; readonly many: string }>
 > = {
-  raised_bed: { one: 'bed', many: 'beds' },
-  pot: { one: 'pot', many: 'pots' },
-  plastic_container: { one: 'plastic container', many: 'plastic containers' },
-  grow_bag: { one: 'grow bag', many: 'grow bags' },
-  windowsill_tray: { one: 'tray', many: 'trays' },
+  plot: { one: 'plot', many: 'plots' },
+  container: { one: 'container', many: 'containers' },
 };
 
-const CONTAINER_CATEGORY = { one: 'container', many: 'containers' } as const;
-
 export function containersNamed(kind: ContainerKind | null, count: number): string {
-  if (kind === 'ground') return CONTAINER_KIND_NAMES.ground;
-  const words = kind === null ? CONTAINER_CATEGORY : CONTAINER_KIND_COUNTED[kind];
+  const words = CONTAINER_KIND_COUNTED[kind ?? 'container'];
   return `${String(count)} ${count === 1 ? words.one : words.many}`;
 }
 
 export function containerNoun(kind: ContainerKind): string {
-  return kind === 'ground' ? CONTAINER_KIND_NAMES.ground : CONTAINER_KIND_COUNTED[kind].one;
+  return CONTAINER_KIND_COUNTED[kind].one;
 }
 
 export function uniformContainerKind(
@@ -137,10 +120,8 @@ export function mediaForContainer(
   return MEDIA_BY_CONTAINER_KIND[kind].filter((medium) => allowed.includes(medium));
 }
 
-export const BED_CONTAINER_KINDS: readonly ContainerKind[] = ['ground', 'raised_bed'];
-
-export function isBedKind(kind: ContainerKind): boolean {
-  return BED_CONTAINER_KINDS.includes(kind);
+export function isPlot(kind: ContainerKind): boolean {
+  return kind === 'plot';
 }
 
 const CUBIC_CM_PER_LITRE = 1000;
@@ -155,7 +136,7 @@ export function bedGrowingAreaCm2(container: {
   readonly volume_l?: number | undefined;
   readonly quantity: number;
 }): number | null {
-  if (!isBedKind(container.kind)) return null;
+  if (!isPlot(container.kind)) return null;
   if (container.volume_l === undefined) return null;
   return ((container.volume_l * CUBIC_CM_PER_LITRE) / container.depth_cm) * container.quantity;
 }
@@ -164,6 +145,7 @@ export const containerSchema = z
   .strictObject({
     id: z.string().min(1),
     kind: containerKindSchema,
+    material: containerMaterialSchema.optional(),
     label: z.string().min(1),
     depth_cm: z.number().positive(),
     depth_band: containerDepthBandSchema.optional(),

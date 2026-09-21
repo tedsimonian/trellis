@@ -38,7 +38,7 @@ suitability:
   # NC State Table 18-1, 2 gallon, which is 7.6 L. See the conflict note for
   # Maryland's larger figure.
   container_volume_min_l: 7.6
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   support_required: none

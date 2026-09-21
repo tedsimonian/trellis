@@ -1,4 +1,4 @@
-import { isBedKind, type ContainerKind, type Exposure } from '@trellis/domain';
+import { isPlot, type ContainerKind, type Exposure } from '@trellis/domain';
 
 import { LENGTH, SUN, WIDTH } from './copy';
 
@@ -12,30 +12,36 @@ import {
   ANYTHING_TALL_BODY,
   BESIDE_LABEL,
   CONTAINER_CHOICE_LABEL,
-  CONTAINERS_TITLE,
   HOW_MANY,
   IF_IT_NEEDS_FILLING,
   IF_SOMETHING_IS_GROWING,
   IS_ANYTHING_GROWING_IN_IT,
   IS_THERE_SOIL_IN_IT_ALREADY,
+  MATERIAL_LABEL,
   NEAR_ENOUGH_IS_FINE,
   NEAR_ENOUGH_ON_A_BRIGHT_DAY,
+  NO_NEED_TO_BE_SURE,
   SHADED_FROM_OUTSIDE,
   SHADED_FROM_OUTSIDE_BODY,
   SOIL_DEPTH,
   SUN_HOURS_LABEL,
+  WHAT_IS_IT_MADE_OF,
+  WHAT_IT_GROWS_IN,
+  WHAT_IT_SITS_IN,
 } from './onboarding-copy';
 import {
   ABOVE_ANSWERS,
   ALREADY_FILLED_ANSWERS,
   ALREADY_GROWING_ANSWERS,
   BESIDE_ANSWERS,
+  MATERIAL_ANSWERS,
   SUN_HOURS_ANSWERS,
   type OnboardingAnswers,
 } from '../model/answers';
 
 export type QuestionId =
   | 'containerKind'
+  | 'material'
   | 'count'
   | 'lengthBandId'
   | 'widthBandId'
@@ -66,13 +72,12 @@ export interface Question {
   readonly answered: Answered;
 }
 
-const CONTAINERS_BY_EXPOSURE: Readonly<Record<Exposure, readonly ContainerKind[]>> = {
-  outdoor: ['ground', 'raised_bed', 'pot', 'grow_bag'],
-  greenhouse: ['ground', 'raised_bed', 'pot', 'grow_bag'],
-  indoor: ['windowsill_tray', 'pot', 'plastic_container'],
+// Ground indoors is not a thing a gardener has, so indoors offers the one kind it can.
+const KINDS_BY_EXPOSURE: Readonly<Record<Exposure, readonly ContainerKind[]>> = {
+  outdoor: ['container', 'plot'],
+  greenhouse: ['container', 'plot'],
+  indoor: ['container'],
 };
-
-export const isBed = isBedKind;
 
 function isUnderCover(exposure: Exposure): boolean {
   return exposure !== 'outdoor';
@@ -135,17 +140,38 @@ function containerQuestion(exposure: Exposure): Question {
   return {
     id: 'containerKind',
     question: 1,
-    title: CONTAINERS_TITLE,
-    body: null,
+    title: WHAT_IT_GROWS_IN,
+    body: WHAT_IT_SITS_IN,
     answered: {
       kind: 'choice',
-      options: CONTAINERS_BY_EXPOSURE[exposure].map((value) => ({
+      options: KINDS_BY_EXPOSURE[exposure].map((value) => ({
         value,
         label: CONTAINER_CHOICE_LABEL[value],
       })),
     },
   };
 }
+
+const MATERIAL_OPTIONS: readonly ChoiceOption[] = MATERIAL_ANSWERS.map((value) => ({
+  value,
+  label: MATERIAL_LABEL[value],
+}));
+
+const MATERIAL_QUESTION: Question = {
+  id: 'material',
+  question: 1,
+  title: WHAT_IS_IT_MADE_OF,
+  body: NO_NEED_TO_BE_SURE,
+  answered: { kind: 'choice', options: MATERIAL_OPTIONS },
+};
+
+const COUNT_QUESTION: Question = {
+  id: 'count',
+  question: 1,
+  title: HOW_MANY,
+  body: null,
+  answered: { kind: 'count' },
+};
 
 function sizeQuestions(kind: ContainerKind): readonly Question[] {
   const depth: Question = {
@@ -155,7 +181,7 @@ function sizeQuestions(kind: ContainerKind): readonly Question[] {
     body: NEAR_ENOUGH_IS_FINE,
     answered: { kind: 'band', dimension: 'depth' },
   };
-  if (!isBed(kind)) return [depth];
+  if (!isPlot(kind)) return [depth];
   return [
     {
       id: 'lengthBandId',
@@ -190,17 +216,11 @@ export function questionsFor(
   exposure: Exposure,
   containerKind: ContainerKind | null,
 ): readonly Question[] {
-  const opening: readonly Question[] = [
-    containerQuestion(exposure),
-    {
-      id: 'count',
-      question: 1,
-      title: HOW_MANY,
-      body: null,
-      answered: { kind: 'count' },
-    },
-  ];
+  const opening: readonly Question[] = [containerQuestion(exposure), COUNT_QUESTION];
   if (containerKind === null) return opening;
+  const detail: readonly Question[] = isPlot(containerKind)
+    ? [COUNT_QUESTION]
+    : [MATERIAL_QUESTION, COUNT_QUESTION];
   const closing: readonly Question[] = isUnderCover(exposure)
     ? [besideQuestion(exposure)]
     : [
@@ -214,7 +234,8 @@ export function questionsFor(
         },
       ];
   return [
-    ...opening,
+    containerQuestion(exposure),
+    ...detail,
     ...sizeQuestions(containerKind),
     SUN_QUESTION,
     ...closing,
@@ -232,6 +253,7 @@ export function onboardingQuestionsFor(
 
 const ASKED_WHILE_SETTING_UP = [
   'containerKind',
+  'material',
   'count',
   'lengthBandId',
   'widthBandId',

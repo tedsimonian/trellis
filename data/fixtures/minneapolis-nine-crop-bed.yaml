@@ -32,7 +32,7 @@ grow_light: none
 
 containers:
   - id: nine-crop-bed
-    kind: raised_bed
+    kind: plot
     label: the long bed
     depth_cm: 40
     volume_l: 900

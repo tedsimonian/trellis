@@ -38,7 +38,7 @@ grow_light: none
 
 containers:
   - id: deep-melon-bed
-    kind: raised_bed
+    kind: plot
     label: the deep bed
     depth_cm: 61
     volume_l: 900

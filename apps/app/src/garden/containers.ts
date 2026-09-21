@@ -23,7 +23,14 @@ import {
 import type { AlreadyFilledAnswer } from '../model/answers';
 import { isTheOnlyContainer } from '../model/containers';
 import { questionsFor, type Question } from './questions';
-import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from './onboarding-copy';
+import {
+  BAND_JOINER,
+  DEEPER_THAN,
+  LONGER_THAN,
+  MATERIAL_LABEL,
+  UNDER,
+  WIDER_THAN,
+} from './onboarding-copy';
 
 import {
   ADD_A_CONTAINER,
@@ -35,6 +42,7 @@ import {
   DEPTH,
   KIND,
   LENGTH,
+  MATERIAL,
   NAME,
   NEEDS_FILLING,
   NOT_SAID_YET,
@@ -177,11 +185,17 @@ function fillValue(filled: boolean | undefined): string {
   return filled ? READY_TO_PLANT : NEEDS_FILLING;
 }
 
+function materialValue(container: Container): string {
+  const material = container.material;
+  return material === undefined ? NOT_SAID_YET : MATERIAL_LABEL[material];
+}
+
 function whatItIs(container: Container): ContainerGroup {
   return {
     heading: CONTAINER,
     rows: [
       { kind: 'stated', label: KIND, value: sentenceCase(CONTAINER_KIND_NAMES[container.kind]) },
+      { kind: 'stated', label: MATERIAL, value: materialValue(container) },
       { kind: 'count', label: QUANTITY, value: String(container.quantity) },
       { kind: 'name', label: NAME, caption: container.label },
     ],

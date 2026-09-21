@@ -39,7 +39,7 @@ suitability:
   # NC State Table 18-1, eggplant row: 5 gallons, one plant per container, which
   # is 18.9 L.
   container_volume_min_l: 18.9
-  container_kinds: [ground, raised_bed, pot, plastic_container, grow_bag]
+  container_kinds: [plot, container]
   indoor_viable: 'no'
   daylength_sensitivity: day_neutral
   # Minnesota: "Install plant supports at the time of planting."

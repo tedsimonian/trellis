@@ -14,7 +14,7 @@ import {
 
 import {
   FILL,
-  MATERIAL,
+  GROWS_IN,
   NOTHING_CURATED,
   SPACING,
   andList,
@@ -62,12 +62,12 @@ function summaryOf(crop: CropRecord, units: UnitPreferences): string {
   return floors === null ? `${thing}.` : `${thing}, ${floors}.`;
 }
 
-function materialBlock(crop: CropRecord): SpecBlock {
+function growsInBlock(crop: CropRecord): SpecBlock {
   const kinds = crop.suitability.container_kinds.map((kind) => CONTAINER_KIND_NAMES[kind]);
   const support = crop.suitability.support_required;
   const parts = [orList(kinds)];
   if (support !== NO_SUPPORT) parts.push(`a ${support} for each plant`);
-  return { heading: MATERIAL, body: `${sentenceCase(andList(parts))}.` };
+  return { heading: GROWS_IN, body: `${sentenceCase(andList(parts))}.` };
 }
 
 function fillBlock(crop: CropRecord, container: Container): SpecBlock {
@@ -103,7 +103,7 @@ function specOf(
     cropName: crop.common_name,
     summary: summaryOf(crop, units),
     mark,
-    blocks: [materialBlock(crop), fillBlock(crop, container), spacingBlock(crop, units)],
+    blocks: [growsInBlock(crop), fillBlock(crop, container), spacingBlock(crop, units)],
   };
 }
 

@@ -47,7 +47,7 @@ greenhouse_readings:
 
 containers:
   - id: greenhouse-bench
-    kind: pot
+    kind: container
     label: pots on the bench
     depth_cm: 32
     volume_l: 20

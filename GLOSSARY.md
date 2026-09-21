@@ -7,18 +7,21 @@ Each entry names the modules that own the word, so you can check it.
 
 ## The garden
 
-**Container** — What a planting grows in. One container can be several objects,
-so six pots is one container with a quantity of six. Open ground is a container.
+**Container** — Two things. What a planting grows in, where one container can be
+several objects, so six pots is one container with a quantity of six. Also one
+of the two container kinds: anything a plant sits in, as against a plot.
 `packages/domain/src/garden.ts`
 
-**Bed** — On screen, usually a whole garden space, and open ground is a bed in
-the ground. In code, a container kind: open ground or a raised bed, measured by
-growing area rather than counted. `packages/domain/src/garden.ts`,
-`apps/app/src/garden/onboarding-copy.ts`
+**Plot** — The other container kind: ground a plant goes into, whether open soil
+or a raised bed. Measured by growing area rather than counted, and the only kind
+asked for a length and a width. `packages/domain/src/garden.ts`
+
+**Bed** — On screen, usually a whole garden space. It is not a container kind;
+the kind a bed has is `plot`. `apps/app/src/garden/onboarding-copy.ts`
 
 **Final position** — Where a plant finishes its life. The container kind
-decides it, not the room, and every kind but a windowsill tray is one.
-`packages/domain/src/garden.ts`
+decides it, and both kinds are one, so what refuses a plant a finishing place is
+the depth rather than the kind. `packages/domain/src/garden.ts`
 
 **Planting** — One crop in one container. It can exist before anything is in the
 ground, so that a sowing task has something to be about.

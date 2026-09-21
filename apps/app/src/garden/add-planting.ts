@@ -65,7 +65,7 @@ export function containerNameFor(space: GardenSpace, container: Container | null
   const only = uniformContainerKind(space.containers);
   if (only !== null) return CONTAINER_KIND_NAMES[only];
   const deepest = [...space.containers].sort((a, b) => b.depth_cm - a.depth_cm)[0];
-  return CONTAINER_KIND_NAMES[deepest?.kind ?? 'pot'];
+  return CONTAINER_KIND_NAMES[deepest?.kind ?? 'container'];
 }
 
 export function factsForSpace(
