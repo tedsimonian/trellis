@@ -3708,7 +3708,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'container_volume_min_l',
           resolution: 'unresolved',
-          note: 'No consulted source publishes a container volume for cantaloupe, and the two kinds the record allows, open ground and a raised bed, have no volume to state.',
+          note: 'No consulted source publishes a container volume for cantaloupe, and the one kind the record allows, a plot, has no volume to state.',
         },
       ],
     },
@@ -11549,7 +11549,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'container_volume_min_l',
           resolution: 'unresolved',
-          note: 'No consulted source publishes a container volume for parsnip, and the two kinds the record allows, open ground and a raised bed, have no volume to state.',
+          note: 'No consulted source publishes a container volume for parsnip, and the one kind the record allows, a plot, has no volume to state.',
         },
       ],
     },
@@ -16402,7 +16402,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'container_volume_min_l',
           resolution: 'unresolved',
-          note: 'No consulted source publishes a container volume for sweet corn, because no consulted source expects it to be grown in a pot. The field is absent rather than carrying a figure borrowed from another crop, and the two kinds the record does allow, open ground and a raised bed, have no volume to state.',
+          note: 'No consulted source publishes a container volume for sweet corn, because no consulted source expects it to be grown in a pot. The field is absent rather than carrying a figure borrowed from another crop, and the one kind the record does allow, a plot, has no volume to state.',
         },
       ],
     },

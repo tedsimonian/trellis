@@ -81,9 +81,8 @@ suitability:
     - field: container_volume_min_l
       resolution: unresolved
       note: >-
-        No consulted source publishes a container volume for parsnip, and the two
-        kinds the record allows, open ground and a raised bed, have no volume to
-        state.
+        No consulted source publishes a container volume for parsnip, and the one
+        kind the record allows, a plot, has no volume to state.
 
 medium:
   media: [garden_soil, raised_bed_mix]

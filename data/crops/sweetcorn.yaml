@@ -82,12 +82,11 @@ suitability:
       note: >-
         No consulted source publishes a container volume for sweet corn, because
         no consulted source expects it to be grown in a pot. The field is absent
-        rather than carrying a figure borrowed from another crop, and the two
-        kinds the record does allow, open ground and a raised bed, have no volume
-        to state.
+        rather than carrying a figure borrowed from another crop, and the one
+        kind the record does allow, a plot, has no volume to state.
 
 medium:
-  # Open ground and a raised bed, matching the two kinds the crop allows. No
+  # Open ground and a raised bed, which is the one kind the crop allows. No
   # potting mix, because the record offers no pot to put it in.
   media: [garden_soil, raised_bed_mix]
   confidence: medium
