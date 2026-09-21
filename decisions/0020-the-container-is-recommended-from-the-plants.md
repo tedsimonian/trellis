@@ -1,0 +1,60 @@
+# 0020 — The container is recommended from the plants
+
+`decisions/0017` moved the container questions after the plants and left the questions themselves
+untouched: five screens, answered from scratch, reading nothing the gardener had just picked. This
+builds the recommendation issue #524 decided. The container step is now one screen carrying one card
+per group of picks, each card filled in and every part of it editable.
+
+## The picks are grouped by depth, not sized to the deepest
+
+Each pick's `container_depth_min_cm` is read to the shallowest depth band that suffices, and the
+picks sharing a band share a container. Radishes ask for a band that holds ten centimetres and
+tomatoes for one that holds forty, so two cards is the normal case. One container sized to the
+deepest crop would waste compost on the shallow ones, and a gardener can see that.
+
+The band is the group's identity, so an edit to a card survives a change to the picks in it. The
+edits are stored on their own, keyed by the band, and the recommendation is derived from the picks
+every time it is read. Nothing stores a recommendation, so nothing goes stale.
+
+## What is recommended, and what is only asked
+
+Recommended: the kind, the depth and the count. The kind is the first kind the exposure offers that
+every crop in the group accepts, which prefers a container, because a container is possible anywhere
+and ground is not. The depth is the band the group was formed from. The count is one container per
+crop in the group, capped by the plan's container allowance.
+
+Asked and never invented: the material, and a plot's length, width and whether it is filled
+already. The app knows nothing that would let it answer any of them, and invariant 10 says absent is
+not a default. The material may stay unsaid; the three plot answers are required before Next,
+because `already_filled` is what decides whether a gardener is told to buy mix, which is what #533
+restored when it collapsed the kinds.
+
+A crop with no stated depth joins the shallowest group, since any depth suits it. Where every pick
+is one of those, the card arrives with no depth and the gardener states it.
+
+Never a product to buy. The app knows nothing about anyone's shops, budget or shed.
+
+## The three container checks now run, and say so
+
+`container_kind`, `rooting_depth` and `growing_medium` could not be asked before a container
+existed. They can now, so the same screen lists every pick that struggles against the container
+beside it, with a way back to the plants. Most of the time the list is empty, because the
+recommendation came from those very picks. It fills when a gardener edits the card, or when a crop
+the catalogue only grows in the ground is picked for a windowsill.
+
+The crop list itself is still drawn against no container. Judging a pick by a container recommended
+from that same pick is circular, and `decisions/0017` wanted the narrowing to stop where the four
+checks that need only place and exposure stop. `shortlistFrom` in
+`apps/app/src/garden/facts.ts` passes no container for that reason; `spaceFrom` passes the real ones,
+so what is written still reads them.
+
+## What this rules out
+
+A single container per space during setup. `spaceFrom` writes one per group and each planting names
+the container its group holds, which is also the number `plantCountFor` divides by, so a crop
+sharing a container with two others is no longer counted as sharing with every other pick in the
+space.
+
+The old container screens are gone from setting up: `onboardingQuestionsFor` and `questionAt` with
+them. `questionsFor` stays, because adding a container to an existing space still walks it question
+by question and nothing there has picks to recommend from.

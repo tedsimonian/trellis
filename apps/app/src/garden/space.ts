@@ -28,47 +28,47 @@ import {
   materialFor,
   sunHoursFrom,
   type AlreadyFilledAnswer,
+  type ContainerPlan,
   type FoundPlace,
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
-import { CONTAINER_PLURAL, CONTAINER_SINGULAR, containerPhrase } from './onboarding-copy';
+import {
+  CONTAINER_PLURAL,
+  CONTAINER_SINGULAR,
+  containerPhrase,
+  containerSetPhrase,
+  type ContainerCount,
+} from './onboarding-copy';
 import { struggleFrom } from './facts';
+import { planIsComplete } from './recommend';
 import { routeFor } from './route';
 import type { Struggle, StruggleKind } from './shortlist';
 
 export interface CompletedAnswers extends OnboardingAnswers {
   readonly place: FoundPlace;
   readonly exposure: Exposure;
-  readonly containerKind: NonNullable<OnboardingAnswers['containerKind']>;
-  readonly count: number;
-  readonly depthBandId: string;
   readonly sunHours: SunHoursAnswer;
   readonly timeInvestment: NonNullable<OnboardingAnswers['timeInvestment']>;
 }
 
-const ALWAYS_ASKED = [
-  'place',
-  'exposure',
-  'containerKind',
-  'count',
-  'depthBandId',
-  'sunHours',
-  'timeInvestment',
-] as const;
+const ALWAYS_ASKED = ['place', 'exposure', 'sunHours', 'timeInvestment'] as const;
 
-export function isComplete(answers: OnboardingAnswers): answers is CompletedAnswers {
-  if (ALWAYS_ASKED.some((key) => answers[key] === null)) return false;
-  if (answers.exposure === 'greenhouse' && answers.greenhouseStructure === null) return false;
-  return answers.containerKind === null || kindIsDescribed(answers, answers.containerKind);
+function greenhouseIsDescribed(answers: OnboardingAnswers): boolean {
+  return answers.exposure !== 'greenhouse' || answers.greenhouseStructure !== null;
 }
 
-function kindIsDescribed(answers: OnboardingAnswers, kind: ContainerKind): boolean {
-  if (!isPlot(kind)) return answers.material !== null;
-  return (
-    answers.lengthBandId !== null && answers.widthBandId !== null && answers.alreadyFilled !== null
-  );
+function containersAreDescribed(plans: readonly ContainerPlan[]): boolean {
+  return plans.length > 0 && plans.every(planIsComplete);
+}
+
+export function isComplete(
+  answers: OnboardingAnswers,
+  plans: readonly ContainerPlan[],
+): answers is CompletedAnswers {
+  if (ALWAYS_ASKED.some((key) => answers[key] === null)) return false;
+  return greenhouseIsDescribed(answers) && containersAreDescribed(plans);
 }
 
 const PLACEMENT_BY_EXPOSURE: Readonly<Record<Exposure, SpacePlacement>> = {
@@ -90,35 +90,31 @@ function greenhouseProfileOf(structure: GreenhouseStructure): GreenhouseProfile 
 export interface SpaceInput {
   readonly id: string;
   readonly answers: CompletedAnswers;
+  readonly plans: readonly ContainerPlan[];
   readonly units: UnitPreferences;
   readonly plannedOn: CalendarDay;
   readonly catalogue: Readonly<Record<string, CropRecord>>;
 }
 
+interface BedSides {
+  readonly lengthBand: ContainerLengthBand;
+  readonly lengthCm: number;
+  readonly widthBand: ContainerLengthBand;
+  readonly widthCm: number;
+}
+
 interface ContainerSize {
   readonly depthBand: ContainerDepthBand;
   readonly depthCm: number;
-  readonly lengthBand: ContainerLengthBand | null;
-  readonly lengthCm: number | null;
-  readonly widthBand: ContainerLengthBand | null;
-  readonly widthCm: number | null;
+  readonly sides: BedSides | null;
 }
 
-function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSize {
+function sidesOf(plan: ContainerPlan, units: UnitPreferences): BedSides | null {
+  if (!isPlot(plan.kind) || plan.lengthBandId === null || plan.widthBandId === null) return null;
   const lengths = lengthBands(units.length);
-  const depth = bandById(depthBands(units.length), answers.depthBandId);
-  const depthAnswer = { depthBand: depth.id, depthCm: figureOf(depth) };
-  if (
-    !isPlot(answers.containerKind) ||
-    answers.lengthBandId === null ||
-    answers.widthBandId === null
-  ) {
-    return { ...depthAnswer, lengthBand: null, lengthCm: null, widthBand: null, widthCm: null };
-  }
-  const long = bandById(lengths, answers.lengthBandId);
-  const wide = bandById(lengths, answers.widthBandId);
+  const long = bandById(lengths, plan.lengthBandId);
+  const wide = bandById(lengths, plan.widthBandId);
   return {
-    ...depthAnswer,
     lengthBand: long.id,
     lengthCm: figureOf(long),
     widthBand: wide.id,
@@ -126,8 +122,26 @@ function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSiz
   };
 }
 
+function sizeOf(plan: ContainerPlan, units: UnitPreferences): ContainerSize {
+  if (plan.depthBandId === null) throw new Error('A container with no depth to root in.');
+  const depth = bandById(depthBands(units.length), plan.depthBandId);
+  return { depthBand: depth.id, depthCm: figureOf(depth), sides: sidesOf(plan, units) };
+}
+
 export function spaceLabelFor(kind: ContainerKind, count: number): string {
   return containerPhrase(count, containerCountNoun(kind, count));
+}
+
+const KIND_ORDER: readonly ContainerKind[] = ['container', 'plot'];
+
+export function spaceLabelForPlans(plans: readonly ContainerPlan[]): string {
+  const parts: ContainerCount[] = KIND_ORDER.flatMap((kind) => {
+    const count = plans
+      .filter((plan) => plan.kind === kind)
+      .reduce((sum, plan) => sum + plan.count, 0);
+    return count === 0 ? [] : [{ count, noun: containerCountNoun(kind, count) }];
+  });
+  return containerSetPhrase(parts);
 }
 
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {
@@ -204,31 +218,44 @@ function sunAnswered(answer: SunHoursAnswer): { readonly sun_hours_estimate?: nu
   return hours === undefined ? {} : { sun_hours_estimate: hours };
 }
 
-export function spaceFrom(input: SpaceInput): GardenSpace {
-  const { id, answers, units } = input;
-  const { depthBand, depthCm, lengthBand, lengthCm, widthBand, widthCm } = sizeOf(answers, units);
-  const containerId = `${id}-container`;
-  const label = spaceLabelFor(answers.containerKind, answers.count);
-  const name = spaceName(answers, label);
-  const container = {
-    id: containerId,
-    kind: answers.containerKind,
-    ...materialFor(answers.containerKind, answers.material),
-    ...filledAnswered(answers.containerKind, answers.alreadyFilled),
+type PlannedContainer = Parameters<typeof plantCountFor>[0]['container'] & { readonly id: string };
+
+function bedFigures(
+  sides: BedSides | null,
+  depthCm: number,
+): Readonly<Record<string, number | string>> {
+  if (sides === null) return {};
+  return {
+    length_cm: sides.lengthCm,
+    length_band: sides.lengthBand,
+    width_cm: sides.widthCm,
+    width_band: sides.widthBand,
+    volume_l: bedVolumeLitres(sides.lengthCm, sides.widthCm, depthCm),
+  };
+}
+
+function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences): PlannedContainer {
+  const { depthBand, depthCm, sides } = sizeOf(plan, units);
+  const label = spaceLabelFor(plan.kind, plan.count);
+  return {
+    id,
+    kind: plan.kind,
+    ...materialFor(plan.kind, plan.material),
+    ...filledAnswered(plan.kind, plan.alreadyFilled),
     label: label.toLowerCase(),
     depth_cm: depthCm,
     depth_band: depthBand,
-    ...(lengthBand === null || widthBand === null || lengthCm === null || widthCm === null
-      ? {}
-      : {
-          length_cm: lengthCm,
-          length_band: lengthBand,
-          width_cm: widthCm,
-          width_band: widthBand,
-          volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
-        }),
-    quantity: positiveInt(answers.count),
+    ...bedFigures(sides, depthCm),
+    quantity: positiveInt(plan.count),
   };
+}
+
+export function spaceFrom(input: SpaceInput): GardenSpace {
+  const { id, answers, plans, units } = input;
+  const containers = plans.map((plan, at) =>
+    containerFrom(plan, `${id}-container-${String(at)}`, units),
+  );
+  const name = spaceName(answers, spaceLabelForPlans(plans));
   return gardenSpaceSchema.parse({
     id,
     name,
@@ -242,41 +269,42 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
       answers.greenhouseStructure === null
         ? undefined
         : greenhouseProfileOf(answers.greenhouseStructure),
-    containers: [container],
-    plantings: answers.picks.map((slug) =>
-      chosenPlanting({
-        id,
-        containerId,
-        container,
-        slug,
-        input,
-        sharing: answers.picks.length,
-      }),
+    containers,
+    plantings: plans.flatMap((plan, at) =>
+      plan.slugs.map((slug) =>
+        chosenPlanting({
+          id,
+          container: containers[at],
+          slug,
+          input,
+          sharing: plan.slugs.length,
+        }),
+      ),
     ),
   });
 }
 
 interface ChosenPlantingInput {
   readonly id: string;
-  readonly containerId: string;
-  readonly container: Parameters<typeof plantCountFor>[0]['container'];
+  readonly container: PlannedContainer | undefined;
   readonly slug: string;
   readonly input: SpaceInput;
   readonly sharing: number;
 }
 
 function chosenPlanting(chosen: ChosenPlantingInput): unknown {
-  const { id, containerId, container, slug, input, sharing } = chosen;
+  const { id, container, slug, input, sharing } = chosen;
+  if (container === undefined) throw new Error(`${slug} has no container to grow in.`);
   const crop = input.catalogue[slug];
   const struggle =
     crop === undefined
       ? null
-      : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn));
+      : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn), input.plans);
   const route = routeFor(input.answers.routes, slug);
   const source = sourceForPick(crop, struggle, route);
   return {
     id: `${id}-${slug}`,
-    container_id: containerId,
+    container_id: container.id,
     crop_slug: slug,
     quantity: plantCountFor({ container, crop, sharing }),
     source,

@@ -10,7 +10,6 @@ import type { CarriedAnswers } from '../garden/carry-over';
 import type { EndingState } from '../garden/ending';
 import { stepProgress } from '../garden/flow';
 import type { OnboardingRoute } from '../model/steps';
-import { questionAt } from '../garden/questions';
 import { fixedQuestionLine } from '../garden/what-is-fixed';
 import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';
 import { Band } from '../ui/band';
@@ -23,7 +22,8 @@ import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
 import { backOf, BackFoot, NextFoot } from './onboarding/step-foot';
 import { SunScreen, TimeScreen } from './onboarding/plan';
-import { CountFoot, GreenhouseScreen, GrowScreen, QuestionScreen } from './onboarding/space';
+import { GreenhouseScreen, GrowScreen } from './onboarding/space';
+import { ContainersScreen } from './onboarding/containers';
 
 interface Stage {
   readonly body: React.JSX.Element;
@@ -32,11 +32,6 @@ interface Stage {
 }
 
 type Draw = (flow: OnboardingHandle, units: UnitPreferences) => Stage;
-
-function askedByCounting(flow: OnboardingHandle): boolean {
-  const { answers, cursor } = flow.state;
-  return questionAt(answers, cursor.question)?.answered.kind === 'count';
-}
 
 const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   Live: (flow) => ({
@@ -64,10 +59,10 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     foot: <NextFoot flow={flow} />,
     listed: false,
   }),
-  Question: (flow, units) => ({
-    body: <QuestionScreen flow={flow} units={units} />,
-    foot: askedByCounting(flow) ? <CountFoot flow={flow} /> : <NextFoot flow={flow} />,
-    listed: false,
+  Containers: (flow, units) => ({
+    body: <ContainersScreen flow={flow} units={units} />,
+    foot: <NextFoot flow={flow} />,
+    listed: true,
   }),
   Time: (flow) => ({
     body: <TimeScreen flow={flow} />,

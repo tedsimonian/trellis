@@ -56,17 +56,25 @@ export interface StartingAnswer {
 const ASPECT_ANSWERS = ['north', 'east', 'south', 'west', 'not_sure'] as const;
 export type AspectAnswer = (typeof ASPECT_ANSWERS)[number];
 
+export interface ContainerPlan {
+  readonly key: string;
+  readonly slugs: readonly string[];
+  readonly kind: ContainerKind;
+  readonly material: MaterialAnswer | null;
+  readonly depthBandId: string | null;
+  readonly lengthBandId: string | null;
+  readonly widthBandId: string | null;
+  readonly alreadyFilled: AlreadyFilledAnswer | null;
+  readonly count: number;
+}
+
+export type ContainerEdit = Partial<Omit<ContainerPlan, 'key' | 'slugs'>>;
+
 export interface OnboardingAnswers {
   readonly place: FoundPlace | null;
   readonly exposure: Exposure | null;
   readonly greenhouseStructure: GreenhouseStructure | null;
-  readonly containerKind: ContainerKind | null;
-  readonly material: MaterialAnswer | null;
-  readonly alreadyFilled: AlreadyFilledAnswer | null;
-  readonly count: number | null;
-  readonly lengthBandId: string | null;
-  readonly widthBandId: string | null;
-  readonly depthBandId: string | null;
+  readonly containerEdits: Readonly<Record<string, ContainerEdit>>;
   readonly sunHours: SunHoursAnswer | null;
   readonly name: string | null;
   readonly timeInvestment: TimeInvestment | null;
@@ -74,17 +82,19 @@ export interface OnboardingAnswers {
   readonly routes: readonly StartingAnswer[];
 }
 
+export function containerEdited(
+  answers: OnboardingAnswers,
+  key: string,
+  edit: ContainerEdit,
+): Readonly<Record<string, ContainerEdit>> {
+  return { ...answers.containerEdits, [key]: { ...answers.containerEdits[key], ...edit } };
+}
+
 export const NO_ANSWERS: OnboardingAnswers = {
   place: null,
   exposure: null,
   greenhouseStructure: null,
-  containerKind: null,
-  material: null,
-  alreadyFilled: null,
-  count: null,
-  lengthBandId: null,
-  widthBandId: null,
-  depthBandId: null,
+  containerEdits: {},
   sunHours: null,
   name: null,
   timeInvestment: null,
@@ -204,7 +214,7 @@ export function answersAfter(
   const merged = { ...answers, ...patch };
   const before = systemOf(answers);
   if (before === null || before === systemOf(merged)) return merged;
-  return { ...merged, lengthBandId: null, widthBandId: null, depthBandId: null };
+  return { ...merged, containerEdits: {} };
 }
 
 export function togglePick(picks: readonly string[], slug: string): readonly string[] {
