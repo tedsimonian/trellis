@@ -2,6 +2,7 @@ import {
   canHoldAFinalPosition,
   lastDayHasPassed,
   type ClimateCell,
+  type ContainerKind,
   type Exposure,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -24,6 +25,9 @@ export type SowingOutlook =
     }
   | { readonly kind: 'needs_outdoors' }
   | { readonly kind: 'never_reaches_the_ground' };
+
+/** Empty means no container has been answered yet, which decisions/0016 reads as a space that can hold one. */
+export type SowingContainers = readonly { readonly kind: ContainerKind }[];
 
 export type WayBlocked =
   'no_final_position_here' | 'never_reaches_the_ground' | 'figures_are_missing';
@@ -64,8 +68,13 @@ function indoorWay(crop: CropRecord, climate: ClimateCell, year: number): Sowing
   };
 }
 
-function blockedHere(crop: CropRecord, way: SowingWay, exposure: Exposure): WayBlocked | null {
-  if (!way.underCover) return canHoldAFinalPosition(exposure) ? null : 'no_final_position_here';
+function blockedHere(
+  crop: CropRecord,
+  way: SowingWay,
+  exposure: Exposure,
+  containers: SowingContainers,
+): WayBlocked | null {
+  if (!way.underCover) return canHoldAFinalPosition(containers) ? null : 'no_final_position_here';
   return reachesTheGround(crop, exposure) ? null : 'never_reaches_the_ground';
 }
 
@@ -74,6 +83,7 @@ export function sowingWaysFor(
   climate: ClimateCell,
   at: Date,
   exposure: Exposure,
+  containers: SowingContainers = [],
 ): readonly SowingWay[] {
   const year = at.getUTCFullYear();
   const indoor = indoorWay(crop, climate, year);
@@ -82,7 +92,7 @@ export function sowingWaysFor(
       ? directWays(crop, climate, year, exposure)
       : [...directWays(crop, climate, year, exposure), indoor];
   return stated.map((way) => {
-    const here = blockedHere(crop, way, exposure);
+    const here = blockedHere(crop, way, exposure, containers);
     return here === null ? way : { ...way, blocked: here };
   });
 }
@@ -121,8 +131,9 @@ export function sowingOutlookFor(
   climate: ClimateCell,
   at: Date,
   exposure: Exposure,
+  containers: SowingContainers = [],
 ): SowingOutlook {
-  const stated = sowingWaysFor(crop, climate, at, exposure);
+  const stated = sowingWaysFor(crop, climate, at, exposure, containers);
   if (stated.length === 0) return { kind: 'available', opens: null, closes: null };
 
   const here = stated.filter((way) => way.blocked !== 'no_final_position_here');

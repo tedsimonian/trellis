@@ -32,7 +32,8 @@ function nextGoesInOn(crop: CropRecord, climate: ClimateCell, at: Date): Date | 
 function nextOpeningFor(crop: CropRecord, climate: ClimateCell, at: Date): Date | null {
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor === undefined) return goesInOn(crop, climate, at.getUTCFullYear());
-  return nextSowWindow(crop, climate, at, outdoor)?.opens ?? null;
+  // Whether the season bar should ask exposure at all is open in decisions/0015.
+  return nextSowWindow(crop, climate, at, outdoor, 'outdoor')?.opens ?? null;
 }
 
 export function shortlistOpensOn(

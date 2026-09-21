@@ -2,7 +2,12 @@ import { lastDayHasPassed, type ClimateCell, type Exposure, type Planting } from
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { canBeBoughtAsPlants } from './acquire.js';
-import { sowingWaysFor, type SowingWay, type WayBlocked } from './sowing-outlook.js';
+import {
+  sowingWaysFor,
+  type SowingContainers,
+  type SowingWay,
+  type WayBlocked,
+} from './sowing-outlook.js';
 
 export type StartingRoute = 'under_cover' | 'where_it_grows' | 'bought_plants';
 
@@ -69,6 +74,7 @@ export interface StartingInput {
   readonly climate: ClimateCell;
   readonly at: Date;
   readonly exposure: Exposure;
+  readonly containers?: SowingContainers;
   readonly soilTemperatureC: number | null;
 }
 
@@ -213,8 +219,8 @@ function adviseOn(
 }
 
 export function startingRoutesFor(input: StartingInput): StartingRoutes {
-  const { crop, climate, at, exposure, soilTemperatureC } = input;
-  const ways = sowingWaysFor(crop, climate, at, exposure);
+  const { crop, climate, at, exposure, containers, soilTemperatureC } = input;
+  const ways = sowingWaysFor(crop, climate, at, exposure, containers);
   const offers: readonly RouteOffer[] = [
     seedOffer('under_cover', windowsOf(ways, true, at), null),
     seedOffer(

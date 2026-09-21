@@ -3,7 +3,6 @@ import {
   assertNever,
   BASE_URGENCY_BY_FAMILY,
   type CalendarDay,
-  canHoldAFinalPosition,
   dayAndShortMonth,
   differenceInDays,
   endOfLastDay,
@@ -328,15 +327,19 @@ function sowingOpensNote(opens: Date, lastSowingOn: CalendarDay | null): HeldRea
 }
 
 function lastSowingDayFor(context: GenerationContext, crop: CropRecord): CalendarDay | null {
-  const outlook = sowingOutlookFor(crop, context.climate, passDay(context), context.space.exposure);
+  const outlook = sowingOutlookFor(
+    crop,
+    context.climate,
+    passDay(context),
+    context.space.exposure,
+    context.space.containers,
+  );
   if (outlook.kind !== 'available' || outlook.closes === null) return null;
   return formatIsoDate(outlook.closes);
 }
 
 function standsInAFinalPosition(context: GenerationContext, planting: Planting): boolean {
-  const { space } = context;
-  if (!canHoldAFinalPosition(space.exposure)) return false;
-  const container = space.containers.find((row) => row.id === planting.container_id);
+  const container = context.space.containers.find((row) => row.id === planting.container_id);
   return container !== undefined && isFinalPosition(container.kind);
 }
 
@@ -379,7 +382,7 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
   if (weeks === undefined) return;
 
   const window =
-    nextSowWindow(crop, context.climate, passDay(context), weeks) ??
+    nextSowWindow(crop, context.climate, passDay(context), weeks, context.space.exposure) ??
     insistedSowWindow(context, item, weeks);
   if (window === null) {
     hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks));
