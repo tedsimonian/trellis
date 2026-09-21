@@ -37,6 +37,7 @@ const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
   matures_before_frost: LATE_SOW_FIELDS,
   overwinters: [...LATE_SOW_FIELDS, EMERGENCE_FIELD],
   chosen_after_the_window_shut: [],
+  frost_free_here: [],
 };
 
 export const SOW_INDOOR_FIELDS: readonly string[] = [

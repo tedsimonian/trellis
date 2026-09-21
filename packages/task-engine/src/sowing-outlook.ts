@@ -7,7 +7,7 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
-import { indoorSowWindow, outdoorSowWindows } from './dates.js';
+import { indoorSowWindow, sowWindowsWhereItGrows } from './dates.js';
 import { reachesTheGround } from './planting-out.js';
 import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
 
@@ -35,10 +35,15 @@ export interface SowingWay {
   readonly underCover: boolean;
 }
 
-function outdoorWays(crop: CropRecord, climate: ClimateCell, year: number): readonly SowingWay[] {
+function directWays(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+  exposure: Exposure,
+): readonly SowingWay[] {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined || !crop.sowing.propagation_methods.includes('direct_sow')) return [];
-  return outdoorSowWindows(crop, climate, year, weeks).map((window) => ({
+  return sowWindowsWhereItGrows(crop, climate, year, weeks, exposure).map((window) => ({
     opens: window.opens,
     closes: window.closes,
     blocked:
@@ -74,8 +79,8 @@ export function sowingWaysFor(
   const indoor = indoorWay(crop, climate, year);
   const stated =
     indoor === null
-      ? outdoorWays(crop, climate, year)
-      : [...outdoorWays(crop, climate, year), indoor];
+      ? directWays(crop, climate, year, exposure)
+      : [...directWays(crop, climate, year, exposure), indoor];
   return stated.map((way) => {
     const here = blockedHere(crop, way, exposure);
     return here === null ? way : { ...way, blocked: here };
