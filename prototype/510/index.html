@@ -1,0 +1,377 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Issue #510: a step counter worth reading.
+  Three takes on the setup wizard's progress indicator, plus today's for reference,
+  switchable from the floating bottom bar. Every value comes from packages/design-tokens.
+  Open this file in a browser. Nothing here is production code.
+-->
+<html lang="en" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trellis #510 — step counter takes</title>
+<style>
+  /* ---- tokens, copied from packages/design-tokens/src/index.ts ---- */
+  :root {
+    --bg-canvas:#F7F0E5; --bg-raised:#FFFFFF; --bg-sunken:#EDE4D6; --bg-inverse:#191715;
+    --text-primary:#191715; --text-secondary:#524D46; --text-muted:#686259; --text-disabled:#9D9588;
+    --text-onInverse:#F7F0E5;
+    --border-hairline:#E0D6C6; --border-strong:#CAC0AF;
+    --action-primaryFill:#191715; --action-primaryLabel:#F7F0E5; --action-outline:#827B70;
+    --action-quietLabel:#524D46; --action-secondaryLabel:#191715;
+    --growth-ink:#2C5519; --growth-base:#588242; --growth-surface:#E4EEDE; --growth-line:#BCCFB0;
+    --rest-ink:#424F59; --rest-base:#7D8B96; --rest-surface:#E7ECF0; --rest-line:#C1CBD2;
+
+    --space-2xs:4px; --space-xs:8px; --space-sm:12px; --space-md:16px;
+    --space-lg:24px; --space-xl:32px; --space-2xl:48px;
+    --gutter:20px;
+    --touch-min:48px; --touch-control:56px; --touch-primary:64px; --touch-gap:8px;
+    --radius-xs:6px; --radius-sm:10px; --radius-md:14px; --radius-lg:18px; --radius-xl:24px; --radius-pill:999px;
+    --border-thin:1px; --border-meaningful:2px; --border-heavy:4px;
+    --font-display:'Source Serif 4','Iowan Old Style',Georgia,serif;
+    --font-text:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --motion-transition:200ms; --ease-standard:cubic-bezier(0.2,0,0,1);
+  }
+  html[data-scheme="dark"] {
+    --bg-canvas:#181511; --bg-raised:#201d18; --bg-sunken:#110e07; --bg-inverse:#F7F0E5;
+    --text-primary:#f1eadf; --text-secondary:#bdb5a9; --text-muted:#8c857a; --text-disabled:#5a544b;
+    --text-onInverse:#191715;
+    --border-hairline:#2d2923; --border-strong:#49443b;
+    --action-primaryFill:#f1eadf; --action-primaryLabel:#191715; --action-outline:#787166;
+    --action-quietLabel:#bdb5a9; --action-secondaryLabel:#f1eadf;
+    --growth-ink:#a6c493; --growth-base:#6c895b; --growth-surface:#1d2617; --growth-line:#3a4c2f;
+    --rest-ink:#b2bdc5; --rest-base:#656e76; --rest-surface:#1f2428; --rest-line:#3e484f;
+  }
+
+  /* ---- type scale ---- */
+  .t-actionTitle{font-family:var(--font-text);font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.6px}
+  .t-titleMedium{font-family:var(--font-text);font-size:17px;line-height:23px;font-weight:600;letter-spacing:-0.2px}
+  .t-titleSmall{font-family:var(--font-text);font-size:15px;line-height:21px;font-weight:600;letter-spacing:-0.1px}
+  .t-bodyLarge{font-family:var(--font-text);font-size:17px;line-height:25px;font-weight:400}
+  .t-bodyMedium{font-family:var(--font-text);font-size:15px;line-height:22px;font-weight:400}
+  .t-counted{font-family:var(--font-text);font-size:13.5px;line-height:19px;font-weight:600}
+  .t-label{font-family:var(--font-text);font-size:13px;line-height:16px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase}
+  .t-legend{font-family:var(--font-text);font-size:13px;line-height:16px;font-weight:700}
+  .t-labelSmall{font-family:var(--font-text);font-size:12px;line-height:15px;font-weight:700;letter-spacing:0.9px;text-transform:uppercase}
+
+  /* ---- page chrome, deliberately NOT the design under review ---- */
+  *{box-sizing:border-box}
+  body{margin:0;background:#12100e;color:#e8e2d6;font-family:var(--font-text);
+       display:flex;flex-direction:column;align-items:center;gap:20px;
+       padding:24px 16px 140px}
+  a{color:inherit}
+  .page-head{max-width:420px;width:100%}
+  .page-head h1{font-size:18px;line-height:24px;margin:0 0 6px;font-weight:600}
+  .page-head p{margin:0;font-size:13px;line-height:19px;color:#a49c8f}
+  .page-head code{color:#d6cdbd}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:420px;width:100%}
+  .chrome-btn{background:#241f1a;color:#e8e2d6;border:1px solid #3a332b;border-radius:999px;
+              padding:7px 13px;font-size:12px;font-family:inherit;cursor:pointer}
+  .chrome-btn:hover{background:#2f2921}
+  .scrub{flex:1;min-width:160px;accent-color:#8fae72}
+
+  /* ---- the phone ---- */
+  .phone{width:390px;max-width:100%;height:720px;border-radius:34px;overflow:hidden;
+         border:1px solid #3a332b;box-shadow:0 18px 44px rgba(0,0,0,.45);
+         background:var(--bg-canvas);display:flex;flex-direction:column}
+  .status-strip{height:28px;flex:none}
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;color:var(--text-primary)}
+  .indicator{flex:none}
+  .stage{flex:1;min-height:0;overflow:auto;padding:var(--space-lg) var(--gutter);
+         display:flex;flex-direction:column;justify-content:center}
+  .foot{flex:none;display:flex;align-items:center;gap:var(--space-xs);
+        padding:var(--space-md) var(--gutter) var(--space-lg)}
+  .title{margin:0}
+  .body{margin:var(--space-sm) 0 0;color:var(--text-secondary);max-width:460px}
+  .choices{margin-top:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-xs)}
+  .choice{min-height:var(--touch-control);border-radius:var(--radius-md);
+          border:var(--border-meaningful) solid var(--action-outline);
+          background:var(--bg-raised);color:var(--action-secondaryLabel);
+          padding:0 var(--space-md);cursor:pointer;text-align:left}
+  .choice.sel{border-color:var(--action-primaryFill);border-width:var(--border-heavy)}
+  .primary{flex:1;min-height:var(--touch-primary);border:0;border-radius:var(--radius-md);
+           background:var(--action-primaryFill);color:var(--action-primaryLabel);
+           padding:0 var(--space-md);cursor:pointer}
+  .quiet{min-height:var(--touch-min);border:0;background:transparent;
+         color:var(--action-quietLabel);padding:0 var(--space-sm);cursor:pointer}
+  button{font-family:inherit}
+
+  /* ---- take 0: today ---- */
+  .today{display:flex;align-items:center;gap:var(--space-xs);
+         padding:var(--space-xs) var(--gutter)}
+  .today .track{flex:1;height:var(--space-xs);border-radius:var(--radius-pill);
+                background:var(--bg-sunken);overflow:hidden}
+  .today .fill{height:100%;border-radius:var(--radius-pill);background:var(--text-primary);
+               transition:width var(--motion-transition) var(--ease-standard)}
+  .today .count{color:var(--text-muted);white-space:nowrap}
+
+  /* ---- take A: named phases ---- */
+  .phases{padding:var(--space-sm) var(--gutter) var(--space-xs)}
+  .phases .name{color:var(--text-primary);margin-bottom:var(--space-xs)}
+  .phases .name span{color:var(--text-muted)}
+  .phases .segs{display:flex;gap:var(--space-2xs)}
+  .phases .seg{height:var(--space-2xs);border-radius:var(--radius-pill);
+               background:var(--bg-sunken);overflow:hidden}
+  .phases .seg i{display:block;height:100%;border-radius:var(--radius-pill);
+                 background:var(--growth-base);
+                 transition:width var(--motion-transition) var(--ease-standard)}
+
+  /* ---- take B: honest screen count ---- */
+  .screens{padding:var(--space-sm) var(--gutter) var(--space-xs)}
+  .screens .row{display:flex;justify-content:space-between;align-items:baseline;
+                gap:var(--space-xs);margin-bottom:var(--space-xs)}
+  .screens .count{color:var(--text-primary)}
+  .screens .left{color:var(--text-muted)}
+  .screens .track{height:var(--space-2xs);border-radius:var(--radius-pill);
+                  background:var(--bg-sunken);overflow:hidden}
+  .screens .fill{height:100%;border-radius:var(--radius-pill);background:var(--text-primary);
+                 transition:width var(--motion-transition) var(--ease-standard)}
+  .screens .grew{color:var(--growth-ink)}
+
+  /* ---- take C: the answers trail ---- */
+  .trail{padding:var(--space-sm) var(--gutter) var(--space-xs);
+         border-bottom:var(--border-thin) solid var(--border-hairline)}
+  .trail .strip{display:flex;gap:var(--space-2xs);overflow-x:auto;scrollbar-width:none}
+  .trail .strip::-webkit-scrollbar{display:none}
+  .trail .chip{flex:none;border-radius:var(--radius-pill);border:var(--border-thin) solid var(--rest-line);
+               background:var(--rest-surface);color:var(--rest-ink);
+               padding:var(--space-2xs) var(--space-sm);cursor:pointer;white-space:nowrap}
+  .trail .chip.here{background:var(--bg-inverse);color:var(--text-onInverse);border-color:var(--bg-inverse)}
+  .trail .empty{color:var(--text-muted)}
+
+  /* ---- notes under the phone ---- */
+  .notes{width:390px;max-width:100%;background:#1b1713;border:1px solid #332c25;
+         border-radius:16px;padding:16px 18px}
+  .notes h2{margin:0 0 4px;font-size:15px;font-weight:600;color:#f2ece1}
+  .notes .kick{font-size:11px;letter-spacing:.9px;text-transform:uppercase;color:#8fae72;margin:0 0 8px}
+  .notes p{margin:0 0 10px;font-size:13.5px;line-height:20px;color:#cdc5b8}
+  .notes p b{color:#f2ece1;font-weight:600}
+  .notes dl{margin:0;font-size:12px;line-height:18px;color:#a49c8f}
+  .notes dt{color:#8fae72;margin-top:6px}
+  .notes code{color:#ded5c6}
+
+  /* ---- switcher ---- */
+  .switcher{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:10;
+            display:flex;align-items:center;gap:4px;background:#f4efe4;color:#191715;
+            border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .switcher button{border:0;background:transparent;color:inherit;font-size:16px;
+                   width:36px;height:36px;border-radius:999px;cursor:pointer}
+  .switcher button:hover{background:#e2d9c8}
+  .switcher .label{font-size:13px;font-weight:600;min-width:186px;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>#510 — what the top of the wizard should say</h1>
+  <p>Four takes on one flow: today's, then three drafts. Tap <b>Next</b> and <b>Back</b> in the phone to walk the
+  flow and watch the indicator move. Arrow keys <b>←</b> <b>→</b> switch take. Colours and sizes are
+  <code>packages/design-tokens</code> values, nothing invented.</p>
+</div>
+
+<div class="controls">
+  <button class="chrome-btn" id="scheme">Dark</button>
+  <button class="chrome-btn" id="restart">Restart flow</button>
+  <input class="scrub" id="scrub" type="range" min="0" max="13" value="0" aria-label="Jump to screen">
+</div>
+
+<div class="phone">
+  <div class="status-strip"></div>
+  <div class="frame">
+    <div class="indicator" id="indicator"></div>
+    <div class="stage">
+      <h1 class="title t-actionTitle" id="title"></h1>
+      <p class="body t-bodyLarge" id="body"></p>
+      <div class="choices" id="choices"></div>
+    </div>
+    <div class="foot">
+      <button class="quiet t-titleSmall" id="back">Back</button>
+      <button class="primary t-titleMedium" id="next">Next</button>
+    </div>
+  </div>
+</div>
+
+<div class="notes" id="notes"></div>
+
+<div class="switcher">
+  <button id="prev" aria-label="Previous take">←</button>
+  <div class="label" id="takeLabel"></div>
+  <button id="fwd" aria-label="Next take">→</button>
+</div>
+
+<script>
+/* One plausible first-garden run as the wizard walks today: location found, outdoors,
+   containers, two crops picked. Fourteen screens under six numbered steps. */
+const PHASES = [
+  'Where you garden', 'Your space', 'Your containers', 'Your time', 'Your sun', 'Your plants',
+];
+
+const SCREENS = [
+  { route:'Live',       phase:0, title:'Where do you live?',            body:'It sets your frost dates and how long your season runs.', choices:['Use my location','Type my town'],   chip:'Flagstaff' },
+  { route:'Found',      phase:0, title:'Flagstaff, Arizona?',           body:'Last frost around 5 June. First frost around 22 September.', choices:['Yes, that is right','Somewhere else'], chip:'Confirmed' },
+  { route:'Grow',       phase:1, title:'Where will you grow?',          body:'The place this space sits in.',                          choices:['Outdoors, open air','Under glass'],  chip:'Outdoors' },
+  { route:'Question 1', phase:2, title:'What will the plants sit in?',  body:null,                                                     choices:['Containers','A plot of ground'],     chip:'Containers' },
+  { route:'Question 2', phase:2, title:'How many containers?',          body:null,                                                     choices:['Three','Six'],                       chip:'3 of them' },
+  { route:'Question 3', phase:2, title:'How long is one?',              body:null,                                                     choices:['60 cm','I do not know'],             chip:'60 cm long' },
+  { route:'Question 4', phase:2, title:'How wide is one?',              body:null,                                                     choices:['30 cm','I do not know'],             chip:'30 cm wide' },
+  { route:'Question 5', phase:2, title:'How deep is one?',              body:null,                                                     choices:['25 cm','I do not know'],             chip:'25 cm deep' },
+  { route:'Time',       phase:3, title:'How much time have you got?',   body:'It sets how many crops you are offered, not which ones.', choices:['About an hour a week','Two or three hours'], chip:'1 h a week' },
+  { route:'Sun',        phase:4, title:'How much sun does it get?',     body:'Hours of direct sun on a summer day.',                    choices:['Six hours or more','Three to six'],  chip:'6 h sun' },
+  { route:'Plants',     phase:5, title:'What would you like to grow?',  body:'The whole catalogue, 35 crops. Pick as many as you like.', choices:['Carrot','Lettuce'],                 chip:'2 crops' },
+  { route:'Shortlist',  phase:5, title:'These two will do well',        body:'Carrot and lettuce, from what you have told us.',          choices:['Keep both','Change my picks'],      chip:'Kept both' },
+  { route:'Route 1',    phase:5, title:'How will you start the carrots?', body:null,                                                   choices:['Sow where they grow','Buy a plant'], chip:'Carrot sown' },
+  { route:'Route 2',    phase:5, title:'How will you start the lettuce?', body:null,                                                   choices:['Sow where they grow','Buy a plant'], chip:'Lettuce sown' },
+];
+
+const PLANTS_AT = SCREENS.findIndex((s) => s.route === 'Plants');
+/* Before the crops are picked the wizard cannot know how many Route screens follow. */
+const KNOWN_BEFORE_PICKS = SCREENS.length - 2;
+
+const phaseCounts = PHASES.map((_, p) => SCREENS.filter((s) => s.phase === p).length);
+const pct = (n) => (n * 100).toFixed(2) + '%';
+
+/* #<take>/<screen> keeps a take and a place in the flow shareable and reload-stable. */
+const [hashTake, hashAt] = location.hash.slice(1).split('/');
+let at = Number(hashAt) || 0;
+let take = Number(hashTake) || 0;
+
+/* ---------- take 0: today ---------- */
+function today(i) {
+  const step = SCREENS[i].phase + 1;
+  return `<div class="today">
+    <div class="track"><div class="fill" style="width:${pct(step / PHASES.length)}"></div></div>
+    <div class="count t-labelSmall">${step} of ${PHASES.length}</div>
+  </div>`;
+}
+
+/* ---------- take A: named phases ---------- */
+function phases(i) {
+  const here = SCREENS[i].phase;
+  const doneInPhase = SCREENS.slice(0, i + 1).filter((s) => s.phase === here).length;
+  const segs = PHASES.map((_, p) => {
+    const fill = p < here ? 1 : p > here ? 0 : doneInPhase / phaseCounts[p];
+    return `<div class="seg" style="flex:${phaseCounts[p]}"><i style="width:${pct(fill)}"></i></div>`;
+  }).join('');
+  return `<div class="phases">
+    <div class="name t-label">${PHASES[here]} <span>· ${here + 1} of ${PHASES.length}</span></div>
+    <div class="segs">${segs}</div>
+  </div>`;
+}
+
+/* ---------- take B: honest screen count ---------- */
+function screens(i) {
+  const total = i >= PLANTS_AT ? SCREENS.length : KNOWN_BEFORE_PICKS;
+  const grew = i >= PLANTS_AT;
+  const left = total - (i + 1);
+  return `<div class="screens">
+    <div class="row">
+      <div class="count t-counted">Screen ${i + 1} of ${total}</div>
+      <div class="left t-labelSmall ${grew ? 'grew' : ''}">${left === 0 ? 'Last one' : left + ' to go'}</div>
+    </div>
+    <div class="track"><div class="fill" style="width:${pct((i + 1) / total)}"></div></div>
+  </div>`;
+}
+
+/* ---------- take C: the answers trail ---------- */
+function trail(i) {
+  if (i === 0) {
+    return `<div class="trail"><div class="strip"><div class="empty t-counted">Setting up your garden</div></div></div>`;
+  }
+  const chips = SCREENS.slice(0, i)
+    .map((s, n) => `<button class="chip t-counted${n === i - 1 ? ' here' : ''}" data-go="${n}">${s.chip}</button>`)
+    .join('');
+  return `<div class="trail"><div class="strip" id="strip">${chips}</div></div>`;
+}
+
+const TAKES = [
+  {
+    key: 'Today',
+    name: 'Today (for reference)',
+    draw: today,
+    kick: 'What ships now',
+    head: 'A thin ink bar and “3 of 6”',
+    note: '<p>An 8px track filled with <b>text.primary</b> — near-black ink, not an accent — under a 12px uppercase count. <b>It lies.</b> Walk to the container questions and the bar sits still for five taps. Walk into the plants and it sits still for four more.</p>',
+    spec: { 'Track': 'space.xs (8px) high, radius.pill, bg.sunken', 'Fill': 'text.primary', 'Count': 'labelSmall in text.muted' },
+  },
+  {
+    key: 'A',
+    name: 'A · Named phases',
+    draw: phases,
+    kick: 'Take A',
+    head: 'Say where you are, not how far',
+    note: '<p>The number stops being the headline. The gardener reads <b>the name of what they are doing</b> — “Your containers” — over six segments widened by how many screens each phase really holds. The current segment fills as the sub-screens go by, so nothing ever sits still.</p><p><b>Trades away:</b> a clean “how much is left” number. Six unequal segments are harder to count at a glance than one bar. It also gives up <code>labelSmall</code> for <code>label</code>, so the counter usage note in the tokens has to move.</p>',
+    spec: { 'Segments': 'space.2xs (4px) high, radius.pill, bg.sunken, flex-weighted by screen count, gap space.2xs', 'Fill': 'status.growth.base — an accent, not ink', 'Name': 'label (13px, uppercase) in text.primary, the count after it in text.muted' },
+  },
+  {
+    key: 'B',
+    name: 'B · Honest screen count',
+    draw: screens,
+    kick: 'Take B',
+    head: 'Count the screens, not the steps',
+    note: '<p>Count what the gardener actually taps. The bar moves every single tap, and the right-hand word says what is left. The total is honest about what it cannot know: twelve until the crops are picked, then fourteen, because each crop brings a screen.</p><p><b>Trades away:</b> calm. Fourteen is a big number to be shown on screen one, and a total that grows mid-flow is the thing people notice and distrust. It also keeps a full-width ink bar, which is the heaviest mark on the screen.</p>',
+    spec: { 'Track': 'space.2xs (4px) high, radius.pill, bg.sunken', 'Fill': 'text.primary', 'Count': 'counted (13.5px, sentence case) in text.primary', 'Remaining': 'labelSmall in text.muted, status.growth.ink once the total grows' },
+  },
+  {
+    key: 'C',
+    name: 'C · The answers trail',
+    draw: trail,
+    kick: 'Take C',
+    head: 'Drop the bar. Show the answers.',
+    note: '<p>No progress mark at all. The strip holds <b>what the gardener has told us</b>, newest on the right, each one a way back to that screen. Progress is felt as the trail grows rather than claimed by a number, so nothing can lie.</p><p><b>Trades away:</b> any sense of how much is left — the wizard has to be short enough that nobody asks. It also needs every answer to compress into two or three words, and a horizontal scroll strip is a weaker back affordance than the Back button beside it.</p>',
+    spec: { 'Chips': 'counted, rest.surface on rest.line hairline, radius.pill, current chip bg.inverse on text.onInverse', 'Strip': 'border.hairline under it, gap space.2xs', 'First screen': 'counted in text.muted' },
+  },
+];
+
+function render() {
+  const t = TAKES[take];
+  const s = SCREENS[at];
+  document.getElementById('indicator').innerHTML = t.draw(at);
+  document.getElementById('title').textContent = s.title;
+  const body = document.getElementById('body');
+  body.textContent = s.body ?? '';
+  body.style.display = s.body ? '' : 'none';
+  document.getElementById('choices').innerHTML = s.choices
+    .map((c, n) => `<button class="choice t-titleMedium${n === 0 ? ' sel' : ''}">${c}</button>`)
+    .join('');
+  document.getElementById('back').style.visibility = at === 0 ? 'hidden' : '';
+  document.getElementById('next').textContent = at === SCREENS.length - 1 ? 'Finish' : 'Next';
+  document.getElementById('takeLabel').textContent = t.name;
+  document.getElementById('scrub').value = at;
+  document.getElementById('scrub').max = SCREENS.length - 1;
+  document.getElementById('notes').innerHTML =
+    `<p class="kick">${t.kick} — screen ${at + 1}/${SCREENS.length} · ${s.route}</p>
+     <h2>${t.head}</h2>${t.note}
+     <dl>${Object.entries(t.spec).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  location.hash = `${take}/${at}`;
+  const strip = document.getElementById('strip');
+  if (strip) strip.scrollLeft = strip.scrollWidth;
+}
+
+function go(i) { at = Math.max(0, Math.min(SCREENS.length - 1, i)); render(); }
+function switchTake(by) { take = (take + by + TAKES.length) % TAKES.length; render(); }
+
+document.getElementById('next').onclick = () => go(at + 1);
+document.getElementById('back').onclick = () => go(at - 1);
+document.getElementById('restart').onclick = () => go(0);
+document.getElementById('scrub').oninput = (e) => go(Number(e.target.value));
+document.getElementById('prev').onclick = () => switchTake(-1);
+document.getElementById('fwd').onclick = () => switchTake(1);
+document.getElementById('indicator').onclick = (e) => {
+  const chip = e.target.closest('[data-go]');
+  if (chip) go(Number(chip.dataset.go));
+};
+document.getElementById('scheme').onclick = (e) => {
+  const dark = document.documentElement.dataset.scheme === 'dark';
+  document.documentElement.dataset.scheme = dark ? 'light' : 'dark';
+  e.target.textContent = dark ? 'Dark' : 'Light';
+};
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft') switchTake(-1);
+  if (e.key === 'ArrowRight') switchTake(1);
+});
+
+render();
+</script>
+</body>
+</html>
