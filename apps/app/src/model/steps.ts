@@ -20,16 +20,14 @@ const STEPS: Readonly<Record<FlowKind, readonly (readonly OnboardingRoute[])[]>>
   'first-garden': [
     ['Live', 'Town', 'Found'],
     ['Grow', 'Greenhouse'],
-    ['Question'],
+    ['Shortlist', 'Plants', 'Route'],
+    ['Question', 'Sun'],
     ['Time'],
-    ['Sun'],
-    ['Plants', 'Shortlist', 'Route'],
   ],
   'another-space': [
     ['Grow', 'Greenhouse'],
-    ['Question'],
-    ['Sun'],
-    ['Plants', 'Shortlist', 'Route'],
+    ['Shortlist', 'Plants', 'Route'],
+    ['Question', 'Sun'],
     ['Name'],
   ],
 };

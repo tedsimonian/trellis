@@ -263,7 +263,7 @@ function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): Narrowing
     picks: flow.state.answers.picks,
     roomLeft: flow.room.plantings,
     onToggle: flow.toggle,
-    onSeeEverything: flow.back,
+    onSeeEverything: flow.seeEverything,
     onGrow: flow.grow,
   };
 }

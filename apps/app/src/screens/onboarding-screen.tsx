@@ -22,7 +22,7 @@ import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
 import { backOf, NextFoot } from './onboarding/step-foot';
-import { SunScreen, TimeFoot, TimeScreen } from './onboarding/plan';
+import { SunScreen, TimeScreen } from './onboarding/plan';
 import { CountFoot, GreenhouseScreen, GrowScreen, QuestionScreen } from './onboarding/space';
 
 interface Stage {
@@ -71,7 +71,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Time: (flow) => ({
     body: <TimeScreen flow={flow} />,
-    foot: <TimeFoot flow={flow} />,
+    foot: <LastFoot flow={flow} />,
     listed: false,
   }),
   Sun: (flow, units) => ({
