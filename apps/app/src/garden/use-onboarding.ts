@@ -39,7 +39,7 @@ import {
 } from './route';
 import { COULD_NOT_FINISH } from './onboarding-copy';
 import type { CarriedAnswers } from './carry-over';
-import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
+import { answeredAt, backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { postGarden, postSpace } from './post-garden';
 import {
@@ -191,7 +191,7 @@ export interface OnboardingHandle {
   readonly back: () => void;
   readonly hasWayBack: boolean;
   readonly answer: (patch: Partial<OnboardingAnswers>) => void;
-  readonly choose: (patch: Partial<OnboardingAnswers>) => void;
+  readonly answered: boolean;
   readonly next: () => void;
   readonly useMyLocation: () => void;
   readonly typeATown: () => void;
@@ -371,10 +371,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     answer: (patch) => {
       dispatch({ type: 'answer', patch });
     },
-    choose: (patch) => {
-      dispatch({ type: 'answer', patch });
-      dispatch({ type: 'next' });
-    },
+    answered: answeredAt(state.cursor, state.answers),
     next: () => {
       dispatch({ type: 'next' });
     },
@@ -411,7 +408,6 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       const asked = routesToAsk(state.answers.routes)[state.cursor.question];
       if (asked === undefined) return;
       dispatch({ type: 'route', slug: asked.slug, route });
-      if (!endsTheFlow(state)) dispatch({ type: 'next' });
     },
     finish: () => {
       void finish();

@@ -1,5 +1,5 @@
 import type { OnboardingAnswers } from '../model/answers';
-import { onboardingQuestionsFor } from './questions';
+import { onboardingQuestionsFor, questionAt } from './questions';
 import { routesToAsk } from './route';
 import { lineOf, type FlowKind, type OnboardingRoute } from '../model/steps';
 
@@ -91,9 +91,7 @@ export function backFrom(
     case 'Town':
       return { route: 'Live', question: 0 };
     case 'Found':
-      return answers.place?.location.source === 'manual'
-        ? TOWN_CURSOR
-        : { route: 'Live', question: 0 };
+      return TOWN_CURSOR;
     case 'Grow':
       return kind === 'another-space' ? null : { route: 'Found', question: 0 };
     case 'Greenhouse':
@@ -137,4 +135,31 @@ function backThroughRoutes(cursor: Cursor): Cursor {
   return cursor.question > 0
     ? { route: 'Route', question: cursor.question - 1 }
     : { route: 'Shortlist', question: 0 };
+}
+
+type Answered = (answers: OnboardingAnswers, at: number) => boolean;
+
+const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
+  Live: (answers) => answers.place !== null,
+  Town: (answers) => answers.place !== null,
+  Found: (answers) => answers.place !== null,
+  Grow: (answers) => answers.exposure !== null,
+  Greenhouse: (answers) => answers.greenhouseStructure !== null,
+  Question: questionAnswered,
+  Time: () => true,
+  Sun: (answers) => answers.sunHours !== null,
+  Plants: () => true,
+  Shortlist: () => true,
+  Route: (answers, at) => routesToAsk(answers.routes)[at] !== undefined,
+  Name: () => true,
+};
+
+function questionAnswered(answers: OnboardingAnswers, at: number): boolean {
+  const question = questionAt(answers, at);
+  if (question === null) return false;
+  return question.answered.kind === 'count' || answers[question.id] !== null;
+}
+
+export function answeredAt(cursor: Cursor, answers: OnboardingAnswers): boolean {
+  return ANSWERED[cursor.route](answers, cursor.question);
 }
