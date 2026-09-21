@@ -102,7 +102,7 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
       return {
         ...state,
         answers: answersAfter(state.answers, action.patch),
-        phase: { kind: 'asking' },
+        phase: state.phase.kind === 'working' ? state.phase : { kind: 'asking' },
       };
     case 'toggle':
       return {
