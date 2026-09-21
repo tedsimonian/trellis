@@ -44,9 +44,24 @@ deep" in the same sentence. `two 25 cm containers` reads straight through them.
 ## What it does not fix
 
 Two groups a gardener has edited to the same depth still collide, and so does the same kind and
-count written twice by the add-container flow, which does not group by depth and has no depth to
-carry. Both are far rarer than the shape above and neither is chased here. The whole answer is still
-a container identity the account and the device can both hold, which is a schema question.
+count written twice by the add-container flow. That flow does hold a depth where it names a
+container: `containerFrom` in `apps/app/src/garden/add-container.ts` returns null without a depth
+band and reads `figureOf` that band for `depth_cm` two lines on, so the same wording could be
+carried there. It is not, because the collision there is older than this change and #529 scopes
+this one to the setting-up wizard: carrying the depth into `add_container` changes a sentence a
+gardener already reads and is its own change. Until it is made, a space can hold a container the
+wizard named `one 15 cm container` beside one added afterwards and named `one container`.
+
+The whole answer to both is still a container identity the account and the device can both hold,
+which is a schema question.
+
+## A stored label keeps the unit system it was written in
+
+A label is stored text and is never re-rendered, so a gardener who later switches length system
+reads the label in the system they set up under while `depth_cm` is re-rendered in the new one:
+`one 15 cm container` above a Depth row reading `6 in`. Any depth held in a stored name has this.
+The label is a name the gardener can change, the two figures are the same depth, and no advice is
+wrong, so the wording stands and nothing re-renders a label.
 
 ## What this rules out
 
