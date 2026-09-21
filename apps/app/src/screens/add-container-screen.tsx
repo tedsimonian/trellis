@@ -1,5 +1,5 @@
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { ContainerKind, UnitPreferences } from '@trellis/domain';
+import { color, type ColorScheme } from '@trellis/design-tokens';
+import type { UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -11,11 +11,12 @@ import {
 import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
 import type { FlowRoom } from '../entitlement/caps';
 import { NEXT, QUESTION_LABEL, questionCount } from '../garden/onboarding-copy';
-import { askedNumber, COUNT_OPENS_AT } from '../garden/questions';
+import { askedNumber } from '../garden/questions';
 import { textStyle, useThemed } from '../ui/theme';
 import { BandAnswers } from '../garden/band-answers';
+import { AnswerStack } from '../ui/answers';
 import { PrimaryButton } from '../ui/controls';
-import { CountAnswer } from '../garden/count-answer';
+import { CountConfirm } from '../garden/count-answer';
 import { Question as QuestionHeading } from '../garden/onboarding';
 import { GrowingBody } from './onboarding/crops';
 import type { Shortlist } from '../garden/shortlist';
@@ -23,10 +24,6 @@ import { PushedScreen } from '../ui/pushed-screen';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    answers: {
-      gap: tokens.space.xs,
-      paddingTop: tokens.space.md,
-    },
     kicker: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
@@ -106,11 +103,12 @@ function Answers({
 }): React.JSX.Element {
   if (question.answered.kind === 'count') {
     return (
-      <CountAnswers
-        held={answers.count}
+      <CountConfirm
+        confirm={NEXT}
         kind={answers.containerKind}
-        onAnswer={onAnswer}
+        onConfirm={onAnswer}
         room={room}
+        standing={answers.count}
       />
     );
   }
@@ -121,34 +119,6 @@ function Answers({
       standing={String(answers[question.id] ?? '')}
       units={units}
     />
-  );
-}
-
-function CountAnswers({
-  held,
-  kind,
-  room,
-  onAnswer,
-}: {
-  readonly held: number | null;
-  readonly kind: ContainerKind | null;
-  readonly room: number | null;
-  readonly onAnswer: (value: string) => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const [count, setCount] = useState(held ?? COUNT_OPENS_AT);
-  return (
-    <>
-      <CountAnswer count={count} kind={kind} onCount={setCount} room={room} />
-      <View style={styles.answers}>
-        <PrimaryButton
-          label={NEXT}
-          onPress={() => {
-            onAnswer(String(count));
-          }}
-        />
-      </View>
-    </>
   );
 }
 
@@ -165,7 +135,6 @@ export function AddContainerGrowingScreen({
   readonly onFinish: (named: readonly string[]) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const [named, setNamed] = useState<readonly string[]>([]);
   return (
     <ContainerQuestion onBack={onBack} question={question} questions={questions}>
@@ -178,14 +147,14 @@ export function AddContainerGrowingScreen({
           );
         }}
       />
-      <View style={styles.answers}>
+      <AnswerStack>
         <PrimaryButton
           label={NEXT}
           onPress={() => {
             onFinish(named);
           }}
         />
-      </View>
+      </AnswerStack>
     </ContainerQuestion>
   );
 }

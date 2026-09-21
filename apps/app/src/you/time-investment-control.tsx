@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { LESS_TIME, MORE_TIME, PLANNED_A_WEEK_AT_A_TIME } from './copy';
 import { timeInvestmentView } from './time-investment-view';
+import { AnswerStack } from '../ui/answers';
 import { Band } from '../ui/band';
 import { ChoiceButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';
@@ -11,9 +12,6 @@ import { textStyle, useThemed } from '../ui/theme';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    answers: {
-      gap: tokens.space.xs,
-    },
     control: {
       gap: tokens.space.md,
     },
@@ -52,7 +50,7 @@ export function TimeInvestmentControl({
         }}
         value={view.dial.value}
       />
-      <View style={styles.answers}>
+      <AnswerStack flush>
         {view.units.map((unit) => (
           <ChoiceButton
             key={unit.value}
@@ -64,8 +62,8 @@ export function TimeInvestmentControl({
             selected={unit.selected}
           />
         ))}
-      </View>
-      <View style={styles.answers}>
+      </AnswerStack>
+      <AnswerStack flush>
         {view.periods.map((period) => (
           <ChoiceButton
             key={period.value}
@@ -77,7 +75,7 @@ export function TimeInvestmentControl({
             selected={period.selected}
           />
         ))}
-      </View>
+      </AnswerStack>
       <Band hue="rest" mark="clock" sentence={PLANNED_A_WEEK_AT_A_TIME} />
     </View>
   );

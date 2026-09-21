@@ -14,13 +14,14 @@ import { notificationsAreOn } from '../notify/permission-watch';
 import { useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { HourPickerSheet } from '../you/hour-picker';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
+import { PickSheet } from '../ui/pick-sheet';
 import { useFootPadding } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../message/statements';
 import {
   BACK_TO_YOU,
+  CLOSE_AND_KEEP_THE_HOUR,
   COULD_NOT_SAVE_NOTIFICATIONS,
   DELIVERY_TIME,
   MESSAGES,
@@ -29,7 +30,9 @@ import {
   OFF,
   ON,
   PHONE_NOTIFICATIONS,
+  WHEN_IT_ARRIVES,
   changesItTo,
+  hourBoundLine,
   hourLabel,
 } from '../you/copy';
 import { CHOOSABLE_HOURS, wants, type Reach } from '../you/reach';
@@ -162,9 +165,12 @@ export function NotificationSettingsScreen({
         </ScrollView>
       </ContentBlock>
       {picking ? (
-        <HourPickerSheet
-          hour={reach.reach.hourLocal}
-          hours={CHOOSABLE_HOURS}
+        <PickSheet
+          boundary={hourBoundLine(CHOOSABLE_HOURS)}
+          chosen={reach.reach.hourLocal}
+          dismissLabel={CLOSE_AND_KEEP_THE_HOUR}
+          heading={WHEN_IT_ARRIVES}
+          labelOf={hourLabel}
           onDismiss={() => {
             setPicking(false);
           }}
@@ -172,6 +178,7 @@ export function NotificationSettingsScreen({
             reach.setHour(hour);
             setPicking(false);
           }}
+          options={CHOOSABLE_HOURS}
         />
       ) : null}
     </View>

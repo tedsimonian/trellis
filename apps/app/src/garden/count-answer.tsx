@@ -1,11 +1,14 @@
 import { tokens } from '@trellis/design-tokens';
 import type { ContainerKind } from '@trellis/domain';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ONE_FEWER, ONE_MORE } from './copy';
 import { countIsCapped, countWithin, COUNT_OPENS_AT } from './questions';
 import { containerCountNoun } from './space';
 import { ContainerRoom } from './container-room';
+import { AnswerStack } from '../ui/answers';
+import { PrimaryButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';
 
 const styles = StyleSheet.create({
@@ -46,6 +49,35 @@ export function CountAnswer({
           value={value}
         />
       </View>
+    </>
+  );
+}
+
+export function CountConfirm({
+  kind,
+  standing,
+  room,
+  confirm,
+  onConfirm,
+}: {
+  readonly kind: ContainerKind | null;
+  readonly standing: number | null;
+  readonly room: number | null;
+  readonly confirm: string;
+  readonly onConfirm: (value: string) => void;
+}): React.JSX.Element {
+  const [count, setCount] = useState(standing ?? COUNT_OPENS_AT);
+  return (
+    <>
+      <CountAnswer count={count} kind={kind} onCount={setCount} room={room} />
+      <AnswerStack>
+        <PrimaryButton
+          label={confirm}
+          onPress={() => {
+            onConfirm(String(count));
+          }}
+        />
+      </AnswerStack>
     </>
   );
 }
