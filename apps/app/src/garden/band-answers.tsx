@@ -1,17 +1,8 @@
-import { tokens } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
-import { StyleSheet, View } from 'react-native';
 
 import { bandChoicesFor } from './band-choices';
 import type { Question } from './questions';
-import { ChoiceButton } from '../ui/controls';
-
-const styles = StyleSheet.create({
-  answers: {
-    gap: tokens.space.xs,
-    marginTop: tokens.space.md,
-  },
-});
+import { ChoiceList } from '../ui/answers';
 
 export function BandAnswers({
   question,
@@ -25,17 +16,6 @@ export function BandAnswers({
   readonly onAnswer: (value: string) => void;
 }): React.JSX.Element {
   return (
-    <View style={styles.answers}>
-      {bandChoicesFor(question, units).map((option) => (
-        <ChoiceButton
-          key={option.value}
-          label={option.label}
-          onPress={() => {
-            onAnswer(option.value);
-          }}
-          selected={standing === option.value}
-        />
-      ))}
-    </View>
+    <ChoiceList onPick={onAnswer} options={bandChoicesFor(question, units)} standing={standing} />
   );
 }

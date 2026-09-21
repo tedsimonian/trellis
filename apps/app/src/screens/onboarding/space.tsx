@@ -1,6 +1,5 @@
-import { color, tokens } from '@trellis/design-tokens';
+import { color } from '@trellis/design-tokens';
 import type { Exposure, GreenhouseStructure, UnitPreferences } from '@trellis/domain';
-import { StyleSheet, View } from 'react-native';
 
 import {
   GREENHOUSE_STRUCTURE_BODY,
@@ -22,17 +21,11 @@ import {
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, PrimaryButton } from '../../ui/controls';
+import { AnswerStack, ChoiceList } from '../../ui/answers';
 import { BandAnswers } from '../../garden/band-answers';
 import { CountAnswer } from '../../garden/count-answer';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
 import { Question } from '../../garden/onboarding';
-
-const styles = StyleSheet.create({
-  answers: {
-    gap: tokens.space.xs,
-    marginTop: tokens.space.md,
-  },
-});
 
 const GROW_CHOICES = [
   { value: 'outdoor', label: OUTDOORS, glyph: BedIcon },
@@ -48,7 +41,7 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
         body={flow.state.kind === 'first-garden' ? START_WITH_ONE : null}
         title={WHERE_IT_GROWS}
       />
-      <View style={styles.answers}>
+      <AnswerStack>
         {GROW_CHOICES.map(({ value, label, glyph: Glyph }) => (
           <ChoiceButton
             icon={<Glyph color={color('text.primary', scheme)} size={CHOICE_GLYPH_SIZE} />}
@@ -61,28 +54,27 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
             selected={flow.state.answers.exposure === value}
           />
         ))}
-      </View>
+      </AnswerStack>
     </>
   );
 }
 
+const STRUCTURE_CHOICES = Object.entries(GREENHOUSE_STRUCTURE_LABEL).map(([value, label]) => ({
+  value: value as GreenhouseStructure,
+  label,
+}));
+
 export function GreenhouseScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  const structures = Object.entries(GREENHOUSE_STRUCTURE_LABEL);
   return (
     <>
       <Question body={GREENHOUSE_STRUCTURE_BODY} title={GREENHOUSE_STRUCTURE_QUESTION} />
-      <View style={styles.answers}>
-        {structures.map(([value, label]) => (
-          <ChoiceButton
-            key={value}
-            label={label}
-            onPress={() => {
-              flow.choose({ greenhouseStructure: value as GreenhouseStructure });
-            }}
-            selected={flow.state.answers.greenhouseStructure === value}
-          />
-        ))}
-      </View>
+      <ChoiceList
+        onPick={(greenhouseStructure) => {
+          flow.choose({ greenhouseStructure });
+        }}
+        options={STRUCTURE_CHOICES}
+        standing={flow.state.answers.greenhouseStructure}
+      />
     </>
   );
 }
