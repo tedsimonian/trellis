@@ -8,8 +8,8 @@ import { roomForAFirstGarden } from '../entitlement/caps';
 import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../garden/carry-over';
 import type { EndingState } from '../garden/ending';
-import { stepCount } from '../garden/onboarding-copy';
-import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../model/steps';
+import { stepProgress } from '../garden/flow';
+import type { OnboardingRoute } from '../model/steps';
 import { questionAt } from '../garden/questions';
 import { fixedQuestionLine } from '../garden/what-is-fixed';
 import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';
@@ -139,17 +139,12 @@ function FlowScreen({
   readonly focused: boolean;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  const { kind, cursor } = flow.state;
+  const { answers, kind, cursor } = flow.state;
   const { body, foot, listed } = DRAWN[cursor.route](flow, units);
   const stays = fixedQuestionLine(cursor.route);
   useHardwareBack(flow, focused);
   return (
-    <OnboardingFrame
-      count={stepCount(stepOf(kind, cursor.route), totalSteps(kind))}
-      foot={foot}
-      listed={listed}
-      progress={progressOf(kind, cursor.route)}
-    >
+    <OnboardingFrame foot={foot} listed={listed} steps={stepProgress(cursor, answers, kind)}>
       {stays === null ? null : <Band hue="rest" mark="question" sentence={stays} />}
       {body}
     </OnboardingFrame>

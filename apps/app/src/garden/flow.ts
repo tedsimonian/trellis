@@ -1,7 +1,15 @@
 import type { OnboardingAnswers } from '../model/answers';
 import { onboardingQuestionsFor, questionAt } from './questions';
 import { routesToAsk } from './route';
-import { lineOf, type FlowKind, type OnboardingRoute } from '../model/steps';
+import { stepCount } from './onboarding-copy';
+import {
+  lineOf,
+  phasesOf,
+  stepOf,
+  type FlowKind,
+  type OnboardingRoute,
+  type StepPhase,
+} from '../model/steps';
 
 export interface Cursor {
   readonly route: OnboardingRoute;
@@ -42,6 +50,57 @@ const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
 
 function screensInLine(route: OnboardingRoute, answers: OnboardingAnswers): number {
   return SCREENS[route]?.(answers) ?? 1;
+}
+
+export interface PhaseSegment {
+  readonly name: string;
+  readonly weight: number;
+  readonly fill: number;
+}
+
+export interface StepProgress {
+  readonly name: string;
+  readonly count: string;
+  readonly segments: readonly PhaseSegment[];
+}
+
+function screensAcross(routes: readonly OnboardingRoute[], answers: OnboardingAnswers): number {
+  return routes.reduce((sum, route) => sum + screensInLine(route, answers), 0);
+}
+
+function fillOf(
+  phase: StepPhase,
+  at: number,
+  here: number,
+  cursor: Cursor,
+  answers: OnboardingAnswers,
+): number {
+  if (at > here) return 0;
+  if (at < here) return 1;
+  const weight = screensAcross(phase.routes, answers);
+  if (weight === 0) return 0;
+  const before = screensAcross(phase.routes.slice(0, phase.routes.indexOf(cursor.route)), answers);
+  return (before + cursor.question + 1) / weight;
+}
+
+export function stepProgress(
+  cursor: Cursor,
+  answers: OnboardingAnswers,
+  kind: FlowKind,
+): StepProgress {
+  const phases = phasesOf(kind);
+  const here = stepOf(kind, cursor.route) - 1;
+  const phase = phases[here];
+  if (phase === undefined) throw new Error(`The ${kind} flow has no phase ${String(here)}.`);
+  return {
+    name: phase.name,
+    count: stepCount(here + 1, phases.length),
+    segments: phases.map((one, at) => ({
+      name: one.name,
+      weight: screensAcross(one.routes, answers),
+      fill: fillOf(one, at, here, cursor, answers),
+    })),
+  };
 }
 
 function walked(from: OnboardingRoute, kind: FlowKind, by: 1 | -1): readonly OnboardingRoute[] {

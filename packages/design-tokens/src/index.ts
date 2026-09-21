@@ -278,7 +278,8 @@ export const tokens = {
         weight: '700',
         letterSpacing: 0.8,
         transform: 'uppercase',
-        usage: 'Dates in the diary lane, kickers, and status words.',
+        usage:
+          'Dates in the diary lane, kickers, status words, and the setup phase name with the count after it.',
       },
       legend: {
         family: 'text',
@@ -297,7 +298,7 @@ export const tokens = {
         letterSpacing: 0.9,
         transform: 'uppercase',
         usage:
-          'The smallest supporting words, never the sentence a surface exists to say: window bar end dates, field names on a container spec, the setup step counter, a note on a crop row, and the word on a small control such as the garden pill.',
+          'The smallest supporting words, never the sentence a surface exists to say: window bar end dates, field names on a container spec, a note on a crop row, and the word on a small control such as the garden pill.',
       },
     },
   },
