@@ -68,19 +68,19 @@ function screensAcross(routes: readonly OnboardingRoute[], answers: OnboardingAn
   return routes.reduce((sum, route) => sum + screensInLine(route, answers), 0);
 }
 
-function fillOf(
+function segmentOf(
   phase: StepPhase,
   at: number,
   here: number,
   cursor: Cursor,
   answers: OnboardingAnswers,
-): number {
-  if (at > here) return 0;
-  if (at < here) return 1;
-  const weight = screensAcross(phase.routes, answers);
-  if (weight === 0) return 0;
-  const before = screensAcross(phase.routes.slice(0, phase.routes.indexOf(cursor.route)), answers);
-  return (before + cursor.question + 1) / weight;
+): PhaseSegment {
+  const screens = screensAcross(phase.routes, answers);
+  if (at !== here) return { name: phase.name, weight: screens, fill: at < here ? 1 : 0 };
+  const before = phase.routes.slice(0, phase.routes.indexOf(cursor.route));
+  const done = screensAcross(before, answers) + cursor.question;
+  const weight = Math.max(screens, done + 1);
+  return { name: phase.name, weight, fill: done / weight };
 }
 
 export function stepProgress(
@@ -95,11 +95,7 @@ export function stepProgress(
   return {
     name: phase.name,
     count: stepCount(here + 1, phases.length),
-    segments: phases.map((one, at) => ({
-      name: one.name,
-      weight: screensAcross(one.routes, answers),
-      fill: fillOf(one, at, here, cursor, answers),
-    })),
+    segments: phases.map((one, at) => segmentOf(one, at, here, cursor, answers)),
   };
 }
 

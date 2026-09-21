@@ -12,10 +12,14 @@ rather than in the app; this puts them on the screen.
 ## A segment is as wide as the phase is long
 
 Each segment's width is how many screens that phase draws for these answers, so the container
-stretch is visibly the widest thing on the bar, which is true. The segment the gardener is inside
-fills as its screens go by, so something moves on every Next. `apps/app/src/garden/flow.ts` already
-held the table that says how many screens a route draws, and `stepProgress` reads the same table,
-so a phase cannot be weighted against one count and walked against another.
+stretch is visibly the widest thing on the bar, which is true. A screen fills its share of the
+segment once it is answered and left, not while it is on screen. So an answer that adds screens to
+the phase the gardener is standing in cannot shrink the fill under them. Where the walk already
+taken is longer than the plan, the segment is as wide as the walk: the catalogue is not on the
+line the flow steps along, so the phase holding it is measured by the screens the gardener has
+been through. `apps/app/src/garden/flow.ts` already held the table that says how many screens a
+route draws, and `stepProgress` reads the same table, so a phase cannot be weighted against one
+count and walked against another.
 
 A phase that draws no screens is a zero-width segment rather than an empty one. Nothing in either
 flow draws none today.
