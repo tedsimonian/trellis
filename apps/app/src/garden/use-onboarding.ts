@@ -240,6 +240,7 @@ function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
   const { units, kind, carried, gardenCell, room, onLeave, onFinished } = options;
   const [state, dispatch] = useReducer(reduce, startFor(kind, carried));
+  const writing = useRef(false);
   const clock = useClock();
   const store = useSeasonStore();
   useStepsReached(state.kind, state.cursor.route);
@@ -330,13 +331,19 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     });
   };
 
+  const writeFailed = (): void => {
+    writing.current = false;
+    dispatch({ type: 'failed', message: COULD_NOT_FINISH });
+  };
+
   const finish = async (): Promise<void> => {
-    const { answers, phase } = state;
-    if (phase.kind === 'working' || !isComplete(answers)) return;
+    const { answers } = state;
+    if (writing.current || !isComplete(answers)) return;
+    writing.current = true;
     dispatch({ type: 'working' });
     const space = builtSpace(answers, clock);
     if (space === null) {
-      dispatch({ type: 'failed', message: COULD_NOT_FINISH });
+      writeFailed();
       return;
     }
     const outcome = await finishGarden({
@@ -354,7 +361,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     });
     if (outcome.kind === 'failed') {
       logFailure(GARDEN_NOT_PLANNED, outcome.reason);
-      dispatch({ type: 'failed', message: COULD_NOT_FINISH });
+      writeFailed();
       return;
     }
     recordAnalytics({ name: 'setting.up.finished', flow: state.kind });
