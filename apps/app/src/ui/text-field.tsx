@@ -65,6 +65,7 @@ export function TextField({
   returnKeyType = 'search',
   cap = null,
   counted = null,
+  editable = true,
 }: {
   readonly label: string;
   readonly labelled?: boolean;
@@ -75,6 +76,7 @@ export function TextField({
   readonly returnKeyType?: 'search' | 'done';
   readonly cap?: number | null;
   readonly counted?: string | null;
+  readonly editable?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
@@ -97,6 +99,7 @@ export function TextField({
         accessibilityLabel={label}
         autoCapitalize="words"
         autoCorrect={false}
+        editable={editable}
         maxLength={cap ?? undefined}
         onBlur={() => {
           setFocused(false);
