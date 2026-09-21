@@ -172,7 +172,7 @@ function PlanCard({
         </View>
         <PickGroup rows={rows} />
       </Card>
-      <ContainerRoom count={plan.count} room={room} />
+      <ContainerRoom count={plan.count} room={flow.room.containers} />
     </>
   );
 }

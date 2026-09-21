@@ -8,8 +8,6 @@ const heldContainerSchema = z.object({
   id: z.string().min(1),
   kind: z.string().min(1),
   label: z.string(),
-  depth_cm: z.number(),
-  quantity: z.number(),
 });
 
 const heldSpaceSchema = heldSpaceIdentitySchema.extend({
@@ -41,23 +39,14 @@ function spaceFingerprint(
   return [name, exposure, placement, cellKey ?? ''].join(FIELD_SEPARATOR);
 }
 
-// `containers.depth_cm` is a Postgres `real`, so a figure comes back near rather than equal to
-// the one written.
-const DEPTH_DECIMALS = 1;
-
-function containerFingerprint(
-  kind: string,
-  label: string,
-  depthCm: number,
-  quantity: number,
-): string {
-  return [kind, label, depthCm.toFixed(DEPTH_DECIMALS), String(quantity)].join(FIELD_SEPARATOR);
+function containerFingerprint(kind: string, label: string): string {
+  return [kind, label].join(FIELD_SEPARATOR);
 }
 
 function unmistakableContainers(held: readonly HeldContainer[]): ReadonlyMap<string, string> {
   const seen = new Map<string, string | null>();
   for (const row of held) {
-    const print = containerFingerprint(row.kind, row.label, row.depth_cm, row.quantity);
+    const print = containerFingerprint(row.kind, row.label);
     seen.set(print, seen.has(print) ? null : row.id);
   }
   return new Map(
@@ -74,9 +63,7 @@ function linkedContainers(
   return Object.fromEntries(
     device.flatMap((container) => {
       const label = accountNameFor(names, container.id, container.label);
-      const found = answering.get(
-        containerFingerprint(container.kind, label, container.depth_cm, container.quantity),
-      );
+      const found = answering.get(containerFingerprint(container.kind, label));
       return found === undefined ? [] : [[container.id, found] as [string, string]];
     }),
   );
