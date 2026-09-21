@@ -113,12 +113,17 @@ COMMENT ON COLUMN containers.material IS
 -- the rest of the answer: open ground was the one kind whose growing medium
 -- could not be bought, so it never raised one. A plot is open ground and a
 -- raised bed together, so that null would now buy hundreds of litres of raised
--- bed mix for a gardener whose ground is already soil. Nothing is bought on a
--- column nobody has answered. The container card asks, and the answer raises
--- the job.
+-- bed mix for a gardener whose ground is already soil. So a null is read by the
+-- kind. On a plot nothing is bought until the gardener answers, because the
+-- plot they have not described may be soil already. On a container a null is
+-- still read as empty and still raises the job, which is what `0036` states and
+-- what the kind already says a pot is filled with.
+--
+-- Setting up asks a plot the question and does not ask a container. The
+-- container card asks either, and a corrected answer moves the job.
 
 COMMENT ON COLUMN containers.already_filled IS
-  'Whether the container already holds its fill, as the gardener answered. Null means nobody has said, and nothing is bought until they do. A different question from growing_medium, which says what is in it.';
+  'Whether the container already holds its fill, as the gardener answered. Null means nobody has said: on a plot nothing is bought until they do, and on a container it raises the fill job exactly as `0036` states. A different question from growing_medium, which says what is in it.';
 
 -- ---------------------------------------------------------------------------
 -- The two functions that write a container, carrying the new column.

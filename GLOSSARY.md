@@ -19,9 +19,9 @@ asked for a length and a width. `packages/domain/src/garden.ts`
 **Bed** — On screen, usually a whole garden space. It is not a container kind;
 the kind a bed has is `plot`. `apps/app/src/garden/onboarding-copy.ts`
 
-**Final position** — Where a plant finishes its life. The container kind
-decides it, and both kinds are one, so what refuses a plant a finishing place is
-the depth rather than the kind. `packages/domain/src/garden.ts`
+**Final position** — Where a plant finishes its life. Both kinds are one, so
+the kind no longer decides it: what refuses a plant a finishing place is the
+depth. `packages/domain/src/garden.ts`
 
 **Planting** — One crop in one container. It can exist before anything is in the
 ground, so that a sowing task has something to be about.
