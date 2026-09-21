@@ -34,13 +34,19 @@ is one of those, the card arrives with no depth and the gardener states it.
 
 Never a product to buy. The app knows nothing about anyone's shops, budget or shed.
 
-## The three container checks now run, and say so
+## The two container checks now run, and say so
 
-`container_kind`, `rooting_depth` and `growing_medium` could not be asked before a container
-existed. They can now, so the same screen lists every pick that struggles against the container
-beside it, with a way back to the plants. Most of the time the list is empty, because the
-recommendation came from those very picks. It fills when a gardener edits the card, or when a crop
-the catalogue only grows in the ground is picked for a windowsill.
+`container_kind` and `rooting_depth` could not be asked before a container existed. They can now, so
+the same screen lists every pick that struggles against the container beside it on those two, with a
+way back to the plants. Nothing else is listed there: the other checks were answered on the plants
+screen, and a crop the gardener overruled there would otherwise come back under advice that cannot
+fix it. Most of the time the list is empty, because the recommendation came from those very picks.
+It fills when a gardener edits the card, or when a crop the catalogue only grows in the ground is
+picked for a windowsill.
+
+`growing_medium` is the third check a container could answer, and it still cannot be asked. Nothing
+in the wizard asks what the container is filled with: `material` is what the pot is made of rather
+than what is in it. The check reads not said, and the question is left open.
 
 The crop list itself is still drawn against no container. Judging a pick by a container recommended
 from that same pick is circular, and `decisions/0017` wanted the narrowing to stop where the four

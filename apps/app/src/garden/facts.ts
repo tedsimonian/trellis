@@ -11,6 +11,7 @@ import {
 import { bandById, depthBands, figureOf, lengthIn } from './bands';
 import { A_CONTAINER } from './onboarding-copy';
 import {
+  containerStruggleFor,
   shortlistFor,
   struggleFor,
   type Shortlist,
@@ -59,6 +60,23 @@ export function shortlistFrom(
     depthOf: (centimetres) => lengthIn(centimetres, units),
     containerName: A_CONTAINER,
   });
+}
+
+export function containerStruggleFrom(
+  answers: OnboardingAnswers,
+  units: UnitPreferences,
+  crop: CropRecord,
+  today: Date,
+  plan: ContainerPlan,
+): Struggle | null {
+  const facts = spaceFactsFrom(answers, today, containersFrom(plan, units));
+  if (facts === null) return null;
+  return containerStruggleFor(
+    crop,
+    facts,
+    (centimetres) => lengthIn(centimetres, units),
+    CONTAINER_KIND_NAMES[plan.kind],
+  );
 }
 
 export function struggleFrom(

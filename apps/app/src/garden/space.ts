@@ -37,10 +37,12 @@ import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './
 import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
+  containerDepthLabel,
   containerPhrase,
   containerSetPhrase,
   type ContainerCount,
 } from './onboarding-copy';
+import { depthWordsFor } from './band-choices';
 import { struggleFrom } from './facts';
 import { planIsComplete } from './recommend';
 import { routeFor } from './route';
@@ -236,7 +238,10 @@ function bedFigures(
 
 function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences): PlannedContainer {
   const { depthBand, depthCm, sides } = sizeOf(plan, units);
-  const label = spaceLabelFor(plan.kind, plan.count);
+  const label = containerDepthLabel(
+    spaceLabelFor(plan.kind, plan.count),
+    depthWordsFor(depthBand, units),
+  );
   return {
     id,
     kind: plan.kind,

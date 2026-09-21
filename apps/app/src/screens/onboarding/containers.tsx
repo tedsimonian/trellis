@@ -21,8 +21,7 @@ import {
   WHAT_IS_IT_MADE_OF,
   WHAT_IT_GROWS_IN,
   WHAT_I_WOULD_PUT_THESE_IN,
-  WHATEVER_YOU_PLANT_IN_IT,
-  namesInAList,
+  plantsInThisOne,
 } from '../../garden/onboarding-copy';
 import { Card, Note, Question } from '../../garden/onboarding';
 import { containerCountNoun } from '../../garden/space';
@@ -34,7 +33,7 @@ import {
   KINDS_BY_EXPOSURE,
   type ChoiceOption,
 } from '../../garden/questions';
-import { struggleFrom } from '../../garden/facts';
+import { containerStruggleFrom } from '../../garden/facts';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import {
   ALREADY_FILLED_ANSWERS,
@@ -124,11 +123,6 @@ function fieldsOf(plan: ContainerPlan): readonly PlanField[] {
   return isPlot(plan.kind) ? [...shared, ...PLOT_FIELDS] : [...shared, 'material'];
 }
 
-function headingFor(plan: ContainerPlan): string {
-  const names = namesOf(plan);
-  return names.length === 0 ? WHATEVER_YOU_PLANT_IN_IT : namesInAList([...names]);
-}
-
 interface Editing {
   readonly key: string;
   readonly field: PlanField;
@@ -158,7 +152,7 @@ function PlanCard({
           },
         }));
   return (
-    <Card heading={headingFor(plan)}>
+    <Card heading={plantsInThisOne(namesOf(plan))}>
       <View style={styles.count}>
         <CountedField
           fewerDisabled={plan.count <= COUNT_OPENS_AT}
@@ -192,7 +186,7 @@ function Struggles({
     plan.slugs.flatMap((slug) => {
       const crop = flow.catalogue.find((one) => one.slug === slug);
       if (crop === undefined) return [];
-      const struggle = struggleFrom(flow.state.answers, units, crop, today, plan);
+      const struggle = containerStruggleFrom(flow.state.answers, units, crop, today, plan);
       return struggle === null ? [] : [{ name: crop.common_name, reason: struggle.reason }];
     }),
   );
