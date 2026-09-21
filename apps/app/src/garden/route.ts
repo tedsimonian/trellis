@@ -8,6 +8,7 @@ import {
   type RouteBlocked,
   type RouteOffer,
   type RouteReason,
+  type SowingContainers,
   type StartingRoute,
   type StartingRoutes,
 } from '@trellis/task-engine';
@@ -33,6 +34,7 @@ import {
 export interface RouteJudgement {
   readonly climate: ClimateCell;
   readonly exposure: Exposure;
+  readonly containers?: SowingContainers;
   readonly at: Date;
   readonly soilTemperatureC: number | null;
 }

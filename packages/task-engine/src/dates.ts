@@ -158,8 +158,9 @@ export function nextSowWindow(
   climate: ClimateCell,
   at: Date,
   weeks: CuratedRange,
+  exposure: Exposure,
 ): SowWindow | null {
-  const windows = outdoorSowWindows(crop, climate, at.getUTCFullYear(), weeks);
+  const windows = sowWindowsWhereItGrows(crop, climate, at.getUTCFullYear(), weeks, exposure);
   return windows.find((window) => !lastDayHasPassed(window.closes, at)) ?? null;
 }
 

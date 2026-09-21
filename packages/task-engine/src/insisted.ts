@@ -50,6 +50,7 @@ function everyRouteIsShut(context: GenerationContext, item: ResolvedPlanting): b
     context.climate,
     passDay(context),
     context.space.exposure,
+    context.space.containers,
   );
   return outlook.kind === 'shut';
 }

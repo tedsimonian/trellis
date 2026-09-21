@@ -81,7 +81,7 @@ function outdoorStart(context: GenerationContext, item: ResolvedPlanting): Sowin
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined || !crop.sowing.propagation_methods.includes('direct_sow')) return null;
   const window =
-    nextSowWindow(crop, context.climate, passDay(context), weeks) ??
+    nextSowWindow(crop, context.climate, passDay(context), weeks, context.space.exposure) ??
     insistedSowWindow(context, item, weeks);
   if (window === null) return null;
   return {
@@ -169,7 +169,13 @@ function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): S
   }
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor === undefined) return null;
-  const window = nextSowWindow(crop, context.climate, passDay(context), outdoor);
+  const window = nextSowWindow(
+    crop,
+    context.climate,
+    passDay(context),
+    outdoor,
+    context.space.exposure,
+  );
   if (window === null) return null;
   return {
     on: window.opens,

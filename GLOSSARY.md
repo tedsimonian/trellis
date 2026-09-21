@@ -16,6 +16,10 @@ the ground. In code, a container kind: open ground or a raised bed, measured by
 growing area rather than counted. `packages/domain/src/garden.ts`,
 `apps/app/src/garden/onboarding-copy.ts`
 
+**Final position** — Where a plant finishes its life. The container kind
+decides it, not the room, and every kind but a windowsill tray is one.
+`packages/domain/src/garden.ts`
+
 **Planting** — One crop in one container. It can exist before anything is in the
 ground, so that a sowing task has something to be about.
 `packages/domain/src/garden.ts`

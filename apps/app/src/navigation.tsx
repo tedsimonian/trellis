@@ -1193,7 +1193,6 @@ function AddContainerRoute({
     const growing = growingPlantings({
       idPrefix: `${container.id}-growing`,
       container,
-      exposure: space.exposure,
       catalogue: CROP_CATALOGUE,
       named: answers.growing,
       today,

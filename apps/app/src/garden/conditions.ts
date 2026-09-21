@@ -114,7 +114,7 @@ export function conditionsFor(input: ConditionInput): ConditionReport {
   const { crop, facts } = input;
   const asked: Asked = {
     ...input,
-    outlook: sowingOutlookFor(crop, facts.climate, facts.today, facts.exposure),
+    outlook: sowingOutlookFor(crop, facts.climate, facts.today, facts.exposure, facts.containers),
   };
   const verdicts = GROWING_CONDITIONS.map((condition) =>
     verdictOf(condition, CHECK_BY_CONDITION[condition](asked)),
@@ -241,7 +241,7 @@ function aSowingIsStillAhead(outlook: SowingOutlook): boolean {
 function sowingIsShutFor(asked: Asked): Struggle | null {
   if (asked.outlook.kind !== 'shut') return null;
   const shutDaysAgo = Math.max(0, differenceInDays(asked.outlook.on, asked.facts.today));
-  if (!canHoldAFinalPosition(asked.facts.exposure)) {
+  if (!canHoldAFinalPosition(asked.facts.containers)) {
     return { kind: 'no_sowing_left', reason: underCoverWindowShutLine(shutDaysAgo) };
   }
   if (asked.crop.sowing.late_sowing_habit !== 'none') return null;

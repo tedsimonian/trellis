@@ -70,8 +70,10 @@ export function isFinalPosition(kind: ContainerKind): boolean {
   return FINAL_POSITION_BY_CONTAINER_KIND[kind];
 }
 
-export function canHoldAFinalPosition(exposure: Exposure): boolean {
-  return exposure !== 'indoor';
+export function canHoldAFinalPosition(
+  containers: readonly { readonly kind: ContainerKind }[],
+): boolean {
+  return containers.length === 0 || containers.some((container) => isFinalPosition(container.kind));
 }
 
 export function standsInTheOutdoorForecast(exposure: Exposure): boolean {
