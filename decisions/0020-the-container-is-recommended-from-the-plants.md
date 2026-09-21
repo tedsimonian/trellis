@@ -18,11 +18,15 @@ every time it is read. Nothing stores a recommendation, so nothing goes stale.
 
 ## What is recommended, and what is only asked
 
-Recommended: the kind, the depth and the count. The kind is the first kind the exposure offers that
-every crop in the group stating a kind accepts, which prefers a container, because a container is
-possible anywhere and ground is not. A crop stating no kind states nothing, so it narrows nothing;
-`container_kind` still refuses it, which is what the struggles below are for. The depth is the band the group was formed from. The count is one container per
-crop in the group, capped by the plan's container allowance.
+Recommended: the kind, the depth and the count. The kind is the one most of the group accepts, and a
+tie goes to the first kind the exposure offers, which prefers a container, because a container is
+possible anywhere and ground is not. Where the whole group accepts a kind that is the kind it picks,
+so this is the intersection wherever an intersection exists; where one crop accepts none, the rest
+are not dragged along with it, which an intersection would do because a single crop can empty one.
+An empty `container_kinds` is the catalogue refusing every kind rather than saying nothing, so such a
+crop counts towards none and `container_kind` still refuses it, which is what the struggles below are
+for. The depth is the band the group was formed from. The count is one container per crop in the
+group, capped by the plan's container allowance.
 
 The allowance caps the count in each group, and where the groups outnumber the containers it merges
 the shallowest group into the next one up until they fit. Without the merge the allowance cannot
