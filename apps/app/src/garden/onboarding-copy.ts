@@ -1,4 +1,4 @@
-import type { TimeUnit, WeeklyTimeBudget } from '@trellis/domain';
+import type { TimeUnit } from '@trellis/domain';
 
 import { countWordCapitalised } from '../day/copy';
 import { countWord } from '../model/words';
@@ -155,10 +155,6 @@ export function containerPhrase(count: number, kind: string): string {
   return `${countWordCapitalised(count)} ${kind}`;
 }
 
-function hoursPhrase(hours: number): string {
-  return timePhrase(hours, 'hour');
-}
-
 const TIME_NOUN: Readonly<Record<TimeUnit, { readonly one: string; readonly many: string }>> = {
   minute: { one: 'minute', many: 'minutes' },
   hour: { one: 'hour', many: 'hours' },
@@ -173,38 +169,14 @@ export function timePhrase(amount: number, unit: TimeUnit): string {
   return `${String(amount)} ${timeNoun(amount, unit)}`;
 }
 
-export const TIME_A_WEEK = 'Time a week';
+export const TIME_YOU_HAVE = 'Time you have';
 
 // Here "hand" is the verb and the sentence states no dimension, so the folk-measure gate is off.
 export const TIME_BODY =
   // eslint-disable-next-line no-restricted-syntax
   'This sets how many jobs I hand you in a week. It does not decide what you can grow.';
 
-const TIME_BUDGET_VALUE: Readonly<Record<WeeklyTimeBudget, string>> = {
-  ten_minutes: '10 minutes',
-  thirty_minutes: '30 minutes',
-  one_hour: hoursPhrase(1),
-  two_hours: hoursPhrase(2),
-  hour_plus: `Over ${hoursPhrase(2)}`,
-};
-
-const TEN_MINUTES = `About ${TIME_BUDGET_VALUE.ten_minutes} a week`;
-const THIRTY_MINUTES = `About ${TIME_BUDGET_VALUE.thirty_minutes} a week`;
-const ONE_HOUR = `About ${TIME_BUDGET_VALUE.one_hour} a week`;
-const TWO_HOURS = `About ${TIME_BUDGET_VALUE.two_hours} a week`;
-const MORE_THAN_TWO_HOURS = `More than ${hoursPhrase(2)} a week`;
-
-export const TIME_BUDGET_ANSWER: Readonly<Record<WeeklyTimeBudget, string>> = {
-  ten_minutes: TEN_MINUTES,
-  thirty_minutes: THIRTY_MINUTES,
-  one_hour: ONE_HOUR,
-  two_hours: TWO_HOURS,
-  hour_plus: MORE_THAN_TWO_HOURS,
-};
-
 export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewer of them.';
-
-export const CLOSE_AND_KEEP_THE_TIME = 'Close and keep the time you have';
 
 export function shortlistTitle(count: number): string {
   return `${countWordCapitalised(count)} that ${count === 1 ? 'suits' : 'suit'} this bed`;

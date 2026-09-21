@@ -94,8 +94,10 @@ running. Never say it alone. `packages/domain/src/identity.ts`,
 `apps/app/src/device/build-identity.ts`
 
 **Time investment** — What the gardener said they can give, as an amount, a unit
-and a period. Onboarding asks it as one of five bands, but the band is only the
-way in and nothing downstream reads it. `packages/domain/src/time-investment.ts`
+and a period. Onboarding and settings ask it with the same control. The five
+`weekly_time_budget` bands are what an older onboarding asked for, and the app
+now only reads one back off a phone that stored one.
+`packages/domain/src/time-investment.ts`
 
 **Plan** — A subscription tier, or the schedule of jobs. Two unrelated things.
 `packages/domain/src/entitlements.ts`
