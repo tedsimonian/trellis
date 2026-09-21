@@ -1,33 +1,29 @@
+import { useIsFocused } from '@react-navigation/native';
 import type { UnitPreferences } from '@trellis/domain';
+import { useEffect } from 'react';
+import { BackHandler } from 'react-native';
 
 import type { FlowRoom } from '../entitlement/caps';
 import { roomForAFirstGarden } from '../entitlement/caps';
 import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../garden/carry-over';
 import type { EndingState } from '../garden/ending';
-import { NEXT, stepCount } from '../garden/onboarding-copy';
+import { stepCount } from '../garden/onboarding-copy';
 import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../model/steps';
 import { questionAt } from '../garden/questions';
 import { fixedQuestionLine } from '../garden/what-is-fixed';
 import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';
 import { Band } from '../ui/band';
-import { PrimaryButton } from '../ui/controls';
 import { OnboardingFrame } from '../garden/onboarding';
 import { StandingScreen } from './way-out';
-import {
-  FoundFoot,
-  FoundScreen,
-  LiveFoot,
-  LiveScreen,
-  TownFoot,
-  TownScreen,
-} from './onboarding/place';
+import { FoundScreen, LiveFoot, LiveScreen, TownFoot, TownScreen } from './onboarding/place';
 import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
+import { backOf, NextFoot } from './onboarding/step-foot';
 import { SunScreen, TimeFoot, TimeScreen } from './onboarding/plan';
-import { GreenhouseScreen, GrowScreen, QuestionFoot, QuestionScreen } from './onboarding/space';
+import { CountFoot, GreenhouseScreen, GrowScreen, QuestionScreen } from './onboarding/space';
 
 interface Stage {
   readonly body: React.JSX.Element;
@@ -45,24 +41,32 @@ function askedByCounting(flow: OnboardingHandle): boolean {
 const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   Live: (flow) => ({
     body: <LiveScreen flow={flow} />,
-    foot: <LiveFoot flow={flow} />,
+    foot: <LiveFoot flow={flow} onBack={backOf(flow)} />,
     listed: false,
   }),
   Town: (flow) => ({
     body: <TownScreen flow={flow} />,
-    foot: <TownFoot flow={flow} />,
+    foot: <TownFoot flow={flow} onBack={backOf(flow)} />,
     listed: false,
   }),
   Found: (flow) => ({
     body: <FoundScreen flow={flow} />,
-    foot: <FoundFoot flow={flow} />,
+    foot: <NextFoot flow={flow} />,
     listed: false,
   }),
-  Grow: (flow) => ({ body: <GrowScreen flow={flow} />, foot: null, listed: false }),
-  Greenhouse: (flow) => ({ body: <GreenhouseScreen flow={flow} />, foot: null, listed: false }),
+  Grow: (flow) => ({
+    body: <GrowScreen flow={flow} />,
+    foot: <NextFoot flow={flow} />,
+    listed: false,
+  }),
+  Greenhouse: (flow) => ({
+    body: <GreenhouseScreen flow={flow} />,
+    foot: <NextFoot flow={flow} />,
+    listed: false,
+  }),
   Question: (flow, units) => ({
     body: <QuestionScreen flow={flow} units={units} />,
-    foot: askedByCounting(flow) ? <QuestionFoot flow={flow} /> : null,
+    foot: askedByCounting(flow) ? <CountFoot flow={flow} /> : <NextFoot flow={flow} />,
     listed: false,
   }),
   Time: (flow) => ({
@@ -72,63 +76,78 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Sun: (flow, units) => ({
     body: <SunScreen flow={flow} units={units} />,
-    foot: null,
+    foot: <NextFoot flow={flow} />,
     listed: false,
   }),
   Plants: (flow, units) => ({
     body: <PlantsScreen flow={flow} units={units} />,
-    foot: <PrimaryButton label={NEXT} onPress={flow.next} />,
+    foot: <NextFoot flow={flow} />,
     listed: true,
   }),
   Shortlist: (flow, units) => ({
     body: <ShortlistScreen flow={flow} units={units} />,
-    foot: <ShortlistFoot flow={flow} />,
+    foot: <LastFoot flow={flow} />,
     listed: true,
   }),
   Route: (flow) => ({
     body: <RouteScreen flow={flow} />,
-    foot: <RouteFoot flow={flow} />,
+    foot: <LastFoot flow={flow} />,
     listed: false,
   }),
   Name: (flow) => ({
     body: <NameScreen flow={flow} />,
-    foot: <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />,
+    foot: <EndFoot flow={flow} />,
     listed: false,
   }),
 };
 
-function ShortlistFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  if (flow.routeEndsTheFlow) {
-    return <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />;
-  }
-  return <PrimaryButton label={NEXT} onPress={flow.next} />;
+function EndFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  return <FlowFoot onBack={backOf(flow)} onFinish={flow.finish} state={endingStateOf(flow)} />;
 }
 
-function RouteFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element | null {
-  if (!flow.routeEndsTheFlow) return null;
-  return <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />;
+function LastFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  if (flow.routeEndsTheFlow) return <EndFoot flow={flow} />;
+  return <NextFoot flow={flow} />;
 }
 
 function endingStateOf(flow: OnboardingHandle): EndingState {
   return { kind: flow.state.kind, picks: flow.state.answers.picks.length, phase: flow.state.phase };
 }
 
+function useHardwareBack(flow: OnboardingHandle, focused: boolean): void {
+  const { hasWayBack, back } = flow;
+  useEffect(() => {
+    const watch = focused
+      ? BackHandler.addEventListener('hardwareBackPress', () => {
+          if (!hasWayBack) return false;
+          back();
+          return true;
+        })
+      : null;
+    return () => {
+      watch?.remove();
+    };
+  }, [focused, hasWayBack, back]);
+}
+
 function FlowScreen({
   flow,
+  focused,
   units,
 }: {
   readonly flow: OnboardingHandle;
+  readonly focused: boolean;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const { kind, cursor } = flow.state;
   const { body, foot, listed } = DRAWN[cursor.route](flow, units);
   const stays = fixedQuestionLine(cursor.route);
+  useHardwareBack(flow, focused);
   return (
     <OnboardingFrame
       count={stepCount(stepOf(kind, cursor.route), totalSteps(kind))}
       foot={foot}
       listed={listed}
-      onBack={flow.hasWayBack ? flow.back : null}
       progress={progressOf(kind, cursor.route)}
     >
       {stays === null ? null : <Band hue="rest" mark="question" sentence={stays} />}
@@ -151,7 +170,7 @@ export function OnboardingScreen({
   });
   return (
     <StandingScreen surface="setting-up">
-      <FlowScreen flow={flow} units={units} />
+      <FlowScreen flow={flow} focused units={units} />
     </StandingScreen>
   );
 }
@@ -171,6 +190,7 @@ export function AddSpaceScreen({
   readonly onLeave: () => void;
   readonly onFinished: () => void;
 }): React.JSX.Element {
+  const focused = useIsFocused();
   const flow = useOnboarding({
     units,
     kind: 'another-space',
@@ -180,5 +200,5 @@ export function AddSpaceScreen({
     onLeave,
     onFinished,
   });
-  return <FlowScreen flow={flow} units={units} />;
+  return <FlowScreen flow={flow} focused={focused} units={units} />;
 }

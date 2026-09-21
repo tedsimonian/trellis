@@ -1,6 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import {
   addPlantLabel,
@@ -11,21 +10,17 @@ import {
 import type { SeasonSpan } from './span';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { elevation } from '../ui/elevation';
-import { useBottomInset, useFootPadding } from '../ui/screen-edges';
-import { BACK } from '../ui/copy';
-import { BACK_TARGET_INSET } from '../ui/app-bar';
+import { useFootPadding } from '../ui/screen-edges';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
+import { Pressable } from '../ui/pressable';
 import { MinusIcon, PlusIcon } from '../ui/icons';
 import { KeyboardClear } from '../ui/keyboard-clear';
-import { Pressable } from '../ui/pressable';
 import { StandingFailure } from '../message/statements';
 import { WINDOW_BAR_TRACK_HEIGHT } from '../day/window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
 
 const STEP_TRACK_HEIGHT = tokens.space.xs;
-
-const BAR_MIN_HEIGHT = tokens.icon.size.md + tokens.space['2xs'] + tokens.space.xs;
 
 const PICK_MARK_SIZE = tokens.icon.size.md;
 
@@ -43,24 +38,6 @@ const AS_PERCENT = 100;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    bar: {
-      alignItems: 'flex-start',
-      minHeight: BAR_MIN_HEIGHT,
-      paddingBottom: tokens.space.xs,
-      paddingHorizontal: tokens.layout.screenGutter,
-      paddingTop: tokens.space['2xs'],
-    },
-    backButton: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      margin: -BACK_TARGET_INSET,
-      minHeight: tokens.touch.min,
-      minWidth: tokens.touch.min,
-    },
-    backPressed: {
-      backgroundColor: color('bg.sunken', scheme),
-      borderRadius: tokens.radius.pill,
-    },
     body: {
       ...textStyle('bodyLarge'),
       ...PROSE_MEASURE,
@@ -194,6 +171,7 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.xs,
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.space.xs,
     },
     span: {
       alignSelf: 'stretch',
@@ -272,43 +250,23 @@ const ONBOARDING_COLUMN_ID = 'onboarding-column';
 export function OnboardingFrame({
   progress,
   count,
-  onBack,
+  foot,
   children,
-  foot = null,
   listed = false,
 }: {
   readonly progress: number | null;
   readonly count: string | null;
-  readonly onBack: (() => void) | null;
+  readonly foot: React.ReactNode;
   readonly children: React.ReactNode;
-  readonly foot?: React.ReactNode;
   readonly listed?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const scheme = useScheme();
 
   const footPadding = useFootPadding(tokens.space.md);
-
-  const bottomInset = useBottomInset();
   return (
-    <View
-      style={[styles.page, foot === null && { paddingBottom: bottomInset }]}
-      testID={ONBOARDING_PAGE_ID}
-    >
+    <View style={styles.page} testID={ONBOARDING_PAGE_ID}>
       <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
         <ContentBlock style={styles.block}>
-          <View style={styles.bar}>
-            {onBack === null ? null : (
-              <Pressable
-                accessibilityLabel={BACK}
-                accessibilityRole="button"
-                onPress={onBack}
-                style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
-              >
-                <BackChevron colour={color('text.primary', scheme)} />
-              </Pressable>
-            )}
-          </View>
           {count === null || progress === null ? null : (
             <StepBar count={count} progress={progress} />
           )}
@@ -318,27 +276,10 @@ export function OnboardingFrame({
           >
             {children}
           </ScrollView>
-          {foot === null ? null : (
-            <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
-          )}
+          <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
         </ContentBlock>
       </KeyboardClear>
     </View>
-  );
-}
-
-function BackChevron({ colour }: { readonly colour: string }): React.JSX.Element {
-  return (
-    <Svg height={tokens.icon.size.md} viewBox="0 0 24 24" width={tokens.icon.size.md}>
-      <Path
-        d="M15 5l-7 7 7 7"
-        fill="none"
-        stroke={colour}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={tokens.icon.stroke}
-      />
-    </Svg>
   );
 }
 

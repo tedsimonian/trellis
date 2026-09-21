@@ -26,6 +26,7 @@ import { BandAnswers } from '../../garden/band-answers';
 import { CountAnswer } from '../../garden/count-answer';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
 import { Question } from '../../garden/onboarding';
+import { backOf, StepFoot } from './step-foot';
 
 const GROW_CHOICES = [
   { value: 'outdoor', label: OUTDOORS, glyph: BedIcon },
@@ -48,7 +49,7 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
             key={value}
             label={label}
             onPress={() => {
-              flow.choose({ exposure: value satisfies Exposure });
+              flow.answer({ exposure: value satisfies Exposure });
             }}
             leading
             selected={flow.state.answers.exposure === value}
@@ -70,7 +71,7 @@ export function GreenhouseScreen({ flow }: { readonly flow: OnboardingHandle }):
       <Question body={GREENHOUSE_STRUCTURE_BODY} title={GREENHOUSE_STRUCTURE_QUESTION} />
       <ChoiceList
         onPick={(greenhouseStructure) => {
-          flow.choose({ greenhouseStructure });
+          flow.answer({ greenhouseStructure });
         }}
         options={STRUCTURE_CHOICES}
         standing={flow.state.answers.greenhouseStructure}
@@ -123,7 +124,7 @@ function QuestionAnswers({
   return (
     <BandAnswers
       onAnswer={(value) => {
-        flow.choose({ [question.id]: valueOf(question, value) });
+        flow.answer({ [question.id]: valueOf(question, value) });
       }}
       question={question}
       standing={String(answers[question.id] ?? '')}
@@ -132,15 +133,18 @@ function QuestionAnswers({
   );
 }
 
-export function QuestionFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function CountFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const { count } = flow.state.answers;
   return (
-    <PrimaryButton
-      label={NEXT}
-      onPress={() => {
-        flow.choose({ count: countWithin(count ?? COUNT_OPENS_AT, flow.room.containers) });
-      }}
-    />
+    <StepFoot onBack={backOf(flow)}>
+      <PrimaryButton
+        label={NEXT}
+        onPress={() => {
+          flow.answer({ count: countWithin(count ?? COUNT_OPENS_AT, flow.room.containers) });
+          flow.next();
+        }}
+      />
+    </StepFoot>
   );
 }
 

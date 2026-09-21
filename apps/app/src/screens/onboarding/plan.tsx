@@ -15,6 +15,7 @@ import { PrimaryButton } from '../../ui/controls';
 import { ClockIcon } from '../../ui/icons';
 import { BandAnswers } from '../../garden/band-answers';
 import { Note, Question } from '../../garden/onboarding';
+import { backOf, StepFoot } from './step-foot';
 import { TimeInvestmentControl } from '../../you/time-investment-control';
 
 const styles = StyleSheet.create({
@@ -48,12 +49,15 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
 
 export function TimeFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   return (
-    <PrimaryButton
-      label={NEXT}
-      onPress={() => {
-        flow.choose({ timeInvestment: standingInvestment(flow) });
-      }}
-    />
+    <StepFoot onBack={backOf(flow)}>
+      <PrimaryButton
+        label={NEXT}
+        onPress={() => {
+          flow.answer({ timeInvestment: standingInvestment(flow) });
+          flow.next();
+        }}
+      />
+    </StepFoot>
   );
 }
 
@@ -69,7 +73,7 @@ export function SunScreen({
       <Question body={SUN_QUESTION.body} title={SUN_QUESTION.title} />
       <BandAnswers
         onAnswer={(value) => {
-          flow.choose({ sunHours: value as SunHoursAnswer });
+          flow.answer({ sunHours: value as SunHoursAnswer });
         }}
         question={SUN_QUESTION}
         standing={flow.state.answers.sunHours ?? ''}

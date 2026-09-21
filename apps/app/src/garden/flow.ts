@@ -1,5 +1,5 @@
 import type { OnboardingAnswers } from '../model/answers';
-import { onboardingQuestionsFor } from './questions';
+import { onboardingQuestionsFor, questionAt } from './questions';
 import { routesToAsk } from './route';
 import { lineOf, type FlowKind, type OnboardingRoute } from '../model/steps';
 
@@ -80,31 +80,27 @@ function alongTail(route: OnboardingRoute, kind: FlowKind, by: number): Cursor |
   return found === undefined ? null : { route: found, question: 0 };
 }
 
+type Back = (cursor: Cursor, answers: OnboardingAnswers, kind: FlowKind) => Cursor | null;
+
+const BACK: Readonly<Partial<Record<OnboardingRoute, Back>>> = {
+  Live: () => null,
+  Town: () => ({ route: 'Live', question: 0 }),
+  Found: () => TOWN_CURSOR,
+  Grow: (_cursor, _answers, kind) =>
+    kind === 'another-space' ? null : { route: 'Found', question: 0 },
+  Greenhouse: () => ({ route: 'Grow', question: 0 }),
+  Question: (cursor, answers) =>
+    cursor.question > 0
+      ? { route: QUESTIONS_ROUTE, question: cursor.question - 1 }
+      : afterGrowBack(answers),
+};
+
 export function backFrom(
   cursor: Cursor,
   answers: OnboardingAnswers,
   kind: FlowKind,
 ): Cursor | null {
-  switch (cursor.route) {
-    case 'Live':
-      return null;
-    case 'Town':
-      return { route: 'Live', question: 0 };
-    case 'Found':
-      return answers.place?.location.source === 'manual'
-        ? TOWN_CURSOR
-        : { route: 'Live', question: 0 };
-    case 'Grow':
-      return kind === 'another-space' ? null : { route: 'Found', question: 0 };
-    case 'Greenhouse':
-      return { route: 'Grow', question: 0 };
-    case 'Question':
-      return cursor.question > 0
-        ? { route: QUESTIONS_ROUTE, question: cursor.question - 1 }
-        : afterGrowBack(answers);
-    default:
-      return beforeTail(cursor, answers, kind);
-  }
+  return (BACK[cursor.route] ?? beforeTail)(cursor, answers, kind);
 }
 
 function afterGrowBack(answers: OnboardingAnswers): Cursor {
@@ -137,4 +133,35 @@ function backThroughRoutes(cursor: Cursor): Cursor {
   return cursor.question > 0
     ? { route: 'Route', question: cursor.question - 1 }
     : { route: 'Shortlist', question: 0 };
+}
+
+type Answered = (answers: OnboardingAnswers, at: number) => boolean;
+
+const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
+  Live: (answers) => answers.place !== null,
+  Town: (answers) => answers.place !== null,
+  Found: (answers) => answers.place !== null,
+  Grow: (answers) => answers.exposure !== null,
+  Greenhouse: (answers) => answers.greenhouseStructure !== null,
+  Question: questionAnswered,
+  Time: () => true,
+  Sun: (answers) => answers.sunHours !== null,
+  Plants: () => true,
+  Shortlist: () => true,
+  Route: () => true,
+  Name: () => true,
+};
+
+function questionAnswered(answers: OnboardingAnswers, at: number): boolean {
+  const question = questionAt(answers, at);
+  if (question === null) return false;
+  const given = answers[question.id];
+  if (question.answered.kind === 'choice') {
+    return question.answered.options.some((option) => option.value === given);
+  }
+  return question.answered.kind === 'count' || given !== null;
+}
+
+export function answeredAt(cursor: Cursor, answers: OnboardingAnswers): boolean {
+  return ANSWERED[cursor.route](answers, cursor.question);
 }

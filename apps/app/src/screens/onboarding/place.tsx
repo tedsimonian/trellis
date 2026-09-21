@@ -9,7 +9,6 @@ import {
   FOUND_YOU,
   LOCATION_PROMISE,
   LOOKING,
-  NEXT,
   NO_PLACE_HEADING,
   NO_PLACE_SENTENCE,
   TELL_ME_THE_TOWN,
@@ -31,6 +30,7 @@ import { zoneLine } from '../../you/copy';
 import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
 import { SunIcon } from '../../ui/icons';
 import { Card, MissingAnswer, Question } from '../../garden/onboarding';
+import { StepFoot } from './step-foot';
 import { TextField } from '../../ui/text-field';
 import { FailureCard } from '../../message/statements';
 
@@ -84,17 +84,23 @@ export function LiveScreen({ flow }: { readonly flow: PlaceQuestionHandle }): Re
   );
 }
 
-export function LiveFoot({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
+export function LiveFoot({
+  flow,
+  onBack = null,
+}: {
+  readonly flow: PlaceQuestionHandle;
+  readonly onBack?: (() => void) | null;
+}): React.JSX.Element {
   const working = flow.state.phase.kind === 'working';
   return (
-    <>
+    <StepFoot onBack={onBack}>
       <PrimaryButton
         label={working ? FINDING_YOU : USE_MY_LOCATION}
         onPress={flow.useMyLocation}
         working={working}
       />
       <QuietButton label={TYPE_A_POSTCODE} onPress={flow.typeATown} />
-    </>
+    </StepFoot>
   );
 }
 
@@ -126,16 +132,24 @@ export function TownScreen({ flow }: { readonly flow: PlaceQuestionHandle }): Re
   );
 }
 
-export function TownFoot({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
+export function TownFoot({
+  flow,
+  onBack = null,
+}: {
+  readonly flow: PlaceQuestionHandle;
+  readonly onBack?: (() => void) | null;
+}): React.JSX.Element {
   const { town, phase } = flow.state;
   const working = phase.kind === 'working';
   return (
-    <PrimaryButton
-      disabled={town.length === 0}
-      label={working ? LOOKING : FIND_THIS_PLACE}
-      onPress={flow.findTown}
-      working={working}
-    />
+    <StepFoot onBack={onBack}>
+      <PrimaryButton
+        disabled={town.length === 0}
+        label={working ? LOOKING : FIND_THIS_PLACE}
+        onPress={flow.findTown}
+        working={working}
+      />
+    </StepFoot>
   );
 }
 
@@ -166,8 +180,4 @@ export function FoundScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
       <Text style={styles.wrong}>{WRONG_CITY}</Text>
     </>
   );
-}
-
-export function FoundFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  return <PrimaryButton label={NEXT} onPress={flow.next} />;
 }

@@ -39,7 +39,7 @@ import {
 } from './route';
 import { COULD_NOT_FINISH } from './onboarding-copy';
 import type { CarriedAnswers } from './carry-over';
-import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
+import { answeredAt, backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { postGarden, postSpace } from './post-garden';
 import {
@@ -96,7 +96,12 @@ type Action =
   | { readonly type: 'grow'; readonly slug: string; readonly at: Date }
   | { readonly type: 'route'; readonly slug: string; readonly route: StartingRoute };
 
+function frozen(state: OnboardingState, action: Action): boolean {
+  return action.type !== 'failed' && writingTheGarden(state);
+}
+
 function reduce(state: OnboardingState, action: Action): OnboardingState {
+  if (frozen(state, action)) return state;
   switch (action.type) {
     case 'answer':
       return {
@@ -104,6 +109,23 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
         answers: answersAfter(state.answers, action.patch),
         phase: { kind: 'asking' },
       };
+    case 'route':
+      return {
+        ...state,
+        answers: {
+          ...state.answers,
+          routes: routeChosen(state.answers.routes, action.slug, action.route),
+        },
+      };
+    default:
+      return reducePicking(state, action);
+  }
+}
+
+type Chosen = Extract<Action, { type: 'answer' | 'route' }>;
+
+function reducePicking(state: OnboardingState, action: Exclude<Action, Chosen>): OnboardingState {
+  switch (action.type) {
     case 'toggle':
       return {
         ...state,
@@ -113,14 +135,6 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
       return {
         ...state,
         answers: picked(state.answers, withPick(state.answers.picks, action.slug), action.at),
-      };
-    case 'route':
-      return {
-        ...state,
-        answers: {
-          ...state.answers,
-          routes: routeChosen(state.answers.routes, action.slug, action.route),
-        },
       };
     default:
       return reduceMoving(state, action);
@@ -146,13 +160,16 @@ function judgementFrom(answers: OnboardingAnswers, at: Date): RouteJudgement | n
   return { climate: place.climate, exposure, at, soilTemperatureC: null };
 }
 
-type Answering = Extract<Action, { type: 'answer' | 'toggle' | 'grow' | 'route' }>;
+type Picking = Extract<Action, { type: 'toggle' | 'grow' }>;
 
 function moved(state: OnboardingState, to: Cursor | null): OnboardingState {
   return to === null ? state : { ...state, cursor: to, phase: { kind: 'asking' } };
 }
 
-function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>): OnboardingState {
+function reduceMoving(
+  state: OnboardingState,
+  action: Exclude<Action, Chosen | Picking>,
+): OnboardingState {
   switch (action.type) {
     case 'back':
       return moved(state, backFrom(state.cursor, state.answers, state.kind));
@@ -169,7 +186,7 @@ type Moving = Extract<Action, { type: 'back' | 'next' | 'ask-town' }>;
 
 function reducePhase(
   state: OnboardingState,
-  action: Exclude<Action, Answering | Moving>,
+  action: Exclude<Action, Chosen | Picking | Moving>,
 ): OnboardingState {
   switch (action.type) {
     case 'working':
@@ -191,7 +208,7 @@ export interface OnboardingHandle {
   readonly back: () => void;
   readonly hasWayBack: boolean;
   readonly answer: (patch: Partial<OnboardingAnswers>) => void;
-  readonly choose: (patch: Partial<OnboardingAnswers>) => void;
+  readonly answered: boolean;
   readonly next: () => void;
   readonly useMyLocation: () => void;
   readonly typeATown: () => void;
@@ -240,6 +257,7 @@ function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
   const { units, kind, carried, gardenCell, room, onLeave, onFinished } = options;
   const [state, dispatch] = useReducer(reduce, startFor(kind, carried));
+  const writing = useRef(false);
   const clock = useClock();
   const store = useSeasonStore();
   useStepsReached(state.kind, state.cursor.route);
@@ -330,15 +348,12 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     });
   };
 
-  const finish = async (): Promise<void> => {
-    const { answers } = state;
-    if (!isComplete(answers)) return;
-    dispatch({ type: 'working' });
-    const space = builtSpace(answers, clock);
-    if (space === null) {
-      dispatch({ type: 'failed', message: COULD_NOT_FINISH });
-      return;
-    }
+  const writeFailed = (): void => {
+    writing.current = false;
+    dispatch({ type: 'failed', message: COULD_NOT_FINISH });
+  };
+
+  const finishWith = async (space: GardenSpace, answers: CompletedAnswers): Promise<void> => {
     const outcome = await finishGarden({
       plant: async () =>
         state.kind === 'another-space'
@@ -354,10 +369,20 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     });
     if (outcome.kind === 'failed') {
       logFailure(GARDEN_NOT_PLANNED, outcome.reason);
-      dispatch({ type: 'failed', message: COULD_NOT_FINISH });
+      writeFailed();
       return;
     }
     recordAnalytics({ name: 'setting.up.finished', flow: state.kind });
+  };
+
+  const finish = async (): Promise<void> => {
+    const { answers } = state;
+    if (writing.current || !isComplete(answers)) return;
+    writing.current = true;
+    dispatch({ type: 'working' });
+    const space = builtSpace(answers, clock);
+    if (space === null) writeFailed();
+    else await finishWith(space, answers);
   };
 
   return {
@@ -371,10 +396,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     answer: (patch) => {
       dispatch({ type: 'answer', patch });
     },
-    choose: (patch) => {
-      dispatch({ type: 'answer', patch });
-      dispatch({ type: 'next' });
-    },
+    answered: answeredAt(state.cursor, state.answers),
     next: () => {
       dispatch({ type: 'next' });
     },
@@ -411,7 +433,6 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       const asked = routesToAsk(state.answers.routes)[state.cursor.question];
       if (asked === undefined) return;
       dispatch({ type: 'route', slug: asked.slug, route });
-      if (!endsTheFlow(state)) dispatch({ type: 'next' });
     },
     finish: () => {
       void finish();
@@ -421,6 +442,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
 
 function endsTheFlow(state: OnboardingState): boolean {
   return nextAfter(state.cursor, state.answers, state.kind) === null;
+}
+
+function writingTheGarden(state: OnboardingState): boolean {
+  return state.phase.kind === 'working' && endsTheFlow(state);
 }
 
 function askedNow(state: OnboardingState, at: Date): RouteAsk | null {
