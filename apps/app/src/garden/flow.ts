@@ -150,7 +150,7 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Sun: (answers) => answers.sunHours !== null,
   Plants: () => true,
   Shortlist: () => true,
-  Route: (answers, at) => routesToAsk(answers.routes)[at] !== undefined,
+  Route: () => true,
   Name: () => true,
 };
 
