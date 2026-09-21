@@ -56,7 +56,7 @@ const SHORTLIST_SIZE_CURVE: Curve = {
 
 const AN_HOUR_A_WEEK = 60;
 
-// How many the shortlist offers when no time sizes it: decisions/0016
+// How many the shortlist offers when no time sizes it: decisions/0017
 const OFFERED_WITHOUT_A_TIME = alongTheCurve(SHORTLIST_SIZE_CURVE, AN_HOUR_A_WEEK);
 
 export type { SpaceFacts, Struggle, StruggleKind } from './conditions';

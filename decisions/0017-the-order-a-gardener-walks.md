@@ -1,4 +1,4 @@
-# 0016 — The order a gardener walks
+# 0017 — The order a gardener walks
 
 Setup asked its questions in the order they were written, not the order a gardener thinks in. The
 whole catalogue came before the narrowed shortlist, and the time question sized a list the gardener
