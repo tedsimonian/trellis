@@ -96,8 +96,12 @@ type Action =
   | { readonly type: 'grow'; readonly slug: string; readonly at: Date }
   | { readonly type: 'route'; readonly slug: string; readonly route: StartingRoute };
 
+function frozen(state: OnboardingState, action: Action): boolean {
+  return action.type !== 'failed' && writingTheGarden(state);
+}
+
 function reduce(state: OnboardingState, action: Action): OnboardingState {
-  if (writingTheGarden(state) && action.type !== 'failed') return state;
+  if (frozen(state, action)) return state;
   switch (action.type) {
     case 'answer':
       return {
@@ -105,6 +109,23 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
         answers: answersAfter(state.answers, action.patch),
         phase: { kind: 'asking' },
       };
+    case 'route':
+      return {
+        ...state,
+        answers: {
+          ...state.answers,
+          routes: routeChosen(state.answers.routes, action.slug, action.route),
+        },
+      };
+    default:
+      return reducePicking(state, action);
+  }
+}
+
+type Chosen = Extract<Action, { type: 'answer' | 'route' }>;
+
+function reducePicking(state: OnboardingState, action: Exclude<Action, Chosen>): OnboardingState {
+  switch (action.type) {
     case 'toggle':
       return {
         ...state,
@@ -114,14 +135,6 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
       return {
         ...state,
         answers: picked(state.answers, withPick(state.answers.picks, action.slug), action.at),
-      };
-    case 'route':
-      return {
-        ...state,
-        answers: {
-          ...state.answers,
-          routes: routeChosen(state.answers.routes, action.slug, action.route),
-        },
       };
     default:
       return reduceMoving(state, action);
@@ -147,13 +160,16 @@ function judgementFrom(answers: OnboardingAnswers, at: Date): RouteJudgement | n
   return { climate: place.climate, exposure, at, soilTemperatureC: null };
 }
 
-type Answering = Extract<Action, { type: 'answer' | 'toggle' | 'grow' | 'route' }>;
+type Picking = Extract<Action, { type: 'toggle' | 'grow' }>;
 
 function moved(state: OnboardingState, to: Cursor | null): OnboardingState {
   return to === null ? state : { ...state, cursor: to, phase: { kind: 'asking' } };
 }
 
-function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>): OnboardingState {
+function reduceMoving(
+  state: OnboardingState,
+  action: Exclude<Action, Chosen | Picking>,
+): OnboardingState {
   switch (action.type) {
     case 'back':
       return moved(state, backFrom(state.cursor, state.answers, state.kind));
@@ -170,7 +186,7 @@ type Moving = Extract<Action, { type: 'back' | 'next' | 'ask-town' }>;
 
 function reducePhase(
   state: OnboardingState,
-  action: Exclude<Action, Answering | Moving>,
+  action: Exclude<Action, Chosen | Picking | Moving>,
 ): OnboardingState {
   switch (action.type) {
     case 'working':
@@ -337,16 +353,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     dispatch({ type: 'failed', message: COULD_NOT_FINISH });
   };
 
-  const finish = async (): Promise<void> => {
-    const { answers } = state;
-    if (writing.current || !isComplete(answers)) return;
-    writing.current = true;
-    dispatch({ type: 'working' });
-    const space = builtSpace(answers, clock);
-    if (space === null) {
-      writeFailed();
-      return;
-    }
+  const finishWith = async (space: GardenSpace, answers: CompletedAnswers): Promise<void> => {
     const outcome = await finishGarden({
       plant: async () =>
         state.kind === 'another-space'
@@ -366,6 +373,16 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       return;
     }
     recordAnalytics({ name: 'setting.up.finished', flow: state.kind });
+  };
+
+  const finish = async (): Promise<void> => {
+    const { answers } = state;
+    if (writing.current || !isComplete(answers)) return;
+    writing.current = true;
+    dispatch({ type: 'working' });
+    const space = builtSpace(answers, clock);
+    if (space === null) writeFailed();
+    else await finishWith(space, answers);
   };
 
   return {

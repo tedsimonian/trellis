@@ -80,29 +80,27 @@ function alongTail(route: OnboardingRoute, kind: FlowKind, by: number): Cursor |
   return found === undefined ? null : { route: found, question: 0 };
 }
 
+type Back = (cursor: Cursor, answers: OnboardingAnswers, kind: FlowKind) => Cursor | null;
+
+const BACK: Readonly<Partial<Record<OnboardingRoute, Back>>> = {
+  Live: () => null,
+  Town: () => ({ route: 'Live', question: 0 }),
+  Found: () => TOWN_CURSOR,
+  Grow: (_cursor, _answers, kind) =>
+    kind === 'another-space' ? null : { route: 'Found', question: 0 },
+  Greenhouse: () => ({ route: 'Grow', question: 0 }),
+  Question: (cursor, answers) =>
+    cursor.question > 0
+      ? { route: QUESTIONS_ROUTE, question: cursor.question - 1 }
+      : afterGrowBack(answers),
+};
+
 export function backFrom(
   cursor: Cursor,
   answers: OnboardingAnswers,
   kind: FlowKind,
 ): Cursor | null {
-  switch (cursor.route) {
-    case 'Live':
-      return null;
-    case 'Town':
-      return { route: 'Live', question: 0 };
-    case 'Found':
-      return TOWN_CURSOR;
-    case 'Grow':
-      return kind === 'another-space' ? null : { route: 'Found', question: 0 };
-    case 'Greenhouse':
-      return { route: 'Grow', question: 0 };
-    case 'Question':
-      return cursor.question > 0
-        ? { route: QUESTIONS_ROUTE, question: cursor.question - 1 }
-        : afterGrowBack(answers);
-    default:
-      return beforeTail(cursor, answers, kind);
-  }
+  return (BACK[cursor.route] ?? beforeTail)(cursor, answers, kind);
 }
 
 function afterGrowBack(answers: OnboardingAnswers): Cursor {
