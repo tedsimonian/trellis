@@ -53,8 +53,10 @@ const SHORTLIST_SIZE_CURVE: Curve = {
   floor: 2,
 };
 
-// How many the shortlist offers before the gardener has said their time: decisions/0016
-const OFFERED_UNTIL_TIME_IS_ASKED = 6;
+const AN_HOUR_A_WEEK = 60;
+
+// How many the shortlist offers when no time sizes it: decisions/0016
+const OFFERED_WITHOUT_A_TIME = alongTheCurve(SHORTLIST_SIZE_CURVE, AN_HOUR_A_WEEK);
 
 export type { SpaceFacts, Struggle, StruggleKind } from './conditions';
 
@@ -226,7 +228,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const { catalogue, facts, purpose, minutesAWeek, depthOf, containerName } = input;
   const size =
     minutesAWeek === null
-      ? OFFERED_UNTIL_TIME_IS_ASKED
+      ? OFFERED_WITHOUT_A_TIME
       : alongTheCurve(SHORTLIST_SIZE_CURVE, minutesAWeek);
 
   const everyCrop = catalogue

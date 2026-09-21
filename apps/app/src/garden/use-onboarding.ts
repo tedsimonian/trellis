@@ -405,7 +405,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     answer: (patch) => {
       dispatch({ type: 'answer', patch });
     },
-    answered: answeredAt(state.cursor, state.answers),
+    answered: answeredAt(state.cursor, state.answers, state.kind),
     next: () => {
       dispatch({ type: 'next' });
     },

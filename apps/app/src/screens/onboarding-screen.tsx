@@ -21,7 +21,7 @@ import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
-import { backOf, NextFoot } from './onboarding/step-foot';
+import { backOf, BackFoot, NextFoot } from './onboarding/step-foot';
 import { SunScreen, TimeScreen } from './onboarding/plan';
 import { CountFoot, GreenhouseScreen, GrowScreen, QuestionScreen } from './onboarding/space';
 
@@ -81,7 +81,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Plants: (flow, units) => ({
     body: <PlantsScreen flow={flow} units={units} />,
-    foot: <NextFoot flow={flow} />,
+    foot: <BackFoot flow={flow} />,
     listed: true,
   }),
   Shortlist: (flow, units) => ({

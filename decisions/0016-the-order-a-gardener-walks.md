@@ -27,14 +27,24 @@ The catalogue is reached forwards, by the shortlist's own button, and returns to
 answered, they are marked not said rather than unmet, so no crop is refused for a container nobody
 has described. They are asked again, with an answer, once the container questions have run.
 
-## The shortlist offers six until the gardener has said their time
+## The onboarding shortlist is never sized by time
 
-`SHORTLIST_SIZE_CURVE` turned minutes a week into a number of crops, and there are no minutes yet
-when the list is drawn. Six is what the curve gives an hour a week, which is the middle of the five
-bands the app has ever offered. Assuming the ten minutes the time control opens at would offer two
-crops to everyone, which is a thinner answer than the question deserves.
+`SHORTLIST_SIZE_CURVE` turns minutes a week into a number of crops. Setting up does not use it, at
+any point. The list is the same size before the time question and after it. Sizing it by time would
+redraw the list behind a gardener who has already picked from it. The size is what the curve gives
+an hour a week, the middle of the five bands the app has ever offered. Ten minutes is what the time
+control opens at, and it would offer two crops to everyone, which is a thinner answer than the
+question deserves. Adding a planting to a space that already stands still sizes by time.
+
+Time sizes how much of each crop to grow, not how long the list is.
 
 ## What this leaves open
+
+A pick is no longer withdrawn when the container or the sun answer turns out to be wrong for it.
+Both are asked after the picks are made, and nothing redraws the list from them. The gardener is
+left with a planting the space does not suit and is never told. The container recommended from the
+picks in [tedsimonian/trellis#524](https://github.com/tedsimonian/trellis/issues/524) is what closes
+that, and it is not built.
 
 The container step is still the old five questions. Recommending a kind, a depth and a count from
 the picks, grouped where the picks disagree, is the rest of the decision on

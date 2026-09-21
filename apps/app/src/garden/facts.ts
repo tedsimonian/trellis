@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { CONTAINER_KIND_NAMES, minutesAWeekOf, type UnitPreferences } from '@trellis/domain';
+import { CONTAINER_KIND_NAMES, type UnitPreferences } from '@trellis/domain';
 import type { ContainerFacts } from '@trellis/task-engine';
 
 import { answered, sunHoursFrom, type OnboardingAnswers } from '../model/answers';
@@ -60,7 +60,7 @@ export function shortlistFrom(
     catalogue,
     facts,
     purpose: 'trying_it',
-    minutesAWeek: answers.timeInvestment === null ? null : minutesAWeekOf(answers.timeInvestment),
+    minutesAWeek: null,
     depthOf: (centimetres) => lengthIn(centimetres, units),
     containerName: containerNameFrom(answers),
   });

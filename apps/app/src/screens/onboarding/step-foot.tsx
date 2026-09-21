@@ -48,3 +48,7 @@ export function NextFoot({ flow }: { readonly flow: OnboardingHandle }): React.J
     </StepFoot>
   );
 }
+
+export function BackFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  return <StepFoot onBack={backOf(flow)}>{null}</StepFoot>;
+}

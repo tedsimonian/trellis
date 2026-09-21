@@ -100,7 +100,7 @@ export function backFrom(
   return along(cursor.route, answers, kind, -1);
 }
 
-type Answered = (answers: OnboardingAnswers, at: number) => boolean;
+type Answered = (answers: OnboardingAnswers, at: number, kind: FlowKind) => boolean;
 
 const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Live: (answers) => answers.place !== null,
@@ -112,7 +112,7 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Time: () => true,
   Sun: (answers) => answers.sunHours !== null,
   Plants: () => true,
-  Shortlist: () => true,
+  Shortlist: (answers, _at, kind) => kind === 'another-space' || answers.picks.length > 0,
   Route: () => true,
   Name: () => true,
 };
@@ -127,6 +127,6 @@ function questionAnswered(answers: OnboardingAnswers, at: number): boolean {
   return question.answered.kind === 'count' || given !== null;
 }
 
-export function answeredAt(cursor: Cursor, answers: OnboardingAnswers): boolean {
-  return ANSWERED[cursor.route](answers, cursor.question);
+export function answeredAt(cursor: Cursor, answers: OnboardingAnswers, kind: FlowKind): boolean {
+  return ANSWERED[cursor.route](answers, cursor.question, kind);
 }
