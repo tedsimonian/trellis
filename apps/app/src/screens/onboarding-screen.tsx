@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import type { UnitPreferences } from '@trellis/domain';
 import { useEffect } from 'react';
 import { BackHandler } from 'react-native';
@@ -113,31 +114,35 @@ function endingStateOf(flow: OnboardingHandle): EndingState {
   return { kind: flow.state.kind, picks: flow.state.answers.picks.length, phase: flow.state.phase };
 }
 
-function useHardwareBack(flow: OnboardingHandle): void {
+function useHardwareBack(flow: OnboardingHandle, focused: boolean): void {
   const { hasWayBack, back } = flow;
   useEffect(() => {
-    const watch = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!hasWayBack) return false;
-      back();
-      return true;
-    });
+    const watch = focused
+      ? BackHandler.addEventListener('hardwareBackPress', () => {
+          if (!hasWayBack) return false;
+          back();
+          return true;
+        })
+      : null;
     return () => {
-      watch.remove();
+      watch?.remove();
     };
-  }, [hasWayBack, back]);
+  }, [focused, hasWayBack, back]);
 }
 
 function FlowScreen({
   flow,
+  focused,
   units,
 }: {
   readonly flow: OnboardingHandle;
+  readonly focused: boolean;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const { kind, cursor } = flow.state;
   const { body, foot, listed } = DRAWN[cursor.route](flow, units);
   const stays = fixedQuestionLine(cursor.route);
-  useHardwareBack(flow);
+  useHardwareBack(flow, focused);
   return (
     <OnboardingFrame
       count={stepCount(stepOf(kind, cursor.route), totalSteps(kind))}
@@ -165,7 +170,7 @@ export function OnboardingScreen({
   });
   return (
     <StandingScreen surface="setting-up">
-      <FlowScreen flow={flow} units={units} />
+      <FlowScreen flow={flow} focused units={units} />
     </StandingScreen>
   );
 }
@@ -185,6 +190,7 @@ export function AddSpaceScreen({
   readonly onLeave: () => void;
   readonly onFinished: () => void;
 }): React.JSX.Element {
+  const focused = useIsFocused();
   const flow = useOnboarding({
     units,
     kind: 'another-space',
@@ -194,5 +200,5 @@ export function AddSpaceScreen({
     onLeave,
     onFinished,
   });
-  return <FlowScreen flow={flow} units={units} />;
+  return <FlowScreen flow={flow} focused={focused} units={units} />;
 }

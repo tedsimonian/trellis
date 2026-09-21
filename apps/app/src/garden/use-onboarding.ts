@@ -363,7 +363,9 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   return {
     state,
     catalogue: CATALOGUE,
-    hasWayBack: backFrom(state.cursor, state.answers, state.kind) !== null || onLeave !== undefined,
+    hasWayBack:
+      state.phase.kind !== 'working' &&
+      (backFrom(state.cursor, state.answers, state.kind) !== null || onLeave !== undefined),
     back: () => {
       if (backFrom(state.cursor, state.answers, state.kind) === null) onLeave?.();
       dispatch({ type: 'back' });
