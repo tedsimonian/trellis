@@ -1,5 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { canHoldAFinalPosition, differenceInDays, lastDayHasPassed } from '@trellis/domain';
+import {
+  canHoldAFinalPosition,
+  differenceInDays,
+  facesTheOutdoorNight,
+  lastDayHasPassed,
+} from '@trellis/domain';
 import type { ClimateCell, Exposure, GrowingMedium } from '@trellis/domain';
 import {
   dateOfFirstAutumnFrost,
@@ -156,6 +161,7 @@ function verdictOf(condition: GrowingCondition, answer: Answer): ConditionVerdic
 }
 
 function seasonLengthMet(asked: Asked): Answer {
+  if (!facesTheOutdoorNight(asked.facts.exposure)) return 'met';
   const season = asked.facts.climate.growing_season_days;
   const needs = asked.crop.sowing.days_to_maturity.max;
   if (needs <= season) return 'met';
@@ -245,7 +251,7 @@ function sowingIsShutFor(asked: Asked): Struggle | null {
 function tooLateFor(asked: Asked): Struggle | null {
   const { crop, facts } = asked;
   const year = facts.today.getUTCFullYear();
-  const last = lastSowingThatMatures(crop, facts.climate, year);
+  const last = lastSowingThatMatures(crop, facts.climate, year, facts.exposure);
   const needs = daysFromSowingToHarvest(crop);
   if (last === null || needs === null || !lastDayHasPassed(last, facts.today)) return null;
   const frost = dateOfFirstAutumnFrost(facts.climate, year, crop.suitability.frost_tolerance);

@@ -1,8 +1,10 @@
 import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
+  facesTheOutdoorNight,
   lastDayHasPassed,
   type ClimateCell,
+  type Exposure,
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
@@ -16,7 +18,11 @@ const HOURS_PER_DAY = 24;
 const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
 
 export type SowWindowDating =
-  'curated_band' | 'matures_before_frost' | 'overwinters' | 'chosen_after_the_window_shut';
+  | 'curated_band'
+  | 'matures_before_frost'
+  | 'overwinters'
+  | 'chosen_after_the_window_shut'
+  | 'frost_free_here';
 
 export interface SowWindow {
   readonly opens: Date;
@@ -48,17 +54,49 @@ export function daysFromSowingToHarvest(crop: CropRecord): number | null {
   return lead === undefined ? null : maturity + Math.round(lead.max * DAYS_PER_WEEK);
 }
 
-export function lastSowingThatMatures(
-  crop: CropRecord,
-  climate: ClimateCell,
-  year: number,
-): Date | null {
+function lastMaturingSowing(crop: CropRecord, climate: ClimateCell, year: number): Date | null {
   const span = daysFromSowingToHarvest(crop);
   if (span === null) return null;
   return addDays(dateOfFirstAutumnFrost(climate, year, crop.suitability.frost_tolerance), -span);
 }
 
-export function outdoorSowWindows(
+export function lastSowingThatMatures(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+  exposure: Exposure,
+): Date | null {
+  if (!facesTheOutdoorNight(exposure)) return null;
+  return lastMaturingSowing(crop, climate, year);
+}
+
+const JANUARY = 0;
+
+const DECEMBER = 11;
+
+const LAST_DAY_OF_DECEMBER = 31;
+
+function allYearIn(year: number): SowWindow {
+  return {
+    opens: new Date(Date.UTC(year, JANUARY, 1)),
+    closes: new Date(Date.UTC(year, DECEMBER, LAST_DAY_OF_DECEMBER)),
+    lateAnchored: false,
+    dating: 'frost_free_here',
+  };
+}
+
+export function sowWindowsWhereItGrows(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+  weeks: CuratedRange,
+  exposure: Exposure,
+): readonly SowWindow[] {
+  if (!facesTheOutdoorNight(exposure)) return [allYearIn(year)];
+  return outdoorSowWindows(crop, climate, year, weeks);
+}
+
+function outdoorSowWindows(
   crop: CropRecord,
   climate: ClimateCell,
   year: number,
@@ -85,7 +123,7 @@ function lastLateSowing(
   if (habit === 'overwinters_from_autumn_sowing') {
     return { on: lastSowingThatEmergesBeforeFrost(crop, climate, year), dating: 'overwinters' };
   }
-  const matures = lastSowingThatMatures(crop, climate, year);
+  const matures = lastMaturingSowing(crop, climate, year);
   return matures === null ? null : { on: matures, dating: 'matures_before_frost' };
 }
 

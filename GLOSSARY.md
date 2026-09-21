@@ -46,7 +46,8 @@ jobs a week and five tasks a week are different numbers.
 **Family** — The act a task asks for. A crop's botanical group is also called a
 family. Always say which. `data/enums/task_family.yaml`
 
-**Sowing window** — When a crop may be sown in this climate. A crop can have
+**Sowing window** — When a crop may be sown in this climate and this space, so
+indoors the window where the plant finishes is the whole year. A crop can have
 more than one. Not a task window, which is one card's deadline.
 `packages/task-engine/src/dates.ts`
 

@@ -548,7 +548,7 @@ function successionFacts(
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   const interval = crop.sowing.succession_interval_days;
   const year = passDay(context).getUTCFullYear();
-  const maturesInTime = lastSowingThatMatures(crop, context.climate, year);
+  const maturesInTime = lastSowingThatMatures(crop, context.climate, year, context.space.exposure);
   if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
 
   const windowCloses = lastOutdoorSowingWindow(crop, context.climate, year, weeks).closes;
