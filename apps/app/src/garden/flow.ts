@@ -1,7 +1,15 @@
 import type { OnboardingAnswers } from '../model/answers';
 import { onboardingQuestionsFor, questionAt } from './questions';
 import { routesToAsk } from './route';
-import { lineOf, type FlowKind, type OnboardingRoute } from '../model/steps';
+import { stepCount } from './onboarding-copy';
+import {
+  lineOf,
+  phasesOf,
+  stepOf,
+  type FlowKind,
+  type OnboardingRoute,
+  type StepPhase,
+} from '../model/steps';
 
 export interface Cursor {
   readonly route: OnboardingRoute;
@@ -38,10 +46,59 @@ const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
   Route: (answers) => routesToAsk(answers.routes).length,
   Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Plants: () => 0,
+  Town: () => 0,
 };
 
 function screensInLine(route: OnboardingRoute, answers: OnboardingAnswers): number {
   return SCREENS[route]?.(answers) ?? 1;
+}
+
+export interface PhaseSegment {
+  readonly name: string;
+  readonly weight: number;
+  readonly fill: number;
+}
+
+export interface StepProgress {
+  readonly name: string;
+  readonly count: string;
+  readonly segments: readonly PhaseSegment[];
+}
+
+function screensAcross(routes: readonly OnboardingRoute[], answers: OnboardingAnswers): number {
+  return routes.reduce((sum, route) => sum + screensInLine(route, answers), 0);
+}
+
+function segmentOf(
+  phase: StepPhase,
+  at: number,
+  here: number,
+  cursor: Cursor,
+  answers: OnboardingAnswers,
+): PhaseSegment {
+  const screens = screensAcross(phase.routes, answers);
+  if (at !== here) return { name: phase.name, weight: screens, fill: at < here ? 1 : 0 };
+  const before = screensAcross(phase.routes.slice(0, phase.routes.indexOf(cursor.route)), answers);
+  const done =
+    screensInLine(cursor.route, answers) === 0 ? Math.max(before - 1, 0) : before + cursor.question;
+  const weight = Math.max(screens, done + 1);
+  return { name: phase.name, weight, fill: done / weight };
+}
+
+export function stepProgress(
+  cursor: Cursor,
+  answers: OnboardingAnswers,
+  kind: FlowKind,
+): StepProgress {
+  const phases = phasesOf(kind);
+  const here = stepOf(kind, cursor.route) - 1;
+  const phase = phases[here];
+  if (phase === undefined) throw new Error(`The ${kind} flow has no phase ${String(here)}.`);
+  return {
+    name: phase.name,
+    count: stepCount(here + 1, phases.length),
+    segments: phases.map((one, at) => segmentOf(one, at, here, cursor, answers)),
+  };
 }
 
 function walked(from: OnboardingRoute, kind: FlowKind, by: 1 | -1): readonly OnboardingRoute[] {

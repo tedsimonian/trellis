@@ -7,6 +7,7 @@ import {
   SPAN_FILL_LEGEND,
   SPAN_TRACK_LEGEND,
 } from './onboarding-copy';
+import type { StepProgress } from './flow';
 import type { SeasonSpan } from './span';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { elevation } from '../ui/elevation';
@@ -20,7 +21,7 @@ import { StandingFailure } from '../message/statements';
 import { WINDOW_BAR_TRACK_HEIGHT } from '../day/window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
 
-const STEP_TRACK_HEIGHT = tokens.space.xs;
+const STEP_TRACK_HEIGHT = tokens.space['2xs'];
 
 const PICK_MARK_SIZE = tokens.icon.size.md;
 
@@ -84,10 +85,7 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleLarge'),
       color: color('text.primary', scheme),
     },
-    count: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
-    },
+
     foot: {
       gap: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
@@ -166,12 +164,28 @@ function createStyles(scheme: ColorScheme) {
       paddingVertical: tokens.space.md,
     },
     steps: {
-      alignItems: 'center',
-      flexDirection: 'row',
       gap: tokens.space.xs,
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.xs,
+    },
+    stepsHead: {
+      alignItems: 'baseline',
+      flexDirection: 'row',
+      gap: tokens.space.xs,
+    },
+    stepsCount: {
+      ...textStyle('label'),
+      color: color('text.muted', scheme),
+    },
+    stepsPhase: {
+      ...textStyle('label'),
+      color: color('text.primary', scheme),
+      flexShrink: 1,
+    },
+    stepsSegments: {
+      flexDirection: 'row',
+      gap: tokens.space['2xs'],
     },
     span: {
       alignSelf: 'stretch',
@@ -207,12 +221,11 @@ function createStyles(scheme: ColorScheme) {
     track: {
       backgroundColor: color('bg.sunken', scheme),
       borderRadius: tokens.radius.pill,
-      flexGrow: 1,
       height: STEP_TRACK_HEIGHT,
       overflow: 'hidden',
     },
     trackFill: {
-      backgroundColor: color('text.primary', scheme),
+      backgroundColor: color('status.growth.base', scheme),
       borderRadius: tokens.radius.pill,
       height: '100%',
     },
@@ -225,20 +238,21 @@ function share(fraction: number): `${number}%` {
   return `${fraction * AS_PERCENT}%`;
 }
 
-function StepBar({
-  progress,
-  count,
-}: {
-  readonly progress: number;
-  readonly count: string;
-}): React.JSX.Element {
+function StepBar({ steps }: { readonly steps: StepProgress }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View accessibilityRole="progressbar" style={styles.steps}>
-      <View style={styles.track}>
-        <View style={[styles.trackFill, { width: share(progress) }]} />
+      <View style={styles.stepsHead}>
+        <Text style={styles.stepsPhase}>{steps.name}</Text>
+        <Text style={styles.stepsCount}>{steps.count}</Text>
       </View>
-      <Text style={styles.count}>{count}</Text>
+      <View style={styles.stepsSegments}>
+        {steps.segments.map((segment) => (
+          <View key={segment.name} style={[styles.track, { flexGrow: segment.weight }]}>
+            <View style={[styles.trackFill, { width: share(segment.fill) }]} />
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -248,14 +262,12 @@ const ONBOARDING_PAGE_ID = 'onboarding-page';
 const ONBOARDING_COLUMN_ID = 'onboarding-column';
 
 export function OnboardingFrame({
-  progress,
-  count,
+  steps,
   foot,
   children,
   listed = false,
 }: {
-  readonly progress: number | null;
-  readonly count: string | null;
+  readonly steps: StepProgress;
   readonly foot: React.ReactNode;
   readonly children: React.ReactNode;
   readonly listed?: boolean;
@@ -267,9 +279,7 @@ export function OnboardingFrame({
     <View style={styles.page} testID={ONBOARDING_PAGE_ID}>
       <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
         <ContentBlock style={styles.block}>
-          {count === null || progress === null ? null : (
-            <StepBar count={count} progress={progress} />
-          )}
+          <StepBar steps={steps} />
           <ScrollView
             contentContainerStyle={listed ? styles.stageList : styles.stage}
             style={styles.scroll}

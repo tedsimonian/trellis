@@ -16,35 +16,40 @@ export const FLOW_KINDS = ['first-garden', 'another-space'] as const;
 
 export type FlowKind = (typeof FLOW_KINDS)[number];
 
-const STEPS: Readonly<Record<FlowKind, readonly (readonly OnboardingRoute[])[]>> = {
+export interface StepPhase {
+  readonly name: string;
+  readonly routes: readonly OnboardingRoute[];
+}
+
+const STEPS: Readonly<Record<FlowKind, readonly StepPhase[]>> = {
   'first-garden': [
-    ['Live', 'Town', 'Found'],
-    ['Grow', 'Greenhouse'],
-    ['Shortlist', 'Plants', 'Route'],
-    ['Question', 'Sun'],
-    ['Time'],
+    { name: 'Where you are', routes: ['Live', 'Town', 'Found'] },
+    { name: 'Your space', routes: ['Grow', 'Greenhouse'] },
+    { name: 'Your plants', routes: ['Shortlist', 'Plants', 'Route'] },
+    { name: 'Your containers', routes: ['Question', 'Sun'] },
+    { name: 'Your time', routes: ['Time'] },
   ],
   'another-space': [
-    ['Grow', 'Greenhouse'],
-    ['Shortlist', 'Plants', 'Route'],
-    ['Question', 'Sun'],
-    ['Name'],
+    { name: 'Your space', routes: ['Grow', 'Greenhouse'] },
+    { name: 'Your plants', routes: ['Shortlist', 'Plants', 'Route'] },
+    { name: 'Your containers', routes: ['Question', 'Sun'] },
+    { name: 'Its name', routes: ['Name'] },
   ],
 };
+
+export function phasesOf(kind: FlowKind): readonly StepPhase[] {
+  return STEPS[kind];
+}
 
 export function totalSteps(kind: FlowKind): number {
   return STEPS[kind].length;
 }
 
 export function stepOf(kind: FlowKind, route: OnboardingRoute): number {
-  const at = STEPS[kind].findIndex((step) => step.includes(route));
+  const at = STEPS[kind].findIndex((phase) => phase.routes.includes(route));
   return at < 0 ? 1 : at + 1;
 }
 
-export function progressOf(kind: FlowKind, route: OnboardingRoute): number {
-  return stepOf(kind, route) / totalSteps(kind);
-}
-
 export function lineOf(kind: FlowKind): readonly OnboardingRoute[] {
-  return STEPS[kind].flat();
+  return STEPS[kind].flatMap((phase) => phase.routes);
 }
