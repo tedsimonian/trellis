@@ -66,11 +66,12 @@ function groupsOf(picks: readonly string[], system: UnitSystem): readonly Group[
 }
 
 function groupsWithinRoom(groups: readonly Group[], room: number | null): readonly Group[] {
-  if (room === null || groups.length <= Math.max(COUNT_OPENS_AT, room)) return groups;
-  const [shallowest, next, ...rest] = groups;
-  if (shallowest === undefined || next === undefined) return groups;
-  const merged = { key: next.key, slugs: [...shallowest.slugs, ...next.slugs] };
-  return groupsWithinRoom([merged, ...rest], room);
+  const next = groups[1];
+  if (room === null || next === undefined || groups.length <= Math.max(COUNT_OPENS_AT, room)) {
+    return groups;
+  }
+  const merged = { key: next.key, slugs: groups.slice(0, 2).flatMap((group) => group.slugs) };
+  return groupsWithinRoom([merged, ...groups.slice(2)], room);
 }
 
 function kindFor(slugs: readonly string[], exposure: Exposure): ContainerKind {
