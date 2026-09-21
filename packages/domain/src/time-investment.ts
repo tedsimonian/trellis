@@ -125,7 +125,7 @@ export function withUnit(investment: TimeInvestment, unit: TimeUnit): TimeInvest
   };
 }
 
-export const TIME_INVESTMENT_BY_WEEKLY_BAND: Readonly<Record<WeeklyTimeBudget, TimeInvestment>> = {
+const TIME_INVESTMENT_BY_WEEKLY_BAND: Readonly<Record<WeeklyTimeBudget, TimeInvestment>> = {
   ten_minutes: { amount: positiveInt(10), unit: 'minute', period: 'week' },
   thirty_minutes: { amount: positiveInt(30), unit: 'minute', period: 'week' },
   one_hour: { amount: positiveInt(1), unit: 'hour', period: 'week' },
@@ -142,16 +142,6 @@ export function timeInvestmentForBand(band: WeeklyTimeBudget | null): TimeInvest
 
 export function sameInvestment(one: TimeInvestment, other: TimeInvestment): boolean {
   return one.amount === other.amount && one.unit === other.unit && one.period === other.period;
-}
-
-export function bandOfInvestment(investment: TimeInvestment | null): WeeklyTimeBudget | null {
-  if (investment === null) return null;
-  const said = investment;
-  return (
-    WEEKLY_TIME_BUDGET_VALUES.find((band) =>
-      sameInvestment(TIME_INVESTMENT_BY_WEEKLY_BAND[band], said),
-    ) ?? null
-  );
 }
 
 export function minutesAWeekForBand(band: WeeklyTimeBudget | null): number | null {

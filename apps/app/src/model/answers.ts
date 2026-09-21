@@ -1,5 +1,4 @@
 import {
-  WEEKLY_TIME_BUDGET_VALUES,
   defaultUnitPreferences,
   middleOf,
   type ClimateCell,
@@ -10,7 +9,6 @@ import {
   type ShadeLevel,
   type TimeInvestment,
   type UnitPreferences,
-  type WeeklyTimeBudget,
 } from '@trellis/domain';
 import type { StartingRoute } from '@trellis/task-engine';
 
@@ -75,8 +73,6 @@ export const NO_ANSWERS: OnboardingAnswers = {
   picks: [],
   routes: [],
 };
-
-export const TIME_BUDGET_OPENS_AT: WeeklyTimeBudget = WEEKLY_TIME_BUDGET_VALUES[0];
 
 export type Given<K extends keyof OnboardingAnswers> = {
   readonly [P in K]: NonNullable<OnboardingAnswers[P]>;
