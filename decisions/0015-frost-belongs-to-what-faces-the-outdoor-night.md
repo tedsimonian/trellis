@@ -57,3 +57,9 @@ with it.
 
 How a struggle is worded once exposure is a real input is also still open. `firstUnmet` shows one
 reason and the wording assumes open ground.
+
+The shortlist's season bar is still frost-anchored indoors. `seasonSpanFor` and `shortlistOpensOn`
+in `apps/app/src/garden/span.ts` take no exposure, so the bar is anchored on the last spring frost
+and measured against `growing_season_days`, and the line saying when the shortlist opens is worded
+from the same anchor. Both need exposure passed in from the screen that draws them, so this moves
+with that screen and not before.
