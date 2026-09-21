@@ -27,7 +27,11 @@ export function StepFoot({
 }): React.JSX.Element {
   return (
     <View style={styles.row}>
-      {onBack === null ? null : <QuietButton label={BACK} onPress={onBack} />}
+      {onBack === null ? null : (
+        <View>
+          <QuietButton label={BACK} onPress={onBack} />
+        </View>
+      )}
       <View style={styles.main}>{children}</View>
     </View>
   );
