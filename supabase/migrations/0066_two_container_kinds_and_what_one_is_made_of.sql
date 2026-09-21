@@ -106,6 +106,21 @@ COMMENT ON COLUMN containers.material IS
   'What the container is made of, or null where nobody has said. Never defaulted: absent is an answer.';
 
 -- ---------------------------------------------------------------------------
+-- What an unanswered fill question is worth, now that the kinds are two.
+-- ---------------------------------------------------------------------------
+--
+-- `0036` gave this column a null that raises the fill job, and the kind carried
+-- the rest of the answer: open ground was the one kind whose growing medium
+-- could not be bought, so it never raised one. A plot is open ground and a
+-- raised bed together, so that null would now buy hundreds of litres of raised
+-- bed mix for a gardener whose ground is already soil. Nothing is bought on a
+-- column nobody has answered. The container card asks, and the answer raises
+-- the job.
+
+COMMENT ON COLUMN containers.already_filled IS
+  'Whether the container already holds its fill, as the gardener answered. Null means nobody has said, and nothing is bought until they do. A different question from growing_medium, which says what is in it.';
+
+-- ---------------------------------------------------------------------------
 -- The two functions that write a container, carrying the new column.
 -- ---------------------------------------------------------------------------
 --
