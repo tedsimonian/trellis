@@ -95,6 +95,16 @@ function withinRoom(
   });
 }
 
+function editedFor(
+  plan: ContainerPlan,
+  answers: OnboardingAnswers,
+  exposure: Exposure,
+): ContainerPlan {
+  const edited = { ...plan, ...answers.containerEdits[plan.key] };
+  const offered = KINDS_BY_EXPOSURE[exposure].includes(edited.kind);
+  return offered ? edited : { ...edited, kind: plan.kind };
+}
+
 function recommendedFor(group: Group, exposure: Exposure): ContainerPlan {
   return {
     key: group.key,
@@ -117,8 +127,9 @@ export function plansFor(
   const { exposure } = answers;
   if (exposure === null) return [];
   const groups = groupsWithinRoom(groupsOf(answers.picks, units.length), room);
-  const recommended = groups.map((group) => recommendedFor(group, exposure));
-  const edited = recommended.map((plan) => ({ ...plan, ...answers.containerEdits[plan.key] }));
+  const edited = groups.map((group) =>
+    editedFor(recommendedFor(group, exposure), answers, exposure),
+  );
   return withinRoom(edited, room);
 }
 
