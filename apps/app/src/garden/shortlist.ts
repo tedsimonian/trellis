@@ -7,7 +7,7 @@ import { dayAndMonth, windowDateOf } from '../model/calendar';
 import {
   conditionsFor,
   firstUnmet,
-  refusingCondition,
+  refusesGrowAnyway,
   type ConditionInput,
   type ConditionReport,
   type ConditionVerdict,
@@ -94,16 +94,19 @@ function unasked(verdict: ConditionVerdict): ConditionVerdict {
     : verdict;
 }
 
-function statusOf(report: ConditionReport): CropStatus {
-  if (refusingCondition(report) !== null) return 'cannot_grow_here';
-  return firstUnmet(report) === null ? 'fits_here' : 'will_struggle';
+function statusOf(verdicts: readonly ConditionVerdict[]): CropStatus {
+  const struggles = verdicts.flatMap((verdict) =>
+    verdict.struggle === null ? [] : [verdict.struggle],
+  );
+  if (struggles.some(refusesGrowAnyway)) return 'cannot_grow_here';
+  return struggles.length === 0 ? 'fits_here' : 'will_struggle';
 }
 
 function reportFor(input: ConditionInput): ConditionReport {
   const report = conditionsFor(input);
   if (input.facts.containers.length > 0) return report;
-  const masked: ConditionReport = { verdicts: report.verdicts.map(unasked), status: report.status };
-  return { verdicts: masked.verdicts, status: statusOf(masked) };
+  const verdicts = report.verdicts.map(unasked);
+  return { verdicts, status: statusOf(verdicts) };
 }
 
 export function struggleFor(

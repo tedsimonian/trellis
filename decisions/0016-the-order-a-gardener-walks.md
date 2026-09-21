@@ -1,8 +1,8 @@
 # 0016 — The order a gardener walks
 
 Setup asked its questions in the order they were written, not the order a gardener thinks in. The
-whole catalogue came before the narrowed shortlist, five container questions ran under one step
-number, and the time question sized a list the gardener had not seen yet.
+whole catalogue came before the narrowed shortlist, and the time question sized a list the gardener
+had not seen yet.
 
 A first garden is now five named groups: where you are, your space, your plants, your containers,
 your time. Adding a space is four: the place is already known, and it ends with the space's name
@@ -63,4 +63,5 @@ Sun sits with the container questions because it is a fact about where the conta
 because it can no longer narrow the crop list from there. Whether it belongs beside the container
 recommendation instead is worth watching once that is built.
 
-The step counter still counts screens. The groups are named here and in the issue, not in the app.
+The step counter still shows a number rather than a name. It counts groups, and one group can be
+six screens. The groups are named here and in the issue, not in the app.
