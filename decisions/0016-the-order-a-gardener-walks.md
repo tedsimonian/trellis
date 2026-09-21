@@ -47,15 +47,11 @@ offer two crops to every gardener, which is a thinner answer than the question d
 
 A pick is no longer withdrawn when the container or the sun answer turns out to be wrong for it.
 Both are asked after the picks are made, and nothing brings the gardener back to the list to show
-them. The gardener is left with a planting the space does not suit and is never told. The container
-recommended from the picks in
-[tedsimonian/trellis#524](https://github.com/tedsimonian/trellis/issues/524) is what closes that,
-and it is not built.
-
-The container step is still the old five questions. Recommending a kind, a depth and a count from
-the picks, grouped where the picks disagree, is the rest of the decision on
-[tedsimonian/trellis#524](https://github.com/tedsimonian/trellis/issues/524) and it has not been
-built.
+them, so they are left with a planting the space does not suit and are never told. The container
+step is still the old five questions. Recommending a kind, a depth and a count from the picks,
+grouped where the picks disagree, is the rest of the decision on
+[tedsimonian/trellis#524](https://github.com/tedsimonian/trellis/issues/524), it is what closes
+this, and it is not built.
 
 Sun sits with the container questions because it is a fact about where the container stands, and
 because it can no longer narrow the crop list from there. Whether it belongs beside the container
