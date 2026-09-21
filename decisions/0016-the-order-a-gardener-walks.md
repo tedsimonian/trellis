@@ -43,8 +43,6 @@ which is six. The five bands the app has ever offered run from ten minutes to th
 hour sits in the middle of them. Sizing the list by the ten minutes the time control opens at would
 offer two crops to every gardener, which is a thinner answer than the question deserves.
 
-Sizing how much of each crop to grow is #524's intent and is not built.
-
 ## What this leaves open
 
 A pick is no longer withdrawn when the container or the sun answer turns out to be wrong for it.
