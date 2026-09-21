@@ -162,6 +162,10 @@ export function containerPhrase(count: number, kind: string): string {
   return `${countWordCapitalised(count)} ${kind}`;
 }
 
+export function containerAtDepthPhrase(count: number, kind: string, depth: string): string {
+  return containerPhrase(count, `${depth} ${kind}`);
+}
+
 export const CONTAINERS_AND_PLOTS = 'Containers and plots';
 
 export const WHAT_I_WOULD_PUT_THESE_IN = 'What I would put these in';

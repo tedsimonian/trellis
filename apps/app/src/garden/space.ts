@@ -33,11 +33,12 @@ import {
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
-import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
+import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands, lengthIn } from './bands';
 import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
   CONTAINERS_AND_PLOTS,
+  containerAtDepthPhrase,
   containerPhrase,
 } from './onboarding-copy';
 import { struggleFrom } from './facts';
@@ -234,7 +235,11 @@ function bedFigures(
 
 function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences): PlannedContainer {
   const { depthBand, depthCm, sides } = sizeOf(plan, units);
-  const label = spaceLabelFor(plan.kind, plan.count);
+  const label = containerAtDepthPhrase(
+    plan.count,
+    containerCountNoun(plan.kind, plan.count),
+    lengthIn(depthCm, units),
+  );
   return {
     id,
     kind: plan.kind,
