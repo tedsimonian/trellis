@@ -5,10 +5,10 @@ import { ChoiceButton } from './controls';
 
 const styles = StyleSheet.create({
   stack: {
-    gap: tokens.space.xs,
+    gap: tokens.space.sm,
   },
   apart: {
-    marginTop: tokens.space.md,
+    marginTop: tokens.space.lg,
   },
 });
 
