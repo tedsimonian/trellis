@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trellis #511 — wizard frame, three takes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet" />
+<style>
+/*
+  THROWAWAY PROTOTYPE for tedsimonian/trellis#511 — "Spacing and centring across the wizard".
+  Question: how should a wizard step use the screen it has?
+  Not production. Nothing here is imported by the app. Branch prototype/511.
+
+  Every colour, size and space below is a literal value from packages/design-tokens/src/index.ts.
+  The token name is written beside each one, so the chosen take can be built as drawn.
+*/
+
+:root {
+  /* color.light */
+  --bg-canvas:        #F7F0E5;  /* color.light['bg.canvas'] */
+  --bg-raised:        #FFFFFF;  /* color.light['bg.raised'] */
+  --bg-sunken:        #EDE4D6;  /* color.light['bg.sunken'] */
+  --text-primary:     #191715;  /* color.light['text.primary'] */
+  --text-secondary:   #524D46;  /* color.light['text.secondary'] */
+  --text-muted:       #686259;  /* color.light['text.muted'] */
+  --text-disabled:    #9D9588;  /* color.light['text.disabled'] */
+  --border-hairline:  #E0D6C6;  /* color.light['border.hairline'] */
+  --action-outline:   #827B70;  /* color.light['action.outline'] */
+  --action-fill:      #191715;  /* color.light['action.primaryFill'] */
+  --action-label:     #F7F0E5;  /* color.light['action.primaryLabel'] */
+  --action-quiet:     #524D46;  /* color.light['action.quietLabel'] */
+  --cold-base:        #13588B;  /* color.light['status.cold.base'] */
+
+  /* space */
+  --space-2xs: 4px;   --space-xs: 8px;   --space-sm: 12px;  --space-md: 16px;
+  --space-lg: 24px;   --space-xl: 32px;  --space-2xl: 48px; --space-3xl: 64px;
+
+  /* layout */
+  --screen-gutter: 20px;      /* layout.screenGutter */
+  --container-min: 300px;     /* layout.containerMin */
+  --prose-measure: 460px;     /* layout.proseMeasureMax */
+
+  /* touch */
+  --touch-min: 48px;          /* touch.min */
+  --touch-control: 56px;      /* touch.control */
+  --touch-primary: 64px;      /* touch.primary */
+
+  /* radius / border */
+  --radius-xs: 6px; --radius-sm: 10px; --radius-md: 14px; --radius-pill: 999px;
+  --border-hair: 1px;         /* border.hairline */
+  --border-meaning: 2px;      /* border.meaningful */
+  --border-heavy: 4px;        /* border.heavy */
+
+  /* type.fontFamily */
+  --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+
+  /* device */
+  --device-w: 393px;
+  --device-h: 852px;
+  --status-strip: 34px;       /* apps/app/src/ui/status-strip.ts STATUS_BAR_STRIP */
+  --bottom-inset: 24px;       /* Android gesture bar, useBottomInset() at run time */
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 32px 24px 160px;
+  background: #201d18;              /* color.dark['bg.raised'] — workbench, not the app */
+  color: #f1eadf;                   /* color.dark['text.primary'] */
+  font-family: var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.masthead { max-width: 900px; margin: 0 auto 28px; }
+.masthead h1 { font-size: 22px; line-height: 28px; margin: 0 0 8px; font-weight: 600; }
+.masthead p { margin: 0 0 6px; font-size: 15px; line-height: 22px; color: #bdb5a9; max-width: 62ch; }
+.masthead .scale { margin-left: 10px; font-size: 12px; color: #8c857a; }
+.masthead .warn {
+  display: inline-block; margin-top: 10px; padding: 4px 10px;
+  border: 1px solid #633d34; border-radius: 999px;
+  color: #fbae9c; font-size: 12px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase;
+}
+
+.bench {
+  display: flex; gap: 32px; align-items: flex-start; justify-content: center;
+  flex-wrap: wrap; max-width: 1100px; margin: 0 auto;
+}
+
+/* ---------------------------------------------------------------- the phone */
+
+.stand {
+  flex: 0 0 auto;
+  width: calc(var(--device-w) * var(--fit, 1));
+  height: calc((var(--device-h) + 16px) * var(--fit, 1));
+}
+
+.device {
+  position: relative;
+  transform: scale(var(--fit, 1));
+  transform-origin: top left;
+  width: var(--device-w);
+  height: var(--device-h);
+  flex: 0 0 auto;
+  background: var(--bg-canvas);
+  border-radius: 40px;
+  border: 8px solid #110e07;        /* color.dark['bg.sunken'] */
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0,0,0,.45);
+}
+
+.strip { height: var(--status-strip); flex: 0 0 auto; }
+
+/* ContentBlock: apps/app/src/ui/block.tsx — align-self centre, min-width containerMin + gutter*2 */
+.block {
+  flex: 1 1 auto;
+  min-width: calc(var(--container-min) + var(--gutter) * 2);
+  width: 100%;
+  align-self: center;
+  display: flex; flex-direction: column;
+  min-height: 0;
+}
+
+/* StepBar: paddingHorizontal gutter, paddingTop/Bottom space.xs, gap space.xs */
+.steps {
+  display: flex; align-items: center; gap: var(--space-xs);
+  padding: var(--space-xs) var(--gutter);
+  flex: 0 0 auto;
+}
+.track { flex: 1 1 auto; height: var(--space-xs); background: var(--bg-sunken); border-radius: var(--radius-pill); overflow: hidden; }
+.track > i { display: block; height: 100%; background: var(--text-primary); border-radius: var(--radius-pill); }
+.count { font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: var(--text-muted); }
+
+/* The scroll region. Each take redefines how it uses its slack. */
+.stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--stage-pad-y) var(--gutter);
+  display: flex; flex-direction: column;
+  justify-content: var(--stage-justify);
+}
+.stage::-webkit-scrollbar { width: 0; }
+
+/* Take C only: head pinned, answers centred in what is left. */
+.device[data-take="c"] .stage { padding: 0; justify-content: flex-start; }
+.device[data-take="c"] .head { padding: var(--head-pad-top) var(--gutter) 0; flex: 0 0 auto; }
+.device[data-take="c"] .band {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  padding: var(--space-md) var(--gutter) var(--space-md);
+  display: flex; flex-direction: column; justify-content: safe center;
+}
+.device:not([data-take="c"]) .band { display: contents; }
+
+/* Question: apps/app/src/garden/onboarding.tsx */
+.glyph { width: 40px; height: 40px; flex: 0 0 auto; }       /* icon.size.xl */
+.title {
+  font-family: var(--font-text); font-size: 28px; line-height: 34px;
+  font-weight: 700; letter-spacing: -.6px; color: var(--text-primary); margin: 0;
+}
+.title.after-glyph { margin-top: var(--space-sm); }          /* TITLE_GAP_ABOVE.glyph */
+.body {
+  font-size: 17px; line-height: 25px; font-weight: 400; color: var(--text-secondary);
+  max-width: var(--prose-measure); margin: var(--title-body-gap) 0 0;
+}
+.promise {
+  font-size: 15px; line-height: 22px; color: var(--text-muted);
+  margin: var(--space-sm) 0 0; max-width: var(--prose-measure);
+}
+
+/* AnswerStack: apps/app/src/ui/answers.tsx — gap space.xs, marginTop space.md */
+.answers { display: flex; flex-direction: column; gap: var(--answers-gap); margin-top: var(--answers-apart); }
+.device[data-take="c"] .band > .answers { margin-top: 0; }
+
+/* ChoiceButton */
+.choice {
+  display: flex; align-items: center; justify-content: center;
+  min-height: var(--touch-control);
+  padding: 0 var(--space-md);
+  background: var(--bg-raised);
+  border: var(--border-meaning) solid var(--action-outline);
+  border-radius: var(--radius-md);
+  font: inherit; color: var(--text-primary); text-align: left; cursor: default;
+}
+.choice.leading { justify-content: flex-start; }
+.choice .face { display: flex; align-items: center; gap: var(--space-sm); }
+.choice.selected { border-width: var(--border-heavy); border-color: var(--action-fill); }
+.choice.selected .face { gap: var(--space-xs); }
+.choice-label { font-size: 17px; line-height: 23px; font-weight: 600; letter-spacing: -.2px; }
+
+/* Foot: paddingHorizontal gutter, paddingBottom bottom inset + gap */
+.foot {
+  flex: 0 0 auto;
+  display: flex; flex-direction: column; gap: var(--foot-gap);
+  padding: 0 var(--gutter) calc(var(--bottom-inset) + var(--foot-pad));
+}
+.foot-row { display: flex; align-items: center; gap: var(--foot-gap); }
+.foot-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--foot-gap); }
+
+.primary {
+  display: flex; align-items: center; justify-content: center;
+  min-height: var(--touch-primary);
+  padding: 0 var(--space-md);
+  background: var(--action-fill); color: var(--action-label);
+  border: 0; border-radius: var(--radius-md);
+  font: inherit; font-size: 17px; line-height: 23px; font-weight: 600; letter-spacing: -.2px;
+}
+.primary[disabled] { background: var(--bg-sunken); color: var(--text-disabled); }
+.quiet {
+  display: flex; align-items: center; justify-content: center;
+  min-height: var(--touch-min); padding: 0 var(--space-md);
+  background: none; border: 0; color: var(--action-quiet);
+  font: inherit; font-size: 17px; line-height: 25px; text-decoration: underline;
+}
+.foot-row > .back { flex: 0 0 auto; }
+.foot-row > .back .quiet { padding: 0 var(--space-sm); }
+
+/* ------------------------------------------------- gutter rulers (optional) */
+.device .ruler { display: none; }
+.device.rulers .ruler {
+  display: block; position: absolute; top: 0; bottom: 0; width: var(--gutter);
+  background: rgba(121,36,24,.14);                      /* color.status.late.ink at low alpha */
+  border-inline: 1px dashed rgba(121,36,24,.5);
+  pointer-events: none; z-index: 5;
+}
+.device.rulers .ruler.left { left: 0; }
+.device.rulers .ruler.right { right: 0; }
+.device.rulers .stage, .device.rulers .foot, .device.rulers .steps, .device.rulers .band {
+  outline: 1px dashed rgba(19,88,139,.55);              /* color.light['status.cold.base'] */
+  outline-offset: -1px;
+}
+
+/* ------------------------------------------------------------- the spec card */
+.spec { flex: 1 1 320px; min-width: 0; max-width: 460px; }
+.spec h2 { margin: 0 0 4px; font-size: 20px; line-height: 26px; font-weight: 600; }
+.spec .kicker { font-size: 12px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; color: #8c857a; margin: 0 0 12px; }
+.spec p.lede { margin: 0 0 14px; font-size: 15px; line-height: 22px; color: #bdb5a9; }
+.spec p.trade { margin: 0 0 18px; font-size: 15px; line-height: 22px; color: #e5b27a; }  /* color.dark['status.due.ink'] */
+.spec p.trade b { color: #e5b27a; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th:first-child, td:first-child { min-width: 128px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #2d2923; vertical-align: top; }
+th { color: #8c857a; font-weight: 700; font-size: 11px; letter-spacing: .8px; text-transform: uppercase; }
+td.tok { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #a6c493; word-break: keep-all; overflow-wrap: normal; }
+td.num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #f1eadf; word-break: keep-all; overflow-wrap: normal; }
+td.was { color: #8c857a; white-space: nowrap; }
+
+/* --------------------------------------------------------------- bottom bar */
+.bar {
+  position: fixed; right: 20px; bottom: 20px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+  padding: 8px; border-radius: 999px;
+  background: #f1eadf; color: #191715;
+  box-shadow: 0 8px 28px rgba(0,0,0,.5);
+  z-index: 20; max-width: calc(100vw - 32px);
+}
+.bar button {
+  font: inherit; font-size: 13px; font-weight: 600;
+  border: 0; border-radius: 999px; padding: 8px 14px; min-height: 36px;
+  background: transparent; color: #191715; cursor: pointer;
+}
+.bar button:hover { background: rgba(25,23,21,.08); }
+.bar .arrow { width: 36px; padding: 0; font-size: 18px; }
+.bar .now { min-width: 168px; text-align: center; font-weight: 700; padding: 8px 4px; }
+.bar .sep { width: 1px; align-self: stretch; background: rgba(25,23,21,.18); margin: 0 4px; }
+.bar .seg { display: flex; gap: 2px; }
+.bar .seg button.on { background: #191715; color: #f1eadf; }
+.bar .toggle.on { background: #191715; color: #f1eadf; }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <h1>#511 — how should a wizard step use the screen it has?</h1>
+  <p>Three takes on <code>OnboardingFrame</code>, plus today's frame for reference. One phone width (393&nbsp;&times;&nbsp;852), the real steps, real copy, and every value straight from <code>packages/design-tokens</code>. Flip with the bar at the bottom, or the arrow keys.</p>
+  <p>Pick one, or say which parts of which. The chosen numbers then live in one place instead of five.</p>
+  <span class="warn">Throwaway — nothing here ships</span>
+  <span class="scale" id="scale"></span>
+</div>
+
+<div class="bench">
+  <div class="stand" id="stand">
+    <div class="device" id="device">
+      <div class="ruler left"></div><div class="ruler right"></div>
+      <div class="strip"></div>
+      <div class="block" id="block"></div>
+    </div>
+  </div>
+  <div class="spec" id="spec"></div>
+</div>
+
+<div class="bar">
+  <button class="arrow" id="prev" title="Previous take">&larr;</button>
+  <span class="now" id="now"></span>
+  <button class="arrow" id="next" title="Next take">&rarr;</button>
+  <span class="sep"></span>
+  <span class="seg" id="steps"></span>
+  <span class="sep"></span>
+  <button class="toggle" id="rulers">Rulers</button>
+</div>
+
+<script>
+/* ------------------------------------------------------------------ icons */
+const ICON = {
+  sun: '<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="#13588B" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>',
+  bed: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#191715" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18v9H3z"/><path d="M3 10l3-4h12l3 4"/><path d="M9 19v-4M15 19v-4"/></svg>',
+  window: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#191715" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11z"/><path d="M12 4v16M4 12h16"/></svg>',
+  pot: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#191715" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14l-1.5 11h-11z"/><path d="M4 6h16v3H4z"/></svg>',
+  tick: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#191715" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.2 5.2L20 6.5"/></svg>'
+};
+
+/* ------------------------------------- the steps, with the app's own copy */
+function choice(label, glyph, selected) {
+  const mark = selected ? ICON.tick : (glyph ? ICON[glyph] : '');
+  return '<button class="choice leading' + (selected ? ' selected' : '') + '">' +
+    '<span class="face">' + mark + '<span class="choice-label">' + label + '</span></span></button>';
+}
+
+const STEPS = [
+  {
+    key: 'grow', name: 'Grow',
+    step: '2 of 6', progress: 2 / 6,
+    head:
+      '<h2 class="title">Where it grows</h2>' +
+      '<p class="body">You can add more later. Start with one.</p>',
+    answers:
+      choice('Outdoors', 'bed', false) +
+      choice('In a greenhouse', 'window', false) +
+      choice('Indoors', 'pot', false),
+    foot:
+      '<div class="foot-row"><div class="back"><button class="quiet">Back</button></div>' +
+      '<div class="foot-main"><button class="primary" disabled>Next</button></div></div>'
+  },
+  {
+    key: 'live', name: 'Live',
+    step: '1 of 6', progress: 1 / 6,
+    head:
+      ICON.sun +
+      '<h2 class="title after-glyph">Where do you live?</h2>' +
+      '<p class="body">Your location gives me your last frost date and what actually grows near you. That is the difference between advice and a guess.</p>' +
+      '<p class="promise">I read it once, when you press the button. I never track where you go.</p>',
+    answers: '',
+    foot:
+      '<div class="foot-row"><div class="foot-main">' +
+      '<button class="primary">Use my location</button>' +
+      '<button class="quiet">Type a postcode instead</button></div></div>'
+  },
+  {
+    key: 'sun', name: 'Sun',
+    step: '5 of 6', progress: 5 / 6,
+    head:
+      '<h2 class="title">Sun</h2>' +
+      '<p class="body">Near enough on a bright day. If you have not watched it, say so and I will not guess.</p>',
+    answers:
+      choice('Less than 4 hours', null, false) +
+      choice('4 to 6 hours', null, false) +
+      choice('6 to 8 hours', null, true) +
+      choice('8 hours or more', null, false) +
+      choice('I have not watched it', null, false),
+    foot:
+      '<div class="foot-row"><div class="back"><button class="quiet">Back</button></div>' +
+      '<div class="foot-main"><button class="primary">Next</button></div></div>'
+  }
+];
+
+/* ------------------------------------------------------------ the takes */
+const TAKES = [
+  {
+    key: 'today', label: 'Today (reference)',
+    kicker: 'What is on the handset now',
+    lede: 'The whole step is one block, centred vertically in the scroll area. A short step floats in the middle; a long one starts at the top. So the title lands in a different place on almost every step, and the gutter is the narrowest value in the tokens.',
+    trade: 'This is the complaint, not a take. The edges are tight, the answers touch, and nothing holds still between steps.',
+    vars: {
+      '--gutter': '20px', '--stage-pad-y': '24px', '--stage-justify': 'safe center',
+      '--title-body-gap': '12px', '--answers-apart': '16px', '--answers-gap': '8px',
+      '--foot-gap': '8px', '--foot-pad': '16px', '--head-pad-top': '24px'
+    },
+    spec: [
+      ['Screen gutter', 'layout.screenGutter', '20'],
+      ['Stage padding, top and bottom', 'space.lg', '24'],
+      ['Stage uses its slack', '—', 'centres the whole block'],
+      ['Title to body', 'space.sm', '12'],
+      ['Question to answers', 'space.md', '16'],
+      ['Between answers', 'space.xs', '8'],
+      ['Foot gap', 'space.xs', '8'],
+      ['Foot bottom padding', 'inset + space.md', 'inset + 16']
+    ]
+  },
+  {
+    key: 'a', label: 'A — Air, same shape',
+    kicker: 'Take A',
+    lede: 'Nothing moves. Every gap steps up one place on the spacing scale: the gutter goes to space.lg, the stage breathes at space.xl, and the answers stop touching. The step is still one centred block.',
+    trade: 'Trades away the centring complaint. The title still lands in a different place on every step, because a short step centres and a long one does not. Smallest change by a distance — a handful of numbers in one file.',
+    vars: {
+      '--gutter': '24px', '--stage-pad-y': '32px', '--stage-justify': 'safe center',
+      '--title-body-gap': '12px', '--answers-apart': '24px', '--answers-gap': '12px',
+      '--foot-gap': '12px', '--foot-pad': '24px', '--head-pad-top': '24px'
+    },
+    spec: [
+      ['Screen gutter', 'space.lg', '24', '20'],
+      ['Stage padding, top and bottom', 'space.xl', '32', '24'],
+      ['Stage uses its slack', '—', 'centres the whole block', 'same'],
+      ['Title to body', 'space.sm', '12', '12'],
+      ['Question to answers', 'space.lg', '24', '16'],
+      ['Between answers', 'space.sm', '12', '8'],
+      ['Foot gap', 'space.sm', '12', '8'],
+      ['Foot bottom padding', 'inset + space.lg', 'inset + 24', 'inset + 16']
+    ]
+  },
+  {
+    key: 'b', label: 'B — Fixed landing spot',
+    kicker: 'Take B',
+    lede: 'The title is pinned at space.2xl below the step bar on every step, and answers follow. Nothing is centred: the slack all falls to the bottom, above the foot. The gardener’s eye lands in the same place eleven times running.',
+    trade: 'Trades away the centring. On a two-answer step the bottom third of the screen is empty, which reads as unfinished on a tall handset. Buys the one thing a wizard wants: a page that does not jump.',
+    vars: {
+      '--gutter': '24px', '--stage-pad-y': '48px', '--stage-justify': 'flex-start',
+      '--title-body-gap': '12px', '--answers-apart': '32px', '--answers-gap': '12px',
+      '--foot-gap': '12px', '--foot-pad': '24px', '--head-pad-top': '24px'
+    },
+    spec: [
+      ['Screen gutter', 'space.lg', '24', '20'],
+      ['Step bar to title (fixed)', 'space.2xl', '48', 'varies'],
+      ['Stage uses its slack', '—', 'leaves it at the bottom', 'centres'],
+      ['Title to body', 'space.sm', '12', '12'],
+      ['Question to answers', 'space.xl', '32', '16'],
+      ['Between answers', 'space.sm', '12', '8'],
+      ['Foot gap', 'space.sm', '12', '8'],
+      ['Foot bottom padding', 'inset + space.lg', 'inset + 24', 'inset + 16']
+    ]
+  },
+  {
+    key: 'c', label: 'C — Question up, answers centred',
+    kicker: 'Take C',
+    lede: 'Two bands. The question sits at the top and never moves. The answers get everything left over and centre themselves inside it, so three answers and five answers both look placed rather than dropped. Widest gutter of the three, at space.xl.',
+    trade: 'Trades away a real chunk of OnboardingFrame: the stage splits in two and every step has to say which band its content belongs to. On a full step there is no slack, so the centring does nothing and you have paid for it anyway.',
+    vars: {
+      '--gutter': '32px', '--stage-pad-y': '0px', '--stage-justify': 'flex-start',
+      '--title-body-gap': '12px', '--answers-apart': '0px', '--answers-gap': '12px',
+      '--foot-gap': '12px', '--foot-pad': '24px', '--head-pad-top': '24px'
+    },
+    spec: [
+      ['Screen gutter', 'space.xl', '32', '20'],
+      ['Step bar to title', 'space.lg', '24', 'varies'],
+      ['Head band to answers band', 'space.md', '16', '16'],
+      ['Answers band uses its slack', '—', 'centres the answers', 'n/a'],
+      ['Title to body', 'space.sm', '12', '12'],
+      ['Between answers', 'space.sm', '12', '8'],
+      ['Foot gap', 'space.sm', '12', '8'],
+      ['Foot bottom padding', 'inset + space.lg', 'inset + 24', 'inset + 16']
+    ]
+  }
+];
+
+/* ------------------------------------------------------------------ wiring */
+const device = document.getElementById('device');
+const block = document.getElementById('block');
+const spec = document.getElementById('spec');
+const now = document.getElementById('now');
+const segs = document.getElementById('steps');
+
+// ?take=b&step=sun so a take can be linked to, and the choice survives a reload.
+const asked = new URLSearchParams(location.search);
+let takeAt = Math.max(0, TAKES.findIndex(function (t) { return t.key === asked.get('take'); }));
+let stepAt = Math.max(0, STEPS.findIndex(function (s) { return s.key === asked.get('step'); }));
+
+// The phone lays out at a true 393 x 852; only the picture of it is scaled, so every
+// measurement in the spec is the one the app would use.
+function fit() {
+  const below = document.querySelector('.masthead').getBoundingClientRect().bottom + 28;
+  const scale = Math.min(1, (window.innerHeight - below - 88) / 868);
+  document.documentElement.style.setProperty('--fit', String(scale));
+  document.getElementById('scale').textContent =
+    scale < 0.999 ? 'shown at ' + Math.round(scale * 100) + '% \u2014 laid out at 393 \u00d7 852' : '';
+}
+window.addEventListener('resize', fit);
+
+function draw() {
+  const take = TAKES[takeAt];
+  const step = STEPS[stepAt];
+
+  device.dataset.take = take.key;
+  for (const [name, value] of Object.entries(take.vars)) device.style.setProperty(name, value);
+
+  block.innerHTML =
+    '<div class="steps"><div class="track"><i style="width:' + (step.progress * 100) + '%"></i></div>' +
+    '<span class="count">' + step.step + '</span></div>' +
+    '<div class="stage"><div class="head">' + step.head + '</div>' +
+    '<div class="band">' + (step.answers ? '<div class="answers">' + step.answers + '</div>' : '') + '</div></div>' +
+    '<div class="foot">' + step.foot + '</div>';
+
+  const showsWas = take.spec[0].length > 3;
+  spec.innerHTML =
+    '<p class="kicker">' + take.kicker + '</p>' +
+    '<h2>' + take.label.replace(/^[A-C] — /, '') + '</h2>' +
+    '<p class="lede">' + take.lede + '</p>' +
+    '<p class="trade">' + take.trade + '</p>' +
+    '<table><thead><tr><th>What</th><th>Token</th><th>Value</th>' +
+    (showsWas ? '<th>Today</th>' : '') + '</tr></thead><tbody>' +
+    take.spec.map(function (row) {
+      return '<tr><td>' + row[0] + '</td><td class="tok">' + row[1] + '</td><td class="num">' + row[2] + '</td>' +
+        (showsWas ? '<td class="was">' + (row[3] === undefined ? '' : row[3]) + '</td>' : '') + '</tr>';
+    }).join('') +
+    '</tbody></table>';
+
+  now.textContent = take.label;
+  history.replaceState(null, '', '?take=' + take.key + '&step=' + step.key);
+  [...segs.children].forEach(function (b, i) { b.classList.toggle('on', i === stepAt); });
+}
+
+STEPS.forEach(function (s, i) {
+  const b = document.createElement('button');
+  b.textContent = s.name;
+  b.onclick = function () { stepAt = i; draw(); };
+  segs.append(b);
+});
+
+function move(by) { takeAt = (takeAt + by + TAKES.length) % TAKES.length; draw(); }
+document.getElementById('prev').onclick = function () { move(-1); };
+document.getElementById('next').onclick = function () { move(1); };
+document.getElementById('rulers').onclick = function () {
+  device.classList.toggle('rulers');
+  this.classList.toggle('on', device.classList.contains('rulers'));
+};
+document.addEventListener('keydown', function (e) {
+  const on = document.activeElement;
+  if (on && (on.tagName === 'INPUT' || on.tagName === 'TEXTAREA' || on.isContentEditable)) return;
+  if (e.key === 'ArrowLeft') move(-1);
+  if (e.key === 'ArrowRight') move(1);
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    stepAt = (stepAt + (e.key === 'ArrowDown' ? 1 : STEPS.length - 1)) % STEPS.length;
+    draw();
+  }
+});
+
+fit();
+draw();
+</script>
+</body>
+</html>
