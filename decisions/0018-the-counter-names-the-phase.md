@@ -22,6 +22,11 @@ left it rather than counting as a screen of its own. `apps/app/src/garden/flow.t
 the table that says how many screens a route draws, and `stepProgress` reads the same table, so a
 phase cannot be weighted against one count and walked against another.
 
+A weight is read from the answers as they stand. So an answer that adds screens widens the phase
+it is in, and every other segment narrows to make room. The filled ones stay full, but they lose
+pixels. That is the cost of weighting by real screens. Picking a container kind turns two
+questions into five, and that is where it shows most.
+
 A phase that draws no screens is a zero-width segment rather than an empty one. Nothing in either
 flow draws none today.
 
