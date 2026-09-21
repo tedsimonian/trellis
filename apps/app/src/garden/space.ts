@@ -301,7 +301,7 @@ function chosenPlanting(chosen: ChosenPlantingInput): unknown {
   const struggle =
     crop === undefined
       ? null
-      : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn), [plan]);
+      : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn), plan);
   const route = routeFor(input.answers.routes, slug);
   const source = sourceForPick(crop, struggle, route);
   return {

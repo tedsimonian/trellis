@@ -192,7 +192,7 @@ function Struggles({
     plan.slugs.flatMap((slug) => {
       const crop = flow.catalogue.find((one) => one.slug === slug);
       if (crop === undefined) return [];
-      const struggle = struggleFrom(flow.state.answers, units, crop, today, [plan]);
+      const struggle = struggleFrom(flow.state.answers, units, crop, today, plan);
       return struggle === null ? [] : [{ name: crop.common_name, reason: struggle.reason }];
     }),
   );

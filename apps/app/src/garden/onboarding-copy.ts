@@ -205,7 +205,7 @@ export const KEEP_WHAT_IS_THERE = 'Close and keep what is there';
 export const SOME_WILL_STRUGGLE_NOW = 'Some of these will struggle in that';
 
 export const SOME_WILL_STRUGGLE_BODY =
-  'I could not ask this until the container was described. Change the container above, or go back and change the plants.';
+  'I could not ask this until the container was described. Change the card holding it above, or go back and change the plants.';
 
 export const GO_BACK_TO_THE_PLANTS = 'Go back to the plants';
 
