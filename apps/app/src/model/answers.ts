@@ -1,6 +1,7 @@
 import {
   CONTAINER_MATERIAL_VALUES,
   defaultUnitPreferences,
+  isPlot,
   middleOf,
   type ClimateCell,
   type ContainerKind,
@@ -28,8 +29,12 @@ export type AboveAnswer = (typeof ABOVE_ANSWERS)[number];
 export const MATERIAL_ANSWERS = [...CONTAINER_MATERIAL_VALUES, 'not_said'] as const;
 export type MaterialAnswer = (typeof MATERIAL_ANSWERS)[number];
 
-export function materialFrom(answer: MaterialAnswer): ContainerMaterial | undefined {
-  return answer === 'not_said' ? undefined : answer;
+export function materialFor(
+  kind: ContainerKind,
+  answer: MaterialAnswer | null,
+): { readonly material?: ContainerMaterial } {
+  if (isPlot(kind) || answer === null || answer === 'not_said') return {};
+  return { material: answer };
 }
 
 export const ALREADY_FILLED_ANSWERS = ['yes', 'no'] as const;

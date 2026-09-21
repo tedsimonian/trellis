@@ -10,7 +10,6 @@ import {
   type ContainerDepthBand,
   type ContainerKind,
   type ContainerLengthBand,
-  type ContainerMaterial,
   isPlot,
   type Exposure,
   type GardenSpace,
@@ -25,10 +24,9 @@ import {
 } from '@trellis/domain';
 
 import {
-  materialFrom,
+  materialFor,
   sunHoursFrom,
   type FoundPlace,
-  type MaterialAnswer,
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
@@ -191,13 +189,6 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
   return source === 'seed' ? 'sown' : 'seedling';
 }
 
-function materialAnswered(answer: MaterialAnswer | null): {
-  readonly material?: ContainerMaterial;
-} {
-  const material = answer === null ? undefined : materialFrom(answer);
-  return material === undefined ? {} : { material };
-}
-
 function sunAnswered(answer: SunHoursAnswer): { readonly sun_hours_estimate?: number } {
   const hours = sunHoursFrom(answer);
   return hours === undefined ? {} : { sun_hours_estimate: hours };
@@ -212,7 +203,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
   const container = {
     id: containerId,
     kind: answers.containerKind,
-    ...materialAnswered(answers.material),
+    ...materialFor(answers.containerKind, answers.material),
     label: label.toLowerCase(),
     depth_cm: depthCm,
     depth_band: depthBand,

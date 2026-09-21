@@ -8,7 +8,7 @@ import {
 } from '@trellis/domain';
 
 import {
-  materialFrom,
+  materialFor,
   type AlreadyFilledAnswer,
   type AlreadyGrowingAnswer,
   type MaterialAnswer,
@@ -88,18 +88,13 @@ export function containerFrom(
   return containerSchema.parse({
     id: nextContainerId(space),
     kind: containerKind,
-    ...materialOf(answers.material),
+    ...materialFor(containerKind, answers.material),
     label,
     quantity: count,
     already_filled: alreadyFilled === 'yes',
     ...depthOf(depthBandId, units),
     ...sidesOf(containerKind, answers, units),
   });
-}
-
-function materialOf(answer: MaterialAnswer | null): Readonly<Record<string, unknown>> {
-  const material = answer === null ? undefined : materialFrom(answer);
-  return material === undefined ? {} : { material };
 }
 
 function depthOf(depthBandId: string, units: UnitPreferences): Readonly<Record<string, unknown>> {
