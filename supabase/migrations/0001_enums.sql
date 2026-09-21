@@ -778,13 +778,13 @@ CREATE TYPE weather_observation_source AS ENUM (
   'user_confirmed'
 );
 
--- How much time the gardener has in a week, as a band. It is the vocabulary the weekly question
--- offers while a first garden is being set up, which is the only flow that asks it, and a band is a
--- way in rather than a second answer: a pick records the amount, the unit and the period behind it,
--- which is what a profile has held since 12 September 2026, and nothing downstream reads the band.
--- The minutes a week it comes to are the only input that governs how many jobs the generator may
--- hand one person in a week, and it never decides what they can grow. Ordered, low to high, because
--- an unanswered question falls to the lowest band.
+-- How much time the gardener has in a week, as a band. No screen asks it any more: setup and
+-- settings both ask the amount, the unit and the period with the same control, which is what a
+-- profile has held since 12 September 2026, and nothing downstream reads the band. It stays as the
+-- way in for a simulated season run from the command line, and for reading back a band a phone
+-- stored before the question changed. The minutes a week it comes to are the only input that
+-- governs how many jobs the generator may hand one person in a week, and it never decides what they
+-- can grow. Ordered, low to high, because an unanswered question falls to the lowest band.
 CREATE TYPE weekly_time_budget AS ENUM (
   'ten_minutes',
   'thirty_minutes',
