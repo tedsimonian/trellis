@@ -116,9 +116,11 @@ function endingStateOf(flow: OnboardingHandle): EndingState {
 
 function useHardwareBack(flow: OnboardingHandle, focused: boolean): void {
   const { hasWayBack, back } = flow;
+  const writing = flow.routeEndsTheFlow && flow.state.phase.kind === 'working';
   useEffect(() => {
     const watch = focused
       ? BackHandler.addEventListener('hardwareBackPress', () => {
+          if (writing) return true;
           if (!hasWayBack) return false;
           back();
           return true;
@@ -127,7 +129,7 @@ function useHardwareBack(flow: OnboardingHandle, focused: boolean): void {
     return () => {
       watch?.remove();
     };
-  }, [focused, hasWayBack, back]);
+  }, [focused, writing, hasWayBack, back]);
 }
 
 function FlowScreen({

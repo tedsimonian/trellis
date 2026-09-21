@@ -153,12 +153,11 @@ function moved(state: OnboardingState, to: Cursor | null): OnboardingState {
 }
 
 function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>): OnboardingState {
-  const held = state.phase.kind === 'working';
   switch (action.type) {
     case 'back':
-      return held ? state : moved(state, backFrom(state.cursor, state.answers, state.kind));
+      return moved(state, backFrom(state.cursor, state.answers, state.kind));
     case 'next':
-      return held ? state : moved(state, nextAfter(state.cursor, state.answers, state.kind));
+      return moved(state, nextAfter(state.cursor, state.answers, state.kind));
     case 'ask-town':
       return moved(state, TOWN_CURSOR);
     default:
