@@ -39,7 +39,15 @@ import {
 } from './route';
 import { COULD_NOT_FINISH } from './onboarding-copy';
 import type { CarriedAnswers } from './carry-over';
-import { answeredAt, backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
+import {
+  answeredAt,
+  backFrom,
+  CATALOGUE_CURSOR,
+  firstCursor,
+  nextAfter,
+  TOWN_CURSOR,
+  type Cursor,
+} from './flow';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { postGarden, postSpace } from './post-garden';
 import {
@@ -54,7 +62,7 @@ import { placeFinder } from './place-finder';
 import { forecastFor, plannedSeason } from '../season/season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind, OnboardingRoute } from '../model/steps';
-import { stepOf } from '../model/steps';
+import { stepOf, totalSteps } from '../model/steps';
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 
@@ -87,7 +95,7 @@ type Action =
   | { readonly type: 'back' }
   | { readonly type: 'answer'; readonly patch: Partial<OnboardingAnswers> }
   | { readonly type: 'next' }
-  | { readonly type: 'ask-town' }
+  | { readonly type: 'go'; readonly cursor: Cursor }
   | { readonly type: 'working' }
   | { readonly type: 'failed'; readonly message: string }
   | { readonly type: 'matches'; readonly matches: readonly GardenLocation[] }
@@ -175,14 +183,14 @@ function reduceMoving(
       return moved(state, backFrom(state.cursor, state.answers, state.kind));
     case 'next':
       return moved(state, nextAfter(state.cursor, state.answers, state.kind));
-    case 'ask-town':
-      return moved(state, TOWN_CURSOR);
+    case 'go':
+      return moved(state, action.cursor);
     default:
       return reducePhase(state, action);
   }
 }
 
-type Moving = Extract<Action, { type: 'back' | 'next' | 'ask-town' }>;
+type Moving = Extract<Action, { type: 'back' | 'next' | 'go' }>;
 
 function reducePhase(
   state: OnboardingState,
@@ -212,6 +220,7 @@ export interface OnboardingHandle {
   readonly next: () => void;
   readonly useMyLocation: () => void;
   readonly typeATown: () => void;
+  readonly seeEverything: () => void;
   readonly setTown: (town: string) => void;
   readonly findTown: () => void;
   readonly takeMatch: (place: GardenLocation) => void;
@@ -250,7 +259,7 @@ function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
     const step = stepOf(kind, route);
     if (recorded.current.has(step)) return;
     recorded.current.add(step);
-    recordAnalytics({ name: 'setting.up.reached', flow: kind, step });
+    recordAnalytics({ name: 'setting.up.reached', flow: kind, step, steps: totalSteps(kind) });
   }, [kind, route]);
 }
 
@@ -396,7 +405,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     answer: (patch) => {
       dispatch({ type: 'answer', patch });
     },
-    answered: answeredAt(state.cursor, state.answers),
+    answered: answeredAt(state.cursor, state.answers, state.kind),
     next: () => {
       dispatch({ type: 'next' });
     },
@@ -404,7 +413,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       void finder.useMyLocation();
     },
     typeATown: () => {
-      dispatch({ type: 'ask-town' });
+      dispatch({ type: 'go', cursor: TOWN_CURSOR });
+    },
+    seeEverything: () => {
+      dispatch({ type: 'go', cursor: CATALOGUE_CURSOR });
     },
     setTown: (town) => {
       dispatch({ type: 'town', town });

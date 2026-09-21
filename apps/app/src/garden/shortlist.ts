@@ -7,11 +7,15 @@ import { dayAndMonth, windowDateOf } from '../model/calendar';
 import {
   conditionsFor,
   firstUnmet,
+  refusesGrowAnyway,
+  type ConditionInput,
   type ConditionReport,
+  type ConditionVerdict,
   type SpaceFacts,
   type Struggle,
   type StruggleKind,
 } from './conditions';
+import type { CropStatus, GrowingCondition } from './verdicts';
 import {
   DISTINGUISHING_CLAUSE,
   crowdedOutLine,
@@ -50,6 +54,11 @@ const SHORTLIST_SIZE_CURVE: Curve = {
   floor: 2,
 };
 
+const AN_HOUR_A_WEEK = 60;
+
+// How many the shortlist offers when no time sizes it: decisions/0017
+const OFFERED_WITHOUT_A_TIME = alongTheCurve(SHORTLIST_SIZE_CURVE, AN_HOUR_A_WEEK);
+
 export type { SpaceFacts, Struggle, StruggleKind } from './conditions';
 
 export interface ShortlistRow {
@@ -73,13 +82,40 @@ export interface CatalogueRow {
   readonly report: ConditionReport;
 }
 
+const ASKED_OF_A_CONTAINER: readonly GrowingCondition[] = [
+  'container_kind',
+  'rooting_depth',
+  'growing_medium',
+];
+
+function unasked(verdict: ConditionVerdict): ConditionVerdict {
+  return ASKED_OF_A_CONTAINER.includes(verdict.condition)
+    ? { condition: verdict.condition, mark: 'not_said', struggle: null }
+    : verdict;
+}
+
+function statusOf(verdicts: readonly ConditionVerdict[]): CropStatus {
+  const struggles = verdicts.flatMap((verdict) =>
+    verdict.struggle === null ? [] : [verdict.struggle],
+  );
+  if (struggles.some(refusesGrowAnyway)) return 'cannot_grow_here';
+  return struggles.length === 0 ? 'fits_here' : 'will_struggle';
+}
+
+function reportFor(input: ConditionInput): ConditionReport {
+  const report = conditionsFor(input);
+  if (input.facts.containers.length > 0) return report;
+  const verdicts = report.verdicts.map(unasked);
+  return { verdicts, status: statusOf(verdicts) };
+}
+
 export function struggleFor(
   crop: CropRecord,
   facts: SpaceFacts,
   depthOf: (centimetres: number) => string,
   containerName: string,
 ): Struggle | null {
-  return firstUnmet(conditionsFor({ crop, facts, depthOf, containerName }));
+  return firstUnmet(reportFor({ crop, facts, depthOf, containerName }));
 }
 
 function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
@@ -180,7 +216,7 @@ export interface ShortlistInput {
   readonly catalogue: readonly CropRecord[];
   readonly facts: SpaceFacts;
   readonly purpose: SpacePurpose;
-  readonly minutesAWeek: number;
+  readonly minutesAWeek: number | null;
   readonly depthOf: (centimetres: number) => string;
   readonly containerName: string;
 }
@@ -196,10 +232,13 @@ function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
 
 export function shortlistFor(input: ShortlistInput): Shortlist {
   const { catalogue, facts, purpose, minutesAWeek, depthOf, containerName } = input;
-  const size = alongTheCurve(SHORTLIST_SIZE_CURVE, minutesAWeek);
+  const size =
+    minutesAWeek === null
+      ? OFFERED_WITHOUT_A_TIME
+      : alongTheCurve(SHORTLIST_SIZE_CURVE, minutesAWeek);
 
   const everyCrop = catalogue
-    .map((crop) => ({ crop, report: conditionsFor({ crop, facts, depthOf, containerName }) }))
+    .map((crop) => ({ crop, report: reportFor({ crop, facts, depthOf, containerName }) }))
     .sort(byName);
 
   const struggles: ShortlistRow[] = [];

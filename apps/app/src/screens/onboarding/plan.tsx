@@ -4,18 +4,17 @@ import {
   type TimeInvestment,
   type UnitPreferences,
 } from '@trellis/domain';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { NEXT, TIME_BODY, TIME_NOTE, TIME_YOU_HAVE } from '../../garden/onboarding-copy';
+import { TIME_BODY, TIME_NOTE, TIME_YOU_HAVE } from '../../garden/onboarding-copy';
 import type { SunHoursAnswer } from '../../model/answers';
 import { SUN_QUESTION } from '../../garden/questions';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { useScheme } from '../../ui/theme';
-import { PrimaryButton } from '../../ui/controls';
 import { ClockIcon } from '../../ui/icons';
 import { BandAnswers } from '../../garden/band-answers';
 import { Note, Question } from '../../garden/onboarding';
-import { backOf, StepFoot } from './step-foot';
 import { TimeInvestmentControl } from '../../you/time-investment-control';
 
 const styles = StyleSheet.create({
@@ -30,13 +29,19 @@ function standingInvestment(flow: OnboardingHandle): TimeInvestment {
 
 export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const scheme = useScheme();
+  const standing = standingInvestment(flow);
+  const { answer } = flow;
+  const asked = flow.state.answers.timeInvestment !== null;
+  useEffect(() => {
+    if (!asked) answer({ timeInvestment: standing });
+  }, [answer, asked, standing]);
   return (
     <>
       <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
       <Question above="glyph" body={TIME_BODY} title={TIME_YOU_HAVE} />
       <View style={styles.control}>
         <TimeInvestmentControl
-          investment={standingInvestment(flow)}
+          investment={standing}
           onChange={(timeInvestment) => {
             flow.answer({ timeInvestment });
           }}
@@ -44,20 +49,6 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
       </View>
       <Note>{TIME_NOTE}</Note>
     </>
-  );
-}
-
-export function TimeFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  return (
-    <StepFoot onBack={backOf(flow)}>
-      <PrimaryButton
-        label={NEXT}
-        onPress={() => {
-          flow.answer({ timeInvestment: standingInvestment(flow) });
-          flow.next();
-        }}
-      />
-    </StepFoot>
   );
 }
 

@@ -10,11 +10,15 @@ export interface Cursor {
 
 export const TOWN_CURSOR: Cursor = { route: 'Town', question: 0 };
 
+const CATALOGUE_ROUTE: OnboardingRoute = 'Plants';
+
+export const CATALOGUE_CURSOR: Cursor = { route: CATALOGUE_ROUTE, question: 0 };
+
+const LIVE_CURSOR: Cursor = { route: 'Live', question: 0 };
+
 const FOUND_CURSOR: Cursor = { route: 'Found', question: 0 };
 
-const QUESTIONS_ROUTE: OnboardingRoute = 'Question';
-
-const REPEATS: readonly OnboardingRoute[] = [QUESTIONS_ROUTE, 'Route'];
+const SHORTLIST_CURSOR: Cursor = { route: 'Shortlist', question: 0 };
 
 export function firstCursor(kind: FlowKind): Cursor {
   const [first] = lineOf(kind);
@@ -22,20 +26,45 @@ export function firstCursor(kind: FlowKind): Cursor {
   return { route: first, question: 0 };
 }
 
-function tailOf(kind: FlowKind): readonly OnboardingRoute[] {
-  const line = lineOf(kind);
-  return line.slice(line.indexOf(QUESTIONS_ROUTE));
-}
-
 function questionCount(answers: OnboardingAnswers): number {
   if (answers.exposure === null) return 0;
   return onboardingQuestionsFor(answers.exposure, answers.containerKind).length;
 }
 
-function afterGrow(answers: OnboardingAnswers): Cursor {
-  return answers.exposure === 'greenhouse'
-    ? { route: 'Greenhouse', question: 0 }
-    : { route: QUESTIONS_ROUTE, question: 0 };
+type Screens = (answers: OnboardingAnswers) => number;
+
+const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
+  Question: questionCount,
+  Route: (answers) => routesToAsk(answers.routes).length,
+  Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
+  Plants: () => 0,
+};
+
+function screensInLine(route: OnboardingRoute, answers: OnboardingAnswers): number {
+  return SCREENS[route]?.(answers) ?? 1;
+}
+
+function walked(from: OnboardingRoute, kind: FlowKind, by: 1 | -1): readonly OnboardingRoute[] {
+  const line = lineOf(kind);
+  const at = Math.max(line.indexOf(from), 0);
+  return by === 1 ? line.slice(at + 1) : line.slice(0, at).reverse();
+}
+
+function along(
+  from: OnboardingRoute,
+  answers: OnboardingAnswers,
+  kind: FlowKind,
+  by: 1 | -1,
+): Cursor | null {
+  const route = walked(from, kind, by).find((one) => screensInLine(one, answers) > 0);
+  if (route === undefined) return null;
+  return { route, question: by === 1 ? 0 : screensInLine(route, answers) - 1 };
+}
+
+const ASKING_THE_PLACE: readonly OnboardingRoute[] = ['Live', 'Town'];
+
+function afterThePlace(answers: OnboardingAnswers): Cursor {
+  return answers.place === null ? TOWN_CURSOR : FOUND_CURSOR;
 }
 
 export function nextAfter(
@@ -43,56 +72,21 @@ export function nextAfter(
   answers: OnboardingAnswers,
   kind: FlowKind,
 ): Cursor | null {
-  switch (cursor.route) {
-    case 'Live':
-    case 'Town':
-      return answers.place === null ? TOWN_CURSOR : FOUND_CURSOR;
-    case 'Found':
-      return { route: 'Grow', question: 0 };
-    case 'Grow':
-      return afterGrow(answers);
-    case 'Greenhouse':
-      return { route: QUESTIONS_ROUTE, question: 0 };
-    case 'Question':
-      return cursor.question + 1 < questionCount(answers)
-        ? { route: QUESTIONS_ROUTE, question: cursor.question + 1 }
-        : afterTail(cursor, answers, kind);
-    default:
-      return afterTail(cursor, answers, kind);
-  }
+  const { route, question } = cursor;
+  if (ASKING_THE_PLACE.includes(route)) return afterThePlace(answers);
+  if (route === CATALOGUE_ROUTE) return SHORTLIST_CURSOR;
+  const next = question + 1;
+  return next < screensInLine(route, answers)
+    ? { route, question: next }
+    : along(route, answers, kind, 1);
 }
 
-function afterTail(cursor: Cursor, answers: OnboardingAnswers, kind: FlowKind): Cursor | null {
-  const asked = routesToAsk(answers.routes).length;
-  if (cursor.route === 'Route') return alongRoutes(cursor.question + 1, asked, kind);
-  const next = alongTail(cursor.route, kind, 1);
-  return next?.route === 'Route' ? alongRoutes(0, asked, kind) : next;
-}
-
-function alongRoutes(at: number, asked: number, kind: FlowKind): Cursor | null {
-  return at < asked ? { route: 'Route', question: at } : alongTail('Route', kind, 1);
-}
-
-function alongTail(route: OnboardingRoute, kind: FlowKind, by: number): Cursor | null {
-  const tail = tailOf(kind);
-  const at = tail.indexOf(route);
-  const found = at < 0 ? undefined : tail[at + by];
-  return found === undefined ? null : { route: found, question: 0 };
-}
-
-type Back = (cursor: Cursor, answers: OnboardingAnswers, kind: FlowKind) => Cursor | null;
-
-const BACK: Readonly<Partial<Record<OnboardingRoute, Back>>> = {
+const BACK: Readonly<Partial<Record<OnboardingRoute, (kind: FlowKind) => Cursor | null>>> = {
   Live: () => null,
-  Town: () => ({ route: 'Live', question: 0 }),
+  Town: () => LIVE_CURSOR,
   Found: () => TOWN_CURSOR,
-  Grow: (_cursor, _answers, kind) =>
-    kind === 'another-space' ? null : { route: 'Found', question: 0 },
-  Greenhouse: () => ({ route: 'Grow', question: 0 }),
-  Question: (cursor, answers) =>
-    cursor.question > 0
-      ? { route: QUESTIONS_ROUTE, question: cursor.question - 1 }
-      : afterGrowBack(answers),
+  Grow: (kind) => (kind === 'another-space' ? null : FOUND_CURSOR),
+  Plants: () => SHORTLIST_CURSOR,
 };
 
 export function backFrom(
@@ -100,42 +94,13 @@ export function backFrom(
   answers: OnboardingAnswers,
   kind: FlowKind,
 ): Cursor | null {
-  return (BACK[cursor.route] ?? beforeTail)(cursor, answers, kind);
+  const fixed = BACK[cursor.route];
+  if (fixed !== undefined) return fixed(kind);
+  if (cursor.question > 0) return { route: cursor.route, question: cursor.question - 1 };
+  return along(cursor.route, answers, kind, -1);
 }
 
-function afterGrowBack(answers: OnboardingAnswers): Cursor {
-  return answers.exposure === 'greenhouse'
-    ? { route: 'Greenhouse', question: 0 }
-    : { route: 'Grow', question: 0 };
-}
-
-function beforeTail(cursor: Cursor, answers: OnboardingAnswers, kind: FlowKind): Cursor | null {
-  if (cursor.route === 'Route') return backThroughRoutes(cursor);
-  const back = alongTail(cursor.route, kind, -1);
-  if (back === null) return null;
-  return REPEATS.includes(back.route) ? backOnto(back.route, answers, kind) : back;
-}
-
-function askedOn(route: OnboardingRoute, answers: OnboardingAnswers): number {
-  return route === 'Route' ? routesToAsk(answers.routes).length : questionCount(answers);
-}
-
-function backOnto(
-  route: OnboardingRoute,
-  answers: OnboardingAnswers,
-  kind: FlowKind,
-): Cursor | null {
-  const asked = askedOn(route, answers);
-  return asked > 0 ? { route, question: asked - 1 } : alongTail(route, kind, -1);
-}
-
-function backThroughRoutes(cursor: Cursor): Cursor {
-  return cursor.question > 0
-    ? { route: 'Route', question: cursor.question - 1 }
-    : { route: 'Shortlist', question: 0 };
-}
-
-type Answered = (answers: OnboardingAnswers, at: number) => boolean;
+type Answered = (answers: OnboardingAnswers, at: number, kind: FlowKind) => boolean;
 
 const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Live: (answers) => answers.place !== null,
@@ -147,7 +112,7 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Time: () => true,
   Sun: (answers) => answers.sunHours !== null,
   Plants: () => true,
-  Shortlist: () => true,
+  Shortlist: (answers, _at, kind) => kind === 'another-space' || answers.picks.length > 0,
   Route: () => true,
   Name: () => true,
 };
@@ -162,6 +127,6 @@ function questionAnswered(answers: OnboardingAnswers, at: number): boolean {
   return question.answered.kind === 'count' || given !== null;
 }
 
-export function answeredAt(cursor: Cursor, answers: OnboardingAnswers): boolean {
-  return ANSWERED[cursor.route](answers, cursor.question);
+export function answeredAt(cursor: Cursor, answers: OnboardingAnswers, kind: FlowKind): boolean {
+  return ANSWERED[cursor.route](answers, cursor.question, kind);
 }
