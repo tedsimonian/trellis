@@ -97,6 +97,7 @@ type Action =
   | { readonly type: 'route'; readonly slug: string; readonly route: StartingRoute };
 
 function reduce(state: OnboardingState, action: Action): OnboardingState {
+  if (writingTheGarden(state) && action.type !== 'failed') return state;
   switch (action.type) {
     case 'answer':
       return {
@@ -153,12 +154,11 @@ function moved(state: OnboardingState, to: Cursor | null): OnboardingState {
 }
 
 function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>): OnboardingState {
-  const held = writingTheGarden(state);
   switch (action.type) {
     case 'back':
-      return held ? state : moved(state, backFrom(state.cursor, state.answers, state.kind));
+      return moved(state, backFrom(state.cursor, state.answers, state.kind));
     case 'next':
-      return held ? state : moved(state, nextAfter(state.cursor, state.answers, state.kind));
+      return moved(state, nextAfter(state.cursor, state.answers, state.kind));
     case 'ask-town':
       return moved(state, TOWN_CURSOR);
     default:

@@ -20,7 +20,7 @@ export function FlowFoot({
       {ending.problem === null ? null : (
         <EndingCard onGone={onFailureGone} problem={ending.problem} />
       )}
-      <StepFoot onBack={ending.working ? null : onBack}>
+      <StepFoot onBack={onBack}>
         <PrimaryButton
           disabled={ending.disabled}
           label={ending.label}
