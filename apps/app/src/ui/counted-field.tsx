@@ -52,15 +52,15 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function StepTarget({
+export function StepTarget({
   glyph: Glyph,
   label,
-  disabled,
+  disabled = false,
   onPress,
 }: {
   readonly glyph: typeof PlusIcon;
   readonly label: string;
-  readonly disabled: boolean;
+  readonly disabled?: boolean;
   readonly onPress: () => void;
 }): React.JSX.Element {
   const scheme = useScheme();

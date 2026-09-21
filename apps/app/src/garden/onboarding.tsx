@@ -8,12 +8,13 @@ import {
   SPAN_TRACK_LEGEND,
 } from './onboarding-copy';
 import type { SeasonSpan } from './span';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, useThemed } from '../ui/theme';
+import { cardSurface } from '../ui/card-surface';
 import { elevation } from '../ui/elevation';
 import { useFootPadding } from '../ui/screen-edges';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
-import { Pressable } from '../ui/pressable';
+import { StepTarget } from '../ui/counted-field';
 import { MinusIcon, PlusIcon } from '../ui/icons';
 import { KeyboardClear } from '../ui/keyboard-clear';
 import { StandingFailure } from '../message/statements';
@@ -22,15 +23,9 @@ import { PROSE_MEASURE } from '../ui/prose';
 
 const STEP_TRACK_HEIGHT = tokens.space.xs;
 
-const PICK_MARK_SIZE = tokens.icon.size.md;
-
 const PICK_CHOSEN_BORDER = tokens.border.meaningful;
 
 const PICK_CHOSEN_PADDING = tokens.space.sm - (tokens.border.meaningful - tokens.border.hairline);
-
-const PICK_CONTROL_GLYPH = tokens.icon.size.sm;
-
-const PICK_CONTROL_REACH = (tokens.touch.min - PICK_MARK_SIZE) / 2;
 
 const SPAN_HEIGHT = WINDOW_BAR_TRACK_HEIGHT;
 
@@ -45,14 +40,8 @@ function createStyles(scheme: ColorScheme) {
       marginTop: tokens.space.sm,
     },
     card: {
+      ...cardSurface(scheme),
       ...elevation('raised'),
-      backgroundColor: color('bg.raised', scheme),
-      borderColor: color('border.hairline', scheme),
-      borderRadius: tokens.radius.md,
-      borderWidth: tokens.border.hairline,
-      paddingBottom: tokens.space.md,
-      paddingHorizontal: tokens.space.md,
-      paddingTop: tokens.space.sm,
     },
     cardTaken: {
       ...elevation('flat'),
@@ -74,7 +63,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
-      marginTop: tokens.space['2xs'],
     },
     cardHeading: {
       ...textStyle('titleMedium'),
@@ -117,18 +105,6 @@ function createStyles(scheme: ColorScheme) {
       borderWidth: tokens.border.hairline,
       marginBottom: tokens.space.xs,
       padding: tokens.space.sm,
-    },
-    pickChoose: {
-      alignItems: 'center',
-      borderColor: color('action.outline', scheme),
-      borderRadius: tokens.radius.xs,
-      borderWidth: tokens.border.hairline,
-      height: PICK_MARK_SIZE,
-      justifyContent: 'center',
-      width: PICK_MARK_SIZE,
-    },
-    pickChoosePressed: {
-      backgroundColor: color('bg.sunken', scheme),
     },
     pickChosen: {
       borderColor: color('action.primaryFill', scheme),
@@ -417,24 +393,15 @@ export function CropPick({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const scheme = useScheme();
   return (
     <View style={[styles.pick, chosen && styles.pickChosen]}>
       <View style={styles.pickHead}>
         <Text style={styles.pickName}>{name}</Text>
-        <Pressable
-          accessibilityLabel={chosen ? removePlantLabel(name) : addPlantLabel(name)}
-          accessibilityRole="button"
-          hitSlop={PICK_CONTROL_REACH}
+        <StepTarget
+          glyph={chosen ? MinusIcon : PlusIcon}
+          label={chosen ? removePlantLabel(name) : addPlantLabel(name)}
           onPress={onToggle}
-          style={({ pressed }) => [styles.pickChoose, pressed && styles.pickChoosePressed]}
-        >
-          {chosen ? (
-            <MinusIcon color={color('text.primary', scheme)} size={PICK_CONTROL_GLYPH} />
-          ) : (
-            <PlusIcon color={color('text.primary', scheme)} size={PICK_CONTROL_GLYPH} />
-          )}
-        </Pressable>
+        />
       </View>
       {room === null ? null : <Text style={styles.pickRoom}>{room}</Text>}
       {span === null ? null : <SeasonSpanBar span={span} />}
