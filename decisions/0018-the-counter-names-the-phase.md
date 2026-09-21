@@ -17,9 +17,10 @@ segment once it is answered and left, not while it is on screen. So an answer th
 the phase the gardener is standing in cannot shrink the fill under them. Where the walk already
 taken is longer than the plan, the segment is as wide as the walk: the catalogue is not on the
 line the flow steps along, so the phase holding it is measured by the screens the gardener has
-been through. `apps/app/src/garden/flow.ts` already held the table that says how many screens a
-route draws, and `stepProgress` reads the same table, so a phase cannot be weighted against one
-count and walked against another.
+been through. The catalogue is a detour off the shortlist, so it holds the bar where the shortlist
+left it rather than counting as a screen of its own. `apps/app/src/garden/flow.ts` already held
+the table that says how many screens a route draws, and `stepProgress` reads the same table, so a
+phase cannot be weighted against one count and walked against another.
 
 A phase that draws no screens is a zero-width segment rather than an empty one. Nothing in either
 flow draws none today.

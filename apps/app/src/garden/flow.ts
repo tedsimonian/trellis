@@ -77,8 +77,9 @@ function segmentOf(
 ): PhaseSegment {
   const screens = screensAcross(phase.routes, answers);
   if (at !== here) return { name: phase.name, weight: screens, fill: at < here ? 1 : 0 };
-  const before = phase.routes.slice(0, phase.routes.indexOf(cursor.route));
-  const done = screensAcross(before, answers) + cursor.question;
+  const before = screensAcross(phase.routes.slice(0, phase.routes.indexOf(cursor.route)), answers);
+  const done =
+    screensInLine(cursor.route, answers) === 0 ? Math.max(before - 1, 0) : before + cursor.question;
   const weight = Math.max(screens, done + 1);
   return { name: phase.name, weight, fill: done / weight };
 }
