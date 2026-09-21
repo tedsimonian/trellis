@@ -1,6 +1,7 @@
 import {
   CONTAINER_KIND_NAMES,
   formatMeasurement,
+  isPlot,
   type Container,
   type GardenSpace,
 } from '@trellis/domain';
@@ -185,9 +186,16 @@ function fillValue(filled: boolean | undefined): string {
   return filled ? READY_TO_PLANT : NEEDS_FILLING;
 }
 
-function materialValue(container: Container): string {
+function materialRows(container: Container): readonly ContainerRow[] {
+  if (isPlot(container.kind)) return [];
   const material = container.material;
-  return material === undefined ? NOT_SAID_YET : MATERIAL_LABEL[material];
+  return [
+    {
+      kind: 'stated',
+      label: MATERIAL,
+      value: material === undefined ? NOT_SAID_YET : MATERIAL_LABEL[material],
+    },
+  ];
 }
 
 function whatItIs(container: Container): ContainerGroup {
@@ -195,7 +203,7 @@ function whatItIs(container: Container): ContainerGroup {
     heading: CONTAINER,
     rows: [
       { kind: 'stated', label: KIND, value: sentenceCase(CONTAINER_KIND_NAMES[container.kind]) },
-      { kind: 'stated', label: MATERIAL, value: materialValue(container) },
+      ...materialRows(container),
       { kind: 'count', label: QUANTITY, value: String(container.quantity) },
       { kind: 'name', label: NAME, caption: container.label },
     ],

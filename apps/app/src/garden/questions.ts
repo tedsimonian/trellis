@@ -216,8 +216,7 @@ export function questionsFor(
   exposure: Exposure,
   containerKind: ContainerKind | null,
 ): readonly Question[] {
-  const opening: readonly Question[] = [containerQuestion(exposure), COUNT_QUESTION];
-  if (containerKind === null) return opening;
+  if (containerKind === null) return [containerQuestion(exposure), COUNT_QUESTION];
   const detail: readonly Question[] = isPlot(containerKind)
     ? [COUNT_QUESTION]
     : [MATERIAL_QUESTION, COUNT_QUESTION];

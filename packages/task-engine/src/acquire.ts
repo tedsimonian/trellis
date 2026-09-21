@@ -287,7 +287,7 @@ function mediumFor(container: Container, crop: CropRecord): GrowingMedium | null
 }
 
 function fillVolume(container: Container): number | null {
-  if (container.already_filled === true) return null;
+  if (container.already_filled !== false) return null;
   if (container.growing_medium !== undefined) return null;
   if (container.volume_l === undefined) return null;
   return container.volume_l * container.quantity;
