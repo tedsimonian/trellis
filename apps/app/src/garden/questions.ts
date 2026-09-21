@@ -247,7 +247,9 @@ export function onboardingQuestionsFor(
   exposure: Exposure,
   containerKind: ContainerKind | null,
 ): readonly SettingUpQuestion[] {
-  return questionsFor(exposure, containerKind).filter(askedWhileSettingUp);
+  const asked = questionsFor(exposure, containerKind).filter(askedWhileSettingUp);
+  if (containerKind !== null && isPlot(containerKind)) return asked;
+  return asked.filter((question) => question.id !== 'alreadyFilled');
 }
 
 const ASKED_WHILE_SETTING_UP = [
@@ -257,6 +259,7 @@ const ASKED_WHILE_SETTING_UP = [
   'lengthBandId',
   'widthBandId',
   'depthBandId',
+  'alreadyFilled',
 ] as const satisfies readonly QuestionId[];
 
 export type SettingUpQuestionId = (typeof ASKED_WHILE_SETTING_UP)[number];

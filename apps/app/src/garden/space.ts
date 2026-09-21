@@ -24,20 +24,16 @@ import {
 } from '@trellis/domain';
 
 import {
+  IT_IS_ALREADY_FILLED,
   materialFor,
   sunHoursFrom,
+  type AlreadyFilledAnswer,
   type FoundPlace,
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
-import {
-  A_CONTAINER,
-  CONTAINER_PLURAL,
-  CONTAINER_SINGULAR,
-  SOME_CONTAINERS,
-  containerPhrase,
-} from './onboarding-copy';
+import { CONTAINER_PLURAL, CONTAINER_SINGULAR, containerPhrase } from './onboarding-copy';
 import { struggleFrom } from './facts';
 import { routeFor } from './route';
 import type { Struggle, StruggleKind } from './shortlist';
@@ -65,9 +61,14 @@ const ALWAYS_ASKED = [
 export function isComplete(answers: OnboardingAnswers): answers is CompletedAnswers {
   if (ALWAYS_ASKED.some((key) => answers[key] === null)) return false;
   if (answers.exposure === 'greenhouse' && answers.greenhouseStructure === null) return false;
-  if (answers.containerKind === null) return true;
-  if (!isPlot(answers.containerKind)) return answers.material !== null;
-  return answers.lengthBandId !== null && answers.widthBandId !== null;
+  return answers.containerKind === null || kindIsDescribed(answers, answers.containerKind);
+}
+
+function kindIsDescribed(answers: OnboardingAnswers, kind: ContainerKind): boolean {
+  if (!isPlot(kind)) return answers.material !== null;
+  return (
+    answers.lengthBandId !== null && answers.widthBandId !== null && answers.alreadyFilled !== null
+  );
 }
 
 const PLACEMENT_BY_EXPOSURE: Readonly<Record<Exposure, SpacePlacement>> = {
@@ -130,8 +131,8 @@ export function spaceLabelFor(kind: ContainerKind, count: number): string {
 }
 
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {
-  if (kind === null) return count === 1 ? A_CONTAINER : SOME_CONTAINERS;
-  return count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
+  const named = kind ?? 'container';
+  return count === 1 ? CONTAINER_SINGULAR[named] : CONTAINER_PLURAL[named];
 }
 
 function spaceName(answers: CompletedAnswers, label: string): string {
@@ -189,6 +190,15 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
   return source === 'seed' ? 'sown' : 'seedling';
 }
 
+// Open ground and a raised bed are one kind, so only this answer tells them apart.
+function filledAnswered(
+  kind: ContainerKind,
+  answer: AlreadyFilledAnswer | null,
+): { readonly already_filled?: boolean } {
+  if (!isPlot(kind) || answer === null) return {};
+  return { already_filled: answer === IT_IS_ALREADY_FILLED };
+}
+
 function sunAnswered(answer: SunHoursAnswer): { readonly sun_hours_estimate?: number } {
   const hours = sunHoursFrom(answer);
   return hours === undefined ? {} : { sun_hours_estimate: hours };
@@ -204,6 +214,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     id: containerId,
     kind: answers.containerKind,
     ...materialFor(answers.containerKind, answers.material),
+    ...filledAnswered(answers.containerKind, answers.alreadyFilled),
     label: label.toLowerCase(),
     depth_cm: depthCm,
     depth_band: depthBand,

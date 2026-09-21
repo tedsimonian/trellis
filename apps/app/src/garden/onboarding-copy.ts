@@ -411,7 +411,6 @@ export const CONTAINER_PLURAL = {
 } as const;
 
 export const A_CONTAINER = 'container';
-export const SOME_CONTAINERS = 'containers';
 
 export const CONTAINER_SINGULAR = {
   container: 'container',

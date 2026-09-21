@@ -62,6 +62,7 @@ export interface OnboardingAnswers {
   readonly greenhouseStructure: GreenhouseStructure | null;
   readonly containerKind: ContainerKind | null;
   readonly material: MaterialAnswer | null;
+  readonly alreadyFilled: AlreadyFilledAnswer | null;
   readonly count: number | null;
   readonly lengthBandId: string | null;
   readonly widthBandId: string | null;
@@ -79,6 +80,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   greenhouseStructure: null,
   containerKind: null,
   material: null,
+  alreadyFilled: null,
   count: null,
   lengthBandId: null,
   widthBandId: null,
