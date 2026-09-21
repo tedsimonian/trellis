@@ -25,7 +25,10 @@ The catalogue is reached forwards, by the shortlist's own button, and returns to
 
 `container_kind`, `rooting_depth` and `growing_medium` need a container. Drawn before one is
 answered, they are marked not said rather than unmet, so no crop is refused for a container nobody
-has described. They are asked again, with an answer, once the container questions have run.
+has described. No screen redraws the list once the container and sun answers arrive, so those
+three marks stay not said for the whole wizard. The answers are read when the space is written:
+`spaceFrom` calls `struggleFrom` with the full facts, so the struggle still decides whether a pick
+starts as seed or seedling.
 
 ## The onboarding shortlist is never sized by time
 
