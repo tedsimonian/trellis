@@ -24,6 +24,13 @@ possible anywhere and ground is not. A crop stating no kind states nothing, so i
 `container_kind` still refuses it, which is what the struggles below are for. The depth is the band the group was formed from. The count is one container per
 crop in the group, capped by the plan's container allowance.
 
+The allowance caps the count in each group, and where the groups outnumber the containers it merges
+the shallowest group into the next one up until they fit. Without the merge the allowance cannot
+hold: four bands against three containers floors every group at one and writes four. Merging upward
+never leaves a crop short of depth, because a deeper container suffices for a shallower crop, and it
+is the one place the recommended depth is not the band the group was formed from. All of it is
+dormant while `PLANS_ARE_IN_FORCE` is false and the allowance is null.
+
 Asked and never invented: the material, and a plot's length, width and whether it is filled
 already. The app knows nothing that would let it answer any of them, and invariant 10 says absent is
 not a default. The material may stay unsaid; the three plot answers are required before Next,

@@ -158,29 +158,30 @@ function PlanCard({
           },
         }));
   return (
-    <>
-      <Card heading={plantsInThisOne(namesOf(plan))}>
-        <View style={styles.count}>
-          <CountedField
-            fewerDisabled={plan.count <= COUNT_OPENS_AT}
-            fewerLabel={ONE_FEWER}
-            moreDisabled={countIsCapped(plan.count, room)}
-            moreLabel={ONE_MORE}
-            noun={containerCountNoun(plan.kind, plan.count)}
-            onFewer={() => {
-              flow.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
-            }}
-            onMore={() => {
-              flow.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
-            }}
-            value={plan.count}
-          />
-        </View>
-        <PickGroup rows={rows} />
-      </Card>
-      <ContainerRoom count={plan.count} room={flow.room.containers} />
-    </>
+    <Card heading={plantsInThisOne(namesOf(plan))}>
+      <View style={styles.count}>
+        <CountedField
+          fewerDisabled={plan.count <= COUNT_OPENS_AT}
+          fewerLabel={ONE_FEWER}
+          moreDisabled={countIsCapped(plan.count, room)}
+          moreLabel={ONE_MORE}
+          noun={containerCountNoun(plan.kind, plan.count)}
+          onFewer={() => {
+            flow.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
+          }}
+          onMore={() => {
+            flow.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
+          }}
+          value={plan.count}
+        />
+      </View>
+      <PickGroup rows={rows} />
+    </Card>
   );
+}
+
+function containersPlanned(plans: readonly ContainerPlan[]): number {
+  return plans.reduce((sum, plan) => sum + plan.count, 0);
 }
 
 function Struggles({
@@ -231,6 +232,7 @@ export function ContainersScreen({
           <PlanCard flow={flow} key={one.key} onEdit={setEditing} plan={one} units={units} />
         ))}
       </View>
+      <ContainerRoom count={containersPlanned(flow.plans)} room={flow.room.containers} />
       <Struggles flow={flow} units={units} />
       {editing === null || plan === undefined ? null : (
         <FieldSheet
