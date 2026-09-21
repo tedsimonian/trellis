@@ -157,7 +157,11 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
 function questionAnswered(answers: OnboardingAnswers, at: number): boolean {
   const question = questionAt(answers, at);
   if (question === null) return false;
-  return question.answered.kind === 'count' || answers[question.id] !== null;
+  const given = answers[question.id];
+  if (question.answered.kind === 'choice') {
+    return question.answered.options.some((option) => option.value === given);
+  }
+  return question.answered.kind === 'count' || given !== null;
 }
 
 export function answeredAt(cursor: Cursor, answers: OnboardingAnswers): boolean {
