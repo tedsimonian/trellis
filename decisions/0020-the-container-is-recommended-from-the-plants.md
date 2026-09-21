@@ -68,25 +68,11 @@ so what is written still reads them.
 
 ## The label is not an identity, and nothing on the device is
 
-A container's label is its count phrase, the same string the add-container flow writes, so two
-containers of the same kind and count in one space are called the same thing. That is the ordinary
-shape of a space now: one container per depth group, and two groups each holding one crop are both
-`one container`. `unmistakableContainers` in `apps/app/src/garden/link-space.ts` fingerprints a held
-container by kind and label and drops any fingerprint it meets twice.
-
-The fingerprint is left reading those two. Widening it to the depth or the count looks like it tells
-the pair apart, and it does until the gardener changes either one: both are edited on the device
-without the account hearing, and neither has the remembered account value that protects a label
-through a rename. A print built from them drifts, and a drifted print is worse than a repeated one —
-a wrong match writes plantings into the wrong container, where a dropped match only refuses.
-Refusing is what the repository already does.
-
-What it costs: after a device loses its identities — a reinstall, a second device, a write whose
-identity was never remembered — a space holding two containers of the same kind and count links with
-neither of them named, and every planting write for that space is refused with nothing said to the
-gardener. The add-container flow can already produce that pair. The answer is a container identity
-the account and the device can both hold, which is a schema question rather than a wizard one, so it
-is not settled here.
+One container per depth group is how a space comes to hold two of the same kind, and
+`unmistakableContainers` in `apps/app/src/garden/link-space.ts` fingerprints a held container by
+kind and label and drops any fingerprint it meets twice. `decisions/0021` settles what those labels
+say, why the fingerprint still reads those two fields, and what the pair still costs when it is
+met.
 
 ## What this rules out
 
