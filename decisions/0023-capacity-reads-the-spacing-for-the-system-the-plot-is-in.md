@@ -29,10 +29,19 @@ hide a number the product has already committed to.
 
 ## A plot with no width
 
-It never reaches a footprint and falls back to `one_for_each_container`, which is what a plot
-migrated from `ground` by #533 already did: `bedGrowingAreaCm2` returns null without `volume_l`,
-and `volume_l` is only ever written from a length and a width together. Containers are untouched;
-a pot never had a footprint.
+It never reaches a footprint and falls back to `one_for_each_container`. A plot migrated from
+`ground` by #533 already did that, because `bedGrowingAreaCm2` returns null without `volume_l`.
+
+A plot that states a volume and no width now does it too, and that is a change. The app only ever
+writes `volume_l` from a length and a width together, but a stored plot need not have come from
+the app: `back-raised-bed` in `data/fixtures/minneapolis-app-seed.yaml` is 340 litres at 30 cm
+deep with no width, and its cherry tomato count falls from 3 to 1.
+
+The count is not kept. Without a width there is no saying which system the plot is in, and a count
+from the wrong system is the thing this record exists to stop. A plot with no width is a plot the
+gardener has not finished describing, and editing it re-derives.
+
+Containers are untouched; a pot never had a footprint.
 
 ## A garden set up before this
 
