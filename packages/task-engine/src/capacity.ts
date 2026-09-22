@@ -102,12 +102,17 @@ function squareCm2Of(sideCm: number | undefined): number | null {
   return areaCm2Of(sideCm, sideCm);
 }
 
+function narrowLadderCm2(sowing: CropRecord['sowing']): readonly (number | null)[] {
+  return [
+    squareCm2Of(maxCm(sowing.block_spacing_cm)),
+    squareCm2Of(maxCm(sowing.spacing_in_row_cm)),
+  ];
+}
+
 function ladderCm2(sowing: CropRecord['sowing'], widthCm: number): readonly (number | null)[] {
-  const inRowCm = maxCm(sowing.spacing_in_row_cm);
-  const inRow = squareCm2Of(inRowCm);
-  const block = squareCm2Of(maxCm(sowing.block_spacing_cm));
-  if (widthCm < BLOCK_SPACED_UNDER_CM) return [block, inRow];
-  return [areaCm2Of(maxCm(sowing.row_spacing_cm), inRowCm), block, inRow];
+  if (widthCm < BLOCK_SPACED_UNDER_CM) return narrowLadderCm2(sowing);
+  const acrossTheRows = areaCm2Of(maxCm(sowing.row_spacing_cm), maxCm(sowing.spacing_in_row_cm));
+  return [acrossTheRows, ...narrowLadderCm2(sowing)];
 }
 
 interface Footprint {
@@ -119,16 +124,21 @@ function isFigure(cm2: number | null): cm2 is number {
   return cm2 !== null;
 }
 
+function borrowedRung(rungs: readonly (number | null)[]): Footprint | null {
+  const cm2 = rungs.find(isFigure);
+  if (cm2 === undefined) return null;
+  return { cm2, basis: 'the_ground_at_a_borrowed_spacing' };
+}
+
 function rungTaken(rungs: readonly (number | null)[]): Footprint | null {
   const [own = null, ...borrowed] = rungs;
   if (own !== null) return { cm2: own, basis: 'the_ground_at_its_spacing' };
-  const next = borrowed.find(isFigure);
-  if (next === undefined) return null;
-  return { cm2: next, basis: 'the_ground_at_a_borrowed_spacing' };
+  return borrowedRung(borrowed);
 }
 
 function footprintFor(crop: CropRecord | undefined, widthCm: number | undefined): Footprint | null {
-  if (crop === undefined || widthCm === undefined) return null;
+  if (crop === undefined) return null;
+  if (widthCm === undefined) return borrowedRung(narrowLadderCm2(crop.sowing));
   return rungTaken(ladderCm2(crop.sowing, widthCm));
 }
 
