@@ -85,7 +85,7 @@ function roomVerdict(count: number): ConditionVerdict {
   return count > NO_PLANTS ? 'met' : 'unmet';
 }
 
-// A plot narrower than this is reached across and block-spaced; a wider one is walked between: decisions/0022.
+// Which spacing a plot's width puts it on: decisions/0023.
 const BLOCK_SPACED_UNDER_CM = 122;
 
 function maxCm(range: CuratedRange | undefined): number | undefined {
