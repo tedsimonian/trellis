@@ -184,7 +184,7 @@ export const sowingSchema = withProvenance({
   // Several extension services publish a seeding rate rather than a distance.
   sow_spacing_cm: rangeSchema.optional(),
   spacing_in_row_cm: rangeSchema.optional(),
-  // Which of the two a plot spaces by is decided by its width: decisions/0022.
+  // Which of the two a plot spaces by is decided by its width: decisions/0023.
   row_spacing_cm: rangeSchema.optional(),
   block_spacing_cm: rangeSchema.optional(),
 }).superRefine((sowing, ctx) => {
