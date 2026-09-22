@@ -22,7 +22,7 @@ room for 8 and fitting 10 is fine, and one told 20 who fits 12 has already bough
 ## A borrowed figure reads as one
 
 `CAPACITY_BASES` gains `the_ground_at_a_borrowed_spacing`, for a count off any rung below the
-first. It changes the sentence on the card — "at the nearest spacing I have" rather than "at its
+first, and for any count on a plot with no width. It changes the sentence on the card — "at the nearest spacing I have" rather than "at its
 own spacing" — and nothing else. It is not a warning and it does not hold the count back, because
 `plantCountFor` floors at 1 and its result is written as the planting's quantity, so silence would
 hide a number the product has already committed to.
