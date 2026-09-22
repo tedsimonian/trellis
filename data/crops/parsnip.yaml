@@ -5,7 +5,7 @@
 # to 60 days for the seed to come up and up to 180 days to the lifting.
 
 slug: parsnip
-version: 1
+version: 2
 common_name: Parsnip
 scientific_name: Pastinaca sativa
 crop_family: apiaceae
@@ -142,22 +142,29 @@ sowing:
   # Clemson thins "to 3 inches apart for good root development". Three inches is
   # 7.6 cm.
   spacing_in_row_cm: { min: 7.6, max: 7.6 }
+  row_spacing_cm: { min: 45.7, max: 61.0 }
+  block_spacing_cm: { min: 12.7, max: 15.2 }
   confidence: high
   sources:
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
       url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Parsnip, seeding, thinning, germination and days to harvest
+      locator: >-
+        Parsnip, seeding, thinning, germination and days to harvest, and the 18
+        to 24 inches between rows
     - tier: 1
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
       url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Cool Season Vegetables, Semi-Hardy Vegetables, when to plant
+      locator: >-
+        Cool Season Vegetables, Semi-Hardy Vegetables, when to plant, and Table
+        1, Plant Spacing, parsnips row, with footnote 2 on equal-distance
+        spacing
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -375,4 +382,4 @@ problems:
     severity: high
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

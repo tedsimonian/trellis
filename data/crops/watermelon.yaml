@@ -5,7 +5,7 @@
 # late (p90) frost date.
 
 slug: watermelon
-version: 2
+version: 3
 common_name: Watermelon
 scientific_name: Citrullus lanatus
 crop_family: cucurbit
@@ -158,6 +158,8 @@ sowing:
   # Utah State sets transplants "2 feet apart in the row" and Clemson's chart
   # gives 60 inches in the row. Two feet is 61.0 cm and 60 inches is 152.4 cm.
   spacing_in_row_cm: { min: 61.0, max: 152.4 }
+  row_spacing_cm: { min: 121.9, max: 182.9 }
+  block_spacing_cm: { min: 91.4, max: 121.9 }
   confidence: medium
   field_confidence:
     hardening_off_days: low
@@ -166,16 +168,20 @@ sowing:
       publisher: Utah State University Extension
       title: Watermelon in the Garden
       url: https://extension.usu.edu/yardandgarden/research/watermelon-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, soil temperature and transplant age
+      locator: >-
+        Planting and spacing, seed depth, soil temperature and transplant age,
+        and the 4 to 6 feet between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Vegetable planting chart, Watermelon row
+      locator: >-
+        Vegetable planting chart, Watermelon row, the between-row half of the
+        spacing column
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -214,6 +220,15 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 2, Plant Spacing column, watermelons row, and footnote 2 on
+        equal-distance spacing
   conflicts:
     - field: soil_temp_germination_min_c
       resolution: unresolved
@@ -465,4 +480,4 @@ problems:
     severity: high
 
 regional_overrides: []
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-22

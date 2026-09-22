@@ -5,7 +5,7 @@
 # it, which is the field most bedding-flower guides leave out entirely.
 
 slug: celosia
-version: 1
+version: 2
 common_name: Celosia
 scientific_name: Celosia argentea var. cristata
 # Amaranthaceae, beside beetroot, chard and spinach. It is the first member of
@@ -205,6 +205,22 @@ sowing:
       note: >-
         The field is absent. The crop is never sown along a line in the ground,
         so there is no gap between seeds for any task to state.
+    - field: row_spacing_cm
+      resolution: unresolved
+      note: >-
+        Neither Mississippi State factsheet states a distance between rows. Both
+        publish a grid - a 6 by 6 inch spacing, 12 inch centres, an 8 by 12 inch
+        spacing - without saying which dimension is between rows, and neither
+        uses the word row. Minnesota gives 8 to 12 inches between plants.
+        Reading a row distance out of the 8 by 12 would be a guess, so the field
+        is absent.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        NC State chapter 16 is the only equal-distance source this record cites
+        and its intensive planting table lists vegetables only. Mississippi
+        State's grids are for a cut-flower crop and never say the two dimensions
+        are equal, so the field is absent.
 
 water:
   water_need: moderate
@@ -445,4 +461,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

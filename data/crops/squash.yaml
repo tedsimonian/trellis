@@ -22,7 +22,7 @@
 # sexes and answers nothing at the flowering stage.
 
 slug: squash
-version: 3
+version: 4
 common_name: Winter squash
 scientific_name: Cucurbita maxima
 gbif_usage_key: 2874515
@@ -243,6 +243,8 @@ sowing:
   # 5 feet for a large-vined one, Minnesota gives 24 to 36 inches, and Maryland
   # gives 3 to 4 feet. 2 feet is 61 cm and 5 feet is 152.4 cm.
   spacing_in_row_cm: { min: 61.0, max: 152.4 }
+  row_spacing_cm: { min: 91.4, max: 243.8 }
+  block_spacing_cm: { min: 61.0, max: 121.9 }
   confidence: medium
   field_confidence:
     germination_days: low
@@ -251,16 +253,20 @@ sowing:
       publisher: Utah State University Extension
       title: How to Grow Summer and Winter Squash in Your Garden
       url: https://extension.usu.edu/yardandgarden/research/summer-and-winter-squash-in-the-garden
-      read_on: 2026-08-09
+      read_on: 2026-09-22
       curator: ted
-      locator: How to grow squash, soil preparation, plants, and planting and spacing
+      locator: >-
+        How to grow squash, soil preparation, plants, and planting and spacing,
+        and the 4 to 6 feet between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: Pumpkins & Winter Squash
       url: https://hgic.clemson.edu/factsheet/pumpkins-winter-squash/
-      read_on: 2026-08-09
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting, soil temperature, seed depth and spacing
+      locator: >-
+        Planting, soil temperature, seed depth and spacing, and the 3 to 5 feet
+        between bush rows with 6 to 8 feet between large-vined rows
     - tier: 1
       publisher: University of Minnesota Extension
       title: Growing pumpkins and winter squash in home gardens
@@ -274,11 +280,11 @@ sowing:
       publisher: University of Maryland Extension
       title: Growing Winter Squash in a Home Garden
       url: https://extension.umd.edu/resource/growing-winter-squash-home-garden
-      read_on: 2026-08-11
+      read_on: 2026-09-22
       curator: ted
       locator: >-
         Planting winter squash facts, the 3 to 4 feet between seeds, days to
-        maturity, spacing and transplants
+        maturity, spacing and transplants, and the 6 to 8 feet between rows
     - tier: 1
       publisher: University of Georgia Extension
       title: 'Commercial Squash Production, Circular 527'
@@ -290,9 +296,11 @@ sowing:
       publisher: Iowa State University Extension and Outreach
       title: Growing Squash in Iowa
       url: https://yardandgarden.extension.iastate.edu/how-to/growing-squash-iowa
-      read_on: 2026-08-09
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting, seed depth, indoor sowing and winter squash spacing
+      locator: >-
+        Planting, seed depth, indoor sowing and winter squash spacing, and the 5
+        to 7 feet between rows
     - tier: 1
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 13: Propagation'
@@ -304,9 +312,12 @@ sowing:
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
       url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
-      read_on: 2026-08-09
+      read_on: 2026-09-22
       curator: ted
-      locator: Warm Season Vegetables, Very Tender Vegetables, and note 3 on transplanting vine crops
+      locator: >-
+        Warm Season Vegetables, Very Tender Vegetables, and note 3 on
+        transplanting vine crops, and Table 2, Plant Spacing, winter squash row,
+        with footnote 2 on equal-distance spacing
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Fall Planting of Vegetables
@@ -331,6 +342,13 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Squash, winter row
   conflicts:
     - field: days_to_maturity
       resolution: widened_range
@@ -444,6 +462,19 @@ sowing:
         own bound rather than a figure any source publishes, and it is the
         silent direction: the product says nothing once the curated band above
         shuts rather than dating a sowing on arithmetic alone.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Vine size is what splits these. Clemson gives 3 to 5 feet between rows
+        of bush and short-vined varieties and 6 to 8 feet for large-vined ones;
+        Maryland gives 6 to 8 feet, Iowa State 5 to 7 and Utah State 4 to 6.
+        This record covers winter squash of every vine size, so the range covers
+        all of them.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 36 to 48 inches in every direction and NC State's
+        intensive table gives 24 to 36 inches. The range covers both.
 
 water:
   water_need: high
@@ -742,4 +773,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-22

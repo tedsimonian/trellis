@@ -17,7 +17,7 @@
 # record that carries both sexes and answers nothing at the flowering stage.
 
 slug: courgette
-version: 3
+version: 4
 common_name: Courgette
 scientific_name: Cucurbita pepo
 gbif_usage_key: 2874508
@@ -215,6 +215,8 @@ sowing:
   # thins to 12 to 15 inches in the row, University of Georgia gives 12 to 18
   # inches for a bush type. 12 inches is 30.5 cm and 18 inches is 45.7 cm.
   spacing_in_row_cm: { min: 30.5, max: 45.7 }
+  row_spacing_cm: { min: 91.4, max: 182.9 }
+  block_spacing_cm: { min: 45.7, max: 121.9 }
   confidence: medium
   field_confidence:
     germination_days: low
@@ -223,18 +225,21 @@ sowing:
       publisher: Utah State University Extension
       title: How to Grow Summer and Winter Squash in Your Garden
       url: https://extension.usu.edu/yardandgarden/research/summer-and-winter-squash-in-the-garden
-      read_on: 2026-08-09
+      read_on: 2026-09-22
       curator: ted
-      locator: How to grow squash, soil preparation, plants, and planting and spacing
+      locator: >-
+        How to grow squash, soil preparation, plants, and planting and spacing,
+        and the 4 to 6 feet between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: Summer Squash
       url: https://hgic.clemson.edu/factsheet/summer-squash/
-      read_on: 2026-08-11
+      read_on: 2026-09-22
       curator: ted
       locator: >-
         Planting, soil temperature, the seed depth and the 4 to 6 inches between
-        seeds, thinning, and days to harvest
+        seeds, thinning, and days to harvest, and the 3 feet between rows, with
+        4 to 6 feet between hilled rows
     - tier: 1
       publisher: University of Minnesota Extension
       title: Growing summer squash and zucchini in home gardens
@@ -262,16 +267,21 @@ sowing:
       publisher: Iowa State University Extension and Outreach
       title: Growing Squash in Iowa
       url: https://yardandgarden.extension.iastate.edu/how-to/growing-squash-iowa
-      read_on: 2026-08-09
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting, seed depth, indoor sowing and spacing
+      locator: >-
+        Planting, seed depth, indoor sowing and spacing, and the 3 to 4 feet
+        between hills and rows
     - tier: 1
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
       url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
-      read_on: 2026-08-09
+      read_on: 2026-09-22
       curator: ted
-      locator: Table 16-3, Temperatures and time required to grow plants for transplanting, summer squash row
+      locator: >-
+        Table 16-3, Temperatures and time required to grow plants for
+        transplanting, summer squash row, and Table 16-1, Intensive vegetable
+        planting guide, summer squash row
     - tier: 1
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 13: Propagation'
@@ -283,9 +293,12 @@ sowing:
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
       url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
-      read_on: 2026-08-09
+      read_on: 2026-09-22
       curator: ted
-      locator: Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops
+      locator: >-
+        Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting
+        vine crops, and Table 2, Plant Spacing, summer squash row, with footnote
+        2 on equal-distance spacing
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Fall Planting of Vegetables
@@ -403,6 +416,19 @@ sowing:
         row. The record carries the two sources that publish a post-thinning
         in-row spacing for a bush summer squash, which is what the thinning task
         states.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Clemson puts rows 3 feet apart and hilled rows 4 to 6 feet apart, Iowa
+        State gives 3 to 4 feet and Utah State gives 4 to 6 feet. The spread is
+        whether the crop is sown in a drill or in hills, which no source ties to
+        a cultivar, so the range covers all of them.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 36 to 48 inches in every direction and NC State's
+        intensive table gives 18 to 24 inches. Both are equal-distance figures
+        and the range covers both.
 
 water:
   water_need: high
@@ -698,4 +724,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-22

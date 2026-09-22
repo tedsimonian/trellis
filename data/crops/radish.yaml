@@ -6,7 +6,7 @@
 # every source that gives a number uses.
 
 slug: radish
-version: 2
+version: 3
 common_name: Radish
 scientific_name: Raphanus sativus
 gbif_usage_key: 3042782
@@ -199,15 +199,19 @@ sowing:
   # What the row is thinned to, which is four times the sowing gap at the top
   # end. Utah State thins to 1 to 2 inches, Maryland to 2 to 4 inches.
   spacing_in_row_cm: { min: 2.5, max: 10.2 }
+  row_spacing_cm: { min: 25.4, max: 61.0 }
+  block_spacing_cm: { min: 2.5, max: 7.6 }
   confidence: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Radishes in the Garden
       url: https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden
-      read_on: 2026-08-07
+      read_on: 2026-09-22
       curator: ted
-      locator: How to grow, soil temperature and seeding depth, and the 10 day interval
+      locator: >-
+        How to grow, soil temperature and seeding depth, and the 10 day
+        interval, and the 10 to 12 inches between rows
     - tier: 1
       publisher: University of Maryland Extension
       title: Radishes
@@ -221,18 +225,20 @@ sowing:
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
       url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
-      read_on: 2026-08-07
+      read_on: 2026-09-22
       curator: ted
-      locator: Hardy Vegetables, When to plant
+      locator: >-
+        Hardy Vegetables, When to plant, and Table 1, Plant Spacing, radishes
+        row, with footnote 2 on equal-distance spacing
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
       url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
-      read_on: 2026-08-11
+      read_on: 2026-09-22
       curator: ted
       locator: >-
         Radish, Cultural Practices, the seven to 10 day planting interval and
-        the inch between seeds
+        the inch between seeds, and the 12 to 24 inches between rows
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Fall Planting of Vegetables
@@ -257,6 +263,13 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Radish row
   conflicts:
     - field: sow_depth_mm
       resolution: widened_range
@@ -305,6 +318,16 @@ sowing:
         the field is unsupported by a number, which is why this group is medium
         rather than high. The soil temperature gate in the same group is the
         check that actually protects the sowing.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 10 to 12 inches between rows and Clemson HGIC 1305
+        gives 12 to 24. The range covers both.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 2 to 3 inches in every direction and NC State's
+        intensive table gives 1 to 2 inches. The range covers both.
 
 water:
   water_need: moderate
@@ -561,4 +584,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-09
+last_reviewed: 2026-09-22

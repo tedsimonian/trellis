@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: lettuce
-version: 1
+version: 2
 common_name: Lettuce
 scientific_name: Lactuca sativa
 crop_family: asteraceae
@@ -159,15 +159,19 @@ sowing:
   # Maryland thins to 4 to 8 inches and Utah State stands plants 8 to 12 inches
   # apart. Four inches is 10.2 cm and 12 inches is 30.5 cm.
   spacing_in_row_cm: { min: 10.2, max: 30.5 }
+  row_spacing_cm: { min: 30.5, max: 45.7 }
+  block_spacing_cm: { min: 10.2, max: 25.4 }
   confidence: high
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Lettuce in the Garden
       url: https://extension.usu.edu/yardandgarden/research/lettuce-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, emergence and soil temperature
+      locator: >-
+        Planting and spacing, seed depth, emergence and soil temperature, and
+        the 12 to 18 inches between rows
     - tier: 1
       publisher: University of Maryland Extension
       title: Lettuce
@@ -206,6 +210,24 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 1, Plant Spacing column, lettuce, leaf types row, and footnote 2
+        on equal-distance spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 16-1, Intensive vegetable planting guide, Lettuce, head and
+        Lettuce, leaf row
   conflicts:
     - field: soil_temp_germination_min_c
       resolution: unresolved
@@ -228,6 +250,13 @@ sowing:
         Maryland gives "10 to 20 seeds per foot of row", which is a rate rather
         than a distance between seeds. The field is absent rather than carrying a
         distance derived by dividing.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 7 to 9 inches in every direction for leaf types. NC
+        State's intensive table splits the crop: 4 to 6 inches for leaf lettuce
+        and 10 inches for head lettuce. This record covers both kinds of
+        lettuce, so the range covers both figures.
 
 water:
   water_need: moderate
@@ -422,4 +451,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

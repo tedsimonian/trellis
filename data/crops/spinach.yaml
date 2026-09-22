@@ -5,7 +5,7 @@
 # frost date.
 
 slug: spinach
-version: 1
+version: 2
 common_name: Spinach
 scientific_name: Spinacia oleracea
 crop_family: amaranthaceae
@@ -183,15 +183,19 @@ sowing:
   # What the row is thinned to. Utah State stands the plants 3 inches apart and
   # Maryland thins to about 6 inches by cutting out every other plant.
   spacing_in_row_cm: { min: 7.6, max: 15.2 }
+  row_spacing_cm: { min: 30.5, max: 76.2 }
+  block_spacing_cm: { min: 10.2, max: 15.2 }
   confidence: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Spinach in the Garden
       url: https://extension.usu.edu/yardandgarden/research/spinach-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, emergence and germination temperature
+      locator: >-
+        Planting and spacing, seed depth, emergence and germination temperature,
+        and the 12 inches between rows
     - tier: 1
       publisher: University of Maryland Extension
       title: Spinach
@@ -203,9 +207,11 @@ sowing:
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Vegetables Planting Chart, spinach row
+      locator: >-
+        Vegetables Planting Chart, spinach row, the between-row half of the
+        spacing column
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -237,6 +243,22 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 1, Plant Spacing column, spinach row, and footnote 2 on
+        equal-distance spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Spinach row
   conflicts:
     - field: soil_temp_germination_min_c
       resolution: unresolved
@@ -257,6 +279,11 @@ sowing:
         number of days, and several days is not an interval a scheduler can
         count with. The record says single sowing rather than claiming a gap no
         source states.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 12 inches between rows and Clemson's planting chart
+        gives 30. The range covers both.
 
 water:
   water_need: moderate
@@ -478,4 +505,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

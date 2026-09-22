@@ -19,7 +19,7 @@
 # the succession rule reads it and nasturtium is sown once.
 
 slug: nasturtium
-version: 3
+version: 4
 common_name: Nasturtium
 scientific_name: Tropaeolum majus
 # Tropaeolaceae is a family of its own and the enumeration does not carry it, so
@@ -360,6 +360,19 @@ sowing:
         of that other kind of sowing cannot support none. The field stays
         not_curated, and the engine's own derivation still dates a late window
         here in the meantime.
+    - field: row_spacing_cm
+      resolution: unresolved
+      note: >-
+        Wisconsin gives 10 to 12 inches between plants and NC State's plant
+        toolbox gives a mature spread rather than a planting distance. No
+        consulted source states a distance between rows, so the field is absent.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes an equal-distance block spacing for this
+        crop. The two documents that publish one for vegetables, Colorado State
+        CMG GardenNotes 720 and NC State chapter 16, are not cited by this
+        record and neither lists this crop, so the field is absent.
 
 water:
   # NC State tags the plant drought tolerant and dry soils tolerant, and
@@ -588,4 +601,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-22

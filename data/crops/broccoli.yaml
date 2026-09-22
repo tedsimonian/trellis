@@ -8,7 +8,7 @@
 # the comment above `heat` at the bottom of this file.
 
 slug: broccoli
-version: 2
+version: 3
 common_name: Broccoli
 scientific_name: Brassica oleracea var. italica
 crop_family: brassica
@@ -215,15 +215,17 @@ sowing:
   # eight to 10 inches, Utah State 12 to 18 and Clemson 18 to 24. See the
   # conflict note.
   spacing_in_row_cm: { min: 20.3, max: 45.7 }
+  row_spacing_cm: { min: 61.0, max: 91.4 }
+  block_spacing_cm: { min: 15.2, max: 45.7 }
   confidence: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Broccoli in the Garden
       url: https://extension.usu.edu/yardandgarden/research/broccoli-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, and Plants
+      locator: Planting and spacing, and Plants, and the 2 to 3 feet between rows
     - tier: 1
       publisher: University of Minnesota Extension
       title: Growing broccoli in home gardens
@@ -249,16 +251,21 @@ sowing:
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
       url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Table 16-3, Temperatures and time required to grow plants for transplanting, broccoli row
+      locator: >-
+        Table 16-3, Temperatures and time required to grow plants for
+        transplanting, broccoli row, and Table 16-1, Intensive vegetable
+        planting guide, broccoli row
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Vegetables Planting Chart, broccoli row
+      locator: >-
+        Vegetables Planting Chart, broccoli row, the between-row half of the
+        spacing column
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Fall Planting of Vegetables
@@ -283,6 +290,15 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 1, Plant Spacing column, broccoli row, and footnote 2 on
+        equal-distance spacing
   conflicts:
     - field: spacing_in_row_cm
       resolution: widened_range
@@ -308,6 +324,12 @@ sowing:
         Minnesota's 50 to 60 for a spring crop and Clemson's own chart at 60 to
         70. All three are tier 1 and the widest of them contains the other two,
         so the record states the widest rather than a fourth number.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 18 inches in every direction and NC State's
+        intensive table gives 6 to 12 inches. Both are equal-distance figures
+        and the range covers both.
 
 water:
   water_need: moderate
@@ -533,4 +555,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-20
+last_reviewed: 2026-09-22

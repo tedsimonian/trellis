@@ -18,7 +18,7 @@
 # for it is worth adding and is not this record's to invent.
 
 slug: sweet-pea
-version: 4
+version: 5
 common_name: Sweet pea
 scientific_name: Lathyrus odoratus
 crop_family: fabaceae
@@ -230,6 +230,7 @@ sowing:
   # 12.7 to 15.2 cm, and Georgia's quick reference gives 12 inches, which is
   # 30.5 cm. The range covers both. See the conflict note.
   spacing_in_row_cm: { min: 12.7, max: 30.5 }
+  row_spacing_cm: { min: 121.9, max: 182.9 }
   confidence: medium
   field_confidence:
     days_to_maturity: low
@@ -245,9 +246,11 @@ sowing:
       publisher: Cornell University High Tunnel Production
       title: 'Cut flower crops: Sweet peas'
       url: https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/
-      read_on: 2026-08-13
+      read_on: 2026-09-22
       curator: ted
-      locator: Propagation, the 24 hour soak and germination in 10 to 21 days at 60 F
+      locator: >-
+        Propagation, the 24 hour soak and germination in 10 to 21 days at 60 F,
+        and the 4 to 6 feet between trellised rows
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Direct Seeding Vegetables and Annuals - Preparation and Care
@@ -326,6 +329,13 @@ sowing:
         Oregon State is growing a row of stems up a trellis for cutting and
         Georgia is placing a plant in a bed. The record covers both rather than
         picking one, and states no midpoint because no source states one.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes an equal-distance block spacing for this
+        crop. The two documents that publish one for vegetables, Colorado State
+        CMG GardenNotes 720 and NC State chapter 16, are not cited by this
+        record and neither lists this crop, so the field is absent.
 
 water:
   # NC State asks for soil kept evenly moist, Missouri says to water regularly
@@ -582,4 +592,4 @@ problems:
     severity: high
 
 regional_overrides: []
-last_reviewed: 2026-08-13
+last_reviewed: 2026-09-22

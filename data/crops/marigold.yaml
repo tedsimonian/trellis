@@ -14,7 +14,7 @@
 # the gardener rather than the `harvest.pick` template written for fruit.
 
 slug: marigold
-version: 3
+version: 4
 common_name: French marigold
 scientific_name: Tagetes patula
 crop_family: asteraceae
@@ -363,6 +363,22 @@ sowing:
         refusing one on that basis would be inventing a bound nobody published.
         The field stays not_curated, and the engine's own derivation still
         dates a late window here in the meantime.
+    - field: row_spacing_cm
+      resolution: unresolved
+      note: >-
+        Clemson gives 8 to 10 inches for French marigolds and 12 to 16 for
+        African ones, and Penn State gives the same shape of figure. All of them
+        are between plants. Penn State's seed-sowing sheet mentions rows 2 to 3
+        inches apart, but those are furrows in a propagation flat rather than
+        rows in a bed, and they are not marigold-specific. No consulted source
+        states a distance between rows in the garden, so the field is absent.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes an equal-distance block spacing for this
+        crop. The two documents that publish one for vegetables, Colorado State
+        CMG GardenNotes 720 and NC State chapter 16, are not cited by this
+        record and neither lists this crop, so the field is absent.
 
 water:
   # Wisconsin: "Moderate; ensure even moisture in soil but avoid waterlogging."
@@ -646,4 +662,4 @@ problems:
     severity: high
 
 regional_overrides: []
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-22
