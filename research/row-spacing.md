@@ -1,6 +1,6 @@
 # Do the sources already cited for the 35 crops publish a between-rows spacing?
 
-Research for issue #538. Throwaway branch `research/row-spacing`.
+The research behind issue #538, and what `decisions/0022` rests on.
 
 ## The answer
 
