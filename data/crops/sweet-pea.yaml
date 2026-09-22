@@ -329,6 +329,15 @@ sowing:
         Oregon State is growing a row of stems up a trellis for cutting and
         Georgia is placing a plant in a bed. The record covers both rather than
         picking one, and states no midpoint because no source states one.
+    - field: row_spacing_cm
+      resolution: unresolved
+      note: >-
+        Cornell's four to six feet is a high tunnel cut-flower layout, where the
+        path is sized for working between trellises rather than for a home
+        garden row. It is the only row distance any consulted source publishes
+        for this crop, so the record takes it rather than leaving the field
+        absent. Where a home-garden figure does exist the record prefers it, as
+        the cherry tomato record's own note says.
     - field: block_spacing_cm
       resolution: unresolved
       note: >-

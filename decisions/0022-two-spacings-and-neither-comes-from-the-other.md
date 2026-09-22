@@ -66,8 +66,8 @@ does not.
 
 ## What this rules out
 
-Deriving one figure from the other. They differ by three to ten times for the same plant, so a
-factor between them would be invented.
+Deriving one figure from the other. Across the set they run from the same figure to about eighteen
+times it, so a factor between them would be invented.
 
 Filling a gap from a source the crop file does not already cite. Fifteen crops have a figure in
 some other extension service's chart. Taking it would mean a record whose sources do not carry its
