@@ -8,7 +8,7 @@ import {
   type PositiveInt,
 } from '@trellis/domain';
 
-import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 export interface ContainerFacts {
   readonly kind: ContainerKind;
@@ -35,7 +35,11 @@ export const CAPACITY_CONDITIONS = ['material', 'depth', 'room', 'fill'] as cons
 
 export type CapacityCondition = (typeof CAPACITY_CONDITIONS)[number];
 
-export const CAPACITY_BASES = ['the_ground_at_its_spacing', 'one_for_each_container'] as const;
+export const CAPACITY_BASES = [
+  'the_ground_at_its_spacing',
+  'the_ground_at_a_borrowed_spacing',
+  'one_for_each_container',
+] as const;
 
 export type CapacityBasis = (typeof CAPACITY_BASES)[number];
 
@@ -81,13 +85,51 @@ function roomVerdict(count: number): ConditionVerdict {
   return count > NO_PLANTS ? 'met' : 'unmet';
 }
 
-function spacingCmOf(crop: CropRecord | undefined): number {
-  return crop?.sowing.spacing_in_row_cm?.max ?? 0;
+// A plot narrower than this is reached across and block-spaced; a wider one is walked between: decisions/0022.
+const BLOCK_SPACED_UNDER_CM = 122;
+
+function maxCm(range: CuratedRange | undefined): number | undefined {
+  return range?.max;
 }
 
-function footprintCm2(crop: CropRecord | undefined): number | null {
-  const spacingCm = spacingCmOf(crop);
-  return spacingCm > 0 ? spacingCm * spacingCm : null;
+function areaCm2Of(alongCm: number | undefined, acrossCm: number | undefined): number | null {
+  if (alongCm === undefined || acrossCm === undefined) return null;
+  const area = alongCm * acrossCm;
+  return area > 0 ? area : null;
+}
+
+function squareCm2Of(sideCm: number | undefined): number | null {
+  return areaCm2Of(sideCm, sideCm);
+}
+
+function ladderCm2(sowing: CropRecord['sowing'], widthCm: number): readonly (number | null)[] {
+  const inRowCm = maxCm(sowing.spacing_in_row_cm);
+  const inRow = squareCm2Of(inRowCm);
+  const block = squareCm2Of(maxCm(sowing.block_spacing_cm));
+  if (widthCm < BLOCK_SPACED_UNDER_CM) return [block, inRow];
+  return [areaCm2Of(maxCm(sowing.row_spacing_cm), inRowCm), block, inRow];
+}
+
+interface Footprint {
+  readonly cm2: number;
+  readonly basis: CapacityBasis;
+}
+
+function isFigure(cm2: number | null): cm2 is number {
+  return cm2 !== null;
+}
+
+function rungTaken(rungs: readonly (number | null)[]): Footprint | null {
+  const [own = null, ...borrowed] = rungs;
+  if (own !== null) return { cm2: own, basis: 'the_ground_at_its_spacing' };
+  const next = borrowed.find(isFigure);
+  if (next === undefined) return null;
+  return { cm2: next, basis: 'the_ground_at_a_borrowed_spacing' };
+}
+
+function footprintFor(crop: CropRecord | undefined, widthCm: number | undefined): Footprint | null {
+  if (crop === undefined || widthCm === undefined) return null;
+  return rungTaken(ladderCm2(crop.sowing, widthCm));
 }
 
 interface Room {
@@ -96,12 +138,12 @@ interface Room {
 }
 
 function roomFor(container: Container, crop: CropRecord | undefined, shares: PositiveInt): Room {
-  const footprint = footprintCm2(crop);
+  const footprint = footprintFor(crop, container.width_cm);
   const areaCm2 = bedGrowingAreaCm2(container);
   if (footprint === null || areaCm2 === null) {
     return { count: Math.floor(container.quantity / shares), basis: 'one_for_each_container' };
   }
-  return { count: Math.floor(areaCm2 / shares / footprint), basis: 'the_ground_at_its_spacing' };
+  return { count: Math.floor(areaCm2 / shares / footprint.cm2), basis: footprint.basis };
 }
 
 interface Gates {
