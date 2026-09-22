@@ -38,8 +38,13 @@ the app: `back-raised-bed` in `data/fixtures/minneapolis-app-seed.yaml` is 340 l
 deep with no width, and its cherry tomato count falls from 3 to 1.
 
 The count is not kept. Without a width there is no saying which system the plot is in, and a count
-from the wrong system is the thing this record exists to stop. A plot with no width is a plot the
-gardener has not finished describing, and editing it re-derives.
+from the wrong system is the thing this record exists to stop.
+
+The gardener cannot supply the missing width either. `sizeAnswerFor` returns null for a dimension
+that was never stored, so `howBigItIs` leaves the width row off the container screen and `sizeAsk`
+refuses to ask it. Such a plot stays on `one_for_each_container` until something else gives it a
+width. Letting a container be asked a dimension it never had is its own change and is not in this
+one.
 
 Containers are untouched; a pot never had a footprint.
 
