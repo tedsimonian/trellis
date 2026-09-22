@@ -511,7 +511,9 @@ what the crop files already record, so nothing here rests on an unverified read.
 
 ## 6. What this does not decide
 
-This ticket found a fact. It did not pick a figure. Open for #540 and #541:
+This ticket found a fact. It did not pick a figure. These were open for #540
+and #541; what #541 chose is in `decisions/0022`, and which of the two a plot's
+width picks is #542's:
 
 - Which of the two quantities `row_spacing_cm` holds. If it holds the
   walk-between distance, a raised bed's capacity will be understated, because
