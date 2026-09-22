@@ -16148,6 +16148,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           note: "Oregon State thins to five to six inches and Georgia's quick reference gives twelve. Both are tier 1 and they are describing different things: Oregon State is growing a row of stems up a trellis for cutting and Georgia is placing a plant in a bed. The record covers both rather than picking one, and states no midpoint because no source states one.",
         },
         {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: "Cornell's four to six feet is a high tunnel cut-flower layout, where the path is sized for working between trellises rather than for a home garden row. It is the only row distance any consulted source publishes for this crop, so the record takes it rather than leaving the field absent. Where a home-garden figure does exist the record prefers it, as the cherry tomato record's own note says.",
+        },
+        {
           field: 'block_spacing_cm',
           resolution: 'unresolved',
           note: 'No consulted source publishes an equal-distance block spacing for this crop. The two documents that publish one for vegetables, Colorado State CMG GardenNotes 720 and NC State chapter 16, are not cited by this record and neither lists this crop, so the field is absent.',

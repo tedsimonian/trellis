@@ -30,10 +30,11 @@ ground, so that a sowing task has something to be about.
 **Crop** — The curated record for a species, not the gardener's plant. Their
 plant is a planting. `packages/crop-schema`
 
-**Spacing** — Three quantities, not one. `spacing_in_row_cm` is the gap between
-two plants along a row, `row_spacing_cm` is the path between rows, and
-`block_spacing_cm` is one figure in every direction for a bed nobody walks in.
-The first two run from the same figure to about eighteen times it.
+**Spacing** — Four quantities, not one. `sow_spacing_cm` is the gap between
+seeds at sowing, before thinning, so it is never wider than `spacing_in_row_cm`,
+the gap between two plants along a row. `row_spacing_cm` is the path between
+rows, and `block_spacing_cm` is one figure in every direction for a bed nobody
+walks in. The path runs from the in-row gap itself to about eighteen times it.
 `packages/crop-schema/src/schema.ts`
 
 **Recording** — A saved weather run, replayable as if live. Always weather,
