@@ -20,10 +20,10 @@ through beets, and from NC State chapter 16's Table 16-1, which is titled an int
 planting guide and which the chapter's own text calls the recommended spacing for intensive
 gardening.
 
-The walk-between figures and their sources are in `research/row-spacing.md`, which was written for
-#538. The Table 16-1 figures are not in it, because #538 read that chapter only for a between-row
-distance and found none, so the block half of this change is a fresh read of Colorado State `#720`
-and NC State Table 16-1, recorded in the crop files' own locators.
+The row figures and Colorado State's equal-distance figures are both in `research/row-spacing.md`,
+which was written for #538. Table 16-1's per-crop figures are not in it, because #538 read that
+chapter only for a between-row distance and found none, so those were read fresh for this change
+and are recorded in the crop files' own locators.
 
 ## NC State's planting calendar is not read as a block figure
 
