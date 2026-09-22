@@ -5,7 +5,7 @@
 # and Utah State wants ten weeks of a plant before it goes there.
 
 slug: aubergine
-version: 1
+version: 2
 common_name: Aubergine
 scientific_name: Solanum melongena
 crop_family: solanaceae
@@ -145,15 +145,19 @@ sowing:
   # Utah State sets plants 24 inches apart, Minnesota and Clemson both 18. Eighteen
   # inches is 45.7 cm and 24 inches is 61.0 cm.
   spacing_in_row_cm: { min: 45.7, max: 61.0 }
+  row_spacing_cm: { min: 61.0, max: 91.4 }
+  block_spacing_cm: { min: 45.7, max: 61.0 }
   confidence: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Eggplant in the Garden
       url: https://extension.usu.edu/yardandgarden/research/eggplant-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, the transplant age and the 24 inch spacing
+      locator: >-
+        Planting and spacing, the transplant age and the 24 inch spacing, and
+        the 24 inches between rows
     - tier: 1
       publisher: University of Minnesota Extension
       title: Growing eggplant in home gardens
@@ -172,16 +176,21 @@ sowing:
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Table 2, Vegetables Planting Chart, eggplant row
+      locator: >-
+        Table 2, Vegetables Planting Chart, eggplant row, the between-row half
+        of the spacing column
     - tier: 1
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
       url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Very Tender Vegetables when to plant, and footnote 4, tomato family transplants
+      locator: >-
+        Very Tender Vegetables when to plant, and footnote 4, tomato family
+        transplants, and Table 2, Plant Spacing, eggplant row, with footnote 2
+        on equal-distance spacing
     - tier: 1
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 13: Propagation'
@@ -211,6 +220,13 @@ sowing:
       note: >-
         The field is absent. The crop is never sown along a line in the ground,
         so there is no gap between seeds for any task to state.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State puts the rows 24 inches apart and Clemson's planting chart
+        puts them 36 inches apart. Minnesota, which the record cites for its
+        in-row figure, gives 30 to 36 inches. All three are tier 1 home-garden
+        advice and the range covers them.
 
 water:
   water_need: moderate
@@ -411,4 +427,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

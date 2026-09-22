@@ -5,7 +5,7 @@
 # last frost date.
 
 slug: beetroot
-version: 1
+version: 2
 common_name: Beetroot
 scientific_name: Beta vulgaris subsp. vulgaris
 crop_family: amaranthaceae
@@ -166,22 +166,26 @@ sowing:
   # and Clemson's chart gives 2 inches in the row. Two inches is 5.1 cm and four
   # inches is 10.2 cm.
   spacing_in_row_cm: { min: 5.1, max: 10.2 }
+  row_spacing_cm: { min: 25.4, max: 76.2 }
+  block_spacing_cm: { min: 5.1, max: 15.2 }
   confidence: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Beets in the Garden
       url: https://extension.usu.edu/yardandgarden/research/beets-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, emergence and the two to three week interval
+      locator: >-
+        Planting and spacing, seed depth, emergence and the two to three week
+        interval, and the 12 to 18 inches between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Vegetables Planting Chart, beets row
+      locator: Vegetables Planting Chart, beets row, the between-row half of the spacing column
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -213,6 +217,29 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip'
+      url: https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/
+      read_on: 2026-09-22
+      curator: ted
+      locator: Beet, planting, the 10 to 30 inches between rows
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 1, Plant Spacing column, beets row, and footnote 2 on
+        equal-distance spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Beets row
   conflicts:
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
@@ -234,6 +261,18 @@ sowing:
         also a cluster that comes up as several seedlings, so the distance
         between seeds and the distance between plants are not the same quantity
         even before thinning. The field is absent.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 12 to 18 inches between rows, Clemson HGIC 1305 gives
+        10 to 30 inches and Clemson's planting chart gives 30. The range covers
+        all three.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State thins beets to 4 to 6 inches in every direction and NC
+        State's intensive table gives 2 to 3 inches. Both are equal-distance
+        figures for a bed nobody walks in and the range covers both.
 
 water:
   water_need: moderate
@@ -417,4 +456,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

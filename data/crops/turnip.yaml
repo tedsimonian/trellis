@@ -6,7 +6,7 @@
 # a tidier pair.
 
 slug: turnip
-version: 1
+version: 2
 common_name: Turnip
 scientific_name: Brassica rapa subsp. rapa
 crop_family: brassica
@@ -139,22 +139,26 @@ sowing:
   # Clemson: "Space plants 2 to 3 inches apart in the row", and its chart gives
   # two inches in the row. Two inches is 5.1 cm and three inches is 7.6 cm.
   spacing_in_row_cm: { min: 5.1, max: 7.6 }
+  row_spacing_cm: { min: 35.6, max: 76.2 }
+  block_spacing_cm: { min: 7.6, max: 15.2 }
   confidence: high
   sources:
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: Turnips & Rutabagas
       url: https://hgic.clemson.edu/factsheet/turnips-rutabagas/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting, seed depth and in-row spacing
+      locator: Planting, seed depth and in-row spacing, and the 14 to 18 inches between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Table 2, Vegetables Planting Chart, turnips row
+      locator: >-
+        Table 2, Vegetables Planting Chart, turnips row, the between-row half of
+        the spacing column
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -166,9 +170,11 @@ sowing:
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
       url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Cool Season Vegetables, Hardy Vegetables, when to plant
+      locator: >-
+        Cool Season Vegetables, Hardy Vegetables, when to plant, and Table 1,
+        Plant Spacing, turnips row, with footnote 2 on equal-distance spacing
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Fall Planting of Vegetables
@@ -193,6 +199,13 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Turnip row
   conflicts:
     - field: sow_spacing_cm
       resolution: unresolved
@@ -201,6 +214,20 @@ sowing:
         raking it in, and publishes only the distance the plants are thinned to.
         A broadcast has no distance between seeds at all, so the field is absent
         rather than carrying the thinning figure at sowing time.
+    - field: row_spacing_cm
+      resolution: unresolved
+      note: >-
+        Two Clemson documents disagree with each other. The Turnips & Rutabagas
+        factsheet puts rows 14 to 18 inches apart and the planting chart in HGIC
+        1256 puts them 30 inches apart. Same publisher, same kind of home-garden
+        advice, and neither document mentions the other. The range spans both
+        because capacity reads the wider figure, which is the safe direction,
+        not because the truth is known to lie between.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 4 to 6 inches in every direction and NC State's
+        intensive table gives 3 to 4 inches. The range covers both.
 
 water:
   water_need: moderate
@@ -378,4 +405,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

@@ -5,7 +5,7 @@
 # date rather than the average one.
 
 slug: pea
-version: 1
+version: 2
 common_name: Pea
 scientific_name: Pisum sativum
 crop_family: fabaceae
@@ -150,22 +150,28 @@ sowing:
   # Peas are not thinned. Utah State's sowing distance is also the standing
   # distance, and Clemson's chart gives one inch in the row for garden peas.
   spacing_in_row_cm: { min: 2.5, max: 5.1 }
+  row_spacing_cm: { min: 30.5, max: 91.4 }
+  block_spacing_cm: { min: 2.5, max: 15.2 }
   confidence: high
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Peas in the Garden
       url: https://extension.usu.edu/yardandgarden/research/peas-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, emergence and succession
+      locator: >-
+        Planting and spacing, seed depth, emergence and succession, and the 12
+        to 24 inches between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Vegetable planting chart, Peas Garden row
+      locator: >-
+        Vegetable planting chart, Peas Garden row, the between-row half of the
+        spacing column
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -197,6 +203,20 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 1, Plant Spacing column, peas row, and footnote 2 on equal-distance spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Pea row
   conflicts:
     - field: days_to_maturity
       resolution: widened_range
@@ -204,6 +224,18 @@ sowing:
         Utah State gives 60 to 70 days and Clemson gives 65 to 80. Both are
         published for garden peas across a range of varieties, so the record
         carries the union rather than picking a side.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 12 to 24 inches between rows and Clemson's planting
+        chart gives 36. The range covers both.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 4 to 6 inches in every direction and NC State's
+        intensive table gives 1 to 3 inches. The range covers both. Colorado
+        State also offers a 3 by 8 inch rectangle, which is not an
+        equal-distance figure and is not read into this field.
 
 water:
   water_need: low
@@ -415,4 +447,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

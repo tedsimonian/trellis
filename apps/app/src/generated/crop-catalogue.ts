@@ -12,7 +12,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   aubergine: {
     slug: 'aubergine',
-    version: 1,
+    version: 2,
     common_name: 'Aubergine',
     scientific_name: 'Solanum melongena',
     crop_family: 'solanaceae',
@@ -155,6 +155,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 45.7,
         max: 61,
       },
+      row_spacing_cm: {
+        min: 61,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 45.7,
+        max: 61,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -163,9 +171,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Eggplant in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/eggplant-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, the transplant age and the 24 inch spacing',
+          locator:
+            'Planting and spacing, the transplant age and the 24 inch spacing, and the 24 inches between rows',
         },
         {
           tier: 1,
@@ -191,19 +200,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Table 2, Vegetables Planting Chart, eggplant row',
+          locator:
+            'Table 2, Vegetables Planting Chart, eggplant row, the between-row half of the spacing column',
         },
         {
           tier: 1,
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Very Tender Vegetables when to plant, and footnote 4, tomato family transplants',
+            'Very Tender Vegetables when to plant, and footnote 4, tomato family transplants, and Table 2, Plant Spacing, eggplant row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
@@ -230,6 +240,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent. The crop is never sown along a line in the ground, so there is no gap between seeds for any task to state.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State puts the rows 24 inches apart and Clemson's planting chart puts them 36 inches apart. Minnesota, which the record cites for its in-row figure, gives 30 to 36 inches. All three are tier 1 home-garden advice and the range covers them.",
         },
       ],
     },
@@ -493,11 +508,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   basil: {
     slug: 'basil',
-    version: 3,
+    version: 4,
     common_name: 'Basil',
     scientific_name: 'Ocimum basilicum',
     gbif_usage_key: 2927096,
@@ -687,6 +702,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 30.5,
         max: 61,
       },
+      row_spacing_cm: {
+        min: 45.7,
+        max: 91.4,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -704,18 +723,18 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1327: Basil',
           url: 'https://hgic.clemson.edu/factsheet/basil/',
-          read_on: '2026-08-07',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting, seed depth, germination and spacing',
+          locator: 'Planting, seed depth, germination and spacing, and the 3 feet between rows',
         },
         {
           tier: 1,
           publisher: 'University of Maryland Extension',
           title: 'Basil',
           url: 'https://extension.umd.edu/resource/basil/',
-          read_on: '2026-08-07',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing',
+          locator: 'Planting and spacing, and the 18 inches between rows',
         },
         {
           tier: 1,
@@ -754,6 +773,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
         },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, which has no basil row',
+        },
       ],
       conflicts: [
         {
@@ -785,6 +813,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'hardening_off_days',
           resolution: 'unresolved',
           note: 'NC State says the process should start at least two weeks before planting out, which is a floor and not a range. No consulted source gives an upper bound, so the record states the floor twice rather than inventing a ceiling.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: 'Clemson puts basil rows 3 feet apart and Maryland puts them 18 inches apart. Both are plain home-garden advice with no trellis and no machinery, so the usual explanation for a spread of this size does not apply here. Two to one, unexplained, and nothing in either document reconciles them. The range spans both because capacity reads the wider figure, which is the safe direction, not because the truth is known to lie between.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: 'NC State chapter 16 is the only equal-distance source this record cites and its intensive planting table has no basil row. No other consulted source publishes one figure applied in every direction, so the field is absent.',
         },
       ],
     },
@@ -1064,11 +1102,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-20',
+    last_reviewed: '2026-09-22',
   },
   beetroot: {
     slug: 'beetroot',
-    version: 1,
+    version: 2,
     common_name: 'Beetroot',
     scientific_name: 'Beta vulgaris subsp. vulgaris',
     crop_family: 'amaranthaceae',
@@ -1231,6 +1269,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 5.1,
         max: 10.2,
       },
+      row_spacing_cm: {
+        min: 25.4,
+        max: 76.2,
+      },
+      block_spacing_cm: {
+        min: 5.1,
+        max: 15.2,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -1239,18 +1285,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Beets in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/beets-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, emergence and the two to three week interval',
+          locator:
+            'Planting and spacing, seed depth, emergence and the two to three week interval, and the 12 to 18 inches between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetables Planting Chart, beets row',
+          locator:
+            'Vegetables Planting Chart, beets row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -1289,6 +1337,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip',
+          url: 'https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Beet, planting, the 10 to 30 inches between rows',
+        },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 1, Plant Spacing column, beets row, and footnote 2 on equal-distance spacing',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Beets row',
+        },
       ],
       conflicts: [
         {
@@ -1300,6 +1376,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: "No consulted source publishes a distance between beet seeds at sowing. Utah State's three to four inches is the gap between standing plants and Clemson publishes a seed weight per hundred feet of row. A beet seed is also a cluster that comes up as several seedlings, so the distance between seeds and the distance between plants are not the same quantity even before thinning. The field is absent.",
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 12 to 18 inches between rows, Clemson HGIC 1305 gives 10 to 30 inches and Clemson's planting chart gives 30. The range covers all three.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State thins beets to 4 to 6 inches in every direction and NC State's intensive table gives 2 to 3 inches. Both are equal-distance figures for a bed nobody walks in and the range covers both.",
         },
       ],
     },
@@ -1537,11 +1623,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   broccoli: {
     slug: 'broccoli',
-    version: 2,
+    version: 3,
     common_name: 'Broccoli',
     scientific_name: 'Brassica oleracea var. italica',
     crop_family: 'brassica',
@@ -1734,6 +1820,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 20.3,
         max: 45.7,
       },
+      row_spacing_cm: {
+        min: 61,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 15.2,
+        max: 45.7,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -1742,9 +1836,9 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Broccoli in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/broccoli-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, and Plants',
+          locator: 'Planting and spacing, and Plants, and the 2 to 3 feet between rows',
         },
         {
           tier: 1,
@@ -1778,19 +1872,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'NC State Extension',
           title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
           url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Table 16-3, Temperatures and time required to grow plants for transplanting, broccoli row',
+            'Table 16-3, Temperatures and time required to grow plants for transplanting, broccoli row, and Table 16-1, Intensive vegetable planting guide, broccoli row',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetables Planting Chart, broccoli row',
+          locator:
+            'Vegetables Planting Chart, broccoli row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -1820,6 +1915,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 1, Plant Spacing column, broccoli row, and footnote 2 on equal-distance spacing',
+        },
       ],
       conflicts: [
         {
@@ -1836,6 +1941,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'days_to_maturity',
           resolution: 'higher_tier_won',
           note: "The three figures are Clemson's 50 to 90 days after transplanting, Minnesota's 50 to 60 for a spring crop and Clemson's own chart at 60 to 70. All three are tier 1 and the widest of them contains the other two, so the record states the widest rather than a fourth number.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 18 inches in every direction and NC State's intensive table gives 6 to 12 inches. Both are equal-distance figures and the range covers both.",
         },
       ],
     },
@@ -2081,11 +2191,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-20',
+    last_reviewed: '2026-09-22',
   },
   'bush-bean': {
     slug: 'bush-bean',
-    version: 2,
+    version: 3,
     common_name: 'Bush bean',
     scientific_name: 'Phaseolus vulgaris',
     crop_family: 'fabaceae',
@@ -2244,6 +2354,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 5.1,
         max: 7.6,
       },
+      row_spacing_cm: {
+        min: 45.7,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 5.1,
+        max: 15.2,
+      },
       confidence: 'high',
       field_confidence: {},
       sources: [
@@ -2252,18 +2370,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Beans in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/beans-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, emergence and succession',
+          locator:
+            'Planting and spacing, seed depth, emergence and succession, and the 18 to 24 inches between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetable planting chart, Beans Snap row',
+          locator:
+            'Vegetable planting chart, Beans Snap row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -2303,6 +2423,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           locator:
             'April, "Make a second planting within 2 to 3 weeks of the first planting of snap beans, corn, and squash"',
         },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 2, Plant Spacing column, beans, snap row, and footnote 2 on equal-distance spacing',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Bean, bush row',
+        },
       ],
       conflicts: [
         {
@@ -2314,6 +2453,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'germination_days',
           resolution: 'widened_range',
           note: "Utah State gives 7 to 10 days across the whole 65 to 85 F band, and UC's table gives 6.4 days at 86 F. The range carries the faster figure because it is a measured cell in a table rather than a rounding, and a gardener sowing into hot June soil gets the fast end.",
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 18 to 24 inches between rows and Clemson's planting chart gives 36. The range covers both.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 6 inches in every direction and NC State's intensive table gives 2 to 3 inches. The range covers both. Colorado State also offers a 4 by 12 inch rectangle, which is not an equal-distance figure and is not read into this field.",
         },
       ],
     },
@@ -2607,11 +2756,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-20',
+    last_reviewed: '2026-09-22',
   },
   cabbage: {
     slug: 'cabbage',
-    version: 2,
+    version: 3,
     common_name: 'Cabbage',
     scientific_name: 'Brassica oleracea var. capitata',
     crop_family: 'brassica',
@@ -2782,6 +2931,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 30.5,
         max: 45.7,
       },
+      row_spacing_cm: {
+        min: 61,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 22.9,
+        max: 45.7,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -2790,9 +2947,9 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Cabbage in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/cabbage-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, and Plants',
+          locator: 'Planting and spacing, and Plants, and the 2 to 3 feet between rows',
         },
         {
           tier: 1,
@@ -2808,10 +2965,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Vegetables Planting Chart, cabbage row, and the dates table footnote marking it a transplant',
+            'Vegetables Planting Chart, cabbage row, and the dates table footnote marking it a transplant, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -2827,10 +2984,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'NC State Extension',
           title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
           url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Table 16-3, Temperatures and time required to grow plants for transplanting, cabbage row',
+            'Table 16-3, Temperatures and time required to grow plants for transplanting, cabbage row, and Table 16-1, Intensive vegetable planting guide, cabbage row',
         },
         {
           tier: 1,
@@ -2851,6 +3008,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
         },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 1, Plant Spacing column, cabbage row, and footnote 2 on equal-distance spacing',
+        },
       ],
       conflicts: [
         {
@@ -2862,6 +3029,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'No consulted source publishes a distance between cabbage seeds at sowing. Minnesota comes closest with "three seeds every 15 to 18 inches", which is a distance between stations of three seeds rather than between one seed and the next, and Clemson publishes a seed weight per hundred feet of row. Neither is a distance between seeds, so the field is absent.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 18 inches in every direction and NC State's intensive table gives 9 to 12 inches. The range covers both.",
         },
       ],
     },
@@ -3109,11 +3281,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-20',
+    last_reviewed: '2026-09-22',
   },
   calendula: {
     slug: 'calendula',
-    version: 3,
+    version: 4,
     common_name: 'Calendula',
     scientific_name: 'Calendula officinalis',
     crop_family: 'asteraceae',
@@ -3283,6 +3455,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 20.3,
         max: 40.6,
       },
+      row_spacing_cm: {
+        min: 40.6,
+        max: 40.6,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -3311,10 +3487,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'University of New Hampshire Extension',
           title: 'How to grow calendula (Calendula officinalis)',
           url: 'https://extension.unh.edu/resource/how-grow-calendula-calendula-officinalis',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'The quick facts, planting depth, germination in 10 to 15 days, 16 inch spacing and maturity in 30 to 50 days',
+            'The quick facts, planting depth, germination in 10 to 15 days, 16 inch spacing and maturity in 30 to 50 days, and the 16 inch row spacing',
         },
         {
           tier: 1,
@@ -3375,6 +3551,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
           note: 'Three publications that enumerate a fall sowing for annual flowers were read for this field, all three name this crop, and none of them settles it. Iowa State puts it among the cool season annuals a fall planting takes, set out mid to late September from seed sown six to eight weeks before that; Clemson marks it as one that can be sown as seed in the fall; Georgia lists it under Annuals to Sow in Fall. All three describe a sowing that overwinters or holds the shoulder season, which Iowa State says outright: what is planted in fall "can be left in the ground through the winter months". That is the opposite of what counted_back_from_frost claims, which is a sowing dated so the crop reaches picking before the frost, and none would refuse a sowing all three publish. So the answer for this crop is a third habit the vocabulary cannot hold, and the field stays not_curated rather than taking the nearer of two wrong values. The engine\'s own derivation still dates a late window here in the meantime.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: 'No consulted source publishes an equal-distance block spacing for this crop. The two documents that publish one for vegetables, Colorado State CMG GardenNotes 720 and NC State chapter 16, are not cited by this record and neither lists this crop, so the field is absent.',
         },
       ],
     },
@@ -3629,11 +3810,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   cantaloupe: {
     slug: 'cantaloupe',
-    version: 2,
+    version: 3,
     common_name: 'Cantaloupe',
     scientific_name: 'Cucumis melo',
     crop_family: 'cucurbit',
@@ -3795,6 +3976,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 61,
         max: 61,
       },
+      row_spacing_cm: {
+        min: 121.9,
+        max: 182.9,
+      },
+      block_spacing_cm: {
+        min: 91.4,
+        max: 121.9,
+      },
       confidence: 'medium',
       field_confidence: {
         hardening_off_days: 'low',
@@ -3805,18 +3994,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Cantaloupe in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/cantaloupe-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, soil temperature and transplant age',
+          locator:
+            'Planting and spacing, seed depth, soil temperature and transplant age, and the 4 to 6 feet between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetable planting chart, Cantaloupe row',
+          locator:
+            'Vegetable planting chart, Cantaloupe row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -3863,6 +4054,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-14',
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 2, Plant Spacing column, cantaloupe row, and footnote 2 on equal-distance spacing',
         },
       ],
       conflicts: [
@@ -4159,11 +4360,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   carrot: {
     slug: 'carrot',
-    version: 1,
+    version: 2,
     common_name: 'Carrot',
     scientific_name: 'Daucus carota subsp. sativus',
     crop_family: 'apiaceae',
@@ -4332,6 +4533,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 2.5,
         max: 7.6,
       },
+      row_spacing_cm: {
+        min: 30.5,
+        max: 76.2,
+      },
+      block_spacing_cm: {
+        min: 5.1,
+        max: 7.6,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -4340,18 +4549,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Carrots in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/carrots-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, germination, emergence and the four week interval',
+          locator:
+            'Planting and spacing, germination, emergence and the four week interval, and the 12 to 18 inches between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetables Planting Chart, carrots row',
+          locator:
+            'Vegetables Planting Chart, carrots row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -4381,6 +4592,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 1, Plant Spacing column, carrots row, and footnote 2 on equal-distance spacing',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Carrot row',
+        },
       ],
       conflicts: [
         {
@@ -4397,6 +4627,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'No consulted source publishes a distance between carrot seeds at sowing. Utah State gives only the thinning distance and Clemson publishes a seed weight per hundred feet of row. Turning a weight into a distance is arithmetic no source published, so the field is absent.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 12 to 18 inches between rows and Clemson's planting chart gives 30, which is the other half of the cell the in-row figure was already taken from. Both are tier 1 and the range covers both.",
         },
       ],
     },
@@ -4630,11 +4865,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   cauliflower: {
     slug: 'cauliflower',
-    version: 2,
+    version: 3,
     common_name: 'Cauliflower',
     scientific_name: 'Brassica oleracea var. botrytis',
     crop_family: 'brassica',
@@ -4810,6 +5045,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 30.5,
         max: 45.7,
       },
+      row_spacing_cm: {
+        min: 61,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 38.1,
+        max: 45.7,
+      },
       confidence: 'medium',
       field_confidence: {
         hardening_off_days: 'low',
@@ -4820,9 +5063,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Cauliflower in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/cauliflower-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, transplant age and varieties',
+          locator:
+            'Planting and spacing, seed depth, transplant age and varieties, and the 2 to 3 feet between rows',
         },
         {
           tier: 1,
@@ -4838,9 +5082,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Transplanting cole crops, hardening off and days to harvest',
+          locator:
+            'Transplanting cole crops, hardening off and days to harvest, and Table 1, Plant Spacing, cauliflower row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
@@ -4870,12 +5115,26 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Cauliflower row',
+        },
       ],
       conflicts: [
         {
           field: 'hardening_off_days',
           resolution: 'unresolved',
           note: 'Colorado State says to harden cole crop seedlings off before planting out and gives no length. The week here is the figure Minnesota publishes for broccoli, which is the same species, applied to a plant it was not written for, so the field is marked low.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 18 inches in every direction and NC State's intensive table gives 15 to 18 inches. The range covers both.",
         },
       ],
     },
@@ -5136,11 +5395,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-20',
+    last_reviewed: '2026-09-22',
   },
   celosia: {
     slug: 'celosia',
-    version: 1,
+    version: 2,
     common_name: 'Celosia',
     scientific_name: 'Celosia argentea var. cristata',
     crop_family: 'amaranthaceae',
@@ -5340,6 +5599,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent. The crop is never sown along a line in the ground, so there is no gap between seeds for any task to state.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: 'Neither Mississippi State factsheet states a distance between rows. Both publish a grid - a 6 by 6 inch spacing, 12 inch centres, an 8 by 12 inch spacing - without saying which dimension is between rows, and neither uses the word row. Minnesota gives 8 to 12 inches between plants. Reading a row distance out of the 8 by 12 would be a guess, so the field is absent.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: "NC State chapter 16 is the only equal-distance source this record cites and its intensive planting table lists vegetables only. Mississippi State's grids are for a cut-flower crop and never say the two dimensions are equal, so the field is absent.",
         },
       ],
     },
@@ -5652,11 +5921,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   'cherry-tomato': {
     slug: 'cherry-tomato',
-    version: 2,
+    version: 3,
     common_name: 'Cherry tomato',
     scientific_name: 'Solanum lycopersicum var. cerasiforme',
     gbif_usage_key: 2930137,
@@ -5844,6 +6113,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 45.7,
         max: 61,
       },
+      row_spacing_cm: {
+        min: 61,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 45.7,
+        max: 61,
+      },
       confidence: 'high',
       field_confidence: {
         days_to_maturity: 'low',
@@ -5854,18 +6131,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Tomatoes in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden',
-          read_on: '2026-08-07',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'How to grow, transplants, seeding depth and spacing',
+          locator:
+            'How to grow, transplants, seeding depth and spacing, and the 2 to 3 feet between rows',
         },
         {
           tier: 1,
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-07',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Very Tender Vegetables, When to plant',
+          locator:
+            'Very Tender Vegetables, When to plant, and Table 2, Plant Spacing, tomato row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
@@ -5881,9 +6160,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'NC State Extension',
           title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
           url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
-          read_on: '2026-08-07',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Table 16-3, Temperatures and time required to grow plants for transplanting',
+          locator:
+            'Table 16-3, Temperatures and time required to grow plants for transplanting, and Table 16-1, Intensive vegetable planting guide, tomato row',
         },
         {
           tier: 1,
@@ -5915,6 +6195,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent, and it is absent for a different reason from every other record in this set. Utah State does publish a sowing distance, at 4 to 6 seeds every 18 inches in the row, but that is a direct sowing and propagation_methods on this record is sow_indoor_transplant alone: a cherry tomato is started under cover here, so there is no row of seed in the ground for the figure to describe. No consulted source publishes a distance between tomato seeds sown into a tray or a pot, which is the sowing this record actually schedules. The 18 inch figure is recorded here rather than borrowed into a field it does not fit.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: "Utah State gives 2 to 3 feet between rows for a home garden. Georgia's commercial handbook gives 48 to 72 inches on bare ground and a minimum of 5 feet on plastic mulch, and Alabama gives 5 feet in a greenhouse. Those are machinery and production spacings rather than garden ones, and the record leaves them out here for the same reason the in-row figure does. The wider figures are not wrong; they describe a different garden.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 24 inches in every direction for a trellised tomato and NC State's intensive table gives 18 to 24 inches. The range covers both.",
         },
       ],
     },
@@ -6503,11 +6793,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-09-22',
   },
   cosmos: {
     slug: 'cosmos',
-    version: 3,
+    version: 4,
     common_name: 'Cosmos',
     scientific_name: 'Cosmos bipinnatus',
     crop_family: 'asteraceae',
@@ -6791,6 +7081,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           resolution: 'unresolved',
           note: "The three fall gardening publications read when this field was added name vegetables only. Three more that enumerate a fall sowing for annual flowers were read this time and they do not settle it either, because every one of them enumerates the cool season display: Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy annuals sown to hold the shoulder season or to overwinter. This crop is tender and is on none of the three. Iowa State's late summer planting article says what happens to a tender annual instead, naming \"marigolds, coleus, and impatiens\" as the summer annuals pulled out and replaced at that point, which is a statement about a bedding display and not about seed. So the absence still carries no information about whether a sowing made late enough would flower before the frost, and refusing one on that basis would be inventing a bound nobody published. The field stays not_curated, and the engine's own derivation still dates a late window here in the meantime.",
         },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: 'Utah State gives 1 to 2 feet between plants and Georgia gives 12 to 36 inches between plants. Illinois and Iowa State give no spacing at all. No consulted source states a distance between rows, so the field is absent.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: 'No consulted source publishes an equal-distance block spacing for this crop. The two documents that publish one for vegetables, Colorado State CMG GardenNotes 720 and NC State chapter 16, are not cited by this record and neither lists this crop, so the field is absent.',
+        },
       ],
     },
     water: {
@@ -7051,11 +7351,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   courgette: {
     slug: 'courgette',
-    version: 3,
+    version: 4,
     common_name: 'Courgette',
     scientific_name: 'Cucurbita pepo',
     gbif_usage_key: 2874508,
@@ -7240,6 +7540,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 30.5,
         max: 45.7,
       },
+      row_spacing_cm: {
+        min: 91.4,
+        max: 182.9,
+      },
+      block_spacing_cm: {
+        min: 45.7,
+        max: 121.9,
+      },
       confidence: 'medium',
       field_confidence: {
         germination_days: 'low',
@@ -7250,19 +7558,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'How to Grow Summer and Winter Squash in Your Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/summer-and-winter-squash-in-the-garden',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'How to grow squash, soil preparation, plants, and planting and spacing',
+          locator:
+            'How to grow squash, soil preparation, plants, and planting and spacing, and the 4 to 6 feet between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'Summer Squash',
           url: 'https://hgic.clemson.edu/factsheet/summer-squash/',
-          read_on: '2026-08-11',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Planting, soil temperature, the seed depth and the 4 to 6 inches between seeds, thinning, and days to harvest',
+            'Planting, soil temperature, the seed depth and the 4 to 6 inches between seeds, thinning, and days to harvest, and the 3 feet between rows, with 4 to 6 feet between hilled rows',
         },
         {
           tier: 1,
@@ -7298,19 +7607,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Iowa State University Extension and Outreach',
           title: 'Growing Squash in Iowa',
           url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-squash-iowa',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting, seed depth, indoor sowing and spacing',
+          locator:
+            'Planting, seed depth, indoor sowing and spacing, and the 3 to 4 feet between hills and rows',
         },
         {
           tier: 1,
           publisher: 'NC State Extension',
           title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
           url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Table 16-3, Temperatures and time required to grow plants for transplanting, summer squash row',
+            'Table 16-3, Temperatures and time required to grow plants for transplanting, summer squash row, and Table 16-1, Intensive vegetable planting guide, summer squash row',
         },
         {
           tier: 1,
@@ -7326,10 +7636,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops',
+            'Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops, and Table 2, Plant Spacing, summer squash row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
@@ -7402,6 +7712,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'spacing_in_row_cm',
           resolution: 'unresolved',
           note: 'Two other readings are excluded. Minnesota thins to 8 to 12 inches, which is a vining type grown along a row, and Maryland gives 2 to 3 feet for a single plant, which is a plant grown on its own rather than in a thinned row. The record carries the two sources that publish a post-thinning in-row spacing for a bush summer squash, which is what the thinning task states.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: 'Clemson puts rows 3 feet apart and hilled rows 4 to 6 feet apart, Iowa State gives 3 to 4 feet and Utah State gives 4 to 6 feet. The spread is whether the crop is sown in a drill or in hills, which no source ties to a cultivar, so the range covers all of them.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 36 to 48 inches in every direction and NC State's intensive table gives 18 to 24 inches. Both are equal-distance figures and the range covers both.",
         },
       ],
     },
@@ -7727,11 +8047,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   cucumber: {
     slug: 'cucumber',
-    version: 3,
+    version: 4,
     common_name: 'Cucumber',
     scientific_name: 'Cucumis sativus',
     gbif_usage_key: 2874569,
@@ -7931,6 +8251,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 20.3,
         max: 45.7,
       },
+      row_spacing_cm: {
+        min: 76.2,
+        max: 152.4,
+      },
+      block_spacing_cm: {
+        min: 15.2,
+        max: 91.4,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -7939,18 +8267,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'How to Grow Cucumber in Your Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/cucumber-in-the-garden',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'How to grow, plants, planting and spacing, and mulch',
+          locator:
+            'How to grow, plants, planting and spacing, and mulch, and the 4 feet between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'Cucumber',
           url: 'https://hgic.clemson.edu/factsheet/cucumber/',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting, soil temperature and spacing, and Harvesting & Storage',
+          locator:
+            'Planting, soil temperature and spacing, and Harvesting & Storage, and the 5 feet between untrellised rows with 3 feet between trellised rows',
         },
         {
           tier: 1,
@@ -7967,9 +8297,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'University of Georgia Extension',
           title: 'Growing Cucumbers in the Home Garden, Circular 1034',
           url: 'https://fieldreport.caes.uga.edu/publications/C1034/',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Soil temperature, planting and spacing, and days from planting to harvest',
+          locator:
+            'Soil temperature, planting and spacing, and days from planting to harvest, and the 30 inches between trellised rows',
         },
         {
           tier: 1,
@@ -7985,10 +8316,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'NC State Extension',
           title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
           url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Table 16-3, Temperatures and time required to grow plants for transplanting, cucumber row',
+            'Table 16-3, Temperatures and time required to grow plants for transplanting, cucumber row, and Table 16-1, Intensive vegetable planting guide, cucumber row',
         },
         {
           tier: 1,
@@ -8004,10 +8335,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops',
+            'Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops, and Table 2, Plant Spacing, cucumbers row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
@@ -8065,6 +8396,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'days_to_maturity',
           resolution: 'widened_range',
           note: 'Clemson gives about 50 to 70 days, University of Georgia gives 50 to 70 from planting, and Maryland gives 50 to 65 from seed. All three count from sowing and the range covers all three.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Trellising is what splits these. Georgia gives 30 inches and Clemson 3 feet between trellised rows; Clemson gives 5 feet untrellised and Utah State 4 feet. A plant is trellised or not by the gardener's choice, which this record does not hold, so the range covers both ways of growing it.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 6 inches in every direction for a trellised cucumber and 24 to 36 inches untrellised; NC State's intensive table gives 12 inches. The range covers all three, and the same trellis question splits them.",
         },
       ],
     },
@@ -8400,11 +8741,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   kale: {
     slug: 'kale',
-    version: 1,
+    version: 2,
     common_name: 'Kale',
     scientific_name: 'Brassica oleracea var. acephala',
     crop_family: 'brassica',
@@ -8539,6 +8880,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 30.5,
         max: 30.5,
       },
+      row_spacing_cm: {
+        min: 61,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 15.2,
+        max: 15.2,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -8547,10 +8896,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'How to Grow Kale in Your Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/kale-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Planting and spacing, seed depth, transplant timing and cultivar days to maturity',
+            'Planting and spacing, seed depth, transplant timing and cultivar days to maturity, and the 2 feet between rows',
         },
         {
           tier: 1,
@@ -8567,9 +8916,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Table 2, Vegetables Planting Chart, kale row',
+          locator:
+            'Table 2, Vegetables Planting Chart, kale row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -8608,6 +8958,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Kale row',
+        },
       ],
       conflicts: [
         {
@@ -8629,6 +8988,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
           note: 'All three fall gardening publications name kale, and this record still states no late sowing, because it states no outdoor sowing window at all. The reason is the one the conflict above gives: no consulted source publishes a kale sowing date as an offset from a frost, so the record carries the transplant path alone and a late window would have nothing to be dated inside. This field is the one to revisit the day an offset arrives.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 2 feet between rows and Clemson's planting chart gives 36 inches. The range covers both.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: "NC State's intensive table gives 6 inches in every direction, which is half the 12 inches Utah State stands kale at in a row. Only one consulted source publishes an equal-distance figure for kale, so there is nothing to check it against.",
         },
       ],
     },
@@ -8865,11 +9234,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   kohlrabi: {
     slug: 'kohlrabi',
-    version: 1,
+    version: 2,
     common_name: 'Kohlrabi',
     scientific_name: 'Brassica oleracea var. gongylodes',
     crop_family: 'brassica',
@@ -9009,6 +9378,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 15.2,
         max: 15.2,
       },
+      row_spacing_cm: {
+        min: 30.5,
+        max: 30.5,
+      },
+      block_spacing_cm: {
+        min: 10.2,
+        max: 22.9,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -9017,9 +9394,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Kohlrabi in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/kohlrabi-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, timing and cultivar days to maturity',
+          locator:
+            'Planting and spacing, seed depth, timing and cultivar days to maturity, and the 1 foot between rows',
         },
         {
           tier: 1,
@@ -9035,9 +9413,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Cool Season Vegetables, Hardy Vegetables, when to plant',
+          locator:
+            'Cool Season Vegetables, Hardy Vegetables, when to plant, and Table 1, Plant Spacing, kohlrabi row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
@@ -9067,12 +9446,26 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Kohlrabi row',
+        },
       ],
       conflicts: [
         {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: "Utah State's six inches is what the plants stand at once the row is thinned. No consulted source publishes a distance between seeds at sowing, so the field is absent rather than carrying the thinning figure at sowing time.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 7 to 9 inches in every direction and NC State's intensive table gives 4 inches. The range covers both.",
         },
       ],
     },
@@ -9303,11 +9696,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   lettuce: {
     slug: 'lettuce',
-    version: 1,
+    version: 2,
     common_name: 'Lettuce',
     scientific_name: 'Lactuca sativa',
     crop_family: 'asteraceae',
@@ -9464,6 +9857,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 10.2,
         max: 30.5,
       },
+      row_spacing_cm: {
+        min: 30.5,
+        max: 45.7,
+      },
+      block_spacing_cm: {
+        min: 10.2,
+        max: 25.4,
+      },
       confidence: 'high',
       field_confidence: {},
       sources: [
@@ -9472,9 +9873,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Lettuce in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/lettuce-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, emergence and soil temperature',
+          locator:
+            'Planting and spacing, seed depth, emergence and soil temperature, and the 12 to 18 inches between rows',
         },
         {
           tier: 1,
@@ -9522,6 +9924,26 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 1, Plant Spacing column, lettuce, leaf types row, and footnote 2 on equal-distance spacing',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 16-1, Intensive vegetable planting guide, Lettuce, head and Lettuce, leaf row',
+        },
       ],
       conflicts: [
         {
@@ -9538,6 +9960,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'Maryland gives "10 to 20 seeds per foot of row", which is a rate rather than a distance between seeds. The field is absent rather than carrying a distance derived by dividing.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 7 to 9 inches in every direction for leaf types. NC State's intensive table splits the crop: 4 to 6 inches for leaf lettuce and 10 inches for head lettuce. This record covers both kinds of lettuce, so the range covers both figures.",
         },
       ],
     },
@@ -9803,11 +10230,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   marigold: {
     slug: 'marigold',
-    version: 3,
+    version: 4,
     common_name: 'French marigold',
     scientific_name: 'Tagetes patula',
     crop_family: 'asteraceae',
@@ -10122,6 +10549,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
           note: "The three fall gardening publications read when this field was added name vegetables only. Three more that enumerate a fall sowing for annual flowers were read this time and they do not settle it either, because every one of them enumerates the cool season display: Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy annuals sown to hold the shoulder season or to overwinter. This crop is tender and is on none of the three. Iowa State's late summer planting article says what happens to a tender annual instead, naming \"marigolds, coleus, and impatiens\" as the summer annuals pulled out and replaced at that point, which is a statement about a bedding display and not about seed. So the absence still carries no information about whether a sowing made late enough would flower before the frost, and refusing one on that basis would be inventing a bound nobody published. The field stays not_curated, and the engine's own derivation still dates a late window here in the meantime.",
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: "Clemson gives 8 to 10 inches for French marigolds and 12 to 16 for African ones, and Penn State gives the same shape of figure. All of them are between plants. Penn State's seed-sowing sheet mentions rows 2 to 3 inches apart, but those are furrows in a propagation flat rather than rows in a bed, and they are not marigold-specific. No consulted source states a distance between rows in the garden, so the field is absent.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: 'No consulted source publishes an equal-distance block spacing for this crop. The two documents that publish one for vegetables, Colorado State CMG GardenNotes 720 and NC State chapter 16, are not cited by this record and neither lists this crop, so the field is absent.',
         },
       ],
     },
@@ -10453,11 +10890,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   mustard: {
     slug: 'mustard',
-    version: 2,
+    version: 3,
     common_name: 'Mustard',
     scientific_name: 'Brassica juncea',
     crop_family: 'brassica',
@@ -10596,6 +11033,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 5.1,
         max: 7.6,
       },
+      row_spacing_cm: {
+        min: 30.5,
+        max: 76.2,
+      },
+      block_spacing_cm: {
+        min: 10.2,
+        max: 15.2,
+      },
       confidence: 'high',
       field_confidence: {},
       sources: [
@@ -10604,18 +11049,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Mustard in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/mustard-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, germination and transplant timing',
+          locator:
+            'Planting and spacing, seed depth, germination and transplant timing, and the 12 inches between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Table 2, Vegetables Planting Chart, mustard row',
+          locator:
+            'Table 2, Vegetables Planting Chart, mustard row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -10654,12 +11101,26 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Mustard row',
+        },
       ],
       conflicts: [
         {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: "Utah State's three inches and Clemson's two are both what the plants stand at once the row is thinned. Neither publishes a distance between seeds at sowing, so the field is absent rather than carrying the thinning figure at sowing time.",
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 12 inches between rows and Clemson's planting chart gives 30. Clemson's row is labelled Lettuce, Mustard and sits after its two lettuce rows; it is the only mustard row in that chart. The range covers both.",
         },
       ],
     },
@@ -10902,11 +11363,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   nasturtium: {
     slug: 'nasturtium',
-    version: 3,
+    version: 4,
     common_name: 'Nasturtium',
     scientific_name: 'Tropaeolum majus',
     crop_family: 'other',
@@ -11211,6 +11672,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           resolution: 'unresolved',
           note: 'Three publications that enumerate a fall sowing for annual flowers were read for this field and they do not agree about this crop. Iowa State puts it among the cool season annuals a fall planting takes, set out mid to late September; Clemson lists it without the mark it gives the ones that can be sown as seed in the fall and gives it as "seed in early spring" instead; Georgia leaves it off its Annuals to Sow in Fall list. The one publication that does include it means a sowing that holds the shoulder season rather than one dated so the crop reaches picking before the frost, so it cannot support counted_back_from_frost, and two publications leaving a crop off a list of that other kind of sowing cannot support none. The field stays not_curated, and the engine\'s own derivation still dates a late window here in the meantime.',
         },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: "Wisconsin gives 10 to 12 inches between plants and NC State's plant toolbox gives a mature spread rather than a planting distance. No consulted source states a distance between rows, so the field is absent.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: 'No consulted source publishes an equal-distance block spacing for this crop. The two documents that publish one for vegetables, Colorado State CMG GardenNotes 720 and NC State chapter 16, are not cited by this record and neither lists this crop, so the field is absent.',
+        },
       ],
     },
     water: {
@@ -11479,11 +11950,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   parsnip: {
     slug: 'parsnip',
-    version: 1,
+    version: 2,
     common_name: 'Parsnip',
     scientific_name: 'Pastinaca sativa',
     crop_family: 'apiaceae',
@@ -11624,6 +12095,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 7.6,
         max: 7.6,
       },
+      row_spacing_cm: {
+        min: 45.7,
+        max: 61,
+      },
+      block_spacing_cm: {
+        min: 12.7,
+        max: 15.2,
+      },
       confidence: 'high',
       field_confidence: {},
       sources: [
@@ -11632,18 +12111,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip',
           url: 'https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Parsnip, seeding, thinning, germination and days to harvest',
+          locator:
+            'Parsnip, seeding, thinning, germination and days to harvest, and the 18 to 24 inches between rows',
         },
         {
           tier: 1,
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Cool Season Vegetables, Semi-Hardy Vegetables, when to plant',
+          locator:
+            'Cool Season Vegetables, Semi-Hardy Vegetables, when to plant, and Table 1, Plant Spacing, parsnips row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
@@ -11911,11 +12392,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   pea: {
     slug: 'pea',
-    version: 1,
+    version: 2,
     common_name: 'Pea',
     scientific_name: 'Pisum sativum',
     crop_family: 'fabaceae',
@@ -12065,6 +12546,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 2.5,
         max: 5.1,
       },
+      row_spacing_cm: {
+        min: 30.5,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 2.5,
+        max: 15.2,
+      },
       confidence: 'high',
       field_confidence: {},
       sources: [
@@ -12073,18 +12562,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Peas in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/peas-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, emergence and succession',
+          locator:
+            'Planting and spacing, seed depth, emergence and succession, and the 12 to 24 inches between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetable planting chart, Peas Garden row',
+          locator:
+            'Vegetable planting chart, Peas Garden row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -12123,12 +12614,41 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 1, Plant Spacing column, peas row, and footnote 2 on equal-distance spacing',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Pea row',
+        },
       ],
       conflicts: [
         {
           field: 'days_to_maturity',
           resolution: 'widened_range',
           note: 'Utah State gives 60 to 70 days and Clemson gives 65 to 80. Both are published for garden peas across a range of varieties, so the record carries the union rather than picking a side.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 12 to 24 inches between rows and Clemson's planting chart gives 36. The range covers both.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 4 to 6 inches in every direction and NC State's intensive table gives 1 to 3 inches. The range covers both. Colorado State also offers a 3 by 8 inch rectangle, which is not an equal-distance figure and is not read into this field.",
         },
       ],
     },
@@ -12421,11 +12941,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   radish: {
     slug: 'radish',
-    version: 2,
+    version: 3,
     common_name: 'Radish',
     scientific_name: 'Raphanus sativus',
     gbif_usage_key: 3042782,
@@ -12607,6 +13127,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 2.5,
         max: 10.2,
       },
+      row_spacing_cm: {
+        min: 25.4,
+        max: 61,
+      },
+      block_spacing_cm: {
+        min: 2.5,
+        max: 7.6,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -12615,9 +13143,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Radishes in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/radishes-in-the-garden',
-          read_on: '2026-08-07',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'How to grow, soil temperature and seeding depth, and the 10 day interval',
+          locator:
+            'How to grow, soil temperature and seeding depth, and the 10 day interval, and the 10 to 12 inches between rows',
         },
         {
           tier: 1,
@@ -12634,19 +13163,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-07',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Hardy Vegetables, When to plant',
+          locator:
+            'Hardy Vegetables, When to plant, and Table 1, Plant Spacing, radishes row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1305: Carrot, Beet, Radish & Parsnip',
           url: 'https://hgic.clemson.edu/factsheet/carrot-beet-radish-parsnip/',
-          read_on: '2026-08-11',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Radish, Cultural Practices, the seven to 10 day planting interval and the inch between seeds',
+            'Radish, Cultural Practices, the seven to 10 day planting interval and the inch between seeds, and the 12 to 24 inches between rows',
         },
         {
           tier: 1,
@@ -12675,6 +13205,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-14',
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Radish row',
         },
       ],
       conflicts: [
@@ -12707,6 +13246,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_outdoor_weeks_relative_to_last_frost',
           resolution: 'unresolved',
           note: "The opening is Colorado State's figure of 2 to 4 weeks before the average last spring frost, and the record takes the earlier end because radish survives a frosty nip. No consulted source states when the spring window closes. Utah State says only that the crop grows best below 80 F and turns hot and hollow above it, which is early summer at any latitude, so the closing is six weeks after the last frost. That half of the field is unsupported by a number, which is why this group is medium rather than high. The soil temperature gate in the same group is the check that actually protects the sowing.",
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: 'Utah State gives 10 to 12 inches between rows and Clemson HGIC 1305 gives 12 to 24. The range covers both.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 2 to 3 inches in every direction and NC State's intensive table gives 1 to 2 inches. The range covers both.",
         },
       ],
     },
@@ -12997,11 +13546,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-09-22',
   },
   spinach: {
     slug: 'spinach',
-    version: 1,
+    version: 2,
     common_name: 'Spinach',
     scientific_name: 'Spinacia oleracea',
     crop_family: 'amaranthaceae',
@@ -13162,6 +13711,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 7.6,
         max: 15.2,
       },
+      row_spacing_cm: {
+        min: 30.5,
+        max: 76.2,
+      },
+      block_spacing_cm: {
+        min: 10.2,
+        max: 15.2,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -13170,9 +13727,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Spinach in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/spinach-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, emergence and germination temperature',
+          locator:
+            'Planting and spacing, seed depth, emergence and germination temperature, and the 12 inches between rows',
         },
         {
           tier: 1,
@@ -13188,9 +13746,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetables Planting Chart, spinach row',
+          locator:
+            'Vegetables Planting Chart, spinach row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -13229,6 +13788,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 1, Plant Spacing column, spinach row, and footnote 2 on equal-distance spacing',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Spinach row',
+        },
       ],
       conflicts: [
         {
@@ -13240,6 +13818,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'succession_habit',
           resolution: 'unresolved',
           note: 'Maryland says to "make several small plantings several days apart for a longer harvest" and Clemson marks spinach as a crop to plant sequentially to extend the season. Both describe the practice and neither publishes a number of days, and several days is not an interval a scheduler can count with. The record says single sowing rather than claiming a gap no source states.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 12 inches between rows and Clemson's planting chart gives 30. The range covers both.",
         },
       ],
     },
@@ -13523,11 +14106,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   'spring-onion': {
     slug: 'spring-onion',
-    version: 2,
+    version: 3,
     common_name: 'Spring onion',
     scientific_name: 'Allium cepa',
     crop_family: 'allium',
@@ -13673,6 +14256,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 5.1,
         max: 10.2,
       },
+      row_spacing_cm: {
+        min: 20.3,
+        max: 76.2,
+      },
+      block_spacing_cm: {
+        min: 5.1,
+        max: 7.6,
+      },
       confidence: 'medium',
       field_confidence: {},
       sources: [
@@ -13681,9 +14272,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Onions in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/onions-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, emergence and green onion harvest',
+          locator:
+            'Planting and spacing, seed depth, emergence and green onion harvest, and the 8 to 16 inches between rows',
         },
         {
           tier: 1,
@@ -13731,6 +14323,26 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'HGIC 1256: Planning a Garden',
+          url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 2, Vegetables Planting Chart, Onions, Green row, the between-row half of the spacing column',
+        },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 1, Plant Spacing column, onions, green row, and footnote 2 on equal-distance spacing',
+        },
       ],
       conflicts: [
         {
@@ -13742,6 +14354,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'days_to_maturity',
           resolution: 'widened_range',
           note: "Utah State publishes only the earliest date a green onion can be pulled and no late end, because the crop is thinned and used over weeks rather than lifted on a day. That one open-ended figure is why the field was a point and was marked low. Minnesota closes it: its midsummer table gives green onion 60 to 70 days, counted from a sowing rather than from sets, which is how this record is sown. The range now covers both tier 1 figures rather than either alone. Clemson's chart gives 35 to 45 days but counts from sets, which is a different crop, and stays out of the range.",
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 8 to 16 inches between rows and Clemson's planting chart gives 30 for green onions. The range covers both.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: "Colorado State gives green onions 2 to 3 inches in every direction. NC State's intensive table has a single Onion row of 2 to 4 inches which never says whether it means green onions or bulb onions, and this record is a green onion, so that figure is left out rather than read into the range.",
         },
       ],
     },
@@ -13967,11 +14589,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-20',
+    last_reviewed: '2026-09-22',
   },
   squash: {
     slug: 'squash',
-    version: 3,
+    version: 4,
     common_name: 'Winter squash',
     scientific_name: 'Cucurbita maxima',
     gbif_usage_key: 2874515,
@@ -14176,6 +14798,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 61,
         max: 152.4,
       },
+      row_spacing_cm: {
+        min: 91.4,
+        max: 243.8,
+      },
+      block_spacing_cm: {
+        min: 61,
+        max: 121.9,
+      },
       confidence: 'medium',
       field_confidence: {
         germination_days: 'low',
@@ -14186,18 +14816,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'How to Grow Summer and Winter Squash in Your Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/summer-and-winter-squash-in-the-garden',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'How to grow squash, soil preparation, plants, and planting and spacing',
+          locator:
+            'How to grow squash, soil preparation, plants, and planting and spacing, and the 4 to 6 feet between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'Pumpkins & Winter Squash',
           url: 'https://hgic.clemson.edu/factsheet/pumpkins-winter-squash/',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting, soil temperature, seed depth and spacing',
+          locator:
+            'Planting, soil temperature, seed depth and spacing, and the 3 to 5 feet between bush rows with 6 to 8 feet between large-vined rows',
         },
         {
           tier: 1,
@@ -14214,10 +14846,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'University of Maryland Extension',
           title: 'Growing Winter Squash in a Home Garden',
           url: 'https://extension.umd.edu/resource/growing-winter-squash-home-garden',
-          read_on: '2026-08-11',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Planting winter squash facts, the 3 to 4 feet between seeds, days to maturity, spacing and transplants',
+            'Planting winter squash facts, the 3 to 4 feet between seeds, days to maturity, spacing and transplants, and the 6 to 8 feet between rows',
         },
         {
           tier: 1,
@@ -14233,9 +14865,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Iowa State University Extension and Outreach',
           title: 'Growing Squash in Iowa',
           url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-squash-iowa',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting, seed depth, indoor sowing and winter squash spacing',
+          locator:
+            'Planting, seed depth, indoor sowing and winter squash spacing, and the 5 to 7 feet between rows',
         },
         {
           tier: 1,
@@ -14251,10 +14884,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-09',
+          read_on: '2026-09-22',
           curator: 'ted',
           locator:
-            'Warm Season Vegetables, Very Tender Vegetables, and note 3 on transplanting vine crops',
+            'Warm Season Vegetables, Very Tender Vegetables, and note 3 on transplanting vine crops, and Table 2, Plant Spacing, winter squash row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
@@ -14283,6 +14916,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-14',
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Squash, winter row',
         },
       ],
       conflicts: [
@@ -14345,6 +14987,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'late_sowing_habit',
           resolution: 'unresolved',
           note: "No consulted source names this crop among those a sowing made late in the year is made of. Iowa State's tender, semi-hardy and hardy fall planting tables, Minnesota's midsummer list and New Hampshire's fall chart name summer squash, cucumber and green beans between them, and not one of the three names this crop. So the refusal is the curator's own bound rather than a figure any source publishes, and it is the silent direction: the product says nothing once the curated band above shuts rather than dating a sowing on arithmetic alone.",
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: 'Vine size is what splits these. Clemson gives 3 to 5 feet between rows of bush and short-vined varieties and 6 to 8 feet for large-vined ones; Maryland gives 6 to 8 feet, Iowa State 5 to 7 and Utah State 4 to 6. This record covers winter squash of every vine size, so the range covers all of them.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 36 to 48 inches in every direction and NC State's intensive table gives 24 to 36 inches. The range covers both.",
         },
       ],
     },
@@ -14674,11 +15326,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   sunflower: {
     slug: 'sunflower',
-    version: 3,
+    version: 4,
     common_name: 'Sunflower',
     scientific_name: 'Helianthus annuus',
     crop_family: 'asteraceae',
@@ -14941,6 +15593,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           resolution: 'unresolved',
           note: "Mississippi State stops the sowings 60 days before the first frost for a cultivar it says blooms in about 50, which is a margin of ten days on top of the count. This record carries no margin of its own and does not need one: the engine reads days to maturity at its slow end, which is 120 days here against the 70 of the fastest cultivar the same sources publish, so the last sowing it dates is already seven weeks earlier than a fast cultivar would justify. Adding the source's margin on top of that would be counting the same caution twice.",
         },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: 'Missouri gives three in-row figures by variety height and says to plant in rows and make a trench an inch deep, without ever saying how far apart the trenches go. Iowa State, Minnesota and Mississippi State all give a distance between plants only, and Illinois mentions staggered rows with no distance. No consulted source states a distance between rows, so the field is absent.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: 'No consulted source publishes an equal-distance block spacing for this crop. The two documents that publish one for vegetables, Colorado State CMG GardenNotes 720 and NC State chapter 16, are not cited by this record and neither lists this crop, so the field is absent.',
+        },
       ],
     },
     water: {
@@ -15199,11 +15861,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   'sweet-pea': {
     slug: 'sweet-pea',
-    version: 4,
+    version: 5,
     common_name: 'Sweet pea',
     scientific_name: 'Lathyrus odoratus',
     crop_family: 'fabaceae',
@@ -15380,6 +16042,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.7,
         max: 30.5,
       },
+      row_spacing_cm: {
+        min: 121.9,
+        max: 182.9,
+      },
       confidence: 'medium',
       field_confidence: {
         days_to_maturity: 'low',
@@ -15400,9 +16066,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Cornell University High Tunnel Production',
           title: 'Cut flower crops: Sweet peas',
           url: 'https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/',
-          read_on: '2026-08-13',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Propagation, the 24 hour soak and germination in 10 to 21 days at 60 F',
+          locator:
+            'Propagation, the 24 hour soak and germination in 10 to 21 days at 60 F, and the 4 to 6 feet between trellised rows',
         },
         {
           tier: 1,
@@ -15479,6 +16146,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'spacing_in_row_cm',
           resolution: 'widened_range',
           note: "Oregon State thins to five to six inches and Georgia's quick reference gives twelve. Both are tier 1 and they are describing different things: Oregon State is growing a row of stems up a trellis for cutting and Georgia is placing a plant in a bed. The record covers both rather than picking one, and states no midpoint because no source states one.",
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: "Cornell's four to six feet is a high tunnel cut-flower layout, where the path is sized for working between trellises rather than for a home garden row. It is the only row distance any consulted source publishes for this crop, so the record takes it rather than leaving the field absent. Where a home-garden figure does exist the record prefers it, as the cherry tomato record's own note says.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: 'No consulted source publishes an equal-distance block spacing for this crop. The two documents that publish one for vegetables, Colorado State CMG GardenNotes 720 and NC State chapter 16, are not cited by this record and neither lists this crop, so the field is absent.',
         },
       ],
     },
@@ -15798,11 +16475,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-13',
+    last_reviewed: '2026-09-22',
   },
   'sweet-pepper': {
     slug: 'sweet-pepper',
-    version: 1,
+    version: 2,
     common_name: 'Sweet pepper',
     scientific_name: 'Capsicum annuum',
     crop_family: 'solanaceae',
@@ -15967,6 +16644,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 45.7,
         max: 45.7,
       },
+      row_spacing_cm: {
+        min: 45.7,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 22.9,
+        max: 45.7,
+      },
       confidence: 'high',
       field_confidence: {
         hardening_off_days: 'low',
@@ -15977,18 +16662,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Peppers in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, germination temperature and transplant age',
+          locator:
+            'Planting and spacing, seed depth, germination temperature and transplant age, and the 18 to 24 inches between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetable planting chart, Pepper row',
+          locator:
+            'Vegetable planting chart, Pepper row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -16004,9 +16691,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'NC State Extension',
           title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
           url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Transplants, hardening off',
+          locator:
+            'Transplants, hardening off, and Table 16-1, Intensive vegetable planting guide, pepper row',
+        },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 2, Plant Spacing column, pepper row, and footnote 2 on equal-distance spacing',
         },
       ],
       conflicts: [
@@ -16019,6 +16717,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'propagation_methods',
           resolution: 'unresolved',
           note: 'Utah State allows a garden sowing two weeks before the last frost. Colorado State classes the pepper as intolerant of frost and of cool spring winds, and says a week of days below 55 F can stunt the crop. The record keeps the transplant path only, because a sowing date that only works in Utah is a sowing date that fails everywhere else.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 18 to 24 inches between rows and Clemson's planting chart gives 36. The range covers both.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 15 to 18 inches in every direction and NC State's intensive table gives 9 to 12 inches. The range covers both.",
         },
       ],
     },
@@ -16330,11 +17038,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   sweetcorn: {
     slug: 'sweetcorn',
-    version: 2,
+    version: 3,
     common_name: 'Sweet corn',
     scientific_name: 'Zea mays',
     crop_family: 'poaceae',
@@ -16485,6 +17193,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 17.8,
         max: 22.9,
       },
+      row_spacing_cm: {
+        min: 61,
+        max: 91.4,
+      },
+      block_spacing_cm: {
+        min: 30.5,
+        max: 30.5,
+      },
       confidence: 'high',
       field_confidence: {},
       sources: [
@@ -16493,18 +17209,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Sweet Corn in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/sweet-corn-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, soil temperature and succession',
+          locator:
+            'Planting and spacing, seed depth, soil temperature and succession, and the 24 to 30 inches between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetable planting chart, Sweet Corn row',
+          locator:
+            'Vegetable planting chart, Sweet Corn row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -16535,6 +17253,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           locator:
             'April, "Make a second planting within 2 to 3 weeks of the first planting of snap beans, corn, and squash" and "Within 3 to 4 weeks of the first planting, plant more lima beans and corn"',
         },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Corn, sweet row',
+        },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 2, Plant Spacing, corn row, which gives a rectangle rather than one distance',
+        },
       ],
       conflicts: [
         {
@@ -16546,6 +17283,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_outdoor_weeks_relative_to_last_frost',
           resolution: 'widened_range',
           note: 'Utah State closes the sowing window with a calendar date, early July, which does not transfer to another latitude, so the far end used to be a derivation from its 10 to 14 day interval and the field was marked low over it. Georgia publishes the figure instead, and names corn twice: a second planting "within 2 to 3 weeks of the first" and more corn "within 3 to 4 weeks of the first planting". The record takes the outer of the two rather than the nearer, which is what covering both means here, and it is a count of weeks rather than a date so it carries to any latitude. What this field never states is when the season closes: that is `late_sowing_habit` above, counted back from the first autumn frost.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'widened_range',
+          note: "Utah State gives 24 to 30 inches between rows and Clemson's planting chart gives 36. The range covers both.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: "NC State's intensive table gives 12 inches in every direction. Colorado State, which is the usual equal-distance source, publishes sweet corn as a 12 by 30 inch or 9 by 36 inch rectangle rather than as one distance, so it states no equal-distance figure for this crop and nothing checks NC State's.",
         },
       ],
     },
@@ -16810,11 +17557,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-20',
+    last_reviewed: '2026-09-22',
   },
   'swiss-chard': {
     slug: 'swiss-chard',
-    version: 1,
+    version: 2,
     common_name: 'Swiss chard',
     scientific_name: 'Beta vulgaris subsp. cicla',
     crop_family: 'amaranthaceae',
@@ -16975,6 +17722,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 10.2,
         max: 30.5,
       },
+      row_spacing_cm: {
+        min: 30.5,
+        max: 30.5,
+      },
+      block_spacing_cm: {
+        min: 10.2,
+        max: 22.9,
+      },
       confidence: 'high',
       field_confidence: {},
       sources: [
@@ -16992,9 +17747,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Swiss Chard in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/swiss-chard-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, emergence and germination temperature',
+          locator:
+            'Planting and spacing, seed depth, emergence and germination temperature, and the 12 inches between rows',
         },
         {
           tier: 1,
@@ -17033,6 +17789,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 1, Plant Spacing column, swiss chard row, and footnote 2 on equal-distance spacing',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Chard, Swiss row',
+        },
       ],
       conflicts: [
         {
@@ -17044,6 +17819,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'spacing_in_row_cm',
           resolution: 'widened_range',
           note: "Maryland publishes two standing spacings for the same crop and says why: four inches for leaves picked young, and eight to 12 inches for plants grown on to full size. Utah State's six inches sits between them. The range covers the narrowest and the widest rather than picking one, because both are correct for the way each source expects the crop to be picked.",
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 7 to 9 inches in every direction and NC State's intensive table gives 4 to 6 inches. The range covers both.",
         },
       ],
     },
@@ -17271,11 +18051,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   turnip: {
     slug: 'turnip',
-    version: 1,
+    version: 2,
     common_name: 'Turnip',
     scientific_name: 'Brassica rapa subsp. rapa',
     crop_family: 'brassica',
@@ -17414,6 +18194,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 5.1,
         max: 7.6,
       },
+      row_spacing_cm: {
+        min: 35.6,
+        max: 76.2,
+      },
+      block_spacing_cm: {
+        min: 7.6,
+        max: 15.2,
+      },
       confidence: 'high',
       field_confidence: {},
       sources: [
@@ -17422,18 +18210,19 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Clemson Cooperative Extension',
           title: 'Turnips & Rutabagas',
           url: 'https://hgic.clemson.edu/factsheet/turnips-rutabagas/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting, seed depth and in-row spacing',
+          locator: 'Planting, seed depth and in-row spacing, and the 14 to 18 inches between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Table 2, Vegetables Planting Chart, turnips row',
+          locator:
+            'Table 2, Vegetables Planting Chart, turnips row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -17449,9 +18238,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Colorado State University Extension',
           title: 'CMG GardenNotes #720: Vegetable Planting Guide',
           url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Cool Season Vegetables, Hardy Vegetables, when to plant',
+          locator:
+            'Cool Season Vegetables, Hardy Vegetables, when to plant, and Table 1, Plant Spacing, turnips row, with footnote 2 on equal-distance spacing',
         },
         {
           tier: 1,
@@ -17481,12 +18271,31 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator: 'Table 16-1, Intensive vegetable planting guide, Turnip row',
+        },
       ],
       conflicts: [
         {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'Clemson sows turnip either along a line or by broadcasting the seed and raking it in, and publishes only the distance the plants are thinned to. A broadcast has no distance between seeds at all, so the field is absent rather than carrying the thinning figure at sowing time.',
+        },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: 'Two Clemson documents disagree with each other. The Turnips & Rutabagas factsheet puts rows 14 to 18 inches apart and the planting chart in HGIC 1256 puts them 30 inches apart. Same publisher, same kind of home-garden advice, and neither document mentions the other. The range spans both because capacity reads the wider figure, which is the safe direction, not because the truth is known to lie between.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'widened_range',
+          note: "Colorado State gives 4 to 6 inches in every direction and NC State's intensive table gives 3 to 4 inches. The range covers both.",
         },
       ],
     },
@@ -17717,11 +18526,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-09-22',
   },
   watermelon: {
     slug: 'watermelon',
-    version: 2,
+    version: 3,
     common_name: 'Watermelon',
     scientific_name: 'Citrullus lanatus',
     crop_family: 'cucurbit',
@@ -17883,6 +18692,14 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 61,
         max: 152.4,
       },
+      row_spacing_cm: {
+        min: 121.9,
+        max: 182.9,
+      },
+      block_spacing_cm: {
+        min: 91.4,
+        max: 121.9,
+      },
       confidence: 'medium',
       field_confidence: {
         hardening_off_days: 'low',
@@ -17893,18 +18710,20 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Utah State University Extension',
           title: 'Watermelon in the Garden',
           url: 'https://extension.usu.edu/yardandgarden/research/watermelon-in-the-garden',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Planting and spacing, seed depth, soil temperature and transplant age',
+          locator:
+            'Planting and spacing, seed depth, soil temperature and transplant age, and the 4 to 6 feet between rows',
         },
         {
           tier: 1,
           publisher: 'Clemson Cooperative Extension',
           title: 'HGIC 1256: Planning a Garden',
           url: 'https://hgic.clemson.edu/factsheet/planning-a-garden/',
-          read_on: '2026-08-12',
+          read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Vegetable planting chart, Watermelon row',
+          locator:
+            'Vegetable planting chart, Watermelon row, the between-row half of the spacing column',
         },
         {
           tier: 1,
@@ -17951,6 +18770,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-14',
           curator: 'ted',
           locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
+        {
+          tier: 1,
+          publisher: 'Colorado State University Extension',
+          title: 'CMG GardenNotes #720: Vegetable Planting Guide',
+          url: 'https://cmg.extension.colostate.edu/Gardennotes/720.pdf',
+          read_on: '2026-09-22',
+          curator: 'ted',
+          locator:
+            'Table 2, Plant Spacing column, watermelons row, and footnote 2 on equal-distance spacing',
         },
       ],
       conflicts: [
@@ -18249,11 +19078,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
   zinnia: {
     slug: 'zinnia',
-    version: 3,
+    version: 4,
     common_name: 'Zinnia',
     scientific_name: 'Zinnia elegans',
     crop_family: 'asteraceae',
@@ -18545,6 +19374,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           resolution: 'unresolved',
           note: "The three fall gardening publications read when this field was added name vegetables only. Three more that enumerate a fall sowing for annual flowers were read this time and they do not settle it either, because every one of them enumerates the cool season display: Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy annuals sown to hold the shoulder season or to overwinter. This crop is tender and is on none of the three. Iowa State's late summer planting article says what happens to a tender annual instead, naming \"marigolds, coleus, and impatiens\" as the summer annuals pulled out and replaced at that point, which is a statement about a bedding display and not about seed. So the absence still carries no information about whether a sowing made late enough would flower before the frost, and refusing one on that basis would be inventing a bound nobody published. The field stays not_curated, and the engine's own derivation still dates a late window here in the meantime.",
         },
+        {
+          field: 'row_spacing_cm',
+          resolution: 'unresolved',
+          note: 'Clemson says that when planting multiple rows of zinnias, space them 12 to 18 inches apart. The nearest noun to them is rows, which would make this a row distance, but the same section already gives between-plant figures of 8 to 24 inches and 12 to 18 sits inside that band, so the sentence reads either way. Minnesota gives 8 to 24 inches between plants and does not settle it. One ambiguous clause is not a figure a reader can check, so the field is absent.',
+        },
+        {
+          field: 'block_spacing_cm',
+          resolution: 'unresolved',
+          note: 'No consulted source publishes an equal-distance block spacing for this crop. The two documents that publish one for vegetables, Colorado State CMG GardenNotes 720 and NC State chapter 16, are not cited by this record and neither lists this crop, so the field is absent.',
+        },
       ],
     },
     water: {
@@ -18804,6 +19643,6 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-21',
+    last_reviewed: '2026-09-22',
   },
 };

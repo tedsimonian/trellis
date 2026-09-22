@@ -13,7 +13,7 @@
 # different failure from the one in the bed.
 
 slug: calendula
-version: 3
+version: 4
 common_name: Calendula
 scientific_name: Calendula officinalis
 crop_family: asteraceae
@@ -187,6 +187,7 @@ sowing:
   # What the plants stand at. Utah State thins to 8 to 12 inches and New
   # Hampshire spaces at 16. Eight inches is 20.3 cm and 16 inches is 40.6 cm.
   spacing_in_row_cm: { min: 20.3, max: 40.6 }
+  row_spacing_cm: { min: 40.6, max: 40.6 }
   confidence: medium
   sources:
     - tier: 1
@@ -207,9 +208,11 @@ sowing:
       publisher: University of New Hampshire Extension
       title: How to grow calendula (Calendula officinalis)
       url: https://extension.unh.edu/resource/how-grow-calendula-calendula-officinalis
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: The quick facts, planting depth, germination in 10 to 15 days, 16 inch spacing and maturity in 30 to 50 days
+      locator: >-
+        The quick facts, planting depth, germination in 10 to 15 days, 16 inch
+        spacing and maturity in 30 to 50 days, and the 16 inch row spacing
     - tier: 1
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 13: Propagation'
@@ -285,6 +288,13 @@ sowing:
         vocabulary cannot hold, and the field stays not_curated rather than
         taking the nearer of two wrong values. The engine's own derivation
         still dates a late window here in the meantime.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes an equal-distance block spacing for this
+        crop. The two documents that publish one for vegetables, Colorado State
+        CMG GardenNotes 720 and NC State chapter 16, are not cited by this
+        record and neither lists this crop, so the field is absent.
 
 water:
   water_need: moderate
@@ -496,4 +506,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-22

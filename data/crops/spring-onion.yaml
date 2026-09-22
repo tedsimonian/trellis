@@ -4,7 +4,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: spring-onion
-version: 2
+version: 3
 common_name: Spring onion
 scientific_name: Allium cepa
 crop_family: allium
@@ -157,15 +157,19 @@ sowing:
   # "can be left at closer spacing". Two inches is 5.1 cm and four inches is
   # 10.2 cm.
   spacing_in_row_cm: { min: 5.1, max: 10.2 }
+  row_spacing_cm: { min: 20.3, max: 76.2 }
+  block_spacing_cm: { min: 5.1, max: 7.6 }
   confidence: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Onions in the Garden
       url: https://extension.usu.edu/yardandgarden/research/onions-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, emergence and green onion harvest
+      locator: >-
+        Planting and spacing, seed depth, emergence and green onion harvest, and
+        the 8 to 16 inches between rows
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -204,6 +208,24 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 2, Vegetables Planting Chart, Onions, Green row, the between-row
+        half of the spacing column
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 1, Plant Spacing column, onions, green row, and footnote 2 on
+        equal-distance spacing
   conflicts:
     - field: germination_days
       resolution: widened_range
@@ -224,6 +246,19 @@ sowing:
         which is how this record is sown. The range now covers both tier 1
         figures rather than either alone. Clemson's chart gives 35 to 45 days but
         counts from sets, which is a different crop, and stays out of the range.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 8 to 16 inches between rows and Clemson's planting
+        chart gives 30 for green onions. The range covers both.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        Colorado State gives green onions 2 to 3 inches in every direction. NC
+        State's intensive table has a single Onion row of 2 to 4 inches which
+        never says whether it means green onions or bulb onions, and this record
+        is a green onion, so that figure is left out rather than read into the
+        range.
 
 water:
   water_need: moderate
@@ -391,4 +426,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-20
+last_reviewed: 2026-09-22

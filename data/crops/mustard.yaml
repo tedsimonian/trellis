@@ -4,7 +4,7 @@
 # takes it from seed to a full-sized leaf in as little as forty days.
 
 slug: mustard
-version: 2
+version: 3
 common_name: Mustard
 scientific_name: Brassica juncea
 crop_family: brassica
@@ -130,22 +130,28 @@ sowing:
   # Clemson's chart stands the plants two inches apart in the row and Utah State
   # three. Two inches is 5.1 cm and three inches is 7.6 cm.
   spacing_in_row_cm: { min: 5.1, max: 7.6 }
+  row_spacing_cm: { min: 30.5, max: 76.2 }
+  block_spacing_cm: { min: 10.2, max: 15.2 }
   confidence: high
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Mustard in the Garden
       url: https://extension.usu.edu/yardandgarden/research/mustard-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, germination and transplant timing
+      locator: >-
+        Planting and spacing, seed depth, germination and transplant timing, and
+        the 12 inches between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Table 2, Vegetables Planting Chart, mustard row
+      locator: >-
+        Table 2, Vegetables Planting Chart, mustard row, the between-row half of
+        the spacing column
     - tier: 1
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 13: Propagation'
@@ -177,6 +183,13 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Mustard row
   conflicts:
     - field: sow_spacing_cm
       resolution: unresolved
@@ -185,6 +198,13 @@ sowing:
         stand at once the row is thinned. Neither publishes a distance between
         seeds at sowing, so the field is absent rather than carrying the thinning
         figure at sowing time.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 12 inches between rows and Clemson's planting chart
+        gives 30. Clemson's row is labelled Lettuce, Mustard and sits after its
+        two lettuce rows; it is the only mustard row in that chart. The range
+        covers both.
 
 water:
   water_need: moderate
@@ -386,4 +406,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-22

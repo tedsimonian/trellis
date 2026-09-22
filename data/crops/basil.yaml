@@ -6,7 +6,7 @@
 # date than the average last frost, and the difference is the whole plant.
 
 slug: basil
-version: 3
+version: 4
 common_name: Basil
 scientific_name: Ocimum basilicum
 gbif_usage_key: 2927096
@@ -197,6 +197,7 @@ sowing:
   # What the plants stand at. Utah State and Maryland both give 12 inches,
   # Clemson gives 2 feet.
   spacing_in_row_cm: { min: 30.5, max: 61.0 }
+  row_spacing_cm: { min: 45.7, max: 91.4 }
   confidence: medium
   sources:
     - tier: 1
@@ -210,16 +211,16 @@ sowing:
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1327: Basil'
       url: https://hgic.clemson.edu/factsheet/basil/
-      read_on: 2026-08-07
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting, seed depth, germination and spacing
+      locator: Planting, seed depth, germination and spacing, and the 3 feet between rows
     - tier: 1
       publisher: University of Maryland Extension
       title: Basil
       url: https://extension.umd.edu/resource/basil/
-      read_on: 2026-08-07
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing
+      locator: Planting and spacing, and the 18 inches between rows
     - tier: 1
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 13: Propagation'
@@ -251,6 +252,13 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, which has no basil row
   conflicts:
     - field: succession_habit
       resolution: unresolved
@@ -299,6 +307,23 @@ sowing:
         planting out, which is a floor and not a range. No consulted source
         gives an upper bound, so the record states the floor twice rather than
         inventing a ceiling.
+    - field: row_spacing_cm
+      resolution: unresolved
+      note: >-
+        Clemson puts basil rows 3 feet apart and Maryland puts them 18 inches
+        apart. Both are plain home-garden advice with no trellis and no
+        machinery, so the usual explanation for a spread of this size does not
+        apply here. Two to one, unexplained, and nothing in either document
+        reconciles them. The range spans both because capacity reads the wider
+        figure, which is the safe direction, not because the truth is known to
+        lie between.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        NC State chapter 16 is the only equal-distance source this record cites
+        and its intensive planting table has no basil row. No other consulted
+        source publishes one figure applied in every direction, so the field is
+        absent.
 
 water:
   water_need: high
@@ -551,4 +576,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-20
+last_reviewed: 2026-09-22

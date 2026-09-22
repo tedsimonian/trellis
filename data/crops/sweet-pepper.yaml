@@ -5,7 +5,7 @@
 # (p90) frost date.
 
 slug: sweet-pepper
-version: 1
+version: 2
 common_name: Sweet pepper
 scientific_name: Capsicum annuum
 crop_family: solanaceae
@@ -164,6 +164,8 @@ sowing:
   # Utah State: transplants go "18 inches apart in row". Eighteen inches is
   # 45.7 cm.
   spacing_in_row_cm: { min: 45.7, max: 45.7 }
+  row_spacing_cm: { min: 45.7, max: 91.4 }
+  block_spacing_cm: { min: 22.9, max: 45.7 }
   confidence: high
   field_confidence:
     hardening_off_days: low
@@ -172,16 +174,18 @@ sowing:
       publisher: Utah State University Extension
       title: Peppers in the Garden
       url: https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, germination temperature and transplant age
+      locator: >-
+        Planting and spacing, seed depth, germination temperature and transplant
+        age, and the 18 to 24 inches between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Vegetable planting chart, Pepper row
+      locator: Vegetable planting chart, Pepper row, the between-row half of the spacing column
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -193,9 +197,20 @@ sowing:
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
       url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Transplants, hardening off
+      locator: >-
+        Transplants, hardening off, and Table 16-1, Intensive vegetable planting
+        guide, pepper row
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 2, Plant Spacing column, pepper row, and footnote 2 on
+        equal-distance spacing
   conflicts:
     - field: hardening_off_days
       resolution: unresolved
@@ -211,6 +226,16 @@ sowing:
         spring winds, and says a week of days below 55 F can stunt the crop. The
         record keeps the transplant path only, because a sowing date that only
         works in Utah is a sowing date that fails everywhere else.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 18 to 24 inches between rows and Clemson's planting
+        chart gives 36. The range covers both.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 15 to 18 inches in every direction and NC State's
+        intensive table gives 9 to 12 inches. The range covers both.
 
 water:
   water_need: moderate
@@ -436,4 +461,4 @@ problems:
     severity: low
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

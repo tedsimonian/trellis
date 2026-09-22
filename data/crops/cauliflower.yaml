@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: cauliflower
-version: 2
+version: 3
 common_name: Cauliflower
 scientific_name: Brassica oleracea var. botrytis
 crop_family: brassica
@@ -167,6 +167,8 @@ sowing:
   # Utah State: "12-18 inches apart in the row with rows 2-3 feet apart". Twelve
   # inches is 30.5 cm and 18 inches is 45.7 cm.
   spacing_in_row_cm: { min: 30.5, max: 45.7 }
+  row_spacing_cm: { min: 61.0, max: 91.4 }
+  block_spacing_cm: { min: 38.1, max: 45.7 }
   confidence: medium
   field_confidence:
     hardening_off_days: low
@@ -175,9 +177,11 @@ sowing:
       publisher: Utah State University Extension
       title: Cauliflower in the Garden
       url: https://extension.usu.edu/yardandgarden/research/cauliflower-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, transplant age and varieties
+      locator: >-
+        Planting and spacing, seed depth, transplant age and varieties, and the
+        2 to 3 feet between rows
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -189,9 +193,12 @@ sowing:
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
       url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Transplanting cole crops, hardening off and days to harvest
+      locator: >-
+        Transplanting cole crops, hardening off and days to harvest, and Table
+        1, Plant Spacing, cauliflower row, with footnote 2 on equal-distance
+        spacing
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Fall Planting of Vegetables
@@ -216,6 +223,13 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Cauliflower row
   conflicts:
     - field: hardening_off_days
       resolution: unresolved
@@ -224,6 +238,11 @@ sowing:
         and gives no length. The week here is the figure Minnesota publishes for
         broccoli, which is the same species, applied to a plant it was not
         written for, so the field is marked low.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 18 inches in every direction and NC State's
+        intensive table gives 15 to 18 inches. The range covers both.
 
 water:
   water_need: moderate
@@ -436,4 +455,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-20
+last_reviewed: 2026-09-22

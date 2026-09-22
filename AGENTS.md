@@ -26,6 +26,9 @@ writes.
 rules out. A record is a snapshot of what was true when it was written, so the
 file paths in one are never updated when a file moves.
 
+`research/` holds the evidence a curated figure rests on. A file there is
+written for a research ticket and kept because a decision record points at it.
+
 ## The gate
 
 `pnpm gate` is the whole check, in the order `package.json` gives. About a

@@ -5,7 +5,7 @@
 # the average (p50) last frost date.
 
 slug: cabbage
-version: 2
+version: 3
 common_name: Cabbage
 scientific_name: Brassica oleracea var. capitata
 crop_family: brassica
@@ -183,15 +183,17 @@ sowing:
   # 12 to 18 inches, Minnesota 15 to 18 and Clemson 12. Twelve inches is 30.5 cm
   # and 18 inches is 45.7 cm.
   spacing_in_row_cm: { min: 30.5, max: 45.7 }
+  row_spacing_cm: { min: 61.0, max: 91.4 }
+  block_spacing_cm: { min: 22.9, max: 45.7 }
   confidence: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Cabbage in the Garden
       url: https://extension.usu.edu/yardandgarden/research/cabbage-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, and Plants
+      locator: Planting and spacing, and Plants, and the 2 to 3 feet between rows
     - tier: 1
       publisher: University of Minnesota Extension
       title: Growing cabbage in home gardens
@@ -203,9 +205,11 @@ sowing:
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Vegetables Planting Chart, cabbage row, and the dates table footnote marking it a transplant
+      locator: >-
+        Vegetables Planting Chart, cabbage row, and the dates table footnote
+        marking it a transplant, the between-row half of the spacing column
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -217,9 +221,12 @@ sowing:
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
       url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Table 16-3, Temperatures and time required to grow plants for transplanting, cabbage row
+      locator: >-
+        Table 16-3, Temperatures and time required to grow plants for
+        transplanting, cabbage row, and Table 16-1, Intensive vegetable planting
+        guide, cabbage row
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Fall Planting of Vegetables
@@ -237,6 +244,15 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 1, Plant Spacing column, cabbage row, and footnote 2 on
+        equal-distance spacing
   conflicts:
     - field: days_to_maturity
       resolution: unresolved
@@ -259,6 +275,11 @@ sowing:
         between one seed and the next, and Clemson publishes a seed weight per
         hundred feet of row. Neither is a distance between seeds, so the field is
         absent.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 18 inches in every direction and NC State's
+        intensive table gives 9 to 12 inches. The range covers both.
 
 water:
   water_need: moderate
@@ -472,4 +493,4 @@ problems:
     severity: high
 
 regional_overrides: []
-last_reviewed: 2026-08-20
+last_reviewed: 2026-09-22

@@ -10,7 +10,7 @@
 # more of them rather than to keep cutting one plant.
 
 slug: sunflower
-version: 3
+version: 4
 common_name: Sunflower
 scientific_name: Helianthus annuus
 crop_family: asteraceae
@@ -298,6 +298,22 @@ sowing:
         publish, so the last sowing it dates is already seven weeks earlier
         than a fast cultivar would justify. Adding the source's margin on top
         of that would be counting the same caution twice.
+    - field: row_spacing_cm
+      resolution: unresolved
+      note: >-
+        Missouri gives three in-row figures by variety height and says to plant
+        in rows and make a trench an inch deep, without ever saying how far
+        apart the trenches go. Iowa State, Minnesota and Mississippi State all
+        give a distance between plants only, and Illinois mentions staggered
+        rows with no distance. No consulted source states a distance between
+        rows, so the field is absent.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes an equal-distance block spacing for this
+        crop. The two documents that publish one for vegetables, Colorado State
+        CMG GardenNotes 720 and NC State chapter 16, are not cited by this
+        record and neither lists this crop, so the field is absent.
 
 water:
   water_need: moderate
@@ -522,4 +538,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-22

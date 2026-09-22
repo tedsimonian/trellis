@@ -5,7 +5,7 @@
 # ones extremely hardy, which is a different claim from surviving a light frost.
 
 slug: kale
-version: 1
+version: 2
 common_name: Kale
 scientific_name: Brassica oleracea var. acephala
 crop_family: brassica
@@ -137,15 +137,19 @@ sowing:
   # Utah State: plants "spaced 12 inches between plants in the row". Twelve
   # inches is 30.5 cm.
   spacing_in_row_cm: { min: 30.5, max: 30.5 }
+  row_spacing_cm: { min: 61.0, max: 91.4 }
+  block_spacing_cm: { min: 15.2, max: 15.2 }
   confidence: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: How to Grow Kale in Your Garden
       url: https://extension.usu.edu/yardandgarden/research/kale-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, transplant timing and cultivar days to maturity
+      locator: >-
+        Planting and spacing, seed depth, transplant timing and cultivar days to
+        maturity, and the 2 feet between rows
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Germination Requirements for Annuals and Vegetables
@@ -157,9 +161,11 @@ sowing:
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Table 2, Vegetables Planting Chart, kale row
+      locator: >-
+        Table 2, Vegetables Planting Chart, kale row, the between-row half of
+        the spacing column
     - tier: 1
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 13: Propagation'
@@ -191,6 +197,13 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Kale row
   conflicts:
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
@@ -224,6 +237,18 @@ sowing:
         record carries the transplant path alone and a late window would have
         nothing to be dated inside. This field is the one to revisit the day an
         offset arrives.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 2 feet between rows and Clemson's planting chart gives
+        36 inches. The range covers both.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        NC State's intensive table gives 6 inches in every direction, which is
+        half the 12 inches Utah State stands kale at in a row. Only one
+        consulted source publishes an equal-distance figure for kale, so there
+        is nothing to check it against.
 
 water:
   water_need: moderate
@@ -406,4 +431,4 @@ problems:
     conditions_that_favour_it: Warm dry weather on young plants, worst just after they are set out
     severity: moderate
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

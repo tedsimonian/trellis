@@ -9,7 +9,7 @@
 # sits above ground.
 
 slug: kohlrabi
-version: 1
+version: 2
 common_name: Kohlrabi
 scientific_name: Brassica oleracea var. gongylodes
 crop_family: brassica
@@ -147,15 +147,19 @@ sowing:
   # Utah State: plants "spaced 6 inches between plants in the row". Six inches is
   # 15.2 cm.
   spacing_in_row_cm: { min: 15.2, max: 15.2 }
+  row_spacing_cm: { min: 30.5, max: 30.5 }
+  block_spacing_cm: { min: 10.2, max: 22.9 }
   confidence: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Kohlrabi in the Garden
       url: https://extension.usu.edu/yardandgarden/research/kohlrabi-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, timing and cultivar days to maturity
+      locator: >-
+        Planting and spacing, seed depth, timing and cultivar days to maturity,
+        and the 1 foot between rows
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Germination Requirements for Annuals and Vegetables
@@ -167,9 +171,11 @@ sowing:
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'
       url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Cool Season Vegetables, Hardy Vegetables, when to plant
+      locator: >-
+        Cool Season Vegetables, Hardy Vegetables, when to plant, and Table 1,
+        Plant Spacing, kohlrabi row, with footnote 2 on equal-distance spacing
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Fall Planting of Vegetables
@@ -194,6 +200,13 @@ sowing:
       read_on: 2026-08-14
       curator: ted
       locator: The fall vegetable planting chart, and the crops it names for a fall sowing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Kohlrabi row
   conflicts:
     - field: sow_spacing_cm
       resolution: unresolved
@@ -202,6 +215,11 @@ sowing:
         thinned. No consulted source publishes a distance between seeds at
         sowing, so the field is absent rather than carrying the thinning figure
         at sowing time.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 7 to 9 inches in every direction and NC State's
+        intensive table gives 4 inches. The range covers both.
 
 water:
   water_need: moderate
@@ -379,4 +397,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-09-22

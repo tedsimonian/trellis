@@ -4,7 +4,7 @@
 # `tender`, so the generator anchors those offsets on the late (p90) frost date.
 
 slug: sweetcorn
-version: 2
+version: 3
 common_name: Sweet corn
 scientific_name: Zea mays
 crop_family: poaceae
@@ -158,22 +158,28 @@ sowing:
   sow_spacing_cm: { min: 17.8, max: 22.9 }
   # Corn is sown at its final spacing and is not thinned.
   spacing_in_row_cm: { min: 17.8, max: 22.9 }
+  row_spacing_cm: { min: 61.0, max: 91.4 }
+  block_spacing_cm: { min: 30.5, max: 30.5 }
   confidence: high
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Sweet Corn in the Garden
       url: https://extension.usu.edu/yardandgarden/research/sweet-corn-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, soil temperature and succession
+      locator: >-
+        Planting and spacing, seed depth, soil temperature and succession, and
+        the 24 to 30 inches between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Vegetable planting chart, Sweet Corn row
+      locator: >-
+        Vegetable planting chart, Sweet Corn row, the between-row half of the
+        spacing column
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -201,6 +207,22 @@ sowing:
         April, "Make a second planting within 2 to 3 weeks of the first planting
         of snap beans, corn, and squash" and "Within 3 to 4 weeks of the first
         planting, plant more lima beans and corn"
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Corn, sweet row
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 2, Plant Spacing, corn row, which gives a rectangle rather than
+        one distance
   conflicts:
     - field: soil_temp_germination_min_c
       resolution: unresolved
@@ -223,6 +245,19 @@ sowing:
         it is a count of weeks rather than a date so it carries to any latitude.
         What this field never states is when the season closes: that is
         `late_sowing_habit` above, counted back from the first autumn frost.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 24 to 30 inches between rows and Clemson's planting
+        chart gives 36. The range covers both.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        NC State's intensive table gives 12 inches in every direction. Colorado
+        State, which is the usual equal-distance source, publishes sweet corn as
+        a 12 by 30 inch or 9 by 36 inch rectangle rather than as one distance,
+        so it states no equal-distance figure for this crop and nothing checks
+        NC State's.
 
 water:
   water_need: high
@@ -418,4 +453,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-20
+last_reviewed: 2026-09-22

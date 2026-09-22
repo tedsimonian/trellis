@@ -287,6 +287,14 @@ function lintBounds(record: CropRecord): LintIssue[] {
     sowing.spacing_in_row_cm,
     SPACING_CM_BOUND,
   );
+  checkRangeBound(issues, crop, 'sowing.row_spacing_cm', sowing.row_spacing_cm, SPACING_CM_BOUND);
+  checkRangeBound(
+    issues,
+    crop,
+    'sowing.block_spacing_cm',
+    sowing.block_spacing_cm,
+    SPACING_CM_BOUND,
+  );
 
   checkRangeBound(
     issues,
@@ -973,6 +981,16 @@ function checkSpacingPath(record: CropRecord, push: Push): void {
   }
 }
 
+function checkRowSpacingWidth(record: CropRecord, push: Push): void {
+  const { row_spacing_cm: row, spacing_in_row_cm: standing } = record.sowing;
+  if (row === undefined || standing === undefined || row.max >= standing.max) return;
+  push(
+    'spacing-path',
+    'sowing.row_spacing_cm',
+    `The rows run ${String(row.max)} cm apart at their widest and the plants stand ${String(standing.max)} cm apart in the row, so the path a person walks down is narrower than the gap between two plants beside it. The two figures are the wrong way round, or one of them is still in inches.`,
+  );
+}
+
 function checkLifecyclePerennial(record: CropRecord, push: Push): void {
   const isAnnual = ANNUAL_LIFECYCLES.includes(record.lifecycle);
   if (isAnnual && record.perennial !== null) {
@@ -1223,6 +1241,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkHeatAboveGermination,
   checkSoilTempOrder,
   checkSpacingPath,
+  checkRowSpacingWidth,
   checkLifecyclePerennial,
   checkGreenhouse,
   checkIndoorLightPath,

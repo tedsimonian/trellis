@@ -6,7 +6,7 @@
 # frost date.
 
 slug: bush-bean
-version: 2
+version: 3
 common_name: Bush bean
 scientific_name: Phaseolus vulgaris
 crop_family: fabaceae
@@ -162,22 +162,28 @@ sowing:
   # Beans are not thinned. The sowing distance is also the standing distance, and
   # NC State's container table gives the same 2 to 3 inches.
   spacing_in_row_cm: { min: 5.1, max: 7.6 }
+  row_spacing_cm: { min: 45.7, max: 91.4 }
+  block_spacing_cm: { min: 5.1, max: 15.2 }
   confidence: high
   sources:
     - tier: 1
       publisher: Utah State University Extension
       title: Beans in the Garden
       url: https://extension.usu.edu/yardandgarden/research/beans-in-the-garden
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Planting and spacing, seed depth, emergence and succession
+      locator: >-
+        Planting and spacing, seed depth, emergence and succession, and the 18
+        to 24 inches between rows
     - tier: 1
       publisher: Clemson Cooperative Extension
       title: 'HGIC 1256: Planning a Garden'
       url: https://hgic.clemson.edu/factsheet/planning-a-garden/
-      read_on: 2026-08-12
+      read_on: 2026-09-22
       curator: ted
-      locator: Vegetable planting chart, Beans Snap row
+      locator: >-
+        Vegetable planting chart, Beans Snap row, the between-row half of the
+        spacing column
     - tier: 1
       publisher: University of California Agriculture and Natural Resources
       title: Seed Germination Temperature and Timing
@@ -211,6 +217,22 @@ sowing:
       locator: >-
         April, "Make a second planting within 2 to 3 weeks of the first planting
         of snap beans, corn, and squash"
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'CMG GardenNotes #720: Vegetable Planting Guide'
+      url: https://cmg.extension.colostate.edu/Gardennotes/720.pdf
+      read_on: 2026-09-22
+      curator: ted
+      locator: >-
+        Table 2, Plant Spacing column, beans, snap row, and footnote 2 on
+        equal-distance spacing
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-09-22
+      curator: ted
+      locator: Table 16-1, Intensive vegetable planting guide, Bean, bush row
   conflicts:
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
@@ -233,6 +255,18 @@ sowing:
         table gives 6.4 days at 86 F. The range carries the faster figure because
         it is a measured cell in a table rather than a rounding, and a gardener
         sowing into hot June soil gets the fast end.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 18 to 24 inches between rows and Clemson's planting
+        chart gives 36. The range covers both.
+    - field: block_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado State gives 6 inches in every direction and NC State's
+        intensive table gives 2 to 3 inches. The range covers both. Colorado
+        State also offers a 4 by 12 inch rectangle, which is not an
+        equal-distance figure and is not read into this field.
 
 water:
   water_need: moderate
@@ -442,4 +476,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-20
+last_reviewed: 2026-09-22

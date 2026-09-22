@@ -10,7 +10,7 @@
 # three sources say so and none of them says how much.
 
 slug: cosmos
-version: 3
+version: 4
 common_name: Cosmos
 scientific_name: Cosmos bipinnatus
 crop_family: asteraceae
@@ -311,6 +311,20 @@ sowing:
         refusing one on that basis would be inventing a bound nobody published.
         The field stays not_curated, and the engine's own derivation still
         dates a late window here in the meantime.
+    - field: row_spacing_cm
+      resolution: unresolved
+      note: >-
+        Utah State gives 1 to 2 feet between plants and Georgia gives 12 to 36
+        inches between plants. Illinois and Iowa State give no spacing at all.
+        No consulted source states a distance between rows, so the field is
+        absent.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes an equal-distance block spacing for this
+        crop. The two documents that publish one for vegetables, Colorado State
+        CMG GardenNotes 720 and NC State chapter 16, are not cited by this
+        record and neither lists this crop, so the field is absent.
 
 water:
   # Utah State: cosmos "once established needs little water". Georgia: "Water
@@ -527,4 +541,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-21
+last_reviewed: 2026-09-22
