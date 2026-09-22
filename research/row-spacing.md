@@ -23,10 +23,11 @@ call them both spacing.**
    including between rows, for a bed nobody walks in. Carrot: **2-3 inches**
    (Colorado State).
 
-For the same crop these differ by a factor of three to ten. They are not a
-conflict to resolve. They are answers to two different questions, and #537's
-open question — a reach-across bed versus ground you walk between — is exactly
-the question that picks which one applies. Details in §3.
+For the same crop these run from about the same figure — aubergine, the
+brassicas, the squashes and the melons — up to ten to one for carrot. They are
+not a conflict to resolve. They are answers to two different questions, and
+#537's open question — a reach-across bed versus ground you walk between — is
+exactly the question that picks which one applies. Details in §3.
 
 Colorado State says so itself, in the footnote under both its tables:
 
