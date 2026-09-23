@@ -135,7 +135,7 @@ export function nextAfter(
 const BACK: Readonly<Partial<Record<OnboardingRoute, (kind: FlowKind) => Cursor | null>>> = {
   Live: () => null,
   Town: () => LIVE_CURSOR,
-  Found: () => TOWN_CURSOR,
+  Found: () => LIVE_CURSOR,
   Grow: (kind) => (kind === 'another-space' ? null : FOUND_CURSOR),
   Plants: () => SHORTLIST_CURSOR,
 };
