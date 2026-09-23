@@ -91,6 +91,7 @@ function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): 
   return {
     shortlist: flow.shortlist,
     climate: props.climate,
+    town: props.space.location.label,
     today: flow.today,
     picks: flow.picks,
     roomLeft: props.roomLeft,

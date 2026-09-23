@@ -285,7 +285,7 @@ export function Question({
   above = 'nothing',
 }: {
   readonly title: string;
-  readonly body?: string | null;
+  readonly body?: React.ReactNode;
   readonly above?: QuestionLeadIn;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);

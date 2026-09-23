@@ -214,13 +214,16 @@ export const TIME_BODY =
 
 export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewer of them.';
 
-export function shortlistTitle(count: number): string {
-  return `${countWordCapitalised(count)} that ${count === 1 ? 'suits' : 'suit'} this bed`;
+export const PLANT_CATALOGUE = 'Plant catalogue';
+
+export interface AroundTheTown {
+  readonly before: string;
+  readonly after: string;
 }
 
-export function shortlistBody(zone: string, month: string | null): string {
-  const picked = `Picked for zone ${zone}`;
-  return `Add the ones you want. ${month === null ? picked : `${picked}, starting in ${month}`}.`;
+export function shortlistBody(month: string | null): AroundTheTown {
+  const starting = month === null ? '' : `, starting in ${month}`;
+  return { before: 'Suggested plants for ', after: `${starting}. Add the ones you want.` };
 }
 
 export const SPAN_FILL_LEGEND = 'Time to grow';
@@ -245,7 +248,6 @@ export const PLANT_NONE_OF_THESE = 'Add one this bed can hold';
 export const PLANTING_YOUR_GARDEN = 'Planting it...';
 
 export const SEE_EVERYTHING_ELSE = 'See every crop';
-export const INCLUDING_THE_ONES_I_LEFT_OFF = 'Including the ones I left off.';
 
 export const NOTHING_SUITS_YET = 'Nothing to suggest yet';
 

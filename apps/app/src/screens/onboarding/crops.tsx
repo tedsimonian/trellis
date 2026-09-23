@@ -23,7 +23,6 @@ import {
   FITS_YOUR_SEASON,
   GROW_IT,
   GROW_IT_ANYWAY,
-  INCLUDING_THE_ONES_I_LEFT_OFF,
   IT_IS_GROWING_HERE,
   IT_IS_NOT_IN_HERE,
   NAME_WHAT_IS_ALREADY_THERE,
@@ -36,6 +35,7 @@ import {
   NOT_ENOUGH_YET_SENTENCE,
   NO_PLACE_HEADING,
   NO_PLACE_SENTENCE,
+  PLANT_CATALOGUE,
   SEARCH_PLANTS,
   SHOW_AS_GRID,
   SHOW_AS_LIST,
@@ -49,7 +49,7 @@ import {
   nothingLeftToSowBody,
   nothingMatchedLine,
   shortlistBody,
-  shortlistTitle,
+  type AroundTheTown,
 } from '../../garden/onboarding-copy';
 import {
   CATALOGUE_COLUMN_GAP,
@@ -121,11 +121,9 @@ function createStyles(scheme: ColorScheme) {
       borderTopWidth: tokens.border.hairline,
       paddingTop: tokens.space.sm,
     },
-    escapeNote: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
-      marginTop: tokens.space['2xs'],
-      textAlign: 'center',
+    town: {
+      color: color('text.primary', scheme),
+      fontWeight: tokens.type.scale.titleMedium.weight,
     },
     group: {
       ...textStyle('label'),
@@ -207,6 +205,7 @@ function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.J
 export interface NarrowingProps {
   readonly shortlist: Shortlist;
   readonly climate: ClimateCell;
+  readonly town: string;
   readonly today: CalendarDay;
   readonly picks: readonly string[];
   readonly roomLeft: number | null;
@@ -236,7 +235,12 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
     <View style={styles.screen}>
       {props.growing}
       <View style={styles.suggestion}>
-        <Narrowing climate={props.climate} shortlist={props.shortlist} today={props.today} />
+        <Narrowing
+          climate={props.climate}
+          shortlist={props.shortlist}
+          today={props.today}
+          town={props.town}
+        />
         <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
         <PickList
           at={at}
@@ -260,6 +264,7 @@ function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): Narrowing
   return {
     shortlist,
     climate: place.climate,
+    town: place.location.label,
     today,
     picks: flow.state.answers.picks,
     roomLeft: flow.room.plantings,
@@ -273,19 +278,29 @@ function Narrowing({
   shortlist,
   climate,
   today,
+  town,
 }: {
   readonly shortlist: Shortlist;
   readonly climate: ClimateCell;
   readonly today: CalendarDay;
+  readonly town: string;
 }): React.JSX.Element {
+  const styles = useThemed(THEMES);
   const { offered } = shortlist;
   if (offered.length === 0) {
     return <NothingOffered climate={climate} shortlist={shortlist} today={today} />;
   }
+  const line = shortlistLine(offered, climate, today);
   return (
     <Question
-      body={shortlistLine(offered, climate, today)}
-      title={shortlistTitle(offered.length)}
+      body={
+        <>
+          {line.before}
+          <Text style={styles.town}>{town}</Text>
+          {line.after}
+        </>
+      }
+      title={PLANT_CATALOGUE}
     />
   );
 }
@@ -319,7 +334,6 @@ function EscapeRoute({
   return (
     <View style={styles.escape}>
       <QuietButton label={SEE_EVERYTHING_ELSE} onPress={onSeeEverything} />
-      <Text style={styles.escapeNote}>{INCLUDING_THE_ONES_I_LEFT_OFF}</Text>
     </View>
   );
 }
@@ -360,16 +374,13 @@ function shortlistLine(
   offered: readonly ShortlistRow[],
   climate: ClimateCell,
   today: CalendarDay,
-): string {
+): AroundTheTown {
   const opens = shortlistOpensOn(
     offered.map((row) => row.crop),
     climate,
     dayStartOf(today),
   );
-  return shortlistBody(
-    climate.hardiness_zone,
-    opens === null ? null : monthName(windowDateOf(opens)),
-  );
+  return shortlistBody(opens === null ? null : monthName(windowDateOf(opens)));
 }
 
 function Pick({
