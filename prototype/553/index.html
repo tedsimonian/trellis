@@ -1,0 +1,350 @@
+<!doctype html>
+<!-- PROTOTYPE for #553. Throwaway. Not wired to anything. Every value below is copied from packages/design-tokens/src/index.ts. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crop card takes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* color.light */
+    --bg-canvas: #F7F0E5; --bg-raised: #FFFFFF; --bg-sunken: #EDE4D6;
+    --text-primary: #191715; --text-secondary: #524D46; --text-muted: #686259;
+    --border-hairline: #E0D6C6; --border-strong: #CAC0AF;
+    --action-primaryFill: #191715; --action-primaryLabel: #F7F0E5; --action-outline: #827B70;
+    --action-secondaryLabel: #191715; --action-quietLabel: #524D46;
+    --growth-ink: #2C5519; --growth-base: #588242; --growth-surface: #E4EEDE; --growth-line: #BCCFB0;
+    --due-ink: #6D3E00; --due-base: #925C0A; --due-surface: #F9E8D8; --due-line: #E3C4A5;
+    --late-ink: #792418; --late-base: #792418; --late-surface: #FDE6E1; --late-line: #EBBFB5;
+    --shadow-raised: 0 1px 3px rgba(20, 17, 9, 0.08);
+
+    /* type.fontFamily */
+    --font-display: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+    --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    /* space */
+    --s-2xs: 4px; --s-xs: 8px; --s-sm: 12px; --s-md: 16px; --s-lg: 24px; --s-xl: 32px; --s-2xl: 48px;
+    /* layout, touch, radius, border, icon */
+    --gutter: 20px; --touch-min: 48px; --touch-control: 56px; --touch-gap: 8px;
+    --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-pill: 999px;
+    --b-hair: 1px; --b-mean: 2px; --b-heavy: 4px;
+    --icon-sm: 20px;
+  }
+  :root[data-theme="dark"] {
+    --bg-canvas: #181511; --bg-raised: #201d18; --bg-sunken: #110e07;
+    --text-primary: #f1eadf; --text-secondary: #bdb5a9; --text-muted: #8c857a;
+    --border-hairline: #2d2923; --border-strong: #49443b;
+    --action-primaryFill: #f1eadf; --action-primaryLabel: #191715; --action-outline: #787166;
+    --action-secondaryLabel: #f1eadf; --action-quietLabel: #bdb5a9;
+    --growth-ink: #a6c493; --growth-base: #6c895b; --growth-surface: #1d2617; --growth-line: #3a4c2f;
+    --due-ink: #e5b27a; --due-base: #b98a54; --due-surface: #2f2111; --due-line: #5b4225;
+    --late-ink: #fbae9c; --late-base: #fbae9c; --late-surface: #331e1a; --late-line: #633d34;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg-sunken); color: var(--text-primary); font-family: var(--font-text); }
+
+  /* type.scale, one class per token */
+  .actionTitle { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.6px; }
+  .titleMedium { font-size: 17px; line-height: 23px; font-weight: 600; letter-spacing: -0.2px; }
+  .titleSmall { font-size: 15px; line-height: 21px; font-weight: 600; letter-spacing: -0.1px; }
+  .bodyMedium { font-size: 15px; line-height: 22px; font-weight: 400; }
+  .counted { font-size: 13.5px; line-height: 19px; font-weight: 600; }
+  .label { font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; }
+  .labelSmall { font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; }
+
+  .phone { max-width: 390px; margin: 0 auto; min-height: 100vh; background: var(--bg-canvas);
+           padding: var(--s-lg) var(--gutter) 160px; }
+
+  /* prototype chrome: not part of any take */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--bg-raised);
+         border-top: var(--b-hair) solid var(--border-strong); padding: var(--s-xs) var(--s-sm) var(--s-sm); }
+  .bar-inner { max-width: 390px; margin: 0 auto; display: grid; gap: var(--s-xs); }
+  .bar-row { display: flex; gap: var(--s-2xs); flex-wrap: wrap; align-items: center; }
+  .bar button { font: inherit; font-size: 13.5px; font-weight: 600; min-height: 36px; padding: 0 var(--s-sm);
+                border-radius: var(--r-pill); border: var(--b-hair) solid var(--action-outline);
+                background: var(--bg-raised); color: var(--text-primary); cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: var(--action-primaryFill); color: var(--action-primaryLabel);
+                                     border-color: var(--action-primaryFill); }
+  .take-note { color: var(--text-muted); }
+  .example { color: var(--text-muted); border: var(--b-hair) dashed var(--border-strong); border-radius: var(--r-xs);
+             padding: var(--s-2xs) var(--s-xs); margin: var(--s-md) 0 var(--s-2xs); }
+
+  /* catalogue chrome, kept as today */
+  .filters { display: flex; gap: var(--touch-gap); overflow-x: auto; margin: var(--s-md) 0; padding-bottom: var(--s-2xs); }
+  .chip { flex: none; font: inherit; min-height: var(--touch-control); padding: 0 var(--s-md); border-radius: var(--r-md);
+          border: var(--b-mean) solid var(--action-outline); background: var(--bg-raised); color: var(--action-secondaryLabel); cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--action-primaryFill); outline: var(--b-hair) solid var(--action-primaryFill); }
+
+  /* Card: cardSurface + elevation.raised + heavy status rule */
+  .card { background: var(--bg-raised); border: var(--b-hair) solid var(--border-hairline); border-radius: var(--r-md);
+          box-shadow: var(--shadow-raised); padding: var(--s-sm) var(--s-md) var(--s-md);
+          display: grid; gap: var(--s-2xs); margin-bottom: var(--s-xs); }
+  .rule-growth { border-left: var(--b-heavy) solid var(--growth-base); }
+  .rule-due { border-left: var(--b-heavy) solid var(--due-base); }
+  .rule-late { border-left: var(--b-heavy) solid var(--late-base); }
+  .status { color: var(--text-secondary); }
+
+  /* marks: CONDITION_SHAPE and CONDITION_INK */
+  .mark { display: inline-flex; flex: none; width: var(--icon-sm); height: var(--icon-sm); align-items: center; justify-content: center; }
+  .mark svg { width: var(--icon-sm); height: var(--icon-sm); stroke-width: 2; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+  .mark.box { border: var(--b-mean) dashed var(--action-outline); border-radius: var(--r-xs); }
+  .ink-met { color: var(--growth-ink); } .ink-unmet { color: var(--late-ink); } .ink-open { color: var(--text-muted); }
+
+  /* the add button, halved: touch.min tall instead of touch.control, hugs its words instead of the card's width */
+  .grow { justify-self: start; margin-top: var(--s-sm); font: inherit; min-height: var(--touch-min); padding: 0 var(--s-md);
+          border-radius: var(--r-md); border: var(--b-mean) solid var(--action-outline); background: var(--bg-raised);
+          color: var(--action-secondaryLabel); cursor: pointer; }
+  /* today's button, for the "Today" tab only */
+  .grow-today { justify-self: stretch; min-height: var(--touch-control); }
+
+  /* Today */
+  .today-marks { display: flex; flex-wrap: wrap; column-gap: var(--s-sm); row-gap: var(--s-2xs); margin-top: var(--s-xs); }
+  .today-mark { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Take A: three lists */
+  .group { margin-top: var(--s-sm); display: grid; gap: var(--s-xs); }
+  .group-head { color: var(--text-muted); }
+  .row { display: grid; grid-template-columns: var(--icon-sm) minmax(0, 1fr); column-gap: var(--s-xs); align-items: start; }
+  .row > .words { min-width: 0; }
+  .row .why { color: var(--text-secondary); }
+  .row .why.quiet { color: var(--text-muted); }
+
+  /* Take B: tally */
+  .tally { display: flex; flex-wrap: wrap; gap: var(--s-2xs); margin-top: var(--s-xs); }
+  .pill { display: inline-flex; align-items: center; gap: var(--s-2xs); padding: var(--s-2xs) var(--s-xs);
+          border-radius: var(--r-pill); border: var(--b-hair) solid; }
+  .pill-met { color: var(--growth-ink); background: var(--growth-surface); border-color: var(--growth-line); }
+  .pill-unmet { color: var(--late-ink); background: var(--late-surface); border-color: var(--late-line); }
+  .pill-open { color: var(--text-muted); background: var(--bg-canvas); border-color: var(--border-strong); border-style: dashed; }
+  .problems { margin-top: var(--s-sm); display: grid; gap: var(--s-xs); }
+  details { margin-top: var(--s-xs); }
+  summary { cursor: pointer; color: var(--action-quietLabel); min-height: var(--touch-min); display: flex; align-items: center; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: '+'; width: var(--icon-sm); font-weight: 700; }
+  details[open] summary::before { content: '\2212'; }
+
+  /* Take C: sentences */
+  .say { margin-top: var(--s-xs); display: grid; gap: var(--s-xs); }
+  .say p { color: var(--text-secondary); }
+  .say b { font-weight: 600; }
+  .say .good b { color: var(--growth-ink); } .say .bad b { color: var(--late-ink); } .say .open b { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<main class="phone">
+  <h1 class="actionTitle">Every plant</h1>
+  <div class="filters" id="filters"></div>
+  <div id="cards"></div>
+</main>
+
+<nav class="bar" aria-label="Prototype controls">
+  <div class="bar-inner">
+    <div class="bar-row" id="takes"></div>
+    <div class="bar-row">
+      <button id="theme" aria-pressed="false">Dark</button>
+      <span class="counted take-note" id="note"></span>
+    </div>
+  </div>
+</nav>
+
+<script>
+// The eight proposed names. space_type is replaced by the gardener's own space.
+const NAME = {
+  season_length: 'Time before frost',
+  space_type: null,
+  starting_route: 'How you start it',
+  container_kind: 'Pot or bed',
+  rooting_depth: 'Depth for roots',
+  growing_medium: 'Soil',
+  sunlight: 'Sun',
+  sowing_window: 'Time to sow',
+};
+const SPACE_NAME = { outdoor: 'Outdoors', indoor: 'Indoors', greenhouse: 'Greenhouse' };
+const TODAY_NAME = {
+  season_length: 'Season', space_type: 'This space', starting_route: 'Starting', container_kind: 'Container',
+  rooting_depth: 'Depth', growing_medium: 'Fill', sunlight: 'Sun', sowing_window: 'Sowing time',
+};
+const ORDER = Object.keys(NAME);
+
+const NOT_ASKED_YET = 'Asked when you choose containers.';
+const SAID_NOT_KNOWN = 'You said you don’t know.';
+
+// Setup has no containers yet, so shortlist.ts marks pot, depth and soil as not said on every card.
+const CROPS = [
+  {
+    name: 'Radish', status: 'fits_here', space: 'outdoor',
+    example: 'Minneapolis · outdoors · six hours of sun · during setup',
+    marks: { season_length: 'met', space_type: 'met', starting_route: 'met', sunlight: 'met', sowing_window: 'met',
+             container_kind: NOT_ASKED_YET, rooting_depth: NOT_ASKED_YET, growing_medium: NOT_ASKED_YET },
+  },
+  {
+    name: 'Watermelon', status: 'will_struggle', space: 'outdoor',
+    example: 'Duluth · outdoors · about four hours of sun · during setup',
+    marks: {
+      season_length: { why: 'It needs 100 warm days. You have 94 before the first frost.' },
+      sunlight: { why: 'It wants 6 hours of sun a day. Your space gets about 4.' },
+      space_type: 'met', starting_route: 'met', sowing_window: 'met',
+      container_kind: NOT_ASKED_YET, rooting_depth: NOT_ASKED_YET, growing_medium: NOT_ASKED_YET,
+    },
+  },
+  {
+    name: 'Kale', status: 'fits_here', space: 'greenhouse',
+    example: 'Seoul · greenhouse · sun not known · during setup',
+    marks: { season_length: 'met', space_type: 'met', starting_route: 'met', sowing_window: 'met',
+             sunlight: SAID_NOT_KNOWN,
+             container_kind: NOT_ASKED_YET, rooting_depth: NOT_ASKED_YET, growing_medium: NOT_ASKED_YET },
+  },
+];
+
+const STATUS = { fits_here: 'Fits here', will_struggle: 'Will struggle', cannot_grow_here: 'Cannot grow here' };
+const RULE = { fits_here: 'growth', will_struggle: 'due', cannot_grow_here: 'late' };
+const FILTERS = ['everything', 'fits_here', 'will_struggle', 'cannot_grow_here'];
+const FILTER = { everything: 'All', ...STATUS };
+
+const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+const glyph = (kind) =>
+  kind === 'met' ? `<span class="mark ink-met" aria-hidden="true">${TICK}</span>`
+  : kind === 'unmet' ? `<span class="mark ink-unmet" aria-hidden="true">${CROSS}</span>`
+  : '<span class="mark box" aria-hidden="true"></span>';
+
+function nameOf(crop, condition) {
+  return condition === 'space_type' ? SPACE_NAME[crop.space] : NAME[condition];
+}
+
+function grouped(crop) {
+  const met = [], unmet = [], open = [];
+  for (const c of ORDER) {
+    const m = crop.marks[c];
+    const name = nameOf(crop, c);
+    if (m === 'met') met.push({ name });
+    else if (typeof m === 'string') open.push({ name, why: m });
+    else unmet.push({ name, why: m.why });
+  }
+  return { met, unmet, open };
+}
+
+const growLabel = (crop) => (crop.status === 'fits_here' ? 'Grow it' : 'Grow it anyway');
+const button = (crop, today = false) =>
+  `<button class="grow titleSmall${today ? ' grow-today titleMedium' : ''}">${growLabel(crop)}</button>`;
+const head = (crop) =>
+  `<h2 class="titleMedium">${crop.name}</h2><p class="bodyMedium status">${STATUS[crop.status]}</p>`;
+const markKind = (m) => (m === 'met' ? 'met' : typeof m === 'string' ? 'open' : 'unmet');
+
+function openLine(open) {
+  const waiting = open.filter((o) => o.why === NOT_ASKED_YET).map((o) => o.name.toLowerCase());
+  const unknown = open.filter((o) => o.why !== NOT_ASKED_YET);
+  const parts = [];
+  if (waiting.length) parts.push(`${listed(waiting)} are asked when you choose containers.`);
+  for (const u of unknown) parts.push(`${u.name}: ${u.why.toLowerCase()}`);
+  return parts.join(' ');
+}
+function listed(words) {
+  if (words.length < 2) return words.join('');
+  const first = words.slice(0, -1).join(', ');
+  const joined = `${first} and ${words[words.length - 1]}`;
+  return joined[0].toUpperCase() + joined.slice(1);
+}
+
+const TAKES = {
+  today: {
+    label: 'Today',
+    note: 'What ships now. Eight labels in a run.',
+    card: (crop) => `${head(crop)}
+      <div class="today-marks">${ORDER.map((c) => {
+        const k = markKind(crop.marks[c]);
+        return `<span class="today-mark counted ink-${k}">${glyph(k)}${TODAY_NAME[c]}</span>`;
+      }).join('')}</div>${button(crop, true)}`,
+  },
+  a: {
+    label: 'A · Three lists',
+    note: 'Every row shown, sorted into three headed groups.',
+    card: (crop) => {
+      const g = grouped(crop);
+      const section = (title, rows, kind) => rows.length === 0 ? '' : `
+        <div class="group">
+          <h3 class="label group-head">${title} · ${rows.length}</h3>
+          ${rows.map((r) => `<div class="row">${glyph(kind)}<div class="words">
+            <div class="counted ink-${kind === 'open' ? 'open' : kind === 'unmet' ? 'unmet' : 'met'}">${r.name}</div>
+            ${r.why ? `<p class="bodyMedium why${kind === 'open' ? ' quiet' : ''}">${r.why}</p>` : ''}
+          </div></div>`).join('')}
+        </div>`;
+      return `${head(crop)}
+        ${section('Won’t work', g.unmet, 'unmet')}
+        ${section('Works', g.met, 'met')}
+        ${section('Not answered yet', g.open, 'open')}
+        ${button(crop)}`;
+    },
+  },
+  b: {
+    label: 'B · Tally',
+    note: 'Three counts up top. Problems open. The rest folded away.',
+    card: (crop) => {
+      const g = grouped(crop);
+      const pill = (n, word, kind) => n === 0 ? '' :
+        `<span class="pill pill-${kind} counted">${glyph(kind)}${n} ${word}</span>`;
+      const rows = (list, kind) => list.map((r) => `<div class="row">${glyph(kind)}<div class="words">
+          <div class="counted ink-${kind}">${r.name}</div>
+          ${r.why ? `<p class="bodyMedium why${kind === 'open' ? ' quiet' : ''}">${r.why}</p>` : ''}
+        </div></div>`).join('');
+      return `${head(crop)}
+        <div class="tally">
+          ${pill(g.met.length, 'work', 'met')}
+          ${pill(g.unmet.length, g.unmet.length === 1 ? 'problem' : 'problems', 'unmet')}
+          ${pill(g.open.length, 'not answered', 'open')}
+        </div>
+        ${g.unmet.length ? `<div class="problems">${rows(g.unmet, 'unmet')}</div>` : ''}
+        <details><summary class="titleSmall">See all eight</summary>
+          <div class="problems">${rows(g.met, 'met')}${rows(g.open, 'open')}</div>
+        </details>
+        ${button(crop)}`;
+    },
+  },
+  c: {
+    label: 'C · Sentences',
+    note: 'Each group is one sentence. No marks, no rows.',
+    card: (crop) => {
+      const g = grouped(crop);
+      const bad = g.unmet.map((r) => `<p class="bodyMedium bad"><b>${r.name}.</b> ${r.why}</p>`).join('');
+      const good = g.met.length ? `<p class="bodyMedium good"><b>Works:</b> ${g.met.map((r) => r.name.toLowerCase()).join(', ')}.</p>` : '';
+      const open = g.open.length ? `<p class="bodyMedium open"><b>Not answered yet:</b> ${openLine(g.open)}</p>` : '';
+      return `${head(crop)}<div class="say">${bad}${good}${open}</div>${button(crop)}`;
+    },
+  },
+};
+
+let take = new URLSearchParams(location.search).get('take') || 'a';
+let filter = 'everything';
+
+function render() {
+  document.getElementById('takes').innerHTML = Object.entries(TAKES).map(([k, t]) =>
+    `<button data-take="${k}" aria-pressed="${k === take}">${t.label}</button>`).join('');
+  document.getElementById('note').textContent = TAKES[take].note;
+  document.getElementById('filters').innerHTML = FILTERS.map((f) => {
+    const n = f === 'everything' ? CROPS.length : CROPS.filter((c) => c.status === f).length;
+    return `<button class="chip titleMedium" data-filter="${f}" aria-pressed="${f === filter}">${FILTER[f]} · ${n}</button>`;
+  }).join('');
+  document.getElementById('cards').innerHTML = CROPS
+    .filter((c) => filter === 'everything' || c.status === filter)
+    .map((c) => `<p class="labelSmall example">Example: ${c.example}</p>
+      <article class="card rule-${RULE[c.status]}">${TAKES[take].card(c)}</article>`).join('');
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-take]');
+  const f = e.target.closest('[data-filter]');
+  if (t) { take = t.dataset.take; history.replaceState(null, '', `?take=${take}`); render(); }
+  if (f) { filter = f.dataset.filter; render(); }
+  if (e.target.id === 'theme') {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    e.target.setAttribute('aria-pressed', String(dark));
+  }
+});
+render();
+</script>
+</body>
+</html>
