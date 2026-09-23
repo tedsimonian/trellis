@@ -36,7 +36,7 @@ import {
   routeChosen,
   routesAfterPicks,
   routesToAsk,
-  routeAsk,
+  routeAsks,
   type RouteJudgement,
   type RouteAsk,
 } from './route';
@@ -244,9 +244,9 @@ export interface OnboardingHandle {
   readonly room: FlowRoom;
   readonly toggle: (slug: string) => void;
   readonly grow: (asked: GrowRequest) => GrowOutcome;
-  readonly routeAsked: RouteAsk | null;
+  readonly routesAsked: readonly RouteAsk[] | null;
   readonly routeEndsTheFlow: boolean;
-  readonly chooseRoute: (route: StartingRoute) => void;
+  readonly chooseRoute: (slug: string, route: StartingRoute) => void;
   readonly finish: () => void;
 }
 
@@ -466,12 +466,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       dispatch({ type: 'grow', slug, at: clock });
       return 'picked';
     },
-    routeAsked: askedNow(state, clock),
+    routesAsked: askedNow(state, clock),
     routeEndsTheFlow: endsTheFlow(state),
-    chooseRoute: (route) => {
-      const asked = routesToAsk(state.answers.routes)[state.cursor.question];
-      if (asked === undefined) return;
-      dispatch({ type: 'route', slug: asked.slug, route });
+    chooseRoute: (slug, route) => {
+      dispatch({ type: 'route', slug, route });
     },
     finish: () => {
       void finish();
@@ -487,10 +485,9 @@ function writingTheGarden(state: OnboardingState): boolean {
   return state.phase.kind === 'working' && endsTheFlow(state);
 }
 
-function askedNow(state: OnboardingState, at: Date): RouteAsk | null {
+function askedNow(state: OnboardingState, at: Date): readonly RouteAsk[] | null {
   if (state.cursor.route !== 'Route') return null;
-  const asked = routesToAsk(state.answers.routes)[state.cursor.question];
   const judgement = judgementFrom(state.answers, at);
-  if (asked === undefined || judgement === null) return null;
-  return routeAsk(asked, CATALOGUE, judgement);
+  if (judgement === null) return null;
+  return routeAsks(routesToAsk(state.answers.routes), CATALOGUE, judgement);
 }

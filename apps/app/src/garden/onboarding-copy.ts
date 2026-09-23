@@ -534,62 +534,33 @@ export function howShouldIStartIt(crop: string): string {
   return `How should I start the ${crop}?`;
 }
 
+export const HOW_TO_START_EACH_PLANT = 'How to start each plant';
+
+export const CHOSEN_FOR_YOU = 'I have chosen the way I would. Tap another to change it.';
+
 export const STARTING_ROUTE_LABEL = {
-  under_cover: 'Start it in a tray',
-  where_it_grows: 'Sow it where it will grow',
-  bought_plants: 'Buy it as a young plant',
+  where_it_grows: 'Grow from seed',
+  under_cover: 'Grow from seed in a tray',
+  bought_plants: 'Buy a young plant',
 } as const;
 
-const STARTING_ROUTE_CLAUSE = {
-  under_cover: 'start it in a tray',
-  where_it_grows: 'sow it where it will grow',
-  bought_plants: 'buy it as a young plant',
-} as const;
-
-export const STARTING_ROUTE_MEANING = {
-  under_cover:
-    'Sown in a tray somewhere sheltered, hardened off over a fortnight, then planted out.',
-  where_it_grows: 'Sown straight into the bed, pot or bag it will grow in.',
-  bought_plants: 'A young plant somebody else raised, brought home and planted out.',
-} as const;
-
-function iWould(clause: string): string {
-  return `I would ${clause}.`;
-}
-
-export function iWouldStartIt(route: keyof typeof STARTING_ROUTE_CLAUSE): string {
-  return iWould(STARTING_ROUTE_CLAUSE[route]);
-}
-
-export function thatStartsItSooner(on: string, instead: string): string {
-  return `That gets it going on ${on} rather than ${instead}.`;
+export function thatStartsItSooner(inATray: boolean, on: string, instead: string): string {
+  const way = inATray ? 'A tray' : 'Sowing where it grows';
+  return `${way} starts it on ${on}, not ${instead}.`;
 }
 
 export const BOTH_START_ON_THE_SAME_DAY =
-  'Both start on the same day, and this way is one job rather than three.';
+  'Sowing where it grows starts the same day as a tray, with less work.';
 
-export const THE_ONLY_SOWING_IT_TAKES = 'It is the only sowing this crop takes here.';
+export const THE_ONLY_WAY_FROM_SEED = 'This is the only way to grow it from seed here.';
 
 export function noSowingLeftAfter(on: string): string {
-  return `There is no sowing of it left here this year; the last one closed on ${on}.`;
+  return `It is too late to sow it this year. The last day was ${on}.`;
 }
 
-export const NO_SOWING_LEFT_AT_ALL = 'There is no sowing of it left here this year.';
+export const NO_SOWING_LEFT_AT_ALL = 'It is too late to sow it here this year.';
 
-export const THE_GROUND_IS_NOT_WARM_ENOUGH_YET =
-  'The ground is not warm enough for it today, so I would hold the seed until it is.';
-
-export const STARTING_ROUTE_REFUSED = {
-  not_a_way_this_crop_starts: 'This is not how this crop is grown.',
-  figures_are_missing: 'I do not know enough about this crop to plan it that way.',
-  window_has_shut: 'The last day for it here this year has gone.',
-  no_final_position_here: 'Nothing here is somewhere it could grow to full size.',
-  never_reaches_the_ground: 'I have no way to get it from a tray into the ground here.',
-  no_plants_to_buy: 'I cannot work out when the plants would need to be home.',
-} as const;
-
-export const WHICHEVER_YOU_PICK =
-  'This is my suggestion. Whichever you pick, I will plan the whole way through it.';
+export const THE_GROUND_IS_NOT_WARM_ENOUGH_YET = 'The soil is too cold to sow it today.';
 
 export const NO_RECORD_FOR_THAT_CROP_HEADING = 'I have lost track of that crop';
 export const NO_RECORD_FOR_THAT_CROP_SENTENCE =

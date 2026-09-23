@@ -37,7 +37,7 @@ export function firstCursor(kind: FlowKind): Cursor {
 type Screens = (answers: OnboardingAnswers) => number;
 
 const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
-  Route: (answers) => routesToAsk(answers.routes).length,
+  Route: (answers) => (routesToAsk(answers.routes).length > 0 ? 1 : 0),
   Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Plants: () => 0,
   Town: () => 0,
