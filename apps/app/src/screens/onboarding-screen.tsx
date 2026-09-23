@@ -61,12 +61,12 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Containers: (flow, units) => ({
     body: <ContainersScreen flow={flow} units={units} />,
-    foot: <NextFoot flow={flow} />,
+    foot: <LastFoot flow={flow} />,
     listed: true,
   }),
   Time: (flow) => ({
     body: <TimeScreen flow={flow} />,
-    foot: <LastFoot flow={flow} />,
+    foot: <NextFoot flow={flow} />,
     listed: false,
   }),
   Sun: (flow, units) => ({
@@ -106,7 +106,12 @@ function LastFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Elem
 }
 
 function endingStateOf(flow: OnboardingHandle): EndingState {
-  return { kind: flow.state.kind, picks: flow.state.answers.picks.length, phase: flow.state.phase };
+  return {
+    kind: flow.state.kind,
+    picks: flow.state.answers.picks.length,
+    phase: flow.state.phase,
+    answered: flow.answered,
+  };
 }
 
 function useHardwareBack(flow: OnboardingHandle, focused: boolean): void {
