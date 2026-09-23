@@ -1,4 +1,4 @@
-import type { Exposure, TimeUnit } from '@trellis/domain';
+import type { ContainerType, Exposure, TimeUnit } from '@trellis/domain';
 
 import { countWordCapitalised } from '../day/copy';
 import { andList, countWord, sentenceCase } from '../model/words';
@@ -97,6 +97,8 @@ export const WHAT_IT_GROWS_IN = 'What it grows in';
 
 export const WHAT_IT_SITS_IN = 'Anything the plant sits in, or ground it goes into.';
 
+export const WHAT_IS_IT_MOST_LIKE = 'What is it most like?';
+
 export const WHAT_IS_IT_MADE_OF = 'What is it made of?';
 
 export const NO_NEED_TO_BE_SURE =
@@ -175,6 +177,7 @@ export const CHANGE_ANYTHING_THAT_IS_WRONG =
 
 export const CONTAINER_ROW_LABEL = {
   kind: 'What it is',
+  type: 'Most like',
   material: 'Made of',
   depthBandId: 'Depth',
   lengthBandId: 'Length',
@@ -449,6 +452,15 @@ export const CONTAINER_CHOICE_LABEL = {
   container: 'Planters, like pots, tubs or trays',
   plot: 'Beds, in the ground or raised',
 } as const;
+
+export const CONTAINER_TYPE_LABEL: Readonly<Record<ContainerType, string>> = {
+  pot: 'A pot',
+  tub: 'A tub',
+  tray: 'A tray',
+  grow_bag: 'A grow bag',
+  ground: 'Open ground',
+  raised_bed: 'A raised bed',
+};
 
 export const MATERIAL_LABEL: Readonly<Record<MaterialAnswer, string>> = {
   terracotta: 'Terracotta or clay',

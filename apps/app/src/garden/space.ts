@@ -246,6 +246,7 @@ function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences):
   return {
     id,
     kind: plan.kind,
+    ...(plan.type === null ? {} : { type: plan.type }),
     ...materialFor(plan.kind, plan.material),
     ...filledAnswered(plan.kind, plan.alreadyFilled),
     label: labelFor(plan, depth, units).toLowerCase(),

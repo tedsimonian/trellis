@@ -42,6 +42,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
     'over-12ft',
   ],
   container_material: ['terracotta', 'plastic', 'wood', 'fabric', 'metal'],
+  container_type: ['pot', 'tub', 'tray', 'grow_bag', 'ground', 'raised_bed'],
   correction_blast_radius: [
     'cosmetic',
     'single_planting',

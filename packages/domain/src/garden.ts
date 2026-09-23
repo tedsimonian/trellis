@@ -7,6 +7,7 @@ import {
   containerKindSchema,
   containerLengthBandSchema,
   containerMaterialSchema,
+  containerTypeSchema,
   exposureSchema,
   greenhouseHeatingSchema,
   greenhouseReadingKindSchema,
@@ -27,6 +28,7 @@ import {
   stageKeySchema,
   supplyKindSchema,
   type ContainerKind,
+  type ContainerType,
   type Exposure,
   type GrowingMedium,
   type ReadinessMark,
@@ -57,6 +59,11 @@ export const MEDIA_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, readonly Gr
 const FINAL_POSITION_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, boolean>> = {
   plot: true,
   container: true,
+};
+
+export const CONTAINER_TYPES_BY_KIND: Readonly<Record<ContainerKind, readonly ContainerType[]>> = {
+  container: ['pot', 'tub', 'tray', 'grow_bag'],
+  plot: ['ground', 'raised_bed'],
 };
 
 export function isFinalPosition(kind: ContainerKind): boolean {
@@ -160,6 +167,7 @@ export const containerSchema = z
   .strictObject({
     id: z.string().min(1),
     kind: containerKindSchema,
+    type: containerTypeSchema.optional(),
     material: containerMaterialSchema.optional(),
     label: z.string().min(1),
     depth_cm: z.number().positive().optional(),
@@ -185,6 +193,10 @@ export const containerSchema = z
         message: `A container answered a ${side} band states the ${side} that band means.`,
       });
     }
+  })
+  .refine(({ kind, type }) => type === undefined || CONTAINER_TYPES_BY_KIND[kind].includes(type), {
+    path: ['type'],
+    message: 'A container type belongs to its kind.',
   });
 export type Container = z.infer<typeof containerSchema>;
 

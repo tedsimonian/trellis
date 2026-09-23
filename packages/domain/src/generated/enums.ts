@@ -145,6 +145,25 @@ export type ContainerMaterial = (typeof CONTAINER_MATERIAL_VALUES)[number];
 export const containerMaterialSchema = z.enum(CONTAINER_MATERIAL_VALUES);
 
 /**
+ * What the gardener would call the thing they grow in, asked once they have said which kind it is.
+ * A label and nothing more: nothing branches on it, nothing filters on it and no task reads it, so
+ * the kind, the depth, the material and the fill still carry every difference. Null means nobody
+ * has said, which is not a default. `decisions/0031` says what this rules out.
+ */
+export const CONTAINER_TYPE_VALUES = [
+  'pot',
+  'tub',
+  'tray',
+  'grow_bag',
+  'ground',
+  'raised_bed',
+] as const;
+
+export type ContainerType = (typeof CONTAINER_TYPE_VALUES)[number];
+
+export const containerTypeSchema = z.enum(CONTAINER_TYPE_VALUES);
+
+/**
  * How far a wrong crop fact reaches. This is what triage sorts on, because one report of a wrong
  * frost tolerance outranks twenty reports of a wrong mature height.
  */
@@ -1557,6 +1576,45 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'metal',
         rationale: 'Sheet steel or a galvanised trough, passing nothing and quick to take the sun.',
+        reserved: null,
+      },
+    ],
+  },
+  container_type: {
+    name: 'container_type',
+    scope: 'database',
+    valueType: 'string',
+    postgresType: 'container_type',
+    ordered: false,
+    summary:
+      'What the gardener would call the thing they grow in, asked once they have said which kind it is. A label and nothing more: nothing branches on it, nothing filters on it and no task reads it, so the kind, the depth, the material and the fill still carry every difference. Null means nobody has said, which is not a default. `decisions/0031` says what this rules out.',
+    values: [
+      {
+        value: 'pot',
+        rationale:
+          'A container. One vessel with one plant or a few, the word most gardeners start with.',
+        reserved: null,
+      },
+      {
+        value: 'tub',
+        rationale: 'A container. Wider and deeper than a pot, a trough or a half barrel included.',
+        reserved: null,
+      },
+      {
+        value: 'tray',
+        rationale: 'A container. Shallow and flat, where seeds and small leaves are grown.',
+        reserved: null,
+      },
+      {
+        value: 'grow_bag',
+        rationale: 'A container. A sack filled with mix, planted where it lies or stood upright.',
+        reserved: null,
+      },
+      { value: 'ground', rationale: 'A plot. Open soil, dug where it is.', reserved: null },
+      {
+        value: 'raised_bed',
+        rationale:
+          'A plot. Ground with sides built round it. It came back as a type after `container_kind` collapsed it into `plot`, because a gardener with one looks for the word; `already_filled` carries the one real difference.',
         reserved: null,
       },
     ],
