@@ -132,14 +132,12 @@ function sizeFiguresOf(
   container: Container,
   units: UnitPreferences,
 ): {
-  readonly depth: Measurement;
+  readonly depth: Measurement | null;
   readonly length: Measurement | null;
   readonly width: Measurement | null;
 } {
-  const depth = sizeFigureOf(container, 'depth', units);
-  if (depth === null) throw new Error('A container with no depth to root in.');
   return {
-    depth,
+    depth: sizeFigureOf(container, 'depth', units),
     length: sizeFigureOf(container, 'length', units),
     width: sizeFigureOf(container, 'width', units),
   };
@@ -416,7 +414,7 @@ function withVolume(size: ContainerSize): ContainerSize {
   return {
     ...size,
     volumeL:
-      size.lengthCm === null || size.widthCm === null
+      size.lengthCm === null || size.widthCm === null || size.depthCm === null
         ? null
         : bedVolumeLitres(size.lengthCm, size.widthCm, size.depthCm),
   };

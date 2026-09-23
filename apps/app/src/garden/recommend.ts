@@ -1,6 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  isPlot,
   type ContainerKind,
   type Exposure,
   type UnitPreferences,
@@ -133,15 +132,6 @@ export function plansFor(
     editedFor(recommendedFor(group, exposure), answers, exposure),
   );
   return withinRoom(edited, room);
-}
-
-function plotIsDescribed(plan: ContainerPlan): boolean {
-  return plan.lengthBandId !== null && plan.widthBandId !== null && plan.alreadyFilled !== null;
-}
-
-export function planIsComplete(plan: ContainerPlan): boolean {
-  if (plan.depthBandId === null) return false;
-  return !isPlot(plan.kind) || plotIsDescribed(plan);
 }
 
 export function roomLeftFor(

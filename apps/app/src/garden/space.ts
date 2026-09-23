@@ -42,7 +42,6 @@ import {
   containerPhrase,
 } from './onboarding-copy';
 import { struggleFrom } from './facts';
-import { planIsComplete } from './recommend';
 import { routeFor } from './route';
 import type { Struggle, StruggleKind } from './shortlist';
 
@@ -59,16 +58,12 @@ function greenhouseIsDescribed(answers: OnboardingAnswers): boolean {
   return answers.exposure !== 'greenhouse' || answers.greenhouseStructure !== null;
 }
 
-function containersAreDescribed(plans: readonly ContainerPlan[]): boolean {
-  return plans.length > 0 && plans.every(planIsComplete);
-}
-
 export function isComplete(
   answers: OnboardingAnswers,
   plans: readonly ContainerPlan[],
 ): answers is CompletedAnswers {
   if (ALWAYS_ASKED.some((key) => answers[key] === null)) return false;
-  return greenhouseIsDescribed(answers) && containersAreDescribed(plans);
+  return greenhouseIsDescribed(answers) && plans.length > 0;
 }
 
 const PLACEMENT_BY_EXPOSURE: Readonly<Record<Exposure, SpacePlacement>> = {
@@ -103,10 +98,9 @@ interface BedSides {
   readonly widthCm: number;
 }
 
-interface ContainerSize {
-  readonly depthBand: ContainerDepthBand;
-  readonly depthCm: number;
-  readonly sides: BedSides | null;
+interface Depth {
+  readonly band: ContainerDepthBand;
+  readonly cm: number;
 }
 
 function sidesOf(plan: ContainerPlan, units: UnitPreferences): BedSides | null {
@@ -122,10 +116,10 @@ function sidesOf(plan: ContainerPlan, units: UnitPreferences): BedSides | null {
   };
 }
 
-function sizeOf(plan: ContainerPlan, units: UnitPreferences): ContainerSize {
-  if (plan.depthBandId === null) throw new Error('A container with no depth to root in.');
+function depthOf(plan: ContainerPlan, units: UnitPreferences): Depth | null {
+  if (plan.depthBandId === null) return null;
   const depth = bandById(depthBands(units.length), plan.depthBandId);
-  return { depthBand: depth.id, depthCm: figureOf(depth), sides: sidesOf(plan, units) };
+  return { band: depth.id, cm: figureOf(depth) };
 }
 
 export function spaceLabelFor(kind: ContainerKind, count: number): string {
@@ -221,7 +215,7 @@ type PlannedContainer = Parameters<typeof plantCountFor>[0]['container'] & { rea
 
 function bedFigures(
   sides: BedSides | null,
-  depthCm: number,
+  depth: Depth | null,
 ): Readonly<Record<string, number | string>> {
   if (sides === null) return {};
   return {
@@ -229,26 +223,33 @@ function bedFigures(
     length_band: sides.lengthBand,
     width_cm: sides.widthCm,
     width_band: sides.widthBand,
-    volume_l: bedVolumeLitres(sides.lengthCm, sides.widthCm, depthCm),
+    ...(depth === null
+      ? {}
+      : { volume_l: bedVolumeLitres(sides.lengthCm, sides.widthCm, depth.cm) }),
   };
 }
 
+function depthFigures(depth: Depth | null): Readonly<Record<string, number | string>> {
+  return depth === null ? {} : { depth_cm: depth.cm, depth_band: depth.band };
+}
+
+function labelFor(plan: ContainerPlan, depth: Depth | null, units: UnitPreferences): string {
+  const noun = containerCountNoun(plan.kind, plan.count);
+  return depth === null
+    ? containerPhrase(plan.count, noun)
+    : containerAtDepthPhrase(plan.count, noun, lengthIn(depth.cm, units));
+}
+
 function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences): PlannedContainer {
-  const { depthBand, depthCm, sides } = sizeOf(plan, units);
-  const label = containerAtDepthPhrase(
-    plan.count,
-    containerCountNoun(plan.kind, plan.count),
-    lengthIn(depthCm, units),
-  );
+  const depth = depthOf(plan, units);
   return {
     id,
     kind: plan.kind,
     ...materialFor(plan.kind, plan.material),
     ...filledAnswered(plan.kind, plan.alreadyFilled),
-    label: label.toLowerCase(),
-    depth_cm: depthCm,
-    depth_band: depthBand,
-    ...bedFigures(sides, depthCm),
+    label: labelFor(plan, depth, units).toLowerCase(),
+    ...depthFigures(depth),
+    ...bedFigures(sidesOf(plan, units), depth),
     quantity: positiveInt(plan.count),
   };
 }

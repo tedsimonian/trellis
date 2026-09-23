@@ -20,10 +20,10 @@ import {
 } from './shortlist';
 
 function containersFrom(plan: ContainerPlan, units: UnitPreferences): readonly ContainerFacts[] {
-  if (plan.depthBandId === null) return [];
-  return [
-    { kind: plan.kind, depthCm: figureOf(bandById(depthBands(units.length), plan.depthBandId)) },
-  ];
+  const { depthBandId } = plan;
+  const depthCm =
+    depthBandId === null ? undefined : figureOf(bandById(depthBands(units.length), depthBandId));
+  return [{ kind: plan.kind, depthCm }];
 }
 
 function spaceFactsFrom(

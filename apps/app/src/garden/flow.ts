@@ -1,5 +1,4 @@
 import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
-import { planIsComplete } from './recommend';
 import { routesToAsk } from './route';
 import { stepCount } from './onboarding-copy';
 import {
@@ -165,7 +164,8 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Found: ({ answers }) => answers.place !== null,
   Grow: ({ answers }) => answers.exposure !== null,
   Greenhouse: ({ answers }) => answers.greenhouseStructure !== null,
-  Containers: ({ plans }) => plans.length > 0 && plans.every(planIsComplete),
+  // What a gardener must say about a container before setup can finish: decisions/0033.
+  Containers: ({ plans }) => plans.length > 0,
   Time: () => true,
   Sun: ({ answers }) => answers.sunHours !== null,
   Plants: () => true,

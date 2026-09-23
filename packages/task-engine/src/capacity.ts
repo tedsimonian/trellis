@@ -12,7 +12,7 @@ import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 export interface ContainerFacts {
   readonly kind: ContainerKind;
-  readonly depthCm: number;
+  readonly depthCm?: number | undefined;
   readonly growingMedium?: GrowingMedium | undefined;
 }
 
@@ -71,7 +71,7 @@ function materialVerdict(crop: CropRecord | undefined, facts: ContainerFacts): C
 
 function depthVerdict(crop: CropRecord | undefined, facts: ContainerFacts): ConditionVerdict {
   const minimumCm = crop?.suitability.container_depth_min_cm;
-  if (minimumCm === undefined) return 'not_known';
+  if (minimumCm === undefined || facts.depthCm === undefined) return 'not_known';
   return depthSuffices(minimumCm, facts.depthCm) ? 'met' : 'unmet';
 }
 

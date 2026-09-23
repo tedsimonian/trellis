@@ -105,7 +105,7 @@ export interface ContainerColumns {
   readonly kind: ContainerKind;
   readonly material: ContainerMaterial | null;
   readonly label: string;
-  readonly depth_cm: number;
+  readonly depth_cm: number | null;
   readonly depth_band: ContainerDepthBand | null;
   readonly length_cm: number | null;
   readonly length_band: ContainerLengthBand | null;
@@ -117,20 +117,24 @@ export interface ContainerColumns {
   readonly quantity: PositiveInt;
 }
 
+function orNull<TValue>(value: TValue | undefined): TValue | null {
+  return value ?? null;
+}
+
 export function containerColumns(container: Container): ContainerColumns {
   return {
     kind: container.kind,
-    material: container.material ?? null,
+    material: orNull(container.material),
     label: container.label,
-    depth_cm: container.depth_cm,
-    depth_band: container.depth_band ?? null,
-    length_cm: container.length_cm ?? null,
-    length_band: container.length_band ?? null,
-    width_cm: container.width_cm ?? null,
-    width_band: container.width_band ?? null,
-    volume_l: container.volume_l ?? null,
-    growing_medium: container.growing_medium ?? null,
-    already_filled: container.already_filled ?? null,
+    depth_cm: orNull(container.depth_cm),
+    depth_band: orNull(container.depth_band),
+    length_cm: orNull(container.length_cm),
+    length_band: orNull(container.length_band),
+    width_cm: orNull(container.width_cm),
+    width_band: orNull(container.width_band),
+    volume_l: orNull(container.volume_l),
+    growing_medium: orNull(container.growing_medium),
+    already_filled: orNull(container.already_filled),
     quantity: container.quantity,
   };
 }
@@ -378,7 +382,7 @@ export const heldContainerSchema = z.object({
   kind: containerKindSchema,
   material: containerMaterialSchema.nullable(),
   label: z.string(),
-  depth_cm: z.number(),
+  depth_cm: z.number().nullable(),
   depth_band: containerDepthBandSchema.nullable(),
   length_cm: z.number().nullable(),
   length_band: containerLengthBandSchema.nullable(),
@@ -513,8 +517,8 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
     id: row.id,
     kind: row.kind,
     label: row.label,
-    depth_cm: row.depth_cm,
     quantity: row.quantity,
+    ...optional('depth_cm', row.depth_cm),
     ...optional('material', row.material),
     ...optional('depth_band', row.depth_band),
     ...optional('length_cm', row.length_cm),

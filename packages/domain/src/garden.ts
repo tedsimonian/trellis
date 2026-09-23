@@ -132,13 +132,26 @@ export function bedVolumeLitres(lengthCm: number, widthCm: number, depthCm: numb
 
 export function bedGrowingAreaCm2(container: {
   readonly kind: ContainerKind;
-  readonly depth_cm: number;
+  readonly depth_cm?: number | undefined;
+  readonly length_cm?: number | undefined;
+  readonly width_cm?: number | undefined;
   readonly volume_l?: number | undefined;
   readonly quantity: number;
 }): number | null {
   if (!isPlot(container.kind)) return null;
-  if (container.volume_l === undefined) return null;
-  return ((container.volume_l * CUBIC_CM_PER_LITRE) / container.depth_cm) * container.quantity;
+  const { depth_cm, length_cm, width_cm, volume_l, quantity } = container;
+  const areaCm2 = areaCm2Across(length_cm, width_cm) ?? areaCm2Over(volume_l, depth_cm);
+  return areaCm2 === null ? null : areaCm2 * quantity;
+}
+
+function areaCm2Across(lengthCm: number | undefined, widthCm: number | undefined): number | null {
+  if (lengthCm === undefined || widthCm === undefined) return null;
+  return lengthCm * widthCm;
+}
+
+function areaCm2Over(volumeL: number | undefined, depthCm: number | undefined): number | null {
+  if (volumeL === undefined || depthCm === undefined) return null;
+  return (volumeL * CUBIC_CM_PER_LITRE) / depthCm;
 }
 
 export const containerSchema = z
@@ -147,7 +160,7 @@ export const containerSchema = z
     kind: containerKindSchema,
     material: containerMaterialSchema.optional(),
     label: z.string().min(1),
-    depth_cm: z.number().positive(),
+    depth_cm: z.number().positive().optional(),
     depth_band: containerDepthBandSchema.optional(),
     length_cm: z.number().positive().optional(),
     length_band: containerLengthBandSchema.optional(),
@@ -160,7 +173,7 @@ export const containerSchema = z
     quantity: positiveIntSchema,
   })
   .check((ctx) => {
-    for (const side of ['length', 'width'] as const) {
+    for (const side of ['depth', 'length', 'width'] as const) {
       if (ctx.value[`${side}_band`] === undefined || ctx.value[`${side}_cm`] !== undefined)
         continue;
       ctx.issues.push({

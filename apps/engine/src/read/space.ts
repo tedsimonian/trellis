@@ -44,7 +44,7 @@ function containerFrom(row: ContainerRow): Record<string, unknown> {
     id: row.id,
     kind: row.kind,
     label: row.label,
-    depth_cm: row.depth_cm,
+    ...optional('depth_cm', row.depth_cm),
     quantity: row.quantity,
     ...optional('depth_band', row.depth_band),
     ...optional('length_cm', row.length_cm),

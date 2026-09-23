@@ -224,18 +224,30 @@ function containerKindMet(asked: Asked): Answer {
 function rootingDepthMet(asked: Asked): Answer {
   const wanted = asked.crop.suitability.container_depth_min_cm;
   if (wanted === undefined) return 'met';
-  const deepest = deepestFor(asked.crop, asked.facts.containers);
-  if (deepest === null || depthSuffices(wanted, deepest)) return 'met';
+  const shortfall = shortfallIn(wanted, depthsFor(asked.crop, asked.facts.containers));
+  if (typeof shortfall !== 'number') return shortfall;
   const needs = asked.depthOf(wanted);
-  const has = asked.depthOf(deepest);
+  const has = asked.depthOf(shortfall);
   return { kind: 'not_deep_enough', reason: tooShallowLine(needs, has) };
 }
 
-function deepestFor(crop: CropRecord, containers: readonly ContainerFacts[]): number | null {
+// Why a container with no depth leaves the plant unjudged rather than refused: decisions/0033.
+function shortfallIn(
+  wanted: number,
+  depths: readonly (number | undefined)[],
+): number | 'met' | 'not_said' {
+  const measured = depths.filter((depth): depth is number => depth !== undefined);
+  const deepest = Math.max(...measured);
+  if (depths.length === 0 || depthSuffices(wanted, deepest)) return 'met';
+  return measured.length < depths.length ? 'not_said' : deepest;
+}
+
+function depthsFor(
+  crop: CropRecord,
+  containers: readonly ContainerFacts[],
+): readonly (number | undefined)[] {
   const named = containers.filter((container) => kindSuits(crop, container));
-  const measured = named.length > 0 ? named : containers;
-  if (measured.length === 0) return null;
-  return Math.max(...measured.map((container) => container.depthCm));
+  return (named.length > 0 ? named : containers).map((container) => container.depthCm);
 }
 
 function growingMediumMet(asked: Asked): Answer {

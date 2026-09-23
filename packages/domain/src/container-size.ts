@@ -195,26 +195,37 @@ export function unitOfAnswer(
 }
 
 export interface ContainerFigures {
-  readonly depthCm: number;
+  readonly depthCm: number | null;
   readonly lengthCm: number | null;
   readonly widthCm: number | null;
   readonly volumeL: number | null;
 }
 
+function statedFigure(container: Container, dimension: SizeDimension): number | null {
+  const answer = sizeAnswerFor(container, dimension);
+  return answer === null ? null : figureFor(answer);
+}
+
+function volumeOf(
+  lengthCm: number | null,
+  widthCm: number | null,
+  depthCm: number | null,
+): number | null {
+  if (lengthCm === null || widthCm === null || depthCm === null) return null;
+  return bedVolumeLitres(lengthCm, widthCm, depthCm);
+}
+
 export function figuresFrom(container: Container): ContainerFigures {
-  const depth = sizeAnswerFor(container, 'depth');
-  const length = sizeAnswerFor(container, 'length');
-  const width = sizeAnswerFor(container, 'width');
-  if (depth === null) throw new Error('A container with no depth to root in.');
-  const depthCm = figureFor(depth);
-  const lengthCm = length === null ? null : figureFor(length);
-  const widthCm = width === null ? null : figureFor(width);
+  const depthCm = statedFigure(container, 'depth');
+  const lengthCm = statedFigure(container, 'length');
+  const widthCm = statedFigure(container, 'width');
+  return { depthCm, lengthCm, widthCm, volumeL: volumeOf(lengthCm, widthCm, depthCm) };
+}
+
+function sideFigures(figures: ContainerFigures): Partial<Container> {
   return {
-    depthCm,
-    lengthCm,
-    widthCm,
-    volumeL:
-      lengthCm === null || widthCm === null ? null : bedVolumeLitres(lengthCm, widthCm, depthCm),
+    ...(figures.lengthCm === null ? {} : { length_cm: figures.lengthCm }),
+    ...(figures.widthCm === null ? {} : { width_cm: figures.widthCm }),
   };
 }
 
@@ -222,9 +233,8 @@ export function redrawn(container: Container): Container {
   const figures = figuresFrom(container);
   return {
     ...container,
-    depth_cm: figures.depthCm,
-    ...(figures.lengthCm === null ? {} : { length_cm: figures.lengthCm }),
-    ...(figures.widthCm === null ? {} : { width_cm: figures.widthCm }),
+    ...(figures.depthCm === null ? {} : { depth_cm: figures.depthCm }),
+    ...sideFigures(figures),
     ...(figures.volumeL === null ? {} : { volume_l: figures.volumeL }),
   };
 }

@@ -60,11 +60,15 @@ function heldBy(container: Container): number {
   return (container.volume_l ?? 0) * container.quantity;
 }
 
+function depthToSortBy(container: Container): number {
+  return container.depth_cm ?? 0;
+}
+
 export function containerNameFor(space: GardenSpace, container: Container | null = null): string {
   if (container !== null) return CONTAINER_KIND_NAMES[container.kind];
   const only = uniformContainerKind(space.containers);
   if (only !== null) return CONTAINER_KIND_NAMES[only];
-  const deepest = [...space.containers].sort((a, b) => b.depth_cm - a.depth_cm)[0];
+  const deepest = [...space.containers].sort((a, b) => depthToSortBy(b) - depthToSortBy(a))[0];
   return CONTAINER_KIND_NAMES[deepest?.kind ?? 'container'];
 }
 
