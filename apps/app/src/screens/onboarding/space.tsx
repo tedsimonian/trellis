@@ -6,11 +6,11 @@ import {
   GREENHOUSE_STRUCTURE_LABEL,
   GREENHOUSE_STRUCTURE_QUESTION,
   INDOORS,
-  IN_A_GREENHOUSE,
   OUTDOORS,
   START_WITH_ONE,
   WHERE_IT_GROWS,
 } from '../../garden/onboarding-copy';
+import { GREENHOUSE } from '../../garden/copy';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton } from '../../ui/controls';
@@ -19,9 +19,9 @@ import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
 import { Question } from '../../garden/onboarding';
 
 const GROW_CHOICES = [
-  { value: 'outdoor', label: OUTDOORS, glyph: BedIcon },
-  { value: 'greenhouse', label: IN_A_GREENHOUSE, glyph: WindowIcon },
   { value: 'indoor', label: INDOORS, glyph: PotIcon },
+  { value: 'outdoor', label: OUTDOORS, glyph: BedIcon },
+  { value: 'greenhouse', label: GREENHOUSE, glyph: WindowIcon },
 ] as const;
 
 export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
