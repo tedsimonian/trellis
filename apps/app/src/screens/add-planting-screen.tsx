@@ -7,6 +7,7 @@ import type {
 } from '@trellis/domain';
 
 import { BACK } from '../ui/copy';
+import { howShouldIStartIt, TAP_THE_WAY_YOU_WANT } from '../garden/onboarding-copy';
 import { namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle } from '../garden/use-add-planting';
 import { growingHere } from '../garden/growing-here';
@@ -15,7 +16,7 @@ import { PlantsList } from '../garden/plants-list';
 import { PushedScreen } from '../ui/pushed-screen';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
-import { RouteBody } from './onboarding/route';
+import { RoutesBody } from './onboarding/route';
 
 export interface AddPlantingScreenProps {
   readonly space: GardenSpace;
@@ -80,8 +81,18 @@ function Body(input: {
   readonly props: AddPlantingScreenProps;
 }): React.JSX.Element {
   const { flow, props } = input;
-  if (flow.routeAsked !== null) {
-    return <RouteBody asked={flow.routeAsked} onChoose={flow.chooseRoute} />;
+  const asked = flow.routeAsked;
+  if (asked !== null) {
+    return (
+      <RoutesBody
+        asked={[asked]}
+        body={TAP_THE_WAY_YOU_WANT}
+        onChoose={(_slug, route) => {
+          flow.chooseRoute(route);
+        }}
+        title={howShouldIStartIt(asked.name.toLowerCase())}
+      />
+    );
   }
   const narrowing = narrowingFrom(flow, props);
   return flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />;

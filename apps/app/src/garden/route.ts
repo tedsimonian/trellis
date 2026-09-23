@@ -5,8 +5,6 @@ import {
   offerFor,
   plannableRouteCount,
   startingRoutesFor,
-  type RouteBlocked,
-  type RouteOffer,
   type RouteReason,
   type SowingContainers,
   type StartingRoute,
@@ -18,17 +16,12 @@ import { dayAndMonth, windowDateOf } from '../model/calendar';
 import type { StartingAnswer } from '../model/answers';
 import {
   BOTH_START_ON_THE_SAME_DAY,
-  howShouldIStartIt,
-  iWouldStartIt,
   noSowingLeftAfter,
   NO_SOWING_LEFT_AT_ALL,
   STARTING_ROUTE_LABEL,
-  STARTING_ROUTE_MEANING,
-  STARTING_ROUTE_REFUSED,
   thatStartsItSooner,
   THE_GROUND_IS_NOT_WARM_ENOUGH_YET,
-  THE_ONLY_SOWING_IT_TAKES,
-  WHICHEVER_YOU_PICK,
+  THE_ONLY_WAY_FROM_SEED,
 } from './onboarding-copy';
 
 export interface RouteJudgement {
@@ -97,21 +90,12 @@ export interface RouteChoice {
   readonly label: string;
 }
 
-export interface RouteRefused {
-  readonly route: StartingRoute;
-  readonly label: string;
-  readonly meaning: string;
-  readonly reason: string;
-}
-
 export interface RouteAsk {
   readonly slug: string;
-  readonly title: string;
-  readonly body: string;
+  readonly name: string;
+  readonly why: string | null;
   readonly choices: readonly RouteChoice[];
   readonly standing: StartingRoute;
-  readonly refused: readonly RouteRefused[];
-  readonly note: string;
 }
 
 export function routeAsk(
@@ -124,37 +108,29 @@ export function routeAsk(
   const routes = routesFor(crop, judgement);
   return {
     slug: answer.slug,
-    title: howShouldIStartIt(crop.common_name.toLowerCase()),
-    body: bodyOf(routes),
+    name: crop.common_name,
+    why: whyOf(routes),
     choices: routes.offers
       .filter((offer) => offer.blocked === null)
       .map((offer) => ({ route: offer.route, label: STARTING_ROUTE_LABEL[offer.route] })),
     standing: answer.route,
-    refused: routes.offers.filter(isRefused).map(refusalOf),
-    note: WHICHEVER_YOU_PICK,
   };
 }
 
-function isRefused(offer: RouteOffer): offer is RouteOffer & { readonly blocked: RouteBlocked } {
-  return offer.blocked !== null;
+export function routeAsks(
+  answers: readonly StartingAnswer[],
+  catalogue: readonly CropRecord[],
+  judgement: RouteJudgement,
+): readonly RouteAsk[] | null {
+  const asks = answers.map((answer) => routeAsk(answer, catalogue, judgement));
+  return asks.every((ask): ask is RouteAsk => ask !== null) ? asks : null;
 }
 
-function refusalOf(offer: RouteOffer & { readonly blocked: RouteBlocked }): RouteRefused {
-  return {
-    route: offer.route,
-    label: STARTING_ROUTE_LABEL[offer.route],
-    meaning: STARTING_ROUTE_MEANING[offer.route],
-    reason: STARTING_ROUTE_REFUSED[offer.blocked],
-  };
-}
-
-function bodyOf(routes: StartingRoutes): string {
+function whyOf(routes: StartingRoutes): string | null {
   const { recommended, because } = routes;
-  const said =
-    recommended === null || because === null
-      ? []
-      : [iWouldStartIt(recommended), becauseOf(because)];
-  return [...said, ...soilSentence(routes)].join(' ');
+  const said = recommended === null || because === null ? [] : [becauseOf(because, recommended)];
+  const lines = [...said, ...soilSentence(routes)];
+  return lines.length === 0 ? null : lines.join(' ');
 }
 
 function soilSentence(routes: StartingRoutes): readonly string[] {
@@ -163,22 +139,26 @@ function soilSentence(routes: StartingRoutes): readonly string[] {
 }
 
 const REASON_SAID: {
-  readonly [K in RouteReason['kind']]: (reason: Extract<RouteReason, { kind: K }>) => string;
+  readonly [K in RouteReason['kind']]: (
+    reason: Extract<RouteReason, { kind: K }>,
+    recommended: StartingRoute,
+  ) => string;
 } = {
-  it_starts_sooner: (reason) =>
+  it_starts_sooner: (reason, recommended) =>
     thatStartsItSooner(
+      recommended === 'under_cover',
       dayAndMonth(windowDateOf(reason.on)),
       dayAndMonth(windowDateOf(reason.instead)),
     ),
   fewer_steps: () => BOTH_START_ON_THE_SAME_DAY,
-  it_is_how_this_crop_is_sown: () => THE_ONLY_SOWING_IT_TAKES,
+  it_is_how_this_crop_is_sown: () => THE_ONLY_WAY_FROM_SEED,
   no_sowing_left: (reason) =>
     reason.on === null
       ? NO_SOWING_LEFT_AT_ALL
       : noSowingLeftAfter(dayAndMonth(windowDateOf(reason.on))),
 };
 
-function becauseOf(reason: RouteReason): string {
-  const said = REASON_SAID[reason.kind] as (given: RouteReason) => string;
-  return said(reason);
+function becauseOf(reason: RouteReason, recommended: StartingRoute): string {
+  const said = REASON_SAID[reason.kind] as (given: RouteReason, route: StartingRoute) => string;
+  return said(reason, recommended);
 }
