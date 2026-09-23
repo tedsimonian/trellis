@@ -1,4 +1,4 @@
-import { containerColumns, type ContainerColumns, type MintedGarden } from '@trellis/db/garden';
+import { containerColumns, type MintedGarden, type NewContainer } from '@trellis/db/garden';
 import type { Container, GardenSpace } from '@trellis/domain';
 
 import { withContainerIdentity } from '../model/identities';
@@ -8,7 +8,7 @@ export type ContainerWriteOutcome =
   | { readonly kind: 'written'; readonly containerId: string }
   | { readonly kind: 'not-written'; readonly reason: string };
 
-export interface NewContainerInSpace extends ContainerColumns {
+export interface NewContainerInSpace extends NewContainer {
   readonly garden_space_id: string;
 }
 
@@ -41,6 +41,7 @@ async function sendOne(
 ): Promise<ContainerWriteOutcome> {
   const answer = await steps.addContainer({
     garden_space_id: minted.space,
+    key: container.id,
     ...containerColumns(container),
   });
   if (answer.error !== null) return refused(answer.error.message);

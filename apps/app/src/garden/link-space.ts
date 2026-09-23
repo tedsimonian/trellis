@@ -6,11 +6,13 @@ import { accountNameFor, type AccountNames } from '../model/identities';
 
 const heldContainerSchema = z.object({
   id: z.string().min(1),
+  device_id: z.string().nullable(),
   kind: z.string().min(1),
   label: z.string(),
 });
 
 const heldSpaceSchema = heldSpaceIdentitySchema.extend({
+  device_id: z.string().nullable(),
   // PostgREST hands a to-one embed over as an object rather than as an array.
   // https://docs.postgrest.org/en/v12/references/api/resource_embedding.html
   locations: z.object({ id: z.string().min(1), climate_cell_key: z.string().nullable() }),
@@ -43,15 +45,21 @@ function containerFingerprint(kind: string, label: string): string {
   return [kind, label].join(FIELD_SEPARATOR);
 }
 
-function unmistakableContainers(held: readonly HeldContainer[]): ReadonlyMap<string, string> {
+type Pair = readonly [string, string];
+
+function answeringOnce(pairs: readonly Pair[]): ReadonlyMap<string, string> {
   const seen = new Map<string, string | null>();
-  for (const row of held) {
-    const print = containerFingerprint(row.kind, row.label);
-    seen.set(print, seen.has(print) ? null : row.id);
-  }
-  return new Map(
-    [...seen].flatMap(([print, id]) => (id === null ? [] : [[print, id] as [string, string]])),
-  );
+  for (const [name, id] of pairs) seen.set(name, seen.has(name) ? null : id);
+  return new Map([...seen].flatMap(([name, id]) => (id === null ? [] : [[name, id] as Pair])));
+}
+
+function unmistakableContainers(held: readonly HeldContainer[]): ReadonlyMap<string, string> {
+  return answeringOnce(held.map((row) => [containerFingerprint(row.kind, row.label), row.id]));
+}
+
+function namesTheDeviceGave(row: HeldContainer): readonly Pair[] {
+  const own: Pair = [row.id, row.id];
+  return row.device_id === null ? [own] : [own, [row.device_id, row.id]];
 }
 
 function linkedContainers(
@@ -59,14 +67,20 @@ function linkedContainers(
   held: readonly HeldContainer[],
   names: AccountNames,
 ): Readonly<Record<string, string>> {
-  const answering = unmistakableContainers(held);
-  return Object.fromEntries(
-    device.flatMap((container) => {
-      const label = accountNameFor(names, container.id, container.label);
-      const found = answering.get(containerFingerprint(container.kind, label));
-      return found === undefined ? [] : [[container.id, found] as [string, string]];
-    }),
-  );
+  const exact = answeringOnce(held.flatMap(namesTheDeviceGave));
+  const exactly = device.flatMap((container) => {
+    const found = exact.get(container.id);
+    return found === undefined ? [] : [[container.id, found] as Pair];
+  });
+  const claimed = new Set(exactly.map(([, id]) => id));
+  const answering = unmistakableContainers(held.filter((row) => !claimed.has(row.id)));
+  const described = device.flatMap((container) => {
+    if (exact.has(container.id)) return [];
+    const label = accountNameFor(names, container.id, container.label);
+    const found = answering.get(containerFingerprint(container.kind, label));
+    return found === undefined ? [] : [[container.id, found] as Pair];
+  });
+  return Object.fromEntries([...exactly, ...described]);
 }
 
 export function deviceSpaceFingerprint(
@@ -90,18 +104,32 @@ export type SpaceRecognition =
 const ABSENT: SpaceRecognition = { kind: 'absent' };
 const ALIKE: SpaceRecognition = { kind: 'alike' };
 
+export function heldExactly(space: GardenSpace, held: readonly HeldSpace[]): readonly HeldSpace[] {
+  return held.filter((row) => row.id === space.id || row.device_id === space.id);
+}
+
+function heldAlike(
+  space: GardenSpace,
+  cellKey: string,
+  held: readonly HeldSpace[],
+  names: AccountNames,
+): readonly HeldSpace[] {
+  const want = deviceSpaceFingerprint(space, cellKey, names);
+  return held.filter(
+    (row) =>
+      spaceFingerprint(row.name, row.exposure, row.placement, row.locations.climate_cell_key) ===
+      want,
+  );
+}
+
 export function recogniseSpace(
   space: GardenSpace,
   cellKey: string,
   held: readonly HeldSpace[],
   names: AccountNames,
 ): SpaceRecognition {
-  const want = deviceSpaceFingerprint(space, cellKey, names);
-  const answering = held.filter(
-    (row) =>
-      spaceFingerprint(row.name, row.exposure, row.placement, row.locations.climate_cell_key) ===
-      want,
-  );
+  const exact = heldExactly(space, held);
+  const answering = exact.length > 0 ? exact : heldAlike(space, cellKey, held, names);
   const [only] = answering;
   if (only === undefined) return ABSENT;
   if (answering.length > 1) return ALIKE;
