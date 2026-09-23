@@ -27,6 +27,7 @@ the same shape for sunlight, and invariant 10 is the rule under both.
 - `rooting_depth` is marked not said when a container the plant could go in has no depth, and none
   with a depth is deep enough. A measured container that is deep enough still passes.
 - Capacity's depth condition is not known, so it never refuses the plant.
+- A plant that needs a depth goes into a container measured deep enough before one with no depth.
 - Nothing fills the gap with a figure. A guessed depth is how a tomato ends up in a seed tray.
 
 ## How many plants fit
