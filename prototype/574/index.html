@@ -1,0 +1,510 @@
+<!doctype html>
+<!--
+  PROTOTYPE for #574. Throwaway. Not production code.
+  Three takes on the containers step, switchable with ?take=A|B|C and ?state=first|move|add|after.
+  Every colour, size and space below is a value from packages/design-tokens/src/index.ts.
+  The plant counts are made up for the drawing; the real ones come from capacityFor.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Containers screen takes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* tokens.color.light */
+  --bg-canvas: #F7F0E5; --bg-raised: #FFFFFF; --bg-sunken: #EDE4D6; --bg-inverse: #191715;
+  --text-primary: #191715; --text-secondary: #524D46; --text-muted: #686259; --text-disabled: #9D9588;
+  --text-onInverse: #F7F0E5;
+  --border-hairline: #E0D6C6; --border-strong: #CAC0AF;
+  --action-primaryFill: #191715; --action-primaryLabel: #F7F0E5; --action-outline: #827B70;
+  --action-secondaryLabel: #191715; --action-quietLabel: #524D46;
+  --growth-ink: #2C5519; --growth-base: #588242; --growth-surface: #E4EEDE; --growth-line: #BCCFB0;
+  --due-ink: #6D3E00; --due-base: #925C0A; --due-surface: #F9E8D8; --due-line: #E3C4A5;
+  --rest-ink: #424F59; --rest-base: #7D8B96; --rest-surface: #E7ECF0; --rest-line: #C1CBD2;
+  /* tokens.color.earth */
+  --soilDry: #8A6746; --soilBed: #5E4630; --terracotta: #B4744A; --timber: #9A7A54; --stone: #CFC7B8;
+  --leaf3: #4E8B39; --leaf4: #37662A; --fruit: #C0503F; --paper-0: #FFFFFF;
+  /* tokens.space */
+  --s-2xs: 4px; --s-xs: 8px; --s-sm: 12px; --s-md: 16px; --s-lg: 24px; --s-xl: 32px; --s-2xl: 48px; --s-3xl: 64px;
+  /* tokens.touch, radius, border, icon */
+  --touch-min: 48px; --touch-control: 56px; --touch-primary: 64px; --touch-gap: 8px;
+  --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 24px; --r-pill: 999px;
+  --b-hairline: 1px; --b-meaningful: 2px; --b-heavy: 4px;
+  --icon-sm: 20px; --icon-md: 24px; --icon-lg: 28px; --icon-xl: 40px; --icon-2xl: 44px;
+  /* tokens.elevation, tokens.scrim */
+  --elev-raised: 0 1px 3px rgba(20,17,9,.08);
+  --elev-sheet: 0 -4px 14px rgba(20,17,9,.16);
+  --scrim: rgba(25,23,21,.34);
+  /* tokens.type.fontFamily */
+  --font-display: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* WIZARD_GUTTER is tokens.space.lg */
+  --gutter: var(--s-lg);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-canvas: #181511; --bg-raised: #201d18; --bg-sunken: #110e07; --bg-inverse: #F7F0E5;
+    --text-primary: #f1eadf; --text-secondary: #bdb5a9; --text-muted: #8c857a; --text-disabled: #5a544b;
+    --text-onInverse: #191715;
+    --border-hairline: #2d2923; --border-strong: #49443b;
+    --action-primaryFill: #f1eadf; --action-primaryLabel: #191715; --action-outline: #787166;
+    --action-secondaryLabel: #f1eadf; --action-quietLabel: #bdb5a9;
+    --growth-ink: #a6c493; --growth-base: #6c895b; --growth-surface: #1d2617; --growth-line: #3a4c2f;
+    --due-ink: #e5b27a; --due-base: #b98a54; --due-surface: #2f2111; --due-line: #5b4225;
+    --rest-ink: #b2bdc5; --rest-base: #656e76; --rest-surface: #1f2428; --rest-line: #3e484f;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg-sunken); color: var(--text-primary); font-family: var(--font-text); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+
+/* tokens.type.scale */
+.displayMedium { font-family: var(--font-display); font-size: 25px; line-height: 31px; font-weight: 600; letter-spacing: -0.3px; }
+.displayHeader { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.3px; }
+.titleMedium { font-size: 17px; line-height: 23px; font-weight: 600; letter-spacing: -0.2px; }
+.titleSmall { font-size: 15px; line-height: 21px; font-weight: 600; letter-spacing: -0.1px; }
+.bodyLarge { font-size: 17px; line-height: 25px; font-weight: 400; }
+.bodyMedium { font-size: 15px; line-height: 22px; font-weight: 400; }
+.counted { font-size: 13.5px; line-height: 19px; font-weight: 600; }
+.label { font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; }
+.labelSmall { font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; }
+.secondary { color: var(--text-secondary); }
+.muted { color: var(--text-muted); }
+
+/* Prototype chrome: deliberately not part of the design */
+.chrome { position: sticky; top: 0; z-index: 30; background: var(--bg-inverse); color: var(--text-onInverse);
+  padding: var(--s-xs) var(--s-md); display: grid; gap: var(--s-xs); }
+.chrome p { max-width: 390px; margin: 0 auto; width: 100%; }
+.states { display: flex; gap: var(--s-2xs); max-width: 390px; margin: 0 auto; width: 100%; flex-wrap: wrap; }
+.states button { color: var(--text-onInverse); border: var(--b-hairline) solid var(--text-muted); border-radius: var(--r-pill);
+  padding: var(--s-2xs) var(--s-sm); }
+.states button[aria-pressed="true"] { background: var(--text-onInverse); color: var(--bg-inverse); }
+.switcher { position: fixed; bottom: var(--s-md); left: 50%; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: var(--s-xs); background: var(--bg-inverse); color: var(--text-onInverse);
+  border-radius: var(--r-pill); padding: var(--s-2xs); box-shadow: 0 6px 24px rgba(20,17,9,.2); }
+.switcher button { width: var(--touch-min); height: var(--touch-min); border-radius: var(--r-pill); text-align: center; color: var(--text-onInverse); font-size: 20px; }
+.switcher span { white-space: nowrap; min-width: 240px; text-align: center; }
+
+/* The phone */
+.phone { position: relative; width: 100%; max-width: 390px; min-height: 100vh; margin: 0 auto; background: var(--bg-canvas);
+  padding: var(--s-lg) var(--gutter) calc(var(--s-3xl) * 3 + var(--s-lg)); overflow: hidden; }
+.head { display: grid; gap: var(--s-sm); margin-bottom: var(--s-lg); }
+.stack { display: grid; gap: var(--s-md); }
+.card { background: var(--bg-raised); border: var(--b-hairline) solid var(--border-hairline); border-radius: var(--r-md);
+  padding: var(--s-sm) var(--s-md) var(--s-md); box-shadow: var(--elev-raised); display: grid; gap: var(--s-2xs); }
+.row { display: flex; align-items: center; gap: var(--s-sm); min-height: var(--touch-control); padding: var(--s-xs) 0; }
+.row > .grow { flex: 1 1 auto; min-width: 0; }
+.row.divided { border-top: var(--b-hairline) solid var(--border-hairline); }
+.row.tap { cursor: pointer; }
+.chev { color: var(--text-muted); width: var(--icon-sm); text-align: center; flex: 0 0 auto; }
+.value { color: var(--text-secondary); flex: 0 1 auto; text-align: right; }
+.value.unsaid { color: var(--text-muted); }
+.group-label { color: var(--text-muted); padding-top: var(--s-sm); padding-bottom: var(--s-2xs); }
+.stepper { display: flex; align-items: center; gap: var(--s-sm); }
+.stepper .t { width: var(--touch-control); height: var(--touch-control); border: var(--b-meaningful) solid var(--action-outline);
+  border-radius: var(--r-md); background: var(--bg-raised); text-align: center; font-size: 22px; font-weight: 600; }
+.stepper .n { min-width: var(--icon-lg); text-align: center; }
+.stepper.small .t { width: var(--touch-min); height: var(--touch-min); }
+.flag { display: inline-flex; align-items: center; gap: var(--s-2xs); border-radius: var(--r-xs); padding: var(--s-2xs) var(--s-xs); }
+.flag.rest { background: var(--rest-surface); color: var(--rest-ink); border: var(--b-hairline) solid var(--rest-line); }
+.flag.growth { background: var(--growth-surface); color: var(--growth-ink); border: var(--b-hairline) solid var(--growth-line); }
+.flag.due { background: var(--due-surface); color: var(--due-ink); border: var(--b-hairline) solid var(--due-line); }
+.changed { box-shadow: inset var(--b-heavy) 0 0 var(--growth-base); padding-left: var(--s-sm); margin-left: calc(-1 * var(--s-sm)); }
+.outline-btn { display: block; width: 100%; min-height: var(--touch-control); border: var(--b-meaningful) solid var(--action-outline);
+  border-radius: var(--r-md); background: var(--bg-raised); text-align: center; padding: 0 var(--s-md); color: var(--action-secondaryLabel); }
+.quiet-btn { min-height: var(--touch-min); color: var(--action-quietLabel); text-decoration: underline; padding: 0 var(--s-2xs); }
+.primary-btn { display: block; width: 100%; min-height: var(--touch-primary); border-radius: var(--r-md);
+  background: var(--action-primaryFill); color: var(--action-primaryLabel); text-align: center; }
+.foot { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; z-index: 5; padding: var(--s-md) var(--gutter) calc(var(--s-3xl) + var(--s-md));
+  background: var(--bg-canvas); border-top: var(--b-hairline) solid var(--border-hairline); }
+
+/* Sheets */
+.scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 10; }
+.sheet { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; max-height: 88vh; overflow-y: auto; z-index: 11; background: var(--bg-raised);
+  border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--elev-sheet);
+  padding: var(--s-lg) var(--gutter) calc(var(--s-3xl) + var(--s-lg)); display: grid; gap: var(--s-sm); }
+.tick { width: var(--icon-md); height: var(--icon-md); border-radius: var(--r-xs); border: var(--b-meaningful) solid var(--action-outline);
+  display: inline-grid; place-items: center; flex: 0 0 auto; font-size: 15px; font-weight: 700; }
+.tick.on { background: var(--action-primaryFill); border-color: var(--action-primaryFill); color: var(--action-primaryLabel); }
+.choice { min-height: var(--touch-control); border: var(--b-hairline) solid var(--action-outline); border-radius: var(--r-md);
+  padding: var(--s-sm); background: var(--bg-raised); display: grid; gap: var(--s-2xs); }
+.choice.on { border: var(--b-meaningful) solid var(--action-primaryFill); padding: calc(var(--s-sm) - 1px); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--touch-gap); }
+
+/* Take B */
+.placement { display: flex; align-items: center; gap: var(--s-sm); min-height: var(--touch-min); padding-left: var(--s-md);
+  border-left: var(--b-meaningful) solid var(--border-strong); }
+
+/* Take C */
+.chips { display: flex; flex-wrap: wrap; gap: var(--touch-gap); }
+.chip { display: inline-flex; align-items: center; gap: var(--s-xs); min-height: var(--touch-min); padding: 0 var(--s-md) 0 var(--s-xs);
+  border-radius: var(--r-pill); border: var(--b-hairline) solid var(--action-outline); background: var(--bg-raised); }
+.chip.on { background: var(--action-primaryFill); color: var(--action-primaryLabel); border-color: var(--action-primaryFill); }
+.panel { background: var(--bg-raised); border: var(--b-hairline) solid var(--border-hairline); border-radius: var(--r-md);
+  padding: var(--s-md); display: grid; gap: var(--s-sm); box-shadow: var(--elev-raised); }
+.panel.target { border: var(--b-meaningful) dashed var(--action-outline); padding: calc(var(--s-md) - 1px); box-shadow: none; }
+.panel.holds { border: var(--b-meaningful) solid var(--growth-base); padding: calc(var(--s-md) - 1px); }
+.scene { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-xs); min-height: var(--s-3xl);
+  padding: var(--s-xs); border-radius: var(--r-sm); background: var(--bg-sunken); }
+.vessel { display: grid; justify-items: center; }
+.leaves { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2xs); padding: 0 var(--s-2xs) var(--s-2xs); }
+.dot { width: var(--icon-sm); height: var(--icon-sm); border-radius: var(--r-pill); display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; color: var(--paper-0); }
+.dot.maybe { background: transparent; border: var(--b-meaningful) dashed var(--rest-base); color: var(--rest-ink); }
+.pot { width: var(--s-2xl); height: var(--icon-xl); background: var(--terracotta); clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%);
+  border-top: var(--s-xs) solid var(--soilDry); }
+.tub { width: calc(var(--s-3xl) * 2); height: var(--s-2xl); background: var(--terracotta); border-radius: 0 0 var(--r-md) var(--r-md);
+  border-top: var(--s-xs) solid var(--soilDry); }
+.bed { width: 100%; height: var(--s-xl); background: var(--soilBed); border: var(--b-heavy) solid var(--timber); border-top-width: 0; }
+.vessel.wide { flex: 1 1 100%; }
+.leaves.wide { justify-content: flex-start; padding-left: var(--s-sm); }
+</style>
+</head>
+<body>
+<div class="chrome">
+  <p class="label" id="take-name"></p>
+  <p class="bodyMedium" id="take-note"></p>
+  <div class="states" id="states"></div>
+</div>
+<main class="phone" id="phone"></main>
+<nav class="switcher" aria-label="Switch take">
+  <button id="prev" aria-label="Previous take">&larr;</button>
+  <span class="titleSmall" id="switch-label"></span>
+  <button id="next" aria-label="Next take">&rarr;</button>
+</nav>
+
+<script>
+const CROPS = {
+  Tomato: { letter: 'T', color: 'var(--fruit)' },
+  Basil: { letter: 'B', color: 'var(--leaf4)' },
+  Lettuce: { letter: 'L', color: 'var(--leaf3)' },
+};
+const KIND = { fill: 'Something you fill', dig: 'Ground you dig' };
+const PLURAL = { Tub: 'tubs', Pot: 'pots', 'Raised bed': 'raised beds' };
+const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+
+// The recommendation, as it arrives: grouped by depth, one container per group.
+const FIRST = [
+  { id: 'tub', type: 'Tub', kind: 'fill', qty: 1, depth: 'About 45 cm', material: null, plants: [['Tomato', 1]] },
+  { id: 'pots', type: 'Pot', kind: 'fill', qty: 2, depth: 'About 20 cm', material: null, plants: [['Basil', 2], ['Lettuce', 2]] },
+];
+// After the gardener: says six pots not two, puts basil in the tub too, and moves lettuce to a raised bed
+// described only by its kind and type.
+const AFTER = [
+  { id: 'tub', type: 'Tub', kind: 'fill', qty: 1, depth: 'About 45 cm', material: null, plants: [['Tomato', 1], ['Basil', 2]] },
+  { id: 'pots', type: 'Pot', kind: 'fill', qty: 6, depth: 'About 20 cm', material: 'Terracotta', plants: [['Basil', 6]] },
+  { id: 'bed', type: 'Raised bed', kind: 'dig', qty: 1, depth: null, material: null, plants: [['Lettuce', 1]], unjudged: true },
+];
+const CHANGED_AFTER = { tub: ['Basil'], pots: ['qty', 'Basil'], bed: ['all'] };
+
+const STATES = [
+  ['first', '1 · As it arrives'],
+  ['move', '2 · Put basil in two'],
+  ['add', '3 · Add a raised bed'],
+  ['after', '4 · After the changes'],
+];
+
+const TAKES = {
+  A: {
+    name: 'A · A card per container',
+    note: 'Each thing you grow in is a card. The plants sit inside it. Close to today\'s screen.',
+    render: takeA,
+  },
+  B: {
+    name: 'B · A row per plant',
+    note: 'Each plant is a row that says where it goes. The containers are a short list under it.',
+    render: takeB,
+  },
+  C: {
+    name: 'C · Draw it, then move plants',
+    note: 'Each container is drawn with its plants in it. Tap a plant, then tap where it goes.',
+    render: takeC,
+  },
+};
+
+const h = (strings, ...values) => strings.reduce((out, s, i) => out + s + (i < values.length ? values[i] ?? '' : ''), '');
+const nameOf = (c) => `${c.qty} ${c.qty === 1 ? c.type.toLowerCase() : PLURAL[c.type]}`;
+const theOf = (c) => `the ${c.qty === 1 ? c.type.toLowerCase() : PLURAL[c.type]}`;
+const plantsWord = (n) => `${n} plant${n === 1 ? '' : 's'}`;
+const containersFor = (state) => (state === 'after' ? AFTER : FIRST);
+const isChanged = (state, c, what) =>
+  state === 'after' && (CHANGED_AFTER[c.id] ?? []).some((w) => w === what || w === 'all');
+const placesOf = (list, crop) => list.filter((c) => c.plants.some(([p]) => p === crop));
+const countIn = (c, crop) => c.plants.find(([p]) => p === crop)?.[1] ?? 0;
+const crops = (list) => [...new Set(list.flatMap((c) => c.plants.map(([p]) => p)))];
+
+function header(title, body) {
+  return h`<div class="head">
+    <p class="label muted">Last step · where they grow</p>
+    <h1 class="displayMedium">${title}</h1>
+    <p class="bodyLarge secondary">${body}</p>
+  </div>`;
+}
+
+function unjudgedFlag() {
+  return h`<span class="flag rest counted">Not judged yet · depth not said</span>`;
+}
+
+function footer(state) {
+  return h`<div class="foot"><button class="primary-btn titleMedium">Finish setting up</button></div>`;
+}
+
+function pickRow(label, value, divided = true) {
+  const unsaid = value === null;
+  return h`<div class="row tap ${divided ? 'divided' : ''}">
+    <span class="grow titleMedium">${label}</span>
+    <span class="value bodyMedium ${unsaid ? 'unsaid' : ''}">${unsaid ? 'Not said yet' : value}</span>
+    <span class="chev">›</span>
+  </div>`;
+}
+
+// ---------- Sheets, shared by A and B ----------
+
+function moveSheet(list) {
+  const choices = list.map((c) => {
+    const on = c.id === 'tub' || c.id === 'pots';
+    const was = countIn(c, 'Basil') > 0;
+    return h`<div class="row divided">
+      <span class="tick ${on ? 'on' : ''}">${on ? '✓' : ''}</span>
+      <span class="grow"><span class="titleMedium">${nameOf(c)}</span><br>
+        <span class="bodyMedium secondary">${c.depth ?? 'Depth not said'}${was ? '' : ' · with ' + c.plants.map(([p]) => p.toLowerCase()).join(' and ')}</span></span>
+    </div>`;
+  }).join('');
+  return h`<div class="scrim"></div>
+  <div class="sheet">
+    <h2 class="displayHeader">Where does the basil grow?</h2>
+    <p class="bodyMedium secondary">Tick every place. Basil in two places is two plantings. I work out how many fit in each.</p>
+    <div>${choices}
+      <div class="row divided tap"><span class="tick">+</span><span class="grow titleMedium">Somewhere new</span></div>
+    </div>
+    <button class="primary-btn titleMedium">Done</button>
+    <button class="quiet-btn titleSmall">Keep what is there</button>
+  </div>`;
+}
+
+function addSheet() {
+  return h`<div class="scrim"></div>
+  <div class="sheet">
+    <h2 class="displayHeader">What is it?</h2>
+    <div class="choices">
+      <div class="choice"><span class="titleMedium">Something you fill</span><span class="bodyMedium secondary">A pot, a tub, a tray, a grow bag</span></div>
+      <div class="choice on"><span class="titleMedium">Ground you dig</span><span class="bodyMedium secondary">Open ground or a raised bed</span></div>
+    </div>
+    <p class="labelSmall muted">Which one</p>
+    <div class="chips">
+      <span class="chip titleSmall" style="padding-left: var(--s-md)">Open ground</span>
+      <span class="chip on titleSmall" style="padding-left: var(--s-md)">Raised bed</span>
+    </div>
+    <p class="labelSmall muted">What goes in it</p>
+    <div>
+      <div class="row divided"><span class="tick on">✓</span><span class="grow titleMedium">Lettuce</span><span class="value bodyMedium">moves from the pots</span></div>
+    </div>
+    <p class="flag growth counted">That is enough to finish. Its size and depth can wait.</p>
+    <button class="primary-btn titleMedium">Add it</button>
+  </div>`;
+}
+
+// ---------- Take A: a card per container ----------
+
+function takeA(state) {
+  const list = containersFor(state);
+  const shownList = state === 'move' ? FIRST.map((c) => (c.id === 'pots' ? { ...c, qty: 6 } : c)) : list;
+  const cards = shownList.map((c) => {
+    const plants = c.plants.map(([crop, n]) => {
+      const elsewhere = placesOf(shownList, crop).filter((o) => o !== c);
+      return h`<div class="row divided ${isChanged(state, c, crop) ? 'changed' : ''}">
+        <span class="grow"><span class="titleMedium">${crop}</span>
+          ${elsewhere.length ? h`<br><span class="counted muted">Also in ${elsewhere.map(theOf).join(', ')}</span>` : ''}
+          ${c.unjudged ? h`<br>${unjudgedFlag()}` : ''}</span>
+        <span class="counted secondary">${plantsWord(n)}${c.unjudged ? ' for now' : ''}</span>
+      </div>`;
+    }).join('');
+    const unit = c.qty === 1 ? c.type.toLowerCase() : PLURAL[c.type];
+    return h`<section class="card">
+      <p class="labelSmall muted">${KIND[c.kind]}</p>
+      <h2 class="titleMedium">${nameOf(c)}</h2>
+      <div class="row ${isChanged(state, c, 'qty') || (state === 'move' && c.id === 'pots') ? 'changed' : ''}">
+        <span class="grow bodyMedium secondary">How many ${PLURAL[c.type]}</span>
+        <span class="stepper small"><button class="t">−</button><span class="n titleMedium">${c.qty}</span><button class="t">+</button></span>
+      </div>
+      <p class="labelSmall group-label">Growing in ${c.qty === 1 ? 'it' : 'them'}</p>
+      ${plants}
+      <button class="quiet-btn titleSmall">Move or add a plant</button>
+      <p class="labelSmall group-label">About ${c.qty === 1 ? 'it' : 'them'}</p>
+      ${pickRow('Type', c.type, false)}
+      ${pickRow('Depth', c.depth)}
+      ${c.kind === 'dig' ? pickRow('Size', null) + pickRow('Soil in it already', null) : pickRow('Made of', c.material)}
+    </section>`;
+  }).join('');
+  return h`${header('What I would put these in', 'Filled in from the plants you picked. Change anything that is not right.')}
+    <div class="stack">${cards}
+      <button class="outline-btn titleSmall">Add something to grow in</button>
+    </div>
+    ${footer(state)}
+    ${state === 'move' ? moveSheet(shownList) : ''}
+    ${state === 'add' ? addSheet() : ''}`;
+}
+
+// ---------- Take B: a row per plant ----------
+
+function takeB(state) {
+  const list = containersFor(state);
+  const plantCards = crops(list).map((crop) => {
+    const places = placesOf(list, crop);
+    const total = places.reduce((sum, c) => sum + countIn(c, crop), 0);
+    const rows = places.map((c) => {
+      const n = countIn(c, crop);
+      const each = c.qty > 1 && n === c.qty ? `, one in each` : '';
+      const sharing = c.plants.length > 1 ? h`<br><span class="counted muted">Shared with ${c.plants.filter(([p]) => p !== crop).map(([p]) => p.toLowerCase()).join(' and ')}</span>` : '';
+      return h`<div class="placement tap ${isChanged(state, c, crop) ? 'changed' : ''}">
+        <span class="grow bodyMedium"><b>${n}</b> in ${theOf(c)}${each}${sharing}
+          ${c.unjudged ? h`<br>${unjudgedFlag()}` : ''}</span>
+        <span class="chev">›</span>
+      </div>`;
+    }).join('');
+    return h`<section class="card">
+      <div class="row">
+        <span class="grow titleMedium">${crop}</span>
+        <span class="counted secondary">${plantsWord(total)}${places.some((c) => c.unjudged) ? ' for now' : ''}</span>
+      </div>
+      <div class="stack" style="gap: var(--s-2xs)">${rows}</div>
+      <button class="quiet-btn titleSmall">Grow it somewhere else too</button>
+    </section>`;
+  }).join('');
+  const containerRows = list.map((c, i) => {
+    const said = [c.depth, c.material].filter(Boolean).join(', ');
+    return h`<div class="row tap ${i ? 'divided' : ''} ${isChanged(state, c, 'qty') || isChanged(state, c, 'all') ? 'changed' : ''}">
+      <span class="grow"><span class="titleMedium">${nameOf(c)}</span><br>
+        <span class="counted muted">${KIND[c.kind]} · ${c.type.toLowerCase()}</span></span>
+      <span class="value bodyMedium ${said ? '' : 'unsaid'}">${said || 'Nothing else said'}</span>
+      <span class="chev">›</span>
+    </div>`;
+  }).join('');
+  return h`${header('Where your plants will grow', 'Filled in from the plants you picked. Tap a plant to move it, or a container to say more about it.')}
+    <p class="label muted" style="margin-bottom: var(--s-xs)">Your plants</p>
+    <div class="stack">${plantCards}</div>
+    <p class="label muted" style="margin: var(--s-lg) 0 var(--s-xs)">What they grow in</p>
+    <section class="card">${containerRows}</section>
+    <div style="margin-top: var(--s-md)"><button class="outline-btn titleSmall">Add something to grow in</button></div>
+    ${footer(state)}
+    ${state === 'move' ? moveSheet(list) : ''}
+    ${state === 'add' ? addSheet() : ''}`;
+}
+
+// ---------- Take C: draw it, then move plants ----------
+
+function dot(crop) {
+  return h`<span class="dot" style="background: ${CROPS[crop].color}">${CROPS[crop].letter}</span>`;
+}
+
+function scene(c) {
+  if (c.type === 'Raised bed') {
+    const dots = c.plants.flatMap(([crop, n]) => Array.from({ length: n }, () => dot(crop))).join('');
+    return h`<div class="vessel wide"><div class="leaves wide">${dots}<span class="dot maybe">?</span></div><div class="bed"></div></div>`;
+  }
+  if (c.type === 'Tub') {
+    const dots = c.plants.flatMap(([crop, n]) => Array.from({ length: n }, () => dot(crop))).join('');
+    return h`<div class="vessel"><div class="leaves">${dots}</div><div class="tub"></div></div>`;
+  }
+  const perObject = Array.from({ length: c.qty }, () => []);
+  let i = 0;
+  for (const [crop, n] of c.plants) for (let k = 0; k < n; k++) perObject[i++ % c.qty].push(crop);
+  return perObject.map((cs) => h`<div class="vessel"><div class="leaves">${cs.map(dot).join('')}</div><div class="pot"></div></div>`).join('');
+}
+
+function sentence(c) {
+  const count = NUMBER[c.qty] ?? c.qty;
+  const said = [c.depth && `${c.depth.toLowerCase()} deep`, c.material?.toLowerCase()].filter(Boolean);
+  const described = said.length ? `, ${said.join(', ')}` : '';
+  const holds = c.plants.map(([crop, n]) =>
+    c.qty > 1 && n === c.qty && c.plants.length === 1 ? `one ${crop.toLowerCase()} in each` : `${n} ${crop.toLowerCase()}`,
+  ).join(' and ');
+  return `${count} ${c.qty === 1 ? c.type.toLowerCase() : PLURAL[c.type]}${described}. ${holds[0].toUpperCase()}${holds.slice(1)}.`;
+}
+
+function takeC(state) {
+  const list = containersFor(state);
+  const picked = state === 'move' ? 'Basil' : null;
+  const chips = crops(list).map((crop) => {
+    const total = placesOf(list, crop).reduce((s, c) => s + countIn(c, crop), 0);
+    return h`<span class="chip titleSmall ${crop === picked ? 'on' : ''}">${dot(crop)}${crop} · ${total}</span>`;
+  }).join('');
+  const panels = list.map((c) => {
+    const holds = picked && countIn(c, picked) > 0;
+    const panelClass = picked ? (holds ? 'holds' : 'target') : '';
+    const cue = picked
+      ? h`<p class="counted ${holds ? '' : 'secondary'}" style="color: ${holds ? 'var(--growth-ink)' : ''}">${holds ? '✓ Basil is here · tap to take it out' : 'Tap to put basil here too'}</p>`
+      : '';
+    return h`<section class="panel ${panelClass}">
+      <div class="row" style="min-height: 0; padding: 0">
+        <span class="grow"><span class="labelSmall muted">${KIND[c.kind]}</span></span>
+        <span class="stepper small"><button class="t">−</button><span class="n titleMedium">${c.qty}</span><button class="t">+</button></span>
+      </div>
+      <div class="scene">${scene(c)}</div>
+      <p class="bodyLarge">${sentence(c)}</p>
+      ${c.unjudged ? h`<p>${unjudgedFlag()}</p><p class="bodyMedium secondary">Say how big it is and I can fit more in.</p>` : ''}
+      ${cue}
+      ${picked ? '' : h`<button class="quiet-btn titleSmall" style="justify-self: start">Say more about ${c.qty === 1 ? 'it' : 'them'}</button>`}
+    </section>`;
+  }).join('');
+  const hint = picked
+    ? 'Basil is picked up. Tap every place it grows. Two places is two plantings.'
+    : 'Tap a plant, then tap where it goes.';
+  return h`${header('Here is where they go', 'Filled in from the plants you picked. Move anything that is not right.')}
+    <div class="stack">
+      <div class="card">
+        <p class="labelSmall muted">Your plants</p>
+        <div class="chips">${chips}</div>
+        <p class="counted ${picked ? '' : 'muted'}">${hint}</p>
+      </div>
+      ${panels}
+      <button class="outline-btn titleSmall">Add something to grow in</button>
+    </div>
+    ${footer(state)}
+    ${state === 'add' ? addSheet() : ''}`;
+}
+
+// ---------- Switching ----------
+
+const keys = Object.keys(TAKES);
+const params = new URLSearchParams(location.search);
+let take = keys.includes(params.get('take')) ? params.get('take') : 'A';
+let state = STATES.some(([k]) => k === params.get('state')) ? params.get('state') : 'first';
+
+function render() {
+  const t = TAKES[take];
+  document.getElementById('take-name').textContent = t.name;
+  document.getElementById('take-note').textContent = t.note;
+  document.getElementById('switch-label').textContent = t.name;
+  document.getElementById('states').innerHTML = STATES.map(([k, label]) =>
+    `<button class="counted" data-state="${k}" aria-pressed="${k === state}">${label}</button>`).join('');
+  document.getElementById('phone').innerHTML = t.render(state);
+  const url = new URL(location.href);
+  url.searchParams.set('take', take);
+  url.searchParams.set('state', state);
+  history.replaceState(null, '', url);
+}
+
+function step(by) {
+  take = keys[(keys.indexOf(take) + by + keys.length) % keys.length];
+  render();
+}
+
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+document.getElementById('states').onclick = (e) => {
+  const k = e.target.closest('[data-state]')?.dataset.state;
+  if (k) { state = k; render(); }
+};
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, textarea, [contenteditable]')) return;
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'ArrowRight') step(1);
+});
+render();
+</script>
+</body>
+</html>
