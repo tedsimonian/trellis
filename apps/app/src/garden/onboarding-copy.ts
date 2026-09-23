@@ -77,7 +77,7 @@ export function seasonLengthLine(days: number): string {
   return `That is ${String(days)} days of growing season.`;
 }
 
-export const WRONG_CITY = 'Wrong city? You can change it any time.';
+export const WRONG_CITY = 'Wrong city? Choose another';
 
 export const NEXT = 'Next';
 

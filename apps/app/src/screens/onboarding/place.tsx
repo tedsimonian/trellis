@@ -56,8 +56,6 @@ function createStyles(scheme: ColorScheme) {
       marginTop: tokens.space.sm,
     },
     wrong: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
       marginTop: tokens.space.md,
     },
   });
@@ -177,7 +175,9 @@ export function FoundScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
         heading={zoneLine(climate.hardiness_zone)}
         rule="growth"
       />
-      <Text style={styles.wrong}>{WRONG_CITY}</Text>
+      <View style={styles.wrong}>
+        <QuietButton label={WRONG_CITY} onPress={flow.typeATown} />
+      </View>
     </>
   );
 }
