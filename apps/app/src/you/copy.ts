@@ -121,9 +121,6 @@ export function investmentPhrase(investment: TimeInvestment): string {
 export const LESS_TIME = 'Less time';
 export const MORE_TIME = 'More time';
 
-export const PLANNED_A_WEEK_AT_A_TIME =
-  'I plan a week at a time, so your answer becomes a share of each week rather than being saved for the day or the month you named.';
-
 const STILL_HAVE = 'You still have ';
 
 export function couldNotSaveTimeInvestment(stored: TimeInvestment): string {
