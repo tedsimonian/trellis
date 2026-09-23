@@ -9,15 +9,19 @@ Each entry names the modules that own the word, so you can check it.
 
 **Container** — Two things. What a planting grows in, where one container can be
 several objects, so six pots is one container with a quantity of six. Also one
-of the two container kinds: anything a plant sits in, as against a plot.
-`packages/domain/src/garden.ts`
+of the two container kinds: anything a plant sits in, as against a plot. On
+screen a gardener never reads this kind called a container: it is a **planter**.
+The row keeps the word, and so does anything that means either kind.
+`packages/domain/src/garden.ts`, `apps/app/src/garden/onboarding-copy.ts`
 
 **Plot** — The other container kind: ground a plant goes into, whether open soil
 or a raised bed. Measured by growing area rather than counted, and the only kind
-asked for a length and a width. `packages/domain/src/garden.ts`
+asked for a length and a width. On screen it is a **bed**, never a plot.
+`packages/domain/src/garden.ts`
 
-**Bed** — On screen, usually a whole garden space. It is not a container kind;
-the kind a bed has is `plot`. `apps/app/src/garden/onboarding-copy.ts`
+**Bed** — On screen, two things: the kind a plot is shown as, and a whole
+garden space, as in "this bed". `apps/app/src/garden/onboarding-copy.ts`,
+`apps/app/src/garden/copy.ts`
 
 **Final position** — Where a plant finishes its life. Both kinds are one, so
 the kind no longer decides it: what refuses a plant a finishing place is the

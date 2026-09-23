@@ -85,19 +85,21 @@ export const GROWING_MEDIUM_NAMES: Readonly<Record<GrowingMedium, string>> = {
 };
 
 export const CONTAINER_KIND_NAMES: Readonly<Record<ContainerKind, string>> = {
-  plot: 'a plot',
-  container: 'a container',
+  plot: 'a bed',
+  container: 'a planter',
 };
 
 const CONTAINER_KIND_COUNTED: Readonly<
   Record<ContainerKind, { readonly one: string; readonly many: string }>
 > = {
-  plot: { one: 'plot', many: 'plots' },
-  container: { one: 'container', many: 'containers' },
+  plot: { one: 'bed', many: 'beds' },
+  container: { one: 'planter', many: 'planters' },
 };
 
+const EITHER_KIND_COUNTED = { one: 'container', many: 'containers' } as const;
+
 export function containersNamed(kind: ContainerKind | null, count: number): string {
-  const words = CONTAINER_KIND_COUNTED[kind ?? 'container'];
+  const words = kind === null ? EITHER_KIND_COUNTED : CONTAINER_KIND_COUNTED[kind];
   return `${String(count)} ${count === 1 ? words.one : words.many}`;
 }
 

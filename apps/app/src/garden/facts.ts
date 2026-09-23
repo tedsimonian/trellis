@@ -9,7 +9,7 @@ import {
   type OnboardingAnswers,
 } from '../model/answers';
 import { bandById, depthBands, figureOf, lengthIn } from './bands';
-import { A_CONTAINER } from './onboarding-copy';
+import { EITHER_KIND } from './onboarding-copy';
 import {
   containerStruggleFor,
   shortlistFor,
@@ -58,7 +58,7 @@ export function shortlistFrom(
     purpose: 'trying_it',
     minutesAWeek: null,
     depthOf: (centimetres) => lengthIn(centimetres, units),
-    containerName: A_CONTAINER,
+    containerName: EITHER_KIND.one,
   });
 }
 

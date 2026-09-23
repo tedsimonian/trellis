@@ -166,7 +166,7 @@ export function containerAtDepthPhrase(count: number, kind: string, depth: strin
   return containerPhrase(count, `${depth} ${kind}`);
 }
 
-export const CONTAINERS_AND_PLOTS = 'Containers and plots';
+export const PLANTERS_AND_BEDS = 'Planters and beds';
 
 export const WHAT_I_WOULD_PUT_THESE_IN = 'What I would put these in';
 
@@ -299,7 +299,7 @@ export const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
 export const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_type'>, string>> = {
   season_length: 'Time before frost',
   starting_route: 'How you start it',
-  container_kind: 'Pot or bed',
+  container_kind: 'Planter or bed',
   rooting_depth: 'Depth for roots',
   growing_medium: 'Soil',
   sunlight: 'Sun',
@@ -446,8 +446,8 @@ export function noSowingToStandBehindLine(): string {
 }
 
 export const CONTAINER_CHOICE_LABEL = {
-  container: 'Pots, tubs or trays',
-  plot: 'Ground or a raised bed',
+  container: 'Planters, like pots, tubs or trays',
+  plot: 'Beds, in the ground or raised',
 } as const;
 
 export const MATERIAL_LABEL: Readonly<Record<MaterialAnswer, string>> = {
@@ -460,15 +460,15 @@ export const MATERIAL_LABEL: Readonly<Record<MaterialAnswer, string>> = {
 };
 
 export const CONTAINER_PLURAL = {
-  container: 'containers',
-  plot: 'plots',
+  container: 'planters',
+  plot: 'beds',
 } as const;
 
-export const A_CONTAINER = 'container';
+export const EITHER_KIND = { one: 'container', many: 'containers' } as const;
 
 export const CONTAINER_SINGULAR = {
-  container: 'container',
-  plot: 'plot',
+  container: 'planter',
+  plot: 'bed',
 } as const;
 
 export const UNDER = 'Under';
