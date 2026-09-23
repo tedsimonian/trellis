@@ -6,6 +6,7 @@ import {
   type ClimateCell,
   type ContainerKind,
   type ContainerMaterial,
+  type ContainerType,
   type Exposure,
   type GreenhouseStructure,
   type Location,
@@ -60,6 +61,7 @@ export interface ContainerPlan {
   readonly key: string;
   readonly slugs: readonly string[];
   readonly kind: ContainerKind;
+  readonly type: ContainerType | null;
   readonly material: MaterialAnswer | null;
   readonly depthBandId: string | null;
   readonly lengthBandId: string | null;

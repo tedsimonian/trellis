@@ -84,6 +84,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['terracotta', 'plastic', 'wood', 'fabric', 'metal'],
   },
+  container_type: {
+    description:
+      'What the gardener would call the thing they grow in, asked once they have said which kind it is. A label and nothing more: nothing branches on it, nothing filters on it and no task reads it, so the kind, the depth, the material and the fill still carry every difference. Null means nobody has said, which is not a default. `decisions/0031` says what this rules out.',
+    type: 'string',
+    enum: ['pot', 'tub', 'tray', 'grow_bag', 'ground', 'raised_bed'],
+  },
   correction_blast_radius: {
     description:
       'How far a wrong crop fact reaches. This is what triage sorts on, because one report of a wrong frost tolerance outranks twenty reports of a wrong mature height.',

@@ -35,6 +35,7 @@ const SPACE_TEXT_OWNER: Readonly<Record<TextFieldsOf<GardenSpace>, TextOwner>> =
 const CONTAINER_TEXT_OWNER: Readonly<Record<TextFieldsOf<Container>, TextOwner>> = {
   id: 'product',
   kind: 'product',
+  type: 'product',
   material: 'product',
   label: 'gardener',
   depth_band: 'product',
