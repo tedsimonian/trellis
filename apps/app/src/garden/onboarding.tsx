@@ -132,9 +132,9 @@ function createStyles(scheme: ColorScheme) {
     },
     stage: {
       flexGrow: 1,
-      justifyContent: 'center',
+      paddingBottom: tokens.space.xl,
       paddingHorizontal: WIZARD_GUTTER,
-      paddingVertical: tokens.space.xl,
+      paddingTop: tokens.space['2xl'],
     },
     stageList: {
       flexGrow: 1,
