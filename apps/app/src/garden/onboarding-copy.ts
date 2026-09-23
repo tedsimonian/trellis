@@ -86,7 +86,6 @@ export const WHERE_IT_GROWS = 'Where it grows';
 export const START_WITH_ONE = 'You can add more later. Start with one.';
 
 export const OUTDOORS = 'Outdoors';
-export const IN_A_GREENHOUSE = 'In a greenhouse';
 export const INDOORS = 'Indoors';
 
 export function questionCount(question: number, total: number): string {
