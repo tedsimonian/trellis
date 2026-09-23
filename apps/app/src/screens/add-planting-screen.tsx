@@ -7,7 +7,7 @@ import type {
 } from '@trellis/domain';
 
 import { BACK } from '../ui/copy';
-import { howShouldIStartIt } from '../garden/onboarding-copy';
+import { howShouldIStartIt, TAP_THE_WAY_YOU_WANT } from '../garden/onboarding-copy';
 import { namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle } from '../garden/use-add-planting';
 import { growingHere } from '../garden/growing-here';
@@ -86,6 +86,7 @@ function Body(input: {
     return (
       <RoutesBody
         asked={[asked]}
+        body={TAP_THE_WAY_YOU_WANT}
         onChoose={(_slug, route) => {
           flow.chooseRoute(route);
         }}

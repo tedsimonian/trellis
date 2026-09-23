@@ -538,6 +538,8 @@ export const HOW_TO_START_EACH_PLANT = 'How to start each plant';
 
 export const CHOSEN_FOR_YOU = 'I have chosen the way I would. Tap another to change it.';
 
+export const TAP_THE_WAY_YOU_WANT = 'Tap the way you want to start it.';
+
 export const STARTING_ROUTE_LABEL = {
   where_it_grows: 'Grow from seed',
   under_cover: 'Grow from seed in a tray',

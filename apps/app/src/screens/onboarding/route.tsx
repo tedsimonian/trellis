@@ -37,21 +37,30 @@ export function RouteScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
       />
     );
   }
-  return <RoutesBody asked={asked} onChoose={flow.chooseRoute} title={HOW_TO_START_EACH_PLANT} />;
+  return (
+    <RoutesBody
+      asked={asked}
+      body={CHOSEN_FOR_YOU}
+      onChoose={flow.chooseRoute}
+      title={HOW_TO_START_EACH_PLANT}
+    />
+  );
 }
 
 export function RoutesBody({
   title,
+  body,
   asked,
   onChoose,
 }: {
   readonly title: string;
+  readonly body: string;
   readonly asked: readonly RouteAsk[];
   readonly onChoose: (slug: string, route: StartingRoute) => void;
 }): React.JSX.Element {
   return (
     <>
-      <Question body={CHOSEN_FOR_YOU} title={title} />
+      <Question body={body} title={title} />
       <View style={styles.cards}>
         {asked.map((one) => (
           <Card body={one.why} heading={one.name} key={one.slug}>
