@@ -207,12 +207,9 @@ export function timePhrase(amount: number, unit: TimeUnit): string {
 
 export const TIME_YOU_HAVE = 'Time you have';
 
-// Here "hand" is the verb and the sentence states no dimension, so the folk-measure gate is off.
-export const TIME_BODY =
-  // eslint-disable-next-line no-restricted-syntax
-  'This sets how many jobs I hand you in a week. It does not decide what you can grow.';
+export const TIME_BODY = 'I use this to set how many jobs you get each week.';
 
-export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewer of them.';
+export const TIME_NOTE = 'Ten minutes a week is enough to grow something.';
 
 export function shortlistTitle(count: number): string {
   return `${countWordCapitalised(count)} that ${count === 1 ? 'suits' : 'suit'} this bed`;
@@ -456,15 +453,15 @@ export const DEEPER_THAN = 'Deeper than';
 
 export const BAND_JOINER = 'to';
 
-export const NEAR_ENOUGH_ON_A_BRIGHT_DAY =
-  'Near enough on a bright day. If you have not watched it, say so and I will not guess.';
+export const HOURS_OF_SUN_ON_A_SUNNY_DAY =
+  'How many hours of direct sun does it get on a sunny day? A guess is fine.';
 
 export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   under_4h: `Less than ${String(SUN_BOUNDARY.few)} hours`,
   '4h_to_6h': `${String(SUN_BOUNDARY.few)} to ${String(SUN_BOUNDARY.most)} hours`,
   '6h_to_8h': `${String(SUN_BOUNDARY.most)} to ${String(SUN_BOUNDARY.all)} hours`,
   over_8h: `${String(SUN_BOUNDARY.all)} hours or more`,
-  not_sure: 'I have not watched it',
+  not_sure: "I don't know",
 };
 
 export const BESIDE_LABEL = {

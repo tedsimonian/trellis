@@ -2,10 +2,9 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { withAmountStep, withUnit, type TimeInvestment } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { LESS_TIME, MORE_TIME, PLANNED_A_WEEK_AT_A_TIME } from './copy';
+import { LESS_TIME, MORE_TIME } from './copy';
 import { timeInvestmentView } from './time-investment-view';
 import { AnswerStack } from '../ui/answers';
-import { Band } from '../ui/band';
 import { ChoiceButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';
 import { textStyle, useThemed } from '../ui/theme';
@@ -76,7 +75,6 @@ export function TimeInvestmentControl({
           />
         ))}
       </AnswerStack>
-      <Band hue="rest" mark="clock" sentence={PLANNED_A_WEEK_AT_A_TIME} />
     </View>
   );
 }
