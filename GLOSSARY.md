@@ -19,6 +19,10 @@ or a raised bed. Measured by growing area rather than counted, and the only kind
 asked for a length and a width. On screen it is a **bed**, never a plot.
 `packages/domain/src/garden.ts`
 
+**Type** — What a gardener would call a container: a pot, a tray, a raised bed.
+A label under the kind, and nothing reads it, so the kind and the depth still
+decide everything. Not a TypeScript type. `packages/domain/src/garden.ts`
+
 **Bed** — On screen, two things: the kind a plot is shown as, and a whole
 garden space, as in "this bed". `apps/app/src/garden/onboarding-copy.ts`,
 `apps/app/src/garden/copy.ts`

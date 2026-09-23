@@ -1,5 +1,12 @@
 import { tokens } from '@trellis/design-tokens';
-import { isPlot, type ContainerKind, type Exposure, type UnitPreferences } from '@trellis/domain';
+import {
+  CONTAINER_TYPES_BY_KIND,
+  isPlot,
+  type ContainerKind,
+  type ContainerType,
+  type Exposure,
+  type UnitPreferences,
+} from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -17,6 +24,7 @@ import {
   CHANGE_ANYTHING_THAT_IS_WRONG,
   CONTAINER_CHOICE_LABEL,
   CONTAINER_ROW_LABEL,
+  CONTAINER_TYPE_LABEL,
   GO_BACK_TO_THE_PLANTS,
   IS_THERE_SOIL_IN_IT_ALREADY,
   KEEP_WHAT_IS_THERE,
@@ -25,6 +33,7 @@ import {
   SOME_WILL_STRUGGLE_BODY,
   SOME_WILL_STRUGGLE_NOW,
   WHAT_IS_IT_MADE_OF,
+  WHAT_IS_IT_MOST_LIKE,
   WHAT_IT_GROWS_IN,
   WHAT_I_WOULD_PUT_THESE_IN,
 } from '../../garden/onboarding-copy';
@@ -73,6 +82,7 @@ type PlanField = keyof Omit<ContainerEdit, 'count'>;
 
 const FIELD_HEADING: Readonly<Record<PlanField, string>> = {
   kind: WHAT_IT_GROWS_IN,
+  type: WHAT_IS_IT_MOST_LIKE,
   material: WHAT_IS_IT_MADE_OF,
   depthBandId: SOIL_DEPTH,
   lengthBandId: LENGTH,
@@ -82,6 +92,7 @@ const FIELD_HEADING: Readonly<Record<PlanField, string>> = {
 
 const EDIT_BY_FIELD: Readonly<Record<PlanField, (value: string) => ContainerEdit>> = {
   kind: (value) => ({ kind: value as ContainerKind }),
+  type: (value) => ({ type: value as ContainerType }),
   material: (value) => ({ material: value as MaterialAnswer }),
   depthBandId: (value) => ({ depthBandId: value }),
   lengthBandId: (value) => ({ lengthBandId: value }),
@@ -89,7 +100,11 @@ const EDIT_BY_FIELD: Readonly<Record<PlanField, (value: string) => ContainerEdit
   alreadyFilled: (value) => ({ alreadyFilled: value as AlreadyFilledAnswer }),
 };
 
-type Options = (exposure: Exposure, units: UnitPreferences) => readonly ChoiceOption[];
+type Options = (
+  exposure: Exposure,
+  units: UnitPreferences,
+  kind: ContainerKind,
+) => readonly ChoiceOption[];
 
 const OPTIONS_BY_FIELD: Readonly<Record<PlanField, Options>> = {
   kind: (exposure) =>
@@ -97,6 +112,8 @@ const OPTIONS_BY_FIELD: Readonly<Record<PlanField, Options>> = {
       value: kind,
       label: CONTAINER_CHOICE_LABEL[kind],
     })),
+  type: (_exposure, _units, kind) =>
+    CONTAINER_TYPES_BY_KIND[kind].map((value) => ({ value, label: CONTAINER_TYPE_LABEL[value] })),
   material: () => MATERIAL_ANSWERS.map((value) => ({ value, label: MATERIAL_LABEL[value] })),
   alreadyFilled: () =>
     ALREADY_FILLED_ANSWERS.map((value) => ({ value, label: ALREADY_FILLED_LABEL[value] })),
@@ -109,8 +126,9 @@ function optionsFor(
   field: PlanField,
   exposure: Exposure,
   units: UnitPreferences,
+  kind: ContainerKind,
 ): readonly ChoiceOption[] {
-  return OPTIONS_BY_FIELD[field](exposure, units);
+  return OPTIONS_BY_FIELD[field](exposure, units, kind);
 }
 
 function standingIn(plan: ContainerPlan, field: PlanField): string | null {
@@ -125,7 +143,7 @@ function valueOf(plan: ContainerPlan, field: PlanField, options: readonly Choice
 const PLOT_FIELDS: readonly PlanField[] = ['lengthBandId', 'widthBandId', 'alreadyFilled'];
 
 function fieldsOf(plan: ContainerPlan): readonly PlanField[] {
-  const shared: readonly PlanField[] = ['kind', 'depthBandId'];
+  const shared: readonly PlanField[] = ['kind', 'type', 'depthBandId'];
   return isPlot(plan.kind) ? [...shared, ...PLOT_FIELDS] : [...shared, 'material'];
 }
 
@@ -152,7 +170,7 @@ function PlanCard({
       ? []
       : fieldsOf(plan).map((field) => ({
           label: CONTAINER_ROW_LABEL[field],
-          value: valueOf(plan, field, optionsFor(field, exposure, units)),
+          value: valueOf(plan, field, optionsFor(field, exposure, units, plan.kind)),
           onOpen: () => {
             onEdit({ key: plan.key, field });
           },
@@ -268,7 +286,7 @@ function FieldSheet({
   readonly onPick: (value: string) => void;
   readonly onDismiss: () => void;
 }): React.JSX.Element {
-  const options = optionsFor(editing.field, exposure, units);
+  const options = optionsFor(editing.field, exposure, units, plan.kind);
   const labels = new Map(options.map((option) => [option.value, option.label]));
   return (
     <PickSheet

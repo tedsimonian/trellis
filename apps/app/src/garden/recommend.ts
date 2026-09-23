@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  CONTAINER_TYPES_BY_KIND,
   type ContainerKind,
   type Exposure,
   type UnitPreferences,
@@ -102,8 +103,12 @@ function editedFor(
   exposure: Exposure,
 ): ContainerPlan {
   const edited = { ...plan, ...answers.containerEdits[plan.key] };
-  const offered = KINDS_BY_EXPOSURE[exposure].includes(edited.kind);
-  return offered ? edited : { ...edited, kind: plan.kind };
+  const kind = KINDS_BY_EXPOSURE[exposure].includes(edited.kind) ? edited.kind : plan.kind;
+  const type =
+    edited.type !== null && CONTAINER_TYPES_BY_KIND[kind].includes(edited.type)
+      ? edited.type
+      : null;
+  return { ...edited, kind, type };
 }
 
 function recommendedFor(group: Group, exposure: Exposure): ContainerPlan {
@@ -111,6 +116,7 @@ function recommendedFor(group: Group, exposure: Exposure): ContainerPlan {
     key: group.key,
     slugs: group.slugs,
     kind: kindFor(group.slugs, exposure),
+    type: null,
     material: null,
     depthBandId: group.key === NO_DEPTH_STATED ? null : group.key,
     lengthBandId: null,
