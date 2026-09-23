@@ -63,7 +63,7 @@ import {
   VOLUME,
   WIDTH,
 } from './copy';
-import { sentenceCase } from './copy';
+import { sentenceCase } from '../model/words';
 import type { ContainerSize } from '../model/season';
 import { sizeOfContainer } from './edits';
 import type { AskAnswers } from './ask';

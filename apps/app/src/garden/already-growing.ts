@@ -74,6 +74,7 @@ function growingList(input: GrowingListInput): Shortlist {
     struggles: struggles.sort(byName),
     catalogue: everyCrop,
     size: 0,
+    exposure: facts.exposure,
     offeredNothingBecause: null,
   };
 }

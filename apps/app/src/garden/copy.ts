@@ -8,7 +8,7 @@ import type { CapacityBasis } from '@trellis/task-engine';
 
 import { dayAndShortMonth } from '../model/calendar';
 import { countWordCapitalised } from '../day/copy';
-import { countWord } from '../model/words';
+import { andList, countWord, sentenceCase } from '../model/words';
 import { bearingFromDegrees } from '../model/answers';
 import { BEARING_WORD } from './onboarding-copy';
 import type { GroupState } from './stage';
@@ -346,15 +346,6 @@ export function orList(items: readonly string[]): string {
   return `${items.slice(0, -1).join(', ')} or ${String(items.at(-1))}`;
 }
 
-export function andList(items: readonly string[]): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} and ${String(items.at(-1))}`;
-}
-
-export function sentenceCase(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 const WHATEVER_YOU_PLANT_IN_IT = 'Whatever you plant in it';
 
 export function plantsInThisOne(names: readonly string[]): string {
@@ -363,7 +354,6 @@ export function plantsInThisOne(names: readonly string[]): string {
 
 export const ENVIRONMENT = 'Environment';
 export const CONTENTS = 'Contents';
-export const GREENHOUSE = 'Greenhouse';
 
 export const SUN = 'Sun';
 export const CITY = 'City';

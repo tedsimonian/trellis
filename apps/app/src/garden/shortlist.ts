@@ -1,6 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { alongTheCurve } from '@trellis/domain';
-import type { CropCategory, Curve, SpacePurpose } from '@trellis/domain';
+import type { CropCategory, Curve, Exposure, SpacePurpose } from '@trellis/domain';
 import { sowingOutlookFor, type SowingOutlook } from '@trellis/task-engine';
 
 import { dayAndMonth, windowDateOf } from '../model/calendar';
@@ -76,6 +76,7 @@ export interface Shortlist {
   readonly struggles: readonly ShortlistRow[];
   readonly catalogue: readonly CatalogueRow[];
   readonly size: number;
+  readonly exposure: Exposure;
 }
 
 export interface CatalogueRow {
@@ -91,7 +92,7 @@ const ASKED_OF_A_CONTAINER: readonly GrowingCondition[] = [
 
 function unasked(verdict: ConditionVerdict): ConditionVerdict {
   return ASKED_OF_A_CONTAINER.includes(verdict.condition)
-    ? { condition: verdict.condition, mark: 'not_said', struggle: null }
+    ? { condition: verdict.condition, mark: 'not_asked_yet', struggle: null }
     : verdict;
 }
 
@@ -290,6 +291,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     struggles: struggles.sort(byName),
     catalogue: everyCrop,
     size,
+    exposure: facts.exposure,
     offeredNothingBecause: emptyBecause(offered, struggles),
   };
 }

@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { CalendarDay, ClimateCell, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, ClimateCell, Exposure, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -17,7 +17,6 @@ import { useContainerWidth } from '../../layout/use-width';
 import {
   ALREADY_ADDED,
   CANNOT_PLAN_THIS_ONE,
-  CONDITION_LABEL,
   EVERY_PLANT_THERE_IS,
   FILTER_LABEL,
   FITS_YOUR_SEASON,
@@ -38,6 +37,7 @@ import {
   NO_PLACE_HEADING,
   NO_PLACE_SENTENCE,
   PLANT_CATALOGUE,
+  NOT_ANSWERED_YET,
   SEARCH_PLANTS,
   SHOW_AS_GRID,
   SHOW_AS_LIST,
@@ -45,12 +45,14 @@ import {
   TELL_ME_THE_TOWN,
   SEE_EVERYTHING_ELSE,
   WILL_STRUGGLE_HERE,
+  WORKS,
   CHANGE_SOMETHING,
-  conditionRowLabel,
   groupHeading,
   nothingLeftToSowBody,
+  notAnsweredLine,
   nothingMatchedLine,
   shortlistBody,
+  worksLine,
   type AroundTheTown,
 } from '../../garden/onboarding-copy';
 import {
@@ -64,17 +66,14 @@ import {
 } from '../../garden/catalogue';
 import { plantListGroups, shortlistRows } from '../../garden/chosen';
 import {
-  CONDITION_INK,
-  CONDITION_MARK_GAP,
-  CONDITION_SHAPE,
   CONDITION_SHAPE_SIZE,
   CONDITION_SHAPE_TO_WORD_GAP,
-  conditionBoxStyle,
 } from '../../garden/condition-appearance';
 import {
+  conditionGroups,
   refusingCondition,
-  type ConditionMark,
   type ConditionVerdict,
+  type Problem,
   type Struggle,
 } from '../../garden/conditions';
 import type { GrowOutcome, GrowRequest } from '../../garden/grow-anyway';
@@ -82,16 +81,11 @@ import { shortlistFrom } from '../../garden/facts';
 import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist';
 import { seasonSpanFor, shortlistOpensOn } from '../../garden/span';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
-import {
-  CATALOGUE_FILTERS,
-  type CatalogueFilter,
-  type CropStatus,
-  type GrowingCondition,
-} from '../../garden/verdicts';
+import { CATALOGUE_FILTERS, type CatalogueFilter, type CropStatus } from '../../garden/verdicts';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
-import { ChoiceButton, QuietButton } from '../../ui/controls';
-import { CheckIcon, CrossIcon } from '../../ui/icons';
+import { ChoiceButton, OutlineButton, QuietButton } from '../../ui/controls';
+import { CrossIcon } from '../../ui/icons';
 import {
   Card,
   CropPick,
@@ -157,21 +151,31 @@ function createStyles(scheme: ColorScheme) {
     cell: {
       flex: 1,
     },
-    marks: {
-      columnGap: CONDITION_MARK_GAP,
-      flexDirection: 'row',
-      flexWrap: 'wrap',
+    sentences: {
+      gap: tokens.space.xs,
       marginTop: tokens.space.xs,
-      rowGap: tokens.space['2xs'],
     },
-    mark: {
-      alignItems: 'center',
+    problem: {
+      alignItems: 'flex-start',
       flexDirection: 'row',
       gap: CONDITION_SHAPE_TO_WORD_GAP,
     },
-    markBox: conditionBoxStyle(scheme),
-    markLabel: {
-      ...textStyle('counted'),
+    sentence: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      flexShrink: 1,
+    },
+    problemLead: {
+      color: color('status.late.ink', scheme),
+      fontWeight: tokens.type.scale.titleSmall.weight,
+    },
+    worksLead: {
+      color: color('status.growth.ink', scheme),
+      fontWeight: tokens.type.scale.titleSmall.weight,
+    },
+    openLead: {
+      color: color('text.muted', scheme),
+      fontWeight: tokens.type.scale.titleSmall.weight,
     },
     added: {
       ...textStyle('counted'),
@@ -247,6 +251,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
         <PickList
           at={at}
           climate={props.climate}
+          exposure={props.shortlist.exposure}
           onToggle={props.onToggle}
           picks={props.picks}
           room={props.room}
@@ -329,6 +334,7 @@ interface PickListProps {
   readonly climate: ClimateCell;
   readonly at: Date;
   readonly room?: ReadonlyMap<string, string> | undefined;
+  readonly exposure: Exposure;
 }
 
 function EscapeRoute({
@@ -396,6 +402,7 @@ function Pick({
   climate,
   at,
   room,
+  exposure,
 }: PickListProps & { readonly row: ShortlistRow }): React.JSX.Element {
   return (
     <CropPick
@@ -407,7 +414,7 @@ function Pick({
       room={room?.get(row.crop.slug) ?? null}
       span={seasonSpanFor(row.crop, climate, at)}
     >
-      <ConditionMarks verdicts={row.report.verdicts} />
+      <ConditionSentences exposure={exposure} verdicts={row.report.verdicts} />
     </CropPick>
   );
 }
@@ -510,6 +517,7 @@ export function PlantsBody(
       />
       <CatalogueRows
         columns={catalogueColumns(arrangement, width)}
+        exposure={props.shortlist.exposure}
         onGrow={props.onGrow}
         picks={props.picks}
         rows={narrowedCatalogue(catalogue, { filter, search })}
@@ -581,12 +589,14 @@ function lineKey(line: readonly (CatalogueRow | null)[]): string {
 function CatalogueRows({
   rows,
   columns,
+  exposure,
   picks,
   search,
   onGrow,
 }: {
   readonly rows: readonly CatalogueRow[];
   readonly columns: number;
+  readonly exposure: Exposure;
   readonly picks: readonly string[];
   readonly search: string;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
@@ -602,7 +612,12 @@ function CatalogueRows({
               <View key={`gap-${String(index)}`} style={styles.cell} />
             ) : (
               <View key={row.crop.slug} style={styles.cell}>
-                <CatalogueCard added={picks.includes(row.crop.slug)} onGrow={onGrow} row={row} />
+                <CatalogueCard
+                  added={picks.includes(row.crop.slug)}
+                  exposure={exposure}
+                  onGrow={onGrow}
+                  row={row}
+                />
               </View>
             ),
           )}
@@ -615,10 +630,12 @@ function CatalogueRows({
 function CatalogueCard({
   row,
   added,
+  exposure,
   onGrow,
 }: {
   readonly row: CatalogueRow;
   readonly added: boolean;
+  readonly exposure: Exposure;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
 }): React.JSX.Element {
   const { status } = row.report;
@@ -629,7 +646,7 @@ function CatalogueCard({
       rule={STATUS_RULE[status]}
       taken={added}
     >
-      <ConditionMarks verdicts={row.report.verdicts} />
+      <ConditionSentences exposure={exposure} verdicts={row.report.verdicts} />
       <CatalogueFoot added={added} onGrow={onGrow} row={row} />
     </Card>
   );
@@ -662,7 +679,8 @@ function CataloguePress({
   return (
     <View style={styles.control}>
       {refusal === null ? (
-        <ChoiceButton
+        <OutlineButton
+          fit
           label={row.report.status === 'fits_here' ? GROW_IT : GROW_IT_ANYWAY}
           onPress={() => {
             const outcome = onGrow({ crop: row.crop, struggle: refusing });
@@ -676,48 +694,47 @@ function CataloguePress({
   );
 }
 
-function ConditionMarks({
+function ConditionSentences({
   verdicts,
+  exposure,
 }: {
   readonly verdicts: readonly ConditionVerdict[];
+  readonly exposure: Exposure;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const groups = conditionGroups(verdicts, exposure);
+  const open = groups.unanswered.length + groups.notAskedYet.length > 0;
   return (
-    <View style={styles.marks}>
-      {verdicts.map((verdict) => (
-        <ConditionRow condition={verdict.condition} key={verdict.condition} mark={verdict.mark} />
+    <View style={styles.sentences}>
+      {groups.problems.map((problem) => (
+        <ProblemLine key={problem.label} problem={problem} />
       ))}
+      {groups.works.length === 0 ? null : (
+        <Text style={styles.sentence}>
+          <Text style={styles.worksLead}>{WORKS}</Text> {worksLine(groups.works)}
+        </Text>
+      )}
+      {open ? (
+        <Text style={styles.sentence}>
+          <Text style={styles.openLead}>{NOT_ANSWERED_YET}</Text>{' '}
+          {notAnsweredLine(groups.unanswered, groups.notAskedYet)}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
-function ConditionRow({
-  condition,
-  mark,
-}: {
-  readonly condition: GrowingCondition;
-  readonly mark: ConditionMark;
-}): React.JSX.Element {
+function ProblemLine({ problem }: { readonly problem: Problem }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   return (
-    <View accessible accessibilityLabel={conditionRowLabel(condition, mark)} style={styles.mark}>
-      <ConditionGlyph mark={mark} />
-      <Text style={[styles.markLabel, { color: color(CONDITION_INK[mark], scheme) }]}>
-        {CONDITION_LABEL[condition]}
+    <View style={styles.problem}>
+      <CrossIcon color={color('status.late.ink', scheme)} size={CONDITION_SHAPE_SIZE} />
+      <Text style={styles.sentence}>
+        <Text style={styles.problemLead}>{problem.label}.</Text> {problem.reason}
       </Text>
     </View>
   );
-}
-
-function ConditionGlyph({ mark }: { readonly mark: ConditionMark }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const scheme = useScheme();
-  const ink = color(CONDITION_INK[mark], scheme);
-  const shape = CONDITION_SHAPE[mark];
-  if (shape === 'tick') return <CheckIcon color={ink} size={CONDITION_SHAPE_SIZE} />;
-  if (shape === 'cross') return <CrossIcon color={ink} size={CONDITION_SHAPE_SIZE} />;
-  return <View style={styles.markBox} />;
 }
 
 export interface GrowingProps {
