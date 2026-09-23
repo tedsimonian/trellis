@@ -327,15 +327,17 @@ export function notAnsweredLine(
   unanswered: readonly string[],
   notAskedYet: readonly string[],
 ): string {
-  const said =
-    unanswered.length === 0 ? [] : [`${andList(unanswered.map((name) => name.toLowerCase()))}.`];
+  const lower = (names: readonly string[]): string =>
+    andList(names.map((name) => name.toLowerCase()));
+  const said = unanswered.length === 0 ? [] : [`${lower(unanswered)}.`];
+  const verb = notAskedYet.length === 1 ? 'is' : 'are';
   const asked =
     notAskedYet.length === 0
       ? []
-      : [
-          `${sentenceCase(andList(notAskedYet.map((name) => name.toLowerCase())))} ${notAskedYet.length === 1 ? 'is' : 'are'} asked when you choose containers.`,
-        ];
-  return [...said, ...asked].join(' ');
+      : [`${lower(notAskedYet)} ${verb} asked when you choose containers.`];
+  return [...said, ...asked]
+    .map((line, index) => (index === 0 ? line : sentenceCase(line)))
+    .join(' ');
 }
 
 export function nothingMatchedLine(search: string): string {

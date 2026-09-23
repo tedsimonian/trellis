@@ -1,4 +1,4 @@
-# 0029 — The crop card speaks in sentences
+# 0030 — The crop card speaks in sentences
 
 A crop card sorts its eight conditions into three groups and says each group as words. Problems come
 first, one line each, with a cross and the reason. Then one sentence for what works. Then one
