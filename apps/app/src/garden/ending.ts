@@ -22,6 +22,7 @@ export interface EndingState {
   readonly picks: number;
   readonly phase: Phase;
   readonly cannotPlace?: readonly string[];
+  readonly answered?: boolean;
 }
 
 export interface EndingProblem {
@@ -82,7 +83,8 @@ export function endingControl(state: EndingState): EndingControl {
   return {
     label: labelFor(state, working),
     working,
-    disabled: state.kind !== 'another-space' && plantableIn(state) === 0,
+    disabled:
+      state.answered === false || (state.kind !== 'another-space' && plantableIn(state) === 0),
     problem: problemFor(state),
   };
 }
