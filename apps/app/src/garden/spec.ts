@@ -17,12 +17,11 @@ import {
   GROWS_IN,
   NOTHING_CURATED,
   SPACING,
-  andList,
   containerFloors,
   orList,
-  sentenceCase,
   spacingLine,
 } from './copy';
+import { andList, sentenceCase } from '../model/words';
 
 const KINDS_ON_THE_CLOSED_LINE = 2;
 

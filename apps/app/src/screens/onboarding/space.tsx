@@ -2,6 +2,7 @@ import { color } from '@trellis/design-tokens';
 import type { Exposure, GreenhouseStructure } from '@trellis/domain';
 
 import {
+  GREENHOUSE,
   GREENHOUSE_STRUCTURE_BODY,
   GREENHOUSE_STRUCTURE_LABEL,
   GREENHOUSE_STRUCTURE_QUESTION,
@@ -10,7 +11,6 @@ import {
   START_WITH_ONE,
   WHERE_IT_GROWS,
 } from '../../garden/onboarding-copy';
-import { GREENHOUSE } from '../../garden/copy';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton } from '../../ui/controls';

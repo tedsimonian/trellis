@@ -194,6 +194,10 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
     },
+    outlineFit: {
+      alignSelf: 'flex-start',
+      minHeight: tokens.touch.min,
+    },
     outlineLabel: {
       ...textStyle('titleSmall'),
       color: color('action.secondaryLabel', scheme),
@@ -504,7 +508,8 @@ export function OutlineButton({
   label,
   onPress,
   working = false,
-}: ControlProps & { readonly working?: boolean }): React.JSX.Element {
+  fit = false,
+}: ControlProps & { readonly working?: boolean; readonly fit?: boolean }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   return (
@@ -515,6 +520,7 @@ export function OutlineButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.outline,
+        fit && styles.outlineFit,
         pressed && styles.outlinePressed,
         working && styles.outlineWorking,
       ]}

@@ -6,7 +6,7 @@ import {
   CONDITION_SHAPE_SIZE,
   CONDITION_SHAPE_TO_WORD_GAP,
 } from './condition-appearance';
-import { CONDITION_LABEL } from './onboarding-copy';
+import { CONDITION_LABEL, EXPOSURE_LABEL } from './onboarding-copy';
 import type { CatalogueRow } from './shortlist';
 import type { CatalogueFilter, CropStatus } from './verdicts';
 
@@ -17,7 +17,7 @@ export const CATALOGUE_COLUMN_GAP = tokens.space.sm;
 const MARKS_ON_A_ROW = 2;
 
 const WIDEST_MARK: number = Math.max(
-  ...Object.values(CONDITION_LABEL).map(
+  ...[...Object.values(CONDITION_LABEL), ...Object.values(EXPOSURE_LABEL)].map(
     (label) =>
       CONDITION_SHAPE_SIZE + CONDITION_SHAPE_TO_WORD_GAP + drawnTextWidth(label, 'counted'),
   ),

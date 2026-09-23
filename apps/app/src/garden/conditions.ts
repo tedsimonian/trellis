@@ -18,6 +18,7 @@ import {
 
 import {
   barelyTooShallowLine,
+  conditionLabel,
   neverReachesTheGroundLine,
   noSowingLeftLine,
   noSowingToStandBehindLine,
@@ -33,7 +34,7 @@ import {
 } from './onboarding-copy';
 import { GROWING_CONDITIONS, type CropStatus, type GrowingCondition } from './verdicts';
 
-export type ConditionMark = 'met' | 'unmet' | 'not_said';
+export type ConditionMark = 'met' | 'unmet' | 'not_said' | 'not_asked_yet';
 
 export type StruggleKind =
   | 'runs_past_your_season'
@@ -152,6 +153,37 @@ function isUnmet(verdict: ConditionVerdict): verdict is UnmetVerdict {
 
 export function firstUnmet(report: ConditionReport): Struggle | null {
   return report.verdicts.find(isUnmet)?.struggle ?? null;
+}
+
+export interface Problem {
+  readonly label: string;
+  readonly reason: string;
+}
+
+export interface ConditionGroups {
+  readonly problems: readonly Problem[];
+  readonly works: readonly string[];
+  readonly unanswered: readonly string[];
+  readonly notAskedYet: readonly string[];
+}
+
+export function conditionGroups(
+  verdicts: readonly ConditionVerdict[],
+  exposure: Exposure,
+): ConditionGroups {
+  const labelled = (mark: ConditionMark): readonly string[] =>
+    verdicts
+      .filter((verdict) => verdict.mark === mark)
+      .map((verdict) => conditionLabel(verdict.condition, exposure));
+  return {
+    problems: verdicts.filter(isUnmet).map((verdict) => ({
+      label: conditionLabel(verdict.condition, exposure),
+      reason: verdict.struggle.reason,
+    })),
+    works: labelled('met'),
+    unanswered: labelled('not_said'),
+    notAskedYet: labelled('not_asked_yet'),
+  };
 }
 
 function verdictOf(condition: GrowingCondition, answer: Answer): ConditionVerdict {

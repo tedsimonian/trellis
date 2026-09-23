@@ -1,7 +1,7 @@
-import type { TimeUnit } from '@trellis/domain';
+import type { Exposure, TimeUnit } from '@trellis/domain';
 
 import { countWordCapitalised } from '../day/copy';
-import { countWord } from '../model/words';
+import { andList, countWord, sentenceCase } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
 import { SUN_BOUNDARY, type MaterialAnswer, type SunHoursAnswer } from '../model/answers';
@@ -87,6 +87,7 @@ export const START_WITH_ONE = 'You can add more later. Start with one.';
 
 export const OUTDOORS = 'Outdoors';
 export const INDOORS = 'Indoors';
+export const GREENHOUSE = 'Greenhouse';
 
 export function questionCount(question: number, total: number): string {
   return `${String(question)} of ${String(total)}`;
@@ -295,27 +296,48 @@ export const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
   cannot_grow_here: 'Cannot grow here',
 };
 
-export const CONDITION_LABEL: Readonly<Record<GrowingCondition, string>> = {
-  season_length: 'Season',
-  space_type: 'This space',
-  starting_route: 'Starting',
-  container_kind: 'Container',
-  rooting_depth: 'Depth',
-  growing_medium: 'Fill',
+export const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_type'>, string>> = {
+  season_length: 'Time before frost',
+  starting_route: 'How you start it',
+  container_kind: 'Pot or bed',
+  rooting_depth: 'Depth for roots',
+  growing_medium: 'Soil',
   sunlight: 'Sun',
-  sowing_window: 'Sowing time',
+  sowing_window: 'Time to sow',
 };
 
-// A screen reader announces a row's accessible name rather than the shape drawn in it, so without
-// the answer in words the rows all read alike.
-export function conditionRowLabel(
-  condition: GrowingCondition,
-  met: 'met' | 'unmet' | 'not_said',
+export const EXPOSURE_LABEL: Readonly<Record<Exposure, string>> = {
+  outdoor: OUTDOORS,
+  indoor: INDOORS,
+  greenhouse: GREENHOUSE,
+};
+
+export function conditionLabel(condition: GrowingCondition, exposure: Exposure): string {
+  return condition === 'space_type' ? EXPOSURE_LABEL[exposure] : CONDITION_LABEL[condition];
+}
+
+export const WORKS = 'Works:';
+export const NOT_ANSWERED_YET = 'Not answered yet:';
+
+export function worksLine(names: readonly string[]): string {
+  return `${names.map((name) => name.toLowerCase()).join(', ')}.`;
+}
+
+export function notAnsweredLine(
+  unanswered: readonly string[],
+  notAskedYet: readonly string[],
 ): string {
-  const name = CONDITION_LABEL[condition];
-  if (met === 'met') return `${name}: yes`;
-  if (met === 'unmet') return `${name}: no`;
-  return `${name}: not said`;
+  const lower = (names: readonly string[]): string =>
+    andList(names.map((name) => name.toLowerCase()));
+  const said = unanswered.length === 0 ? [] : [`${lower(unanswered)}.`];
+  const verb = notAskedYet.length === 1 ? 'is' : 'are';
+  const asked =
+    notAskedYet.length === 0
+      ? []
+      : [`${lower(notAskedYet)} ${verb} asked when you choose containers.`];
+  return [...said, ...asked]
+    .map((line, index) => (index === 0 ? line : sentenceCase(line)))
+    .join(' ');
 }
 
 export function nothingMatchedLine(search: string): string {

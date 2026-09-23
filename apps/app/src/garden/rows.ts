@@ -12,14 +12,13 @@ import {
 
 import { dayAndShortMonth } from '../model/calendar';
 import { drawnTextWidth } from '../layout/text-advance';
+import { andList, sentenceCase } from '../model/words';
 import { needOf, outranks, pressureRank, type Need } from './attention';
 import {
-  andList,
   cropsNotNamed,
   indexSummary,
   nextOn,
   plantingsCounted,
-  sentenceCase,
   NOTHING_DATED,
   RESTING,
   TALLY_JOINER,
