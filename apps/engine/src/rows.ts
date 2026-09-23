@@ -82,7 +82,7 @@ export const containerRowSchema = z.object({
   id: z.uuid(),
   kind: containerKindSchema,
   label: z.string().min(1),
-  depth_cm: z.number(),
+  depth_cm: z.number().nullable(),
   depth_band: containerDepthBandSchema.nullable(),
   length_cm: z.number().nullable(),
   length_band: containerLengthBandSchema.nullable(),

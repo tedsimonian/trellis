@@ -40,8 +40,15 @@ function containerForCrop(space: GardenSpace, crop: CropRecord): Container | nul
   const suited = space.containers.filter((container) =>
     containerSuitsCrop(crop, containerFactsOf(container)),
   );
-  const ranked = [...suited].sort((a, b) => roomOrder(space, a, b));
+  const ranked = [...suited].sort(
+    (a, b) => depthGuessed(crop, a) - depthGuessed(crop, b) || roomOrder(space, a, b),
+  );
   return ranked[0] ?? null;
+}
+
+function depthGuessed(crop: CropRecord, container: Container): number {
+  const needsDepth = crop.suitability.container_depth_min_cm !== undefined;
+  return needsDepth && container.depth_cm === undefined ? 1 : 0;
 }
 
 function roomOrder(space: GardenSpace, a: Container, b: Container): number {
@@ -60,11 +67,15 @@ function heldBy(container: Container): number {
   return (container.volume_l ?? 0) * container.quantity;
 }
 
+function depthToSortBy(container: Container): number {
+  return container.depth_cm ?? 0;
+}
+
 export function containerNameFor(space: GardenSpace, container: Container | null = null): string {
   if (container !== null) return CONTAINER_KIND_NAMES[container.kind];
   const only = uniformContainerKind(space.containers);
   if (only !== null) return CONTAINER_KIND_NAMES[only];
-  const deepest = [...space.containers].sort((a, b) => b.depth_cm - a.depth_cm)[0];
+  const deepest = [...space.containers].sort((a, b) => depthToSortBy(b) - depthToSortBy(a))[0];
   return CONTAINER_KIND_NAMES[deepest?.kind ?? 'container'];
 }
 

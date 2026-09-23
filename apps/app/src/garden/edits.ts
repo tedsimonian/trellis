@@ -190,15 +190,19 @@ export interface SunAnswer {
   readonly shade: ShadeLevel;
 }
 
+function orNull<TValue>(value: TValue | undefined): TValue | null {
+  return value ?? null;
+}
+
 export function sizeOfContainer(container: Container): ContainerSize {
   return {
-    depthCm: container.depth_cm,
-    depthBand: container.depth_band ?? null,
-    lengthCm: container.length_cm ?? null,
-    lengthBand: container.length_band ?? null,
-    widthCm: container.width_cm ?? null,
-    widthBand: container.width_band ?? null,
-    volumeL: container.volume_l ?? null,
+    depthCm: orNull(container.depth_cm),
+    depthBand: orNull(container.depth_band),
+    lengthCm: orNull(container.length_cm),
+    lengthBand: orNull(container.length_band),
+    widthCm: orNull(container.width_cm),
+    widthBand: orNull(container.width_band),
+    volumeL: orNull(container.volume_l),
   };
 }
 

@@ -519,23 +519,33 @@ export function plantsInThemValue(plants: number): string {
 
 export const NOTHING_IN_THEM_YET = 'nothing in them yet';
 
-function soilDepthClause(depth: Measurement, units: UnitPreferences): string {
+function soilDepthClause(depth: Measurement | null, units: UnitPreferences): string | null {
+  if (depth === null) return null;
   return `${formatMeasurement(depth, units)} of soil`;
 }
 
+const SIZE_NOT_SAID_YET = 'size not said yet';
+
 export function containerSizeClause(
   size: {
-    readonly depth: Measurement;
+    readonly depth: Measurement | null;
     readonly length: Measurement | null;
     readonly width: Measurement | null;
   },
   units: UnitPreferences,
 ): string {
-  const depth = soilDepthClause(size.depth, units);
-  if (size.length === null || size.width === null) return depth;
-  const long = formatMeasurement(size.length, units);
-  const wide = formatMeasurement(size.width, units);
-  return `${long} by ${wide}, ${depth}`;
+  const said = [acrossClause(size.length, size.width, units), soilDepthClause(size.depth, units)];
+  const clauses = said.filter((clause) => clause !== null);
+  return clauses.length === 0 ? SIZE_NOT_SAID_YET : clauses.join(', ');
+}
+
+function acrossClause(
+  length: Measurement | null,
+  width: Measurement | null,
+  units: UnitPreferences,
+): string | null {
+  if (length === null || width === null) return null;
+  return `${formatMeasurement(length, units)} by ${formatMeasurement(width, units)}`;
 }
 
 export const BACK_FROM_MOVE = 'Back';

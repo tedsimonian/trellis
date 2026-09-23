@@ -164,13 +164,17 @@ function withContainerAnswer(
 }
 
 export interface ContainerSize {
-  readonly depthCm: number;
+  readonly depthCm: number | null;
   readonly depthBand: ContainerDepthBand | null;
   readonly lengthCm: number | null;
   readonly lengthBand: ContainerLengthBand | null;
   readonly widthCm: number | null;
   readonly widthBand: ContainerLengthBand | null;
   readonly volumeL: number | null;
+}
+
+function depthAnswered(depthCm: number | null): Partial<Container> {
+  return depthCm === null ? {} : { depth_cm: depthCm };
 }
 
 export function withContainerSize(
@@ -180,7 +184,7 @@ export function withContainerSize(
   size: ContainerSize,
 ): WireSeededSeason {
   return withContainerAnswer(wire, spaceId, containerId, {
-    depth_cm: size.depthCm,
+    ...depthAnswered(size.depthCm),
     ...(size.depthBand === null ? {} : { depth_band: size.depthBand }),
     ...(size.lengthCm === null ? {} : { length_cm: size.lengthCm }),
     ...(size.lengthBand === null ? {} : { length_band: size.lengthBand }),
