@@ -70,7 +70,8 @@ export interface ShortlistRow {
 
 export interface Shortlist {
   readonly offered: readonly ShortlistRow[];
-  readonly offeredNothingBecause: 'nothing_curated' | 'nothing_left_to_sow' | null;
+  readonly offeredNothingBecause:
+    'nothing_curated' | 'nothing_left_to_sow' | 'not_enough_sun' | null;
   readonly fits: readonly ShortlistRow[];
   readonly struggles: readonly ShortlistRow[];
   readonly catalogue: readonly CatalogueRow[];
@@ -299,11 +300,20 @@ function isOutOfYear(struggle: Struggle | null): boolean {
   return struggle !== null && OUT_OF_YEAR_KINDS.includes(struggle.kind);
 }
 
+function isShortOfSun(row: ShortlistRow): boolean {
+  return row.report.verdicts.some((verdict) => verdict.struggle?.kind === 'not_enough_sun');
+}
+
+function everyOneIsShortOfSun(struggles: readonly ShortlistRow[]): boolean {
+  return struggles.length > 0 && struggles.every(isShortOfSun);
+}
+
 function emptyBecause(
   offered: readonly ShortlistRow[],
   struggles: readonly ShortlistRow[],
 ): Shortlist['offeredNothingBecause'] {
   if (offered.length > 0) return null;
+  if (everyOneIsShortOfSun(struggles)) return 'not_enough_sun';
   const outOfYear = struggles.some((row) => isOutOfYear(row.struggle));
   return outOfYear ? 'nothing_left_to_sow' : 'nothing_curated';
 }

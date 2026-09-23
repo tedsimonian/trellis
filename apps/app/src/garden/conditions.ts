@@ -216,6 +216,7 @@ function growingMediumMet(asked: Asked): Answer {
   return { kind: 'wrong_fill', reason: wrongFillLine(asked.containerName) };
 }
 
+// Why a gardener who does not know their sun is never narrowed on it: decisions/0028
 function sunlightMet(asked: Asked): Answer {
   const counted = asked.facts.sunHours;
   if (counted === undefined) return 'not_said';
