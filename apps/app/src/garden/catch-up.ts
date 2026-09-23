@@ -23,6 +23,7 @@ import {
 import { NO_MEASUREMENT } from '../model/measured-cells';
 import {
   deviceSpaceFingerprint,
+  heldExactly,
   heldSpacesFrom,
   recogniseSpace,
   type HeldSpace,
@@ -110,11 +111,13 @@ function catchUpPlan(
   names: AccountNames = NO_ACCOUNT_NAMES,
 ): CatchUpPlan {
   const counted = fingerprintCounts(outstanding, cellKey, names);
+  const pool = unclaimedRows(held, identities);
   const alone = (space: GardenSpace): boolean =>
+    heldExactly(space, pool).length > 0 ||
     counted.get(deviceSpaceFingerprint(space, cellKey, names)) === 1;
   return {
     tryable: outstanding.filter(alone),
-    pool: unclaimedRows(held, identities),
+    pool,
     alike: outstanding.filter((space) => !alone(space)).map((space) => space.id),
     place: placeFor(identities),
     names,

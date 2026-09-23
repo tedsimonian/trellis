@@ -259,6 +259,10 @@ export interface NewContainer extends ContainerColumns {
   readonly key: string;
 }
 
+export interface NewSpaceColumns extends SpaceColumns {
+  readonly key: string;
+}
+
 export interface NewPlanting extends PlantingColumns {
   readonly key: string;
   readonly container_key: string;
@@ -266,7 +270,7 @@ export interface NewPlanting extends PlantingColumns {
 }
 
 export interface NewSpaceContents {
-  readonly space: SpaceColumns;
+  readonly space: NewSpaceColumns;
   readonly greenhouse: GreenhouseColumns | null;
   readonly containers: readonly NewContainer[];
   readonly plantings: readonly NewPlanting[];
@@ -301,7 +305,7 @@ function spaceContents(
   crops: ReadonlyMap<string, CropRecord>,
 ): NewSpaceContents {
   return {
-    space: spaceColumns(space),
+    space: { key: space.id, ...spaceColumns(space) },
     greenhouse: space.greenhouse === undefined ? null : greenhouseColumns(space.greenhouse),
     containers: space.containers.map((container) => ({
       key: container.id,
