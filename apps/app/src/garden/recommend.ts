@@ -1,7 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   CONTAINER_TYPES_BY_KIND,
-  isPlot,
   type ContainerKind,
   type Exposure,
   type UnitPreferences,
