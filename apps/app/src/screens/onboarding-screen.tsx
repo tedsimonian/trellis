@@ -144,8 +144,16 @@ function FlowScreen({
   const stays = fixedQuestionLine(cursor.route);
   useHardwareBack(flow, focused);
   return (
-    <OnboardingFrame foot={foot} listed={listed} steps={stepProgress(cursor, answers, kind)}>
-      {stays === null ? null : <Band hue="rest" mark="question" sentence={stays} />}
+    <OnboardingFrame
+      foot={
+        <>
+          {stays === null ? null : <Band hue="rest" mark="question" sentence={stays} />}
+          {foot}
+        </>
+      }
+      listed={listed}
+      steps={stepProgress(cursor, answers, kind)}
+    >
       {body}
     </OnboardingFrame>
   );
