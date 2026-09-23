@@ -31,6 +31,8 @@ import {
   NOTHING_LEFT_TO_SOW,
   NOTHING_SUITS_BODY,
   NOTHING_SUITS_YET,
+  NOT_ENOUGH_SUN_FOR_ANY,
+  NOT_ENOUGH_SUN_FOR_ANY_BODY,
   NOT_ENOUGH_YET_HEADING,
   NOT_ENOUGH_YET_SENTENCE,
   NO_PLACE_HEADING,
@@ -288,7 +290,11 @@ function Narrowing({
   const styles = useThemed(THEMES);
   const { offered } = shortlist;
   if (offered.length === 0) {
-    return <NothingOffered climate={climate} shortlist={shortlist} today={today} />;
+    return shortlist.offeredNothingBecause === 'not_enough_sun' ? (
+      <Question body={NOT_ENOUGH_SUN_FOR_ANY_BODY} title={NOT_ENOUGH_SUN_FOR_ANY} />
+    ) : (
+      <NothingOffered climate={climate} shortlist={shortlist} today={today} />
+    );
   }
   const line = shortlistLine(offered, climate, today);
   return (

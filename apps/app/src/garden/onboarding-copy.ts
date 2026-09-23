@@ -251,6 +251,11 @@ export const NOTHING_SUITS_BODY = 'Based on this garden, I have nothing to recom
 
 export const NOTHING_LEFT_TO_SOW = 'Nothing left to sow this year.';
 
+export const NOT_ENOUGH_SUN_FOR_ANY = 'Not enough sun here';
+
+export const NOT_ENOUGH_SUN_FOR_ANY_BODY =
+  'Every plant I know wants more sun than you said this space gets. Every plant is still open to you.';
+
 export function nothingLeftToSowBody(frost: string): string {
   return `Sown today, nothing that suits this bed would be ready before your first frost around ${frost}. Every plant is still open to you.`;
 }
