@@ -179,12 +179,15 @@ export const THAT_IS_HOW_MANY_MORE = 'That is how many more';
 const ROOM_BY_BASIS: Readonly<Record<CapacityBasis, (room: number) => string>> = {
   the_ground_at_its_spacing: (room) =>
     `Room for ${String(room)} ${room === 1 ? 'plant' : 'plants'} here, at its own spacing.`,
+  the_ground_at_a_borrowed_spacing: (room) =>
+    `Room for ${String(room)} ${room === 1 ? 'plant' : 'plants'} here, at the nearest spacing I have.`,
   one_for_each_container: (room) =>
     `Room for ${String(room)} ${room === 1 ? 'plant' : 'plants'} here, one in each.`,
 };
 
 const NO_ROOM_BY_BASIS: Readonly<Record<CapacityBasis, string>> = {
   the_ground_at_its_spacing: 'No room left here at its own spacing.',
+  the_ground_at_a_borrowed_spacing: 'No room left here at the nearest spacing I have.',
   one_for_each_container: 'No room left here, they are already shared.',
 };
 
