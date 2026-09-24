@@ -199,7 +199,7 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
 }
 
 // Open ground and a raised bed are one kind, so only this answer tells them apart.
-function filledAnswered(
+export function filledAnswered(
   kind: ContainerKind,
   answer: AlreadyFilledAnswer | null,
 ): { readonly already_filled?: boolean } {

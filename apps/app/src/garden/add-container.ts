@@ -9,7 +9,6 @@ import {
 } from '@trellis/domain';
 
 import {
-  IT_IS_ALREADY_FILLED,
   materialFor,
   type AlreadyFilledAnswer,
   type AlreadyGrowingAnswer,
@@ -17,7 +16,7 @@ import {
 } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import { questionsFor, typeQuestion, type Question } from './questions';
-import { containerLabelFor } from './space';
+import { containerLabelFor, filledAnswered } from './space';
 
 export interface AddContainerAnswers {
   readonly containerKind: ContainerKind | null;
@@ -121,7 +120,7 @@ export function containerFrom(
     ...materialFor(containerKind, answers.material),
     label: containerLabelFor(containerKind, count, depthCm, units),
     quantity: count,
-    ...filledOf(containerKind, answers.alreadyFilled),
+    ...filledAnswered(containerKind, answers.alreadyFilled),
     ...depth,
     ...sidesOf(containerKind, answers, depthCm, units),
   });
@@ -129,14 +128,6 @@ export function containerFrom(
 
 function typeOf(type: ContainerType | null): { readonly type?: ContainerType } {
   return type === null ? {} : { type };
-}
-
-function filledOf(
-  kind: ContainerKind,
-  answer: AlreadyFilledAnswer | null,
-): { readonly already_filled?: boolean } {
-  if (answer === null || !isPlot(kind)) return {};
-  return { already_filled: answer === IT_IS_ALREADY_FILLED };
 }
 
 function depthOf(
