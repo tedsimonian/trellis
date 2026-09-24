@@ -10,6 +10,7 @@ import {
   type ContainerDepthBand,
   type ContainerKind,
   type ContainerLengthBand,
+  type ContainerType,
   isPlot,
   type Exposure,
   type GardenSpace,
@@ -19,6 +20,7 @@ import {
   parseIsoDate,
   type Planting,
   positiveInt,
+  type PositiveInt,
   type SpacePlacement,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -35,12 +37,16 @@ import {
 } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands, lengthIn } from './bands';
 import {
+  aboutDeep,
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
+  CONTAINER_TYPE_NOUN,
   PLANTERS_AND_BEDS,
   containerAtDepthPhrase,
   containerPhrase,
+  containerSentence,
   EITHER_KIND,
+  MATERIAL_LABEL,
 } from './onboarding-copy';
 import { struggleFrom } from './facts';
 import { routeFor } from './route';
@@ -141,6 +147,22 @@ export function spaceLabelForPlans(plans: readonly ContainerPlan[]): string {
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {
   if (kind === null) return count === 1 ? EITHER_KIND.one : EITHER_KIND.many;
   return count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
+}
+
+export function objectNoun(kind: ContainerKind, type: ContainerType | null, count: number): string {
+  if (type === null) return containerCountNoun(kind, count);
+  const noun = CONTAINER_TYPE_NOUN[type];
+  return count === 1 ? noun.one : noun.many;
+}
+
+export function containerSentenceFor(plan: ContainerPlan, units: UnitPreferences): string {
+  const depth = depthOf(plan, units);
+  const { material } = materialFor(plan.kind, plan.material);
+  const said = [
+    ...(depth === null ? [] : [aboutDeep(lengthIn(depth.cm, units))]),
+    ...(material === undefined ? [] : [MATERIAL_LABEL[material].toLowerCase()]),
+  ];
+  return containerSentence(plan.count, objectNoun(plan.kind, plan.type, plan.count), said);
 }
 
 function spaceName(answers: CompletedAnswers, label: string): string {
@@ -256,6 +278,18 @@ function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences):
   };
 }
 
+export function plantCountIn(
+  plan: ContainerPlan,
+  crop: CropRecord | undefined,
+  units: UnitPreferences,
+): PositiveInt {
+  return plantCountFor({
+    container: containerFrom(plan, plan.key, units),
+    crop,
+    sharing: plan.slugs.length,
+  });
+}
+
 export function spaceFrom(input: SpaceInput): GardenSpace {
   const { id, answers, plans, units } = input;
   const containers = plans.map((plan, at) =>
@@ -284,7 +318,6 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
           slug,
           input,
           plan,
-          sharing: plan.slugs.length,
         }),
       ),
     ),
@@ -297,11 +330,10 @@ interface ChosenPlantingInput {
   readonly slug: string;
   readonly input: SpaceInput;
   readonly plan: ContainerPlan;
-  readonly sharing: number;
 }
 
 function chosenPlanting(chosen: ChosenPlantingInput): unknown {
-  const { id, container, slug, input, plan, sharing } = chosen;
+  const { id, container, slug, input, plan } = chosen;
   if (container === undefined) throw new Error(`${slug} has no container to grow in.`);
   const crop = input.catalogue[slug];
   const struggle =
@@ -314,7 +346,7 @@ function chosenPlanting(chosen: ChosenPlantingInput): unknown {
     id: `${id}-${slug}`,
     container_id: container.id,
     crop_slug: slug,
-    quantity: plantCountFor({ container, crop, sharing }),
+    quantity: plantCountIn(plan, crop, input.units),
     source,
     status: 'planned',
     current_stage_key: startingStageFor(source),

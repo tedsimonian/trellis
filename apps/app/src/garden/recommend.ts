@@ -11,6 +11,7 @@ import { depthSuffices } from '@trellis/task-engine';
 import { depthBands, figureOf } from './bands';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { COUNT_OPENS_AT, KINDS_BY_EXPOSURE } from './questions';
+import { plantCountIn } from './space';
 import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
 
 // Why the picks are grouped by depth rather than sized to the deepest: decisions/0020.
@@ -152,9 +153,39 @@ export function roomLeftFor(
   return Math.max(COUNT_OPENS_AT, room - others);
 }
 
-export function namesOf(plan: ContainerPlan): readonly string[] {
-  return plan.slugs.flatMap((slug) => {
-    const record = recordFor(slug);
-    return record === undefined ? [] : [record.common_name.toLowerCase()];
+export interface PlantPlace {
+  readonly plan: ContainerPlan;
+  readonly count: number;
+  readonly sharedWith: readonly string[];
+}
+
+export interface PlantRow {
+  readonly slug: string;
+  readonly name: string;
+  readonly total: number;
+  readonly places: readonly PlantPlace[];
+}
+
+function nameOf(slug: string): string {
+  return recordFor(slug)?.common_name ?? slug;
+}
+
+export function plantRowsOf(
+  plans: readonly ContainerPlan[],
+  units: UnitPreferences,
+): readonly PlantRow[] {
+  const slugs = [...new Set(plans.flatMap((plan) => plan.slugs))];
+  return slugs.map((slug) => {
+    const places = plans
+      .filter((plan) => plan.slugs.includes(slug))
+      .map((plan) => ({
+        plan,
+        count: plantCountIn(plan, recordFor(slug), units),
+        sharedWith: plan.slugs
+          .filter((other) => other !== slug)
+          .map((other) => nameOf(other).toLowerCase()),
+      }));
+    const total = places.reduce((sum, place) => sum + place.count, 0);
+    return { slug, name: nameOf(slug), total, places };
   });
 }
