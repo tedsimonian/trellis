@@ -504,6 +504,10 @@ export const CONTAINER_TYPE_NOUN: Readonly<
   raised_bed: { one: 'raised bed', many: 'raised beds' },
 };
 
+export function usuallyThisDeep(type: string, from: string, to: string): string {
+  return `${type} is usually ${from} ${BAND_JOINER} ${to} deep.`;
+}
+
 export const MATERIAL_LABEL: Readonly<Record<MaterialAnswer, string>> = {
   terracotta: 'Terracotta or clay',
   plastic: 'Plastic',

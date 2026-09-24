@@ -20,9 +20,10 @@ asked for a length and a width. On screen it is a **bed**, never a plot.
 `packages/domain/src/garden.ts`
 
 **Type** — What a gardener would call a container: a pot, a tray, a raised bed.
-A label under the kind. It names the container on screen and decides nothing,
-so the kind and the depth still decide everything. Not a TypeScript type.
-`packages/domain/src/garden.ts`, `apps/app/src/garden/space.ts`
+A label under the kind. It names the container on screen and can offer a usual
+depth, but nothing decides from it, so the kind and the depth still decide
+everything. Not a TypeScript type. `packages/domain/src/garden.ts`,
+`apps/app/src/garden/space.ts`
 
 **Bed** — On screen, two things: the kind a plot is shown as, and a whole
 garden space, as in "this bed". `apps/app/src/garden/onboarding-copy.ts`,
