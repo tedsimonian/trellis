@@ -8,7 +8,7 @@ import type { CapacityBasis } from '@trellis/task-engine';
 
 import { dayAndShortMonth } from '../model/calendar';
 import { countWordCapitalised } from '../day/copy';
-import { andList, countWord, sentenceCase } from '../model/words';
+import { countWord } from '../model/words';
 import { bearingFromDegrees } from '../model/answers';
 import { BEARING_WORD } from './onboarding-copy';
 import type { GroupState } from './stage';
@@ -344,12 +344,6 @@ export function spacingLine(from: Measurement, to: Measurement, units: UnitPrefe
 export function orList(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? '';
   return `${items.slice(0, -1).join(', ')} or ${String(items.at(-1))}`;
-}
-
-const WHATEVER_YOU_PLANT_IN_IT = 'Whatever you plant in it';
-
-export function plantsInThisOne(names: readonly string[]): string {
-  return names.length === 0 ? WHATEVER_YOU_PLANT_IN_IT : sentenceCase(andList(names));
 }
 
 export const ENVIRONMENT = 'Environment';

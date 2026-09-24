@@ -170,10 +170,39 @@ export function containerAtDepthPhrase(count: number, kind: string, depth: strin
 
 export const PLANTERS_AND_BEDS = 'Planters and beds';
 
-export const WHAT_I_WOULD_PUT_THESE_IN = 'What I would put these in';
+export const WHERE_YOUR_PLANTS_WILL_GROW = 'Where your plants will grow';
 
-export const CHANGE_ANYTHING_THAT_IS_WRONG =
-  'Filled in from the plants you picked. Change anything that is not right.';
+export const FILLED_IN_FROM_YOUR_PICKS =
+  'Filled in from the plants you picked. Tap what they grow in to change it or say more.';
+
+export const WHAT_THEY_GROW_IN = 'What they grow in';
+
+export const SAY_MORE_ABOUT_IT = 'Change it or say more';
+
+export const DONE_WITH_IT = 'Done with this one';
+
+export function plantTotalHeading(name: string, total: number): string {
+  return `${sentenceCase(name)} · ${String(total)} ${total === 1 ? 'plant' : 'plants'}`;
+}
+
+export function plantPlaceLine(
+  count: number,
+  noun: string,
+  oneInEach: boolean,
+  sharedWith: readonly string[],
+): string {
+  const each = oneInEach ? ', one in each' : '';
+  const shared = sharedWith.length === 0 ? '' : `, shared with ${andList(sharedWith)}`;
+  return `${String(count)} in the ${noun}${each}${shared}`;
+}
+
+export function aboutDeep(depth: string): string {
+  return `about ${depth} deep`;
+}
+
+export function containerSentence(count: number, noun: string, said: readonly string[]): string {
+  return `${[containerPhrase(count, noun), ...said].join(', ')}.`;
+}
 
 export const CONTAINER_ROW_LABEL = {
   kind: 'What it is',
@@ -460,6 +489,17 @@ export const CONTAINER_TYPE_LABEL: Readonly<Record<ContainerType, string>> = {
   grow_bag: 'A grow bag',
   ground: 'Open ground',
   raised_bed: 'A raised bed',
+};
+
+export const CONTAINER_TYPE_NOUN: Readonly<
+  Record<ContainerType, { readonly one: string; readonly many: string }>
+> = {
+  pot: { one: 'pot', many: 'pots' },
+  tub: { one: 'tub', many: 'tubs' },
+  tray: { one: 'tray', many: 'trays' },
+  grow_bag: { one: 'grow bag', many: 'grow bags' },
+  ground: { one: 'patch of open ground', many: 'patches of open ground' },
+  raised_bed: { one: 'raised bed', many: 'raised beds' },
 };
 
 export const MATERIAL_LABEL: Readonly<Record<MaterialAnswer, string>> = {

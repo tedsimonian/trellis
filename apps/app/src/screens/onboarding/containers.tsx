@@ -11,36 +11,34 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { bandOptionsFor } from '../../garden/band-choices';
-import {
-  LENGTH,
-  NOT_SAID_YET,
-  ONE_FEWER,
-  ONE_MORE,
-  plantsInThisOne,
-  WIDTH,
-} from '../../garden/copy';
+import { LENGTH, NOT_SAID_YET, ONE_FEWER, ONE_MORE, WIDTH } from '../../garden/copy';
 import {
   ALREADY_FILLED_LABEL,
-  CHANGE_ANYTHING_THAT_IS_WRONG,
   CONTAINER_CHOICE_LABEL,
   CONTAINER_ROW_LABEL,
   CONTAINER_TYPE_LABEL,
+  DONE_WITH_IT,
+  FILLED_IN_FROM_YOUR_PICKS,
   GO_BACK_TO_THE_PLANTS,
   IS_THERE_SOIL_IN_IT_ALREADY,
   KEEP_WHAT_IS_THERE,
   MATERIAL_LABEL,
+  plantPlaceLine,
+  plantTotalHeading,
+  SAY_MORE_ABOUT_IT,
   SOIL_DEPTH,
   SOME_WILL_STRUGGLE_BODY,
   SOME_WILL_STRUGGLE_NOW,
   WHAT_IS_IT_MADE_OF,
   WHAT_IS_IT_MOST_LIKE,
   WHAT_IT_GROWS_IN,
-  WHAT_I_WOULD_PUT_THESE_IN,
+  WHAT_THEY_GROW_IN,
+  WHERE_YOUR_PLANTS_WILL_GROW,
 } from '../../garden/onboarding-copy';
 import { Card, Note, Question } from '../../garden/onboarding';
 import { ContainerRoom } from '../../garden/container-room';
-import { containerCountNoun } from '../../garden/space';
-import { namesOf, roomLeftFor } from '../../garden/recommend';
+import { containerCountNoun, containerSentenceFor, objectNoun } from '../../garden/space';
+import { plantRowsOf, roomLeftFor, type PlantPlace } from '../../garden/recommend';
 import {
   countIsCapped,
   countWithin,
@@ -71,6 +69,10 @@ const styles = StyleSheet.create({
   },
   count: {
     paddingVertical: tokens.space.sm,
+  },
+  growIn: {
+    gap: tokens.space.md,
+    marginTop: tokens.space.lg,
   },
   struggles: {
     gap: tokens.space.sm,
@@ -152,15 +154,45 @@ interface Editing {
   readonly field: PlanField;
 }
 
+function placeLine(place: PlantPlace): string {
+  const { plan, count, sharedWith } = place;
+  const oneInEach = plan.count > 1 && count === plan.count;
+  return plantPlaceLine(count, objectNoun(plan.kind, plan.type, plan.count), oneInEach, sharedWith);
+}
+
+function PlantCards({
+  flow,
+  units,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly units: UnitPreferences;
+}): React.JSX.Element {
+  return (
+    <View style={styles.cards}>
+      {plantRowsOf(flow.plans, units).map((row) => (
+        <Card
+          body={row.places.map(placeLine).join('\n')}
+          heading={plantTotalHeading(row.name, row.total)}
+          key={row.slug}
+        />
+      ))}
+    </View>
+  );
+}
+
 function PlanCard({
   flow,
   plan,
   units,
+  open,
+  onToggle,
   onEdit,
 }: {
   readonly flow: OnboardingHandle;
   readonly plan: ContainerPlan;
   readonly units: UnitPreferences;
+  readonly open: boolean;
+  readonly onToggle: () => void;
   readonly onEdit: (editing: Editing) => void;
 }): React.JSX.Element {
   const { exposure } = flow.state.answers;
@@ -176,24 +208,29 @@ function PlanCard({
           },
         }));
   return (
-    <Card heading={plantsInThisOne(namesOf(plan))}>
-      <View style={styles.count}>
-        <CountedField
-          fewerDisabled={plan.count <= COUNT_OPENS_AT}
-          fewerLabel={ONE_FEWER}
-          moreDisabled={countIsCapped(plan.count, room)}
-          moreLabel={ONE_MORE}
-          noun={containerCountNoun(plan.kind, plan.count)}
-          onFewer={() => {
-            flow.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
-          }}
-          onMore={() => {
-            flow.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
-          }}
-          value={plan.count}
-        />
-      </View>
-      <PickGroup rows={rows} />
+    <Card heading={containerSentenceFor(plan, units)}>
+      {open ? (
+        <>
+          <View style={styles.count}>
+            <CountedField
+              fewerDisabled={plan.count <= COUNT_OPENS_AT}
+              fewerLabel={ONE_FEWER}
+              moreDisabled={countIsCapped(plan.count, room)}
+              moreLabel={ONE_MORE}
+              noun={containerCountNoun(plan.kind, plan.count)}
+              onFewer={() => {
+                flow.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
+              }}
+              onMore={() => {
+                flow.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
+              }}
+              value={plan.count}
+            />
+          </View>
+          <PickGroup rows={rows} />
+        </>
+      ) : null}
+      <QuietButton label={open ? DONE_WITH_IT : SAY_MORE_ABOUT_IT} onPress={onToggle} />
     </Card>
   );
 }
@@ -239,15 +276,28 @@ export function ContainersScreen({
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const { exposure } = flow.state.answers;
   if (exposure === null) return <></>;
   const plan = flow.plans.find((one) => one.key === editing?.key);
   return (
     <>
-      <Question body={CHANGE_ANYTHING_THAT_IS_WRONG} title={WHAT_I_WOULD_PUT_THESE_IN} />
-      <View style={styles.cards}>
+      <Question body={FILLED_IN_FROM_YOUR_PICKS} title={WHERE_YOUR_PLANTS_WILL_GROW} />
+      <PlantCards flow={flow} units={units} />
+      <View style={styles.growIn}>
+        <Question above="label" title={WHAT_THEY_GROW_IN} />
         {flow.plans.map((one) => (
-          <PlanCard flow={flow} key={one.key} onEdit={setEditing} plan={one} units={units} />
+          <PlanCard
+            flow={flow}
+            key={one.key}
+            onEdit={setEditing}
+            onToggle={() => {
+              setOpened(opened === one.key ? null : one.key);
+            }}
+            open={opened === one.key}
+            plan={one}
+            units={units}
+          />
         ))}
       </View>
       <ContainerRoom count={containersPlanned(flow.plans)} room={flow.room.containers} />
