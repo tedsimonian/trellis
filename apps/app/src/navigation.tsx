@@ -63,7 +63,7 @@ import {
 import {
   addContainerQuestions,
   containerFrom,
-  containerIsDescribed,
+  everythingIsAsked,
   NOTHING_SAID,
   type AddContainerAnswers,
 } from './garden/add-container';
@@ -1239,6 +1239,13 @@ function AddContainerRoute({
       />
     );
   }
+  const onward = (answered: AddContainerAnswers): void => {
+    if (everythingIsAsked(space, answered, at)) {
+      write(answered);
+      return;
+    }
+    navigation.push('AddContainer', { spaceId, at: at + 1, said: answered });
+  };
   return (
     <AddContainerScreen
       answers={said}
@@ -1251,13 +1258,12 @@ function AddContainerRoute({
           navigation.push('AddContainer', { spaceId, at, said: answered, naming: true });
           return;
         }
-        if (!containerIsDescribed(space, answered)) {
-          navigation.push('AddContainer', { spaceId, at: at + 1, said: answered });
-          return;
-        }
-        write(answered);
+        onward(answered);
       }}
       onBack={back}
+      onSkip={() => {
+        onward(said);
+      }}
       question={question}
       units={units.preferences}
     />

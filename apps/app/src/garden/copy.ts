@@ -474,25 +474,17 @@ export const ADD_A_CONTAINER = 'Add a container';
 export const CONTAINER = 'Container';
 export const SIZE = 'Size';
 
-export const KIND = 'Kind';
-export const MATERIAL = 'Material';
 export const QUANTITY = 'Quantity';
 export const NAME = 'Name';
 
 export const LENGTH = 'Length';
 export const WIDTH = 'Width';
-export const DEPTH = 'Depth';
 
 export const VOLUME = 'Volume';
 
-export const SOIL = 'Soil';
 export const PLANTS = 'Plants';
 
 const NONE = 'None';
-
-export const READY_TO_PLANT = 'Ready to plant';
-
-export const NEEDS_FILLING = 'Needs filling';
 
 export const NOT_SAID_YET = 'Not said yet';
 

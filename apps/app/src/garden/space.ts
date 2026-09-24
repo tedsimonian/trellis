@@ -129,7 +129,7 @@ function depthOf(plan: ContainerPlan, units: UnitPreferences): Depth | null {
   return { band: depth.id, cm: figureOf(depth) };
 }
 
-export function spaceLabelFor(kind: ContainerKind, count: number): string {
+function spaceLabelFor(kind: ContainerKind, count: number): string {
   return containerPhrase(count, containerCountNoun(kind, count));
 }
 
@@ -221,7 +221,7 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
 }
 
 // Open ground and a raised bed are one kind, so only this answer tells them apart.
-function filledAnswered(
+export function filledAnswered(
   kind: ContainerKind,
   answer: AlreadyFilledAnswer | null,
 ): { readonly already_filled?: boolean } {
@@ -256,11 +256,18 @@ function depthFigures(depth: Depth | null): Readonly<Record<string, number | str
   return depth === null ? {} : { depth_cm: depth.cm, depth_band: depth.band };
 }
 
-function labelFor(plan: ContainerPlan, depth: Depth | null, units: UnitPreferences): string {
-  const noun = containerCountNoun(plan.kind, plan.count);
-  return depth === null
-    ? containerPhrase(plan.count, noun)
-    : containerAtDepthPhrase(plan.count, noun, lengthIn(depth.cm, units));
+export function containerLabelFor(
+  kind: ContainerKind,
+  count: number,
+  depthCm: number | null,
+  units: UnitPreferences,
+): string {
+  const noun = containerCountNoun(kind, count);
+  const phrase =
+    depthCm === null
+      ? containerPhrase(count, noun)
+      : containerAtDepthPhrase(count, noun, lengthIn(depthCm, units));
+  return phrase.toLowerCase();
 }
 
 function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences): PlannedContainer {
@@ -271,7 +278,7 @@ function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences):
     ...(plan.type === null ? {} : { type: plan.type }),
     ...materialFor(plan.kind, plan.material),
     ...filledAnswered(plan.kind, plan.alreadyFilled),
-    label: labelFor(plan, depth, units).toLowerCase(),
+    label: containerLabelFor(plan.kind, plan.count, depth?.cm ?? null, units),
     ...depthFigures(depth),
     ...bedFigures(sidesOf(plan, units), depth),
     quantity: positiveInt(plan.count),

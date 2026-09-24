@@ -108,6 +108,8 @@ export const HOW_MANY = 'How many';
 
 export const SOIL_DEPTH = 'Soil depth';
 
+export const SKIP_THIS_FOR_NOW = 'Skip this for now';
+
 export const QUESTION_LABEL = [
   'what and how many',
   'how big',

@@ -1,4 +1,9 @@
-import { isPlot, type ContainerKind, type Exposure } from '@trellis/domain';
+import {
+  CONTAINER_TYPES_BY_KIND,
+  isPlot,
+  type ContainerKind,
+  type Exposure,
+} from '@trellis/domain';
 
 import { LENGTH, SUN, WIDTH } from './copy';
 
@@ -12,6 +17,7 @@ import {
   ANYTHING_TALL_BODY,
   BESIDE_LABEL,
   CONTAINER_CHOICE_LABEL,
+  CONTAINER_TYPE_LABEL,
   HOURS_OF_SUN_ON_A_SUNNY_DAY,
   HOW_MANY,
   IF_IT_NEEDS_FILLING,
@@ -26,6 +32,7 @@ import {
   SOIL_DEPTH,
   SUN_HOURS_LABEL,
   WHAT_IS_IT_MADE_OF,
+  WHAT_IS_IT_MOST_LIKE,
   WHAT_IT_GROWS_IN,
   WHAT_IT_SITS_IN,
 } from './onboarding-copy';
@@ -40,6 +47,7 @@ import {
 
 export type QuestionId =
   | 'containerKind'
+  | 'containerType'
   | 'material'
   | 'count'
   | 'lengthBandId'
@@ -148,6 +156,22 @@ function containerQuestion(exposure: Exposure): Question {
       options: KINDS_BY_EXPOSURE[exposure].map((value) => ({
         value,
         label: CONTAINER_CHOICE_LABEL[value],
+      })),
+    },
+  };
+}
+
+export function typeQuestion(kind: ContainerKind): Question {
+  return {
+    id: 'containerType',
+    question: 1,
+    title: WHAT_IS_IT_MOST_LIKE,
+    body: null,
+    answered: {
+      kind: 'choice',
+      options: CONTAINER_TYPES_BY_KIND[kind].map((value) => ({
+        value,
+        label: CONTAINER_TYPE_LABEL[value],
       })),
     },
   };

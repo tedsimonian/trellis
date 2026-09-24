@@ -25,7 +25,10 @@ import type { AlreadyFilledAnswer } from '../model/answers';
 import { isTheOnlyContainer } from '../model/containers';
 import { questionsFor, type Question } from './questions';
 import {
+  ALREADY_FILLED_LABEL,
   BAND_JOINER,
+  CONTAINER_ROW_LABEL,
+  CONTAINER_TYPE_LABEL,
   DEEPER_THAN,
   LONGER_THAN,
   MATERIAL_LABEL,
@@ -40,28 +43,20 @@ import {
   containerSizeClause,
   CONTAINERS,
   CONTENTS,
-  DEPTH,
-  KIND,
-  LENGTH,
-  MATERIAL,
   NAME,
-  NEEDS_FILLING,
   NOT_SAID_YET,
   NOTHING_IN_THEM_YET,
   plantsGoTooLine,
   plantsInThemValue,
   PLANTS,
   QUANTITY,
-  READY_TO_PLANT,
   RESTING,
   RESTING_AND_REMOVING,
   SIZE,
-  SOIL,
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
   THE_ONLY_THING_TO_PLANT_IN,
   VOLUME,
-  WIDTH,
 } from './copy';
 import { sentenceCase } from '../model/words';
 import type { ContainerSize } from '../model/season';
@@ -181,7 +176,7 @@ function listCaptionFor(space: GardenSpace, container: Container, units: UnitPre
 
 function fillValue(filled: boolean | undefined): string {
   if (filled === undefined) return NOT_SAID_YET;
-  return filled ? READY_TO_PLANT : NEEDS_FILLING;
+  return ALREADY_FILLED_LABEL[FILLED_ANSWER_OF[filled ? 'true' : 'false']];
 }
 
 function materialRows(container: Container): readonly ContainerRow[] {
@@ -190,17 +185,27 @@ function materialRows(container: Container): readonly ContainerRow[] {
   return [
     {
       kind: 'stated',
-      label: MATERIAL,
+      label: CONTAINER_ROW_LABEL.material,
       value: material === undefined ? NOT_SAID_YET : MATERIAL_LABEL[material],
     },
   ];
 }
 
 function whatItIs(container: Container): ContainerGroup {
+  const { type } = container;
   return {
     heading: CONTAINER,
     rows: [
-      { kind: 'stated', label: KIND, value: sentenceCase(CONTAINER_KIND_NAMES[container.kind]) },
+      {
+        kind: 'stated',
+        label: CONTAINER_ROW_LABEL.kind,
+        value: sentenceCase(CONTAINER_KIND_NAMES[container.kind]),
+      },
+      {
+        kind: 'stated',
+        label: CONTAINER_ROW_LABEL.type,
+        value: type === undefined ? NOT_SAID_YET : CONTAINER_TYPE_LABEL[type],
+      },
       ...materialRows(container),
       { kind: 'count', label: QUANTITY, value: String(container.quantity) },
       { kind: 'name', label: NAME, caption: container.label },
@@ -209,10 +214,14 @@ function whatItIs(container: Container): ContainerGroup {
 }
 
 const SIZE_ROWS = [
-  { dimension: 'length', label: LENGTH, openHigh: LONGER_THAN },
-  { dimension: 'width', label: WIDTH, openHigh: WIDER_THAN },
-  { dimension: 'depth', label: DEPTH, openHigh: DEEPER_THAN },
+  { dimension: 'length', label: CONTAINER_ROW_LABEL.lengthBandId, openHigh: LONGER_THAN },
+  { dimension: 'width', label: CONTAINER_ROW_LABEL.widthBandId, openHigh: WIDER_THAN },
+  { dimension: 'depth', label: CONTAINER_ROW_LABEL.depthBandId, openHigh: DEEPER_THAN },
 ] as const;
+
+function isAsked(container: Container, dimension: SizeDimension): boolean {
+  return dimension === 'depth' || isPlot(container.kind);
+}
 
 function howBigItIs(container: Container, units: UnitPreferences): ContainerGroup {
   return {
@@ -220,13 +229,16 @@ function howBigItIs(container: Container, units: UnitPreferences): ContainerGrou
     rows: [
       ...SIZE_ROWS.flatMap((row) => {
         const answer = sizeAnswerFor(container, row.dimension);
-        if (answer === null) return [];
+        if (answer === null && !isAsked(container, row.dimension)) return [];
         return [
           {
             kind: 'size' as const,
             dimension: row.dimension,
             label: row.label,
-            value: sizeRowValue(answer, container, row.dimension, row.openHigh, units),
+            value:
+              answer === null
+                ? NOT_SAID_YET
+                : sizeRowValue(answer, container, row.dimension, row.openHigh, units),
           },
         ];
       }),
@@ -269,7 +281,7 @@ function whatIsInThem(space: GardenSpace, container: Container): ContainerGroup 
     rows: [
       {
         kind: 'filled',
-        label: SOIL,
+        label: CONTAINER_ROW_LABEL.alreadyFilled,
         value: fillValue(container.already_filled),
         filled: container.already_filled ?? null,
       },
@@ -366,16 +378,19 @@ const FILLED_ANSWER_OF: Readonly<Record<'true' | 'false', AlreadyFilledAnswer>> 
   false: 'no',
 };
 
+function bandIdOf(answer: SizeAnswer | null): string | null {
+  return answer?.kind === 'band' ? answer.band.id : null;
+}
+
 function sizeAsk(
   container: Container,
   asked: Question,
   dimension: SizeDimension,
   units: UnitPreferences,
 ): ContainerAsk | null {
-  const answer = sizeAnswerFor(container, dimension);
-  if (answer === null) return null;
+  if (!isAsked(container, dimension)) return null;
   const table = bandsFor(dimension, units.length);
-  const standing = answer.kind === 'band' ? answer.band.id : null;
+  const standing = bandIdOf(sizeAnswerFor(container, dimension));
   return {
     title: asked.title,
     body: asked.body,
