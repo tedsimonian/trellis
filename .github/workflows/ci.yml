@@ -1,17 +1,16 @@
 name: CI
 
 # The repository's gate policy is "merge green-lit code": the checks run once
-# over a branch before it merges, not on every commit. So this is a branch gate.
+# over a branch before it merges, not on every commit. So this is a branch gate,
+# and nothing runs on the trunk afterwards: a squash of a green branch carries a
+# tree these steps have already passed.
 #
-# `main` is the trunk and the only long-lived branch. The pull_request
-# trigger is unfiltered on purpose: it fires on whatever a branch is
-# proposed into rather than naming the target, so a second long-lived
-# branch added later is gated on the day it exists rather than the day
-# somebody remembers this file.
+# The pull_request trigger is unfiltered on purpose: it fires on whatever a
+# branch is proposed into rather than naming the target, so a second long-lived
+# branch added later is gated on the day it exists rather than the day somebody
+# remembers this file.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 # A newer push to the same branch makes the running check obsolete.
@@ -37,8 +36,10 @@ jobs:
       - name: Check out the branch
         uses: actions/checkout@v7
         with:
-          # fallow audit compares against a base commit, so it needs the history.
-          fetch-depth: 0
+          # fallow audit diffs against one base commit and reads nothing older,
+          # so that commit is fetched on its own below. A manual run has no base
+          # and takes the history instead.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 1 || 0 }}
 
       - name: Install pnpm
         # No version here on purpose: the action reads the pinned packageManager
@@ -55,26 +56,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Three cases, and the same step covers all of them because only the first
-      # one is a pull request. A push to `main` and a push to any branch added
-      # to the trigger later are the same event and take the same branch of this
-      # script.
-      #
-      # On a push, `github.event.before` is the tip the branch had beforehand,
-      # which is the correct base whether one commit landed or ten. It is not
-      # always reachable: it is all zeros when the branch has just been created,
-      # and a force push can orphan it out of the fetched history. Hence the
-      # check, and the fall back to the previous commit, which is what a merge
-      # into `main` wants anyway because its first parent is the old tip.
+      # pnpm dlx downloads fallow on every run otherwise, and the pinned version
+      # is the whole cache key.
+      - name: Cache fallow
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pnpm/dlx
+          key: fallow-${{ env.FALLOW_VERSION }}
+
       - name: Work out the base commit
         id: base
-        env:
-          BEFORE: ${{ github.event.before }}
         run: |
           if [ "${{ github.event_name }}" = pull_request ]; then
             base="${{ github.event.pull_request.base.sha }}"
-          elif [ -n "$BEFORE" ] && git rev-parse --verify --quiet "$BEFORE^{commit}" >/dev/null; then
-            base="$BEFORE"
+            git fetch --no-tags --depth=1 origin "$base"
           else
             base=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)
           fi
