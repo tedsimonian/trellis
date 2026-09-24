@@ -25,8 +25,8 @@ when one is wanted.
 ## The base commit
 
 A pull request checks out a merge commit whose first parent is the base. The audit needs the merge
-base of the two, so a pull request checks out at depth 2 and takes the base from the first parent. A manual dispatch has no base and takes the history.
-Before this, every run cloned the whole history for that one step.
+base of the two, so a pull request checks out at depth 2 and takes the base from the first parent.
+A manual dispatch has no base and takes the history. Before this, every run cloned the whole history for that one step.
 
 `decisions/0004` says what the audit holds and `decisions/0007` says why it reads a rename-detected
 diff rather than calling `fallow audit` straight. Neither changes here.
