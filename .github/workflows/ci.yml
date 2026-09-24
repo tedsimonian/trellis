@@ -36,10 +36,10 @@ jobs:
       - name: Check out the branch
         uses: actions/checkout@v7
         with:
-          # fallow audit diffs against one base commit and reads nothing older,
-          # so that commit is fetched on its own below. A manual run has no base
-          # and takes the history instead.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 1 || 0 }}
+          # A pull request checks out a merge commit whose first parent is the
+          # base, and fallow audit needs both to find their merge base, so depth
+          # 2 is enough. A manual run has no base and takes the history instead.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
 
       - name: Install pnpm
         # No version here on purpose: the action reads the pinned packageManager
@@ -56,20 +56,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # pnpm dlx downloads fallow on every run otherwise, and the pinned version
-      # is the whole cache key.
-      - name: Cache fallow
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pnpm/dlx
-          key: fallow-${{ env.FALLOW_VERSION }}
-
       - name: Work out the base commit
         id: base
         run: |
           if [ "${{ github.event_name }}" = pull_request ]; then
-            base="${{ github.event.pull_request.base.sha }}"
-            git fetch --no-tags --depth=1 origin "$base"
+            base=$(git rev-parse HEAD^1)
           else
             base=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)
           fi
