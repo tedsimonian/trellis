@@ -68,6 +68,7 @@ export interface ContainerPlan {
   readonly widthBandId: string | null;
   readonly alreadyFilled: AlreadyFilledAnswer | null;
   readonly count: number;
+  readonly name: string | null;
 }
 
 export type ContainerEdit = Partial<Omit<ContainerPlan, 'key' | 'slugs'>>;

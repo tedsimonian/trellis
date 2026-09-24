@@ -2,6 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import {
   CONTAINER_TYPES_BY_KIND,
   isPlot,
+  NAME_MAX_CHARS,
   type ContainerKind,
   type ContainerType,
   type Exposure,
@@ -14,8 +15,10 @@ import { bandOptionsFor } from '../../garden/band-choices';
 import { LENGTH, NOT_SAID_YET, ONE_FEWER, ONE_MORE, WIDTH } from '../../garden/copy';
 import {
   ALREADY_FILLED_LABEL,
+  askWhatYouCall,
   CONTAINER_CHOICE_LABEL,
   CONTAINER_ROW_LABEL,
+  CONTAINER_SINGULAR,
   CONTAINER_TYPE_LABEL,
   DONE_WITH_IT,
   FILLED_IN_FROM_YOUR_PICKS,
@@ -38,7 +41,12 @@ import {
 import { Card, Note, Question } from '../../garden/onboarding';
 import { depthOfferFor } from '../../garden/offered-depth';
 import { ContainerRoom } from '../../garden/container-room';
-import { containerCountNoun, containerSentenceFor, objectNoun } from '../../garden/space';
+import {
+  containerCountNoun,
+  containerSentenceFor,
+  derivedContainerLabel,
+  objectNoun,
+} from '../../garden/space';
 import { plantRowsOf, roomLeftFor, type PlantPlace } from '../../garden/recommend';
 import {
   countIsCapped,
@@ -63,6 +71,7 @@ import { QuietButton } from '../../ui/controls';
 import { CountedField } from '../../ui/counted-field';
 import { PickGroup, type PickRowProps } from '../../ui/pick-row';
 import { PickSheet } from '../../ui/pick-sheet';
+import { TextField } from '../../ui/text-field';
 
 const styles = StyleSheet.create({
   cards: {
@@ -75,13 +84,16 @@ const styles = StyleSheet.create({
     gap: tokens.space.md,
     marginTop: tokens.space.lg,
   },
+  name: {
+    marginTop: tokens.space.md,
+  },
   struggles: {
     gap: tokens.space.sm,
     marginTop: tokens.space.lg,
   },
 });
 
-type PlanField = keyof Omit<ContainerEdit, 'count'>;
+type PlanField = keyof Omit<ContainerEdit, 'count' | 'name'>;
 
 const FIELD_HEADING: Readonly<Record<PlanField, string>> = {
   kind: WHAT_IT_GROWS_IN,
@@ -181,6 +193,33 @@ function PlantCards({
   );
 }
 
+function NameField({
+  flow,
+  plan,
+  units,
+  onSubmit,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly plan: ContainerPlan;
+  readonly units: UnitPreferences;
+  readonly onSubmit: () => void;
+}): React.JSX.Element {
+  return (
+    <View style={styles.name}>
+      <TextField
+        cap={NAME_MAX_CHARS}
+        label={askWhatYouCall(CONTAINER_SINGULAR[plan.kind])}
+        onChange={(next) => {
+          flow.editContainer(plan.key, { name: next });
+        }}
+        onSubmit={onSubmit}
+        returnKeyType="done"
+        value={plan.name ?? derivedContainerLabel(plan, units)}
+      />
+    </View>
+  );
+}
+
 function PlanCard({
   flow,
   plan,
@@ -229,6 +268,7 @@ function PlanCard({
             />
           </View>
           <PickGroup rows={rows} />
+          <NameField flow={flow} onSubmit={onToggle} plan={plan} units={units} />
         </>
       ) : null}
       <QuietButton label={open ? DONE_WITH_IT : SAY_MORE_ABOUT_IT} onPress={onToggle} />

@@ -270,6 +270,15 @@ export function containerLabelFor(
   return phrase.toLowerCase();
 }
 
+export function derivedContainerLabel(plan: ContainerPlan, units: UnitPreferences): string {
+  return containerLabelFor(plan.kind, plan.count, depthOf(plan, units)?.cm ?? null, units);
+}
+
+function containerName(plan: ContainerPlan, units: UnitPreferences): string {
+  const given = plan.name?.trim() ?? '';
+  return given === '' ? derivedContainerLabel(plan, units) : given;
+}
+
 function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences): PlannedContainer {
   const depth = depthOf(plan, units);
   return {
@@ -278,7 +287,7 @@ function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences):
     ...(plan.type === null ? {} : { type: plan.type }),
     ...materialFor(plan.kind, plan.material),
     ...filledAnswered(plan.kind, plan.alreadyFilled),
-    label: containerLabelFor(plan.kind, plan.count, depth?.cm ?? null, units),
+    label: containerName(plan, units),
     ...depthFigures(depth),
     ...bedFigures(sidesOf(plan, units), depth),
     quantity: positiveInt(plan.count),
