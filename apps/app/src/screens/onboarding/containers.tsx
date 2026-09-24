@@ -36,6 +36,7 @@ import {
   WHERE_YOUR_PLANTS_WILL_GROW,
 } from '../../garden/onboarding-copy';
 import { Card, Note, Question } from '../../garden/onboarding';
+import { depthOfferFor } from '../../garden/offered-depth';
 import { ContainerRoom } from '../../garden/container-room';
 import { containerCountNoun, containerSentenceFor, objectNoun } from '../../garden/space';
 import { plantRowsOf, roomLeftFor, type PlantPlace } from '../../garden/recommend';
@@ -311,7 +312,11 @@ export function ContainersScreen({
           }}
           onPick={(value) => {
             flow.editContainer(editing.key, EDIT_BY_FIELD[editing.field](value));
-            setEditing(null);
+            setEditing(
+              editing.field === 'type' && depthOfferFor(value as ContainerType, units) !== null
+                ? { key: editing.key, field: 'depthBandId' }
+                : null,
+            );
           }}
           plan={plan}
           units={units}
@@ -340,6 +345,9 @@ function FieldSheet({
   const labels = new Map(options.map((option) => [option.value, option.label]));
   return (
     <PickSheet
+      boundary={
+        editing.field === 'depthBandId' ? (depthOfferFor(plan.type, units) ?? undefined) : undefined
+      }
       chosen={standingIn(plan, editing.field) ?? ''}
       dismissLabel={KEEP_WHAT_IS_THERE}
       heading={FIELD_HEADING[editing.field]}

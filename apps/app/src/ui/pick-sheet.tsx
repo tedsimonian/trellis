@@ -43,7 +43,7 @@ export function PickSheet<T extends string | number>({
   onDismiss,
 }: {
   readonly heading: string;
-  readonly boundary?: string;
+  readonly boundary?: string | undefined;
   readonly dismissLabel: string;
   readonly options: readonly T[];
   readonly labelOf: (option: T) => string;
