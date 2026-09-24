@@ -3,22 +3,25 @@ import {
   isPlot,
   type Container,
   type ContainerKind,
+  type ContainerType,
   type GardenSpace,
   type UnitPreferences,
 } from '@trellis/domain';
 
 import {
+  IT_IS_ALREADY_FILLED,
   materialFor,
   type AlreadyFilledAnswer,
   type AlreadyGrowingAnswer,
   type MaterialAnswer,
 } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
-import { questionsFor, type Question } from './questions';
-import { spaceLabelFor } from './space';
+import { questionsFor, typeQuestion, type Question } from './questions';
+import { containerLabelFor } from './space';
 
 export interface AddContainerAnswers {
   readonly containerKind: ContainerKind | null;
+  readonly containerType: ContainerType | null;
   readonly material: MaterialAnswer | null;
   readonly count: number | null;
   readonly lengthBandId: string | null;
@@ -31,6 +34,7 @@ export interface AddContainerAnswers {
 
 export const NOTHING_SAID: AddContainerAnswers = {
   containerKind: null,
+  containerType: null,
   material: null,
   count: null,
   lengthBandId: null,
@@ -45,6 +49,7 @@ export const CONTAINERS_ASK = 3;
 
 const ABOUT_THE_CONTAINER = [
   'containerKind',
+  'containerType',
   'material',
   'count',
   'lengthBandId',
@@ -62,18 +67,42 @@ function aboutTheContainer(question: Question): question is ContainerAskScreen {
   return ABOUT_THE_CONTAINER.some((id) => id === question.id);
 }
 
+// What setup lets a gardener leave unsaid, and no more: decisions/0036.
+const MAY_BE_LEFT_UNSAID: readonly ContainerAnswerId[] = [
+  'containerType',
+  'lengthBandId',
+  'widthBandId',
+  'depthBandId',
+  'alreadyFilled',
+];
+
+export function mayBeLeftUnsaid(question: ContainerAskScreen): boolean {
+  return MAY_BE_LEFT_UNSAID.includes(question.id);
+}
+
+function askedOf(kind: ContainerKind): (question: Question) => readonly Question[] {
+  const fillIsAsked = isPlot(kind);
+  return (question) => {
+    if (question.id === 'containerKind') return [question, typeQuestion(kind)];
+    return question.id === 'alreadyFilled' && !fillIsAsked ? [] : [question];
+  };
+}
+
 export function addContainerQuestions(
   space: GardenSpace,
   answers: AddContainerAnswers,
 ): readonly ContainerAskScreen[] {
-  return questionsFor(space.exposure, answers.containerKind).filter(aboutTheContainer);
+  const kind = answers.containerKind;
+  const asked = questionsFor(space.exposure, kind);
+  return (kind === null ? asked : asked.flatMap(askedOf(kind))).filter(aboutTheContainer);
 }
 
-export function containerIsDescribed(space: GardenSpace, answers: AddContainerAnswers): boolean {
-  return (
-    answers.containerKind !== null &&
-    addContainerQuestions(space, answers).every((question) => answers[question.id] !== null)
-  );
+export function everythingIsAsked(
+  space: GardenSpace,
+  answers: AddContainerAnswers,
+  at: number,
+): boolean {
+  return answers.containerKind !== null && at + 1 >= addContainerQuestions(space, answers).length;
 }
 
 export function containerFrom(
@@ -81,23 +110,40 @@ export function containerFrom(
   answers: AddContainerAnswers,
   units: UnitPreferences,
 ): Container | null {
-  const { containerKind, count, depthBandId, alreadyFilled } = answers;
-  if (containerKind === null || count === null || depthBandId === null) return null;
-  if (alreadyFilled === null) return null;
-  const label = spaceLabelFor(containerKind, count).toLowerCase();
+  const { containerKind, count } = answers;
+  if (containerKind === null || count === null) return null;
+  const depth = depthOf(answers.depthBandId, units);
+  const depthCm = depth === null ? null : depth.depth_cm;
   return containerSchema.parse({
     id: nextContainerId(space),
     kind: containerKind,
+    ...typeOf(answers.containerType),
     ...materialFor(containerKind, answers.material),
-    label,
+    label: containerLabelFor(containerKind, count, depthCm, units),
     quantity: count,
-    already_filled: alreadyFilled === 'yes',
-    ...depthOf(depthBandId, units),
-    ...sidesOf(containerKind, answers, units),
+    ...filledOf(containerKind, answers.alreadyFilled),
+    ...depth,
+    ...sidesOf(containerKind, answers, depthCm, units),
   });
 }
 
-function depthOf(depthBandId: string, units: UnitPreferences): Readonly<Record<string, unknown>> {
+function typeOf(type: ContainerType | null): { readonly type?: ContainerType } {
+  return type === null ? {} : { type };
+}
+
+function filledOf(
+  kind: ContainerKind,
+  answer: AlreadyFilledAnswer | null,
+): { readonly already_filled?: boolean } {
+  if (answer === null || !isPlot(kind)) return {};
+  return { already_filled: answer === IT_IS_ALREADY_FILLED };
+}
+
+function depthOf(
+  depthBandId: string | null,
+  units: UnitPreferences,
+): { readonly depth_cm: number; readonly depth_band: string } | null {
+  if (depthBandId === null) return null;
   const band = bandById(depthBands(units.length), depthBandId);
   return { depth_cm: figureOf(band), depth_band: band.id };
 }
@@ -105,25 +151,31 @@ function depthOf(depthBandId: string, units: UnitPreferences): Readonly<Record<s
 function sidesOf(
   kind: ContainerKind,
   answers: AddContainerAnswers,
+  depthCm: number | null,
   units: UnitPreferences,
 ): Readonly<Record<string, unknown>> {
-  const { lengthBandId, widthBandId, depthBandId } = answers;
-  if (!isPlot(kind) || lengthBandId === null || widthBandId === null || depthBandId === null) {
-    return {};
-  }
+  const { lengthBandId, widthBandId } = answers;
+  if (!isPlot(kind) || lengthBandId === null || widthBandId === null) return {};
   const lengths = lengthBands(units.length);
   const long = bandById(lengths, lengthBandId);
   const wide = bandById(lengths, widthBandId);
   const lengthCm = figureOf(long);
   const widthCm = figureOf(wide);
-  const depthCm = figureOf(bandById(depthBands(units.length), depthBandId));
   return {
     length_cm: lengthCm,
     length_band: long.id,
     width_cm: widthCm,
     width_band: wide.id,
-    volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
+    ...volumeOf(lengthCm, widthCm, depthCm),
   };
+}
+
+function volumeOf(
+  lengthCm: number,
+  widthCm: number,
+  depthCm: number | null,
+): { readonly volume_l?: number } {
+  return depthCm === null ? {} : { volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm) };
 }
 
 function nextContainerId(space: GardenSpace): string {

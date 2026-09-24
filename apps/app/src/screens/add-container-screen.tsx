@@ -5,17 +5,18 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import {
   CONTAINERS_ASK,
+  mayBeLeftUnsaid,
   type AddContainerAnswers,
   type ContainerAskScreen,
 } from '../garden/add-container';
 import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
 import type { FlowRoom } from '../entitlement/caps';
-import { NEXT, QUESTION_LABEL, questionCount } from '../garden/onboarding-copy';
+import { NEXT, QUESTION_LABEL, questionCount, SKIP_THIS_FOR_NOW } from '../garden/onboarding-copy';
 import { askedNumber } from '../garden/questions';
 import { textStyle, useThemed } from '../ui/theme';
 import { BandAnswers } from '../garden/band-answers';
 import { AnswerStack } from '../ui/answers';
-import { PrimaryButton } from '../ui/controls';
+import { PrimaryButton, QuietButton } from '../ui/controls';
 import { CountConfirm } from '../garden/count-answer';
 import { Question as QuestionHeading } from '../garden/onboarding';
 import { GrowingBody } from './onboarding/crops';
@@ -65,6 +66,7 @@ export function AddContainerScreen({
   units,
   onAnswer,
   onBack,
+  onSkip,
 }: {
   readonly answers: AddContainerAnswers;
   readonly question: ContainerAskScreen;
@@ -73,6 +75,7 @@ export function AddContainerScreen({
   readonly units: UnitPreferences;
   readonly onAnswer: (value: string) => void;
   readonly onBack: () => void;
+  readonly onSkip: () => void;
 }): React.JSX.Element {
   return (
     <ContainerQuestion onBack={onBack} question={question} questions={questions}>
@@ -84,6 +87,9 @@ export function AddContainerScreen({
         room={room.containers}
         units={units}
       />
+      {mayBeLeftUnsaid(question) ? (
+        <QuietButton label={SKIP_THIS_FOR_NOW} onPress={onSkip} />
+      ) : null}
     </ContainerQuestion>
   );
 }
