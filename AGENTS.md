@@ -34,7 +34,9 @@ written for a research ticket and kept because a decision record points at it.
 `pnpm gate` is the whole check, in the order `package.json` gives. About a
 minute and a half, and there are no tests. Run it before you push, because CI
 does not: `.github/workflows/ci.yml` lists the same checks again as its own
-steps, so a step added to the gate script and not there never runs.
+steps, so a step added to the gate script and not there never runs. CI gates a
+pull request and nothing else, so run the gate on `main` after a merge too:
+`decisions/0038`.
 
 `pnpm run audit:check` fails only on findings a change introduces.
 `decisions/0004` has what it holds and what it does not, and `decisions/0007`
