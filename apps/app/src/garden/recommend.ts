@@ -124,6 +124,7 @@ function recommendedFor(group: Group, exposure: Exposure): ContainerPlan {
     widthBandId: null,
     alreadyFilled: null,
     count: Math.max(COUNT_OPENS_AT, group.slugs.length),
+    name: null,
   };
 }
 
