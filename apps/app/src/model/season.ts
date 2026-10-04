@@ -510,10 +510,6 @@ export function weatherOf(season: Season, date: CalendarDay): ForecastDay | null
   return season.forecast.days.find((day) => day.date === date) ?? null;
 }
 
-export function lastDate(season: Season): CalendarDay | null {
-  return season.days.at(-1)?.date ?? null;
-}
-
 export type JobPlace = Pick<TaskCandidate, 'garden_space_id'>;
 
 export function placeOf(season: Season, job: JobPlace): string | null {

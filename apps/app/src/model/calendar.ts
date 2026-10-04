@@ -145,12 +145,6 @@ export { shortYear, yearOf };
 
 const MONTHS_PER_YEAR = 12;
 
-export function monthAfter(date: CalendarDay): string {
-  const parts = partsOf(date);
-  if (parts === null) return date;
-  return MONTH_NAMES[parts.month % MONTHS_PER_YEAR] ?? date;
-}
-
 export function monthKey(date: CalendarDay): MonthKey {
   return date.slice(0, MONTH_KEY_LENGTH) as MonthKey;
 }

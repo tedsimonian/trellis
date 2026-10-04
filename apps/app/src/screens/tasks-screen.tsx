@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { nearDayName } from '../model/calendar';
 import type { CompletionDay } from '../day/completion';
@@ -12,7 +12,6 @@ import {
   PUT_IT_SOMEWHERE_ELSE,
   REST_SENTENCE,
   SOW_AGAIN,
-  countedLine,
   donePrimaryLabel,
   FINISHED_ANSWERS,
   filedOnLine,
@@ -24,7 +23,7 @@ import { offersTheLastOfIt } from '../day/last-of-it';
 import { moveOfferedBy } from '../day/moving';
 import type { Season } from '../model/season';
 import type { Removal } from '../model/what-goes';
-import type { DayScreen, Stage } from '../day/state';
+import type { DayRow, DayScreen, Stage } from '../day/state';
 import {
   confirmationOf,
   degreesInTheFoot,
@@ -32,7 +31,7 @@ import {
   type Confirmation,
   type ConfirmationDegree,
 } from '../day/confirmation';
-import { useAnswering, type Answering } from '../day/use-answering';
+import { useAnswering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
 import { useRestNotice } from '../garden/use-rest-notice';
 import { useSeasonSheet } from '../season/use-sheet';
@@ -44,15 +43,10 @@ import type { Notice } from '../model/notice';
 import { textStyle, useThemed } from '../ui/theme';
 import type { SeasonSheet } from '../season/sheet';
 import { ContentBlock } from '../ui/block';
-import {
-  ChoiceButton,
-  CountedLine,
-  OutlineButton,
-  PrimaryButton,
-  QuietButton,
-} from '../ui/controls';
+import { ChoiceButton, OutlineButton, PrimaryButton, QuietButton } from '../ui/controls';
 import { DateHeader } from '../day/date-header';
-import { DayCount, DayProgress } from '../day/day-progress';
+import { DayCount } from '../day/day-count';
+import { AnsweredTaskRow, ClosedTaskRow } from '../day/day-rows';
 import { DayPickerSheet } from '../day/day-picker';
 import { SeasonSheetView } from '../season/season-sheet';
 import { useTabBottomInset } from '../ui/screen-edges';
@@ -63,13 +57,11 @@ import { WhenQuestion } from '../day/when-question';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    answers: {
+      gap: tokens.touch.gap,
+    },
     block: {
       flex: 1,
-    },
-    after: {
-      ...textStyle('counted'),
-      color: color('text.muted', scheme),
-      textAlign: 'center',
     },
     deferralUnderAPair: { marginTop: tokens.space.xs },
     question: {
@@ -81,6 +73,15 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.touch.gap,
       paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.layout.screenGutter,
+    },
+    list: {
+      gap: tokens.space.sm,
+      paddingBottom: tokens.space.lg,
+      paddingHorizontal: tokens.layout.screenGutter,
+    },
+    open: {
+      gap: tokens.space.md,
+      paddingBottom: tokens.space.sm,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -145,44 +146,19 @@ function StageCard({
   );
 }
 
-function StageView({
+function StatementView({
   stage,
-  asksIfCropIsFinished,
-  at,
   next,
   filed,
   restReason,
   today,
-  units,
-  onOpenTask,
-  confirmation,
-  onAnswerDegree,
 }: {
-  readonly stage: Stage;
-  readonly asksIfCropIsFinished: boolean;
-  readonly at: Date;
+  readonly stage: Exclude<Stage, { readonly kind: 'working' }>;
   readonly next: NextThing | null;
   readonly filed: CalendarDay | null;
   readonly today: CalendarDay;
   readonly restReason: string | null;
-  readonly units: UnitPreferences;
-  readonly onOpenTask: (taskId: string) => void;
-  readonly confirmation: Confirmation | null;
-  readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
 }): React.JSX.Element {
-  if (stage.kind === 'working') {
-    return (
-      <StageCard
-        at={at}
-        degrees={degreesOnTheCard(confirmation)}
-        onAnswerDegree={onAnswerDegree}
-        onOpenTask={onOpenTask}
-        opens={!leadsNowhere(confirmation, asksIfCropIsFinished)}
-        task={stage.task}
-        units={units}
-      />
-    );
-  }
   if (stage.kind === 'finished') {
     return (
       <Statement
@@ -215,22 +191,6 @@ interface AnswerControls {
   readonly onPickADay: () => void;
   readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
   readonly onAnswerSowAgain: (sowAgain: boolean) => void;
-}
-
-function FooterView({
-  stage,
-  onOpenGarden,
-  ...answers
-}: AnswerControls & {
-  readonly stage: Stage;
-  readonly onOpenGarden: () => void;
-}): React.JSX.Element | null {
-  if (stage.kind === 'working') {
-    return <WorkingFooter {...answers} />;
-  }
-  if (stage.kind === 'rest')
-    return <ChoiceButton label={LOOK_AT_THE_GARDEN} onPress={onOpenGarden} />;
-  return null;
 }
 
 function WorkingFooter({
@@ -367,21 +327,73 @@ function FinishedAnswers({
   );
 }
 
-interface SheetsOverProps {
-  readonly answering: Answering;
-  readonly seasonOpen: boolean;
-  readonly sheet: SeasonSheet | null;
-  readonly onCloseSeason: () => void;
+interface OpenTaskProps {
+  readonly task: Task;
+  readonly at: Date;
+  readonly today: CalendarDay;
+  readonly season: Season;
+  readonly units: UnitPreferences;
+  readonly onOpenTask: (taskId: string) => void;
+  readonly onFiled: (filed: CalendarDay | null) => void;
+  readonly onTakeOut: (removal: Removal) => void;
+  readonly onMovePlant: (taskId: string) => void;
 }
 
-function SheetsOver({
-  answering,
-  seasonOpen,
-  sheet,
-  onCloseSeason,
-}: SheetsOverProps): React.JSX.Element {
+function OpenTask({
+  task,
+  at,
+  today,
+  season,
+  units,
+  onOpenTask,
+  onFiled,
+  onTakeOut,
+  onMovePlant,
+}: OpenTaskProps): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const confirmation = confirmationOf(task, season, units, today);
+  const answering = useAnswering(task, at, today, onFiled, confirmation);
+  const aboutBeingFinished = asksIfFinished(task);
+
   return (
-    <>
+    <View style={styles.open}>
+      <StageCard
+        at={at}
+        degrees={degreesOnTheCard(confirmation)}
+        onAnswerDegree={answering.answerDegree}
+        onOpenTask={onOpenTask}
+        opens={!leadsNowhere(confirmation, aboutBeingFinished)}
+        task={task}
+        units={units}
+      />
+      <View style={styles.answers}>
+        <WorkingFooter
+          asking={answering.asking}
+          askingToSowAgain={answering.askingToSowAgain}
+          asksAboutAJob={confirmation?.asks === 'job'}
+          asksIfCropIsFinished={aboutBeingFinished}
+          observationDegrees={degreesInTheFoot(confirmation)}
+          offersLastOfIt={offersTheLastOfIt(task, season)}
+          offersMove={moveOfferedBy(task, season) !== null}
+          onAnswerDegree={answering.answerDegree}
+          onAnswerSowAgain={answering.answerSowAgain}
+          onAnswerWhen={answering.answerWhen}
+          onDefer={answering.defer}
+          onDone={answering.done}
+          onFinish={answering.finish}
+          onFinished={() => {
+            answering.sayFinished();
+            const takingOut = takingOutAfter(task);
+            if (takingOut !== null) onTakeOut(takingOut);
+          }}
+          onMove={() => {
+            onMovePlant(task.id);
+          }}
+          onMoreToCome={answering.sayMoreToCome}
+          onPickADay={answering.pickADay}
+          windowClosed={answering.windowClosed}
+        />
+      </View>
       {answering.picker === null ? null : (
         <DayPickerSheet
           onDismiss={answering.dismissPicker}
@@ -391,9 +403,40 @@ function SheetsOver({
           picker={answering.picker}
         />
       )}
-      {seasonOpen && sheet !== null ? (
-        <SeasonSheetView onDismiss={onCloseSeason} sheet={sheet} />
-      ) : null}
+    </View>
+  );
+}
+
+function openTaskOf(rows: readonly DayRow[], first: Task, chosen: string | null): Task {
+  return rows.find((row) => row.answer === null && row.task.id === chosen)?.task ?? first;
+}
+
+function DayList({
+  rows,
+  open,
+  onChoose,
+  ...opened
+}: Omit<OpenTaskProps, 'task'> & {
+  readonly rows: readonly DayRow[];
+  readonly open: Task;
+  readonly onChoose: (taskId: string) => void;
+}): React.JSX.Element {
+  return (
+    <>
+      {rows.map(({ task, answer }) => {
+        if (answer !== null) return <AnsweredTaskRow answer={answer} key={task.id} task={task} />;
+        if (task.id === open.id) return <OpenTask key={task.id} task={task} {...opened} />;
+        return (
+          <ClosedTaskRow
+            at={opened.at}
+            key={task.id}
+            onOpen={() => {
+              onChoose(task.id);
+            }}
+            task={task}
+          />
+        );
+      })}
     </>
   );
 }
@@ -409,20 +452,6 @@ interface DayViewProps {
   readonly onOfferRest: (offer: RestOffer) => void;
   readonly onComingBack: (question: ComingBack) => void;
   readonly onMovePlant: (taskId: string) => void;
-}
-
-function taskOn(stage: Stage): Task | null {
-  return stage.kind === 'working' ? stage.task : null;
-}
-
-function confirmationOn(
-  stage: Stage,
-  season: Season,
-  units: UnitPreferences,
-  today: CalendarDay,
-): Confirmation | null {
-  const task = taskOn(stage);
-  return task === null ? null : confirmationOf(task, season, units, today);
 }
 
 function offerPress(notice: Notice, onOfferRest: (offer: RestOffer) => void): (() => void) | null {
@@ -444,6 +473,64 @@ function comingBackPress(
   };
 }
 
+function DayNotice({
+  screen,
+  day,
+  onOfferRest,
+  onComingBack,
+}: Pick<
+  DayViewProps,
+  'screen' | 'day' | 'onOfferRest' | 'onComingBack'
+>): React.JSX.Element | null {
+  if (screen.notice === null) return null;
+  return (
+    <NoticeStrip
+      notice={screen.notice}
+      onComingBack={comingBackPress(screen.notice, onComingBack)}
+      onOffer={offerPress(screen.notice, onOfferRest)}
+      onRetry={day.retry}
+      today={day.today}
+    />
+  );
+}
+
+function StillDay({
+  screen,
+  stage,
+  notice,
+  filed,
+  today,
+  onOpenGarden,
+}: {
+  readonly screen: DayScreen;
+  readonly stage: Exclude<Stage, { readonly kind: 'working' }>;
+  readonly notice: React.JSX.Element;
+  readonly filed: CalendarDay | null;
+  readonly today: CalendarDay;
+  readonly onOpenGarden: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      <View style={styles.stage}>
+        {notice}
+        <StatementView
+          filed={filed}
+          next={screen.next}
+          restReason={screen.restReason}
+          stage={stage}
+          today={today}
+        />
+      </View>
+      {stage.kind === 'rest' ? (
+        <View style={styles.footer}>
+          <ChoiceButton label={LOOK_AT_THE_GARDEN} onPress={onOpenGarden} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 function DayView({
   screen,
   day,
@@ -459,92 +546,63 @@ function DayView({
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   const [seasonOpen, setSeasonOpen] = useState(false);
-  const onStage = taskOn(screen.stage);
-  const confirmation = confirmationOn(screen.stage, day.season, units, day.today);
-  const answering = useAnswering(onStage, screen.at, day.today, undefined, confirmation);
-  const aboutBeingFinished = asksIfFinished(onStage);
-  const counted = countedLine(screen.heldBack, screen.heldBackHorizon);
-
-  const openSeason = (): void => {
-    setSeasonOpen(true);
-  };
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [filed, setFiled] = useState<CalendarDay | null>(null);
+  const stage = screen.stage;
+  const notice = (
+    <DayNotice day={day} onComingBack={onComingBack} onOfferRest={onOfferRest} screen={screen} />
+  );
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
         <DateHeader
           date={screen.date}
-          onOpenSeason={openSeason}
+          onOpenSeason={() => {
+            setSeasonOpen(true);
+          }}
           units={units}
           weather={screen.weather}
         />
-        <DayProgress segments={screen.progress} />
         <DayCount label={screen.countLine} />
-        <View style={styles.stage}>
-          {screen.notice === null ? null : (
-            <NoticeStrip
-              notice={screen.notice}
-              onComingBack={comingBackPress(screen.notice, onComingBack)}
-              onOffer={offerPress(screen.notice, onOfferRest)}
-              onRetry={day.retry}
+        {stage.kind === 'working' ? (
+          <ScrollView contentContainerStyle={styles.list}>
+            {notice}
+            <DayList
+              at={screen.at}
+              onChoose={setChosen}
+              onFiled={setFiled}
+              onMovePlant={onMovePlant}
+              onOpenTask={onOpenTask}
+              onTakeOut={onTakeOut}
+              open={openTaskOf(stage.rows, stage.first, chosen)}
+              rows={stage.rows}
+              season={day.season}
               today={day.today}
+              units={units}
             />
-          )}
-          <StageView
-            asksIfCropIsFinished={aboutBeingFinished}
-            at={screen.at}
-            confirmation={confirmation}
-            filed={answering.filed}
-            next={screen.next}
-            onAnswerDegree={answering.answerDegree}
-            onOpenTask={onOpenTask}
-            restReason={screen.restReason}
-            stage={screen.stage}
-            today={day.today}
-            units={units}
-          />
-          {screen.afterLine === null ? null : <Text style={styles.after}>{screen.afterLine}</Text>}
-        </View>
-        <View style={styles.footer}>
-          <FooterView
-            asking={answering.asking}
-            askingToSowAgain={answering.askingToSowAgain}
-            asksAboutAJob={confirmation?.asks === 'job'}
-            asksIfCropIsFinished={aboutBeingFinished}
-            observationDegrees={degreesInTheFoot(confirmation)}
-            offersLastOfIt={offersTheLastOfIt(onStage, day.season)}
-            offersMove={moveOfferedBy(onStage, day.season) !== null}
-            onAnswerDegree={answering.answerDegree}
-            onAnswerSowAgain={answering.answerSowAgain}
-            onAnswerWhen={answering.answerWhen}
-            onDefer={answering.defer}
-            onDone={answering.done}
-            onFinish={answering.finish}
-            onFinished={() => {
-              answering.sayFinished();
-              const takingOut = onStage === null ? null : takingOutAfter(onStage);
-              if (takingOut !== null) onTakeOut(takingOut);
-            }}
-            onMove={() => {
-              if (onStage !== null) onMovePlant(onStage.id);
-            }}
-            onMoreToCome={answering.sayMoreToCome}
+          </ScrollView>
+        ) : (
+          <StillDay
+            filed={filed}
+            notice={notice}
             onOpenGarden={onOpenGarden}
-            onPickADay={answering.pickADay}
-            stage={screen.stage}
-            windowClosed={answering.windowClosed}
+            screen={screen}
+            stage={stage}
+            today={day.today}
           />
-          {counted === null ? null : <CountedLine label={counted} onPress={openSeason} />}
-        </View>
+        )}
       </ContentBlock>
-      <SheetsOver
-        answering={answering}
-        onCloseSeason={() => {
-          setSeasonOpen(false);
-        }}
-        seasonOpen={seasonOpen}
-        sheet={sheet}
-      />
+      {seasonOpen && sheet !== null ? (
+        <SeasonSheetView
+          at={screen.at}
+          onDismiss={() => {
+            setSeasonOpen(false);
+          }}
+          sheet={sheet}
+          units={units}
+        />
+      ) : null}
     </View>
   );
 }
@@ -580,6 +638,7 @@ export function TasksScreen({
   return (
     <DayView
       day={day}
+      key={screen.date}
       onComingBack={onComingBack}
       onMovePlant={onMovePlant}
       onOfferRest={onOfferRest}
