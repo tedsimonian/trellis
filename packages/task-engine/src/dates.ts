@@ -11,7 +11,12 @@ import {
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext } from './context.js';
-import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
+import {
+  dateFromLastFrost,
+  dateOfFirstAutumnFrost,
+  firstFrostOfTheSeason,
+  usedLateFrostAnchor,
+} from './frost-anchor.js';
 
 const DAYS_PER_WEEK = 7;
 
@@ -57,7 +62,10 @@ export function seasonYearFor(
   const year = at.getUTCFullYear();
   if (!facesTheOutdoorNight(exposure)) return year;
   const frost = dateOfFirstAutumnFrost(climate, year, crop.suitability.frost_tolerance);
-  return lastDayHasPassed(frost, at) ? year + 1 : year;
+  if (lastDayHasPassed(frost, at)) return year + 1;
+  if (!lastDayHasPassed(firstFrostOfTheSeason(climate, year), at)) return year;
+  const last = lastMaturingSowing(crop, climate, year);
+  return last !== null && lastDayHasPassed(last, at) ? year + 1 : year;
 }
 
 export function seasonYearIn(context: GenerationContext, crop: CropRecord): number {

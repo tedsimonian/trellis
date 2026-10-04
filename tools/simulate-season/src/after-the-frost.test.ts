@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { calendarDay, parseIsoDate } from '@trellis/domain';
+import { calendarDay, fromDayOfYear, lastDayHasPassed, parseIsoDate } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
-import { nextSowWindow, sowingOutlookFor } from '@trellis/task-engine';
+import {
+  lastSowingThatMatures,
+  nextSowWindow,
+  seasonYearFor,
+  sowingOutlookFor,
+} from '@trellis/task-engine';
 
 const AFTER_THE_FROST = parseIsoDate(calendarDay('2027-10-20'));
 const NEW_YEAR = parseIsoDate(calendarDay('2028-01-01'));
@@ -20,5 +25,22 @@ await test('no outdoor sowing is planned after the first frost, only next spring
     assert.ok(window === null || window.opens.getTime() >= NEW_YEAR.getTime(), crop.slug);
     const outlook = sowingOutlookFor(crop, climate, AFTER_THE_FROST, 'outdoor');
     assert.notEqual(outlook.kind, 'shut', crop.slug);
+  }
+});
+
+await test('between the first frosts no crop is held in a year it can no longer mature in', async () => {
+  const [account] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
+  assert.ok(account);
+  const { cell: climate } = await loadGuardedCell(account, calendarDay('2027-10-20'));
+  const crops = await loadValidatedCrops();
+  const { p10_day_of_year: early, p50_day_of_year: average } = climate.first_autumn_frost;
+  assert.ok(early < average);
+  for (let day = early + 1; day <= average; day += 1) {
+    const at = fromDayOfYear(2027, day);
+    for (const crop of crops) {
+      if (seasonYearFor(crop, climate, at, 'outdoor') !== 2027) continue;
+      const last = lastSowingThatMatures(crop, climate, 2027, 'outdoor');
+      assert.ok(last === null || !lastDayHasPassed(last, at), `${crop.slug} on day ${day}`);
+    }
   }
 });

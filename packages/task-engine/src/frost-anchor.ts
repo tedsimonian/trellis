@@ -32,6 +32,10 @@ export function dateOfFirstAutumnFrost(
   return fromDayOfYear(year, dayOfYear);
 }
 
+export function firstFrostOfTheSeason(climate: ClimateCell, year: number): Date {
+  return fromDayOfYear(year, climate.first_autumn_frost.p10_day_of_year);
+}
+
 export function endOfTheGrowingSeason(climate: ClimateCell, year: number): Date {
   return fromDayOfYear(year, climate.first_autumn_frost.p50_day_of_year);
 }
