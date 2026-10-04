@@ -27,7 +27,9 @@ neither a phone's id nor a database uuid holds a colon, which is what lets the s
 An answer to a card whose space or planting is still in the garden waits until that space and that
 planting have account ids, because sending it sooner would name the card in a way no other phone
 can. A space or planting that has left the garden will never get one, so its answers go with the
-phone's own id.
+phone's own id. A planting waits only while the catch-up can give it an account id: its
+container has one, and the account holds at most one unclaimed planting of that crop in that
+container. Otherwise its answers go with the phone's own id too.
 
 ## When it moves
 

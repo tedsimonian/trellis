@@ -10,6 +10,9 @@ import { candidatesById, type Season } from '../model/season';
 import { useRecord } from '../store/answers';
 import { useSeasonStore } from '../store/season';
 import { readIdentities } from '../garden/identity-store';
+import { heldSpacesFrom, type HeldSpace } from '../garden/link-space';
+import { nameablePlantings } from '../garden/planting-naming';
+import { readOwnSpaces } from '../garden/post-planting';
 
 import { backFromTheAccount, towardTheAccount } from './account-ids';
 import { arrivalsFrom } from './arrivals';
@@ -38,14 +41,13 @@ function groundFor(
   season: Season,
   cards: AnsweredCards,
   identities: GardenIdentities,
+  held: readonly HeldSpace[],
 ): SendingGround {
   const candidates = candidatesById(season);
   return {
     ids: towardTheAccount(identities),
     heldSpaces: new Set(season.spaces.map((space) => space.id)),
-    heldPlantings: new Set(
-      season.spaces.flatMap((space) => space.plantings.map((planting) => planting.id)),
-    ),
+    nameablePlantings: nameablePlantings(season.spaces, identities, held),
     cardOf: (taskId) => {
       const planned = candidates.get(taskId);
       return planned === undefined ? (cards[taskId] ?? null) : wireCard(planned);
@@ -118,9 +120,14 @@ export function AnswerSyncProvider({
     if (synced === null || draining.current) return;
     if (stillOwed(synced.log, synced.outbox).length === 0) return;
     draining.current = true;
-    void readIdentities()
-      .then((identities) =>
-        drain(synced.log, synced.outbox, groundFor(synced.season, cards, identities), postAnswer),
+    void Promise.all([readIdentities(), readOwnSpaces()])
+      .then(([identities, spaces]) =>
+        drain(
+          synced.log,
+          synced.outbox,
+          groundFor(synced.season, cards, identities, heldSpacesFrom(spaces.data)),
+          postAnswer,
+        ),
       )
       .then((delivered) => {
         setOutbox((current) => withDeliveries(current ?? {}, delivered));

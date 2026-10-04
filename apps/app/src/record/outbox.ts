@@ -26,25 +26,18 @@ export interface Sendable {
 export interface SendingGround {
   readonly ids: IdMap;
   readonly heldSpaces: ReadonlySet<string>;
-  readonly heldPlantings: ReadonlySet<string>;
+  readonly nameablePlantings: ReadonlySet<string>;
   readonly cardOf: (taskId: string) => WireCandidate | null;
 }
 
-function unpublished(
-  id: string | undefined,
-  held: ReadonlySet<string>,
-  published: ReadonlyMap<string, string>,
-): boolean {
-  return id !== undefined && held.has(id) && !published.has(id);
+function unpublished(id: string | undefined, ground: SendingGround): boolean {
+  return id !== undefined && ground.heldSpaces.has(id) && !ground.ids.spaces.has(id);
 }
 
 // Decision 0039: why an answer waits for its space and its planting to reach the account.
 export function awaitsTheAccount(record: AnswerRecord, ground: SendingGround): boolean {
-  const [space, planting] = record.taskId.split(':');
-  return (
-    unpublished(space, ground.heldSpaces, ground.ids.spaces) ||
-    unpublished(planting, ground.heldPlantings, ground.ids.plantings)
-  );
+  const [space, planting = ''] = record.taskId.split(':');
+  return unpublished(space, ground) || ground.nameablePlantings.has(planting);
 }
 
 type DoneFields = Pick<Sendable, 'effective_on' | 'source' | 'last_of_it'>;

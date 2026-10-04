@@ -28,7 +28,8 @@ import {
   recogniseSpace,
   type HeldSpace,
 } from './link-space';
-import { catchUpPlantings, owedPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
+import { catchUpPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
+import { owedPlantings } from './planting-naming';
 import { mintOneAtATime } from './minting';
 import type { ReadSpacesCall } from './space-identity';
 

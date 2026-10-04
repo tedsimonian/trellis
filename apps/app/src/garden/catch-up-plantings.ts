@@ -5,23 +5,18 @@ import type { GardenSpace, Planting } from '@trellis/domain';
 import { logFailure } from '../crash/log';
 import {
   mintedFor,
-  plantingIdentityFor,
   plantingIdentityFrom,
   withPlantingIdentities,
   type GardenIdentities,
 } from '../model/identities';
-import type { HeldPlanting, HeldSpace } from './link-space';
+import type { HeldSpace } from './link-space';
+import { claimedPlantings, namingFor, owedPlantings, type OwedPlanting } from './planting-naming';
 import { documentFor, type AddPlantingCall } from './publish-planting';
 
 export interface PlantingCatchUpSteps {
   readonly readIdentities: () => PromiseLike<GardenIdentities>;
   readonly addPlanting: AddPlantingCall;
   readonly remember: (spaceId: string, minted: MintedGarden) => PromiseLike<void>;
-}
-
-export interface OwedPlanting {
-  readonly spaceId: string;
-  readonly planting: Planting;
 }
 
 export interface PlantingGround {
@@ -31,51 +26,7 @@ export interface PlantingGround {
 
 const PLANTING_NOT_CAUGHT_UP = 'a plant on this handset could not be caught up';
 
-const ACCOUNT_HOLDS_ALIKE = 'the account holds more than one plant this one answers to';
-
-const ENDED = new Set(['harvested', 'failed', 'removed']);
-
-export function owedPlantings(
-  spaces: readonly GardenSpace[],
-  identities: GardenIdentities,
-): readonly OwedPlanting[] {
-  return spaces.flatMap((space) => {
-    const minted = mintedFor(identities, space.id);
-    if (minted === null) return [];
-    return space.plantings
-      .filter((planting) => plantingIdentityFor(minted, planting.id) === null)
-      .map((planting) => ({ spaceId: space.id, planting }));
-  });
-}
-
-function claimedPlantings(identities: GardenIdentities): ReadonlySet<string> {
-  return new Set(
-    Object.values(identities).flatMap((minted) => Object.values(minted.plantings ?? {})),
-  );
-}
-
-function heldPlantingsOf(
-  minted: MintedGarden,
-  held: readonly HeldSpace[],
-): readonly HeldPlanting[] {
-  return held.find((space) => space.id === minted.space)?.plantings ?? [];
-}
-
-function answering(
-  minted: MintedGarden,
-  planting: Planting,
-  held: readonly HeldSpace[],
-  claimed: ReadonlySet<string>,
-): readonly HeldPlanting[] {
-  const container = minted.containers[planting.container_id];
-  return heldPlantingsOf(minted, held).filter(
-    (row) =>
-      row.container_id === container &&
-      row.crops.slug === planting.crop_slug &&
-      !ENDED.has(row.status) &&
-      !claimed.has(row.id),
-  );
-}
+const NOT_NAMEABLE = 'the account holds no single plant this one answers to';
 
 async function writePlanting(
   call: AddPlantingCall,
@@ -100,14 +51,13 @@ async function accountIdFor(
   ground: PlantingGround,
   claimed: ReadonlySet<string>,
 ): Promise<string | null> {
-  const found = answering(minted, owed.planting, ground.held, claimed);
-  if (found.length > 1) {
-    logFailure(PLANTING_NOT_CAUGHT_UP, ACCOUNT_HOLDS_ALIKE);
-    return null;
+  const naming = namingFor(minted, owed.planting, ground.held, claimed);
+  if (naming.kind === 'linked') return naming.id;
+  if (naming.kind === 'absent') {
+    return await writePlanting(steps.addPlanting, minted, owed.planting, ground.crops);
   }
-  return (
-    found[0]?.id ?? (await writePlanting(steps.addPlanting, minted, owed.planting, ground.crops))
-  );
+  logFailure(PLANTING_NOT_CAUGHT_UP, NOT_NAMEABLE);
+  return null;
 }
 
 async function settlePlanting(
