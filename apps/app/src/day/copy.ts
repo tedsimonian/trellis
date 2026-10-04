@@ -357,10 +357,12 @@ export const TAB_LABELS = {
   you: 'You',
 } as const;
 
-export const ANSWER_HEARD: Readonly<Record<'done' | 'declined' | 'not-today' | 'not-yet', string>> =
-  {
-    done: "Got it. I've marked that done.",
-    declined: "Got it. I've noted that you skipped it.",
-    'not-today': "Got it. I'll ask again later.",
-    'not-yet': "Got it. I'll ask again later.",
-  };
+export const ANSWER_HEARD: Readonly<
+  Record<'done' | 'declined' | 'not-today' | 'not-yet' | 'sow-again', string>
+> = {
+  done: "Got it. I've marked that done.",
+  declined: "Got it. I've noted that you skipped it.",
+  'not-today': "Got it. I'll ask again later.",
+  'not-yet': "Got it. I'll ask again later.",
+  'sow-again': "Got it. I'll plan a new sowing.",
+};

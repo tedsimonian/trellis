@@ -99,7 +99,9 @@ export function useAnswering(
   const record = {
     append: (draft: AnswerDraft): void => {
       store.append(draft);
-      AccessibilityInfo.announceForAccessibility(ANSWER_HEARD[draft.answer]);
+      AccessibilityInfo.announceForAccessibility(
+        ANSWER_HEARD['sowAgain' in draft ? 'sow-again' : draft.answer],
+      );
     },
   };
   const [asking, setAsking] = useState(false);
@@ -113,7 +115,7 @@ export function useAnswering(
 
   const settle = (): void => {
     if (asked !== null) {
-      record.append({
+      store.append({
         answer: 'done',
         taskId: asked.question.id,
         effectiveOn: today,
