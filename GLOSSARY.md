@@ -71,8 +71,8 @@ jobs a week and five tasks a week are different numbers.
 family. Always say which. `data/enums/task_family.yaml`
 
 **Sowing window** — When a crop may be sown in this climate and this space, so
-indoors the window where the plant finishes is the whole year. A crop can have
-more than one. Not a task window, which is one card's deadline.
+indoors every window is the whole year, in a tray or where the plant finishes.
+A crop can have more than one. Not a task window, which is one card's deadline.
 `packages/task-engine/src/dates.ts`
 
 **Confidence** — How well sourced a crop's field is. Low confidence stops the

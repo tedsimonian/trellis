@@ -10,7 +10,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { silencingField } from './confidence.js';
 import { indoorSowWindow, sowWindowsWhereItGrows } from './dates.js';
 import { reachesTheGround } from './planting-out.js';
-import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
+import { sowDirectFields, sowIndoorFields } from './sowing-confidence.js';
 
 export type SowingOutlook =
   | {
@@ -56,14 +56,19 @@ function directWays(
   }));
 }
 
-function indoorWay(crop: CropRecord, climate: ClimateCell, year: number): SowingWay | null {
+function indoorWay(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+  exposure: Exposure,
+): SowingWay | null {
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
-  const window = indoorSowWindow(crop, climate, year);
+  const window = indoorSowWindow(crop, climate, year, exposure);
   if (window === null) return null;
   return {
     opens: window.opens,
     closes: window.closes,
-    blocked: silencingField(crop, SOW_INDOOR_FIELDS) === null ? null : 'figures_are_missing',
+    blocked: silencingField(crop, sowIndoorFields(window)) === null ? null : 'figures_are_missing',
     underCover: true,
   };
 }
@@ -86,7 +91,7 @@ export function sowingWaysFor(
   containers: SowingContainers = [],
 ): readonly SowingWay[] {
   const year = at.getUTCFullYear();
-  const indoor = indoorWay(crop, climate, year);
+  const indoor = indoorWay(crop, climate, year, exposure);
   const stated =
     indoor === null
       ? directWays(crop, climate, year, exposure)

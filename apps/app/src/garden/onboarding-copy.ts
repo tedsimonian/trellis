@@ -260,6 +260,11 @@ export function shortlistBody(month: string | null): AroundTheTown {
   return { before: 'Suggested plants for ', after: `${starting}. Add the ones you want.` };
 }
 
+export const ANY_TIME_SHORTLIST_BODY: AroundTheTown = {
+  before: 'Suggested plants for ',
+  after: '. Indoors, you can start them any time. Add the ones you want.',
+};
+
 export const SPAN_FILL_LEGEND = 'Time to grow';
 export const SPAN_TRACK_LEGEND = 'Your season';
 

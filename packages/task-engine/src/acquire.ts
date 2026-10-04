@@ -2,6 +2,7 @@ import {
   SOWING_LOOKAHEAD_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
+  facesTheOutdoorNight,
   lastDayHasPassed,
   isPlot,
   mediaForContainer,
@@ -15,7 +16,13 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { silencingField } from './confidence.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
-import { hardeningOffOpens, indoorSowWindow, nextSowWindow, plantOutDate } from './dates.js';
+import {
+  allYearIn,
+  hardeningOffOpens,
+  indoorSowWindow,
+  nextSowWindow,
+  plantOutDate,
+} from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
 
@@ -51,7 +58,7 @@ export type SupplyNeed =
       readonly usableUntil: Date;
       readonly citedField: string;
       readonly plantCount: number;
-      readonly hardeningDays: number;
+      readonly hardeningDays: number | null;
     }
   | {
       readonly supply: 'growing_medium';
@@ -97,7 +104,12 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
   const window =
     insistedIndoorSowWindow(context, item) ??
-    indoorSowWindow(crop, context.climate, passDay(context).getUTCFullYear());
+    indoorSowWindow(
+      crop,
+      context.climate,
+      passDay(context).getUTCFullYear(),
+      context.space.exposure,
+    );
   if (window === null) return null;
   return {
     on: window.opens,
@@ -262,21 +274,49 @@ function plantNeedFor(
 ): SupplyNeed | null {
   const first = group[0];
   if (first === undefined) return null;
-  const opens = hardeningOffOpens(context, first.crop);
-  const days = first.crop.sowing.hardening_off_days;
+  const plantCount = group.reduce((total, item) => total + item.planting.quantity, 0);
+  return facesTheOutdoorNight(context.space.exposure)
+    ? plantNeedOutdoors(context, first, plantCount)
+    : plantNeedIndoors(context, first, plantCount);
+}
+
+function plantNeedOutdoors(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  plantCount: number,
+): SupplyNeed | null {
+  const opens = hardeningOffOpens(context, item.crop);
+  const days = item.crop.sowing.hardening_off_days;
   if (opens === null || days === undefined) return null;
   const run = Math.round(days.max);
   return {
     supply: 'plant',
-    item: first,
+    item,
     neededOn: opens,
     usableUntil: addDays(
       endOfTheGrowingSeason(context.climate, passDay(context).getUTCFullYear()),
       -run,
     ),
     citedField: 'sowing.hardening_off_days',
-    plantCount: group.reduce((total, item) => total + item.planting.quantity, 0),
+    plantCount,
     hardeningDays: run,
+  };
+}
+
+function plantNeedIndoors(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  plantCount: number,
+): SupplyNeed {
+  const year = allYearIn(passDay(context).getUTCFullYear());
+  return {
+    supply: 'plant',
+    item,
+    neededOn: year.opens,
+    usableUntil: year.closes,
+    citedField: 'sowing.propagation_methods',
+    plantCount,
+    hardeningDays: null,
   };
 }
 

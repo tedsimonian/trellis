@@ -78,7 +78,12 @@ export function insistedIndoorSowWindow(
   item: ResolvedPlanting,
 ): IndoorSowWindow | null {
   if (!everyRouteIsShut(context, item)) return null;
-  const stated = indoorSowWindow(item.crop, context.climate, passDay(context).getUTCFullYear());
+  const stated = indoorSowWindow(
+    item.crop,
+    context.climate,
+    passDay(context).getUTCFullYear(),
+    context.space.exposure,
+  );
   if (stated === null) return null;
   const run = insistedSowing(item.planting, 'sow.indoor', stated.closes, passDay(context));
   if (run === null) return null;

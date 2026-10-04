@@ -3,8 +3,10 @@ import {
   addDays,
   facesTheOutdoorNight,
   lastDayHasPassed,
+  parseIsoDate,
   type ClimateCell,
   type Exposure,
+  type Planting,
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
@@ -76,7 +78,7 @@ const DECEMBER = 11;
 
 const LAST_DAY_OF_DECEMBER = 31;
 
-function allYearIn(year: number): SowWindow {
+export function allYearIn(year: number): SowWindow {
   return {
     opens: new Date(Date.UTC(year, JANUARY, 1)),
     closes: new Date(Date.UTC(year, DECEMBER, LAST_DAY_OF_DECEMBER)),
@@ -193,7 +195,8 @@ function plantOutDay(crop: CropRecord, climate: ClimateCell, year: number): Date
 export interface IndoorSowWindow {
   readonly opens: Date;
   readonly closes: Date;
-  readonly plantOut: Date;
+  // Whether a plant that stays indoors waits for a frost date: decisions/0039.
+  readonly plantOut: Date | null;
   readonly leadWeeks: number;
 }
 
@@ -201,16 +204,30 @@ export function indoorSowWindow(
   crop: CropRecord,
   climate: ClimateCell,
   year: number,
+  exposure: Exposure,
 ): IndoorSowWindow | null {
   const lead = crop.sowing.sow_indoor_weeks_before_transplant;
+  if (lead === undefined) return null;
+  if (!facesTheOutdoorNight(exposure)) {
+    const { opens, closes } = allYearIn(year);
+    return { opens, closes, plantOut: null, leadWeeks: lead.min };
+  }
   const plantOut = plantOutDay(crop, climate, year);
-  if (lead === undefined || plantOut === null) return null;
+  if (plantOut === null) return null;
   return {
     opens: addDays(plantOut, -Math.round(lead.max * DAYS_PER_WEEK)),
     closes: addDays(plantOut, -Math.round(lead.min * DAYS_PER_WEEK)),
     plantOut,
     leadWeeks: lead.min,
   };
+}
+
+export function readyToMoveIndoorsOn(crop: CropRecord, planting: Planting): Date | null {
+  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
+  if (planting.source !== 'seed' || planting.started_on === undefined || lead === undefined) {
+    return null;
+  }
+  return addDays(parseIsoDate(planting.started_on), Math.round(lead.min * DAYS_PER_WEEK));
 }
 
 export function hardeningOffOpens(context: GenerationContext, crop: CropRecord): Date | null {

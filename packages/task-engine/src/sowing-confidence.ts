@@ -1,6 +1,6 @@
 import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
 
-import type { SowWindow, SowWindowDating } from './dates.js';
+import type { IndoorSowWindow, SowWindow, SowWindowDating } from './dates.js';
 
 const MATURITY_SPAN_KEY = 'days_to_maturity';
 
@@ -40,8 +40,17 @@ const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
   frost_free_here: [],
 };
 
-export const SOW_INDOOR_FIELDS: readonly string[] = [
+const SOW_INDOOR_FIELDS: readonly string[] = [
   'sowing.sow_indoor_weeks_before_transplant',
   'sowing.transplant_weeks_relative_to_last_frost',
   'sowing.sow_depth_mm',
 ];
+
+const SOW_INDOOR_WITHOUT_A_PLANT_OUT_FIELDS: readonly string[] = [
+  'sowing.sow_indoor_weeks_before_transplant',
+  'sowing.sow_depth_mm',
+];
+
+export function sowIndoorFields(window: IndoorSowWindow): readonly string[] {
+  return window.plantOut === null ? SOW_INDOOR_WITHOUT_A_PLANT_OUT_FIELDS : SOW_INDOOR_FIELDS;
+}
