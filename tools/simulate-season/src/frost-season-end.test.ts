@@ -59,6 +59,7 @@ await test('a tender plant is picked until the recorded frost and asked for ever
   assert.ok(lastPickings.length > 0);
   for (const entry of lastPickings) {
     assert.equal(lastUsableDate(entry.task), RECORDED_FROST_NIGHT);
+    assert.doesNotMatch(entry.task.card_body, /\bthe your\b/);
   }
   const pickings = season.resolutions
     .filter((entry) => entry.family === 'harvest')

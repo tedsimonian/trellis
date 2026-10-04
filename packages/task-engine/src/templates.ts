@@ -866,15 +866,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { temperature_min: TEMPERATURE },
     headline: 'Pick everything before the frost',
     card_body:
-      "Frost is likely {frost_night}. It'll end the {plant_names} in the {container_label}, so pick it all first.",
+      "Frost is likely {frost_night}. It'll end the {plant_names} in {container_label}, so pick it all first.",
     instructions: [
       'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
       'A frost like that ends the {plant_names} for the year, so this is the last picking.',
-      "Pick everything worth having from the {container_label} before dusk. Whatever the frost touches goes black and soft, and it won't keep.",
+      "Pick everything worth having from {container_label} before dusk. Whatever the frost touches goes black and soft, and it won't keep.",
     ].join('\n'),
     diary: {
       headline: 'Picked the {plant_names} before the frost',
-      note: 'The last picking from the {container_label}, with a low around {temperature_min} forecast.',
+      note: 'The last picking from {container_label}, with a low around {temperature_min} forecast.',
     },
     success_criterion: 'Nothing worth eating is left on the {plant_names} by dusk.',
     model_writable_slots: [],
