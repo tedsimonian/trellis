@@ -1,4 +1,4 @@
-# 0041 — An answer reaches the account
+# 0045 — An answer reaches the account
 
 Every answer a gardener gave lived only in the phone's answer log. Signing out erased it, a
 reinstall lost it, and a second phone never saw it. The diary is drawn from that log, so the diary

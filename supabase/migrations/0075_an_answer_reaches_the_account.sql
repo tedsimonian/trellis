@@ -1,6 +1,6 @@
 -- A gardener's answers reach the account, so a new phone gets the diary back.
 --
--- `decisions/0041` holds why. Until this file every "Done" lived only in the
+-- `decisions/0045` holds why. Until this file every "Done" lived only in the
 -- phone's answer log. Signing out erased it, a reinstall lost it, and a second
 -- phone never saw it, while the removal sheet promised that the diary keeps
 -- everything.
