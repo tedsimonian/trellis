@@ -24,7 +24,6 @@ export interface Answering {
   readonly asking: boolean;
   readonly askingToSowAgain: boolean;
   readonly picker: CompletionPicker | null;
-  readonly filed: CalendarDay | null;
   readonly windowClosed: boolean;
   readonly done: () => void;
   readonly finish: () => void;
@@ -92,7 +91,7 @@ export function useAnswering(
   task: Task | null,
   answeringAt: Date,
   today: CalendarDay,
-  onFiled?: () => void,
+  onFiled?: (filed: CalendarDay | null) => void,
   confirmation?: Confirmation | null,
 ): Answering {
   const store = useRecord();
@@ -107,11 +106,14 @@ export function useAnswering(
   const [asking, setAsking] = useState(false);
   const [askingToSowAgain, setAskingToSowAgain] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [filed, setFiled] = useState<CalendarDay | null>(null);
   const [lastOfIt, setLastOfIt] = useState(false);
 
   const asked = confirmation ?? null;
   const subject = subjectOf(task, asked);
+
+  const report = (filed: CalendarDay | null): void => {
+    onFiled?.(filed);
+  };
 
   const settle = (): void => {
     if (asked !== null) {
@@ -141,8 +143,7 @@ export function useAnswering(
     };
     record.append(draft);
     settle();
-    setFiled(effectiveOn === today ? null : effectiveOn);
-    onFiled?.();
+    report(effectiveOn === today ? null : effectiveOn);
   };
 
   const answerAboutThePlant = (finished: boolean): void => {
@@ -156,8 +157,7 @@ export function useAnswering(
       ...(finished ? { lastOfIt: true } : {}),
     });
     settle();
-    setFiled(null);
-    onFiled?.();
+    report(null);
   };
 
   const answerAboutThePlantDegree = (question: Confirmation, degree: ConfirmationDegree): void => {
@@ -168,8 +168,7 @@ export function useAnswering(
     record.append(observationDraft(question.question, degree, today));
     setAsking(false);
     setPicking(false);
-    setFiled(null);
-    onFiled?.();
+    report(null);
   };
 
   const answerAboutTheJobDegree = (degree: ConfirmationDegree): void => {
@@ -180,15 +179,13 @@ export function useAnswering(
     }
     record.append({ answer: 'declined', taskId: subject.id, answeredOn: today });
     settle();
-    setFiled(null);
-    onFiled?.();
+    report(null);
   };
 
   return {
     ...stateOf(subject, answeringAt, today, picking),
     asking,
     askingToSowAgain,
-    filed,
     done: () => {
       if (subject === null) return;
       if (asksWhen(subject, answeringAt)) setAsking(true);
@@ -208,8 +205,7 @@ export function useAnswering(
           lastOfIt: true,
         });
         settle();
-        setFiled(null);
-        onFiled?.();
+        report(null);
         return;
       }
       setLastOfIt(true);
@@ -226,8 +222,7 @@ export function useAnswering(
       record.append({ answer: 'not-today', taskId: task.id, answeredOn: today });
       setAsking(false);
       setLastOfIt(false);
-      setFiled(null);
-      onFiled?.();
+      report(null);
     },
     answerWhen: file,
     pickADay: () => {
@@ -244,8 +239,7 @@ export function useAnswering(
       if (asked?.asks !== 'plant') return;
       record.append(sowAgainDraft(asked.question, sowAgain, today));
       setAskingToSowAgain(false);
-      setFiled(null);
-      onFiled?.();
+      report(null);
     },
   };
 }

@@ -184,7 +184,7 @@ export const tokens = {
         lineHeight: 34,
         weight: '600',
         letterSpacing: -0.4,
-        usage: "The one thing on the day's stage: the task in hand, or the reason there is none.",
+        usage: "The open task on the day's list, or the reason there is none.",
       },
       displayMedium: {
         family: 'display',
@@ -269,7 +269,7 @@ export const tokens = {
         weight: '600',
         letterSpacing: 0,
         usage:
-          'The counted line, which names how much the season is holding back, and the chip in both its roles.',
+          'The counted line, which names how many things a list is missing, and the chip in both its roles.',
       },
       label: {
         family: 'text',

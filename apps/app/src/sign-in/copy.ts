@@ -1,7 +1,7 @@
 export const FIRST_RUN_TITLE = 'Trellis';
 
 export const FIRST_RUN_PROMISE =
-  'Tell me where you live and what you have to grow in. I will tell you what to do, one thing at a time, all season.';
+  "Tell me where you live and what you have to grow in. I'll tell you the few things to do each day, all season.";
 
 export const FIRST_RUN_NOTE = 'You will not be asked for anything else until it is needed.';
 

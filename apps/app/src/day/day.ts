@@ -12,16 +12,10 @@ import { type SeededDay } from '@trellis/task-engine';
 import { jobKey } from '../model/job-key';
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
-import { dayAndMonth, dayBounds, monthAfter, monthKey } from '../model/calendar';
+import { dayAndMonth, dayBounds } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
-import {
-  NOTHING_CLOSING_CLAUSE,
-  THIS_MONTH,
-  beforeMonth,
-  nextTaskClause,
-  restReasonLine,
-} from './copy';
-import { dayOf, lastDate, type Season } from '../model/season';
+import { NOTHING_CLOSING_CLAUSE, nextTaskClause, restReasonLine } from './copy';
+import { dayOf, type Season } from '../model/season';
 import { daysLeft } from './window';
 
 const DAY_MAX_CARDS = 4;
@@ -130,11 +124,6 @@ function heldBackCount(
   return held.size;
 }
 
-function heldBackHorizon(season: Season, date: CalendarDay): string {
-  const last: CalendarDay = lastDate(season) ?? date;
-  return monthKey(last) === monthKey(date) ? THIS_MONTH : beforeMonth(monthAfter(last));
-}
-
 export interface NextThing {
   readonly date: CalendarDay;
   readonly headline: string;
@@ -212,7 +201,6 @@ export interface DayStack {
   readonly date: CalendarDay;
   readonly tasks: readonly Task[];
   readonly heldBack: number;
-  readonly heldBackHorizon: string;
   readonly next: NextThing | null;
   readonly restReason: string | null;
 }
@@ -239,7 +227,6 @@ export function buildDay(
       tasks,
       ordered.filter((task) => !drawnToday.has(task)),
     ),
-    heldBackHorizon: heldBackHorizon(season, date),
     next,
     restReason: restReasonFor(season, date, day.held, next),
   };

@@ -3,7 +3,7 @@ import { Children, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
-import { ArrowIcon, CheckIcon } from './icons';
+import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
 import { WORKING_PIP_GAP, WORKING_PIP_OPACITIES, WORKING_PIP_SIZE } from './working-mark';
 
@@ -27,8 +27,6 @@ const CHOICE_TICK_SIZE = tokens.icon.size.sm;
 export const CHOICE_GLYPH_SIZE = tokens.icon.size.md;
 
 const PRIMARY_ICON_GAP = tokens.space.sm;
-
-const COUNTED_ARROW_SIZE = tokens.icon.size.sm;
 
 const WORKING_MARK_INSET = tokens.space.md;
 
@@ -160,24 +158,6 @@ function createStyles(scheme: ColorScheme) {
     countedLabel: {
       ...textStyle('counted'),
       color: color('text.muted', scheme),
-    },
-    countedLink: {
-      alignItems: 'center',
-      alignSelf: 'stretch',
-      flexDirection: 'row',
-      gap: tokens.space.xs,
-      justifyContent: 'center',
-      minHeight: tokens.touch.min,
-    },
-    countedLinkLabel: {
-      ...textStyle('counted'),
-      borderBottomColor: color('border.strong', scheme),
-      borderBottomWidth: tokens.border.meaningful,
-      color: color('action.quietLabel', scheme),
-    },
-    countedLinkLabelPressed: {
-      borderBottomColor: color('text.primary', scheme),
-      color: color('text.primary', scheme),
     },
     disclosure: {
       alignSelf: 'flex-start',
@@ -450,40 +430,12 @@ export function ChoiceRow({
   );
 }
 
-const COUNTED_ARROW_COLOURS = {
-  light: { rest: color('action.quietLabel', 'light'), pressed: color('text.primary', 'light') },
-  dark: { rest: color('action.quietLabel', 'dark'), pressed: color('text.primary', 'dark') },
-} as const;
-
-export function CountedLine({
-  label,
-  onPress,
-}: {
-  readonly label: string;
-  readonly onPress?: () => void;
-}): React.JSX.Element {
+export function CountedLine({ label }: { readonly label: string }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const arrow = useThemed(COUNTED_ARROW_COLOURS);
-
-  if (onPress === undefined) {
-    return (
-      <View style={styles.counted}>
-        <Text style={styles.countedLabel}>{label}</Text>
-      </View>
-    );
-  }
-
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.countedLink}>
-      {({ pressed }: { readonly pressed: boolean }) => (
-        <>
-          <Text style={[styles.countedLinkLabel, pressed && styles.countedLinkLabelPressed]}>
-            {label}
-          </Text>
-          <ArrowIcon color={pressed ? arrow.pressed : arrow.rest} size={COUNTED_ARROW_SIZE} />
-        </>
-      )}
-    </Pressable>
+    <View style={styles.counted}>
+      <Text style={styles.countedLabel}>{label}</Text>
+    </View>
   );
 }
 

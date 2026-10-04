@@ -1,9 +1,5 @@
-import { color as colorRole, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet } from 'react-native';
+import { tokens } from '@trellis/design-tokens';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
-
-import { useThemed } from './theme';
-import { Pressable } from './pressable';
 
 const VIEW_BOX_UNITS = 24;
 
@@ -541,13 +537,7 @@ export function QuestionIcon({ size, color }: IconProps): React.JSX.Element {
   );
 }
 
-export const SEASON_RING_SIZE = 36;
-
-const SEASON_HIT_SLOP = (tokens.touch.min - SEASON_RING_SIZE) / 2;
-
-const SEASON_GLYPH_SIZE = tokens.icon.size.sm;
-
-function SeasonIcon({ size, color: stroke }: IconProps): React.JSX.Element {
+export function SeasonIcon({ size, color: stroke }: IconProps): React.JSX.Element {
   return (
     <Svg height={size} viewBox={VIEW_BOX} width={size}>
       <Circle cx={12} cy={12} fill="none" r={9} stroke={stroke} strokeWidth={tokens.icon.stroke} />
@@ -575,72 +565,5 @@ export function ChevronIcon({ size, color: stroke }: IconProps): React.JSX.Eleme
         strokeWidth={tokens.icon.stroke}
       />
     </Svg>
-  );
-}
-
-export function ArrowIcon({ size, color: stroke }: IconProps): React.JSX.Element {
-  return (
-    <Svg height={size} viewBox={VIEW_BOX} width={size}>
-      <Path
-        d="M4 12h15M13.4 6l6 6-6 6"
-        fill="none"
-        stroke={stroke}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={tokens.icon.strokeHeavy}
-      />
-    </Svg>
-  );
-}
-
-function createSeasonStyles(scheme: ColorScheme) {
-  return StyleSheet.create({
-    ring: {
-      alignItems: 'center',
-      borderColor: colorRole('border.strong', scheme),
-      borderRadius: tokens.radius.pill,
-      borderWidth: tokens.border.meaningful,
-      height: SEASON_RING_SIZE,
-      justifyContent: 'center',
-      width: SEASON_RING_SIZE,
-    },
-    ringPressed: {
-      borderColor: colorRole('text.primary', scheme),
-    },
-  });
-}
-
-const SEASON_THEMES = {
-  light: createSeasonStyles('light'),
-  dark: createSeasonStyles('dark'),
-} as const;
-
-const SEASON_GLYPH_COLOURS = {
-  light: { rest: colorRole('text.muted', 'light'), pressed: colorRole('text.primary', 'light') },
-  dark: { rest: colorRole('text.muted', 'dark'), pressed: colorRole('text.primary', 'dark') },
-} as const;
-
-export function SeasonButton({
-  label,
-  onPress,
-}: {
-  readonly label: string;
-  readonly onPress: () => void;
-}): React.JSX.Element {
-  const styles = useThemed(SEASON_THEMES);
-  const glyph = useThemed(SEASON_GLYPH_COLOURS);
-
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      hitSlop={SEASON_HIT_SLOP}
-      onPress={onPress}
-      style={({ pressed }) => [styles.ring, pressed && styles.ringPressed]}
-    >
-      {({ pressed }: { readonly pressed: boolean }) => (
-        <SeasonIcon color={pressed ? glyph.pressed : glyph.rest} size={SEASON_GLYPH_SIZE} />
-      )}
-    </Pressable>
   );
 }
