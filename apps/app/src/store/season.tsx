@@ -47,7 +47,11 @@ import { withOneTimeJobs, type OneTimeJob } from './once';
 import { withPickingAnswers, type PickingAnswers } from './picking';
 import type { Removal } from '../model/what-goes';
 import { withoutRemoved } from './gone';
+import { withStageCorrected, type StageCorrection } from './corrected';
+import { withPlantingEnded, type Ending } from './ended';
 import {
+  correctedSeason,
+  endedSeason,
   recontainedSeason,
   refittedSeason,
   reforecastSeason,
@@ -100,6 +104,8 @@ export interface SeasonHandle {
   readonly grow: (today: CalendarDay) => void;
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
   readonly remove: (removal: Removal, today: CalendarDay) => void;
+  readonly end: (ending: Ending, today: CalendarDay) => void;
+  readonly correctStage: (correction: StageCorrection, today: CalendarDay) => void;
   readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
   readonly restContainer: (
     spaceId: string,
@@ -292,6 +298,18 @@ export function SeasonProvider({
   const remove = (removal: Removal, today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withRemoved(current, removal, today, answered.current),
+    );
+  };
+
+  const end = (ending: Ending, today: CalendarDay): void => {
+    setWire((current) =>
+      current === null ? current : withEnded(current, ending, today, answered.current),
+    );
+  };
+
+  const correctStage = (correction: StageCorrection, today: CalendarDay): void => {
+    setWire((current) =>
+      current === null ? current : withCorrected(current, correction, today, answered.current),
     );
   };
 
@@ -543,6 +561,8 @@ export function SeasonProvider({
         water,
         shade,
         remove,
+        end,
+        correctStage,
         grow,
         refreshForecast,
         sayPlanMoved,
@@ -778,6 +798,42 @@ function withRemoved(
     spaces: left.spaces,
     crops: new Map(Object.entries(left.crops)),
     forecast: left.forecast,
+    today,
+    answered,
+  });
+}
+
+function withEnded(
+  current: WireSeededSeason,
+  ending: Ending,
+  today: CalendarDay,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const ended = withPlantingEnded(current, ending, answered);
+  if (ended === current || !forecastStillReaches(ended, today)) return ended;
+  return endedSeason({
+    wire: ended,
+    spaces: ended.spaces,
+    crops: new Map(Object.entries(ended.crops)),
+    forecast: ended.forecast,
+    today,
+    answered,
+  });
+}
+
+function withCorrected(
+  current: WireSeededSeason,
+  correction: StageCorrection,
+  today: CalendarDay,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const corrected = withStageCorrected(current, correction);
+  if (corrected === current || !forecastStillReaches(corrected, today)) return corrected;
+  return correctedSeason({
+    wire: corrected,
+    spaces: corrected.spaces,
+    crops: new Map(Object.entries(corrected.crops)),
+    forecast: corrected.forecast,
     today,
     answered,
   });

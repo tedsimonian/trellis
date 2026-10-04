@@ -2,6 +2,8 @@ import {
   formatMeasurement,
   type Exposure,
   type Measurement,
+  type PlantingStatus,
+  type StageKey,
   type UnitPreferences,
 } from '@trellis/domain';
 import type { CapacityBasis } from '@trellis/task-engine';
@@ -9,6 +11,7 @@ import type { CapacityBasis } from '@trellis/task-engine';
 import { dayAndShortMonth } from '../model/calendar';
 import { bearingFromDegrees } from '../model/answers';
 import { BEARING_WORD } from './onboarding-copy';
+import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage';
 
 export const GARDEN_HEADING = 'The garden';
@@ -173,6 +176,62 @@ export function plantStandsIn(spaceName: string, container: string | null): stri
 }
 
 export const SEE_WHAT_THIS_CONTAINER_IS = 'See what this container is';
+
+export const COMING_UP = 'Coming up';
+
+export const NOTHING_COMING_UP = 'Nothing is planned for this plant yet.';
+
+export const MORE_ABOUT_THIS_PLANT = 'More about this plant';
+
+export const THIS_PLANT = 'This plant';
+
+export const CLOSE_THIS_MENU = 'Close this menu';
+
+export const PLANT_ACTION_LABEL: Readonly<Record<PlantAction, string>> = {
+  died: 'It died',
+  'pulled-out': 'I pulled it out',
+  finished: "It's finished",
+  count: 'Change how many',
+  stage: "It's further along",
+  remove: 'Remove it',
+};
+
+export const HOW_MANY_NOW = 'How many now';
+
+export const BACK_FROM_CHANGE_COUNT = 'Back';
+
+export const THAT_IS_HOW_MANY_NOW = 'That is how many I have';
+
+export const HOW_FAR_ALONG = 'How far along is it?';
+
+export const BACK_FROM_STAGE = 'Back';
+
+export const PICK_THE_STAGE = 'Pick the stage it has really reached. I plan its tasks from there.';
+
+export const IT_HAS_REACHED = 'It has reached';
+
+const STAGE_WORDS: Readonly<Partial<Record<StageKey, string>>> = {
+  sown: 'Sown, nothing showing yet',
+  germinated: 'First shoots showing',
+  seedling: 'Seedling with true leaves',
+  vegetative: 'Growing leaves and stems',
+  flowering: 'Flowering',
+  fruiting: 'Setting fruit',
+  harvest: 'Ready to pick',
+};
+
+export function stageWords(stage: StageKey): string | null {
+  return STAGE_WORDS[stage] ?? null;
+}
+
+export function plantEndedSentence(status: PlantingStatus, on: string | null): string {
+  const when = on === null ? '' : ` on ${dayAndShortMonth(on)}`;
+  if (status === 'failed')
+    return `It did not make it${when}. I have stopped asking for tasks for it.`;
+  if (status === 'removed')
+    return `You pulled it out${when}. I have stopped asking for tasks for it.`;
+  return `It was finished${when}. I have stopped asking for tasks for it.`;
+}
 
 export const ADD_MORE = 'Add more';
 

@@ -48,6 +48,7 @@ export function PushedScreen({
   children,
   foot = null,
   listed = false,
+  trailing,
 }: {
   readonly title: string;
   readonly backLabel: string;
@@ -55,6 +56,7 @@ export function PushedScreen({
   readonly children: React.ReactNode;
   readonly foot?: React.ReactNode;
   readonly listed?: boolean;
+  readonly trailing?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
 
@@ -62,7 +64,7 @@ export function PushedScreen({
   return (
     <KeyboardClear style={styles.page} testID={PUSHED_SCREEN_COLUMN_ID}>
       <ContentBlock style={styles.block}>
-        <BackBar backLabel={backLabel} onBack={onBack} title={title} />
+        <BackBar backLabel={backLabel} onBack={onBack} title={title} trailing={trailing} />
         <ScrollView
           contentContainerStyle={[
             listed ? styles.bodyListed : styles.body,

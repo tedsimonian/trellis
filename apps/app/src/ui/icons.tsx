@@ -320,6 +320,20 @@ export function MinusIcon({ size, color }: IconProps): React.JSX.Element {
   );
 }
 
+const MORE_DOT_RADIUS = 1.8;
+
+const MORE_DOT_CENTRES = [5.6, 12, 18.4] as const;
+
+export function MoreIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      {MORE_DOT_CENTRES.map((centre) => (
+        <Circle cx={SUN_CENTRE} cy={centre} fill={color} key={centre} r={MORE_DOT_RADIUS} />
+      ))}
+    </Svg>
+  );
+}
+
 export function SunIcon({ size, color }: IconProps): React.JSX.Element {
   return (
     <Svg height={size} viewBox={VIEW_BOX} width={size}>

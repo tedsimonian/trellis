@@ -1,19 +1,32 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
   ADD_MORE,
   BACK_FROM_PLANT,
+  CLOSE_THIS_MENU,
+  COMING_UP,
   CONTAINER,
+  MORE_ABOUT_THIS_PLANT,
   NOTHING_ASKING_FOR_THIS_PLANT,
+  NOTHING_COMING_UP,
+  PLANT_ACTION_LABEL,
+  plantEndedSentence,
   PLANTS,
   plantStandsIn,
   SEE_WHAT_THIS_CONTAINER_IS,
   TASKS,
+  THIS_PLANT,
 } from '../garden/copy';
+import { dayAndShortMonth } from '../model/calendar';
 import type { PlantDetail } from '../garden/plant';
+import type { PlantAction } from '../garden/plant-actions';
 import { textStyle, useThemed } from '../ui/theme';
+import { ActionSheet } from '../ui/action-sheet';
+import { GlyphControl } from '../ui/app-bar';
+import { MoreIcon } from '../ui/icons';
 import { OutlineButton } from '../ui/controls';
 import { PickGroup } from '../ui/pick-row';
 import { PROSE_MEASURE } from '../ui/prose';
@@ -80,18 +93,37 @@ function AskingView({
   );
 }
 
+function ComingUpView({ plant }: { readonly plant: PlantDetail }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.group}>
+      <Text style={styles.heading}>{COMING_UP}</Text>
+      {plant.comingUp.length === 0 ? (
+        <Text style={styles.sentence}>{NOTHING_COMING_UP}</Text>
+      ) : (
+        <PickGroup
+          rows={plant.comingUp.map((row) => ({
+            label: row.headline,
+            value: dayAndShortMonth(row.on),
+          }))}
+        />
+      )}
+    </View>
+  );
+}
+
 function PlantsView({
   plant,
   onAddMore,
 }: {
   readonly plant: PlantDetail;
-  readonly onAddMore: () => void;
+  readonly onAddMore: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.plants}>
       <PickGroup label={PLANTS} rows={[{ label: plant.cropName, value: String(plant.count) }]} />
-      <OutlineButton label={ADD_MORE} onPress={onAddMore} />
+      {onAddMore === null ? null : <OutlineButton label={ADD_MORE} onPress={onAddMore} />}
     </View>
   );
 }
@@ -122,11 +154,107 @@ function ContainerView({
   );
 }
 
+function StandingView({
+  plant,
+  at,
+  units,
+}: {
+  readonly plant: PlantDetail;
+  readonly at: Date;
+  readonly units: UnitPreferences;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      <AskingView at={at} plant={plant} units={units} />
+      {plant.waiting === null ? null : (
+        <Text style={styles.sentence}>{plant.waiting.sentence}</Text>
+      )}
+      <ComingUpView plant={plant} />
+    </>
+  );
+}
+
+function StandsView({ plant }: { readonly plant: PlantDetail }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <Text style={styles.stands}>
+      {plantStandsIn(plant.spaceName, plant.container?.label ?? null)}
+    </Text>
+  );
+}
+
+function EndedView({ plant }: { readonly plant: PlantDetail }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return <Text style={styles.sentence}>{plantEndedSentence(plant.status, plant.endedOn)}</Text>;
+}
+
+function MenuControl({
+  actions,
+  onOpen,
+}: {
+  readonly actions: readonly PlantAction[];
+  readonly onOpen: () => void;
+}): React.JSX.Element | null {
+  if (actions.length === 0) return null;
+  return <GlyphControl glyph={MoreIcon} label={MORE_ABOUT_THIS_PLANT} onPress={onOpen} />;
+}
+
+function PlantMenu({
+  actions,
+  onPick,
+  onDismiss,
+}: {
+  readonly actions: readonly PlantAction[];
+  readonly onPick: (action: PlantAction) => void;
+  readonly onDismiss: () => void;
+}): React.JSX.Element {
+  return (
+    <ActionSheet
+      actions={actions.map((action) => ({ action, label: PLANT_ACTION_LABEL[action] }))}
+      dismissLabel={CLOSE_THIS_MENU}
+      heading={THIS_PLANT}
+      onDismiss={onDismiss}
+      onPick={onPick}
+    />
+  );
+}
+
+function isEnded(plant: PlantDetail): boolean {
+  return plant.status === 'failed' || plant.status === 'removed' || plant.status === 'harvested';
+}
+
+function PlantBody({
+  plant,
+  at,
+  units,
+  onAddMore,
+  onOpenContainer,
+}: {
+  readonly plant: PlantDetail;
+  readonly at: Date;
+  readonly units: UnitPreferences;
+  readonly onAddMore: () => void;
+  readonly onOpenContainer: (containerId: string) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const ended = isEnded(plant);
+  return (
+    <View style={styles.body}>
+      <StandsView plant={plant} />
+      {ended ? <EndedView plant={plant} /> : <StandingView at={at} plant={plant} units={units} />}
+      <PlantsView onAddMore={ended ? null : onAddMore} plant={plant} />
+      <ContainerView onOpenContainer={onOpenContainer} plant={plant} />
+    </View>
+  );
+}
+
 export function PlantScreen({
   plant,
   at,
   units,
   onAddMore,
+  onChoose,
   onOpenContainer,
   onBack,
 }: {
@@ -134,23 +262,45 @@ export function PlantScreen({
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly onAddMore: () => void;
+  readonly onChoose: (action: PlantAction) => void;
   readonly onOpenContainer: (containerId: string) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <PushedScreen backLabel={BACK_FROM_PLANT} listed onBack={onBack} title={plant.label}>
-      <View style={styles.body}>
-        <Text style={styles.stands}>
-          {plantStandsIn(plant.spaceName, plant.container?.label ?? null)}
-        </Text>
-        <AskingView at={at} plant={plant} units={units} />
-        {plant.waiting === null ? null : (
-          <Text style={styles.sentence}>{plant.waiting.sentence}</Text>
-        )}
-        <PlantsView onAddMore={onAddMore} plant={plant} />
-        <ContainerView onOpenContainer={onOpenContainer} plant={plant} />
-      </View>
+    <PushedScreen
+      backLabel={BACK_FROM_PLANT}
+      listed
+      onBack={onBack}
+      title={plant.label}
+      trailing={
+        <MenuControl
+          actions={plant.actions}
+          onOpen={() => {
+            setMenuOpen(true);
+          }}
+        />
+      }
+    >
+      <PlantBody
+        at={at}
+        onAddMore={onAddMore}
+        onOpenContainer={onOpenContainer}
+        plant={plant}
+        units={units}
+      />
+      {menuOpen ? (
+        <PlantMenu
+          actions={plant.actions}
+          onDismiss={() => {
+            setMenuOpen(false);
+          }}
+          onPick={(action) => {
+            setMenuOpen(false);
+            onChoose(action);
+          }}
+        />
+      ) : null}
     </PushedScreen>
   );
 }

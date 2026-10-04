@@ -1,3 +1,4 @@
+import type { CalendarDay } from '@trellis/domain';
 import { useState } from 'react';
 
 import { useAccount } from '../account/account';
@@ -6,8 +7,8 @@ import { bookRows } from '../diary/book';
 import { logFailure } from '../crash/log';
 import { useRecord } from '../store/answers';
 import { useClock } from '../device/use-clock';
-import { useSeason, useSeasonStore } from '../store/season';
-import { useSnackbar } from '../ui/snackbar';
+import { useSeason, useSeasonStore, type SeasonHandle } from '../store/season';
+import { useSnackbar, type SaySnackbar } from '../ui/snackbar';
 
 import { REMOVED } from './copy';
 import { removalAsk, type RemovalAsk } from './ask';
@@ -42,6 +43,22 @@ function useTypedName(asked: TypedName | null): {
 
 function entriesIn(rows: readonly { readonly kind: string }[]): number {
   return rows.filter((row) => row.kind === 'entry' || row.kind === 'failure').length;
+}
+
+function leaveTheGarden(
+  store: SeasonHandle,
+  removal: Removal,
+  today: CalendarDay,
+  say: SaySnackbar,
+): void {
+  if (removal.kind === 'account') return;
+  if (removal.kind === 'planting' && removal.ending !== undefined) {
+    const { spaceId, plantingId, ending } = removal;
+    store.end({ spaceId, plantingId, ending, on: today }, today);
+    return;
+  }
+  store.remove(removal, today);
+  say(REMOVED);
 }
 
 export function useRemoval(
@@ -86,10 +103,7 @@ export function useRemoval(
       return;
     }
     for (const reason of outcome.unfinished) logFailure('removal', reason);
-    if (removal.kind !== 'account') {
-      store.remove(removal, today);
-      say(REMOVED);
-    }
+    leaveTheGarden(store, removal, today, say);
     setWorking(false);
     onDone();
   };

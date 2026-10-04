@@ -168,5 +168,8 @@ export async function performRemoval(
   on: string,
 ): Promise<RemovalOutcome> {
   if (removal.kind === 'account') return await deleteAccount(steps);
+  if (removal.kind === 'planting' && removal.ending !== undefined) {
+    return { kind: 'removed', unfinished: [] };
+  }
   return await guarded(() => takeOneThingOut(steps, removal, garden, on));
 }

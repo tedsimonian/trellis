@@ -29,6 +29,7 @@ import {
   NOTHING_FILED,
   NOTHING_WRITTEN,
   PLANNED_IT_ANYWAY,
+  STOPPED_ASKING_FOR_TASKS,
   STOPPED_PLANNING_A_SOWING,
   STOPPED_PLANNING_WORK,
   chapterCount,
@@ -36,6 +37,8 @@ import {
   choseItAnywayNote,
   nothingCameOf,
   nothingCameOfNote,
+  saidEndingHeadline,
+  saidEndingNote,
   sowingTimeRanOut,
   sowingTimeRanOutNote,
   type ChapterPlacing,
@@ -149,9 +152,39 @@ function endingsOf(season: Season, today: CalendarDay): readonly BookEntry[] {
 
 function endingsIn(space: GardenSpace, season: Season, today: CalendarDay): readonly BookEntry[] {
   return space.plantings
-    .filter((planting) => planting.status === 'failed')
+    .filter((planting) => planting.status === 'failed' && planting.ended_said_on === undefined)
     .map((planting) => endingOf(planting, space, season, today))
     .filter((book): book is BookEntry => book !== null);
+}
+
+const SAID_ENDING_KEY = ':said-ending';
+
+function saidEndingOf(planting: Planting, space: GardenSpace, season: Season): BookEntry | null {
+  const crop = season.crops.get(planting.crop_slug);
+  const on = planting.ended_said_on;
+  if (crop === undefined || on === undefined) return null;
+  const headline = saidEndingHeadline(planting.status, crop.common_name.toLowerCase());
+  if (headline === null) return null;
+  return {
+    entry: {
+      id: `${planting.id}${SAID_ENDING_KEY}`,
+      date: on,
+      headline,
+      note: saidEndingNote(planting.status, space.name),
+      freezing: [],
+      place: space.name,
+      firstOfYear: false,
+    },
+    changed: STOPPED_ASKING_FOR_TASKS,
+  };
+}
+
+function saidEndingsOf(season: Season): readonly BookEntry[] {
+  return season.spaces.flatMap((space) =>
+    space.plantings
+      .map((planting) => saidEndingOf(planting, space, season))
+      .filter((book): book is BookEntry => book !== null),
+  );
 }
 
 const CLOSED_SOWING_KEY = ':sowing-time-ran-out';
@@ -250,6 +283,7 @@ function entriesOf(
     .filter((book): book is BookEntry => book !== null);
   const unasked = [
     ...endingsOf(season, today),
+    ...saidEndingsOf(season),
     ...closingsOf(season, today),
     ...chosenAnywaysOf(season, units),
   ];

@@ -61,6 +61,12 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('displayMedium'),
       color: color('text.primary', scheme),
     },
+    backTitle: {
+      ...textStyle('displayMedium'),
+      color: color('text.primary', scheme),
+      flexGrow: 1,
+      flexShrink: 1,
+    },
     up: {
       alignItems: 'center',
       borderColor: color('border.strong', scheme),
@@ -190,16 +196,19 @@ export function BackBar({
   title,
   backLabel,
   onBack,
+  trailing,
 }: {
   readonly title: string;
   readonly backLabel: string;
   readonly onBack: () => void;
+  readonly trailing?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.backBar}>
       <BackControl label={backLabel} onPress={onBack} />
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.backTitle}>{title}</Text>
+      {trailing}
     </View>
   );
 }

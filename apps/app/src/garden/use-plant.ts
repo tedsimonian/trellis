@@ -7,8 +7,10 @@ import type { AnswerLog } from '../model/answer-log';
 import { useRecord } from '../store/answers';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
+import { jobKey } from '../model/job-key';
 import { gardenOf, spaceNamed, type Garden } from './garden';
 import { plantDetail, type PlantDetail } from './plant';
+import { comingUpFor } from './upcoming';
 
 export interface PlantHandle {
   readonly reading: boolean;
@@ -46,10 +48,18 @@ function detailOf(
     units: context.units,
     log: context.log,
   });
-  return plantDetail(space, garden, plantingId, tasksIn(jobs, space.id), {
+  const asking = tasksIn(jobs, space.id);
+  return plantDetail(space, garden, plantingId, asking, {
     shown: context.shown,
     held: heldOn(context.season, context.shown),
     units: context.units,
+    comingUp: comingUpFor(
+      context.season,
+      context.shown,
+      plantingId,
+      new Set(asking.map(jobKey)),
+      context.units,
+    ),
   });
 }
 

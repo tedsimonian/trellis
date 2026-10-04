@@ -547,7 +547,7 @@ function endedOwed(
     spaceId: space.id,
     plantingId: planting.id,
     status: planting.status,
-    on: planting.stage_entered_on,
+    on: planting.ended_said_on ?? planting.stage_entered_on,
   };
 }
 
