@@ -73,8 +73,6 @@ export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
 /** With the threshold above, the derived date sits within seven days of NOAA's ANN-TMIN-PRBFST-T36FP50 ground-frost normal, the first autumn occurrence at 2.2 C, at every lowland station tested, mean +0.6 days. */
 export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
 
-export const MIN_COVERED_SEASON_DAYS = 60;
-
 /** Thirty years is the standard climate-normal period NOAA and ECCC publish against. */
 export const CLIMATE_NORMAL_PERIOD_YEARS = 30;
 
