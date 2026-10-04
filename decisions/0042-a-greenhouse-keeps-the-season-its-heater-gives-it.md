@@ -34,7 +34,8 @@ function there takes the calendar and the stored cell, and the cell is never cha
 ## Sowing in a greenhouse does not read the outdoor soil
 
 The soil a greenhouse sows into is under the glass. The outdoor soil forecast says nothing about
-it, so a greenhouse sowing is held only on its calendar, never on soil temperature.
+it, so a greenhouse sowing is held only on its calendar, never on soil temperature. Its card states
+no soil figure, thermometer or not.
 
 ## Temperatures are quoted only to a gardener who can read them
 
