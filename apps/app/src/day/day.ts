@@ -18,7 +18,7 @@ import {
   NOTHING_CLOSING_CLAUSE,
   THIS_MONTH,
   beforeMonth,
-  nextSowingClause,
+  nextTaskClause,
   restReasonLine,
 } from './copy';
 import { dayOf, lastDate, type Season } from '../model/season';
@@ -179,16 +179,18 @@ function rainClauseFor(held: readonly HeldNote[]): string | null {
   return furthest === null ? null : HELD_SENTENCE.rain_covers_watering(furthest);
 }
 
-function sowingClauseFor(held: readonly HeldNote[], next: NextThing | null): string | null {
+function nextTaskClauseFor(held: readonly HeldNote[], next: NextThing | null): string | null {
   if (next !== null) return null;
   const opens = held.flatMap((note) =>
-    note.reason.kind === 'sowing_opens' ? [note.reason.opens_on] : [],
+    note.reason.kind === 'sowing_opens' || note.reason.kind === 'list_opens'
+      ? [note.reason.opens_on]
+      : [],
   );
   const soonest = opens.reduce<CalendarDay | null>(
     (earliest, day) => (earliest !== null && earliest <= day ? earliest : day),
     null,
   );
-  return soonest === null ? null : nextSowingClause(dayAndMonth(soonest));
+  return soonest === null ? null : nextTaskClause(dayAndMonth(soonest));
 }
 
 function restReasonFor(
@@ -198,10 +200,10 @@ function restReasonFor(
   next: NextThing | null,
 ): string | null {
   const rain = rainClauseFor(held);
-  const sowing = sowingClauseFor(held, next);
+  const nextTask = nextTaskClauseFor(held, next);
   return restReasonLine([
     ...(rain === null ? [] : [rain]),
-    ...(sowing === null ? [] : [sowing]),
+    ...(nextTask === null ? [] : [nextTask]),
     ...(anythingClosingThisWeek(season, date) ? [] : [NOTHING_CLOSING_CLAUSE]),
   ]);
 }

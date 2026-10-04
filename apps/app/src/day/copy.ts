@@ -132,7 +132,7 @@ const NOTHING_TODAY = 'Nothing today';
 
 export const REST_SENTENCE = 'Nothing needs you today.';
 
-export function nextSowingClause(opensOn: string): string {
+export function nextTaskClause(opensOn: string): string {
   return `your next task opens on ${opensOn}`;
 }
 

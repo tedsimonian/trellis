@@ -23,4 +23,6 @@ export const HELD_SENTENCE = {
       : `rain in the next ${countWord(reason.forecast_days)} days covers the watering`,
 
   watered_recently: null,
+
+  list_opens: null,
 } satisfies HeldSentenceTable;
