@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import type {
   ClimateCell,
   Container,
@@ -7,6 +8,13 @@ import type {
 } from '@trellis/domain';
 
 import { BACK } from '../ui/copy';
+import { useHardwareBack } from '../ui/use-hardware-back';
+import {
+  DISCARD_PICKS,
+  DISCARD_YOUR_PICKS,
+  KEEP_PICKING,
+  PICKS_WILL_NOT_BE_KEPT,
+} from '../garden/copy';
 import { howShouldIStartIt, TAP_THE_WAY_YOU_WANT } from '../garden/onboarding-copy';
 import { namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle } from '../garden/use-add-planting';
@@ -43,16 +51,24 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
     onFinished: props.onLeave,
   });
   const back = flow.backFromRoute;
+  const { picks, plantsOpen, openPlants } = flow;
+  const onBack = (): void => {
+    if (back !== null) back();
+    else if (plantsOpen) openPlants(false);
+    else if (picks.length > 0) {
+      Alert.alert(DISCARD_YOUR_PICKS, PICKS_WILL_NOT_BE_KEPT, [
+        { text: KEEP_PICKING, style: 'cancel' },
+        { text: DISCARD_PICKS, style: 'destructive', onPress: props.onLeave },
+      ]);
+    } else props.onLeave();
+  };
+  useHardwareBack(onBack);
   return (
     <PushedScreen
       backLabel={BACK}
       foot={footOf(flow)}
       listed
-      onBack={() => {
-        if (back !== null) back();
-        else if (flow.plantsOpen) flow.openPlants(false);
-        else props.onLeave();
-      }}
+      onBack={onBack}
       title={props.space.name}
     >
       <Body flow={flow} props={props} />
