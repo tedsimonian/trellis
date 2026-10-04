@@ -1,7 +1,10 @@
+import { climateCellColumns } from '@trellis/db/garden';
 import type {
   CalendarDay,
+  ClimateCell,
   GreenhouseThermometer,
   GreenhouseVentilation,
+  Location,
   PlantingStatus,
   ReadinessMark,
   ShadeLevel,
@@ -34,6 +37,7 @@ import type {
   SetGreenhouseThermometerCall,
   SetGreenhouseVentilationCall,
   SetSpaceNameCall,
+  SetSpacePlaceCall,
   RecordRestWhileAwayCall,
   SetSpaceRestingCall,
   SetSpaceSunCall,
@@ -48,6 +52,29 @@ const WRITE_TIMEOUT_MS = 10_000;
 export const postSpaceName: SetSpaceNameCall = async (spaceId: string, name: string) => {
   const { error } = await supabase
     .rpc('set_space_name', { p_space: spaceId, p_name: name })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+export const postSpacePlace: SetSpacePlaceCall = async (
+  spaceId: string,
+  place: Location,
+  cell: ClimateCell,
+) => {
+  const { error } = await supabase
+    .rpc('set_space_place', {
+      p_space: spaceId,
+      p_place: {
+        label: place.label,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        timezone: place.timezone,
+        country: place.country,
+        admin1: place.admin1 ?? null,
+        source: place.source,
+      },
+      p_climate_cell: climateCellColumns(cell),
+    })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

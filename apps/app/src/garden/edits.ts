@@ -4,6 +4,7 @@ import type {
   GardenSpace,
   GreenhouseThermometer,
   GreenhouseVentilation,
+  Location,
   Planting,
   PlantingStatus,
   ReadinessMark,
@@ -160,6 +161,11 @@ export type GardenEdit =
       readonly ventilation: GreenhouseVentilation;
     }
   | {
+      readonly kind: 'place';
+      readonly spaceId: string;
+      readonly location: Location;
+    }
+  | {
       readonly kind: 'containerSize';
       readonly spaceId: string;
       readonly containerId: string;
@@ -174,6 +180,7 @@ export type GardenEdit =
 
 export interface GardenAnswers {
   readonly names: Readonly<Record<string, string>>;
+  readonly places: Readonly<Record<string, Location>>;
   readonly filled: Readonly<Record<string, boolean>>;
   readonly counts: Readonly<Record<string, number>>;
   readonly containers: Readonly<Record<string, string>>;
@@ -256,6 +263,7 @@ function jobDoneKey(plantingId: string, templateId: string): string {
 
 export const NOTHING_PUBLISHED: PublishedAnswers = {
   names: {},
+  places: {},
   filled: {},
   counts: {},
   containers: {},
@@ -289,6 +297,7 @@ function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
         ...space.containers.map((container) => [container.id, container.label] as const),
       ]),
     ),
+    places: Object.fromEntries(spaces.map((space) => [space.id, space.location] as const)),
     filled: Object.fromEntries(
       spaces.flatMap((space) =>
         space.containers.flatMap((container) =>
@@ -354,6 +363,21 @@ function nameOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | nul
   const held = known.names[space.id];
   if (held === undefined || held === space.name) return null;
   return { kind: 'name', spaceId: space.id, name: space.name };
+}
+
+function sameLocation(one: Location, other: Location): boolean {
+  return (
+    one.label === other.label &&
+    one.latitude === other.latitude &&
+    one.longitude === other.longitude &&
+    one.timezone === other.timezone
+  );
+}
+
+function placeOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+  const held = known.places[space.id];
+  if (held === undefined || sameLocation(held, space.location)) return null;
+  return { kind: 'place', spaceId: space.id, location: space.location };
 }
 
 function labelOwed(
@@ -677,6 +701,7 @@ function offerDatesOwed(
 function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEdit | null)[] {
   return [
     nameOwed(space, known),
+    placeOwed(space, known),
     ...space.containers.flatMap((one) => [
       labelOwed(space, one, known),
       filledOwed(space, one, known),
@@ -707,6 +732,10 @@ type Recorded<K extends GardenEdit['kind']> = (
 
 const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   name: (known, edit) => ({ ...known, names: { ...known.names, [edit.spaceId]: edit.name } }),
+  place: (known, edit) => ({
+    ...known,
+    places: { ...known.places, [edit.spaceId]: edit.location },
+  }),
   label: (known, edit) => ({ ...known, names: { ...known.names, [edit.containerId]: edit.label } }),
   filled: (known, edit) => ({
     ...known,
@@ -828,6 +857,7 @@ export function knownAfter(
   const now = answersIn(spaces);
   return sent.reduce(withPublishedEdit, {
     names: { ...now.names, ...known.names },
+    places: { ...now.places, ...known.places },
     filled: { ...now.filled, ...known.filled },
     counts: { ...now.counts, ...known.counts },
     containers: { ...now.containers, ...known.containers },

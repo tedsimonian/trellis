@@ -10,6 +10,7 @@ import {
   type GardenSpace,
   type GreenhouseThermometer,
   type GreenhouseVentilation,
+  type Location,
   type Planting,
   type PositiveInt,
   type ReadinessMark,
@@ -477,6 +478,23 @@ function liftedSaidOn(held: Readonly<Record<string, unknown>>): CalendarDay | nu
 }
 
 const ONE_SPACE: WireReplanAdded = { noun: 'space', count: 1 };
+
+export interface MovedPlace {
+  readonly location: Location;
+  readonly climate: ClimateCell;
+  readonly climateWarning: string | null;
+  readonly forecast: Forecast;
+}
+
+export function withBedsPlace(wire: WireSeededSeason, place: MovedPlace): WireSeededSeason {
+  return {
+    ...wire,
+    spaces: wire.spaces.map((space) => ({ ...space, location: place.location })),
+    climate: place.climate,
+    climateWarning: place.climateWarning,
+    forecast: place.forecast,
+  };
+}
 
 export function withPlanMovedSaid(wire: WireSeededSeason, today: CalendarDay): WireSeededSeason {
   const replan = wire.replan;

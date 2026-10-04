@@ -23,6 +23,7 @@ import {
   withContainerLabel,
   withContainerQuantity,
   withContainerResting,
+  withBedsPlace,
   withContainerSize,
   withGreenhouseFitting,
   withPlanMovedSaid,
@@ -36,6 +37,7 @@ import {
   withStillTending,
   withSupplyMarked,
   type ContainerSize,
+  type MovedPlace,
   type Season,
 } from '../model/season';
 import { SEASON_KEY } from '../device/device-keys';
@@ -50,6 +52,7 @@ import { withoutRemoved } from './gone';
 import {
   recontainedSeason,
   refittedSeason,
+  relocatedSeason,
   reforecastSeason,
   removedSeason,
   repickedSeason,
@@ -144,11 +147,16 @@ export interface SeasonHandle {
     today: CalendarDay,
   ) => void;
   readonly sayPlanMoved: (today: CalendarDay) => void;
+  readonly moveBeds: (moved: MovedBeds) => void;
   readonly saveFailed: boolean;
 }
 
 export interface RefreshedForecast {
   readonly forecast: Forecast;
+  readonly today: CalendarDay;
+}
+
+export interface MovedBeds extends MovedPlace {
   readonly today: CalendarDay;
 }
 
@@ -508,6 +516,12 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : withPlanMovedSaid(current, today)));
   };
 
+  const moveBeds = (moved: MovedBeds): void => {
+    setWire((current) =>
+      current === null ? current : withBedsMoved(current, moved, answered.current),
+    );
+  };
+
   const season = wire === null ? null : seasonFromWire(wire);
 
   return (
@@ -546,6 +560,7 @@ export function SeasonProvider({
         grow,
         refreshForecast,
         sayPlanMoved,
+        moveBeds,
         saveFailed,
       }}
     >
@@ -732,6 +747,22 @@ function withShaded(
     crops: new Map(Object.entries(shaded.crops)),
     forecast: shaded.forecast,
     today,
+    answered,
+  });
+}
+
+function withBedsMoved(
+  current: WireSeededSeason,
+  moved: MovedBeds,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const relocated = withBedsPlace(current, moved);
+  return relocatedSeason({
+    wire: relocated,
+    spaces: relocated.spaces,
+    crops: new Map(Object.entries(relocated.crops)),
+    forecast: moved.forecast,
+    today: moved.today,
     answered,
   });
 }
