@@ -9,7 +9,7 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
+import { endOfTheGrowingSeason, latestSeasonEnd, seasonYearOf } from '@trellis/task-engine';
 
 import {
   crossesAYear,
@@ -348,19 +348,11 @@ function firstOfMonth(key: MonthKey): CalendarDay {
 
 const STRIP_MONTHS = 7;
 
-function latestSeasonEnd(season: Season, year: number): Date {
-  const ends = [endOfTheGrowingSeason(season.climate, 'outdoor', year)];
-  for (const space of season.spaces) {
-    ends.push(endOfTheGrowingSeason(season.climate, calendarOf(space), year));
-  }
-  return new Date(Math.max(...ends.map((end) => end.getTime())));
-}
-
 function lastMonthAhead(season: Season, today: CalendarDay): MonthKey {
   const current = monthKey(today);
   const year = Number(yearOf(today));
   if (Number.isNaN(year)) return current;
-  const ends = monthKey(formatIsoDate(latestSeasonEnd(season, year)));
+  const ends = monthKey(formatIsoDate(latestSeasonEnd(season.climate, season.spaces, year)));
   return ends < current ? current : ends;
 }
 

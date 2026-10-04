@@ -1,7 +1,6 @@
 import {
   addDays,
   type CalendarDay,
-  calendarOf,
   type ClimateCell,
   defaultUnitPreferences,
   FORECAST_HORIZON_DAYS,
@@ -29,7 +28,7 @@ import {
   supersessionsHonoured,
 } from './weather-supersession.js';
 import { theDayCanBeJudged, unjustifiedWeatherTasks } from './withdrawal.js';
-import { endOfTheGrowingSeason } from './frost-anchor.js';
+import { latestSeasonEnd } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
 
@@ -99,12 +98,6 @@ function forecastFrom(forecast: ForecastReading, date: CalendarDay): ForecastOnA
   }
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
   return { forecast: { ...forecast, days: forecast.days.narrowedTo(date, last) }, reach };
-}
-
-function latestSeasonEnd(climate: ClimateCell, spaces: readonly GardenSpace[], year: number): Date {
-  const ends = [endOfTheGrowingSeason(climate, 'outdoor', year)];
-  for (const space of spaces) ends.push(endOfTheGrowingSeason(climate, calendarOf(space), year));
-  return new Date(Math.max(...ends.map((end) => end.getTime())));
 }
 
 function planningDays(

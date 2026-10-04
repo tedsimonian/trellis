@@ -1,5 +1,12 @@
-import type { Calendar, ClimateCell, FrostDateBand, FrostTolerance } from '@trellis/domain';
+import type {
+  Calendar,
+  ClimateCell,
+  FrostDateBand,
+  FrostTolerance,
+  GrowingPlace,
+} from '@trellis/domain';
 import {
+  calendarOf,
   fromDayOfYear,
   MAX_DAY_OF_YEAR,
   UNHEATED_GREENHOUSE_EXTENSION_DAYS,
@@ -89,6 +96,16 @@ export function endOfTheGrowingSeason(
   year: number,
 ): Date {
   return fromDayOfYear(year, autumnBand(climate, calendar).p50_day_of_year);
+}
+
+export function latestSeasonEnd(
+  climate: ClimateCell,
+  places: readonly GrowingPlace[],
+  year: number,
+): Date {
+  const ends = [endOfTheGrowingSeason(climate, 'outdoor', year)];
+  for (const place of places) ends.push(endOfTheGrowingSeason(climate, calendarOf(place), year));
+  return new Date(Math.max(...ends.map((end) => end.getTime())));
 }
 
 export function usedLateFrostAnchor(
