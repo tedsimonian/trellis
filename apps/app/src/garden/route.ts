@@ -3,7 +3,6 @@ import type { ClimateCell, Exposure } from '@trellis/domain';
 import {
   insistedRouteFor,
   offerFor,
-  plannableRouteCount,
   startingRoutesFor,
   type RouteReason,
   type SowingContainers,
@@ -13,9 +12,12 @@ import {
 
 import { dayAndMonth, windowDateOf } from '../model/calendar';
 
-import type { StartingAnswer } from '../model/answers';
+import { JUST_STARTED, type HowFarAlong, type StartingAnswer } from '../model/answers';
+import { alongOffered } from './already-growing';
 import {
+  ALONG_LABEL,
   BOTH_START_ON_THE_SAME_DAY,
+  IT_IS_ALREADY_GROWING,
   noSowingLeftAfter,
   NO_SOWING_LEFT_AT_ALL,
   STARTING_ROUTE_LABEL,
@@ -66,19 +68,35 @@ function freshAnswer(
   const routes = routesFor(crop, judgement);
   const route = routes.recommended ?? insistedRouteFor(routes);
   if (route === null) return null;
-  return { slug, route, asked: plannableRouteCount(routes) > 1 };
+  return { slug, route, along: null };
 }
 
-export function routesToAsk(routes: readonly StartingAnswer[]): readonly StartingAnswer[] {
-  return routes.filter((answer) => answer.asked);
-}
+export const ALREADY_GROWING = 'already_growing' as const;
+
+export type StartingChoice = StartingRoute | typeof ALREADY_GROWING;
 
 export function routeChosen(
   routes: readonly StartingAnswer[],
   slug: string,
-  route: StartingRoute,
+  choice: StartingChoice,
 ): readonly StartingAnswer[] {
-  return routes.map((answer) => (answer.slug === slug ? { ...answer, route } : answer));
+  return routes.map((answer) => {
+    if (answer.slug !== slug) return answer;
+    if (choice === ALREADY_GROWING) return { ...answer, along: answer.along ?? JUST_STARTED };
+    return { ...answer, route: choice, along: null };
+  });
+}
+
+export function alongChosen(
+  routes: readonly StartingAnswer[],
+  slug: string,
+  along: HowFarAlong,
+): readonly StartingAnswer[] {
+  return routes.map((answer) => (answer.slug === slug ? { ...answer, along } : answer));
+}
+
+export function alongFor(routes: readonly StartingAnswer[], slug: string): HowFarAlong | null {
+  return routes.find((answer) => answer.slug === slug)?.along ?? null;
 }
 
 export function routeFor(routes: readonly StartingAnswer[], slug: string): StartingRoute | null {
@@ -86,7 +104,12 @@ export function routeFor(routes: readonly StartingAnswer[], slug: string): Start
 }
 
 export interface RouteChoice {
-  readonly route: StartingRoute;
+  readonly route: StartingChoice;
+  readonly label: string;
+}
+
+export interface AlongChoice {
+  readonly along: HowFarAlong;
   readonly label: string;
 }
 
@@ -95,7 +118,13 @@ export interface RouteAsk {
   readonly name: string;
   readonly why: string | null;
   readonly choices: readonly RouteChoice[];
-  readonly standing: StartingRoute;
+  readonly standing: StartingChoice;
+  readonly alongChoices: readonly AlongChoice[];
+  readonly along: HowFarAlong | null;
+}
+
+export function alongChoicesFor(crop: CropRecord): readonly AlongChoice[] {
+  return alongOffered(crop).map((along) => ({ along, label: ALONG_LABEL[along] }));
 }
 
 export function routeAsk(
@@ -110,10 +139,15 @@ export function routeAsk(
     slug: answer.slug,
     name: crop.common_name,
     why: whyOf(routes),
-    choices: routes.offers
-      .filter((offer) => offer.blocked === null)
-      .map((offer) => ({ route: offer.route, label: STARTING_ROUTE_LABEL[offer.route] })),
-    standing: answer.route,
+    choices: [
+      ...routes.offers
+        .filter((offer) => offer.blocked === null)
+        .map((offer) => ({ route: offer.route, label: STARTING_ROUTE_LABEL[offer.route] })),
+      { route: ALREADY_GROWING, label: IT_IS_ALREADY_GROWING },
+    ],
+    standing: answer.along === null ? answer.route : ALREADY_GROWING,
+    alongChoices: alongChoicesFor(crop),
+    along: answer.along,
   };
 }
 

@@ -1,5 +1,4 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { StartingRoute } from '@trellis/task-engine';
 import {
   formatIsoDate,
   type ClimateCell,
@@ -30,15 +29,18 @@ import {
   withPick,
   type ContainerEdit,
   type ContainerPlan,
+  type HowFarAlong,
   type OnboardingAnswers,
+  type StartingAnswer,
 } from '../model/answers';
 import {
+  alongChosen,
   routeChosen,
   routesAfterPicks,
-  routesToAsk,
   routeAsks,
   type RouteJudgement,
   type RouteAsk,
+  type StartingChoice,
 } from './route';
 import { COULD_NOT_FINISH } from './onboarding-copy';
 import type { CarriedAnswers } from './carry-over';
@@ -108,7 +110,10 @@ type Action =
   | { readonly type: 'town'; readonly town: string }
   | { readonly type: 'toggle'; readonly slug: string; readonly at: Date }
   | { readonly type: 'grow'; readonly slug: string; readonly at: Date }
-  | { readonly type: 'route'; readonly slug: string; readonly route: StartingRoute };
+  | {
+      readonly type: 'routes';
+      readonly change: (held: readonly StartingAnswer[]) => readonly StartingAnswer[];
+    };
 
 function frozen(state: OnboardingState, action: Action): boolean {
   return action.type !== 'failed' && writingTheGarden(state);
@@ -123,20 +128,17 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
         answers: answersAfter(state.answers, action.patch),
         phase: { kind: 'asking' },
       };
-    case 'route':
+    case 'routes':
       return {
         ...state,
-        answers: {
-          ...state.answers,
-          routes: routeChosen(state.answers.routes, action.slug, action.route),
-        },
+        answers: { ...state.answers, routes: action.change(state.answers.routes) },
       };
     default:
       return reducePicking(state, action);
   }
 }
 
-type Chosen = Extract<Action, { type: 'answer' | 'route' }>;
+type Chosen = Extract<Action, { type: 'answer' | 'routes' }>;
 
 function reducePicking(state: OnboardingState, action: Exclude<Action, Chosen>): OnboardingState {
   switch (action.type) {
@@ -246,7 +248,8 @@ export interface OnboardingHandle {
   readonly grow: (asked: GrowRequest) => GrowOutcome;
   readonly routesAsked: readonly RouteAsk[] | null;
   readonly routeEndsTheFlow: boolean;
-  readonly chooseRoute: (slug: string, route: StartingRoute) => void;
+  readonly chooseRoute: (slug: string, route: StartingChoice) => void;
+  readonly chooseAlong: (slug: string, along: HowFarAlong) => void;
   readonly finish: () => void;
 }
 
@@ -469,7 +472,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     routesAsked: askedNow(state, clock),
     routeEndsTheFlow: endsTheFlow(state),
     chooseRoute: (slug, route) => {
-      dispatch({ type: 'route', slug, route });
+      dispatch({ type: 'routes', change: (held) => routeChosen(held, slug, route) });
+    },
+    chooseAlong: (slug, along) => {
+      dispatch({ type: 'routes', change: (held) => alongChosen(held, slug, along) });
     },
     finish: () => {
       void finish();
@@ -489,5 +495,5 @@ function askedNow(state: OnboardingState, at: Date): readonly RouteAsk[] | null 
   if (state.cursor.route !== 'Route') return null;
   const judgement = judgementFrom(state.answers, at);
   if (judgement === null) return null;
-  return routeAsks(routesToAsk(state.answers.routes), CATALOGUE, judgement);
+  return routeAsks(state.answers.routes, CATALOGUE, judgement);
 }

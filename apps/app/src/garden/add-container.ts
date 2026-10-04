@@ -12,6 +12,7 @@ import {
   materialFor,
   type AlreadyFilledAnswer,
   type AlreadyGrowingAnswer,
+  type GrowingAnswer,
   type MaterialAnswer,
 } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
@@ -28,7 +29,7 @@ export interface AddContainerAnswers {
   readonly depthBandId: string | null;
   readonly alreadyFilled: AlreadyFilledAnswer | null;
   readonly alreadyGrowing: AlreadyGrowingAnswer | null;
-  readonly growing: readonly string[];
+  readonly growing: readonly GrowingAnswer[];
 }
 
 export const NOTHING_SAID: AddContainerAnswers = {

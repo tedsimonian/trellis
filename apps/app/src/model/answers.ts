@@ -48,10 +48,20 @@ export type AlreadyGrowingAnswer = (typeof ALREADY_GROWING_ANSWERS)[number];
 
 export const SOMETHING_IS_ALREADY_GROWING: AlreadyGrowingAnswer = 'yes';
 
+export const HOW_FAR_ALONG_ANSWERS = ['small', 'flowering', 'fruiting', 'ready'] as const;
+export type HowFarAlong = (typeof HOW_FAR_ALONG_ANSWERS)[number];
+
+export const JUST_STARTED: HowFarAlong = 'small';
+
 export interface StartingAnswer {
   readonly slug: string;
   readonly route: StartingRoute;
-  readonly asked: boolean;
+  readonly along: HowFarAlong | null;
+}
+
+export interface GrowingAnswer {
+  readonly slug: string;
+  readonly along: HowFarAlong;
 }
 
 const ASPECT_ANSWERS = ['north', 'east', 'south', 'west', 'not_sure'] as const;

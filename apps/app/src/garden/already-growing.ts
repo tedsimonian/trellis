@@ -6,12 +6,19 @@ import {
   type Container,
   CONTAINER_KIND_NAMES,
   type GardenSpace,
+  type ContainerKind,
   isFinalPosition,
   type Planting,
   positiveInt,
+  type StageKey,
 } from '@trellis/domain';
 
-import { SOMETHING_IS_ALREADY_GROWING } from '../model/answers';
+import {
+  type GrowingAnswer,
+  HOW_FAR_ALONG_ANSWERS,
+  type HowFarAlong,
+  SOMETHING_IS_ALREADY_GROWING,
+} from '../model/answers';
 import { conditionsFor, firstUnmet } from './conditions';
 import type { QuestionId } from './questions';
 import {
@@ -103,16 +110,59 @@ export function growingListForContainer(input: ContainerGrowingInput): Shortlist
   });
 }
 
+const STAGE_ASKED: Readonly<Record<HowFarAlong, StageKey>> = {
+  small: 'seedling',
+  flowering: 'flowering',
+  fruiting: 'fruiting',
+  ready: 'harvest',
+};
+
+export function alongOffered(crop: CropRecord): readonly HowFarAlong[] {
+  return HOW_FAR_ALONG_ANSWERS.filter((along) =>
+    crop.stages.some((stage) => stage.stage_key === STAGE_ASKED[along]),
+  );
+}
+
+function stageReached(crop: CropRecord, along: HowFarAlong): StageKey {
+  const asked = STAGE_ASKED[along];
+  if (crop.stages.some((stage) => stage.stage_key === asked)) return asked;
+  return crop.stages[0]?.stage_key ?? asked;
+}
+
+export function alreadyGrowingFields(input: {
+  readonly crop: CropRecord;
+  readonly along: HowFarAlong;
+  readonly kind: ContainerKind;
+  readonly today: CalendarDay;
+}): Pick<
+  Planting,
+  | 'source'
+  | 'status'
+  | 'current_stage_key'
+  | 'stage_entered_on'
+  | 'started_on'
+  | 'raised_under_cover'
+> {
+  return {
+    source: 'seedling',
+    status: 'active',
+    current_stage_key: stageReached(input.crop, input.along),
+    stage_entered_on: input.today,
+    started_on: input.today,
+    raised_under_cover: !isFinalPosition(input.kind),
+  };
+}
+
 interface GrowingPlantingInput {
   readonly id: string;
   readonly container: Container;
   readonly crop: CropRecord;
+  readonly along: HowFarAlong;
   readonly sharing: number;
   readonly today: CalendarDay;
 }
 
 function growingPlanting(input: GrowingPlantingInput): Planting {
-  const underCover = !isFinalPosition(input.container.kind);
   return {
     id: input.id,
     container_id: input.container.id,
@@ -122,12 +172,12 @@ function growingPlanting(input: GrowingPlantingInput): Planting {
       crop: input.crop,
       sharing: input.sharing,
     }),
-    source: 'seedling',
-    status: 'active',
-    current_stage_key: 'seedling',
-    stage_entered_on: input.today,
-    started_on: input.today,
-    raised_under_cover: underCover,
+    ...alreadyGrowingFields({
+      crop: input.crop,
+      along: input.along,
+      kind: input.container.kind,
+      today: input.today,
+    }),
     hardening_off_days_done: 0,
     planting_year_index: positiveInt(1),
     supply_marks: [],
@@ -140,20 +190,21 @@ export function growingPlantings(input: {
   readonly idPrefix: string;
   readonly container: Container;
   readonly catalogue: Readonly<Record<string, CropRecord>>;
-  readonly named: readonly string[];
+  readonly named: readonly GrowingAnswer[];
   readonly today: CalendarDay;
   readonly sharedWith?: number;
 }): readonly Planting[] {
-  const found = input.named.flatMap((slug) => {
+  const found = input.named.flatMap(({ slug, along }) => {
     const crop = input.catalogue[slug];
-    return crop === undefined ? [] : [crop];
+    return crop === undefined ? [] : [{ crop, along }];
   });
   const sharing = found.length + (input.sharedWith ?? 0);
-  return found.map((crop) =>
+  return found.map(({ crop, along }) =>
     growingPlanting({
       id: `${input.idPrefix}-${crop.slug}`,
       container: input.container,
       crop,
+      along,
       sharing,
       today: input.today,
     }),

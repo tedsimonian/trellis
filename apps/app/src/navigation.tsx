@@ -100,7 +100,7 @@ import {
   type SunQuestion,
   type SunRun,
 } from './garden/sun';
-import { IT_IS_ALREADY_FILLED } from './model/answers';
+import { IT_IS_ALREADY_FILLED, type GrowingAnswer } from './model/answers';
 import type { Question } from './garden/questions';
 import {
   readAccountNames,
@@ -1326,7 +1326,7 @@ async function writeContainer(
   cellKey: string,
   container: Container,
   growing: readonly Planting[],
-  named: readonly string[],
+  named: readonly GrowingAnswer[],
 ): Promise<void> {
   const steps = {
     readIdentities,
@@ -1347,9 +1347,9 @@ async function writeContainer(
   );
 }
 
-function cropsNamed(named: readonly string[]): ReadonlyMap<string, CropRecord> {
+function cropsNamed(named: readonly GrowingAnswer[]): ReadonlyMap<string, CropRecord> {
   return new Map(
-    named.flatMap((slug) => {
+    named.flatMap(({ slug }) => {
       const crop = CROP_CATALOGUE[slug];
       return crop === undefined ? [] : [[slug, crop] as const];
     }),

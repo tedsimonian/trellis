@@ -7,23 +7,24 @@ import type {
   TimeInvestment,
   UnitPreferences,
 } from '@trellis/domain';
-import type { StartingRoute } from '@trellis/task-engine';
 import { useState } from 'react';
 
 import { dayStartOf, deviceDateOf } from '../model/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { togglePick, withPick, type StartingAnswer } from '../model/answers';
+import { togglePick, withPick, type HowFarAlong, type StartingAnswer } from '../model/answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { COULD_NOT_FINISH } from './onboarding-copy';
 import { nowhereToPutAnyLine, roomOnTheRowLine } from './copy';
 import {
+  ALREADY_GROWING,
+  alongChosen,
   routeChosen,
   routeAsk,
   routesAfterPicks,
-  routesToAsk,
   type RouteJudgement,
   type RouteAsk,
+  type StartingChoice,
 } from './route';
 import { forecastFor } from '../season/season-for';
 import type { Shortlist } from './shortlist';
@@ -54,7 +55,8 @@ export interface AddPlantingHandle {
   readonly grow: (asked: GrowRequest) => GrowOutcome;
   readonly openPlants: (open: boolean) => void;
   readonly routeAsked: RouteAsk | null;
-  readonly chooseRoute: (route: StartingRoute) => void;
+  readonly chooseRoute: (route: StartingChoice) => void;
+  readonly chooseAlong: (along: HowFarAlong) => void;
   readonly backFromRoute: (() => void) | null;
   readonly finish: () => void;
   readonly failureGone: () => void;
@@ -148,22 +150,25 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
 
   const askedNow = (): RouteAsk | null => {
     if (asking === null) return null;
-    const answer = routesToAsk(routes)[asking];
+    const answer = routes[asking];
     return answer === undefined ? null : routeAsk(answer, CATALOGUE, judgement);
   };
 
-  const choose = (route: StartingRoute): void => {
+  const advance = (settled: readonly StartingAnswer[]): void => {
     if (asking === null) return;
-    const asked = routesToAsk(routes);
-    const answer = asked[asking];
+    if (asking + 1 < settled.length) setAsking(asking + 1);
+    else {
+      setAsking(null);
+      void plant(settled);
+    }
+  };
+
+  const choose = (route: StartingChoice): void => {
+    const answer = asking === null ? undefined : routes[asking];
     if (answer === undefined) return;
     const next = routeChosen(routes, answer.slug, route);
     setRoutes(next);
-    if (asking + 1 < asked.length) setAsking(asking + 1);
-    else {
-      setAsking(null);
-      void plant(next);
-    }
+    if (route !== ALREADY_GROWING) advance(next);
   };
 
   return {
@@ -194,6 +199,13 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     openPlants: setPlantsOpen,
     routeAsked: askedNow(),
     chooseRoute: choose,
+    chooseAlong: (along) => {
+      const answer = asking === null ? undefined : routes[asking];
+      if (answer === undefined) return;
+      const next = alongChosen(routes, answer.slug, along);
+      setRoutes(next);
+      advance(next);
+    },
     backFromRoute:
       asking === null
         ? null
@@ -201,7 +213,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
             setAsking(asking > 0 ? asking - 1 : null);
           },
     finish: () => {
-      if (routesToAsk(routes).length > 0) setAsking(0);
+      if (routes.length > 0) setAsking(0);
       else void plant(routes);
     },
     failureGone: () => {

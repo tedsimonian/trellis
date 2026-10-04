@@ -32,6 +32,7 @@ import {
   type AlreadyFilledAnswer,
   type ContainerPlan,
   type FoundPlace,
+  type HowFarAlong,
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
@@ -49,7 +50,8 @@ import {
   MATERIAL_LABEL,
 } from './onboarding-copy';
 import { struggleFrom } from './facts';
-import { routeFor } from './route';
+import { alongFor, routeFor } from './route';
+import { alreadyGrowingFields } from './already-growing';
 import type { Struggle, StruggleKind } from './shortlist';
 
 export interface CompletedAnswers extends OnboardingAnswers {
@@ -216,6 +218,36 @@ export function sourceForPick(
   return shut && canBeBoughtAsPlants(crop) ? 'seedling' : 'seed';
 }
 
+export function beginningOf(input: {
+  readonly crop: CropRecord | undefined;
+  readonly struggle: Struggle | null;
+  readonly route: StartingRoute | null;
+  readonly along: HowFarAlong | null;
+  readonly kind: ContainerKind;
+  readonly today: CalendarDay;
+}): Pick<
+  Planting,
+  | 'source'
+  | 'status'
+  | 'current_stage_key'
+  | 'stage_entered_on'
+  | 'started_on'
+  | 'raised_under_cover'
+> {
+  const { crop, struggle, route, along, kind, today } = input;
+  if (crop !== undefined && along !== null) {
+    return alreadyGrowingFields({ crop, along, kind, today });
+  }
+  const source = sourceForPick(crop, struggle, route);
+  return {
+    source,
+    status: 'planned',
+    current_stage_key: startingStageFor(source),
+    stage_entered_on: today,
+    ...raisedUnderCoverField(crop, source, route),
+  };
+}
+
 export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedling' {
   return source === 'seed' ? 'sown' : 'seedling';
 }
@@ -357,16 +389,18 @@ function chosenPlanting(chosen: ChosenPlantingInput): unknown {
       ? null
       : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn), plan);
   const route = routeFor(input.answers.routes, slug);
-  const source = sourceForPick(crop, struggle, route);
   return {
     id: `${id}-${slug}`,
     container_id: container.id,
     crop_slug: slug,
     quantity: plantCountIn(plan, crop, input.units),
-    source,
-    status: 'planned',
-    current_stage_key: startingStageFor(source),
-    stage_entered_on: input.plannedOn,
-    ...raisedUnderCoverField(crop, source, route),
+    ...beginningOf({
+      crop,
+      struggle,
+      route,
+      along: alongFor(input.answers.routes, slug),
+      kind: plan.kind,
+      today: input.plannedOn,
+    }),
   };
 }
