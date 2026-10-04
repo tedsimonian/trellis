@@ -77,6 +77,22 @@ export function withAnswer(log: AnswerLog, record: AnswerRecord): AnswerLog {
   return [...log, record];
 }
 
+export function answerRecordFrom(said: unknown): AnswerRecord | null {
+  const parsed = answerRecordSchema.safeParse(said);
+  return parsed.success ? parsed.data : null;
+}
+
+export function answerKey(record: AnswerRecord): string {
+  return `${record.taskId}:${record.occurredAt}`;
+}
+
+export function withAnswersArrived(log: AnswerLog, arrived: readonly AnswerRecord[]): AnswerLog {
+  const held = new Set(log.map(answerKey));
+  const fresh = arrived.filter((record) => !held.has(answerKey(record)));
+  if (fresh.length === 0) return log;
+  return [...log, ...fresh].sort((left, right) => left.occurredAt.localeCompare(right.occurredAt));
+}
+
 function latestByTask(log: AnswerLog): ReadonlyMap<string, AnswerRecord> {
   const latest = new Map<string, AnswerRecord>();
   for (const record of log) latest.set(record.taskId, record);

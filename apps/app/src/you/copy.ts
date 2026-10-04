@@ -149,6 +149,9 @@ export const A_LONGER_SEASON = 'That is a longer season than the one you have be
 
 export const SIGN_OUT = 'Sign out';
 
+export const ANSWERS_STILL_ON_THIS_PHONE =
+  'Some of your answers have not reached your account yet. Sign out now and your diary loses them.';
+
 export const SIGNING_YOU_OUT = 'Signing you out';
 
 export const COULD_NOT_SIGN_YOU_OUT = 'I could not sign you out.';

@@ -1,0 +1,47 @@
+# 0039 — An answer reaches the account
+
+Every answer a gardener gave lived only in the phone's answer log. Signing out erased it, a
+reinstall lost it, and a second phone never saw it. The diary is drawn from that log, so the diary
+went with it, while the removal sheet promised that the diary keeps everything. The captain chose to
+sync answers and the diary and to restore them on sign-in.
+
+## What is stored
+
+`answers`, one row per answer as the phone logged it: the card's id, the moment, the kind of answer,
+its days, and the card it answered. `record_answer` writes one. It keys on the gardener, the card
+and the moment, so a retried request lands on the same row and costs nothing. Nothing updates or
+deletes a row; deleting the account is the only thing that removes one.
+
+The card is stored because the diary is drawn from it. A restored phone plans from today, so the
+cards behind today are not in its plan, and without the stored card a past "Done" has nothing to be
+drawn from. The card is a candidate, never prose, and nothing on the server reads it.
+
+## How a card is named
+
+The phone names a card by its own space and planting ids. Before an answer is sent, those are
+swapped for the account's ids from the phone's ledger, and swapped back when an answer is read. So
+two phones name the same card the same way, and a restored phone, whose ids are the account's,
+places a past entry in the right bed. A card's id opens with its space id and its planting id, and
+neither a phone's id nor a database uuid holds a colon, which is what lets the swap read them.
+
+An answer to a card whose space is still in the garden waits until that space has an account id,
+because sending it sooner would name the card in a way no other phone can. A space that has left
+the garden will never get one, so its answers go with the phone's own id. A planting that never
+reached the account keeps the phone's id for the same reason.
+
+## When it moves
+
+The phone sends every answer the account does not yet hold, and reads every answer the account holds
+each time the app comes to the front. An answer read back joins the log if the phone did not have
+it, and its card is kept beside the log when the phone's plan does not hold that card. The account
+screen warns before sign-out while any answer is still only on the phone.
+
+## What this rules out
+
+Answering through `tasks` and `set_task_status`. Those rows are what the engine promoted, and the
+phone's cards are not among them, so there is nothing there to move.
+
+Changing or withdrawing an answer on the server. A later answer is a new row, as it is in the log.
+
+A space or planting reference on a row. Removing a bed or a plant would either be refused or take
+the diary with it.

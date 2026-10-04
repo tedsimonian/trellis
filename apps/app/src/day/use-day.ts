@@ -1,11 +1,10 @@
-import type { CalendarDay, Task, TaskStatus, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 
 import type { Reachability, RestNotice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
 import type { AnswerDraft, AnswerLog } from '../model/answer-log';
-import type { Answer } from '../model/job-answer';
 import { useRecord } from '../store/answers';
-import { useOutbox } from '../record/use-outbox';
+import { useAnswerSync } from '../record/answer-sync';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
 import { awayFor, type AwayRecord } from './away';
@@ -23,19 +22,6 @@ export interface DayHandle {
   readonly season: Season;
   readonly answer: (draft: AnswerDraft) => void;
   readonly retry: () => void;
-}
-
-const STATUS_OF_ANSWER: Readonly<Record<Answer, TaskStatus>> = {
-  done: 'completed',
-  declined: 'expired',
-  'not-today': 'released',
-  'not-yet': 'completed',
-};
-
-function statusOfTask(season: Season, log: AnswerLog | null, taskId: string): TaskStatus | null {
-  if (log === null || !candidatesById(season).has(taskId)) return null;
-  const answered = log.filter((record) => record.taskId === taskId).at(-1);
-  return answered === undefined ? 'released' : STATUS_OF_ANSWER[answered.answer];
 }
 
 function refusedHeadline(
@@ -93,12 +79,8 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
   const log = record.log;
   const awayRecord = useAway(today);
 
-  const outbox = useOutbox({
-    log,
-    origin: SEASON.origin,
-    statusOf: (taskId) => statusOfTask(SEASON, log, taskId),
-  });
-  const refusedJob = refusedHeadline(SEASON, units, outbox.refused);
+  const { refused } = useAnswerSync();
+  const refusedJob = refusedHeadline(SEASON, units, refused);
   const reading = readingOf({
     season: SEASON,
     log,

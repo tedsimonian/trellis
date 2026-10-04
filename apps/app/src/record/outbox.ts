@@ -1,12 +1,8 @@
-import {
-  statusChangeVerdict,
-  type StatusActor,
-  type StatusReason,
-  type TaskStatus,
-} from '@trellis/domain';
 import { z } from 'zod';
 
-import type { AnswerLog, AnswerRecord } from '../model/answer-log';
+import type { WireCandidate } from '../generated/seeded-season';
+import { answerKey, type AnswerLog, type AnswerRecord } from '../model/answer-log';
+import { mappedCard, mappedTaskId, spaceOfTask, type IdMap } from './account-ids';
 
 const deliverySchema = z.union([z.literal('sent'), z.strictObject({ refused: z.string().min(1) })]);
 
@@ -16,55 +12,60 @@ const outboxSchema = z.record(z.string(), deliverySchema);
 
 export type Outbox = z.infer<typeof outboxSchema>;
 
-export function deliveryKey(record: AnswerRecord): string {
-  return `${record.taskId}:${record.occurredAt}`;
-}
-
 export interface Sendable {
-  readonly taskId: string;
-  readonly status: TaskStatus;
-  readonly actor: StatusActor;
-  readonly reason: StatusReason;
-  readonly effectiveAt: string;
+  readonly task_key: string;
+  readonly occurred_at: string;
+  readonly answer: AnswerRecord['answer'];
+  readonly answered_on: string;
+  readonly effective_on: string | null;
+  readonly source: string | null;
+  readonly last_of_it: boolean | null;
+  readonly card: WireCandidate | null;
 }
 
-const ACTOR: StatusActor = 'user';
+export interface SendingGround {
+  readonly ids: IdMap;
+  readonly heldSpaces: ReadonlySet<string>;
+  readonly cardOf: (taskId: string) => WireCandidate | null;
+}
 
-export function sendableOf(record: AnswerRecord): Sendable | null {
-  if (record.answer === 'not-today' || record.answer === 'not-yet') return null;
-  if (record.answer === 'declined') {
-    return {
-      taskId: record.taskId,
-      status: 'expired',
-      actor: ACTOR,
-      reason: 'user_declined',
-      effectiveAt: record.occurredAt,
-    };
-  }
+// Decision 0039: why an answer waits for its space to reach the account.
+export function awaitsItsSpace(record: AnswerRecord, ground: SendingGround): boolean {
+  const space = spaceOfTask(record.taskId);
+  return ground.heldSpaces.has(space) && !ground.ids.spaces.has(space);
+}
+
+type DoneFields = Pick<Sendable, 'effective_on' | 'source' | 'last_of_it'>;
+
+const NOT_DONE: DoneFields = { effective_on: null, source: null, last_of_it: null };
+
+function doneFields(record: AnswerRecord): DoneFields {
+  if (record.answer !== 'done') return NOT_DONE;
   return {
-    taskId: record.taskId,
-    status: 'completed',
-    actor: ACTOR,
-    reason: 'user_completed',
-    effectiveAt: `${record.effectiveOn}T00:00:00.000Z`,
+    effective_on: record.effectiveOn,
+    source: record.source,
+    last_of_it: record.lastOfIt ?? null,
+  };
+}
+
+export function sendableOf(record: AnswerRecord, ground: SendingGround): Sendable {
+  const card = ground.cardOf(record.taskId);
+  return {
+    task_key: mappedTaskId(record.taskId, ground.ids),
+    occurred_at: record.occurredAt,
+    answer: record.answer,
+    answered_on: record.answeredOn,
+    ...doneFields(record),
+    card: card === null ? null : mappedCard(card, ground.ids),
   };
 }
 
 export function stillOwed(log: AnswerLog, outbox: Outbox): readonly AnswerRecord[] {
-  return log.filter(
-    (record) => sendableOf(record) !== null && outbox[deliveryKey(record)] === undefined,
-  );
+  return log.filter((record) => outbox[answerKey(record)] === undefined);
 }
 
-export function settledWithoutAsking(from: TaskStatus, sendable: Sendable): Delivery | null {
-  const verdict = statusChangeVerdict(from, sendable.status, sendable.actor);
-  if (verdict === 'change') return null;
-  if (verdict === 'repeat') return 'sent';
-  return { refused: `this job is already ${from}` };
-}
-
-export function withDelivery(outbox: Outbox, key: string, delivery: Delivery): Outbox {
-  return { ...outbox, [key]: delivery };
+export function withDeliveries(outbox: Outbox, delivered: Outbox): Outbox {
+  return Object.keys(delivered).length === 0 ? outbox : { ...outbox, ...delivered };
 }
 
 export function outboxFrom(stored: string | null): Outbox {
@@ -82,7 +83,7 @@ export function refusals(
 ): readonly { readonly record: AnswerRecord; readonly reason: string }[] {
   const found: { record: AnswerRecord; reason: string }[] = [];
   for (const record of log) {
-    const delivery = outbox[deliveryKey(record)];
+    const delivery = outbox[answerKey(record)];
     if (delivery !== undefined && delivery !== 'sent') {
       found.push({ record, reason: delivery.refused });
     }

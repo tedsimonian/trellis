@@ -25,6 +25,7 @@ import { candidatesById, placeOf, seasonPosition, type Season } from '../model/s
 import { chosenAnyway } from '../garden/chosen-anyway';
 import { sowingClosedOn } from '../garden/sowing-closed';
 import { completions, type AnswerLog, type Completion } from '../model/answer-log';
+import { revivedCard, type AnsweredCards } from '../model/answered-cards';
 import {
   NOTHING_FILED,
   NOTHING_WRITTEN,
@@ -238,13 +239,27 @@ function rowFor(book: BookEntry): DiaryRow {
   return { kind: 'failure', entry: { ...book.entry, changed } };
 }
 
+export interface Written {
+  readonly log: AnswerLog;
+  readonly cards: AnsweredCards;
+}
+
+function answeredCandidates(
+  season: Season,
+  cards: AnsweredCards,
+): ReadonlyMap<string, TaskCandidate> {
+  const held = new Map(Object.entries(cards).map(([id, card]) => [id, revivedCard(card)]));
+  for (const [id, candidate] of candidatesById(season)) held.set(id, candidate);
+  return held;
+}
+
 function entriesOf(
   season: Season,
-  log: AnswerLog,
+  { log, cards }: Written,
   today: CalendarDay,
   units: UnitPreferences,
 ): readonly BookEntry[] {
-  const candidates = candidatesById(season);
+  const candidates = answeredCandidates(season, cards);
   const answered = completions(log)
     .map((completion) => entryFor(completion, candidates, season, units))
     .filter((book): book is BookEntry => book !== null);
@@ -366,11 +381,11 @@ export function bookChrome(season: Season, today: CalendarDay): DiaryChrome {
 
 export function bookRows(
   season: Season,
-  log: AnswerLog,
+  written: Written,
   today: CalendarDay,
   units: UnitPreferences,
 ): readonly DiaryRow[] {
-  const entries = entriesOf(season, log, today, units);
+  const entries = entriesOf(season, written, today, units);
   const bookEmpty = entries.length === 0;
   const strip = stripOf(season, today).map((month) => month.key);
   return chapterKeys(entries, today, strip).flatMap((key) =>
