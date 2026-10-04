@@ -62,7 +62,7 @@ import {
   RESTING,
   SETTINGS,
   SUN,
-  WHAT_EACH_NEEDS,
+  WHAT_YOU_NEED_TO_GET,
 } from './garden/copy';
 import {
   addContainerQuestions,
@@ -185,6 +185,7 @@ interface TasksStackParamList extends Record<string, object | undefined> {
   Rest: { offer: RestOffer };
   ComingBack: { question: ComingBack };
   Move: { taskId: string };
+  Setup: { spaceId: string };
 }
 
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
@@ -377,6 +378,9 @@ function DayScreenRoute({
       onOpenGarden={() => {
         tabs.navigate('Garden');
       }}
+      onOpenSetup={(spaceId) => {
+        navigation.navigate('Setup', { spaceId });
+      }}
       onMovePlant={(taskId) => {
         navigation.navigate('Move', { taskId });
       }}
@@ -502,6 +506,7 @@ function TasksTab(): React.JSX.Element {
       <TasksStack.Screen component={RestOfferRoute} name="Rest" />
       <TasksStack.Screen component={ComingBackRoute} name="ComingBack" />
       <TasksStack.Screen component={MovePlantRoute} name="Move" />
+      <TasksStack.Screen component={SpaceSetupRoute} name="Setup" />
     </TasksStack.Navigator>
   );
 }
@@ -595,9 +600,6 @@ function gardenWaysOut(navigation: NativeStackNavigationProp<GardenStackParamLis
     },
     onOpenSettings: (spaceId) => {
       navigation.navigate('Settings', { spaceId });
-    },
-    onOpenSetup: (spaceId) => {
-      navigation.navigate('Setup', { spaceId });
     },
     onOpenSpace: (spaceId) => {
       navigation.navigate('Space', { spaceId });
@@ -786,7 +788,9 @@ function AddMoreRoute({
 function SpaceSetupRoute({
   navigation,
   route,
-}: NativeStackScreenProps<GardenStackParamList, 'Setup'>): React.JSX.Element {
+}:
+  | NativeStackScreenProps<TasksStackParamList, 'Setup'>
+  | NativeStackScreenProps<GardenStackParamList, 'Setup'>): React.JSX.Element {
   const { units } = useAccount();
   const { spaceId } = route.params;
   const held = useSetup(spaceId, units.preferences);
@@ -800,7 +804,7 @@ function SpaceSetupRoute({
         backLabel={BACK_FROM_SETUP}
         missing="space"
         onBack={back}
-        title={WHAT_EACH_NEEDS}
+        title={WHAT_YOU_NEED_TO_GET}
       />
     );
   }

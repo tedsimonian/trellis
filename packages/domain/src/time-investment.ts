@@ -125,7 +125,7 @@ export function withUnit(investment: TimeInvestment, unit: TimeUnit): TimeInvest
   };
 }
 
-const TIME_INVESTMENT_BY_WEEKLY_BAND: Readonly<Record<WeeklyTimeBudget, TimeInvestment>> = {
+export const TIME_INVESTMENT_BY_WEEKLY_BAND: Readonly<Record<WeeklyTimeBudget, TimeInvestment>> = {
   ten_minutes: { amount: positiveInt(10), unit: 'minute', period: 'week' },
   thirty_minutes: { amount: positiveInt(30), unit: 'minute', period: 'week' },
   one_hour: { amount: positiveInt(1), unit: 'hour', period: 'week' },

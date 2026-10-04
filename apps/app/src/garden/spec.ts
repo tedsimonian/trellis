@@ -125,3 +125,7 @@ export function containerSpecs(
 export function outstandingCount(specs: readonly ContainerSpec[]): number {
   return specs.filter((spec) => spec.mark !== 'have_it').length;
 }
+
+export function unansweredCount(specs: readonly ContainerSpec[]): number {
+  return specs.filter((spec) => spec.mark === 'not_said').length;
+}

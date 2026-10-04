@@ -297,17 +297,20 @@ export function ChoiceButton({
   leading = false,
   working = false,
   disabled = false,
+  spokenLabel,
 }: ControlProps & {
   readonly icon?: React.ReactNode;
   readonly selected?: boolean;
   readonly leading?: boolean;
   readonly working?: boolean;
+  readonly spokenLabel?: string;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   const drawing = choiceDrawing({ selected, marked: icon !== null, working, disabled });
   return (
     <Pressable
+      accessibilityLabel={spokenLabel}
       accessibilityRole="button"
       accessibilityState={{ busy: working, disabled: disabled || working, selected }}
       disabled={disabled || working}

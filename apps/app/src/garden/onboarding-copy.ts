@@ -246,7 +246,7 @@ export function timePhrase(amount: number, unit: TimeUnit): string {
 
 export const TIME_YOU_HAVE = 'Time you have';
 
-export const TIME_BODY = 'I use this to set how many jobs you get each week.';
+export const TIME_BODY = 'I use this to set how many tasks you get each week.';
 
 export const TIME_NOTE = 'Ten minutes a week is enough to grow something.';
 
@@ -291,6 +291,8 @@ export function removePlantLabel(name: string): string {
 export function plantLabel(count: number): string {
   return count === 1 ? 'Add plant' : 'Add plants';
 }
+
+export const START_GROWING = 'Start growing';
 
 export const PLANT_NOTHING_YET = 'Add at least one to carry on';
 

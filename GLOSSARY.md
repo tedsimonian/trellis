@@ -120,9 +120,9 @@ running. Never say it alone. `packages/domain/src/identity.ts`,
 
 **Time investment** — What the gardener said they can give, as an amount, a unit
 and a period. Onboarding and settings ask it with the same control. The five
-`weekly_time_budget` bands are what an older onboarding asked for, and the app
-now only reads one back off a phone that stored one.
-`packages/domain/src/time-investment.ts`
+`weekly_time_budget` bands are the plain choices that control offers, with an
+exact amount behind a link, and the app also reads one back off a phone that
+stored one. `packages/domain/src/time-investment.ts`
 
 **Plan** — Three unrelated things. A subscription tier, the schedule of jobs,
 and the container setting up recommends for one group of picks.

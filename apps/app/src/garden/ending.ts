@@ -9,6 +9,7 @@ import {
   PLANTING_YOUR_GARDEN,
   PLANT_NONE_OF_THESE,
   PLANT_NOTHING_YET,
+  START_GROWING,
   plantLabel,
 } from './onboarding-copy';
 import type { FailureHue } from '../message/statements';
@@ -44,7 +45,7 @@ function labelFor(state: EndingState, working: boolean): string {
   if (kind === 'another-space') return working ? ADDING_THIS_SPACE : ADD_THIS_SPACE;
   if (working) return kind === 'a-plant-here' ? PLANTING_IT : PLANTING_YOUR_GARDEN;
   const going = plantableIn(state);
-  if (going > 0) return plantLabel(going);
+  if (going > 0) return kind === 'first-garden' ? START_GROWING : plantLabel(going);
   return state.picks === 0 ? PLANT_NOTHING_YET : PLANT_NONE_OF_THESE;
 }
 

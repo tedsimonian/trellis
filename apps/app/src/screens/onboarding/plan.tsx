@@ -1,6 +1,7 @@
 import { color, tokens } from '@trellis/design-tokens';
 import {
   TIME_INVESTMENT_UNTIL_ASKED,
+  sameInvestment,
   type TimeInvestment,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -53,7 +54,7 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
           }}
         />
       </View>
-      <Note>{TIME_NOTE}</Note>
+      {sameInvestment(standing, TIME_INVESTMENT_UNTIL_ASKED) ? <Note>{TIME_NOTE}</Note> : null}
     </>
   );
 }

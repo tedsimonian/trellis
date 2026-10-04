@@ -12,7 +12,7 @@ export function SpaceSetupScreen({
   onBack,
 }: {
   readonly setup: SetupScreen;
-  readonly onMark: (plantingId: string, current: ReadinessMark) => void;
+  readonly onMark: (plantingId: string, mark: ReadinessMark) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
   return (

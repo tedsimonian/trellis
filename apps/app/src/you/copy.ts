@@ -4,6 +4,7 @@ import type {
   TimeInvestment,
   TimePeriod,
   TimeUnit,
+  WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import { timePhrase } from '../garden/onboarding-copy';
@@ -103,6 +104,17 @@ export const UNIT_LABEL: Readonly<Record<TimeUnit, string>> = {
 export function investmentPhrase(investment: TimeInvestment): string {
   return `${timePhrase(investment.amount, investment.unit)} ${EVERY[investment.period]}`;
 }
+
+export const TIME_CHOICE_LABEL: Readonly<Record<WeeklyTimeBudget, string>> = {
+  ten_minutes: 'About 10 minutes a week',
+  thirty_minutes: 'About 30 minutes a week',
+  one_hour: 'About an hour a week',
+  two_hours: 'About 2 hours a week',
+  hour_plus: '3 hours or more a week',
+};
+
+export const SET_EXACT_TIME = 'Set an exact amount';
+export const HIDE_EXACT_TIME = 'Hide the exact amount';
 
 export const LESS_TIME = 'Less time';
 export const MORE_TIME = 'More time';
