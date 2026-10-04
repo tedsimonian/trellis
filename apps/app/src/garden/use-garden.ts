@@ -13,13 +13,12 @@ import { gardenScreen, type GardenScreen } from './screen';
 export interface GardenHandle {
   readonly screen: GardenScreen | null;
   readonly plantings: number;
-  readonly open: (spaceId: string) => void;
   readonly openIndex: () => void;
   readonly find: (typed: string) => void;
   readonly startAgain: (spaceId: string) => void;
 }
 
-export function useGarden(units: UnitPreferences): GardenHandle {
+export function useGarden(units: UnitPreferences, openSpaceId: string | null): GardenHandle {
   const SEASON = useSeason();
   const GARDEN = gardenOf(SEASON);
   const PLANTINGS = GARDEN.spaces.reduce((total, space) => total + space.plantings.length, 0);
@@ -29,7 +28,6 @@ export function useGarden(units: UnitPreferences): GardenHandle {
 
   const store = useSeasonStore();
   const log = useRecord().log;
-  const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
   const [finding, setFinding] = useState('');
 
@@ -52,10 +50,6 @@ export function useGarden(units: UnitPreferences): GardenHandle {
   return {
     screen,
     plantings: PLANTINGS,
-    open: (spaceId: string) => {
-      setOpenSpaceId(spaceId);
-      setAtIndex(false);
-    },
     openIndex: () => {
       setAtIndex(true);
     },

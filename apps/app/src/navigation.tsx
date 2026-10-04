@@ -129,7 +129,7 @@ import { AccountScreen } from './screens/account-screen';
 import { AddMoreScreen } from './screens/add-more-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
-import { GardenScreen } from './screens/garden-screen';
+import { GardenScreen, type GardenWaysOut } from './screens/garden-screen';
 import { MissingAnswerScreen } from './screens/missing-answer-screen';
 import { MoveScreen } from './screens/move-screen';
 import { PlantScreen } from './screens/plant-screen';
@@ -493,6 +493,7 @@ function TasksTab(): React.JSX.Element {
 
 interface GardenStackParamList extends Record<string, object | undefined> {
   Garden: undefined;
+  Space: { spaceId: string };
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
   AddPlanting: { spaceId: string; containerId?: string };
@@ -516,38 +517,86 @@ interface GardenStackParamList extends Record<string, object | undefined> {
 
 const GardenStack = createNativeStackNavigator<GardenStackParamList>();
 
+function backToSpace(
+  navigation: NativeStackNavigationProp<GardenStackParamList>,
+  spaceId: string,
+  held: boolean,
+): void {
+  const open = navigation
+    .getState()
+    .routes.some(
+      (route) =>
+        route.name === 'Space' &&
+        (route.params as { spaceId?: string } | undefined)?.spaceId === spaceId,
+    );
+  if (held && open) navigation.popTo('Space', { spaceId });
+  else navigation.popTo('Garden');
+}
+
+function SpaceRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Space'>): React.JSX.Element | null {
+  const { units } = useAccount();
+  const { spaceId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+  if (space === undefined) return null;
+  return (
+    <GardenScreen
+      {...gardenWaysOut(navigation)}
+      onLeave={back}
+      openSpaceId={spaceId}
+      units={units.preferences}
+    />
+  );
+}
+
+function gardenWaysOut(navigation: NativeStackNavigationProp<GardenStackParamList>): GardenWaysOut {
+  return {
+    onAddContainer: (spaceId) => {
+      navigation.navigate('AddContainer', { spaceId });
+    },
+    onAddPlanting: (spaceId) => {
+      navigation.navigate('AddPlanting', { spaceId });
+    },
+    onAddSpace: () => {
+      navigation.navigate('AddSpace');
+    },
+    onOpenName: (target) => {
+      navigation.navigate(
+        'Name',
+        target.thing === 'container'
+          ? { spaceId: target.spaceId, containerId: target.containerId }
+          : { spaceId: target.spaceId },
+      );
+    },
+    onOpenPlant: (spaceId, plantingId) => {
+      navigation.navigate('Plant', { spaceId, plantingId });
+    },
+    onOpenSettings: (spaceId) => {
+      navigation.navigate('Settings', { spaceId });
+    },
+    onOpenSetup: (spaceId) => {
+      navigation.navigate('Setup', { spaceId });
+    },
+    onOpenSpace: (spaceId) => {
+      navigation.navigate('Space', { spaceId });
+    },
+  };
+}
+
 function GardenScreenRoute({
   navigation,
 }: NativeStackScreenProps<GardenStackParamList, 'Garden'>): React.JSX.Element {
   const { units } = useAccount();
   return (
     <GardenScreen
-      onAddContainer={(spaceId) => {
-        navigation.navigate('AddContainer', { spaceId });
-      }}
-      onAddPlanting={(spaceId) => {
-        navigation.navigate('AddPlanting', { spaceId });
-      }}
-      onAddSpace={() => {
-        navigation.navigate('AddSpace');
-      }}
-      onOpenName={(target) => {
-        navigation.navigate(
-          'Name',
-          target.thing === 'container'
-            ? { spaceId: target.spaceId, containerId: target.containerId }
-            : { spaceId: target.spaceId },
-        );
-      }}
-      onOpenPlant={(spaceId, plantingId) => {
-        navigation.navigate('Plant', { spaceId, plantingId });
-      }}
-      onOpenSettings={(spaceId) => {
-        navigation.navigate('Settings', { spaceId });
-      }}
-      onOpenSetup={(spaceId) => {
-        navigation.navigate('Setup', { spaceId });
-      }}
+      {...gardenWaysOut(navigation)}
+      onLeave={null}
+      openSpaceId={null}
       units={units.preferences}
     />
   );
@@ -718,7 +767,7 @@ function AddPlantingRoute({
       ? null
       : (space?.containers.find((held_) => held_.id === containerId) ?? undefined);
   const back = (): void => {
-    navigation.popTo('Garden');
+    backToSpace(navigation, spaceId, space !== undefined);
   };
 
   if (held !== null) {
@@ -844,7 +893,7 @@ function SpaceSettingsRoute({
   const { spaceId } = route.params;
   const space = garden.spaces.find((held) => held.id === spaceId);
   const back = (): void => {
-    navigation.popTo('Garden');
+    backToSpace(navigation, spaceId, space !== undefined);
   };
 
   if (space === undefined) {
@@ -1315,6 +1364,7 @@ function GardenTab(): React.JSX.Element {
   return (
     <GardenStack.Navigator screenOptions={{ headerShown: false }}>
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
+      <GardenStack.Screen component={SpaceRoute} name="Space" />
       <GardenStack.Screen component={PlantRoute} name="Plant" />
       <GardenStack.Screen component={AddMoreRoute} name="AddMore" />
       <GardenStack.Screen component={SpaceSetupRoute} name="Setup" />

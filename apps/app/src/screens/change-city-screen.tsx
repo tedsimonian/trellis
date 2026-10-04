@@ -7,6 +7,7 @@ import { CITY } from '../garden/copy';
 import { recordLine } from '../garden/give-back';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
+import { useHardwareBack } from '../ui/use-hardware-back';
 import { Band } from '../ui/band';
 import { ContentBlock } from '../ui/block';
 import { PrimaryButton, QuietButton } from '../ui/controls';
@@ -156,6 +157,7 @@ export function ChangeCityScreen({
   const today = deviceDateOf(useClock());
   const footPadding = useFootPadding(tokens.space.md);
   const giveBack = flow.step === 'found' && flow.found !== null;
+  useHardwareBack(flow.back);
 
   return (
     <View style={styles.page}>

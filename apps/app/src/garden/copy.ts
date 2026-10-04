@@ -43,6 +43,14 @@ export const AT_THE_INDEX = 'Index';
 
 export const UP_TO_GARDEN = 'Garden';
 
+export const DISCARD_YOUR_PICKS = 'Discard your picks?';
+
+export const PICKS_WILL_NOT_BE_KEPT = 'Leaving now means the plants you picked are not added.';
+
+export const DISCARD_PICKS = 'Discard';
+
+export const KEEP_PICKING = 'Keep picking';
+
 export const TASKS = 'Tasks';
 
 export const NOTHING_ASKING_FOR_THIS_PLANT = 'Nothing is asking for this one today.';

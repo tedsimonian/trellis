@@ -20,8 +20,10 @@ import { SpaceViewBody } from '../garden/space-view';
 import { BackIcon, EditIcon, GearIcon } from '../ui/icons';
 import { StandingFailure } from '../message/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
+import { useHardwareBack } from '../ui/use-hardware-back';
 
 export interface GardenWaysOut {
+  readonly onOpenSpace: (spaceId: string) => void;
   readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
   readonly onOpenSetup: (spaceId: string) => void;
   readonly onOpenName: (target: NameTarget) => void;
@@ -49,10 +51,12 @@ function OpenSpace({
   space,
   garden,
   waysOut,
+  onUp,
 }: {
   readonly space: SpaceView;
   readonly garden: GardenHandle;
   readonly waysOut: GardenWaysOut;
+  readonly onUp: () => void;
 }): React.JSX.Element {
   const { onOpenPlant, onOpenSetup, onOpenName, onOpenSettings, onAddPlanting, onAddContainer } =
     waysOut;
@@ -63,7 +67,7 @@ function OpenSpace({
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
         <AppBar
-          leading={<UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={garden.openIndex} />}
+          leading={<UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={onUp} />}
           meta={space.meta}
           title={space.name}
           titleControl={
@@ -118,30 +122,56 @@ function OpenSpace({
   );
 }
 
-export function GardenScreen({
-  units,
-  ...waysOut
+function Shown({
+  garden,
+  screen,
+  onLeave,
+  waysOut,
 }: {
-  readonly units: UnitPreferences;
-} & GardenWaysOut): React.JSX.Element {
+  readonly garden: GardenHandle;
+  readonly screen: GardenScreenValue;
+  readonly onLeave: (() => void) | null;
+  readonly waysOut: GardenWaysOut;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const garden = useGarden(units);
-  const screen: GardenScreenValue | null = garden.screen;
-
-  if (screen === null) return <View style={styles.page} />;
-
   if (screen.index !== null) {
     return (
       <SpaceIndex
         index={screen.index}
         onAdd={waysOut.onAddSpace}
         onFind={garden.find}
-        onOpen={garden.open}
+        onOpen={waysOut.onOpenSpace}
         plantings={garden.plantings}
         search={screen.search}
       />
     );
   }
   if (screen.space === null) return <View style={styles.page} />;
-  return <OpenSpace garden={garden} space={screen.space} waysOut={waysOut} />;
+  return (
+    <OpenSpace
+      garden={garden}
+      onUp={onLeave ?? garden.openIndex}
+      space={screen.space}
+      waysOut={waysOut}
+    />
+  );
+}
+
+export function GardenScreen({
+  units,
+  openSpaceId,
+  onLeave,
+  ...waysOut
+}: {
+  readonly units: UnitPreferences;
+  readonly openSpaceId: string | null;
+  readonly onLeave: (() => void) | null;
+} & GardenWaysOut): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const garden = useGarden(units, openSpaceId);
+  useHardwareBack(onLeave);
+
+  const screen: GardenScreenValue | null = garden.screen;
+  if (screen === null) return <View style={styles.page} />;
+  return <Shown garden={garden} onLeave={onLeave} screen={screen} waysOut={waysOut} />;
 }
