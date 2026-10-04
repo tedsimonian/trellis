@@ -169,9 +169,10 @@ export function GardenScreen({
 } & GardenWaysOut): React.JSX.Element {
   const styles = useThemed(THEMES);
   const garden = useGarden(units, openSpaceId);
-  useHardwareBack(onLeave);
-
   const screen: GardenScreenValue | null = garden.screen;
+  const showsSpace = screen !== null && screen.index === null && screen.space !== null;
+  useHardwareBack(onLeave ?? (showsSpace ? garden.openIndex : null));
+
   if (screen === null) return <View style={styles.page} />;
   return <Shown garden={garden} onLeave={onLeave} screen={screen} waysOut={waysOut} />;
 }
