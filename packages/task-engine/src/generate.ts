@@ -44,6 +44,7 @@ import {
   standsInTheOutdoorForecast,
   type TaskCandidate,
   type TaskFamily,
+  type TooLateToCropReason,
   type Urgency,
   WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
@@ -90,6 +91,7 @@ import {
 } from './dates.js';
 import { askIfFinished, type FinishedTriggers } from './finished.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
+import { tooLateToCrop, tooLateWords } from './late-planting.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 import {
@@ -990,8 +992,8 @@ function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
   if (stageWanting(crop, planting, 'harden_off') === null) return;
 
   const days = crop.sowing.hardening_off_days;
-  const plantOut = plantOutDate(context, crop);
-  const opens = hardeningOffOpens(context, crop);
+  const plantOut = plantOutDate(context, item);
+  const opens = hardeningOffOpens(context, item);
   if (days === undefined || plantOut === null || opens === null) return;
 
   const chain = hardeningChain(plantingsHardeningOff(context.space, crop));
@@ -1215,7 +1217,7 @@ function plantOutAfterTheFrost(
 ): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const plantOut = plantOutDate(context, crop);
+  const plantOut = plantOutDate(context, item);
   if (plantOut === null) return;
 
   const reason = transplantHold(context, crop, planting, plantOut);
@@ -1250,6 +1252,48 @@ function moveWhenGrown(builder: Builder, item: ResolvedPlanting, spacing: Curate
 function stillGrowingOnHold(context: GenerationContext, ready: Date | null): string | null {
   if (ready === null || passDay(context).getTime() >= ready.getTime()) return null;
   return `the seedlings grow on under cover until ${formatIsoDate(ready)}, which is as long after sowing as this crop's record says they need before they move`;
+}
+
+function plantsOutOn(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+  springPlantOut: Date,
+): Date {
+  const days = crop.sowing.hardening_off_days;
+  const schedule =
+    days === undefined || !hardensOffHere(context) ? null : hardeningSchedule(Math.round(days.max));
+  const remaining =
+    schedule === null ? 0 : Math.max(0, schedule.length - planting.hardening_off_days_done);
+  return projectedPlantingOut(springPlantOut, passDay(context), remaining);
+}
+
+interface LatePlants {
+  readonly reason: TooLateToCropReason;
+  readonly plantOut: Date;
+}
+
+function latePlantsOf(context: GenerationContext, item: ResolvedPlanting): LatePlants | null {
+  const { crop, planting } = item;
+  const springPlantOut = plantOutDate(context, item);
+  if (springPlantOut === null || !isUnderCover(crop, planting)) return null;
+  const plantOut = plantsOutOn(context, crop, planting, springPlantOut);
+  const reason = tooLateToCrop(context, crop, plantOut);
+  return reason === null ? null : { reason, plantOut };
+}
+
+function unlessTooLate(
+  family: 'transplant' | 'harden_off',
+  rule: (builder: Builder, item: ResolvedPlanting) => void,
+): (builder: Builder, item: ResolvedPlanting) => void {
+  return (builder, item) => {
+    const late = latePlantsOf(builder.context, item);
+    if (late === null) {
+      rule(builder, item);
+      return;
+    }
+    hold(builder, family, item, tooLateWords(late.reason, late.plantOut), { note: late.reason });
+  };
 }
 
 function transplantHold(
@@ -2283,6 +2327,25 @@ function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, labe
   return `the ${label} had to be here by ${by}, which has already passed`;
 }
 
+function acquireIsHeld(
+  builder: Builder,
+  need: SupplyNeed,
+  dates: AcquisitionDates,
+  label: string,
+): boolean {
+  const { context } = builder;
+  const late = need.supply === 'plant' ? latePlantsOf(context, need.item) : null;
+  if (late !== null) {
+    hold(builder, 'acquire', need.item, tooLateWords(late.reason, late.plantOut), {
+      note: late.reason,
+    });
+    return true;
+  }
+  if (!lastDayHasPassed(dates.inHandBy, passDay(context))) return false;
+  hold(builder, 'acquire', need.item, acquisitionIsOverReason(need, dates, label));
+  return true;
+}
+
 function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const { context } = builder;
   const dates = acquisitionDates(need, passDay(context));
@@ -2296,10 +2359,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
     });
     return;
   }
-  if (lastDayHasPassed(inHandBy, passDay(context))) {
-    hold(builder, 'acquire', need.item, acquisitionIsOverReason(need, dates, label));
-    return;
-  }
+  if (acquireIsHeld(builder, need, dates, label)) return;
 
   const day = passDay(context);
   const start = day.getTime() > opens.getTime() ? day : opens;
@@ -2336,7 +2396,9 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
 }
 
 function ruleAcquire(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  for (const need of collectSupplyNeeds(builder.context, items)) {
+  const { context } = builder;
+  const cropsThisYear = (item: ResolvedPlanting): boolean => latePlantsOf(context, item) === null;
+  for (const need of collectSupplyNeeds(context, items, cropsThisYear)) {
     pushAcquire(builder, need);
   }
 }
@@ -2584,7 +2646,7 @@ const CONTAINER_RULES: readonly ((builder: Builder, items: readonly ResolvedPlan
 const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowDirect,
   ruleSowIndoor,
-  ruleTransplant,
+  unlessTooLate('transplant', ruleTransplant),
   ruleGreenhouseCondition,
   ruleAskIfFinished,
   ruleWaterOutdoor,
@@ -2596,7 +2658,7 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   rulePinch,
   rulePollinate,
   ruleHarvest,
-  ruleHardenOff,
+  unlessTooLate('harden_off', ruleHardenOff),
   ruleSowSuccession,
 ];
 

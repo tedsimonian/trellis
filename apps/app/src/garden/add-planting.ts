@@ -129,24 +129,25 @@ interface NewPlantingInput {
   readonly container?: Container | null;
 }
 
-function plantingFor(input: NewPlantingInput): Planting | null {
-  const container = input.container ?? containerForCrop(input.space, input.crop);
-  if (container === null) return null;
+function sharingFor(input: NewPlantingInput, container: Container): number {
   const standing = input.space.plantings.filter(
     (planting) => planting.container_id === container.id,
   ).length;
+  return standing + (input.othersArriving ?? 0) + 1;
+}
+
+function plantingFor(input: NewPlantingInput): Planting | null {
+  const container = input.container ?? containerForCrop(input.space, input.crop);
+  if (container === null) return null;
   return {
     id: `${input.space.id}-${input.crop.slug}-${input.today}`,
     container_id: container.id,
     crop_slug: input.crop.slug,
-    quantity: plantCountFor({
-      container,
-      crop: input.crop,
-      sharing: standing + (input.othersArriving ?? 0) + 1,
-    }),
+    quantity: plantCountFor({ container, crop: input.crop, sharing: sharingFor(input, container) }),
     ...beginningOf({
       crop: input.crop,
       struggle: input.struggle,
+      exposure: input.space.exposure,
       route: input.route ?? null,
       along: input.along ?? null,
       kind: container.kind,
