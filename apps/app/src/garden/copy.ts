@@ -565,6 +565,8 @@ export function plantsInThemValue(plants: number): string {
 
 export const NOTHING_IN_THEM_YET = 'nothing in them yet';
 
+export const NOTHING_IN_THEM_NOW = 'nothing in them now';
+
 export const NOTHING_GROWING_YET = 'Nothing growing yet';
 
 export const NOTHING_GROWING_NOW = 'Nothing growing now';
