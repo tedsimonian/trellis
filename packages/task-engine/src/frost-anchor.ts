@@ -80,21 +80,24 @@ export interface AutumnEnd {
 }
 
 function unheardPastTheAverage(
-  clear: ForecastDay | undefined,
+  held: ForecastDay | undefined,
   next: ForecastDay,
   average: CalendarDay,
 ): boolean {
-  return clear !== undefined && next.date > average && next.date > nightAfter(clear.date);
+  return held !== undefined && next.date > average && next.date > nightAfter(held.date);
 }
 
-function endsTheWait(answered: readonly ForecastDay[], average: CalendarDay): number {
-  return answered.findIndex(
-    (day, at) => isFrostyNight(day) || unheardPastTheAverage(answered[at - 1], day, average),
+function endsTheWait(held: readonly ForecastDay[], average: CalendarDay): number {
+  return held.findIndex(
+    (day, at) => isFrostyNight(day) || unheardPastTheAverage(held[at - 1], day, average),
   );
 }
 
-function lastClearBefore(answered: readonly ForecastDay[], at: number): ForecastDay | undefined {
-  return at === -1 ? answered.at(-1) : answered[at - 1];
+function lastClearBefore(held: readonly ForecastDay[], at: number): ForecastDay | undefined {
+  return held
+    .slice(0, at === -1 ? held.length : at)
+    .filter(frostWasAnswered)
+    .at(-1);
 }
 
 // Decision 0041: which night ends a tender plant, and what stands in when the weather shows no frost.
@@ -104,14 +107,12 @@ export function firstAutumnFrostNight(
   year: number,
 ): AutumnEnd {
   const opens = autumnOpensOn(climate, year);
-  const answered = [...weather.inDateOrder()].filter(
-    (day) => day.date >= opens && frostWasAnswered(day),
-  );
+  const held = [...weather.inDateOrder()].filter((day) => day.date >= opens);
   const average = formatIsoDate(endOfTheGrowingSeason(climate, year));
-  const at = endsTheWait(answered, average);
-  const stop = answered[at];
+  const at = endsTheWait(held, average);
+  const stop = held[at];
   if (stop !== undefined && isFrostyNight(stop)) return { night: stop.date, lastClearNight: null };
-  const clear = lastClearBefore(answered, at);
+  const clear = lastClearBefore(held, at);
   if (clear === undefined) return { night: average, lastClearNight: null };
   return { night: laterOf(nightAfter(clear.date), average), lastClearNight: clear.date };
 }

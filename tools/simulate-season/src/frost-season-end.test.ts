@@ -118,6 +118,18 @@ await test('a tender plant ends after the last clear night when the unanswered n
   assert.equal(away.lastClearNight, '2027-10-09');
   assert.ok(away.night < '2027-11-06');
 
+  const silent = forecastDays(
+    recording.days.map((day) =>
+      day.date === '2027-10-20'
+        ? { ...day, frost_band: null, frost_probability: null, frost_member_count: 0 as const }
+        : day,
+    ),
+  );
+  assert.deepEqual(firstAutumnFrostNight(climate, silent, 2027), {
+    night: RECORDED_FROST_NIGHT,
+    lastClearNight: null,
+  });
+
   const early = firstAutumnFrostNight(climate, unheard('2027-09-20', '2027-10-05'), 2027);
   assert.deepEqual(early, { night: RECORDED_FROST_NIGHT, lastClearNight: null });
 });
