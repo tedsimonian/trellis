@@ -42,7 +42,11 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
       'sow.direct.in_the_greenhouse_unread',
       'harden_off.overnight',
       'transplant.plant_out',
+      'transplant.plant_out_planter',
       'transplant.plant_out_greenhouse',
+      'transplant.plant_out_greenhouse_planter',
+      'sow.direct.in_a_greenhouse_planter',
+      'sow.direct.in_a_greenhouse_planter_unread',
     ],
   },
   {
@@ -59,6 +63,7 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
       'sow.direct.in_a_planter',
       'sow.direct.in_a_planter_unread',
       'transplant.plant_out',
+      'transplant.plant_out_planter',
     ],
   },
   {
@@ -69,7 +74,12 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     reach: 'every_day_bears_on_it',
     wording: 'spans_a_run_of_days',
     reads: 'the_days_own_weather',
-    argues_for: ['water.outdoor.dry_spell', 'water.outdoor.keep_it_even'],
+    argues_for: [
+      'water.outdoor.dry_spell',
+      'water.outdoor.keep_it_even',
+      'water.outdoor.planter_dry_spell',
+      'water.outdoor.planter_keep_it_even',
+    ],
   },
   {
     id: 'the_stretch_dries_the_ground',
@@ -80,7 +90,12 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     reach: 'every_day_bears_on_it',
     wording: 'spans_a_run_of_days',
     reads: 'the_days_own_weather',
-    argues_for: ['water.outdoor.dry_spell', 'water.outdoor.keep_it_even'],
+    argues_for: [
+      'water.outdoor.dry_spell',
+      'water.outdoor.keep_it_even',
+      'water.outdoor.planter_dry_spell',
+      'water.outdoor.planter_keep_it_even',
+    ],
   },
 ];
 

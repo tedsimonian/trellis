@@ -2,7 +2,9 @@ import {
   bedGrowingAreaCm2,
   type Container,
   type ContainerKind,
+  growingAreaCm2Each,
   type GrowingMedium,
+  isPlot,
   mediaForContainer,
   positiveInt,
   type PositiveInt,
@@ -147,7 +149,28 @@ interface Room {
   readonly basis: CapacityBasis;
 }
 
+const ONE_EACH = 1;
+
+function roomInEachContainer(container: Container, crop: CropRecord | undefined): Room {
+  const footprint = crop === undefined ? null : rungTaken(narrowLadderCm2(crop.sowing));
+  const areaCm2 = growingAreaCm2Each(container);
+  const count = footprint === null || areaCm2 === null ? 0 : Math.floor(areaCm2 / footprint.cm2);
+  if (footprint === null || count <= ONE_EACH) {
+    return { count: ONE_EACH, basis: 'one_for_each_container' };
+  }
+  return { count, basis: footprint.basis };
+}
+
+export function plantsPerContainerFor(input: CapacityInput): PositiveInt {
+  const room = capacityFor(input).count;
+  return positiveInt(Math.max(ONE_EACH, Math.ceil(room / input.container.quantity)));
+}
+
 function roomFor(container: Container, crop: CropRecord | undefined, shares: PositiveInt): Room {
+  if (!isPlot(container.kind)) {
+    const each = roomInEachContainer(container, crop);
+    return { count: Math.floor((each.count * container.quantity) / shares), basis: each.basis };
+  }
   const footprint = footprintFor(crop, container.width_cm);
   const areaCm2 = bedGrowingAreaCm2(container);
   if (footprint === null || areaCm2 === null) {
