@@ -4,6 +4,7 @@ import {
   isPlot,
   type Container,
   type GardenSpace,
+  type Planting,
 } from '@trellis/domain';
 import type { Measurement, UnitPreferences } from '@trellis/domain';
 
@@ -45,6 +46,7 @@ import {
   CONTENTS,
   NAME,
   NOT_SAID_YET,
+  NOTHING_IN_THEM_NOW,
   NOTHING_IN_THEM_YET,
   plantsGoTooLine,
   plantsInThemValue,
@@ -57,6 +59,7 @@ import {
   THAT_IS_HOW_MANY,
   VOLUME,
 } from './copy';
+import { plantCount } from '../model/plant-count';
 import { sentenceCase } from '../model/words';
 import { objectNoun } from './space';
 import type { ContainerSize } from '../model/season';
@@ -104,8 +107,12 @@ export interface ContainerList {
   readonly add: string;
 }
 
+function plantingsIn(space: GardenSpace, container: Container): readonly Planting[] {
+  return space.plantings.filter((planting) => planting.container_id === container.id);
+}
+
 function plantsIn(space: GardenSpace, container: Container): number {
-  return space.plantings.filter((planting) => planting.container_id === container.id).length;
+  return plantCount(plantingsIn(space, container));
 }
 
 function sizeFigureOf(
@@ -170,7 +177,9 @@ function listCaptionFor(space: GardenSpace, container: Container, units: UnitPre
   const size = containerSizeClause(sizeFiguresOf(container, units), units);
   const since = container.resting_since;
   if (since !== undefined) return `${size}, ${containerRestingClause(since)}`;
-  return plantsIn(space, container) === 0 ? `${size}, ${NOTHING_IN_THEM_YET}` : size;
+  const held = plantingsIn(space, container);
+  if (plantCount(held) > 0) return size;
+  return `${size}, ${held.length === 0 ? NOTHING_IN_THEM_YET : NOTHING_IN_THEM_NOW}`;
 }
 
 function fillValue(filled: boolean | undefined): string {

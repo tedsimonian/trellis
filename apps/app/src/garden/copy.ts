@@ -129,12 +129,8 @@ export const GROWING_QUIETLY = 'Growing quietly';
 
 export const NOTHING_DATED = 'Nothing dated';
 
-export function gardenMeta(spaces: number, plantings: number): string {
-  return `${String(spaces)} ${spaces === 1 ? 'space' : 'spaces'} · ${plantingsCounted(plantings)}`;
-}
-
-export function plantingsCounted(plantings: number): string {
-  return `${String(plantings)} ${plantings === 1 ? 'planting' : 'plantings'}`;
+export function gardenMeta(spaces: number, plants: number): string {
+  return `${String(spaces)} ${spaces === 1 ? 'space' : 'spaces'} · ${plantCountLabel(plants)}`;
 }
 
 export function cropsNotNamed(crops: number): string {
@@ -568,6 +564,12 @@ export function plantsInThemValue(plants: number): string {
 }
 
 export const NOTHING_IN_THEM_YET = 'nothing in them yet';
+
+export const NOTHING_IN_THEM_NOW = 'nothing in them now';
+
+export const NOTHING_GROWING_YET = 'Nothing growing yet';
+
+export const NOTHING_GROWING_NOW = 'Nothing growing now';
 
 function soilDepthClause(depth: Measurement | null, units: UnitPreferences): string | null {
   if (depth === null) return null;
