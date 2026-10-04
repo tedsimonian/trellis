@@ -882,11 +882,14 @@ function withHeldRemovals(
   held: readonly HeldRemoval[],
   answered: ReadonlySet<string>,
 ): WireSeededSeason | null {
-  return held.reduce<WireSeededSeason | null>(
-    (shown, { removal, today }) =>
-      shown === null ? shown : (withRemoved(shown, removal, today, answered) ?? shown),
-    wire,
-  );
+  return held.reduce<WireSeededSeason | null>((shown, { removal, today }) => {
+    if (shown === null) return shown;
+    if (removal.kind === 'planting' && removal.ending !== undefined) {
+      const { spaceId, plantingId, ending } = removal;
+      return withEnded(shown, { spaceId, plantingId, ending, on: today }, today, answered);
+    }
+    return withRemoved(shown, removal, today, answered) ?? shown;
+  }, wire);
 }
 
 function withEnded(

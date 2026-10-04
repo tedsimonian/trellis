@@ -46,6 +46,15 @@ function entriesIn(rows: readonly { readonly kind: string }[]): number {
   return rows.filter((row) => row.kind === 'entry' || row.kind === 'failure').length;
 }
 
+function settle(store: SeasonHandle, removal: Removal, today: CalendarDay): void {
+  if (removal.kind === 'planting' && removal.ending !== undefined) {
+    const { spaceId, plantingId, ending } = removal;
+    store.end({ spaceId, plantingId, ending, on: today }, today);
+    return;
+  }
+  store.remove(removal, today);
+}
+
 function leaveTheGarden(
   store: SeasonHandle,
   removal: Removal,
@@ -53,18 +62,12 @@ function leaveTheGarden(
   say: SaySnackbar,
 ): void {
   if (removal.kind === 'account') return;
-  if (removal.kind === 'planting' && removal.ending !== undefined) {
-    const { spaceId, plantingId, ending } = removal;
-    store.end({ spaceId, plantingId, ending, on: today }, today);
-    return;
-  }
-  store.remove(removal, today);
+  settle(store, removal, today);
   say(REMOVED);
 }
 
 function waitsForUndo(removal: Removal, ask: RemovalAsk): boolean {
-  if (removal.kind === 'account' || ask.typedName !== null) return false;
-  return removal.kind !== 'planting' || removal.ending === undefined;
+  return removal.kind !== 'account' && ask.typedName === null;
 }
 
 interface HeldRemoval {
@@ -89,7 +92,7 @@ async function removeAfterUndo(
     return;
   }
   for (const reason of outcome.unfinished) logFailure('removal', reason);
-  store.remove(removal, deviceDateOf(clock));
+  settle(store, removal, deviceDateOf(clock));
 }
 
 function accountEntries(
