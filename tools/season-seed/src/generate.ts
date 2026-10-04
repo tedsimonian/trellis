@@ -312,6 +312,8 @@ const CALENDAR_DAY_KEYS: readonly string[] = [
   'rested_while_away_on',
   'opens_on',
   'last_sowing_on',
+  'shut_on',
+  'next_chance_on',
 ];
 
 const POSITIVE_INT_KEYS: readonly string[] = [

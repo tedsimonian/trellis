@@ -1,9 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace, HeldNote, SowingOpensReason } from '@trellis/domain';
+import type { GardenSpace, HeldNote, SowingOpensReason, SowingShutReason } from '@trellis/domain';
 
 import { HELD_SENTENCE } from '../held/spoken';
 
 const SOWING_OPENS = 'sowing_opens';
+
+const SOWING_SHUT = 'sowing_shut';
 
 export interface WaitingToSow {
   readonly plantingId: string;
@@ -45,19 +47,29 @@ function cropOfPlanting(
   return crops.get(planting.crop_slug) ?? null;
 }
 
+function shutFactFor(notes: readonly HeldNote[], plantingId: string): SowingShutReason | null {
+  for (const note of notes) {
+    if (note.planting_id === plantingId && note.reason.kind === SOWING_SHUT) return note.reason;
+  }
+  return null;
+}
+
+function sentenceFor(notes: readonly HeldNote[], plantingId: string): string | null {
+  const opens = sowingFactFor(notes, plantingId);
+  if (opens !== null) return HELD_SENTENCE.sowing_opens(opens);
+  const shut = shutFactFor(notes, plantingId);
+  return shut === null ? null : HELD_SENTENCE.sowing_shut(shut);
+}
+
 export function waitingToSow(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   notes: readonly HeldNote[],
   plantingId: string,
 ): WaitingToSow | null {
-  const fact = sowingFactFor(notes, plantingId);
-  if (fact === null) return null;
+  const sentence = sentenceFor(notes, plantingId);
+  if (sentence === null) return null;
   const crop = cropOfPlanting(space, crops, plantingId);
   if (crop === null) return null;
-  return {
-    plantingId,
-    cropName: crop.common_name,
-    sentence: HELD_SENTENCE.sowing_opens(fact),
-  };
+  return { plantingId, cropName: crop.common_name, sentence };
 }

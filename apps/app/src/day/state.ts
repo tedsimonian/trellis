@@ -16,8 +16,13 @@ export type ProgressSegment =
 
 export type Stage =
   | { readonly kind: 'working'; readonly task: Task; readonly interrupt: boolean }
-  | { readonly kind: 'finished'; readonly done: number; readonly heldBack: number }
-  | { readonly kind: 'rest' };
+  | {
+      readonly kind: 'finished';
+      readonly done: number;
+      readonly heldBack: number;
+      readonly closedSowings: string | null;
+    }
+  | { readonly kind: 'rest'; readonly closedSowings: string | null };
 
 export interface DayScreen {
   readonly date: CalendarDay;
@@ -72,10 +77,16 @@ function doneCount(stack: DayStack, answers: Answers): number {
 }
 
 function stageOf(stack: DayStack, answers: Answers): Stage {
-  if (stack.tasks.length === 0) return { kind: 'rest' };
+  const { closedSowings } = stack;
+  if (stack.tasks.length === 0) return { kind: 'rest', closedSowings };
   const task = currentTask(stack, answers);
   if (task === null) {
-    return { kind: 'finished', done: doneCount(stack, answers), heldBack: stack.heldBack };
+    return {
+      kind: 'finished',
+      done: doneCount(stack, answers),
+      heldBack: stack.heldBack,
+      closedSowings,
+    };
   }
   return { kind: 'working', task, interrupt: task.weather_dependent };
 }
@@ -88,6 +99,7 @@ function emptyStack(date: CalendarDay): DayStack {
     heldBackHorizon: THIS_MONTH,
     next: null,
     restReason: null,
+    closedSowings: null,
   };
 }
 

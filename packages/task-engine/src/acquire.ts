@@ -60,6 +60,7 @@ export type SupplyNeed =
       readonly citedField: string;
       readonly plantCount: number;
       readonly hardeningDays: number | null;
+      readonly afterTheSowingClosed: boolean;
     }
   | {
       readonly supply: 'growing_medium';
@@ -269,7 +270,7 @@ export function canBeBoughtAsPlants(crop: CropRecord): boolean {
   );
 }
 
-function plantNeedFor(
+export function plantNeedFor(
   context: GenerationContext,
   group: readonly ResolvedPlanting[],
 ): SupplyNeed | null {
@@ -301,6 +302,7 @@ function plantNeedOutdoors(
     citedField: 'sowing.hardening_off_days',
     plantCount,
     hardeningDays: run,
+    afterTheSowingClosed: false,
   };
 }
 
@@ -318,6 +320,7 @@ function plantNeedIndoors(
     citedField: 'sowing.propagation_methods',
     plantCount,
     hardeningDays: null,
+    afterTheSowingClosed: false,
   };
 }
 

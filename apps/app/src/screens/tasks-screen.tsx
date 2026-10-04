@@ -180,14 +180,29 @@ function StageView({
   if (stage.kind === 'finished') {
     return (
       <Statement
-        detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
+        detail={withClosedSowings(
+          filed === null ? null : filedOnLine(nearDayName(filed, today)),
+          stage.closedSowings,
+        )}
         next={next}
         sentence={finishedSentence(stage.heldBack)}
         today={today}
       />
     );
   }
-  return <Statement detail={restReason} next={next} sentence={REST_SENTENCE} today={today} />;
+  return (
+    <Statement
+      detail={withClosedSowings(restReason, stage.closedSowings)}
+      next={next}
+      sentence={REST_SENTENCE}
+      today={today}
+    />
+  );
+}
+
+function withClosedSowings(detail: string | null, closedSowings: string | null): string | null {
+  const lines = [detail, closedSowings].filter((line): line is string => line !== null);
+  return lines.length === 0 ? null : lines.join(' ');
 }
 
 interface AnswerControls {

@@ -41,8 +41,16 @@ export function wantsSupply(planting: Planting, supply: SupplyKind): boolean {
   );
 }
 
+function standsInForASowing(planting: Planting, supply: SupplyKind): boolean {
+  return supply === 'plant' && planting.status === 'planned' && planting.source === 'seed';
+}
+
 export function acquiringStarts(planting: Planting, supply: SupplyKind): boolean {
-  return supply === 'plant' && planting.status === 'planned' && beginningWants(planting, supply);
+  return (
+    supply === 'plant' &&
+    planting.status === 'planned' &&
+    (beginningWants(planting, supply) || standsInForASowing(planting, supply))
+  );
 }
 
 export function plantingAfterAcquiring(
@@ -51,7 +59,14 @@ export function plantingAfterAcquiring(
   on: CalendarDay,
 ): Planting {
   if (!acquiringStarts(planting, supply)) return planting;
-  return { ...planting, status: 'active', started_on: on, stage_entered_on: on };
+  const started: Planting = { ...planting, status: 'active', started_on: on, stage_entered_on: on };
+  return standsInForASowing(planting, supply)
+    ? { ...started, source: 'seedling', raised_under_cover: true }
+    : started;
+}
+
+function isCovered(one: Planting, named: Planting, supply: SupplyKind): boolean {
+  return beginningWants(one, supply) || (one === named && standsInForASowing(one, supply));
 }
 
 export function plantingsCoveredBy(
@@ -65,8 +80,8 @@ export function plantingsCoveredBy(
   return space.plantings.filter(
     (one) =>
       one.status === 'planned' &&
-      beginningWants(one, supply) &&
-      supplyGroupKey(one, supply) === key,
+      supplyGroupKey(one, supply) === key &&
+      isCovered(one, named, supply),
   );
 }
 
