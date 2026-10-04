@@ -2,11 +2,7 @@ import {
   defaultUnitPreferences,
   temperatureUnitSchema,
   unitSystemSchema,
-  TEMPERATURE_UNIT_VALUES,
-  UNIT_SYSTEM_VALUES,
-  type TemperatureUnit,
   type UnitPreferences,
-  type UnitSystem,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -112,17 +108,4 @@ export function accountUnitPreferencesFrom(row: unknown): UnitPreferences | null
   const { length_unit_system: length, temperature_unit: temperature } = parsed.data;
   if (length === null || temperature === null) return null;
   return { length, temperature };
-}
-
-function nextIn<T extends string>(values: readonly T[], current: T): T {
-  const index = values.indexOf(current);
-  return values[(index + 1) % values.length] ?? current;
-}
-
-export function nextLengthSystem(current: UnitSystem): UnitSystem {
-  return nextIn(UNIT_SYSTEM_VALUES, current);
-}
-
-export function nextTemperatureUnit(current: TemperatureUnit): TemperatureUnit {
-  return nextIn(TEMPERATURE_UNIT_VALUES, current);
 }

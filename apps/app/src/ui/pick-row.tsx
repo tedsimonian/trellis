@@ -22,6 +22,29 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
     },
+    fact: {
+      alignItems: 'baseline',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: tokens.space.sm,
+      justifyContent: 'space-between',
+      paddingHorizontal: PICK_ROW_INSET,
+      paddingVertical: tokens.space['2xs'],
+    },
+    factCaption: {
+      ...textStyle('bodyMedium'),
+      color: color('text.primary', scheme),
+      flexBasis: '100%',
+    },
+    factLabel: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
+    factValue: {
+      ...textStyle('bodyMedium'),
+      color: color('text.primary', scheme),
+      flexShrink: 1,
+    },
     group: {
       alignSelf: 'stretch',
     },
@@ -109,6 +132,16 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
   const styles = useThemed(THEMES);
 
   const act = onOpen ?? onPress;
+
+  if (act === undefined && selected === undefined) {
+    return (
+      <View accessible style={styles.fact}>
+        <Text style={styles.factLabel}>{label}</Text>
+        {value === undefined ? null : <Text style={styles.factValue}>{value}</Text>}
+        {caption === undefined ? null : <Text style={styles.factCaption}>{caption}</Text>}
+      </View>
+    );
+  }
 
   const content = (
     <>

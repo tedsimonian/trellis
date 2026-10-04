@@ -9,7 +9,6 @@ export const ROW_NAME = {
   plants: 'Plants',
   entries: 'Diary entries',
   containers: 'Containers',
-  standing: 'Plants standing in them',
   jobs: 'Jobs still planned',
   sown: 'Sown',
 } as const;

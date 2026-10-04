@@ -10,6 +10,9 @@ const CARD_GAP = tokens.space.sm;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    cards: {
+      gap: CARD_GAP,
+    },
     group: {
       gap: CARD_GAP,
     },
@@ -33,7 +36,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-export function PlantsList({
+export function PlantCards({
   plants,
   onOpenPlant,
 }: {
@@ -43,11 +46,7 @@ export function PlantsList({
   const styles = useThemed(THEMES);
   if (plants.length === 0) return null;
   return (
-    <View style={styles.group}>
-      <View style={styles.heading}>
-        <Text style={styles.headingLabel}>{WHAT_IS_GROWING_HERE}</Text>
-        <View style={styles.headingRule} />
-      </View>
+    <View style={styles.cards}>
       {plants.map((plant) => (
         <PlantCard
           count={plant.count}
@@ -66,6 +65,26 @@ export function PlantsList({
           where={plant.where}
         />
       ))}
+    </View>
+  );
+}
+
+export function PlantsList({
+  plants,
+  onOpenPlant,
+}: {
+  readonly plants: readonly PlantRow[];
+  readonly onOpenPlant: ((plantingId: string) => void) | null;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (plants.length === 0) return null;
+  return (
+    <View style={styles.group}>
+      <View style={styles.heading}>
+        <Text style={styles.headingLabel}>{WHAT_IS_GROWING_HERE}</Text>
+        <View style={styles.headingRule} />
+      </View>
+      <PlantCards onOpenPlant={onOpenPlant} plants={plants} />
     </View>
   );
 }

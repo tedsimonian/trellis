@@ -1,6 +1,7 @@
-import type { CalendarDay, GardenSpace, Planting, TaskCandidate } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, TaskCandidate } from '@trellis/domain';
 
 import { dayAndShortMonth } from '../model/calendar';
+import { plantCount } from '../model/plant-count';
 import { jobKey } from '../model/job-key';
 import { spaceIn, type Season } from '../model/season';
 import { measured, type TableFigure } from '../ui/figures';
@@ -70,16 +71,12 @@ function jobsStillPlanned(
   return jobs.size;
 }
 
-function plantsIn(plantings: readonly Planting[]): number {
-  return plantings.reduce((total, planting) => total + planting.quantity, 0);
-}
-
 function containersIn(space: GardenSpace): number {
   return space.containers.reduce((total, container) => total + container.quantity, 0);
 }
 
 function accountSubject(season: Season, entries: number): Subject {
-  const plants = season.spaces.reduce((total, space) => total + plantsIn(space.plantings), 0);
+  const plants = season.spaces.reduce((total, space) => total + plantCount(space.plantings), 0);
   return {
     name: ACCOUNT_NAME,
     rows: [
@@ -106,7 +103,7 @@ function spaceSubject(
     name: space.name,
     rows: [
       ...countedRow(ROW_NAME.containers, containersIn(space)),
-      ...countedRow(ROW_NAME.standing, plantsIn(space.plantings)),
+      ...countedRow(ROW_NAME.plants, plantCount(space.plantings)),
       ...countedRow(ROW_NAME.jobs, jobs),
     ],
   };
@@ -131,7 +128,7 @@ function containerSubject(
   );
   return {
     name: container.label,
-    rows: [...countedRow(ROW_NAME.standing, plantsIn(inside)), ...countedRow(ROW_NAME.jobs, jobs)],
+    rows: [...countedRow(ROW_NAME.plants, plantCount(inside)), ...countedRow(ROW_NAME.jobs, jobs)],
   };
 }
 

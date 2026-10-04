@@ -132,14 +132,14 @@ function GroupView({
 
 export function SpaceIndex({
   index,
-  plantings,
+  plants,
   search,
   onOpen,
   onAdd,
   onFind,
 }: {
   readonly index: GardenIndex;
-  readonly plantings: number;
+  readonly plants: number;
   readonly search: IndexSearch | null;
   readonly onOpen: (spaceId: string) => void;
   readonly onAdd: () => void;
@@ -154,7 +154,7 @@ export function SpaceIndex({
       <ContentBlock style={styles.block}>
         <AppBar
           leading={null}
-          meta={gardenMeta(spaces, plantings)}
+          meta={gardenMeta(spaces, plants)}
           title={GARDEN_HEADING}
           titleControl={null}
           trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
