@@ -28,8 +28,8 @@
 --
 -- The result is arbitrary caller-written prose in a user-marked diary entry, on
 -- the gardener's own task. It is not reachable from the app:
--- `apps/app/src/record/post-status.ts` passes neither field, and "I did not"
--- travels as `expired` plus `user`, which files nothing by design. Nothing this
+-- the app's call to `set_task_status` passed neither field, and "I did not"
+-- travelled as `expired` plus `user`, which files nothing by design. Nothing this
 -- product does today depends on the path, so closing it costs nothing.
 --
 -- The blast radius was always bounded and self-inflicted: the caller is read

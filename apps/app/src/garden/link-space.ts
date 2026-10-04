@@ -1,5 +1,10 @@
 import { heldSpaceIdentitySchema, type MintedGarden } from '@trellis/db/garden';
 import type { Container, GardenSpace } from '@trellis/domain';
+
+export type SpaceToRecognise = Pick<
+  GardenSpace,
+  'id' | 'name' | 'exposure' | 'placement' | 'containers'
+>;
 import { z } from 'zod';
 
 import { accountNameFor, type AccountNames } from '../model/identities';
@@ -11,12 +16,21 @@ const heldContainerSchema = z.object({
   label: z.string(),
 });
 
+const heldPlantingSchema = z.object({
+  id: z.string().min(1),
+  container_id: z.string().min(1),
+  device_id: z.string().nullable(),
+});
+
+export type HeldPlanting = z.infer<typeof heldPlantingSchema>;
+
 const heldSpaceSchema = heldSpaceIdentitySchema.extend({
   device_id: z.string().nullable(),
   // PostgREST hands a to-one embed over as an object rather than as an array.
   // https://docs.postgrest.org/en/v12/references/api/resource_embedding.html
   locations: z.object({ id: z.string().min(1), climate_cell_key: z.string().nullable() }),
   containers: z.array(heldContainerSchema),
+  plantings: z.array(heldPlantingSchema).default([]),
 });
 
 const heldSpacesSchema = z.array(heldSpaceSchema);
@@ -84,7 +98,7 @@ function linkedContainers(
 }
 
 export function deviceSpaceFingerprint(
-  space: GardenSpace,
+  space: SpaceToRecognise,
   cellKey: string,
   names: AccountNames,
 ): string {
@@ -104,12 +118,15 @@ export type SpaceRecognition =
 const ABSENT: SpaceRecognition = { kind: 'absent' };
 const ALIKE: SpaceRecognition = { kind: 'alike' };
 
-export function heldExactly(space: GardenSpace, held: readonly HeldSpace[]): readonly HeldSpace[] {
+export function heldExactly(
+  space: SpaceToRecognise,
+  held: readonly HeldSpace[],
+): readonly HeldSpace[] {
   return held.filter((row) => row.id === space.id || row.device_id === space.id);
 }
 
 function heldAlike(
-  space: GardenSpace,
+  space: SpaceToRecognise,
   cellKey: string,
   held: readonly HeldSpace[],
   names: AccountNames,
@@ -123,7 +140,7 @@ function heldAlike(
 }
 
 export function recogniseSpace(
-  space: GardenSpace,
+  space: SpaceToRecognise,
   cellKey: string,
   held: readonly HeldSpace[],
   names: AccountNames,
@@ -144,7 +161,7 @@ export function recogniseSpace(
 }
 
 export function linkSpace(
-  space: GardenSpace,
+  space: SpaceToRecognise,
   cellKey: string,
   held: readonly HeldSpace[],
   names: AccountNames,

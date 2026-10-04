@@ -366,6 +366,7 @@ function recordFor(planting: Planting, crops: ReadonlyMap<string, CropRecord>): 
 }
 
 export interface NewPlantingInSpace extends PlantingColumns {
+  readonly key: string;
   readonly garden_space_id: string;
   readonly container_id: string;
   readonly crop_slug: string;
@@ -380,6 +381,7 @@ export interface NewPlantingInput {
 
 export function newPlanting(input: NewPlantingInput): NewPlantingInSpace {
   return {
+    key: input.planting.id,
     garden_space_id: input.garden_space_id,
     container_id: input.container_id,
     crop_slug: input.planting.crop_slug,
