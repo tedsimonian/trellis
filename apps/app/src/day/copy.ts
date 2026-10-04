@@ -331,7 +331,7 @@ export const FAILED_HEADING = 'I could not save that';
 export const FAILED_SENTENCE =
   'Your answer is still here and I will try again. Nothing has been lost.';
 
-export const REFUSED_HEADING = 'That one did not stand';
+export const REFUSED_HEADING = 'I could not save that to your account';
 
 export function refusedSentence(job: string): string {
   return `I could not save your answer to "${job}" to your account. It is still on this phone, so stay signed in here to keep it in your diary.`;

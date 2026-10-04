@@ -2,7 +2,13 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { newPlanting, type MintedGarden, type NewPlantingInSpace } from '@trellis/db/garden';
 import type { GardenSpace, Planting } from '@trellis/domain';
 
-import { plantingIdentityFrom, plantingTarget, withPlantingIdentities } from '../model/identities';
+import {
+  plantingIdentityFor,
+  plantingIdentityFrom,
+  plantingTarget,
+  withPlantingIdentities,
+} from '../model/identities';
+import { mintOneAtATime } from './minting';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
 export type PlantingWriteOutcome =
@@ -33,7 +39,7 @@ function reasonFrom(thrown: unknown): string {
   return thrown instanceof Error ? thrown.message : String(thrown);
 }
 
-function documentFor(
+export function documentFor(
   minted: MintedGarden,
   planting: Planting,
   crops: ReadonlyMap<string, CropRecord>,
@@ -58,6 +64,10 @@ function nameOne(named: Map<string, string>, plantingId: string, answer: unknown
   if (minted !== null) named.set(plantingId, minted);
 }
 
+function unnamed(minted: MintedGarden, plantings: readonly Planting[]): readonly Planting[] {
+  return plantings.filter((planting) => plantingIdentityFor(minted, planting.id) === null);
+}
+
 async function sendEach(
   call: AddPlantingCall,
   minted: MintedGarden,
@@ -65,7 +75,7 @@ async function sendEach(
 ): Promise<SentPlantings> {
   const named = new Map<string, string>();
   let count = 0;
-  for (const planting of garden.plantings) {
+  for (const planting of unnamed(minted, garden.plantings)) {
     const document = documentFor(minted, planting, garden.crops);
     if (document === null) return { outcome: refused(NO_CONTAINER_IDENTITY, count), named };
     const answer = await call(document);
@@ -86,7 +96,7 @@ async function rememberNamed(
   await steps.remember(spaceId, withPlantingIdentities(minted, Object.fromEntries(sent.named)));
 }
 
-export async function publishPlantings(
+async function publishing(
   steps: PlantingWriteSteps,
   garden: PlantingsToWrite,
 ): Promise<PlantingWriteOutcome> {
@@ -99,4 +109,11 @@ export async function publishPlantings(
   } catch (thrown) {
     return refused(reasonFrom(thrown), 0);
   }
+}
+
+export function publishPlantings(
+  steps: PlantingWriteSteps,
+  garden: PlantingsToWrite,
+): Promise<PlantingWriteOutcome> {
+  return mintOneAtATime(() => publishing(steps, garden));
 }

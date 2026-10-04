@@ -28,10 +28,11 @@ import {
   recogniseSpace,
   type HeldSpace,
 } from './link-space';
+import { catchUpPlantings, owedPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
 import { mintOneAtATime } from './minting';
 import type { ReadSpacesCall } from './space-identity';
 
-export interface CatchUpSteps {
+export interface CatchUpSteps extends PlantingCatchUpSteps {
   readonly readIdentities: () => PromiseLike<GardenIdentities>;
   readonly readSpaces: ReadSpacesCall;
   readonly createGarden: CreateGardenCall;
@@ -207,21 +208,41 @@ async function settleEach(
   return filed;
 }
 
-async function runCatchUp(steps: CatchUpSteps, garden: MeasuredGarden): Promise<CatchUpOutcome> {
-  const identities = await steps.readIdentities();
-  const outstanding = outstandingSpaces(garden.spaces, identities);
+async function catchUpSpaces(
+  steps: CatchUpSteps,
+  garden: MeasuredGarden,
+  outstanding: readonly GardenSpace[],
+  identities: GardenIdentities,
+  held: readonly HeldSpace[],
+): Promise<CatchUpOutcome> {
   if (outstanding.length === 0) return NOTHING;
-  const { data, error } = await steps.readSpaces();
-  if (error !== null) throw new Error(error.message);
   const plan = catchUpPlan(
     outstanding,
     identities,
-    heldSpacesFrom(data),
+    held,
     garden.cell.cell_key,
     await steps.readAccountNames(),
   );
   if (plan.alike.length > 0) logFailure(GARDEN_NOT_CAUGHT_UP, HANDSET_HOLDS_ALIKE);
   return await settleEach(steps, garden, plan);
+}
+
+async function heldNow(steps: CatchUpSteps): Promise<readonly HeldSpace[]> {
+  const { data, error } = await steps.readSpaces();
+  if (error !== null) throw new Error(error.message);
+  return heldSpacesFrom(data);
+}
+
+async function runCatchUp(steps: CatchUpSteps, garden: MeasuredGarden): Promise<CatchUpOutcome> {
+  const identities = await steps.readIdentities();
+  const outstanding = outstandingSpaces(garden.spaces, identities);
+  if (outstanding.length === 0 && owedPlantings(garden.spaces, identities).length === 0) {
+    return NOTHING;
+  }
+  const held = await heldNow(steps);
+  const filed = await catchUpSpaces(steps, garden, outstanding, identities, held);
+  await catchUpPlantings(steps, garden.spaces, { held, crops: garden.crops });
+  return filed;
 }
 
 export function catchUpGarden(
