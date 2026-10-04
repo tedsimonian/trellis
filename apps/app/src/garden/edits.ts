@@ -2,6 +2,7 @@ import type {
   CalendarDay,
   Container,
   GardenSpace,
+  GreenhouseHeating,
   GreenhouseThermometer,
   GreenhouseVentilation,
   Location,
@@ -152,6 +153,11 @@ export type GardenEdit =
       readonly shade: ShadeLevel;
     }
   | {
+      readonly kind: 'heating';
+      readonly spaceId: string;
+      readonly heating: GreenhouseHeating;
+    }
+  | {
       readonly kind: 'thermometer';
       readonly spaceId: string;
       readonly thermometer: GreenhouseThermometer;
@@ -187,6 +193,7 @@ export interface GardenAnswers {
   readonly containers: Readonly<Record<string, string>>;
   readonly covers: Readonly<Record<string, boolean>>;
   readonly sun: Readonly<Record<string, SunAnswer>>;
+  readonly heaters: Readonly<Record<string, GreenhouseHeating>>;
   readonly thermometers: Readonly<Record<string, GreenhouseThermometer>>;
   readonly vents: Readonly<Record<string, GreenhouseVentilation>>;
   readonly containerSizes: Readonly<Record<string, ContainerSize>>;
@@ -270,6 +277,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   containers: {},
   covers: {},
   sun: {},
+  heaters: {},
   thermometers: {},
   vents: {},
   containerSizes: {},
@@ -331,6 +339,11 @@ function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
       spaces.map(
         (space) =>
           [space.id, { hours: space.sun_hours_estimate, shade: space.shade_level }] as const,
+      ),
+    ),
+    heaters: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.greenhouse === undefined ? [] : [[space.id, space.greenhouse.heating] as const],
       ),
     ),
     thermometers: Object.fromEntries(
@@ -611,18 +624,33 @@ function sunOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null
   };
 }
 
+function owedIfChanged<Answer>(
+  published: Answer | undefined,
+  now: Answer,
+  edit: GardenEdit,
+): GardenEdit | null {
+  return published === undefined || published === now ? null : edit;
+}
+
 function fittingsOwed(space: GardenSpace, known: PublishedAnswers): readonly (GardenEdit | null)[] {
   const glass = space.greenhouse;
   if (glass === undefined) return [];
-  const thermometer = known.thermometers[space.id];
-  const vents = known.vents[space.id];
   return [
-    thermometer === undefined || thermometer === glass.thermometer
-      ? null
-      : { kind: 'thermometer', spaceId: space.id, thermometer: glass.thermometer },
-    vents === undefined || vents === glass.ventilation
-      ? null
-      : { kind: 'vents', spaceId: space.id, ventilation: glass.ventilation },
+    owedIfChanged(known.heaters[space.id], glass.heating, {
+      kind: 'heating',
+      spaceId: space.id,
+      heating: glass.heating,
+    }),
+    owedIfChanged(known.thermometers[space.id], glass.thermometer, {
+      kind: 'thermometer',
+      spaceId: space.id,
+      thermometer: glass.thermometer,
+    }),
+    owedIfChanged(known.vents[space.id], glass.ventilation, {
+      kind: 'vents',
+      spaceId: space.id,
+      ventilation: glass.ventilation,
+    }),
   ];
 }
 
@@ -819,6 +847,10 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     ...known,
     sun: { ...known.sun, [edit.spaceId]: { hours: edit.hours, shade: edit.shade } },
   }),
+  heating: (known, edit) => ({
+    ...known,
+    heaters: { ...known.heaters, [edit.spaceId]: edit.heating },
+  }),
   thermometer: (known, edit) => ({
     ...known,
     thermometers: { ...known.thermometers, [edit.spaceId]: edit.thermometer },
@@ -865,6 +897,7 @@ export function knownAfter(
     containers: { ...now.containers, ...known.containers },
     covers: { ...coversOfUnseenPlants(now, known), ...known.covers },
     sun: { ...now.sun, ...known.sun },
+    heaters: { ...now.heaters, ...known.heaters },
     thermometers: { ...now.thermometers, ...known.thermometers },
     vents: { ...now.vents, ...known.vents },
     containerSizes: { ...now.containerSizes, ...known.containerSizes },

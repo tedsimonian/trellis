@@ -11,8 +11,8 @@ values:
     rationale: Open to weather. Joins the frost, rain and forecast-driven watering rules.
   - value: greenhouse
     rationale: >-
-      Under cover, joined to the weather tables but reading them differently. A
-      first-class third model and not outdoor with an offset: an unheated
+      Under cover, joined to the weather tables but reading them differently.
+      Its heating decides which calendar it keeps: decisions/0042. An unheated
       structure gives no frost protection at dawn and can overheat by an amount
       nobody can predict.
   - value: indoor

@@ -81,7 +81,7 @@ function growingList(input: GrowingListInput): Shortlist {
     struggles: struggles.sort(byName),
     catalogue: everyCrop,
     size: 0,
-    exposure: facts.exposure,
+    place: facts,
     forSpring: false,
     offeredNothingBecause: null,
   };
@@ -101,6 +101,7 @@ export function growingListForContainer(input: ContainerGrowingInput): Shortlist
     catalogue: input.catalogue,
     facts: {
       exposure: input.space.exposure,
+      greenhouse: input.space.greenhouse,
       containers: [containerFactsOf(input.container)],
       sunHours: input.space.sun_hours_estimate,
       climate: input.climate,

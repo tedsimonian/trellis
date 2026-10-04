@@ -2,7 +2,8 @@ import {
   SOWING_LOOKAHEAD_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
-  facesTheOutdoorNight,
+  calendarOf,
+  keepsAnOutdoorSeason,
   lastDayHasPassed,
   containerInASentence,
   isPlot,
@@ -86,12 +87,20 @@ function sowingStarts(context: GenerationContext, item: ResolvedPlanting): reado
   return starts.sort((left, right) => left.on.getTime() - right.on.getTime());
 }
 
+function directSowingWeeks(
+  crop: CropRecord,
+): CropRecord['sowing']['sow_outdoor_weeks_relative_to_last_frost'] {
+  return crop.sowing.propagation_methods.includes('direct_sow')
+    ? crop.sowing.sow_outdoor_weeks_relative_to_last_frost
+    : undefined;
+}
+
 function outdoorStart(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
   const { crop } = item;
-  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  if (weeks === undefined || !crop.sowing.propagation_methods.includes('direct_sow')) return null;
+  const weeks = directSowingWeeks(crop);
+  if (weeks === undefined) return null;
   const window =
-    nextSowWindow(crop, context.climate, passDay(context), weeks, context.space.exposure) ??
+    nextSowWindow(crop, context.climate, passDay(context), weeks, context.space) ??
     insistedSowWindow(context, item, weeks);
   if (window === null) return null;
   return {
@@ -106,7 +115,7 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
   const window =
     insistedIndoorSowWindow(context, item) ??
-    indoorSowWindow(crop, context.climate, seasonYearIn(context, crop), context.space.exposure);
+    indoorSowWindow(crop, context.climate, seasonYearIn(context, crop), context.space);
   if (window === null) return null;
   return {
     on: window.opens,
@@ -179,13 +188,7 @@ function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): S
   }
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor === undefined) return null;
-  const window = nextSowWindow(
-    crop,
-    context.climate,
-    passDay(context),
-    outdoor,
-    context.space.exposure,
-  );
+  const window = nextSowWindow(crop, context.climate, passDay(context), outdoor, context.space);
   if (window === null) return null;
   return {
     on: window.opens,
@@ -272,7 +275,7 @@ function plantNeedFor(
   const first = group[0];
   if (first === undefined) return null;
   const plantCount = group.reduce((total, item) => total + item.planting.quantity, 0);
-  return facesTheOutdoorNight(context.space.exposure)
+  return keepsAnOutdoorSeason(context.space)
     ? plantNeedOutdoors(context, first, plantCount)
     : plantNeedIndoors(context, first, plantCount);
 }
@@ -291,7 +294,11 @@ function plantNeedOutdoors(
     item,
     neededOn: opens,
     usableUntil: addDays(
-      endOfTheGrowingSeason(context.climate, seasonYearIn(context, item.crop)),
+      endOfTheGrowingSeason(
+        context.climate,
+        calendarOf(context.space),
+        seasonYearIn(context, item.crop),
+      ),
       -run,
     ),
     citedField: 'sowing.hardening_off_days',

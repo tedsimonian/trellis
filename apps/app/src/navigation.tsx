@@ -96,7 +96,7 @@ import {
   restOfferScreen,
   spaceAfterRestAnswer,
 } from './garden/resting';
-import { fittingAfterPress, spaceSettings } from './garden/space-settings';
+import { fittingAfterPress, isFitted, spaceSettings } from './garden/space-settings';
 import {
   sunAnswer,
   sunQuestionAfter,
@@ -1017,8 +1017,7 @@ function SpaceSettingsRoute({
         onFitting: (fitting) => {
           const glass = space.greenhouse;
           if (glass === undefined) return;
-          const fitted =
-            fitting === 'thermometer' ? glass.thermometer !== 'none' : glass.ventilation !== 'none';
+          const fitted = isFitted(glass, fitting);
           store.setFitting(spaceId, fittingAfterPress(fitting, fitted), today);
         },
         onResting: () => {

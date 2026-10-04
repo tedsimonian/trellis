@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { CalendarDay, ClimateCell, Exposure, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, ClimateCell, GrowingPlace, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -254,7 +254,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
         <PickList
           at={at}
           climate={props.climate}
-          exposure={props.shortlist.exposure}
+          place={props.shortlist.place}
           onToggle={props.onToggle}
           picks={props.picks}
           room={props.room}
@@ -304,7 +304,7 @@ function Narrowing({
       <NothingOffered climate={climate} shortlist={shortlist} today={today} />
     );
   }
-  const line = shortlistLine(offered, climate, today, shortlist.exposure, shortlist.forSpring);
+  const line = shortlistLine(offered, climate, today, shortlist.place, shortlist.forSpring);
   return (
     <Question
       body={
@@ -337,7 +337,7 @@ interface PickListProps {
   readonly climate: ClimateCell;
   readonly at: Date;
   readonly room?: ReadonlyMap<string, string> | undefined;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
 }
 
 function EscapeRoute({
@@ -385,20 +385,24 @@ function PlantingRoom({
   return <Card body={PLANTING_ROOM_NOTE} heading={roomHeading('plantings', roomLeft)} />;
 }
 
+function anyTimeBodyFor(place: GrowingPlace): AroundTheTown {
+  return ANY_TIME_SHORTLIST_BODY[place.exposure === 'greenhouse' ? 'greenhouse' : 'indoor'];
+}
+
 function shortlistLine(
   offered: readonly ShortlistRow[],
   climate: ClimateCell,
   today: CalendarDay,
-  exposure: Exposure,
+  place: GrowingPlace,
   forSpring: boolean,
 ): AroundTheTown {
   const opens = shortlistOpensOn(
     offered.map((row) => row.crop),
     climate,
     dayStartOf(today),
-    exposure,
+    place,
   );
-  if (opens === 'any_time') return ANY_TIME_SHORTLIST_BODY;
+  if (opens === 'any_time') return anyTimeBodyFor(place);
   const month = opens === null ? null : monthName(windowDateOf(opens));
   return forSpring ? planForSpringBody(month) : shortlistBody(month);
 }
@@ -410,7 +414,7 @@ function Pick({
   climate,
   at,
   room,
-  exposure,
+  place,
 }: PickListProps & { readonly row: ShortlistRow }): React.JSX.Element {
   return (
     <CropPick
@@ -420,9 +424,9 @@ function Pick({
         onToggle(row.crop.slug);
       }}
       room={room?.get(row.crop.slug) ?? null}
-      span={seasonSpanFor(row.crop, climate, at, exposure)}
+      span={seasonSpanFor(row.crop, climate, at, place)}
     >
-      <ConditionSentences exposure={exposure} verdicts={row.report.verdicts} />
+      <ConditionSentences place={place} verdicts={row.report.verdicts} />
     </CropPick>
   );
 }
@@ -525,7 +529,7 @@ export function PlantsBody(
       />
       <CatalogueRows
         columns={catalogueColumns(arrangement, width)}
-        exposure={props.shortlist.exposure}
+        place={props.shortlist.place}
         onGrow={props.onGrow}
         picks={props.picks}
         rows={narrowedCatalogue(catalogue, { filter, search })}
@@ -597,14 +601,14 @@ function lineKey(line: readonly (CatalogueRow | null)[]): string {
 function CatalogueRows({
   rows,
   columns,
-  exposure,
+  place,
   picks,
   search,
   onGrow,
 }: {
   readonly rows: readonly CatalogueRow[];
   readonly columns: number;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
   readonly picks: readonly string[];
   readonly search: string;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
@@ -622,7 +626,7 @@ function CatalogueRows({
               <View key={row.crop.slug} style={styles.cell}>
                 <CatalogueCard
                   added={picks.includes(row.crop.slug)}
-                  exposure={exposure}
+                  place={place}
                   onGrow={onGrow}
                   row={row}
                 />
@@ -638,12 +642,12 @@ function CatalogueRows({
 function CatalogueCard({
   row,
   added,
-  exposure,
+  place,
   onGrow,
 }: {
   readonly row: CatalogueRow;
   readonly added: boolean;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
 }): React.JSX.Element {
   const { status } = row.report;
@@ -654,7 +658,7 @@ function CatalogueCard({
       rule={STATUS_RULE[status]}
       taken={added}
     >
-      <ConditionSentences exposure={exposure} verdicts={row.report.verdicts} />
+      <ConditionSentences place={place} verdicts={row.report.verdicts} />
       <CatalogueFoot added={added} onGrow={onGrow} row={row} />
     </Card>
   );
@@ -704,13 +708,13 @@ function CataloguePress({
 
 function ConditionSentences({
   verdicts,
-  exposure,
+  place,
 }: {
   readonly verdicts: readonly ConditionVerdict[];
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const groups = conditionGroups(verdicts, exposure);
+  const groups = conditionGroups(verdicts, place);
   const open = groups.unanswered.length + groups.notAskedYet.length > 0;
   return (
     <View style={styles.sentences}>

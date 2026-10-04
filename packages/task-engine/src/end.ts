@@ -1,11 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  calendarOf,
   type CalendarDay,
   type ClimateCell,
   formatIsoDate,
   type FrostTolerance,
   type GardenSpace,
   type HarvestMethod,
+  keepsAnOutdoorSeason,
   parseIsoDate,
   type Planting,
   type PlantingStatus,
@@ -14,7 +16,6 @@ import {
 import { carriesOverBetweenSeasons } from './finished.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { frostToleranceAtStage, isUnderCover } from './generate.js';
-import { greenhouseProfileOf } from './greenhouse.js';
 import { advancedPlanting } from './stage.js';
 
 const HARVEST_TAKES_THE_WHOLE_PLANT: Readonly<Record<HarvestMethod, boolean>> = {
@@ -50,7 +51,7 @@ export const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = [
 // An unheated greenhouse sits close to outside air by dawn, so it is no shelter from a frost.
 function facesTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
   if (isUnderCover(crop, planting)) return false;
-  return space.exposure === 'outdoor' || greenhouseProfileOf(space)?.heating === 'none';
+  return keepsAnOutdoorSeason(space);
 }
 
 function isStandingTender(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
@@ -82,7 +83,9 @@ export function plantingAfterAutumn(
   climate: ClimateCell,
   on: CalendarDay,
 ): Planting {
-  const frostDay = formatIsoDate(endOfTheGrowingSeason(climate, seasonYearOf(planting)));
+  const frostDay = formatIsoDate(
+    endOfTheGrowingSeason(climate, calendarOf(space), seasonYearOf(planting)),
+  );
   if (on < frostDay) return planting;
   const atTheFrost = advancedPlanting(crop, planting, frostDay);
   if (!isStandingTender(space, crop, atTheFrost)) return planting;

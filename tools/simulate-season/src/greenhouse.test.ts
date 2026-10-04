@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  addDays,
+  calendarDay,
+  differenceInDays,
+  forecastSchema,
+  type GardenSpace,
+  formatIsoDate,
+  type GreenhouseProfile,
+  parseIsoDate,
+  readForecast,
+  type TaskCandidate,
+} from '@trellis/domain';
+import {
+  loadGuardedCell,
+  loadSpaceFiles,
+  loadValidatedCrops,
+  unitPreferencesFrom,
+} from '@trellis/garden-loader';
+import { endOfTheGrowingSeason, nextSowWindow, replaySeason } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import { simulateSeason } from './simulate.js';
+
+const FIRST_DAY = calendarDay('2027-03-01');
+
+const [bed] = await loadSpaceFiles(['fixtures/minneapolis-nine-crop-bed.yaml']);
+const [glass] = await loadSpaceFiles(['fixtures/minneapolis-nine-crop-greenhouse.yaml']);
+const [growing] = await loadSpaceFiles(['fixtures/minneapolis-greenhouse.yaml']);
+assert.ok(bed);
+assert.ok(glass);
+assert.ok(growing);
+const recording = forecastSchema.parse(
+  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
+);
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const { cell: climate } = await loadGuardedCell(bed, FIRST_DAY);
+const lettuce = crops.get('lettuce');
+assert.ok(lettuce);
+const lettuceWeeks = lettuce.sowing.sow_outdoor_weeks_relative_to_last_frost;
+assert.ok(lettuceWeeks);
+
+function fitted(change: Partial<GreenhouseProfile>, space: GardenSpace = glass): GardenSpace {
+  assert.ok(space.greenhouse);
+  return { ...space, greenhouse: { ...space.greenhouse, ...change } };
+}
+
+function lettuceSownIn(space: GardenSpace): GardenSpace {
+  const [first] = space.plantings;
+  assert.ok(first);
+  return {
+    ...space,
+    plantings: [{ ...first, crop_slug: 'lettuce', raised_under_cover: false, status: 'planned' }],
+  };
+}
+
+function lettuceOpensIn(space: GardenSpace): Date {
+  assert.ok(lettuce && lettuceWeeks);
+  const window = nextSowWindow(lettuce, climate, parseIsoDate(FIRST_DAY), lettuceWeeks, space);
+  assert.ok(window);
+  return window.opens;
+}
+
+function released(space: GardenSpace): readonly (TaskCandidate & { readonly on: string })[] {
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast(recording),
+    from: FIRST_DAY,
+  });
+  return season.days.flatMap((day) =>
+    day.released.map((candidate) => ({ ...candidate, on: day.date })),
+  );
+}
+
+await test('an unheated greenhouse gets about two more weeks at each end of the season', () => {
+  const unheated = fitted({ heating: 'none' });
+  assert.equal(differenceInDays(lettuceOpensIn(unheated), lettuceOpensIn(bed)), 14);
+  const outdoorEnd = endOfTheGrowingSeason(climate, 'outdoor', 2027);
+  const glassEnd = endOfTheGrowingSeason(climate, 'unheated_greenhouse', 2027);
+  assert.equal(differenceInDays(outdoorEnd, glassEnd), 14);
+});
+
+await test('a heated greenhouse can be sown on any day of the year', () => {
+  const opens = lettuceOpensIn(fitted({ heating: 'frost_free_heater' }));
+  assert.equal(opens.toISOString().slice(0, 10), '2027-01-01');
+});
+
+await test('sowing in a greenhouse never waits on the outdoor soil', () => {
+  const soilHolds = (space: GardenSpace): number =>
+    simulateSeason({
+      spaces: [lettuceSownIn(space)],
+      crops,
+      climate,
+      recording,
+      units: unitPreferencesFrom(bed),
+      timeBudget: null,
+      behaviour: 'diligent',
+      seed: 'trellis',
+      from: FIRST_DAY,
+      to: calendarDay('2027-05-01'),
+    }).held.filter((held) => held.family === 'sow.direct' && held.reason.includes('soil')).length;
+  assert.ok(soilHolds(bed) > 0);
+  assert.equal(soilHolds(fitted({ heating: 'none' })), 0);
+});
+
+await test('a hot spell asks for the greenhouse vents once', () => {
+  const vents = released(growing).filter((candidate) => candidate.family === 'greenhouse.vent');
+  assert.ok(vents.length > 0);
+  const days = new Set(vents.map((vent) => vent.on));
+  for (const vent of vents) {
+    const dayBefore = formatIsoDate(addDays(parseIsoDate(vent.on), -1));
+    assert.ok(
+      !days.has(dayBefore),
+      `the vent card was asked on ${dayBefore} and again on ${vent.on}`,
+    );
+  }
+});
+
+await test('a greenhouse with no thermometer is quoted no temperature to hold', () => {
+  const families = (space: GardenSpace, family: string): readonly TaskCandidate[] =>
+    released(space).filter((candidate) => candidate.family === family);
+  const unread = fitted({ thermometer: 'none' }, growing);
+  assert.ok(families(growing, 'greenhouse.condition').length > 0);
+  assert.equal(families(unread, 'greenhouse.condition').length, 0);
+  const vents = families(unread, 'greenhouse.vent');
+  assert.ok(vents.length > 0);
+  for (const vent of vents) assert.ok(vent.template_id.endsWith('_unread'));
+});
+
+await test('a greenhouse sowing card states no soil temperature', () => {
+  const sowings = released(lettuceSownIn(fitted({ heating: 'none' }))).filter(
+    (candidate) => candidate.family === 'sow.direct',
+  );
+  assert.ok(sowings.length > 0);
+  for (const sowing of sowings)
+    assert.equal(sowing.template_id, 'sow.direct.in_the_greenhouse_unread');
+});
+
+await test('a vent card quotes the hottest outdoor high of its spell', () => {
+  const vents = released(growing).filter((candidate) => candidate.family === 'greenhouse.vent');
+  assert.ok(vents.length > 0);
+  for (const vent of vents) {
+    const highs = recording.days
+      .filter((day) => day.date >= vent.on && day.date < formatIsoDate(vent.window_end))
+      .map((day) => day.temperature_max_c);
+    assert.equal(vent.slot_values['outdoor_max'], Math.max(...highs));
+    assert.equal(vent.template_id.startsWith('greenhouse.vent.hot_spell'), highs.length > 1);
+  }
+});

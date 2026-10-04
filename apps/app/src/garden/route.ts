@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, Exposure } from '@trellis/domain';
+import type { ClimateCell, GrowingPlace } from '@trellis/domain';
 import {
   insistedRouteFor,
   offerFor,
@@ -28,7 +28,7 @@ import {
 
 export interface RouteJudgement {
   readonly climate: ClimateCell;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
   readonly containers?: SowingContainers;
   readonly at: Date;
   readonly soilTemperatureC: number | null;
