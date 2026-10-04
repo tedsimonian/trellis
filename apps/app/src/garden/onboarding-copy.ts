@@ -83,6 +83,7 @@ export function seasonLengthLine(days: number): string {
 export const WRONG_CITY = 'Wrong city? Choose another';
 
 export const NEXT = 'Next';
+export const DONE = 'Done';
 
 export const WHERE_IT_GROWS = 'Where it grows';
 

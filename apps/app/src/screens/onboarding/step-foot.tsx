@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { NEXT, pickedAnd } from '../../garden/onboarding-copy';
+import { DONE, NEXT, pickedAnd } from '../../garden/onboarding-copy';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { BACK } from '../../ui/copy';
 import { PrimaryButton, QuietButton } from '../../ui/controls';
@@ -55,6 +55,20 @@ export function NextFoot({
         label={pickedAnd(picked, NEXT)}
         onPress={flow.next}
       />
+    </StepFoot>
+  );
+}
+
+export function DoneFoot({
+  flow,
+  picked,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly picked: number;
+}): React.JSX.Element {
+  return (
+    <StepFoot onBack={null}>
+      <PrimaryButton label={pickedAnd(picked, DONE)} onPress={flow.next} />
     </StepFoot>
   );
 }

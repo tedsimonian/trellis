@@ -252,9 +252,14 @@ function useOpening(props: CropRowProps): {
   readonly onOpen: (() => void) | null;
 } {
   const [opened, setOpened] = useState(false);
+  const [shownRefusal, setShownRefusal] = useState<string | null>(null);
+  if (props.refusal !== shownRefusal) {
+    setShownRefusal(props.refusal);
+    if (props.refusal !== null) setOpened(true);
+  }
   if (!hasDetailsIn(props)) return { open: false, onOpen: null };
   return {
-    open: opened || props.refusal !== null,
+    open: opened,
     onOpen: () => {
       setOpened(!opened);
     },
