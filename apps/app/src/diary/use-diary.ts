@@ -26,7 +26,7 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
   const log = record.log;
 
   const chrome = bookChrome(SEASON, today);
-  const rows = log === null ? null : bookRows(SEASON, log, today, units);
+  const rows = log === null ? null : bookRows(SEASON, { log, cards: record.cards }, today, units);
 
   const notice = noticeFor({
     today,

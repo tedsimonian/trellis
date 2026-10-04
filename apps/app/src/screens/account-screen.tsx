@@ -7,6 +7,7 @@ import type { BuildIdentity } from '../device/build-identity';
 import { DELETE_ACCOUNT_ROW } from '../removal/copy';
 import { useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
+import { Band } from '../ui/band';
 import { ContentBlock } from '../ui/block';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
@@ -14,6 +15,7 @@ import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { WayOut, type EndTheSession } from './way-out';
 import {
   ACCOUNT_TITLE,
+  ANSWERS_STILL_ON_THIS_PHONE,
   APP,
   BACK_TO_YOU,
   EMAIL,
@@ -50,6 +52,7 @@ export interface AccountScreenProps {
   readonly build: BuildIdentity;
   readonly email: string | null;
   readonly onSignOut: EndTheSession;
+  readonly answersStillOnThisPhone: boolean;
   readonly onDeleteAccount: () => void;
   readonly onBack: () => void;
 }
@@ -72,6 +75,7 @@ export function AccountScreen({
   build,
   email,
   onSignOut,
+  answersStillOnThisPhone,
   onDeleteAccount,
   onBack,
 }: AccountScreenProps): React.JSX.Element {
@@ -93,6 +97,9 @@ export function AccountScreen({
           />
         </ScrollView>
         <View style={[styles.foot, { paddingBottom: footPadding }]}>
+          {answersStillOnThisPhone ? (
+            <Band hue="due" mark="alert" sentence={ANSWERS_STILL_ON_THIS_PHONE} />
+          ) : null}
           <WayOut onSignOut={onSignOut} />
         </View>
       </ContentBlock>

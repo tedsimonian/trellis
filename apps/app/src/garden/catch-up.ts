@@ -13,25 +13,21 @@ import {
   type GardenWriteOutcome,
 } from './publish';
 
-import {
-  mintedFor,
-  placeFor,
-  NO_ACCOUNT_NAMES,
-  type AccountNames,
-  type GardenIdentities,
-} from '../model/identities';
+import type { AccountNames, GardenIdentities } from '../model/identities';
 import { NO_MEASUREMENT } from '../model/measured-cells';
+import { heldSpacesFrom, type HeldSpace } from './link-space';
+import { catchUpPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
 import {
-  deviceSpaceFingerprint,
-  heldExactly,
-  heldSpacesFrom,
-  recogniseSpace,
-  type HeldSpace,
-} from './link-space';
+  catchUpPlan,
+  outstandingSpaces,
+  owedPlantings,
+  spaceNamingFor,
+  type CatchUpPlan,
+} from './account-naming';
 import { mintOneAtATime } from './minting';
 import type { ReadSpacesCall } from './space-identity';
 
-export interface CatchUpSteps {
+export interface CatchUpSteps extends PlantingCatchUpSteps {
   readonly readIdentities: () => PromiseLike<GardenIdentities>;
   readonly readSpaces: ReadSpacesCall;
   readonly createGarden: CreateGardenCall;
@@ -66,63 +62,6 @@ const GARDEN_NOT_CAUGHT_UP = 'a garden on this handset could not be caught up';
 const ACCOUNT_HOLDS_ALIKE = 'the account holds more than one space this one answers to';
 
 const HANDSET_HOLDS_ALIKE = 'this handset holds two spaces that answer to the same description';
-
-function outstandingSpaces(
-  spaces: readonly GardenSpace[],
-  identities: GardenIdentities,
-): readonly GardenSpace[] {
-  return spaces.filter((space) => mintedFor(identities, space.id) === null);
-}
-
-function fingerprintCounts(
-  spaces: readonly GardenSpace[],
-  cellKey: string,
-  names: AccountNames,
-): ReadonlyMap<string, number> {
-  const counted = new Map<string, number>();
-  for (const space of spaces) {
-    const print = deviceSpaceFingerprint(space, cellKey, names);
-    counted.set(print, (counted.get(print) ?? 0) + 1);
-  }
-  return counted;
-}
-
-function unclaimedRows(
-  held: readonly HeldSpace[],
-  identities: GardenIdentities,
-): readonly HeldSpace[] {
-  const known = new Set(Object.values(identities).map((minted) => minted.space));
-  return held.filter((row) => !known.has(row.id));
-}
-
-interface CatchUpPlan {
-  readonly names: AccountNames;
-  readonly tryable: readonly GardenSpace[];
-  readonly pool: readonly HeldSpace[];
-  readonly alike: readonly string[];
-  readonly place: string | null;
-}
-
-function catchUpPlan(
-  outstanding: readonly GardenSpace[],
-  identities: GardenIdentities,
-  held: readonly HeldSpace[],
-  cellKey: string,
-  names: AccountNames = NO_ACCOUNT_NAMES,
-): CatchUpPlan {
-  const counted = fingerprintCounts(outstanding, cellKey, names);
-  const pool = unclaimedRows(held, identities);
-  const alone = (space: GardenSpace): boolean =>
-    heldExactly(space, pool).length > 0 ||
-    counted.get(deviceSpaceFingerprint(space, cellKey, names)) === 1;
-  return {
-    tryable: outstanding.filter(alone),
-    pool,
-    alike: outstanding.filter((space) => !alone(space)).map((space) => space.id),
-    place: placeFor(identities),
-    names,
-  };
-}
 
 function weekOf(timeInvestment: TimeInvestment | null): Pick<GardenToWrite, 'timeInvestment'> {
   return timeInvestment === null ? {} : { timeInvestment };
@@ -173,10 +112,10 @@ async function settleOne(
   steps: CatchUpSteps,
   garden: MeasuredGarden,
   space: GardenSpace,
-  plan: CatchUpPlan,
+  plan: CatchUpPlan<GardenSpace>,
   place: string | null,
 ): Promise<Settled> {
-  const found = recogniseSpace(space, garden.cell.cell_key, plan.pool, plan.names);
+  const found = spaceNamingFor(space, plan);
   if (found.kind === 'alike') {
     logFailure(GARDEN_NOT_CAUGHT_UP, ACCOUNT_HOLDS_ALIKE);
     return { outcome: 'waiting', place };
@@ -191,7 +130,7 @@ async function settleOne(
 async function settleEach(
   steps: CatchUpSteps,
   garden: MeasuredGarden,
-  plan: CatchUpPlan,
+  plan: CatchUpPlan<GardenSpace>,
 ): Promise<CatchUpOutcome> {
   const filed: Record<SpaceOutcome, string[]> = {
     written: [],
@@ -207,21 +146,41 @@ async function settleEach(
   return filed;
 }
 
-async function runCatchUp(steps: CatchUpSteps, garden: MeasuredGarden): Promise<CatchUpOutcome> {
-  const identities = await steps.readIdentities();
-  const outstanding = outstandingSpaces(garden.spaces, identities);
+async function catchUpSpaces(
+  steps: CatchUpSteps,
+  garden: MeasuredGarden,
+  outstanding: readonly GardenSpace[],
+  identities: GardenIdentities,
+  held: readonly HeldSpace[],
+): Promise<CatchUpOutcome> {
   if (outstanding.length === 0) return NOTHING;
-  const { data, error } = await steps.readSpaces();
-  if (error !== null) throw new Error(error.message);
   const plan = catchUpPlan(
     outstanding,
     identities,
-    heldSpacesFrom(data),
+    held,
     garden.cell.cell_key,
     await steps.readAccountNames(),
   );
   if (plan.alike.length > 0) logFailure(GARDEN_NOT_CAUGHT_UP, HANDSET_HOLDS_ALIKE);
   return await settleEach(steps, garden, plan);
+}
+
+async function heldNow(steps: CatchUpSteps): Promise<readonly HeldSpace[]> {
+  const { data, error } = await steps.readSpaces();
+  if (error !== null) throw new Error(error.message);
+  return heldSpacesFrom(data);
+}
+
+async function runCatchUp(steps: CatchUpSteps, garden: MeasuredGarden): Promise<CatchUpOutcome> {
+  const identities = await steps.readIdentities();
+  const outstanding = outstandingSpaces(garden.spaces, identities);
+  if (outstanding.length === 0 && owedPlantings(garden.spaces, identities).length === 0) {
+    return NOTHING;
+  }
+  const held = await heldNow(steps);
+  const filed = await catchUpSpaces(steps, garden, outstanding, identities, held);
+  await catchUpPlantings(steps, garden.spaces, { held, crops: garden.crops });
+  return filed;
 }
 
 export function catchUpGarden(

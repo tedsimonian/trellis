@@ -127,6 +127,7 @@ import { readBuildIdentity } from './device/read-build-identity';
 import type { Removal } from './model/what-goes';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
+import { useAnswerSync } from './record/answer-sync';
 import { AddMoreScreen } from './screens/add-more-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
@@ -1472,8 +1473,10 @@ function AccountRoute({
 }: NativeStackScreenProps<YouStackParamList, 'Account'>): React.JSX.Element {
   const { session } = useAccount();
   const openRemoval = useOpenRemoval();
+  const { owing } = useAnswerSync();
   return (
     <AccountScreen
+      answersStillOnThisPhone={owing}
       build={BUILD}
       email={session.user.email ?? null}
       onBack={() => {
