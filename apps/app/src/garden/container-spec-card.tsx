@@ -184,7 +184,9 @@ function SpecCard({
         <View style={styles.blocks}>
           {spec.blocks.map((block) => (
             <View key={block.heading}>
-              <Text style={styles.blockHeading}>{block.heading}</Text>
+              <Text accessibilityRole="header" style={styles.blockHeading}>
+                {block.heading}
+              </Text>
               <Text style={styles.blockBody}>{block.body}</Text>
             </View>
           ))}
@@ -209,7 +211,9 @@ export function ContainerSpecList({
 
   return (
     <View style={styles.list}>
-      <Text style={styles.heading}>{WHAT_EACH_NEEDS}</Text>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {WHAT_EACH_NEEDS}
+      </Text>
       {specs.map((spec) => (
         <SpecCard key={spec.plantingId} onMark={onMark} spec={spec} />
       ))}

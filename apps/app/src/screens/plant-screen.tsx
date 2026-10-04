@@ -66,7 +66,9 @@ function AskingView({
   const styles = useThemed(THEMES);
   return (
     <View style={styles.group}>
-      <Text style={styles.heading}>{TASKS}</Text>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {TASKS}
+      </Text>
       {plant.tasks.length === 0 ? (
         <Text style={styles.sentence}>{NOTHING_ASKING_FOR_THIS_PLANT}</Text>
       ) : (

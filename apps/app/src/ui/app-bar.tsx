@@ -141,7 +141,11 @@ export function AppBar({
       {leading}
       <View style={styles.titles}>
         <View style={styles.titleLine}>
-          <Text numberOfLines={1} style={[styles.title, styles.titleShrinks]}>
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={[styles.title, styles.titleShrinks]}
+          >
             {title}
           </Text>
           {titleControl}
@@ -202,10 +206,14 @@ export function BackBar({
     <View style={styles.backBar}>
       <BackControl label={backLabel} onPress={onBack} />
       {subtitle === null || subtitle === undefined ? (
-        <Text style={styles.title}>{title}</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
       ) : (
         <View style={styles.titles}>
-          <Text style={styles.title}>{title}</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
           <Text style={styles.meta}>{subtitle}</Text>
         </View>
       )}

@@ -195,7 +195,9 @@ export function YouScreen({
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
         <View style={styles.bar}>
-          <Text style={styles.title}>{YOU_TITLE}</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            {YOU_TITLE}
+          </Text>
         </View>
         <ScrollView contentContainerStyle={styles.list}>
           <SaveFailure sentence={couldNotSaveCity(city.location.label)} shown={citySaveFailed} />

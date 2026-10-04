@@ -45,7 +45,9 @@ export function PlantsList({
   return (
     <View style={styles.group}>
       <View style={styles.heading}>
-        <Text style={styles.headingLabel}>{WHAT_IS_GROWING_HERE}</Text>
+        <Text accessibilityRole="header" style={styles.headingLabel}>
+          {WHAT_IS_GROWING_HERE}
+        </Text>
         <View style={styles.headingRule} />
       </View>
       {plants.map((plant) => (

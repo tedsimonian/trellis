@@ -282,7 +282,7 @@ function Destination({ name, current, rail, onPress }: DestinationProps): React.
   const mark = rail ? styles.railMark : styles.mark;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="tab"
       accessibilityState={{ selected: current }}
       onPress={onPress}
       style={({ pressed }) => [rail ? styles.railTab : styles.tab, pressed && styles.tabPressed]}
@@ -328,6 +328,7 @@ function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | n
     const railWidth = tokens.layout.navRailWidth + insets.left;
     return (
       <View
+        accessibilityRole="tablist"
         style={[
           styles.rail,
           {
@@ -342,7 +343,11 @@ function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | n
       </View>
     );
   }
-  return <View style={[styles.bar, { paddingBottom: insets.bottom }]}>{destinations}</View>;
+  return (
+    <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: insets.bottom }]}>
+      {destinations}
+    </View>
+  );
 }
 
 function coveredByAScreen(state: BottomTabBarProps['state']): boolean {

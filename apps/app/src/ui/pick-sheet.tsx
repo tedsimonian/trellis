@@ -1,11 +1,8 @@
-import { tokens } from '@trellis/design-tokens';
 import { useRef } from 'react';
 import { FlatList, StyleSheet } from 'react-native';
 
 import { PickRow } from './pick-row';
 import { SheetHead, SheetSurface } from './sheet';
-
-const PICK_ROW_HEIGHT = tokens.touch.control;
 
 const styles = StyleSheet.create({
   list: {
@@ -58,14 +55,12 @@ export function PickSheet<T extends string | number>({
       <SheetHead boundary={boundary} heading={heading} />
       <FlatList
         data={options}
-        getItemLayout={(_, index) => ({
-          index,
-          length: PICK_ROW_HEIGHT,
-          offset: PICK_ROW_HEIGHT * index,
-        })}
         initialNumToRender={options.length}
         keyExtractor={(item) => String(item)}
         onContentSizeChange={onContentSizeChange}
+        onScrollToIndexFailed={({ averageItemLength, index }) => {
+          list.current?.scrollToOffset({ animated: false, offset: averageItemLength * index });
+        }}
         ref={list}
         renderItem={({ item, index }) => (
           <PickRow

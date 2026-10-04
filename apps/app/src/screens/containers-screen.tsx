@@ -81,7 +81,9 @@ export function ContainerListScreen({
       title={title}
     >
       <View>
-        <Text style={styles.heading}>{list.heading}</Text>
+        <Text accessibilityRole="header" style={styles.heading}>
+          {list.heading}
+        </Text>
         {list.rows.map((row, index) => (
           <PickRow
             caption={row.caption}

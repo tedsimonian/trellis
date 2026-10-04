@@ -32,7 +32,9 @@ export function CrashScreen({ crash, build }: CrashScreenProps): React.JSX.Eleme
     <View style={styles.screen} testID={CRASH_SCREEN_ID}>
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
-          <Text style={styles.heading}>{COULD_NOT_START_HEADING}</Text>
+          <Text accessibilityRole="header" style={styles.heading}>
+            {COULD_NOT_START_HEADING}
+          </Text>
           <Text style={styles.sentence}>{COULD_NOT_START_SENTENCE}</Text>
         </View>
 

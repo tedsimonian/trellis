@@ -28,7 +28,9 @@ export function NothingPlanted(): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.body}>
-      <Text style={styles.heading}>{NOTHING_PLANTED}</Text>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {NOTHING_PLANTED}
+      </Text>
       <Text style={styles.sentence}>{NOTHING_PLANTED_SENTENCE}</Text>
     </View>
   );

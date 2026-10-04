@@ -1,9 +1,11 @@
 import type { CalendarDay, Task } from '@trellis/domain';
 import { useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { useRecord } from '../store/answers';
+import { ANSWER_HEARD } from './copy';
 import {
   asksWhen,
   completionPicker,
@@ -93,7 +95,13 @@ export function useAnswering(
   onFiled?: () => void,
   confirmation?: Confirmation | null,
 ): Answering {
-  const record = useRecord();
+  const store = useRecord();
+  const record = {
+    append: (draft: AnswerDraft): void => {
+      store.append(draft);
+      AccessibilityInfo.announceForAccessibility(ANSWER_HEARD[draft.answer]);
+    },
+  };
   const [asking, setAsking] = useState(false);
   const [askingToSowAgain, setAskingToSowAgain] = useState(false);
   const [picking, setPicking] = useState(false);

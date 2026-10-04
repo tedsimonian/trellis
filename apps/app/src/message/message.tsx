@@ -1,9 +1,9 @@
 import { tokens } from '@trellis/design-tokens';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { Animated, PanResponder, StyleSheet } from 'react-native';
 
 import { swipeHasBegun, takenBySwipe } from './dismiss';
-import { useLinger } from './use-linger';
+import { CLOSE } from '../ui/copy';
 import { ARRIVING, LEAVING, motionDuration } from '../ui/motion';
 import { useReducedMotion } from '../ui/use-reduced-motion';
 
@@ -14,13 +14,21 @@ const OPACITY_GONE = 0;
 
 const AT_REST = 0;
 
-const LEAVES_WITHOUT_A_PUSH = 0;
+const DIRECTION_ON_CLOSE = 1;
 
 const WIDTH_UNMEASURED = 0;
 
 const LEAVE_MS = tokens.motion.duration.transition;
 
 const SETTLE_BACK_MS = tokens.motion.duration.feedback;
+
+const CLOSE_ACTION = 'dismiss';
+
+const MessageCloseContext = createContext<(() => void) | null>(null);
+
+export function useCloseMessage(): (() => void) | null {
+  return useContext(MessageCloseContext);
+}
 
 const MESSAGE_SHELL_ID = 'message-shell';
 
@@ -37,11 +45,9 @@ function useTravel(): { readonly travel: Animated.Value; readonly opacity: Anima
 }
 
 export function Message({
-  linger,
   onGone = null,
   children,
 }: {
-  readonly linger: number | null;
   readonly onGone?: (() => void) | null;
   readonly children: React.ReactNode;
 }): React.JSX.Element | null {
@@ -71,10 +77,6 @@ export function Message({
     });
   };
 
-  useLinger(gone ? null : linger, () => {
-    leave(LEAVES_WITHOUT_A_PUSH);
-  });
-
   const responder = PanResponder.create({
     onMoveShouldSetPanResponder: (_event, gesture) => swipeHasBegun(gesture.dx, gesture.dy),
     onPanResponderMove: (_event, gesture) => {
@@ -98,7 +100,11 @@ export function Message({
 
   return (
     <Animated.View
+      accessibilityActions={[{ name: CLOSE_ACTION, label: CLOSE }]}
       accessibilityLiveRegion="polite"
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === CLOSE_ACTION) leave(DIRECTION_ON_CLOSE);
+      }}
       onLayout={(event) => {
         setWidth(event.nativeEvent.layout.width);
       }}
@@ -106,7 +112,13 @@ export function Message({
       testID={MESSAGE_SHELL_ID}
       {...responder.panHandlers}
     >
-      {children}
+      <MessageCloseContext.Provider
+        value={() => {
+          leave(DIRECTION_ON_CLOSE);
+        }}
+      >
+        {children}
+      </MessageCloseContext.Provider>
     </Animated.View>
   );
 }

@@ -47,6 +47,7 @@ const ROW_DRAWN: {
   fitting: (row, acts) => ({
     label: row.label,
     value: row.value,
+    on: row.fitted,
     onPress: () => {
       acts.onFitting(row.fitting);
     },
