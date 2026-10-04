@@ -1,0 +1,75 @@
+import {
+  climateCellSchema,
+  containerKindSchema,
+  containerTypeSchema,
+  exposureSchema,
+  greenhouseStructureSchema,
+  locationSchema,
+  positiveIntSchema,
+  timePeriodSchema,
+  timeUnitSchema,
+} from '@trellis/domain';
+import { z } from 'zod';
+
+import {
+  ALREADY_FILLED_ANSWERS,
+  MATERIAL_ANSWERS,
+  SUN_HOURS_ANSWERS,
+  type OnboardingAnswers,
+} from '../model/answers';
+import { lineOf } from '../model/steps';
+import type { Cursor } from './flow';
+
+const containerEditSchema = z.strictObject({
+  kind: containerKindSchema.exactOptional(),
+  type: containerTypeSchema.nullable().exactOptional(),
+  material: z.enum(MATERIAL_ANSWERS).nullable().exactOptional(),
+  depthBandId: z.string().min(1).nullable().exactOptional(),
+  lengthBandId: z.string().min(1).nullable().exactOptional(),
+  widthBandId: z.string().min(1).nullable().exactOptional(),
+  alreadyFilled: z.enum(ALREADY_FILLED_ANSWERS).nullable().exactOptional(),
+  count: z.number().int().positive().exactOptional(),
+  name: z.string().nullable().exactOptional(),
+});
+
+export interface SetupDraft {
+  readonly cursor: Cursor;
+  readonly town: string;
+  readonly answers: OnboardingAnswers;
+}
+
+const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
+  cursor: z.strictObject({
+    route: z.enum(lineOf('first-garden')),
+    question: z.number().int().nonnegative(),
+  }),
+  town: z.string(),
+  answers: z.strictObject({
+    place: z.strictObject({ location: locationSchema, climate: climateCellSchema }).nullable(),
+    exposure: exposureSchema.nullable(),
+    greenhouseStructure: greenhouseStructureSchema.nullable(),
+    containerEdits: z.record(z.string(), containerEditSchema),
+    sunHours: z.enum(SUN_HOURS_ANSWERS).nullable(),
+    name: z.string().nullable(),
+    timeInvestment: z
+      .strictObject({
+        amount: positiveIntSchema,
+        unit: timeUnitSchema,
+        period: timePeriodSchema,
+      })
+      .nullable(),
+    picks: z.array(z.string().min(1)),
+    routes: z.array(
+      z.strictObject({
+        slug: z.string().min(1),
+        route: z.enum(['under_cover', 'where_it_grows', 'bought_plants']),
+        asked: z.boolean(),
+      }),
+    ),
+  }),
+});
+
+export function draftFrom(stored: unknown): SetupDraft | null {
+  const parsed = draftSchema.safeParse(stored);
+  return parsed.success ? parsed.data : null;
+}

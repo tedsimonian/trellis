@@ -9,6 +9,8 @@ export const SEASON_KEY = 'trellis.season.v4';
 
 export const ANSWER_LOG_KEY = 'trellis.answers.v2';
 
+export const SETUP_DRAFT_KEY = 'trellis.setup-draft.v1';
+
 export const GARDEN_IDENTITIES_KEY = 'trellis.garden-identities.v2';
 
 export const OUTBOX_KEY = 'trellis.outbox.v1';
@@ -31,6 +33,7 @@ export const ANALYTICS_INSTALLATION_KEY = 'trellis.installation.v1';
 const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: SEASON_KEY, owner: 'gardener' },
   { key: ANSWER_LOG_KEY, owner: 'gardener' },
+  { key: SETUP_DRAFT_KEY, owner: 'gardener' },
   { key: GARDEN_IDENTITIES_KEY, owner: 'gardener' },
   { key: OUTBOX_KEY, owner: 'gardener' },
   { key: MEASURED_CELLS_KEY, owner: 'gardener' },
