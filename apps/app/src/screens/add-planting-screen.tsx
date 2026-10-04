@@ -77,7 +77,7 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
 }
 
 function footOf(flow: AddPlantingHandle): React.JSX.Element | null {
-  if (flow.plantsOpen || flow.routeAsked !== null) return null;
+  if (flow.routeAsked !== null) return null;
   return (
     <FlowFoot
       onFailureGone={flow.failureGone}
@@ -126,6 +126,7 @@ function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): 
     picks: flow.picks,
     roomLeft: props.roomLeft,
     room: flow.room,
+    noRoom: flow.noRoom,
     onToggle: flow.toggle,
     onSeeEverything: () => {
       flow.openPlants(true);

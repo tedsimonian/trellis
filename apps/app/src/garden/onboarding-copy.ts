@@ -83,6 +83,7 @@ export function seasonLengthLine(days: number): string {
 export const WRONG_CITY = 'Wrong city? Choose another';
 
 export const NEXT = 'Next';
+export const DONE = 'Done';
 
 export const WHERE_IT_GROWS = 'Where it grows';
 
@@ -244,7 +245,9 @@ export const TIME_BODY = 'I use this to set how many jobs you get each week.';
 
 export const TIME_NOTE = 'Ten minutes a week is enough to grow something.';
 
-export const PLANT_CATALOGUE = 'Plant catalogue';
+export const PLANTS = 'Plants';
+
+export const ALL_PLANTS_BODY = 'Everything I know about. Add the ones you want.';
 
 export interface AroundTheTown {
   readonly before: string;
@@ -271,8 +274,9 @@ export function planForSpringBody(month: string | null): AroundTheTown {
   };
 }
 
-export const SPAN_FILL_LEGEND = 'Time to grow';
-export const SPAN_TRACK_LEGEND = 'Your season';
+export const SPAN_CAPTION = 'When it grows';
+export const SPAN_START_LEGEND = 'Last spring frost';
+export const SPAN_END_LEGEND = 'First autumn frost';
 
 export function addPlantLabel(name: string): string {
   return `Add ${name}`;
@@ -292,7 +296,13 @@ export const PLANT_NONE_OF_THESE = 'Add one this bed can hold';
 
 export const PLANTING_YOUR_GARDEN = 'Planting it...';
 
-export const SEE_EVERYTHING_ELSE = 'See every crop';
+export const SEE_EVERYTHING_ELSE = 'See all plants';
+
+export const NO_ROOM_ANYWHERE = 'No room left here. You can plant here anyway.';
+
+export function pickedAnd(count: number, action: string): string {
+  return count === 0 ? action : `${String(count)} picked · ${action}`;
+}
 
 export const NOTHING_SUITS_YET = 'Nothing to suggest yet';
 
@@ -312,24 +322,13 @@ export function nothingLeftToSowBody(frost: string): string {
 export const FITS_YOUR_SEASON = 'Fits your season';
 export const WILL_STRUGGLE_HERE = 'Will struggle here';
 
-export const ALREADY_ADDED = 'Already added';
-
 export function groupHeading(label: string, count: number): string {
   return `${label} · ${String(count)}`;
 }
 
-export const GROW_IT_ANYWAY = 'Grow it anyway';
-
-export const GROW_IT = 'Grow it';
-
 export const CANNOT_PLAN_THIS_ONE = "I can't plan this one";
 
-export const EVERY_PLANT_THERE_IS = 'Every plant';
-
 export const SEARCH_PLANTS = 'Search plants';
-
-export const SHOW_AS_GRID = 'Grid';
-export const SHOW_AS_LIST = 'List';
 
 export const FILTER_LABEL: Readonly<Record<CatalogueFilter, string>> = {
   everything: 'All',
@@ -343,6 +342,10 @@ export const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
   will_struggle: 'Will struggle',
   cannot_grow_here: 'Cannot grow here',
 };
+
+export function verdictLine(status: CropStatus, problem: string | null): string {
+  return problem === null ? STATUS_LABEL[status] : `${STATUS_LABEL[status]} · ${problem}`;
+}
 
 export const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_type'>, string>> = {
   season_length: 'Time before frost',
@@ -362,30 +365,6 @@ export const EXPOSURE_LABEL: Readonly<Record<Exposure, string>> = {
 
 export function conditionLabel(condition: GrowingCondition, exposure: Exposure): string {
   return condition === 'space_type' ? EXPOSURE_LABEL[exposure] : CONDITION_LABEL[condition];
-}
-
-export const WORKS = 'Works:';
-export const NOT_ANSWERED_YET = 'Not answered yet:';
-
-export function worksLine(names: readonly string[]): string {
-  return `${names.map((name) => name.toLowerCase()).join(', ')}.`;
-}
-
-export function notAnsweredLine(
-  unanswered: readonly string[],
-  notAskedYet: readonly string[],
-): string {
-  const lower = (names: readonly string[]): string =>
-    andList(names.map((name) => name.toLowerCase()));
-  const said = unanswered.length === 0 ? [] : [`${lower(unanswered)}.`];
-  const verb = notAskedYet.length === 1 ? 'is' : 'are';
-  const asked =
-    notAskedYet.length === 0
-      ? []
-      : [`${lower(notAskedYet)} ${verb} asked when you choose containers.`];
-  return [...said, ...asked]
-    .map((line, index) => (index === 0 ? line : sentenceCase(line)))
-    .join(' ');
 }
 
 export function nothingMatchedLine(search: string): string {

@@ -37,17 +37,31 @@ import {
   roomForPicks,
   shortlistForSpace,
   unplacedIn,
+  type CropRoom,
   type UnplacedPick,
 } from './add-planting';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
 import { postPlanting, readOwnSpaces } from './post-planting';
 import { publishPlantings } from './publish-planting';
 
+function roomNotes(rooms: ReadonlyMap<string, CropRoom>): {
+  readonly room: ReadonlyMap<string, string>;
+  readonly noRoom: boolean;
+} {
+  const noRoom = rooms.size > 0 && [...rooms.values()].every((held) => held.count === 0);
+  const lines = [...rooms].map(([slug, held]): [string, string] => [
+    slug,
+    roomOnTheRowLine(held.count, held.basis),
+  ]);
+  return { room: new Map(noRoom ? [] : lines), noRoom };
+}
+
 export interface AddPlantingHandle {
   readonly shortlist: Shortlist;
   readonly picks: readonly string[];
   readonly cannotPlace: readonly UnplacedPick[];
   readonly room: ReadonlyMap<string, string>;
+  readonly noRoom: boolean;
   readonly plantsOpen: boolean;
   readonly phase: Phase;
   readonly today: CalendarDay;
@@ -174,12 +188,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   return {
     shortlist,
     picks,
-    room: new Map(
-      [...roomForPicks({ space, picks, shortlist, container })].map(([slug, held]) => [
-        slug,
-        roomOnTheRowLine(held.count, held.basis),
-      ]),
-    ),
+    ...roomNotes(roomForPicks({ space, picks, shortlist, container })),
     cannotPlace: unplacedIn(space, picks, shortlist, container),
     plantsOpen,
     phase,
@@ -193,7 +202,6 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       const slug = asked.crop.slug;
       if (refusesPick(picks, slug, roomLeft)) return 'no_room';
       added(withPick(picks, slug));
-      setPlantsOpen(false);
       return 'picked';
     },
     openPlants: setPlantsOpen,
