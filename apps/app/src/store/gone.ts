@@ -1,17 +1,7 @@
 import type { GardenSpace } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../generated/seeded-season';
-import { isTheOnlyContainer, isTheOnlySpace } from '../model/containers';
 import type { Removal } from '../model/what-goes';
-
-function isTheLastOfItsKind(wire: WireSeededSeason, removal: Removal): boolean {
-  if (removal.kind === 'space') return isTheOnlySpace(wire.spaces);
-  if (removal.kind !== 'container') return false;
-  return isTheOnlyContainer(
-    wire.spaces.find((space) => space.id === removal.spaceId),
-    removal.containerId,
-  );
-}
 
 function withoutContainer(space: GardenSpace, containerId: string): GardenSpace {
   return {
@@ -45,7 +35,6 @@ function sameSpaces(was: readonly GardenSpace[], is: readonly GardenSpace[]): bo
 
 export function withoutRemoved(wire: WireSeededSeason, removal: Removal): WireSeededSeason {
   if (removal.kind === 'account') return wire;
-  if (isTheLastOfItsKind(wire, removal)) return wire;
   const spaces = withoutOneThing(wire.spaces, removal);
   if (sameSpaces(wire.spaces, spaces)) return wire;
   return { ...wire, spaces };

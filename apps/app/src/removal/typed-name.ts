@@ -1,15 +1,11 @@
-import { typeToBeSure, WORDS_BY_KIND } from './copy';
-
-import type { RemovalKind } from '../model/what-goes';
+import { typeToBeSure } from './copy';
 
 export interface TypedName {
   readonly label: string;
   readonly phrase: string;
 }
 
-export function typedNameFor(kind: RemovalKind): TypedName | null {
-  if (kind !== 'account') return null;
-  const phrase = WORDS_BY_KIND.account.act;
+export function typedNameFor(phrase: string): TypedName {
   return { label: typeToBeSure(phrase), phrase };
 }
 

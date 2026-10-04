@@ -22,7 +22,6 @@ import {
   type SizeDimension,
 } from './bands';
 import type { AlreadyFilledAnswer } from '../model/answers';
-import { isTheOnlyContainer } from '../model/containers';
 import { questionsFor, type Question } from './questions';
 import {
   ALREADY_FILLED_LABEL,
@@ -55,7 +54,6 @@ import {
   SIZE,
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
-  THE_ONLY_THING_TO_PLANT_IN,
   VOLUME,
 } from './copy';
 import { sentenceCase } from '../model/words';
@@ -85,7 +83,6 @@ export type ContainerRow =
       readonly kind: 'remove';
       readonly label: string;
       readonly caption: string;
-      readonly canGo: boolean;
     };
 
 export interface ContainerGroup {
@@ -291,7 +288,6 @@ function whatIsInThem(space: GardenSpace, container: Container): ContainerGroup 
 }
 
 function restingAndRemoving(space: GardenSpace, container: Container): ContainerGroup {
-  const canGo = !isTheOnlyContainer(space, container.id);
   return {
     heading: RESTING_AND_REMOVING,
     rows: [
@@ -299,8 +295,7 @@ function restingAndRemoving(space: GardenSpace, container: Container): Container
       {
         kind: 'remove',
         label: TAKE_THESE_OUT,
-        caption: canGo ? plantsGoTooLine(plantsIn(space, container)) : THE_ONLY_THING_TO_PLANT_IN,
-        canGo,
+        caption: plantsGoTooLine(plantsIn(space, container)),
       },
     ],
   };

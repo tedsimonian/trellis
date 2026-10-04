@@ -490,9 +490,6 @@ export const NOT_SAID_YET = 'Not said yet';
 
 export const TAKE_THESE_OUT = 'Take these out';
 
-export const THE_ONLY_THING_TO_PLANT_IN =
-  'This is the only thing in this bed to plant in. Deleting the bed is how it goes.';
-
 export function plantsGoTooLine(plants: number): string {
   if (plants === 0) return 'Nothing is growing in them';
   const noun = plants === 1 ? 'plant' : 'plants';
@@ -568,9 +565,11 @@ export const DELETE_SPACE_ROW = {
   under: 'The plants and the jobs go with it',
 } as const;
 
-export const LAST_SPACE_ROW = {
-  label: 'Delete this space',
-  under: 'This is your only garden space. Add another and this one can go.',
+export const START_OVER_ROW = {
+  label: 'Start over',
+  under: 'Clears your garden and takes you back to setup',
 } as const;
+
+export const ASK_BEFORE_STARTING_OVER = 'Asks you to type a phrase first, then clears your garden';
 
 export const ASK_BEFORE_THIS_SPACE_GOES = 'Asks first, then takes this space out';

@@ -336,7 +336,7 @@ const spaceShapeSchema = z.strictObject({
   rest_offered_on: calendarDaySchema.optional(),
   still_tending_said_on: calendarDaySchema.optional(),
   rested_while_away_on: calendarDaySchema.optional(),
-  containers: z.array(containerSchema).min(1),
+  containers: z.array(containerSchema),
   plantings: z.array(plantingSchema).default([]),
 });
 

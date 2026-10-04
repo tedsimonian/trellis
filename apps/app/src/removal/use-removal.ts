@@ -7,7 +7,9 @@ import { logFailure } from '../crash/log';
 import { useRecord } from '../store/answers';
 import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore } from '../store/season';
+import { useSnackbar } from '../ui/snackbar';
 
+import { REMOVED } from './copy';
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
 import { typedNameMatches, type TypedName } from './typed-name';
@@ -52,6 +54,7 @@ export function useRemoval(
   const record = useRecord();
   const clock = useClock();
   const { units } = useAccount();
+  const say = useSnackbar();
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -83,7 +86,10 @@ export function useRemoval(
       return;
     }
     for (const reason of outcome.unfinished) logFailure('removal', reason);
-    if (removal.kind !== 'account') store.remove(removal, today);
+    if (removal.kind !== 'account') {
+      store.remove(removal, today);
+      say(REMOVED);
+    }
     setWorking(false);
     onDone();
   };
