@@ -2,12 +2,11 @@ import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
 
 import { useSeason, useSeasonStore } from '../store/season';
 import { gardenOf, spaceNamed } from './garden';
-import { nextMark } from './marks';
 import { setupScreen, type SetupScreen } from './setup';
 
 export interface SetupHandle {
   readonly setup: SetupScreen | null;
-  readonly mark: (plantingId: string, current: ReadinessMark) => void;
+  readonly mark: (plantingId: string, mark: ReadinessMark) => void;
 }
 
 export function useSetup(spaceId: string, units: UnitPreferences): SetupHandle {
@@ -18,8 +17,8 @@ export function useSetup(spaceId: string, units: UnitPreferences): SetupHandle {
 
   return {
     setup: space === null ? null : setupScreen(space, garden.crops, units),
-    mark: (plantingId: string, current: ReadinessMark) => {
-      store.setSupplyMark(spaceId, plantingId, 'container', nextMark(current));
+    mark: (plantingId: string, mark: ReadinessMark) => {
+      store.setSupplyMark(spaceId, plantingId, 'container', mark);
     },
   };
 }

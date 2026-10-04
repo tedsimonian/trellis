@@ -19,8 +19,6 @@ import { plantTally } from './planting';
 import { restingBand, type RestingBand } from './resting';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { spaceRung, type SpaceRung } from './scale';
-import { setupCall, type SetupCall } from './setup';
-import { containerSpecs, outstandingCount } from './spec';
 import { nextDayByPlanting, nextDayBySpace } from './upcoming';
 
 export interface PlantRow {
@@ -38,7 +36,6 @@ export interface SpaceView {
   readonly meta: string;
   readonly plants: readonly PlantRow[];
   readonly empty: boolean;
-  readonly setup: SetupCall | null;
   readonly nameRow: NameRow;
   readonly resting: RestingBand | null;
 }
@@ -111,7 +108,6 @@ function spaceView(
   },
 ): SpaceView {
   const tally = plantTally(space, garden.crops);
-  const specs = containerSpecs(space, garden.crops, context.units);
 
   return {
     spaceId: space.id,
@@ -123,7 +119,6 @@ function spaceView(
     ),
     plants: plantRows(space, garden, tasks, context),
     empty: tally.planted === 0 && tally.planned === 0,
-    setup: setupCall(outstandingCount(specs)),
     nameRow: spaceNameRow(space),
     resting: restingBand(space),
   };

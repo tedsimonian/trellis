@@ -1,11 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { withAmountStep, withUnit, type TimeInvestment } from '@trellis/domain';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { LESS_TIME, MORE_TIME } from './copy';
+import { HIDE_EXACT_TIME, LESS_TIME, MORE_TIME, SET_EXACT_TIME } from './copy';
 import { timeInvestmentView } from './time-investment-view';
 import { AnswerStack } from '../ui/answers';
-import { ChoiceButton } from '../ui/controls';
+import { ChoiceButton, DisclosureButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';
 import { textStyle, useThemed } from '../ui/theme';
 
@@ -23,7 +24,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-export function TimeInvestmentControl({
+function ExactAmount({
   investment,
   onChange,
 }: {
@@ -75,6 +76,43 @@ export function TimeInvestmentControl({
           />
         ))}
       </AnswerStack>
+    </View>
+  );
+}
+
+export function TimeInvestmentControl({
+  investment,
+  onChange,
+}: {
+  readonly investment: TimeInvestment;
+  readonly onChange: (value: TimeInvestment) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const view = timeInvestmentView(investment);
+  const [showingExact, setShowingExact] = useState(view.exact);
+  return (
+    <View style={styles.control}>
+      <AnswerStack flush>
+        {view.choices.map((choice) => (
+          <ChoiceButton
+            key={choice.value}
+            label={choice.label}
+            leading
+            onPress={() => {
+              onChange(choice.investment);
+            }}
+            selected={choice.selected}
+          />
+        ))}
+      </AnswerStack>
+      <DisclosureButton
+        expanded={showingExact}
+        label={showingExact ? HIDE_EXACT_TIME : SET_EXACT_TIME}
+        onPress={() => {
+          setShowingExact(!showingExact);
+        }}
+      />
+      {showingExact ? <ExactAmount investment={investment} onChange={onChange} /> : null}
     </View>
   );
 }

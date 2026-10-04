@@ -1,14 +1,18 @@
 import {
   AMOUNT_BOUNDS_BY_UNIT,
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
   TIME_PERIOD_VALUES,
   TIME_UNIT_VALUES,
+  WEEKLY_TIME_BUDGET_VALUES,
+  sameInvestment,
   type TimeInvestment,
   type TimePeriod,
   type TimeUnit,
+  type WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import { timeNoun } from '../garden/onboarding-copy';
-import { PERIOD_LABEL, UNIT_LABEL, investmentPhrase } from './copy';
+import { PERIOD_LABEL, TIME_CHOICE_LABEL, UNIT_LABEL, investmentPhrase } from './copy';
 
 export interface Dial {
   readonly value: number;
@@ -23,8 +27,14 @@ export interface Choice<Value> {
   readonly selected: boolean;
 }
 
+export interface TimeChoice extends Choice<WeeklyTimeBudget> {
+  readonly investment: TimeInvestment;
+}
+
 export interface TimeInvestmentView {
   readonly figure: string;
+  readonly choices: readonly TimeChoice[];
+  readonly exact: boolean;
   readonly dial: Dial;
   readonly units: readonly Choice<TimeUnit>[];
   readonly periods: readonly Choice<TimePeriod>[];
@@ -41,8 +51,16 @@ function dialFor(investment: TimeInvestment): Dial {
 }
 
 export function timeInvestmentView(investment: TimeInvestment): TimeInvestmentView {
+  const choices = WEEKLY_TIME_BUDGET_VALUES.map((band) => ({
+    value: band,
+    label: TIME_CHOICE_LABEL[band],
+    investment: TIME_INVESTMENT_BY_WEEKLY_BAND[band],
+    selected: sameInvestment(TIME_INVESTMENT_BY_WEEKLY_BAND[band], investment),
+  }));
   return {
     figure: investmentPhrase(investment),
+    choices,
+    exact: !choices.some((choice) => choice.selected),
     dial: dialFor(investment),
     units: TIME_UNIT_VALUES.map((unit) => ({
       value: unit,

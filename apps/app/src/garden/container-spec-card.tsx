@@ -9,32 +9,13 @@ import {
   MARK_THEM_OFF,
   NEED_IT,
   NOTHING_OUTSTANDING,
-  NOT_SAID,
   SHOW_WHAT_IT_NEEDS,
-  WHAT_EACH_NEEDS,
+  WHAT_YOU_NEED_TO_GET,
   putOnTheListLabel,
 } from './copy';
-import { MARK_LABEL_ROLE, MARK_SHAPE, MARK_SHAPE_SIZE, markBoxStyle } from './mark-appearance';
 import type { ContainerSpec } from './spec';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
-import { CountedLine, DisclosureButton } from '../ui/controls';
-import { CheckIcon } from '../ui/icons';
-import { Pressable } from '../ui/pressable';
-
-const SHAPE_TO_WORD_GAP = 6;
-
-const MARK_WORDS: Readonly<Record<ReadinessMark, string>> = {
-  have_it: HAVE_IT,
-  need_it: NEED_IT,
-  not_said: NOT_SAID,
-};
-
-// `mixed` is the one value in the platform's own checkbox vocabulary that means neither yes nor no.
-const MARK_CHECKED: Readonly<Record<ReadinessMark, boolean | 'mixed'>> = {
-  have_it: true,
-  need_it: false,
-  not_said: 'mixed',
-};
+import { textStyle, useThemed } from '../ui/theme';
+import { ChoiceButton, CountedLine, DisclosureButton } from '../ui/controls';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -88,22 +69,12 @@ function createStyles(scheme: ColorScheme) {
     list: {
       gap: tokens.space.sm,
     },
-    mark: {
-      alignItems: 'center',
-      borderRadius: tokens.radius.md,
+    marks: {
       flexDirection: 'row',
-      gap: SHAPE_TO_WORD_GAP,
-      justifyContent: 'center',
-      minHeight: tokens.touch.min,
-      paddingHorizontal: tokens.space['2xs'],
+      gap: tokens.space.sm,
     },
-    markBox: markBoxStyle('box', scheme),
-    markBoxUnanswered: markBoxStyle('dashedBox', scheme),
-    markLabel: {
-      ...textStyle('titleMedium'),
-    },
-    markPressed: {
-      backgroundColor: color('bg.sunken', scheme),
+    markChoice: {
+      flex: 1,
     },
     name: {
       ...textStyle('titleMedium'),
@@ -118,36 +89,38 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function Mark({
+function Marks({
   spec,
   onMark,
 }: {
   readonly spec: ContainerSpec;
-  readonly onMark: (plantingId: string, current: ReadinessMark) => void;
+  readonly onMark: (plantingId: string, mark: ReadinessMark) => void;
 }): React.JSX.Element {
-  const scheme = useScheme();
   const styles = useThemed(THEMES);
-  const shape = MARK_SHAPE[spec.mark];
 
   return (
-    <Pressable
-      accessibilityLabel={`${spec.cropName}: ${MARK_WORDS[spec.mark]}`}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: MARK_CHECKED[spec.mark] }}
-      onPress={() => {
-        onMark(spec.plantingId, spec.mark);
-      }}
-      style={({ pressed }) => [styles.mark, pressed && styles.markPressed]}
-    >
-      {shape === 'tick' ? (
-        <CheckIcon color={color(MARK_LABEL_ROLE.have_it, scheme)} size={MARK_SHAPE_SIZE} />
-      ) : (
-        <View style={shape === 'dashedBox' ? styles.markBoxUnanswered : styles.markBox} />
-      )}
-      <Text style={[styles.markLabel, { color: color(MARK_LABEL_ROLE[spec.mark], scheme) }]}>
-        {MARK_WORDS[spec.mark]}
-      </Text>
-    </Pressable>
+    <View style={styles.marks}>
+      <View style={styles.markChoice}>
+        <ChoiceButton
+          label={HAVE_IT}
+          onPress={() => {
+            onMark(spec.plantingId, 'have_it');
+          }}
+          selected={spec.mark === 'have_it'}
+          spokenLabel={`${spec.cropName}: ${HAVE_IT}`}
+        />
+      </View>
+      <View style={styles.markChoice}>
+        <ChoiceButton
+          label={NEED_IT}
+          onPress={() => {
+            onMark(spec.plantingId, 'need_it');
+          }}
+          selected={spec.mark === 'need_it'}
+          spokenLabel={`${spec.cropName}: ${NEED_IT}`}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -156,7 +129,7 @@ function SpecCard({
   onMark,
 }: {
   readonly spec: ContainerSpec;
-  readonly onMark: (plantingId: string, current: ReadinessMark) => void;
+  readonly onMark: (plantingId: string, mark: ReadinessMark) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [open, setOpen] = useState(false);
@@ -168,8 +141,8 @@ function SpecCard({
           <Text style={styles.name}>{spec.cropName}</Text>
           <Text style={styles.summary}>{spec.summary}</Text>
         </View>
-        <Mark onMark={onMark} spec={spec} />
       </View>
+      <Marks onMark={onMark} spec={spec} />
 
       <DisclosureButton
         expanded={open}
@@ -203,7 +176,7 @@ export function ContainerSpecList({
 }: {
   readonly specs: readonly ContainerSpec[];
   readonly outstanding: number;
-  readonly onMark: (plantingId: string, current: ReadinessMark) => void;
+  readonly onMark: (plantingId: string, mark: ReadinessMark) => void;
 }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
   if (specs.length === 0) return null;
@@ -212,7 +185,7 @@ export function ContainerSpecList({
   return (
     <View style={styles.list}>
       <Text accessibilityRole="header" style={styles.heading}>
-        {WHAT_EACH_NEEDS}
+        {WHAT_YOU_NEED_TO_GET}
       </Text>
       {specs.map((spec) => (
         <SpecCard key={spec.plantingId} onMark={onMark} spec={spec} />

@@ -34,6 +34,9 @@ import {
 import { useAnswering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
 import { useRestNotice } from '../garden/use-rest-notice';
+import { gardenOf } from '../garden/garden';
+import { setupCall, type SetupCall } from '../garden/setup';
+import { SetupCard } from '../garden/setup-card';
 import { useSeasonSheet } from '../season/use-sheet';
 import { usePlanMoved } from '../day/use-plan-moved';
 import { useRestOffered } from '../day/use-rest-offered';
@@ -446,7 +449,9 @@ interface DayViewProps {
   readonly day: DayHandle;
   readonly sheet: SeasonSheet | null;
   readonly units: UnitPreferences;
+  readonly setup: SetupCall | null;
   readonly onOpenGarden: () => void;
+  readonly onOpenSetup: (spaceId: string) => void;
   readonly onOpenTask: (taskId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
   readonly onOfferRest: (offer: RestOffer) => void;
@@ -536,7 +541,9 @@ function DayView({
   day,
   sheet,
   units,
+  setup,
   onOpenGarden,
+  onOpenSetup,
   onOpenTask,
   onTakeOut,
   onOfferRest,
@@ -550,7 +557,10 @@ function DayView({
   const [filed, setFiled] = useState<CalendarDay | null>(null);
   const stage = screen.stage;
   const notice = (
-    <DayNotice day={day} onComingBack={onComingBack} onOfferRest={onOfferRest} screen={screen} />
+    <>
+      <DayNotice day={day} onComingBack={onComingBack} onOfferRest={onOfferRest} screen={screen} />
+      {setup === null ? null : <SetupCard onOpenSetup={onOpenSetup} setup={setup} />}
+    </>
   );
 
   return (
@@ -610,6 +620,7 @@ function DayView({
 export function TasksScreen({
   units,
   onOpenGarden,
+  onOpenSetup,
   onOpenTask,
   onTakeOut,
   onOfferRest,
@@ -619,6 +630,7 @@ export function TasksScreen({
 }: {
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
+  readonly onOpenSetup: (spaceId: string) => void;
   readonly onOpenTask: (taskId: string) => void;
   readonly onOfferRest: (offer: RestOffer) => void;
   readonly onComingBack: (question: ComingBack) => void;
@@ -643,9 +655,11 @@ export function TasksScreen({
       onMovePlant={onMovePlant}
       onOfferRest={onOfferRest}
       onOpenGarden={onOpenGarden}
+      onOpenSetup={onOpenSetup}
       onOpenTask={onOpenTask}
       onTakeOut={onTakeOut}
       screen={screen}
+      setup={setupCall(gardenOf(day.season), units)}
       sheet={sheet}
       units={units}
     />
