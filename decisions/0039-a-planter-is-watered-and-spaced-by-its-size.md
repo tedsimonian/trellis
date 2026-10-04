@@ -28,4 +28,5 @@ changes only from "compost" to "potting mix".
 
 ## What this does not settle
 
-- How often a small planter should be watered. It dries faster than a bed, and no card says so.
+- How often a small planter should be watered. It dries faster than a bed. The dry-spell card
+  says so, and the cadence does not follow it.
