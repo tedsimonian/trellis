@@ -11,18 +11,26 @@ export interface Absence {
   readonly on: CalendarDay;
 }
 
+interface OwedCheckIn extends Absence {
+  readonly latestFrom: CalendarDay;
+}
+
 export interface AwayRecord {
   readonly openedOn: CalendarDay;
   readonly reported: Absence | null;
-  readonly checkIn: Absence | null;
+  readonly checkIn: OwedCheckIn | null;
 }
 
 const absenceSchema = z.object({ from: calendarDaySchema, on: calendarDaySchema });
 
+const owedCheckInSchema = absenceSchema
+  .extend({ latestFrom: calendarDaySchema.optional() })
+  .transform((owed) => ({ ...owed, latestFrom: owed.latestFrom ?? owed.from }));
+
 const awayRecordSchema = z.object({
   openedOn: calendarDaySchema,
   reported: absenceSchema.nullable(),
-  checkIn: absenceSchema.nullable().default(null),
+  checkIn: owedCheckInSchema.nullable().default(null),
 });
 
 export function awayRecordFrom(stored: unknown): AwayRecord | null {
@@ -46,16 +54,17 @@ function reopened(previous: AwayRecord, today: CalendarDay, days: number): AwayR
   return { openedOn: today, reported, checkIn: owedAfter(previous.checkIn, reported, days) };
 }
 
-function owedAfter(owed: Absence | null, reported: Absence, days: number): Absence | null {
-  if (owed !== null) return { from: owed.from, on: reported.on };
-  return days >= CHECK_IN_FROM_DAYS ? reported : null;
+function owedAfter(owed: OwedCheckIn | null, reported: Absence, days: number): OwedCheckIn | null {
+  const latest = { on: reported.on, latestFrom: reported.from };
+  if (owed !== null) return { from: owed.from, ...latest };
+  return days >= CHECK_IN_FROM_DAYS ? { from: reported.from, ...latest } : null;
 }
 
 export function checkedIn(record: AwayRecord): AwayRecord {
   return record.checkIn === null ? record : { ...record, checkIn: null };
 }
 
-function owedCheckIn(record: AwayRecord | null): Absence | null {
+function owedCheckIn(record: AwayRecord | null): OwedCheckIn | null {
   return record === null ? null : record.checkIn;
 }
 
@@ -103,6 +112,10 @@ function lostIn(season: Season, absence: Absence): AwayLoss | null {
   };
 }
 
+function daysAway(from: CalendarDay, on: CalendarDay): number {
+  return daysBetween(from, on) ?? 0;
+}
+
 function seasonHasTurned(season: Season, days: number): boolean {
   return days >= season.climate.growing_season_days;
 }
@@ -133,6 +146,6 @@ export function awayFor(
 export function awayCheckIn(season: Season, record: AwayRecord | null): AwayCheckIn | null {
   const absence = owedCheckIn(record);
   if (absence === null) return null;
-  const days = daysBetween(absence.from, absence.on) ?? 0;
-  return seasonHasTurned(season, days) ? null : { days, lost: lostIn(season, absence) };
+  if (seasonHasTurned(season, daysAway(absence.latestFrom, absence.on))) return null;
+  return { days: daysAway(absence.from, absence.on), lost: lostIn(season, absence) };
 }
