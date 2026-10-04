@@ -17,6 +17,7 @@ import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './store/answers';
 import { SafeArea } from './ui/safe-area';
+import { SnackbarProvider } from './ui/snackbar';
 import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
 import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
@@ -213,7 +214,9 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <RestWhileAway />
           <GardenCatchUp />
           <GardenEdits />
-          <Garden />
+          <SnackbarProvider>
+            <Garden />
+          </SnackbarProvider>
         </SeasonProvider>
       </RecordProvider>
     </AccountProvider>

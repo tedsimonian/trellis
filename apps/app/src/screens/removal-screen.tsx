@@ -2,13 +2,14 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useEffect } from 'react';
 import { BackHandler, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import type { RemovalAsk } from '../removal/ask';
 import { ALREADY_GONE, BACK_TO_YOUR_GARDEN, NOTHING_TO_TAKE_OUT } from '../removal/copy';
 import { typedNameLines } from '../removal/typed-label';
 import type { TypedName } from '../removal/typed-name';
 import type { RemovalHandle } from '../removal/use-removal';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
-import { ChoiceButton } from '../ui/controls';
+import { ChoiceButton, DangerButton } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
 import { KeyboardClear } from '../ui/keyboard-clear';
 import { useFootPadding, useHeadPadding } from '../ui/screen-edges';
@@ -83,6 +84,32 @@ function useHardwareBack(keep: () => void): void {
   }, [keep]);
 }
 
+function Choices({
+  ask,
+  removal,
+  onAct,
+  shut,
+}: {
+  readonly ask: RemovalAsk;
+  readonly removal: RemovalHandle;
+  readonly onAct: () => void;
+  readonly shut: boolean;
+}): React.JSX.Element {
+  return (
+    <>
+      {removal.failed ? (
+        <FailureCard heading={ask.failure.heading} sentence={ask.failure.sentence} />
+      ) : null}
+      <ChoiceButton disabled={removal.working} label={ask.wayBack} onPress={removal.keep} />
+      <DangerButton
+        disabled={shut || removal.working}
+        label={removal.working ? ask.working : ask.act}
+        onPress={onAct}
+      />
+    </>
+  );
+}
+
 function TypingStep({
   removal,
   typedName,
@@ -132,16 +159,7 @@ function TypingStep({
             </View>
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
-            {removal.failed ? (
-              <FailureCard heading={ask.failure.heading} sentence={ask.failure.sentence} />
-            ) : null}
-            <ChoiceButton
-              disabled={!removal.armed}
-              label={removal.working ? ask.working : ask.act}
-              onPress={removal.act}
-              working={removal.working}
-            />
-            <ChoiceButton disabled={removal.working} label={ask.wayBack} onPress={removal.keep} />
+            <Choices ask={ask} onAct={removal.act} removal={removal} shut={!removal.armed} />
           </View>
         </ContentBlock>
       </KeyboardClear>
@@ -188,15 +206,7 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
           </View>
           {removal.typing ? null : (
             <View style={[styles.foot, { paddingBottom: footPadding }]}>
-              {removal.failed ? (
-                <FailureCard heading={ask.failure.heading} sentence={ask.failure.sentence} />
-              ) : null}
-              <ChoiceButton
-                label={removal.working ? ask.working : ask.act}
-                onPress={removal.begin}
-                working={removal.working}
-              />
-              <ChoiceButton disabled={removal.working} label={ask.wayBack} onPress={removal.keep} />
+              <Choices ask={ask} onAct={removal.begin} removal={removal} shut={false} />
             </View>
           )}
         </ScrollView>

@@ -6,7 +6,6 @@ import { mintedForSpace, type SpaceIdentitySteps } from '../garden/space-identit
 import type { EndSessionCall, SignOutOutcome } from '../account/sign-out';
 
 import { SIGN_IN_STAYED } from './copy';
-import { isTheOnlySpace } from '../model/containers';
 import type { Removal } from '../model/what-goes';
 
 export interface RemovalCallAnswer {
@@ -55,9 +54,6 @@ const THE_BED_IS_NOT_NAMED =
 
 const THE_THING_IN_THE_BED_IS_NOT_NAMED =
   'The account names that bed and not the thing being taken out of it, so nothing was taken out.';
-
-const THE_LAST_BED_STAYS =
-  'That is the only garden space this handset holds, so nothing was taken out.';
 
 export interface RemovalGarden {
   readonly spaces: readonly GardenSpace[];
@@ -151,10 +147,6 @@ function removalCall(
   return () => steps.removePlanting(id, on);
 }
 
-function theLastBedStays(removal: OneThing, garden: RemovalGarden): boolean {
-  return removal.kind === 'space' && isTheOnlySpace(garden.spaces);
-}
-
 // `archive_garden_space`, `archive_container` and `remove_planting` declare their identifier as a Postgres `uuid`, so anything else is refused at the cast as `22P02 invalid input syntax for type uuid` before the ownership check inside runs.
 async function takeOneThingOut(
   steps: RemovalSteps,
@@ -162,9 +154,6 @@ async function takeOneThingOut(
   garden: RemovalGarden,
   on: string,
 ): Promise<RemovalOutcome> {
-  if (theLastBedStays(removal, garden)) {
-    return { kind: 'failed', reason: THE_LAST_BED_STAYS };
-  }
   const minted = await namedSpace(steps, garden, removal.spaceId);
   if (minted === null) return { kind: 'failed', reason: THE_BED_IS_NOT_NAMED };
   const id = accountIdentifierFor(minted, removal);

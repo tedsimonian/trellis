@@ -28,6 +28,19 @@ export const PLANT_CLOSING = 'Your diary keeps everything that happened to it.';
 export const ACCOUNT_CLOSING =
   'Every one of them, and the account itself. There is no way to undo this and no way for me to get any of it back.';
 
+export const START_OVER_ASK = 'Start over?';
+
+export const START_OVER_CLOSING =
+  'Your garden goes and setup begins again. There is no way to undo this.';
+
+export const START_OVER_WORDS = {
+  act: 'Start over',
+  working: 'Starting over...',
+  wayBack: 'Keep my garden',
+} as const;
+
+export const REMOVED = 'Removed';
+
 export const WORDS_BY_KIND: Readonly<
   Record<RemovalKind, { readonly act: string; readonly working: string; readonly wayBack: string }>
 > = {

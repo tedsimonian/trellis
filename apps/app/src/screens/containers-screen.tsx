@@ -54,9 +54,7 @@ function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
     case 'resting':
       return { label, value: row.value, onOpen: acts.onResting };
     case 'remove':
-      return row.canGo
-        ? { label, caption: row.caption, onOpen: acts.onRemove }
-        : { label, caption: row.caption };
+      return { label, caption: row.caption, onOpen: acts.onRemove };
   }
 }
 

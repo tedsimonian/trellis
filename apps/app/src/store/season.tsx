@@ -217,8 +217,17 @@ export function SeasonProvider({
   }, []);
 
   useEffect(() => {
-    if (reading || wire === null || wire === opened.current) return;
+    if (reading) return;
     let alive = true;
+    if (wire === null) {
+      void AsyncStorage.removeItem(SEASON_KEY).catch(() => {
+        if (alive) setSaveFailed(true);
+      });
+      return () => {
+        alive = false;
+      };
+    }
+    if (wire === opened.current) return;
     void AsyncStorage.setItem(SEASON_KEY, JSON.stringify(wire))
       .then(() => {
         if (alive) setSaveFailed(false);
@@ -760,8 +769,9 @@ function withRemoved(
   removal: Removal,
   today: CalendarDay,
   answered: ReadonlySet<string>,
-): WireSeededSeason {
+): WireSeededSeason | null {
   const left = withoutRemoved(current, removal);
+  if (left.spaces.length === 0) return null;
   if (left === current || !forecastStillReaches(left, today)) return left;
   return removedSeason({
     wire: left,

@@ -15,10 +15,12 @@ import {
   PLACE_CLOSING,
   PLANT_CLOSING,
   ROW_NAME,
+  START_OVER_ASK,
+  START_OVER_CLOSING,
+  START_OVER_WORDS,
   WORDS_BY_KIND,
   stillHereSentence,
 } from './copy';
-import { LAST_SPACE_ROW } from '../garden/copy';
 import { isTheOnlySpace } from '../model/containers';
 import { typedNameFor, type TypedName } from './typed-name';
 import type { Removal, RemovalKind } from '../model/what-goes';
@@ -161,15 +163,25 @@ function sownRow(sown: string): TableFigure {
   return { name: ROW_NAME.sown, answer: [measured(dayAndShortMonth(sown))] };
 }
 
-function failureFor(season: Season, removal: Removal, name: string): RemovalCardWords {
-  if (removal.kind === 'space' && isTheOnlySpace(season.spaces)) {
-    return { heading: COULD_NOT, sentence: LAST_SPACE_ROW.under };
-  }
+function failureFor(name: string): RemovalCardWords {
   return { heading: COULD_NOT, sentence: stillHereSentence(name) };
 }
 
-function closingFor(kind: RemovalKind): string {
+function startsOver(season: Season, removal: Removal): boolean {
+  return removal.kind === 'space' && isTheOnlySpace(season.spaces);
+}
+
+function typedNameIf(confirmed: boolean, phrase: string): TypedName | null {
+  return confirmed ? typedNameFor(phrase) : null;
+}
+
+function askFor(kind: RemovalKind, over: boolean, name: string): string {
+  return over ? START_OVER_ASK : ASK_BY_KIND[kind](name);
+}
+
+function closingFor(kind: RemovalKind, over: boolean): string {
   if (kind === 'account') return ACCOUNT_CLOSING;
+  if (over) return START_OVER_CLOSING;
   return kind === 'planting' ? PLANT_CLOSING : PLACE_CLOSING;
 }
 
@@ -202,16 +214,17 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
   const { removal } = input;
   const subject = subjectOf(input.season, input.log, input.today, removal, input.diaryEntries);
   if (subject === null) return null;
-  const words = WORDS_BY_KIND[removal.kind];
+  const over = startsOver(input.season, removal);
+  const words = over ? START_OVER_WORDS : WORDS_BY_KIND[removal.kind];
   return {
-    ask: ASK_BY_KIND[removal.kind](subject.name),
+    ask: askFor(removal.kind, over, subject.name),
     heading: BLOCK_HEADING,
     rows: subject.rows,
-    closing: closingFor(removal.kind),
+    closing: closingFor(removal.kind, over),
     act: words.act,
     working: words.working,
     wayBack: words.wayBack,
-    failure: failureFor(input.season, removal, subject.name),
-    typedName: typedNameFor(removal.kind),
+    failure: failureFor(subject.name),
+    typedName: typedNameIf(removal.kind === 'account' || over, words.act),
   };
 }

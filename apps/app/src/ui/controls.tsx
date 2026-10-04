@@ -97,6 +97,24 @@ function createStyles(scheme: ColorScheme) {
     choiceShutLabel: {
       color: color('text.disabled', scheme),
     },
+    danger: {
+      alignItems: 'center',
+      alignSelf: 'stretch',
+      backgroundColor: color('bg.raised', scheme),
+      borderColor: color('status.late.ink', scheme),
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.meaningful,
+      justifyContent: 'center',
+      minHeight: tokens.touch.control,
+      paddingHorizontal: tokens.space.md,
+    },
+    dangerLabel: {
+      ...textStyle('titleMedium'),
+      color: color('status.late.ink', scheme),
+    },
+    dangerPressed: {
+      backgroundColor: color('status.late.surface', scheme),
+    },
     choiceRow: {
       alignSelf: 'stretch',
       flexDirection: 'row',
@@ -330,6 +348,29 @@ export function ChoiceButton({
           inset={drawing.wide ? WORKING_MARK_INSET_BESIDE_TICK : WORKING_MARK_INSET}
         />
       ) : null}
+    </Pressable>
+  );
+}
+
+export function DangerButton({
+  label,
+  onPress,
+  disabled,
+}: Pick<ControlProps, 'label' | 'onPress'> & { readonly disabled: boolean }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.danger,
+        pressed && styles.dangerPressed,
+        disabled && styles.choiceShut,
+      ]}
+    >
+      <Text style={[styles.dangerLabel, disabled && styles.choiceShutLabel]}>{label}</Text>
     </Pressable>
   );
 }
