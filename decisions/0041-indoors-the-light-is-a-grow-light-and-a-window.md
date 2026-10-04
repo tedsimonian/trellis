@@ -27,13 +27,15 @@ light. Outdoors and in a greenhouse sun hours are still asked.
 "Light":
 
 - A grow light meets every crop.
-- With no grow light, a crop that is not `yes` needs one. It may struggle, and the gardener can
+- With no grow light, a `yes_with_grow_light` crop needs one. It may struggle, and the gardener can
   still grow it anyway.
-- A `yes` crop is met.
+- A `yes` crop is met, and so is a `'no'` crop: a grow light would not bring it indoors.
 
 The window narrows nothing. It is stored and shown.
 
-`'no'` is still refused by `spaceTypeMet` as it was, and still can be overruled.
+`'no'` is still refused by `spaceTypeMet` as it was, and still can be overruled. A shortlist that
+offers nothing indoors is short of light when every struggling crop that is not `'no'` needs a grow
+light.
 
 ## Which crops grow indoors
 

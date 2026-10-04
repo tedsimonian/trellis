@@ -285,7 +285,12 @@ function sunlightMet(asked: Asked): Answer {
 function indoorLightMet(asked: Asked): Answer {
   const { light } = asked.facts;
   if (light === undefined) return 'not_said';
-  if (light.growLight !== 'none' || asked.crop.suitability.indoor_viable === 'yes') return 'met';
+  if (
+    light.growLight !== 'none' ||
+    asked.crop.suitability.indoor_viable !== 'yes_with_grow_light'
+  ) {
+    return 'met';
+  }
   return { kind: 'needs_a_grow_light', reason: needsAGrowLightLine() };
 }
 

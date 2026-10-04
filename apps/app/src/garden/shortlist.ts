@@ -317,9 +317,14 @@ function isOutOfYear(struggle: Struggle | null): boolean {
 const SHORT_OF: readonly (readonly [
   'not_enough_sun' | 'not_enough_light',
   readonly StruggleKind[],
+  (row: ShortlistRow) => boolean,
 ])[] = [
-  ['not_enough_sun', ['not_enough_sun']],
-  ['not_enough_light', ['needs_a_grow_light']],
+  ['not_enough_sun', ['not_enough_sun'], () => true],
+  [
+    'not_enough_light',
+    ['needs_a_grow_light'],
+    (row) => row.crop.suitability.indoor_viable !== 'no',
+  ],
 ];
 
 function isShortOf(kinds: readonly StruggleKind[]): (row: ShortlistRow) => boolean {
@@ -341,7 +346,9 @@ function emptyBecause(
   struggles: readonly ShortlistRow[],
 ): Shortlist['offeredNothingBecause'] {
   if (offered.length > 0) return null;
-  const short = SHORT_OF.find(([, kinds]) => everyOneIs(struggles, isShortOf(kinds)));
+  const short = SHORT_OF.find(([, kinds, counted]) =>
+    everyOneIs(struggles.filter(counted), isShortOf(kinds)),
+  );
   if (short !== undefined) return short[0];
   const outOfYear = struggles.some((row) => isOutOfYear(row.struggle));
   return outOfYear ? 'nothing_left_to_sow' : 'nothing_curated';
