@@ -176,9 +176,8 @@ function RestWhileAway(): null {
   return null;
 }
 
-function GardenCatchUp(): null {
-  useGardenCatchUp();
-  return null;
+function GardenCatchUp({ children }: { readonly children: React.ReactNode }): React.JSX.Element {
+  return <AnswerSyncProvider caughtUp={useGardenCatchUp()}>{children}</AnswerSyncProvider>;
 }
 
 function GardenEdits(): null {
@@ -220,13 +219,12 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <GrowingPlants />
           <ForecastRefresh />
           <RestWhileAway />
-          <GardenCatchUp />
           <GardenEdits />
-          <AnswerSyncProvider>
+          <GardenCatchUp>
             <SnackbarProvider>
               <Garden />
             </SnackbarProvider>
-          </AnswerSyncProvider>
+          </GardenCatchUp>
         </SeasonProvider>
       </RecordProvider>
     </AccountProvider>

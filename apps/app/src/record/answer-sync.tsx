@@ -126,8 +126,10 @@ function useStoredOutbox(): [Outbox | null, React.Dispatch<React.SetStateAction<
 }
 
 export function AnswerSyncProvider({
+  caughtUp,
   children,
 }: {
+  readonly caughtUp: number;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const { season } = useSeasonStore();
@@ -138,6 +140,7 @@ export function AnswerSyncProvider({
   const latestLog = useRef(log);
   const [missed, setMissed] = useState(0);
   const read = useRef<Date | null>(null);
+  const reading = useRef(false);
 
   useEffect(() => {
     latestLog.current = log;
@@ -168,21 +171,25 @@ export function AnswerSyncProvider({
 
   useEffect(() => {
     const synced = syncedFrom(season, log, outbox);
-    if (synced === null || read.current === clock) return;
-    read.current = clock;
+    if (synced === null || read.current === clock || reading.current) return;
+    reading.current = true;
     const planned = candidatesById(synced.season);
     void Promise.all([readAccountAnswers(), readAccountView(synced.season)])
       .then(([rows, account]) => {
         const ids = restoringIds(synced.season, account);
         if (rows === null || ids === null) return;
+        read.current = clock;
         const arrived = arrivalsFrom(rows, ids, (id) => planned.has(id));
         setOutbox((current) => withDeliveries(current ?? {}, arrived.sent));
         arrive(arrived.answers, arrived.cards);
       })
       .catch(() => {
         // Deliberately empty.
+      })
+      .finally(() => {
+        reading.current = false;
       });
-  }, [season, log, outbox, clock, arrive, setOutbox]);
+  }, [season, log, outbox, clock, caughtUp, arrive, setOutbox]);
 
   return (
     <AnswerSyncContext.Provider value={handleFor(log, outbox)}>
