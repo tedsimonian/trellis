@@ -49,7 +49,7 @@ function everyRouteIsShut(context: GenerationContext, item: ResolvedPlanting): b
     item.crop,
     context.climate,
     passDay(context),
-    context.space.exposure,
+    context.space,
     context.space.containers,
   );
   return outlook.kind === 'shut';
@@ -66,6 +66,7 @@ export function insistedSowWindow(
     context.climate,
     passDay(context).getUTCFullYear(),
     weeks,
+    context.space,
   );
   const run = insistedSowing(item.planting, 'sow.direct', last.closes, passDay(context));
   return run === null
@@ -82,7 +83,7 @@ export function insistedIndoorSowWindow(
     item.crop,
     context.climate,
     passDay(context).getUTCFullYear(),
-    context.space.exposure,
+    context.space,
   );
   if (stated === null) return null;
   const run = insistedSowing(item.planting, 'sow.indoor', stated.closes, passDay(context));

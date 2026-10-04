@@ -1,6 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { alongTheCurve } from '@trellis/domain';
-import type { CropCategory, Curve, Exposure, SpacePurpose } from '@trellis/domain';
+import type { CropCategory, Curve, GrowingPlace, SpacePurpose } from '@trellis/domain';
 import { sowingOutlookFor, type SowingOutlook } from '@trellis/task-engine';
 
 import { dayAndMonth, windowDateOf } from '../model/calendar';
@@ -76,7 +76,7 @@ export interface Shortlist {
   readonly struggles: readonly ShortlistRow[];
   readonly catalogue: readonly CatalogueRow[];
   readonly size: number;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
 }
 
 export interface CatalogueRow {
@@ -134,7 +134,7 @@ export function containerStruggleFor(
 }
 
 function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
-  return sowingOutlookFor(crop, facts.climate, facts.today, facts.exposure);
+  return sowingOutlookFor(crop, facts.climate, facts.today, facts);
 }
 
 function sowingWindowFor(crop: CropRecord, facts: SpaceFacts): string | null {
@@ -291,7 +291,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     struggles: struggles.sort(byName),
     catalogue: everyCrop,
     size,
-    exposure: facts.exposure,
+    place: facts,
     offeredNothingBecause: emptyBecause(offered, struggles),
   };
 }

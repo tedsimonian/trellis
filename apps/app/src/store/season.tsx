@@ -5,8 +5,6 @@ import {
   type Container,
   type Forecast,
   type GardenSpace,
-  type GreenhouseThermometer,
-  type GreenhouseVentilation,
   type Planting,
   type PositiveInt,
   type ReadinessMark,
@@ -37,6 +35,7 @@ import {
   withStillTending,
   withSupplyMarked,
   type ContainerSize,
+  type GreenhouseFitted,
   type MovedPlace,
   type Season,
 } from '../model/season';
@@ -114,13 +113,7 @@ export interface SeasonHandle {
   readonly sayRestOffered: (spaceId: string, today: CalendarDay) => void;
   readonly sayStillTending: (spaceId: string, today: CalendarDay) => void;
   readonly setSun: (spaceId: string, hours: number | undefined, shade: ShadeLevel) => void;
-  readonly setFitting: (
-    spaceId: string,
-    fitted:
-      | { readonly thermometer: GreenhouseThermometer }
-      | { readonly ventilation: GreenhouseVentilation },
-    today: CalendarDay,
-  ) => void;
+  readonly setFitting: (spaceId: string, fitted: GreenhouseFitted, today: CalendarDay) => void;
   readonly setContainerSize: (
     spaceId: string,
     containerId: string,
@@ -351,13 +344,7 @@ export function SeasonProvider({
     );
   };
 
-  const setFitting = (
-    spaceId: string,
-    fitted:
-      | { readonly thermometer: GreenhouseThermometer }
-      | { readonly ventilation: GreenhouseVentilation },
-    today: CalendarDay,
-  ): void => {
+  const setFitting = (spaceId: string, fitted: GreenhouseFitted, today: CalendarDay): void => {
     setWire((current) =>
       current === null
         ? current

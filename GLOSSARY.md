@@ -71,7 +71,8 @@ jobs a week and five tasks a week are different numbers.
 family. Always say which. `data/enums/task_family.yaml`
 
 **Sowing window** — When a crop may be sown in this climate and this space, so
-indoors every window is the whole year, in a tray or where the plant finishes.
+indoors and in a heated greenhouse every window is the whole year, in a tray or
+where the plant finishes.
 A crop can have more than one. Not a task window, which is one card's deadline.
 `packages/task-engine/src/dates.ts`
 

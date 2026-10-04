@@ -3,14 +3,26 @@ import type { Exposure, GreenhouseStructure } from '@trellis/domain';
 
 import {
   GREENHOUSE,
+  GREENHOUSE_HEATED_BODY,
+  GREENHOUSE_HEATED_LABEL,
+  GREENHOUSE_HEATED_QUESTION,
   GREENHOUSE_STRUCTURE_BODY,
   GREENHOUSE_STRUCTURE_LABEL,
   GREENHOUSE_STRUCTURE_QUESTION,
   INDOORS,
   OUTDOORS,
   START_WITH_ONE,
+  THERMOMETER_BODY,
+  THERMOMETER_LABEL,
+  THERMOMETER_QUESTION,
   WHERE_IT_GROWS,
 } from '../../garden/onboarding-copy';
+import {
+  GREENHOUSE_HEATED_ANSWERS,
+  THERMOMETER_ANSWERS,
+  type GreenhouseHeatedAnswer,
+  type ThermometerAnswer,
+} from '../../model/answers';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton } from '../../ui/controls';
@@ -65,6 +77,50 @@ export function GreenhouseScreen({ flow }: { readonly flow: OnboardingHandle }):
         }}
         options={STRUCTURE_CHOICES}
         standing={flow.state.answers.greenhouseStructure}
+      />
+    </>
+  );
+}
+
+const HEATED_CHOICES = GREENHOUSE_HEATED_ANSWERS.map((value) => ({
+  value,
+  label: GREENHOUSE_HEATED_LABEL[value],
+}));
+
+export function HeatedScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  return (
+    <>
+      <Question body={GREENHOUSE_HEATED_BODY} title={GREENHOUSE_HEATED_QUESTION} />
+      <ChoiceList
+        onPick={(greenhouseHeated: GreenhouseHeatedAnswer) => {
+          flow.answer({ greenhouseHeated });
+        }}
+        options={HEATED_CHOICES}
+        standing={flow.state.answers.greenhouseHeated}
+      />
+    </>
+  );
+}
+
+const THERMOMETER_CHOICES = THERMOMETER_ANSWERS.map((value) => ({
+  value,
+  label: THERMOMETER_LABEL[value],
+}));
+
+export function ThermometerScreen({
+  flow,
+}: {
+  readonly flow: OnboardingHandle;
+}): React.JSX.Element {
+  return (
+    <>
+      <Question body={THERMOMETER_BODY} title={THERMOMETER_QUESTION} />
+      <ChoiceList
+        onPick={(greenhouseThermometer: ThermometerAnswer) => {
+          flow.answer({ greenhouseThermometer });
+        }}
+        options={THERMOMETER_CHOICES}
+        standing={flow.state.answers.greenhouseThermometer}
       />
     </>
   );

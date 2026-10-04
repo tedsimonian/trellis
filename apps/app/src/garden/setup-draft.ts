@@ -13,8 +13,11 @@ import { z } from 'zod';
 
 import {
   ALREADY_FILLED_ANSWERS,
+  GREENHOUSE_HEATED_ANSWERS,
+  HOW_FAR_ALONG_ANSWERS,
   MATERIAL_ANSWERS,
   SUN_HOURS_ANSWERS,
+  THERMOMETER_ANSWERS,
   type OnboardingAnswers,
 } from '../model/answers';
 import { lineOf } from '../model/steps';
@@ -48,6 +51,8 @@ const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
     place: z.strictObject({ location: locationSchema, climate: climateCellSchema }).nullable(),
     exposure: exposureSchema.nullable(),
     greenhouseStructure: greenhouseStructureSchema.nullable(),
+    greenhouseHeated: z.enum(GREENHOUSE_HEATED_ANSWERS).nullable().default(null),
+    greenhouseThermometer: z.enum(THERMOMETER_ANSWERS).nullable().default(null),
     containerEdits: z.record(z.string(), containerEditSchema),
     sunHours: z.enum(SUN_HOURS_ANSWERS).nullable(),
     name: z.string().nullable(),
@@ -63,7 +68,7 @@ const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
       z.strictObject({
         slug: z.string().min(1),
         route: z.enum(['under_cover', 'where_it_grows', 'bought_plants']),
-        asked: z.boolean(),
+        along: z.enum(HOW_FAR_ALONG_ANSWERS).nullable(),
       }),
     ),
   }),

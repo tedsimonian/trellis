@@ -97,7 +97,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   });
   const judgement: RouteJudgement = {
     climate,
-    exposure: space.exposure,
+    place: space,
     containers: container === null ? space.containers : [container],
     at: dayStartOf(today),
     soilTemperatureC: options.soilTemperatureC,

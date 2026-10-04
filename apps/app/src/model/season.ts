@@ -8,6 +8,7 @@ import {
   type Forecast,
   type ForecastDay,
   type GardenSpace,
+  type GreenhouseHeating,
   type GreenhouseThermometer,
   type GreenhouseVentilation,
   type Location,
@@ -311,12 +312,15 @@ function withSun(space: GardenSpace, hours: number | undefined, shade: ShadeLeve
   return said;
 }
 
+export type GreenhouseFitted =
+  | { readonly thermometer: GreenhouseThermometer }
+  | { readonly ventilation: GreenhouseVentilation }
+  | { readonly heating: GreenhouseHeating };
+
 export function withGreenhouseFitting(
   wire: WireSeededSeason,
   spaceId: string,
-  fitted:
-    | { readonly thermometer: GreenhouseThermometer }
-    | { readonly ventilation: GreenhouseVentilation },
+  fitted: GreenhouseFitted,
 ): WireSeededSeason {
   const glass = wire.spaces.find((one) => one.id === spaceId)?.greenhouse;
   if (glass === undefined) return wire;

@@ -2,6 +2,7 @@ import {
   addDays,
   assertNever,
   BASE_URGENCY_BY_FAMILY,
+  calendarOf,
   type CalendarDay,
   dayAndShortMonth,
   differenceInDays,
@@ -28,6 +29,7 @@ import {
   isFinalPosition,
   isPlot,
   isResting,
+  keepsAnOutdoorSeason,
   lastDayHasPassed,
   lastUsableDate,
   type MeasurementUnit,
@@ -108,14 +110,13 @@ import {
   type HardeningStep,
 } from './hardening.js';
 import {
-  assumedRiseC,
   brightness,
-  conditionTemplateFor,
+  callsForVenting,
   firstToSuffer,
   greenhouseProfileOf,
   hasReadableThermometer,
   heaterCoversNight,
-  reachesCeiling,
+  lastDayOfTheVentingSpell,
   readingAgeHours,
   readingIsDue,
   ventingIsManual,
@@ -306,6 +307,12 @@ function hold(
   });
 }
 
+function sowingWindowName(context: GenerationContext): string {
+  return context.space.exposure === 'greenhouse'
+    ? 'greenhouse sowing window'
+    : 'outdoor sowing window';
+}
+
 function sowDirectHold(
   context: GenerationContext,
   window: SowWindow,
@@ -314,23 +321,37 @@ function sowDirectHold(
   lastSowingOn: CalendarDay | null,
 ): HoldDecision | null {
   if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
-    const anchor = window.lateAnchored
-      ? ', which is the date nine years in ten have finished frosting rather than the average'
-      : '';
-    return {
-      reason: `the outdoor sowing window opens on ${formatIsoDate(window.opens)}${anchor}`,
-      note: sowingOpensNote(window.opens, lastSowingOn),
-      said: null,
-    };
+    return sowingOpensHold(context, window, lastSowingOn);
   }
-  if (soil !== null && minimum !== undefined && soil < minimum) {
-    return {
-      reason: `soil temperature ${stated(context, soil, 'C')} is below the ${stated(context, minimum, 'C')} minimum for this crop`,
-      note: null,
-      said: null,
-    };
-  }
-  return null;
+  return coldSoilHold(context, soil, minimum);
+}
+
+function sowingOpensHold(
+  context: GenerationContext,
+  window: SowWindow,
+  lastSowingOn: CalendarDay | null,
+): HoldDecision {
+  const anchor = window.lateAnchored
+    ? ', which is the date nine years in ten have finished frosting rather than the average'
+    : '';
+  return {
+    reason: `the ${sowingWindowName(context)} opens on ${formatIsoDate(window.opens)}${anchor}`,
+    note: sowingOpensNote(window.opens, lastSowingOn),
+    said: null,
+  };
+}
+
+function coldSoilHold(
+  context: GenerationContext,
+  soil: number | null,
+  minimum: number | undefined,
+): HoldDecision | null {
+  if (soil === null || minimum === undefined || soil >= minimum) return null;
+  return {
+    reason: `soil temperature ${stated(context, soil, 'C')} is below the ${stated(context, minimum, 'C')} minimum for this crop`,
+    note: null,
+    said: null,
+  };
 }
 
 const EMERGES_AS: StageKey = 'seedling';
@@ -364,7 +385,7 @@ function lastSowingDayFor(context: GenerationContext, crop: CropRecord): Calenda
     crop,
     context.climate,
     passDay(context),
-    context.space.exposure,
+    context.space,
     context.space.containers,
   );
   if (outlook.kind !== 'available' || outlook.closes === null) return null;
@@ -388,7 +409,7 @@ const ROUTE_STANDS_HERE: Readonly<
     standsInAFinalPosition(context, item.planting),
   under_cover: (context, item) =>
     item.crop.sowing.propagation_methods.includes('sow_indoor_transplant') &&
-    reachesTheGround(item.crop, context.space.exposure),
+    reachesTheGround(item.crop, context.space),
 };
 
 function sowingRouteFor(context: GenerationContext, item: ResolvedPlanting): SeedRoute | null {
@@ -408,7 +429,7 @@ function advisedSeedRoute(context: GenerationContext, item: ResolvedPlanting): S
     crop: item.crop,
     climate: context.climate,
     at: seasonStartFor(context, item.planting),
-    exposure: context.space.exposure,
+    place: context.space,
     containers: context.space.containers,
     soilTemperatureC: null,
   });
@@ -454,13 +475,13 @@ function directSowWindowFor(
   weeks: CuratedRange,
 ): SowWindow | null {
   return (
-    nextSowWindow(item.crop, context.climate, passDay(context), weeks, context.space.exposure) ??
+    nextSowWindow(item.crop, context.climate, passDay(context), weeks, context.space) ??
     insistedSowWindow(context, item, weeks)
   );
 }
 
 function forecastWhereItGrows(context: GenerationContext): ForecastDay | undefined {
-  return facesTheOutdoorNight(context.space.exposure) ? todaysForecast(context) : undefined;
+  return standsInTheOutdoorForecast(context.space.exposure) ? todaysForecast(context) : undefined;
 }
 
 function sowDirectIn(builder: Builder, item: ResolvedPlanting, window: SowWindow): void {
@@ -503,12 +524,17 @@ function sowingIsOverReason(
   weeks: CuratedRange,
 ): string {
   const year = passDay(context).getUTCFullYear();
-  const last = lastOutdoorSowingWindow(crop, context.climate, year, weeks);
+  const last = lastOutdoorSowingWindow(crop, context.climate, year, weeks, context.space);
   const closed = formatIsoDate(last.closes);
   if (last.dating === 'curated_band') {
-    return `the last outdoor sowing window this crop's record states shut on ${closed}`;
+    return `the last ${sowingWindowName(context)} this crop's record states shut on ${closed}`;
   }
-  const frost = dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
+  const frost = dateOfFirstAutumnFrost(
+    context.climate,
+    calendarOf(context.space),
+    year,
+    crop.suitability.frost_tolerance,
+  );
   if (last.dating === 'overwinters') {
     return `the last outdoor sowing of this crop that could still come up before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
   }
@@ -622,8 +648,8 @@ function sowDirectPrecondition(
   window: SowWindow,
   minimum: number | undefined,
 ): string {
-  if (!facesTheOutdoorNight(context.space.exposure)) {
-    return 'indoors this crop can be sown on any day of the year, whatever the weather outside';
+  if (!keepsAnOutdoorSeason(context.space)) {
+    return 'with no outdoor season here this crop can be sown on any day of the year, whatever the weather outside';
   }
   if (minimum === undefined) {
     return `the sowing window is open from ${formatIsoDate(window.opens)} to ${formatIsoDate(window.closes)}`;
@@ -673,6 +699,10 @@ interface SuccessionFacts {
   readonly intervalDays: number;
 }
 
+function earlierOf(maturesInTime: Date, windowCloses: Date): Date {
+  return maturesInTime.getTime() < windowCloses.getTime() ? maturesInTime : new Date(windowCloses);
+}
+
 function successionFacts(
   context: GenerationContext,
   crop: CropRecord,
@@ -681,18 +711,28 @@ function successionFacts(
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   const interval = crop.sowing.succession_interval_days;
   const year = passDay(context).getUTCFullYear();
-  const maturesInTime = lastSowingThatMatures(crop, context.climate, year, context.space.exposure);
+  const maturesInTime = lastSowingThatMatures(crop, context.climate, year, context.space);
   if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
 
-  const windowCloses = lastOutdoorSowingWindow(crop, context.climate, year, weeks).closes;
-  const frost = dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
+  const windowCloses = lastOutdoorSowingWindow(
+    crop,
+    context.climate,
+    year,
+    weeks,
+    context.space,
+  ).closes;
+  const frost = dateOfFirstAutumnFrost(
+    context.climate,
+    calendarOf(context.space),
+    year,
+    crop.suitability.frost_tolerance,
+  );
   return {
     sownOn,
     due: addDays(sownOn, interval.max),
     frost,
     maturesInTime,
-    closes:
-      maturesInTime.getTime() < windowCloses.getTime() ? maturesInTime : new Date(windowCloses),
+    closes: earlierOf(maturesInTime, windowCloses),
     intervalDays: interval.max,
   };
 }
@@ -851,7 +891,7 @@ function indoorSowWindowFor(
     item.crop,
     context.climate,
     passDay(context).getUTCFullYear(),
-    context.space.exposure,
+    context.space,
   );
   if (stated === null) return null;
   return insistedIndoorSowWindow(context, item) ?? stated;
@@ -911,7 +951,7 @@ function sowIndoorCopy(
     return {
       templateId: 'sow.indoor.indoors',
       slots: { weeks_to_planting_out: Math.round(leadWeeks) },
-      precondition: `the plants stay indoors, so they move to their own container ${String(leadWeeks)} weeks after sowing rather than on a frost date`,
+      precondition: `the plants keep no outdoor season, so they move to their own container ${String(leadWeeks)} weeks after sowing rather than on a frost date`,
     };
   }
   return {
@@ -1152,9 +1192,7 @@ function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
 
   const spacing = item.crop.sowing.spacing_in_row_cm;
   if (spacing === undefined) return;
-  const transplant = facesTheOutdoorNight(context.space.exposure)
-    ? plantOutAfterTheFrost
-    : moveWhenGrown;
+  const transplant = keepsAnOutdoorSeason(context.space) ? plantOutAfterTheFrost : moveWhenGrown;
   transplant(builder, item, spacing.max);
 }
 
@@ -1190,14 +1228,20 @@ function moveWhenGrown(builder: Builder, item: ResolvedPlanting, spacing: number
     return;
   }
   pushTransplant(builder, item, spacing, {
-    templateId: 'transplant.indoors',
+    templateId: grownMoveTemplate(builder.context),
     cropFields:
       ready === null
         ? ['sowing.spacing_in_row_cm']
         : ['sowing.spacing_in_row_cm', 'sowing.sow_indoor_weeks_before_transplant'],
     precondition:
-      'the plants are big enough to move, and indoors there is no frost for them to wait out',
+      'the plants are big enough to move, and where they grow there is no frost for them to wait out',
   });
+}
+
+function grownMoveTemplate(context: GenerationContext): string {
+  return context.space.exposure === 'greenhouse'
+    ? 'transplant.heated_greenhouse'
+    : 'transplant.indoors';
 }
 
 function stillGrowingOnHold(context: GenerationContext, ready: Date | null): string | null {
@@ -1714,18 +1758,29 @@ function heldByHeater(builder: Builder, item: ResolvedPlanting, day: ForecastDay
   const profile = greenhouseProfileOf(builder.context.space);
   if (profile === null) return false;
   if (!heaterCoversNight(profile, day.temperature_min_c)) return false;
-  const setPoint = stated(builder.context, profile.heater_set_point_c ?? 0, 'C');
-  hold(
-    builder,
-    'frost.protect',
-    item,
-    `the greenhouse heater is set to hold ${setPoint} and the outdoor low on ${day.date} stays at or above it`,
-    {
-      aboutDay: day.date,
-      said: `the greenhouse heater is set to hold ${setPoint}, which covers that night`,
-    },
-  );
+  hold(builder, 'frost.protect', item, heaterHoldReason(builder.context, profile, day), {
+    aboutDay: day.date,
+    said: heaterHoldSaid(builder.context, profile),
+  });
   return true;
+}
+
+function heaterHoldReason(
+  context: GenerationContext,
+  profile: GreenhouseProfile,
+  day: ForecastDay,
+): string {
+  const point = profile.heater_set_point_c;
+  if (point === undefined) {
+    return `the gardener said the greenhouse is heated, so the frost forecast for ${day.date} is left to the heater`;
+  }
+  return `the greenhouse heater is set to hold ${stated(context, point, 'C')} and the outdoor low on ${day.date} stays at or above it`;
+}
+
+function heaterHoldSaid(context: GenerationContext, profile: GreenhouseProfile): string {
+  const point = profile.heater_set_point_c;
+  if (point === undefined) return 'the greenhouse is heated, which covers that night';
+  return `the greenhouse heater is set to hold ${stated(context, point, 'C')}, which covers that night`;
 }
 
 function coverFirstFrostyNight(builder: Builder, item: ResolvedPlanting): void {
@@ -1966,15 +2021,29 @@ function runDays(context: GenerationContext, run: HeatRun): readonly string[] {
   return context.forecast.days.spanning(run.startsOn, run.endsOn).datesHeld;
 }
 
-function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
+function activeGreenhouseOf(
+  context: GenerationContext,
+  planting: ResolvedPlanting['planting'],
+): GreenhouseProfile | null {
+  return planting.status === 'active' ? greenhouseProfileOf(context.space) : null;
+}
+
+function conditionTargetFor(
+  builder: Builder,
+  item: ResolvedPlanting,
+): GreenhouseTarget | undefined {
   const { crop, planting } = item;
-  if (planting.status !== 'active') return;
-  if (context.space.exposure !== 'greenhouse') return;
-
-  const profile = greenhouseProfileOf(context.space);
-  if (profile === null) return;
-
+  const profile = activeGreenhouseOf(builder.context, planting);
+  if (profile === null) return undefined;
+  if (!hasReadableThermometer(profile)) {
+    hold(
+      builder,
+      'greenhouse.condition',
+      item,
+      'the greenhouse has no thermometer, so a temperature to hold it to is one the gardener cannot check',
+    );
+    return undefined;
+  }
   const target = greenhouseTargetFor(crop, planting.current_stage_key);
   if (target === undefined) {
     hold(
@@ -1983,18 +2052,27 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
       item,
       `no curated greenhouse target for the ${planting.current_stage_key} stage, so the engine has no number to state`,
     );
-    return;
   }
+  return target;
+}
 
-  const stage = stageFor(crop, planting.current_stage_key);
-  const stageDays = stage?.typical_duration_days?.max ?? 0;
+function stageDaysOf(crop: CropRecord, stageKey: string): number {
+  return stageFor(crop, stageKey)?.typical_duration_days?.max ?? 0;
+}
+
+function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const target = conditionTargetFor(builder, item);
+  if (target === undefined) return;
+  const stageDays = stageDaysOf(crop, planting.current_stage_key);
   const bounds = windowFor('greenhouse.condition', passDay(context), stageDays);
 
   push(builder, {
     planting_id: planting.id,
     family: 'greenhouse.condition',
     rule_id: 'greenhouse.condition.hold_band',
-    template_id: conditionTemplateFor(profile),
+    template_id: 'greenhouse.condition.hold_band',
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       day_temp_min: target.air_temp_day_c.min,
@@ -2090,9 +2168,9 @@ const SOWING_OPEN_TEMPLATES: Readonly<
   },
 };
 
-function sowingOpenTemplate(supply: 'seed' | 'growing_medium', exposure: Exposure): string {
+function sowingOpenTemplate(supply: 'seed' | 'growing_medium', place: GardenSpace): string {
   const templates = SOWING_OPEN_TEMPLATES[supply];
-  return facesTheOutdoorNight(exposure) ? templates.dated : templates.anyDay;
+  return keepsAnOutdoorSeason(place) ? templates.dated : templates.anyDay;
 }
 
 type NeedFor<Supply extends SupplyNeed['supply']> = Extract<
@@ -2104,19 +2182,19 @@ interface AcquisitionTerms {
   readonly plantName: string;
   readonly neededBy: string;
   readonly whileTheJobStands: boolean;
-  readonly exposure: Exposure;
+  readonly place: GardenSpace;
 }
 
 function acquisitionCopy(
   need: SupplyNeed,
   dates: AcquisitionDates,
-  exposure: Exposure,
+  place: GardenSpace,
 ): AcquisitionCopy {
   const terms: AcquisitionTerms = {
     plantName: need.item.crop.common_name.toLowerCase(),
     neededBy: dayAndShortMonth(formatIsoDate(dates.inHandBy)),
     whileTheJobStands: dates.whileTheJobStands,
-    exposure,
+    place,
   };
   if (need.supply === 'seed') return seedCopy(need, terms);
   if (need.supply === 'plant') return plantCopy(need, terms);
@@ -2125,9 +2203,9 @@ function acquisitionCopy(
 }
 
 function seedCopy(need: NeedFor<'seed'>, terms: AcquisitionTerms): AcquisitionCopy {
-  const { plantName, neededBy, whileTheJobStands, exposure } = terms;
+  const { plantName, neededBy, whileTheJobStands, place } = terms;
   return {
-    templateId: whileTheJobStands ? sowingOpenTemplate('seed', exposure) : 'acquire.seed',
+    templateId: whileTheJobStands ? sowingOpenTemplate('seed', place) : 'acquire.seed',
     slots: { plant_name: plantName, plant_count: need.plantCount, needed_by: neededBy },
     cropFields: ['sowing.propagation_methods', need.citedField],
     precondition: `the ${plantName} is still planned rather than sown, and nobody has said the seed is already here`,
@@ -2162,7 +2240,7 @@ function growingMediumCopy(
 ): AcquisitionCopy {
   return {
     templateId: terms.whileTheJobStands
-      ? sowingOpenTemplate('growing_medium', terms.exposure)
+      ? sowingOpenTemplate('growing_medium', terms.place)
       : 'acquire.growing_medium',
     slots: {
       plant_name: terms.plantName,
@@ -2235,7 +2313,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
 
   const day = passDay(context);
   const start = day.getTime() > opens.getTime() ? day : opens;
-  const copy = acquisitionCopy(need, dates, context.space.exposure);
+  const copy = acquisitionCopy(need, dates, context.space);
   const bounds = windowWithinBand(
     'acquire',
     start,
@@ -2340,19 +2418,14 @@ function ventCeilings(items: readonly ResolvedPlanting[]): VentCeiling[] {
   return ceilings;
 }
 
-function ventHold(
-  context: GenerationContext,
-  profile: GreenhouseProfile,
-  day: ForecastDay,
-  ceiling: number,
-): string | null {
+function ventHold(context: GenerationContext, day: ForecastDay, ceiling: number): string | null {
   const sun = brightness(day);
   if (sun === 'unknown')
     return `the forecast for ${day.date} does not say how much sun it will carry`;
   if (sun === 'dull')
     return `${day.date} is not forecast to carry enough sun to heat a closed house`;
-  if (!reachesCeiling(day.temperature_max_c, assumedRiseC(profile), ceiling)) {
-    return `the outdoor high on ${day.date} is ${stated(context, day.temperature_max_c, 'C')}, and even a closed house under full sun is not assumed to carry that up to the ${stated(context, ceiling, 'C')} this crop is held under`;
+  if (!callsForVenting(day, ceiling)) {
+    return `the outdoor high on ${day.date} is ${stated(context, day.temperature_max_c, 'C')}, which is not a hot enough day to carry a closed house up to the ${stated(context, ceiling, 'C')} this crop is held under`;
   }
   return null;
 }
@@ -2374,6 +2447,12 @@ interface VentDecision {
   readonly lowest: VentCeiling;
 }
 
+function ventTemplateFor(profile: GreenhouseProfile): string {
+  return hasReadableThermometer(profile)
+    ? 'greenhouse.vent.hot_spell'
+    : 'greenhouse.vent.hot_spell_unread';
+}
+
 function pushOrHoldVent(
   builder: Builder,
   items: readonly ResolvedPlanting[],
@@ -2386,18 +2465,25 @@ function pushOrHoldVent(
   const speaker = items.find((entry) => entry.crop.slug === lowest.crop.slug) ?? items[0];
   if (speaker === undefined) return;
 
-  const reason = ventHold(context, profile, day, ceiling);
+  const reason = ventHold(context, day, ceiling);
   if (reason !== null) {
     hold(builder, 'greenhouse.vent', speaker, reason);
     return;
   }
 
-  const bounds = windowFor('greenhouse.vent', passDay(context), 1);
+  const last = lastDayOfTheVentingSpell(context.forecast.days, day, ceiling);
+  const spell = context.forecast.days.spanning(day.date, last.date).datesHeld;
+  const bounds = windowWithinBand(
+    'greenhouse.vent',
+    passDay(context),
+    spell.length,
+    parseIsoDate(last.date),
+  );
   push(builder, {
     planting_id: speaker.planting.id,
     family: 'greenhouse.vent',
-    rule_id: 'greenhouse.vent.excursion_likely',
-    template_id: 'greenhouse.vent.excursion_likely',
+    rule_id: 'greenhouse.vent.hot_spell',
+    template_id: ventTemplateFor(profile),
     slot_values: {
       plant_name: lowest.crop.common_name.toLowerCase(),
       outdoor_max: day.temperature_max_c,
@@ -2409,9 +2495,9 @@ function pushOrHoldVent(
     justification: {
       crop_fields: [`greenhouse.targets.${lowest.target.stage_key}`],
       crop_version: lowest.crop.version,
-      weather_rows: [weatherRowKey(context, day.date)],
+      weather_rows: spell.map((date) => weatherRowKey(context, date)),
       observations: [],
-      precondition: `${day.date} stays bright and its outdoor high stays at or above ${stated(context, day.temperature_max_c, 'C')}`,
+      precondition: `the hot spell from ${day.date} to ${last.date} stays bright, with outdoor highs that carry a closed house past ${stated(context, ceiling, 'C')}`,
     },
   });
 }

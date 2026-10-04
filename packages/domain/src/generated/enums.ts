@@ -366,8 +366,7 @@ export type FrostTolerance = (typeof FROST_TOLERANCE_VALUES)[number];
 export const frostToleranceSchema = z.enum(FROST_TOLERANCE_VALUES);
 
 /**
- * What heating the greenhouse has. This is the single most safety-relevant greenhouse field: it
- * decides whether the frost rule applies an offset at all.
+ * What heating the greenhouse has. It decides which calendar the greenhouse keeps: decisions/0042.
  */
 export const GREENHOUSE_HEATING_VALUES = [
   'none',
@@ -2161,24 +2160,23 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'greenhouse_heating',
     ordered: true,
     summary:
-      'What heating the greenhouse has. This is the single most safety-relevant greenhouse field: it decides whether the frost rule applies an offset at all.',
+      'What heating the greenhouse has. It decides which calendar the greenhouse keeps: decisions/0042.',
     values: [
       {
         value: 'none',
         rationale:
-          'Unheated. Gets no frost offset whatsoever. An unheated structure loses heat to a clear sky all night and by dawn sits close to outside air, so an offset that is right most nights and wrong on the calm clear night that actually produces the frost is worse than no offset.',
+          'Unheated. Keeps the outdoor frost dates moved about two weeks outward at each end. An unheated structure loses heat to a clear sky all night, so it gets no frost offset on a frost night.',
         reserved: null,
       },
       {
         value: 'frost_free_heater',
         rationale:
-          'A heater set to hold just above freezing. An offset applies above the user-supplied set point and not below it.',
+          'A heater that keeps the frost out. Timed all year, as indoors. Setup records this when the gardener says the greenhouse is heated.',
         reserved: null,
       },
       {
         value: 'thermostatic_heater',
-        rationale:
-          'A heater held at a chosen temperature. Same rule, at the set point the user gave.',
+        rationale: 'A heater held at a chosen temperature. Timed all year, as indoors.',
         reserved: null,
       },
     ],

@@ -1,4 +1,6 @@
 import {
+  type Calendar,
+  calendarOf,
   type CalendarDay,
   type ClimateCell,
   formatIsoDate,
@@ -46,11 +48,11 @@ function inTheGardenSince(planting: Planting): CalendarDay {
   return planting.started_on ?? planting.stage_entered_on;
 }
 
-function spanOf(planting: Planting, climate: ClimateCell): Span {
+function spanOf(planting: Planting, climate: ClimateCell, calendar: Calendar): Span {
   const since = inTheGardenSince(planting);
   if (CARRIES_ON_BY_STATUS[planting.status]) return { since, until: null };
   const year = parseIsoDate(since).getUTCFullYear();
-  const ends = formatIsoDate(endOfTheGrowingSeason(climate, year));
+  const ends = formatIsoDate(endOfTheGrowingSeason(climate, calendar, year));
   return { since, until: ends > since ? ends : since };
 }
 
@@ -78,7 +80,7 @@ function runsOf(spans: readonly Span[]): readonly Span[] {
 
 function seasonOpenedOn(wire: WireSeededSeason, today: CalendarDay): string {
   const spans = wire.spaces.flatMap((space) =>
-    space.plantings.map((planting) => spanOf(planting, wire.climate)),
+    space.plantings.map((planting) => spanOf(planting, wire.climate, calendarOf(space))),
   );
   return runsOf(spans).at(-1)?.since ?? today;
 }

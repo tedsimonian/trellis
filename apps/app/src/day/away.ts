@@ -1,5 +1,6 @@
 import {
   calendarDaySchema,
+  calendarOf,
   type CalendarDay,
   formatIsoDate,
   type GardenSpace,
@@ -50,21 +51,31 @@ function placeOfGarden(spaces: readonly GardenSpace[]): AwayPlace {
   return only === undefined ? { kind: 'garden' } : { kind: 'space', name: only.name };
 }
 
-function endedOn(season: Season, planting: Planting): CalendarDay {
-  return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
+interface FailedPlanting {
+  readonly space: GardenSpace;
+  readonly planting: Planting;
 }
 
-function plantsThatFailed(season: Season): readonly Planting[] {
-  return season.spaces.flatMap((space) =>
-    space.plantings.filter((planting) => planting.status === 'failed'),
+function endedOn(season: Season, failed: FailedPlanting): CalendarDay {
+  const { space, planting } = failed;
+  return formatIsoDate(
+    endOfTheGrowingSeason(season.climate, calendarOf(space), seasonYearOf(planting)),
   );
 }
 
-function endingOf(season: Season, planting: Planting): AwayEnding | null {
-  const crop = season.crops.get(planting.crop_slug);
+function plantsThatFailed(season: Season): readonly FailedPlanting[] {
+  return season.spaces.flatMap((space) =>
+    space.plantings
+      .filter((planting) => planting.status === 'failed')
+      .map((planting) => ({ space, planting })),
+  );
+}
+
+function endingOf(season: Season, failed: FailedPlanting): AwayEnding | null {
+  const crop = season.crops.get(failed.planting.crop_slug);
   return crop === undefined
     ? null
-    : { crop: crop.common_name.toLowerCase(), on: endedOn(season, planting) };
+    : { crop: crop.common_name.toLowerCase(), on: endedOn(season, failed) };
 }
 
 function insideTheAbsence(ending: AwayEnding, from: CalendarDay, today: CalendarDay): boolean {
@@ -77,8 +88,8 @@ function later(held: AwayEnding | null, ending: AwayEnding): AwayEnding {
 
 function endedIn(season: Season, from: CalendarDay, today: CalendarDay): AwayEnding | null {
   let latest: AwayEnding | null = null;
-  for (const planting of plantsThatFailed(season)) {
-    const ending = endingOf(season, planting);
+  for (const failed of plantsThatFailed(season)) {
+    const ending = endingOf(season, failed);
     if (ending === null || !insideTheAbsence(ending, from, today)) continue;
     latest = later(latest, ending);
   }

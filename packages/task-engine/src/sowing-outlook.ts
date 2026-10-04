@@ -3,7 +3,7 @@ import {
   lastDayHasPassed,
   type ClimateCell,
   type ContainerKind,
-  type Exposure,
+  type GrowingPlace,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
@@ -43,11 +43,11 @@ function directWays(
   crop: CropRecord,
   climate: ClimateCell,
   year: number,
-  exposure: Exposure,
+  place: GrowingPlace,
 ): readonly SowingWay[] {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined || !crop.sowing.propagation_methods.includes('direct_sow')) return [];
-  return sowWindowsWhereItGrows(crop, climate, year, weeks, exposure).map((window) => ({
+  return sowWindowsWhereItGrows(crop, climate, year, weeks, place).map((window) => ({
     opens: window.opens,
     closes: window.closes,
     blocked:
@@ -60,10 +60,10 @@ function indoorWay(
   crop: CropRecord,
   climate: ClimateCell,
   year: number,
-  exposure: Exposure,
+  place: GrowingPlace,
 ): SowingWay | null {
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
-  const window = indoorSowWindow(crop, climate, year, exposure);
+  const window = indoorSowWindow(crop, climate, year, place);
   if (window === null) return null;
   return {
     opens: window.opens,
@@ -76,28 +76,28 @@ function indoorWay(
 function blockedHere(
   crop: CropRecord,
   way: SowingWay,
-  exposure: Exposure,
+  place: GrowingPlace,
   containers: SowingContainers,
 ): WayBlocked | null {
   if (!way.underCover) return canHoldAFinalPosition(containers) ? null : 'no_final_position_here';
-  return reachesTheGround(crop, exposure) ? null : 'never_reaches_the_ground';
+  return reachesTheGround(crop, place) ? null : 'never_reaches_the_ground';
 }
 
 export function sowingWaysFor(
   crop: CropRecord,
   climate: ClimateCell,
   at: Date,
-  exposure: Exposure,
+  place: GrowingPlace,
   containers: SowingContainers = [],
 ): readonly SowingWay[] {
   const year = at.getUTCFullYear();
-  const indoor = indoorWay(crop, climate, year, exposure);
+  const indoor = indoorWay(crop, climate, year, place);
   const stated =
     indoor === null
-      ? directWays(crop, climate, year, exposure)
-      : [...directWays(crop, climate, year, exposure), indoor];
+      ? directWays(crop, climate, year, place)
+      : [...directWays(crop, climate, year, place), indoor];
   return stated.map((way) => {
-    const here = blockedHere(crop, way, exposure, containers);
+    const here = blockedHere(crop, way, place, containers);
     return here === null ? way : { ...way, blocked: here };
   });
 }
@@ -135,10 +135,10 @@ export function sowingOutlookFor(
   crop: CropRecord,
   climate: ClimateCell,
   at: Date,
-  exposure: Exposure,
+  place: GrowingPlace,
   containers: SowingContainers = [],
 ): SowingOutlook {
-  const stated = sowingWaysFor(crop, climate, at, exposure, containers);
+  const stated = sowingWaysFor(crop, climate, at, place, containers);
   if (stated.length === 0) return { kind: 'available', opens: null, closes: null };
 
   const here = stated.filter((way) => way.blocked !== 'no_final_position_here');
@@ -146,7 +146,10 @@ export function sowingOutlookFor(
 
   const ways = here.filter((way) => way.blocked !== 'never_reaches_the_ground');
   if (ways.length === 0) return { kind: 'never_reaches_the_ground' };
+  return outlookAmong(ways, at);
+}
 
+function outlookAmong(ways: readonly SowingWay[], at: Date): SowingOutlook {
   const ahead = ways.filter((way) => !lastDayHasPassed(way.closes, at));
   if (ahead.length > 0) return whileSomethingIsAhead(ahead, at);
 
