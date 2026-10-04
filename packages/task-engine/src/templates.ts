@@ -967,11 +967,11 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'water.indoor.until_it_drains',
     family: 'water.indoor',
     work_group: 'water.indoor',
-    required_slots: ['plant_name', 'container_label'],
+    required_slots: ['plant_name'],
     measurement_slots: {},
     headline: 'Water the {plant_name}',
     card_body:
-      'Water the {container_label} until water runs from the bottom, then tip out what collects in the saucer.',
+      'Water the {plant_name} until water runs from the bottom of its pot or tray, then tip out what collects in the saucer.',
     instructions: [
       'Water the potting mix at the base of the {plant_name} until water runs out of the drainage holes.',
       "Empty the saucer after a few minutes so the roots don't sit in water.",
@@ -979,7 +979,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Watered the {plant_name}',
-      note: 'Until water ran from the bottom of the {container_label}.',
+      note: 'Until water ran from the bottom of its pot or tray.',
     },
     success_criterion:
       'The mix is damp right through rather than only on top, and the container feels heavy when you lift it.',

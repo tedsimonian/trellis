@@ -1245,7 +1245,6 @@ function pushWaterIndoor(builder: Builder, item: ResolvedPlanting, facts: WaterF
     template_id: 'water.indoor.until_it_drains',
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
-      container_label: containerLabel(context, planting.container_id),
     },
     weather_dependent: false,
     window_start: bounds.start,
