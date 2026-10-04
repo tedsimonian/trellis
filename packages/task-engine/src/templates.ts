@@ -521,7 +521,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       '{connective_weather_clause}',
       'Put the plants out in the open today, in full sun, for {outdoor_hours} {outdoor_hours:hour|hours}.',
       'Bring them back in for the night. The nights out come at the end of the run.',
-      'Keep the compost just damp. They will dry out faster in the open than they did indoors.',
+      'Keep the potting mix just damp. They will dry out faster in the open than they did indoors.',
     ].join('\n'),
     diary: {
       headline: 'Hardened off the {plant_name}, day {hardening_day}',
@@ -707,7 +707,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     instructions: [
       'The roots have filled what they are in. Left there they circle the pot and the plant stops putting on growth.',
       'Water them an hour beforehand, then tip each one out rather than pulling it up by the stem, so the root ball comes away whole.',
-      'Set it in the new pot at the same depth it was growing and fill around it, then water it in so the compost settles against the roots.',
+      'Set it in the new pot at the same depth it was growing and fill around it, then water it in so the potting mix settles against the roots.',
       'They stay where they are after this. Moving them to their spot comes later, as a task of its own.',
     ].join('\n'),
     diary: {
@@ -1111,7 +1111,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       note: 'About {water_depth} over {container_label}, at the base rather than the leaves.',
     },
     success_criterion:
-      'The compost is damp right through rather than only on top, and the pots feel heavy when you lift a corner.',
+      'The potting mix is damp right through rather than only on top, and the pots feel heavy when you lift a corner.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

@@ -5,7 +5,7 @@
 # and Utah State wants ten weeks of a plant before it goes there.
 
 slug: aubergine
-version: 2
+version: 3
 common_name: Aubergine
 scientific_name: Solanum melongena
 crop_family: solanaceae
@@ -334,7 +334,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see the first pair of seed leaves standing above the compost?
+      prompt: Can you see the first pair of seed leaves standing above the soil?
     typical_duration_days: { min: 14, max: 21 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: very_tender

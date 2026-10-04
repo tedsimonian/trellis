@@ -8,7 +8,7 @@
 # the comment above `heat` at the bottom of this file.
 
 slug: broccoli
-version: 3
+version: 4
 common_name: Broccoli
 scientific_name: Brassica oleracea var. italica
 crop_family: brassica
@@ -458,7 +458,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Have the first two rounded seed leaves opened above the compost?
+      prompt: Have the first two rounded seed leaves opened above the soil?
     typical_duration_days: { min: 10, max: 21 }
     frost_tolerance_at_stage: half_hardy
     task_cadence_days: 2
