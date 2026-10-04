@@ -1,5 +1,9 @@
-import type { CalendarDay } from '@trellis/domain';
+import type { CalendarDay, UnitPreferences } from '@trellis/domain';
+
+import { couldNotBeWritten, drawn } from '../model/drawn';
+import { jobKey } from '../model/job-key';
 import type { Season } from '../model/season';
+import type { ComingUp } from './plant';
 
 function nextDayBy(
   season: Season,
@@ -29,4 +33,53 @@ export function nextDayByPlanting(
   after: CalendarDay,
 ): ReadonlyMap<string, CalendarDay> {
   return nextDayBy(season, after, (candidate) => candidate.planting_id);
+}
+
+const COMING_UP_ROWS = 5;
+
+interface Upcoming {
+  readonly candidate: Season['days'][number]['released'][number];
+  readonly on: CalendarDay;
+}
+
+function upcomingFor(season: Season, after: CalendarDay, plantingId: string): readonly Upcoming[] {
+  return season.days
+    .filter((day) => day.date > after)
+    .flatMap((day) =>
+      day.released
+        .filter((candidate) => candidate.planting_id === plantingId)
+        .map((candidate) => ({ candidate, on: day.date })),
+    );
+}
+
+function firstOf<T>(rows: readonly T[], keyOf: (row: T) => string): readonly T[] {
+  const first = new Map<string, T>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (!first.has(key)) first.set(key, row);
+  }
+  return [...first.values()];
+}
+
+function written(upcoming: Upcoming, units: UnitPreferences): readonly ComingUp[] {
+  const task = drawn(upcoming.candidate, upcoming.candidate.window_start, units);
+  return couldNotBeWritten(task) ? [] : [{ headline: task.headline, on: upcoming.on }];
+}
+
+export function comingUpFor(
+  season: Season,
+  after: CalendarDay,
+  plantingId: string,
+  asking: ReadonlySet<string>,
+  units: UnitPreferences,
+): readonly ComingUp[] {
+  const jobs = firstOf(
+    upcomingFor(season, after, plantingId).filter((row) => !asking.has(jobKey(row.candidate))),
+    (row) => jobKey(row.candidate),
+  );
+  const rows = firstOf(
+    jobs.flatMap((row) => written(row, units)),
+    (row) => row.headline,
+  );
+  return rows.slice(0, COMING_UP_ROWS);
 }

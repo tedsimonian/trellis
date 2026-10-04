@@ -56,7 +56,9 @@ function endedOn(season: Season, planting: Planting): CalendarDay {
 
 function plantsThatFailed(season: Season): readonly Planting[] {
   return season.spaces.flatMap((space) =>
-    space.plantings.filter((planting) => planting.status === 'failed'),
+    space.plantings.filter(
+      (planting) => planting.status === 'failed' && planting.ended_said_on === undefined,
+    ),
   );
 }
 

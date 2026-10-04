@@ -9,21 +9,25 @@ import { settledTasks, type AnswerLog } from '../model/answer-log';
 import {
   ACCOUNT_CLOSING,
   ACCOUNT_NAME,
+  ASK_BY_ENDING,
   ASK_BY_KIND,
   BLOCK_HEADING,
   COULD_NOT,
+  ENDING_CLOSING,
+  ENDING_HEADING,
   PLACE_CLOSING,
   PLANT_CLOSING,
   ROW_NAME,
   START_OVER_ASK,
   START_OVER_CLOSING,
   START_OVER_WORDS,
+  WORDS_BY_ENDING,
   WORDS_BY_KIND,
   stillHereSentence,
 } from './copy';
 import { isTheOnlySpace } from '../model/containers';
 import { typedNameFor, type TypedName } from './typed-name';
-import type { Removal, RemovalKind } from '../model/what-goes';
+import type { PlantEnding, Removal, RemovalKind } from '../model/what-goes';
 
 export interface RemovalAsk {
   readonly ask: string;
@@ -185,6 +189,35 @@ function closingFor(kind: RemovalKind, over: boolean): string {
   return kind === 'planting' ? PLANT_CLOSING : PLACE_CLOSING;
 }
 
+interface Wording {
+  readonly ask: (name: string) => string;
+  readonly heading: string;
+  readonly closing: string;
+  readonly words: { readonly act: string; readonly working: string; readonly wayBack: string };
+}
+
+function endingOf(removal: Removal): PlantEnding | null {
+  return removal.kind === 'planting' ? (removal.ending ?? null) : null;
+}
+
+function wordingFor(removal: Removal, over: boolean): Wording {
+  const ending = endingOf(removal);
+  if (ending === null) {
+    return {
+      ask: (name) => askFor(removal.kind, over, name),
+      heading: BLOCK_HEADING,
+      closing: closingFor(removal.kind, over),
+      words: over ? START_OVER_WORDS : WORDS_BY_KIND[removal.kind],
+    };
+  }
+  return {
+    ask: ASK_BY_ENDING[ending],
+    heading: ENDING_HEADING,
+    closing: ENDING_CLOSING,
+    words: WORDS_BY_ENDING[ending],
+  };
+}
+
 function subjectOf(
   season: Season,
   log: AnswerLog,
@@ -215,12 +248,13 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
   const subject = subjectOf(input.season, input.log, input.today, removal, input.diaryEntries);
   if (subject === null) return null;
   const over = startsOver(input.season, removal);
-  const words = over ? START_OVER_WORDS : WORDS_BY_KIND[removal.kind];
+  const wording = wordingFor(removal, over);
+  const words = wording.words;
   return {
-    ask: askFor(removal.kind, over, subject.name),
-    heading: BLOCK_HEADING,
+    ask: wording.ask(subject.name),
+    heading: wording.heading,
     rows: subject.rows,
-    closing: closingFor(removal.kind, over),
+    closing: wording.closing,
     act: words.act,
     working: words.working,
     wayBack: words.wayBack,

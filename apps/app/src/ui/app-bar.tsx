@@ -61,6 +61,12 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('displayMedium'),
       color: color('text.primary', scheme),
     },
+    backTitle: {
+      ...textStyle('displayMedium'),
+      color: color('text.primary', scheme),
+      flexGrow: 1,
+      flexShrink: 1,
+    },
     up: {
       alignItems: 'center',
       borderColor: color('border.strong', scheme),
@@ -195,18 +201,20 @@ export function BackBar({
   subtitle,
   backLabel,
   onBack,
+  trailing,
 }: {
   readonly title: string;
   readonly subtitle?: string | null | undefined;
   readonly backLabel: string;
   readonly onBack: () => void;
+  readonly trailing?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.backBar}>
       <BackControl label={backLabel} onPress={onBack} />
       {subtitle === null || subtitle === undefined ? (
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text accessibilityRole="header" style={styles.backTitle}>
           {title}
         </Text>
       ) : (
@@ -217,6 +225,7 @@ export function BackBar({
           <Text style={styles.meta}>{subtitle}</Text>
         </View>
       )}
+      {trailing}
     </View>
   );
 }
