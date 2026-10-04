@@ -12,7 +12,6 @@ import {
   type GrowingMedium,
   type SupplyKind,
   type SupportRequired,
-  type TooLateToCropReason,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
@@ -29,8 +28,7 @@ import {
   plantingSeasonYearIn,
 } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
-import { projectedPlantingOut } from './hardening.js';
-import { lastPlantingOutThatCrops, tooLateToCrop } from './late-planting.js';
+import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
 
@@ -424,23 +422,6 @@ export interface AcquisitionDates {
   readonly opens: Date;
   readonly inHandBy: Date;
   readonly whileTheJobStands: boolean;
-}
-
-export interface LatePlants {
-  readonly reason: TooLateToCropReason;
-  readonly plantOut: Date;
-}
-
-export function boughtPlantsTooLate(
-  context: GenerationContext,
-  need: Extract<SupplyNeed, { readonly supply: 'plant' }>,
-): LatePlants | null {
-  const days = need.hardeningDays;
-  if (days === null) return null;
-  const springPlantOut = addDays(need.neededOn, days);
-  const plantOut = projectedPlantingOut(springPlantOut, passDay(context), days);
-  const reason = tooLateToCrop(context, need.item.crop, plantOut);
-  return reason === null ? null : { reason, plantOut };
 }
 
 export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {

@@ -18,7 +18,7 @@ function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
   if (crop.sowing.days_to_maturity_basis === 'transplant') return maturity;
   const lead = crop.sowing.sow_indoor_weeks_before_transplant;
   if (lead === undefined || daysFromSowingToHarvest(crop) === null) return null;
-  return Math.max(0, maturity - Math.round(lead.max * DAYS_PER_WEEK));
+  return Math.max(0, maturity - Math.round(lead.min * DAYS_PER_WEEK));
 }
 
 function firstFrostFor(context: GenerationContext, crop: CropRecord, year: number): Date {

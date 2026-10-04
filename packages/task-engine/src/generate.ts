@@ -43,6 +43,7 @@ import {
   standsInTheOutdoorForecast,
   type TaskCandidate,
   type TaskFamily,
+  type TooLateToCropReason,
   type Urgency,
   WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
@@ -58,9 +59,7 @@ import {
 import {
   ACQUISITION_LEAD_DAYS,
   acquisitionDates,
-  boughtPlantsTooLate,
   collectSupplyNeeds,
-  type LatePlants,
   type AcquisitionDates,
   type SupplyNeed,
 } from './acquire.js';
@@ -1223,6 +1222,11 @@ function plantsOutOn(
   return projectedPlantingOut(springPlantOut, passDay(context), remaining);
 }
 
+interface LatePlants {
+  readonly reason: TooLateToCropReason;
+  readonly plantOut: Date;
+}
+
 function latePlantsOf(context: GenerationContext, item: ResolvedPlanting): LatePlants | null {
   const { crop, planting } = item;
   const springPlantOut = plantOutDate(context, item);
@@ -2265,7 +2269,7 @@ function acquireIsHeld(
   label: string,
 ): boolean {
   const { context } = builder;
-  const late = need.supply === 'plant' ? boughtPlantsTooLate(context, need) : null;
+  const late = need.supply === 'plant' ? latePlantsOf(context, need.item) : null;
   if (late !== null) {
     hold(builder, 'acquire', need.item, tooLateWords(late.reason, late.plantOut), {
       note: late.reason,
