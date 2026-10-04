@@ -4,13 +4,20 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, lastUsableDate, plantingSchema } from '@trellis/domain';
+import {
+  calendarDay,
+  forecastDays,
+  forecastSchema,
+  lastUsableDate,
+  plantingSchema,
+} from '@trellis/domain';
 import {
   loadGuardedCell,
   loadSpaceFiles,
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
+import { firstAutumnFrostNight } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason, type SeasonResult } from './simulate.js';
@@ -93,4 +100,24 @@ await test('a bed with something else to cover still gets its cover card on the 
   );
   assert.ok(lettuceCover.length > 0);
   assert.ok(onTheFrost.some((entry) => entry.task.template_id === 'frost.protect.last_picking'));
+});
+
+await test('a tender plant ends after the last clear night when the unanswered nights run past the average', async () => {
+  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+  assert.ok(account);
+  const recording = forecastSchema.parse(
+    JSON.parse(
+      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+    ),
+  );
+  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const unheard = (from: string, to: string) =>
+    forecastDays(recording.days.filter((day) => day.date < from || day.date > to));
+
+  const away = firstAutumnFrostNight(climate, unheard('2027-10-10', '2027-11-05'), 2027);
+  assert.equal(away.lastClearNight, '2027-10-09');
+  assert.ok(away.night < '2027-11-06');
+
+  const early = firstAutumnFrostNight(climate, unheard('2027-09-20', '2027-10-05'), 2027);
+  assert.deepEqual(early, { night: RECORDED_FROST_NIGHT, lastClearNight: null });
 });

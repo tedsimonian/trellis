@@ -79,6 +79,24 @@ export interface AutumnEnd {
   readonly lastClearNight: CalendarDay | null;
 }
 
+function unheardPastTheAverage(
+  clear: ForecastDay | undefined,
+  next: ForecastDay,
+  average: CalendarDay,
+): boolean {
+  return clear !== undefined && next.date > average && next.date > nightAfter(clear.date);
+}
+
+function endsTheWait(answered: readonly ForecastDay[], average: CalendarDay): number {
+  return answered.findIndex(
+    (day, at) => isFrostyNight(day) || unheardPastTheAverage(answered[at - 1], day, average),
+  );
+}
+
+function lastClearBefore(answered: readonly ForecastDay[], at: number): ForecastDay | undefined {
+  return at === -1 ? answered.at(-1) : answered[at - 1];
+}
+
 // Decision 0041: which night ends a tender plant, and what stands in when the weather shows no frost.
 export function firstAutumnFrostNight(
   climate: ClimateCell,
@@ -89,12 +107,13 @@ export function firstAutumnFrostNight(
   const answered = [...weather.inDateOrder()].filter(
     (day) => day.date >= opens && frostWasAnswered(day),
   );
-  const frosty = answered.find(isFrostyNight);
-  if (frosty !== undefined) return { night: frosty.date, lastClearNight: null };
   const average = formatIsoDate(endOfTheGrowingSeason(climate, year));
-  const last = answered.at(-1);
-  if (last === undefined) return { night: average, lastClearNight: null };
-  return { night: laterOf(nightAfter(last.date), average), lastClearNight: last.date };
+  const at = endsTheWait(answered, average);
+  const stop = answered[at];
+  if (stop !== undefined && isFrostyNight(stop)) return { night: stop.date, lastClearNight: null };
+  const clear = lastClearBefore(answered, at);
+  if (clear === undefined) return { night: average, lastClearNight: null };
+  return { night: laterOf(nightAfter(clear.date), average), lastClearNight: clear.date };
 }
 
 export function usedLateFrostAnchor(

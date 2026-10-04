@@ -20,6 +20,10 @@ spring frost and does not end anything.
 
 - The first night in the frost band is the frost night. The plant ends the morning after it.
 - A day the forecast gives no frost answer for is skipped. It is not taken for the frost night.
+- A run of unanswered nights between two answered days, left when the app was not opened for
+  longer than the forecast reaches, ends the plant if the run reaches past the average date. The
+  plant ends the night after the last clear night before the run, and never before the average
+  date, and records that clear night. A run that ends before the average date keeps the plant.
 - When no answered night is in the frost band, the plant ends the night after the last answered day,
   and never before the average date. No forecast gave that night, so the plant records the last
   clear night instead of a frost date. A phone with no answered day at all ends the plant on the
