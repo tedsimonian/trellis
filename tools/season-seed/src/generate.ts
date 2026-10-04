@@ -307,6 +307,7 @@ const CALENDAR_DAY_KEYS: readonly string[] = [
   'shade_up_until',
   'still_picking_said_on',
   'ended_on',
+  'last_clear_night',
   'resting_since',
   'rest_offered_on',
   'still_tending_said_on',

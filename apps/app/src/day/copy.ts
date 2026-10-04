@@ -9,7 +9,7 @@ import {
 } from '@trellis/domain';
 import { completionWordsFor } from '@trellis/task-engine';
 
-import type { Away, AwayPlace } from '../model/away';
+import type { Away, AwayEnding, AwayPlace } from '../model/away';
 import { dayAndMonth, monthName } from '../model/calendar';
 import { countWord } from '../model/words';
 
@@ -280,7 +280,7 @@ export function awayLine(away: Away): string {
   const clause = `${YOU_HAVE_BEEN_AWAY} ${String(away.days)} ${away.days === 1 ? 'day' : 'days'}.`;
   return away.kind === 'nothing_ended'
     ? `${clause} ${nothingWentWrong(away.place)}`
-    : `${clause} ${didNotMakeIt(away.ending.crop, away.ending.on)}`;
+    : `${clause} ${didNotMakeIt(away.ending)}`;
 }
 
 const YOU_HAVE_BEEN_AWAY = "You've been away";
@@ -291,8 +291,13 @@ function nothingWentWrong(place: AwayPlace): string {
 
 const SEASON_IS_OVER = 'That season is over and it is all in your diary.';
 
-function didNotMakeIt(crop: string, on: CalendarDay): string {
-  return `The ${crop} did not make it through the frost on ${dayAndMonth(on)}.`;
+function didNotMakeIt(ending: AwayEnding): string {
+  if (ending.lastClearNight !== null) return endedUnseen(ending.crop, ending.lastClearNight);
+  return `The ${ending.crop} did not make it through the frost on ${dayAndMonth(ending.on)}.`;
+}
+
+function endedUnseen(plant: string, lastClearNight: CalendarDay): string {
+  return `The ${plant} ended while you were away, some time after ${dayAndMonth(lastClearNight)}. That's the last clear night I knew of.`;
 }
 
 export function staleWeatherLine(day: string): string {

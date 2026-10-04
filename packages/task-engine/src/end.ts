@@ -69,14 +69,15 @@ export function plantingAfterAutumn(
   season: SeasonWeather,
   on: CalendarDay,
 ): Planting {
-  const frostNight = firstAutumnFrostNight(season.climate, season.weather, seasonYearOf(planting));
-  if (on <= frostNight) return planting;
-  const atTheFrost = advancedPlanting(crop, planting, frostNight);
+  const end = firstAutumnFrostNight(season.climate, season.weather, seasonYearOf(planting));
+  if (on <= end.night) return planting;
+  const atTheFrost = advancedPlanting(crop, planting, end.night);
   if (!endsAtTheAutumnFrost(space, crop, atTheFrost)) return planting;
   return {
     ...atTheFrost,
     status: statusAtTheEndOfTheSeason(crop, atTheFrost),
-    ended_on: frostNight,
+    ended_on: end.night,
+    ...(end.lastClearNight === null ? {} : { last_clear_night: end.lastClearNight }),
   };
 }
 

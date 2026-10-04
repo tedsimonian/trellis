@@ -43,6 +43,10 @@ export function nothingCameOfNote(sownOn: string | null): string {
   return `It went in on ${dayAndShortMonth(sownOn)} and the season ended before there was anything to pick.`;
 }
 
+export function endedUnseenNote(lastClearNight: string): string {
+  return `It ended while you were away, some time after ${dayAndShortMonth(lastClearNight)}. That's the last clear night I knew of.`;
+}
+
 export const STOPPED_PLANNING_WORK = 'We stopped planning work for it.';
 
 export function sowingTimeRanOut(cropName: string): string {

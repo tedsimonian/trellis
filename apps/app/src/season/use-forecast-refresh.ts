@@ -7,7 +7,7 @@ import { useSeasonStore } from '../store/season';
 import { forecastIsWorthFetching } from './refresh';
 
 export function useForecastRefresh(): void {
-  const { season, refreshForecast } = useSeasonStore();
+  const { season, refreshForecast, grow } = useSeasonStore();
   const clock = useClock();
   const acted = useRef<Date | null>(null);
 
@@ -21,6 +21,9 @@ export function useForecastRefresh(): void {
       })
       .catch(() => {
         // Deliberately empty.
+      })
+      .finally(() => {
+        grow(deviceDateOf(clock));
       });
-  }, [season, clock, refreshForecast]);
+  }, [season, clock, refreshForecast, grow]);
 }

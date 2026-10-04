@@ -21,11 +21,16 @@ spring frost and does not end anything.
 - The first night in the frost band is the frost night. The plant ends the morning after it.
 - A day the forecast gives no frost answer for is skipped. It is not taken for the frost night.
 - When no answered night is in the frost band, the plant ends the night after the last answered day,
-  and never before the average date. A phone with no answered day at all ends the plant on the night
-  of the average date, as before.
+  and never before the average date. No forecast gave that night, so the plant records the last
+  clear night instead of a frost date. A phone with no answered day at all ends the plant on the
+  night of the average date, as before.
+- On opening the app, plants are not ended on the weather until the forecast refresh has finished or
+  failed, so a stale forecast does not end a plant a fresh one would have kept.
 
 The plant records the day it ended. That day, not the weather, is what the away screen and the
-diary name for a plant that did not make it, so trimming old forecast days cannot move it.
+diary name for a plant that did not make it, so trimming old forecast days cannot move it. When the
+plant recorded a last clear night, they say it ended while the gardener was away, some time after
+that night, and name no frost date.
 
 ## The last picking
 
@@ -44,5 +49,5 @@ needs cover still gets the cover card for the same night.
 
 - A tender plant not yet at its picking stage still gets a cover card, and is still marked failed
   the morning after the frost.
-- If the app is not opened for longer than the forecast reaches, a frost in that gap is never seen,
-  and the plant ends on the first frost a later forecast shows.
+- If the app is not opened for longer than the forecast reaches, the nights in between are never
+  answered. The plant ends some time after the last clear night, though there may have been no frost.

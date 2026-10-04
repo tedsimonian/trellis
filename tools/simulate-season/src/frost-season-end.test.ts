@@ -59,11 +59,11 @@ await test('a tender plant is picked until the recorded frost and asked for ever
   assert.equal(pickings.at(-1), RECORDED_FROST_NIGHT);
 });
 
-function withLettuceBesideTheTomato(spaces: Spaces): Spaces {
-  return spaces.map((space) => ({
-    ...space,
+function withLettuceBesideTheTomato([bed, ...rest]: Spaces): Spaces {
+  const lettuced = {
+    ...bed,
     plantings: [
-      ...space.plantings,
+      ...bed.plantings,
       plantingSchema.parse({
         id: 'planting-lettuce',
         container_id: 'tomato-bed',
@@ -76,7 +76,8 @@ function withLettuceBesideTheTomato(spaces: Spaces): Spaces {
         started_on: '2027-09-15',
       }),
     ],
-  }));
+  };
+  return [lettuced, ...rest];
 }
 
 await test('a bed with something else to cover still gets its cover card on the last-picking night', async () => {

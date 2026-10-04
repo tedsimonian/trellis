@@ -74,21 +74,27 @@ function laterOf(one: CalendarDay, other: CalendarDay): CalendarDay {
   return one > other ? one : other;
 }
 
+export interface AutumnEnd {
+  readonly night: CalendarDay;
+  readonly lastClearNight: CalendarDay | null;
+}
+
 // Decision 0041: which night ends a tender plant, and what stands in when the weather shows no frost.
 export function firstAutumnFrostNight(
   climate: ClimateCell,
   weather: ForecastDays,
   year: number,
-): CalendarDay {
+): AutumnEnd {
   const opens = autumnOpensOn(climate, year);
   const answered = [...weather.inDateOrder()].filter(
     (day) => day.date >= opens && frostWasAnswered(day),
   );
   const frosty = answered.find(isFrostyNight);
-  if (frosty !== undefined) return frosty.date;
+  if (frosty !== undefined) return { night: frosty.date, lastClearNight: null };
   const average = formatIsoDate(endOfTheGrowingSeason(climate, year));
   const last = answered.at(-1);
-  return last === undefined ? average : laterOf(nightAfter(last.date), average);
+  if (last === undefined) return { night: average, lastClearNight: null };
+  return { night: laterOf(nightAfter(last.date), average), lastClearNight: last.date };
 }
 
 export function usedLateFrostAnchor(

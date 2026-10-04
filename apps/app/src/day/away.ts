@@ -60,7 +60,11 @@ function endingOf(season: Season, planting: Planting): AwayEnding | null {
   const crop = season.crops.get(planting.crop_slug);
   return crop === undefined
     ? null
-    : { crop: crop.common_name.toLowerCase(), on: seasonEndedOn(season.climate, planting) };
+    : {
+        crop: crop.common_name.toLowerCase(),
+        on: seasonEndedOn(season.climate, planting),
+        lastClearNight: planting.last_clear_night ?? null,
+      };
 }
 
 function insideTheAbsence(ending: AwayEnding, from: CalendarDay, today: CalendarDay): boolean {
