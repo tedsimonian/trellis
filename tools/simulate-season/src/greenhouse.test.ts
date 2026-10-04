@@ -133,3 +133,12 @@ await test('a greenhouse with no thermometer is quoted no temperature to hold', 
   assert.ok(vents.length > 0);
   for (const vent of vents) assert.equal(vent.template_id, 'greenhouse.vent.hot_spell_unread');
 });
+
+await test('a greenhouse sowing card states no soil temperature', () => {
+  const sowings = released(lettuceSownIn(fitted({ heating: 'none' }))).filter(
+    (candidate) => candidate.family === 'sow.direct',
+  );
+  assert.ok(sowings.length > 0);
+  for (const sowing of sowings)
+    assert.equal(sowing.template_id, 'sow.direct.in_the_greenhouse_unread');
+});

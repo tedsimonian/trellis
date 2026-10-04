@@ -536,9 +536,9 @@ function sowingIsOverReason(
     crop.suitability.frost_tolerance,
   );
   if (last.dating === 'overwinters') {
-    return `the last outdoor sowing of this crop that could still come up before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
+    return `the last sowing of this crop that could still come up before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
   }
-  return `the last outdoor sowing of this crop that could still be picked before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
+  return `the last sowing of this crop that could still be picked before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
 }
 
 interface SowDirectFacts {
@@ -638,7 +638,7 @@ function sowDirectCopy(
   const templates = SOW_DIRECT_TEMPLATES[place];
   // Open-Meteo serves soil_temperature_0_to_7cm_mean as null whenever it likes, so no card uses it.
   const minimum = crop.sowing.soil_temp_germination_min_c;
-  return minimum === undefined
+  return minimum === undefined || place === 'greenhouse'
     ? { templateId: templates.noMinimum, slots: published }
     : { templateId: templates.minimumStated, slots: { ...published, soil_temp_min: minimum } };
 }
@@ -651,7 +651,7 @@ function sowDirectPrecondition(
   if (!keepsAnOutdoorSeason(context.space)) {
     return 'with no outdoor season here this crop can be sown on any day of the year, whatever the weather outside';
   }
-  if (minimum === undefined) {
+  if (minimum === undefined || !standsInTheOutdoorForecast(context.space.exposure)) {
     return `the sowing window is open from ${formatIsoDate(window.opens)} to ${formatIsoDate(window.closes)}`;
   }
   const depth = stated(context, SOIL_TEMPERATURE_DEPTH_CM, 'cm');

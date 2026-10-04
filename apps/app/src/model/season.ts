@@ -324,7 +324,9 @@ export function withGreenhouseFitting(
 ): WireSeededSeason {
   const glass = wire.spaces.find((one) => one.id === spaceId)?.greenhouse;
   if (glass === undefined) return wire;
-  return withSpaceAnswer(wire, spaceId, { greenhouse: { ...glass, ...fitted } });
+  const next = { ...glass, ...fitted };
+  if ('heating' in fitted && fitted.heating === 'none') delete next.heater_set_point_c;
+  return withSpaceAnswer(wire, spaceId, { greenhouse: next });
 }
 
 export function withPlantingCount(
