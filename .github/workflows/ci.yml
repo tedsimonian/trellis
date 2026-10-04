@@ -1,19 +1,18 @@
 name: CI
 
-# The repository's gate policy is "merge green-lit code": the checks run once
-# over a branch before it merges, not on every commit. So this is a branch gate,
-# and nothing runs on the trunk afterwards: a squash of a green branch carries a
-# tree these steps have already passed.
-#
-# The pull_request trigger is unfiltered on purpose: it fires on whatever a
-# branch is proposed into rather than naming the target, so a second long-lived
-# branch added later is gated on the day it exists rather than the day somebody
-# remembers this file.
+# CI is started by hand, once a set of features is built, approved and tested
+# locally and is ready to move to main. It never starts on a push or a pull
+# request, because the free Actions minutes run out and block the account.
 on:
-  pull_request:
   workflow_dispatch:
+    inputs:
+      base:
+        description: The branch the audit compares against
+        default: main
+        required: true
+        type: string
 
-# A newer push to the same branch makes the running check obsolete.
+# A newer run on the same branch makes the running check obsolete.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -36,10 +35,9 @@ jobs:
       - name: Check out the branch
         uses: actions/checkout@v7
         with:
-          # A pull request checks out a merge commit whose first parent is the
-          # base, and fallow audit needs both to find their merge base, so depth
-          # 2 is enough. A manual run has no base and takes the history instead.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+          # fallow audit needs the history to find the merge base with the
+          # chosen base branch.
+          fetch-depth: 0
 
       - name: Install pnpm
         # No version here on purpose: the action reads the pinned packageManager
@@ -58,12 +56,10 @@ jobs:
 
       - name: Work out the base commit
         id: base
+        env:
+          BASE_BRANCH: ${{ inputs.base }}
         run: |
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            base=$(git rev-parse HEAD^1)
-          else
-            base=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)
-          fi
+          base=$(git merge-base HEAD "origin/$BASE_BRANCH")
           echo "sha=$base" >> "$GITHUB_OUTPUT"
 
       - name: Audit the change
