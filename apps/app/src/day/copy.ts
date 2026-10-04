@@ -339,6 +339,12 @@ export const OBSERVATION_LABELS = {
   notYet: 'Not yet',
 } as const;
 
+export const SOW_AGAIN = {
+  question: 'Sow again?',
+  yes: 'Yes, sow again',
+  no: 'No, keep waiting',
+} as const;
+
 export const FINISHED_ANSWERS = {
   finished: 'It is finished',
   moreToCome: 'There is more to come',

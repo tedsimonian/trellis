@@ -20,6 +20,7 @@ const SOURCE_OF: Readonly<Record<CompletionDay['kind'], CompletionSource>> = {
 
 export interface Answering {
   readonly asking: boolean;
+  readonly askingToSowAgain: boolean;
   readonly picker: CompletionPicker | null;
   readonly filed: CalendarDay | null;
   readonly windowClosed: boolean;
@@ -32,6 +33,7 @@ export interface Answering {
   readonly pickADay: () => void;
   readonly dismissPicker: () => void;
   readonly answerDegree: (degree: ConfirmationDegree) => void;
+  readonly answerSowAgain: (sowAgain: boolean) => void;
 }
 
 function subjectOf(task: Task | null, confirmation: Confirmation | null): Task | null {
@@ -53,6 +55,22 @@ function observationDraft(
     };
   }
   return { answer: 'not-yet', taskId: question.id, answeredOn: today };
+}
+
+function asksToSowAgain(asked: Confirmation, degree: ConfirmationDegree): boolean {
+  return degree.settles === 'not-yet' && asked.offersSowAgain;
+}
+
+function sowAgainDraft(question: Task, sowAgain: boolean, today: CalendarDay): AnswerDraft {
+  const plantingId = question.planting_id;
+  return {
+    answer: 'not-yet',
+    taskId: question.id,
+    answeredOn: today,
+    ...(sowAgain && plantingId !== null
+      ? { sowAgain: { spaceId: question.garden_space_id, plantingId } }
+      : {}),
+  };
 }
 
 function stateOf(
@@ -77,6 +95,7 @@ export function useAnswering(
 ): Answering {
   const record = useRecord();
   const [asking, setAsking] = useState(false);
+  const [askingToSowAgain, setAskingToSowAgain] = useState(false);
   const [picking, setPicking] = useState(false);
   const [filed, setFiled] = useState<CalendarDay | null>(null);
   const [lastOfIt, setLastOfIt] = useState(false);
@@ -131,9 +150,34 @@ export function useAnswering(
     onFiled?.();
   };
 
+  const answerAboutThePlantDegree = (question: Confirmation, degree: ConfirmationDegree): void => {
+    if (asksToSowAgain(question, degree)) {
+      setAskingToSowAgain(true);
+      return;
+    }
+    record.append(observationDraft(question.question, degree, today));
+    setAsking(false);
+    setPicking(false);
+    setFiled(null);
+    onFiled?.();
+  };
+
+  const answerAboutTheJobDegree = (degree: ConfirmationDegree): void => {
+    if (subject === null) return;
+    if (degree.settles === 'done') {
+      setAsking(true);
+      return;
+    }
+    record.append({ answer: 'declined', taskId: subject.id, answeredOn: today });
+    settle();
+    setFiled(null);
+    onFiled?.();
+  };
+
   return {
     ...stateOf(subject, answeringAt, today, picking),
     asking,
+    askingToSowAgain,
     filed,
     done: () => {
       if (subject === null) return;
@@ -183,21 +227,13 @@ export function useAnswering(
       setPicking(false);
     },
     answerDegree: (degree) => {
-      if (asked?.asks === 'plant') {
-        record.append(observationDraft(asked.question, degree, today));
-        setAsking(false);
-        setPicking(false);
-        setFiled(null);
-        onFiled?.();
-        return;
-      }
-      if (subject === null) return;
-      if (degree.settles === 'done') {
-        setAsking(true);
-        return;
-      }
-      record.append({ answer: 'declined', taskId: subject.id, answeredOn: today });
-      settle();
+      if (asked?.asks === 'plant') answerAboutThePlantDegree(asked, degree);
+      else answerAboutTheJobDegree(degree);
+    },
+    answerSowAgain: (sowAgain) => {
+      if (asked?.asks !== 'plant') return;
+      record.append(sowAgainDraft(asked.question, sowAgain, today));
+      setAskingToSowAgain(false);
       setFiled(null);
       onFiled?.();
     },

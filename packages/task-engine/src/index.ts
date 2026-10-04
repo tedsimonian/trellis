@@ -23,6 +23,7 @@ export * from './watering.js';
 export * from './withdrawal.js';
 export * from './generate.js';
 export * from './replay.js';
+export * from './resow.js';
 export * from './sowing-confidence.js';
 export * from './sowing-outlook.js';
 export * from './stage.js';

@@ -11,8 +11,9 @@ import { SOWING_FAMILIES, batchSownBySuccession, plantingAfterSowing } from '@tr
 
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
-import { completions, type AnswerLog } from '../model/answer-log';
+import { standingAnswers, type AnswerLog, type Completion } from '../model/answer-log';
 import { forecastCarriesARebuild } from './replan';
+import { resowingPositions } from './resown';
 
 export interface Sowing {
   readonly spaceId: string;
@@ -86,12 +87,22 @@ function batchBehind(season: Season, candidate: TaskCandidate, on: CalendarDay):
   return planting === null ? null : { spaceId: chain.space.id, planting };
 }
 
+function sowingAnswers(season: Season, log: AnswerLog): readonly Completion[] {
+  const resownAt = resowingPositions(log);
+  const byId = candidatesById(season);
+  const follows = (taskId: string, at: number): boolean =>
+    at > (resownAt.get(byId.get(taskId)?.planting_id ?? '') ?? -1);
+  return standingAnswers(log).filter(
+    (record, at): record is Completion => record.answer === 'done' && follows(record.taskId, at),
+  );
+}
+
 export function sowingsFrom(season: Season, log: AnswerLog): Sown {
   const byId = candidatesById(season);
   const planned = plannedPlantings(season);
   const started = new Map<string, Sowing>();
   const batches = new Map<string, Batch>();
-  for (const completion of completions(log)) {
+  for (const completion of sowingAnswers(season, log)) {
     const candidate = byId.get(completion.taskId);
     if (candidate === undefined) continue;
     const sowing = sowingBehind(planned, candidate, completion.effectiveOn);

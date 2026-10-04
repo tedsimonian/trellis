@@ -1,10 +1,16 @@
-import type { Task, UnitPreferences } from '@trellis/domain';
-import { familyOf, isStageObservation } from '@trellis/task-engine';
+import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
+import {
+  familyOf,
+  isStageObservation,
+  sowAgainOffered,
+  stageObservedBy,
+} from '@trellis/task-engine';
 
 import type { Answer } from '../model/job-answer';
 
 import { CONFIRMATION_LABELS, OBSERVATION_LABELS } from './copy';
 import { drawn } from '../model/drawn';
+import { plantSubjectOf } from './moving';
 import { candidatesById, type Season } from '../model/season';
 
 export interface ConfirmationDegree {
@@ -29,6 +35,7 @@ export interface Confirmation {
   readonly question: Task;
   readonly subject: Task | null;
   readonly degrees: readonly ConfirmationDegree[];
+  readonly offersSowAgain: boolean;
 }
 
 export function questionAbout(task: Task): QuestionAbout | null {
@@ -50,15 +57,36 @@ export function degreesInTheFoot(question: Confirmation | null): readonly Confir
   return question?.asks === 'plant' ? question.degrees : NO_DEGREES;
 }
 
+function offersToSowAgain(task: Task, season: Season, today: CalendarDay): boolean {
+  if (stageObservedBy(task.template_id) !== 'germinated') return false;
+  const subject = plantSubjectOf(task, season);
+  if (subject === null) return false;
+  return sowAgainOffered({
+    crop: subject.crop,
+    planting: subject.planting,
+    climate: season.climate,
+    exposure: subject.space.exposure,
+    containers: subject.space.containers,
+    on: today,
+  });
+}
+
 export function confirmationOf(
   task: Task,
   season: Season,
   units: UnitPreferences,
+  today: CalendarDay,
 ): Confirmation | null {
   const asks = questionAbout(task);
   if (asks === null) return null;
   if (asks === 'plant') {
-    return { asks, question: task, subject: task, degrees: OBSERVATION_DEGREES };
+    return {
+      asks,
+      question: task,
+      subject: task,
+      degrees: OBSERVATION_DEGREES,
+      offersSowAgain: offersToSowAgain(task, season, today),
+    };
   }
   const subjectId = task.subject_task_id;
   const candidate = subjectId === null ? undefined : candidatesById(season).get(subjectId);
@@ -67,5 +95,6 @@ export function confirmationOf(
     question: task,
     subject: candidate === undefined ? null : drawn(candidate, candidate.window_start, units),
     degrees: DEGREES,
+    offersSowAgain: false,
   };
 }

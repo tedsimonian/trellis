@@ -25,6 +25,7 @@ import { takeLandingNote } from './account/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
 import { useGrowingPlants } from './season/use-growth';
 import { useObservedPlantings } from './season/use-observed';
+import { useResownPlantings } from './season/use-resown';
 import { usePickingAnswers } from './season/use-picking';
 import { useSownPlantings } from './season/use-sown';
 import { useSettledJobs } from './season/use-once';
@@ -134,6 +135,11 @@ function ObservedPlantings(): null {
   return null;
 }
 
+function ResownPlantings(): null {
+  useResownPlantings();
+  return null;
+}
+
 function WorkedPlantings(): null {
   useWorkedPlantings();
   return null;
@@ -204,6 +210,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <SownPlantings />
           <StockedSupplies />
           <ObservedPlantings />
+          <ResownPlantings />
           <WorkedPlantings />
           <SettledJobs />
           <PickingAnswered />

@@ -232,6 +232,10 @@ export function resownSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }
 
+export function sownAgainSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
 export function restockedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }
