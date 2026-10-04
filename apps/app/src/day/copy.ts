@@ -10,6 +10,7 @@ import {
 import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 
 import type { Away, AwayPlace } from '../model/away';
+import type { Answer } from '../model/job-answer';
 import { dayAndMonth, monthName } from '../model/calendar';
 import { countWord } from '../model/words';
 
@@ -98,19 +99,7 @@ export function countWordCapitalised(count: number): string {
   return capitalised(countWord(count));
 }
 
-export const SEASON_CONTROL_LABEL = 'The whole season';
-
-export const THIS_MONTH = 'this month';
-
-export function beforeMonth(month: string): string {
-  return `before ${month}`;
-}
-
-export function countedLine(count: number, horizon: string): string | null {
-  if (count <= 0) return null;
-  const things = count === 1 ? 'more thing' : 'more things';
-  return `${String(count)} ${things} ${horizon}`;
-}
+export const SEASON_CONTROL_LABEL = 'Season';
 
 export function finishedSentence(heldBack: number): string {
   if (heldBack <= 0) return EVERYTHING_FOR_TODAY;
@@ -138,20 +127,28 @@ function restSentenceOf(first: string, ...rest: readonly string[]): string {
 
 const NOTHING_LEFT_TODAY = 'Nothing left today';
 
-const THE_ONLY_ONE_TODAY = 'The only one today';
+function tasksWord(count: number): string {
+  return count === 1 ? 'task' : 'tasks';
+}
 
-export function dayCountLine(answered: number, total: number): string {
+function allAnsweredLine(total: number): string {
+  return total === 1 ? NOTHING_LEFT_TODAY : `All ${String(total)} answered`;
+}
+
+export function dayCountLine(open: number, total: number): string {
   if (total <= 0) return NOTHING_TODAY;
-  if (answered >= total) return total === 1 ? NOTHING_LEFT_TODAY : `All ${String(total)} done`;
-  if (total === 1) return THE_ONLY_ONE_TODAY;
-  return `${String(answered + 1)} of ${String(total)}`;
+  if (open <= 0) return allAnsweredLine(total);
+  return open >= total
+    ? `${String(total)} ${tasksWord(total)} today`
+    : `${String(open)} of ${String(total)} left`;
 }
 
-const THE_LAST_ONE = 'The last one';
-
-export function afterLine(after: number): string {
-  return after <= 0 ? THE_LAST_ONE : `${String(after)} more after this`;
-}
+export const ANSWERED_LABELS: Readonly<Record<Answer, string>> = {
+  done: 'Done',
+  'not-yet': 'Not yet',
+  'not-today': 'Not today',
+  declined: "Didn't do it",
+};
 
 export const NEXT_LABEL = 'Next';
 

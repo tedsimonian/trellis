@@ -30,11 +30,11 @@ import {
   SEASON_TITLE,
   WHEN_DONE,
   WHEN_LATE,
-  WHEN_ONGOING,
   WHEN_TODAY,
   monthRange,
   monthRangeInYear,
   seasonMeta,
+  taskCount,
   whenByWeekday,
   whenInPartOfMonth,
   whenInWeekOf,
@@ -53,6 +53,7 @@ const SPACES_WORTH_NAMING = 2;
 
 export interface SeasonSheetRow {
   readonly id: string;
+  readonly task: Task;
   readonly sentence: string;
   readonly place: string | null;
   readonly when: string;
@@ -63,7 +64,7 @@ export interface SeasonSheetRow {
 
 export interface SeasonSheetGroup {
   readonly heading: string;
-  readonly count: number;
+  readonly count: string;
   readonly now: boolean;
   readonly rows: readonly SeasonSheetRow[];
 }
@@ -108,7 +109,6 @@ interface Job {
   readonly governing: Task;
   readonly due: CalendarDay;
   readonly done: boolean;
-  readonly repeating: boolean;
 }
 
 function jobFrom(
@@ -126,7 +126,6 @@ function jobFrom(
     governing,
     due: lastUsableDate(governing),
     done: outstanding.length === 0,
-    repeating: occurrences.length > 1,
   };
 }
 
@@ -150,7 +149,6 @@ function whenLabel(job: Job, date: CalendarDay, at: Date): string {
   if (job.done) return WHEN_DONE;
   const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
-  if (job.repeating) return WHEN_ONGOING;
   if (ahead < 0) return WHEN_LATE;
   if (ahead < WEEKDAY_WITHIN_DAYS) return whenByWeekday(shortWeekdayName(job.due));
   return distantLabel(job.due, date);
@@ -167,6 +165,7 @@ function rowOf(job: Job, date: CalendarDay, at: Date, place: string | null): Sea
   const when = whenLabel(job, date, at);
   return {
     id: job.key,
+    task: job.governing,
     sentence: job.governing.headline,
     place,
     when,
@@ -234,7 +233,7 @@ function groupOf(run: MonthRun): SeasonSheetGroup {
   const rows = run.flatMap((month) => month.rows);
   return {
     heading: last === first ? first.heading : rangeHeading(first, last),
-    count: rows.length,
+    count: taskCount(rows.length),
     now: run.some((month) => month.now),
     rows,
   };

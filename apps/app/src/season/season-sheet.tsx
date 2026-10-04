@@ -1,4 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import type { UnitPreferences } from '@trellis/domain';
 import { useEffect, useState } from 'react';
 import {
   Animated,
@@ -13,9 +14,12 @@ import {
 import { STATUS_BASE_ROLE, type StatusRole } from '../day/card';
 import { useRailInset } from '../layout/use-width';
 import { ARRIVING, LEAVING, motionDuration } from '../ui/motion';
-import { CLOSE_THE_SEASON } from './copy';
+import { BACK_TO_THE_SEASON, CLOSE_THE_SEASON } from './copy';
 import type { SeasonSheet, SeasonSheetGroup, SeasonSheetRow } from './sheet';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { BackControl } from '../ui/app-bar';
+import { ChevronIcon } from '../ui/icons';
+import { TaskCard } from '../day/task-card';
 import { useReducedMotion } from '../ui/use-reduced-motion';
 import { ContentBlock } from '../ui/block';
 import { elevation } from '../ui/elevation';
@@ -42,6 +46,8 @@ const MARK_TOP = 6;
 const PLACE_INSET = tokens.space.xs + SHEET_ROW_GAP;
 
 const SHEET_BODY_BOTTOM = 22;
+
+const ROW_CHEVRON_SIZE = tokens.icon.size.sm;
 
 function statusColours(scheme: ColorScheme): Readonly<Record<StatusRole, string>> {
   return {
@@ -114,10 +120,28 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('text.primary', scheme),
       height: tokens.border.meaningful,
     },
+    preview: {
+      gap: tokens.space.sm,
+      paddingTop: tokens.space.sm,
+    },
+    previewBar: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+    },
+    previewWhen: {
+      ...textStyle('labelSmall'),
+      color: color('text.muted', scheme),
+    },
     row: {
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
+      justifyContent: 'center',
+      minHeight: tokens.touch.min,
       paddingVertical: tokens.space.xs,
+    },
+    rowPressed: {
+      backgroundColor: color('bg.sunken', scheme),
     },
     rowLine: {
       alignItems: 'baseline',
@@ -182,45 +206,100 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function JobRow({ row }: { readonly row: SeasonSheetRow }): React.JSX.Element {
+function RowLine({ row }: { readonly row: SeasonSheetRow }): React.JSX.Element {
+  const scheme = useScheme();
   const styles = useThemed(THEMES);
   const hues = useThemed(STATUS_COLOURS);
   const mark =
     row.status === null ? styles.mark : [styles.mark, { backgroundColor: hues[row.status] }];
 
   return (
-    <View style={styles.row}>
-      <View style={styles.rowLine}>
-        <View style={mark} />
-        <Text
-          style={[
-            styles.sentence,
-            row.today && styles.sentenceToday,
-            row.dim && styles.sentenceDim,
-          ]}
-        >
-          {row.sentence}
-        </Text>
-        <Text style={styles.when}>{row.when}</Text>
-      </View>
-      {row.place === null ? null : (
-        <Text style={[styles.place, row.dim && styles.placeDim]}>{row.place}</Text>
-      )}
+    <View style={styles.rowLine}>
+      <View style={mark} />
+      <Text
+        style={[styles.sentence, row.today && styles.sentenceToday, row.dim && styles.sentenceDim]}
+      >
+        {row.sentence}
+      </Text>
+      <Text style={styles.when}>{row.when}</Text>
+      <ChevronIcon color={color('text.muted', scheme)} size={ROW_CHEVRON_SIZE} />
     </View>
   );
 }
 
-function MonthGroup({ group }: { readonly group: SeasonSheetGroup }): React.JSX.Element {
+function RowPlace({ row }: { readonly row: SeasonSheetRow }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (row.place === null) return null;
+  return <Text style={[styles.place, row.dim && styles.placeDim]}>{row.place}</Text>;
+}
+
+function JobRow({
+  row,
+  onPreview,
+}: {
+  readonly row: SeasonSheetRow;
+  readonly onPreview: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPreview}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <RowLine row={row} />
+      <RowPlace row={row} />
+    </Pressable>
+  );
+}
+
+function RowPreview({
+  row,
+  at,
+  units,
+  onBack,
+}: {
+  readonly row: SeasonSheetRow;
+  readonly at: Date;
+  readonly units: UnitPreferences;
+  readonly onBack: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.preview}>
+      <View style={styles.previewBar}>
+        <BackControl label={BACK_TO_THE_SEASON} onPress={onBack} />
+        <Text style={styles.previewWhen}>{row.when}</Text>
+      </View>
+      <TaskCard at={at} task={row.task} units={units} />
+      {row.place === null ? null : <Text style={styles.place}>{row.place}</Text>}
+    </View>
+  );
+}
+
+function MonthGroup({
+  group,
+  onPreview,
+}: {
+  readonly group: SeasonSheetGroup;
+  readonly onPreview: (row: SeasonSheetRow) => void;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View>
       <View style={styles.month}>
         <Text style={[styles.monthName, group.now && styles.monthNameNow]}>{group.heading}</Text>
         <View style={[styles.monthRule, group.now && styles.monthRuleNow]} />
-        <Text style={styles.monthCount}>{String(group.count)}</Text>
+        <Text style={styles.monthCount}>{group.count}</Text>
       </View>
       {group.rows.map((row) => (
-        <JobRow key={row.id} row={row} />
+        <JobRow
+          key={row.id}
+          onPreview={() => {
+            onPreview(row);
+          }}
+          row={row}
+        />
       ))}
     </View>
   );
@@ -228,12 +307,17 @@ function MonthGroup({ group }: { readonly group: SeasonSheetGroup }): React.JSX.
 
 export function SeasonSheetView({
   sheet,
+  at,
+  units,
   onDismiss,
 }: {
   readonly sheet: SeasonSheet;
+  readonly at: Date;
+  readonly units: UnitPreferences;
   readonly onDismiss: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const [previewing, setPreviewing] = useState<SeasonSheetRow | null>(null);
   const reduced = useReducedMotion();
   const footPadding = useFootPadding(SHEET_BODY_BOTTOM);
 
@@ -278,7 +362,15 @@ export function SeasonSheetView({
   };
 
   return (
-    <Modal animationType="none" onRequestClose={leave} transparent visible>
+    <Modal
+      animationType="none"
+      onRequestClose={() => {
+        if (previewing === null) leave();
+        else setPreviewing(null);
+      }}
+      transparent
+      visible
+    >
       <View style={[styles.surface, { paddingLeft: railInset }]}>
         <Pressable
           accessibilityLabel={CLOSE_THE_SEASON}
@@ -314,9 +406,20 @@ export function SeasonSheetView({
               style={styles.body}
               testID={SEASON_SHEET_BODY_ID}
             >
-              {sheet.groups.map((group) => (
-                <MonthGroup group={group} key={group.heading} />
-              ))}
+              {previewing === null ? (
+                sheet.groups.map((group) => (
+                  <MonthGroup group={group} key={group.heading} onPreview={setPreviewing} />
+                ))
+              ) : (
+                <RowPreview
+                  at={at}
+                  onBack={() => {
+                    setPreviewing(null);
+                  }}
+                  row={previewing}
+                  units={units}
+                />
+              )}
             </ScrollView>
           </ContentBlock>
         </Animated.View>

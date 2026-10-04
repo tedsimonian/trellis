@@ -21,7 +21,6 @@ const SOURCE_OF: Readonly<Record<CompletionDay['kind'], CompletionSource>> = {
 export interface Answering {
   readonly asking: boolean;
   readonly picker: CompletionPicker | null;
-  readonly filed: CalendarDay | null;
   readonly windowClosed: boolean;
   readonly done: () => void;
   readonly finish: () => void;
@@ -72,17 +71,20 @@ export function useAnswering(
   task: Task | null,
   answeringAt: Date,
   today: CalendarDay,
-  onFiled?: () => void,
+  onFiled?: (filed: CalendarDay | null) => void,
   confirmation?: Confirmation | null,
 ): Answering {
   const record = useRecord();
   const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [filed, setFiled] = useState<CalendarDay | null>(null);
   const [lastOfIt, setLastOfIt] = useState(false);
 
   const asked = confirmation ?? null;
   const subject = subjectOf(task, asked);
+
+  const report = (filed: CalendarDay | null): void => {
+    onFiled?.(filed);
+  };
 
   const settle = (): void => {
     if (asked !== null) {
@@ -112,8 +114,25 @@ export function useAnswering(
     };
     record.append(draft);
     settle();
-    setFiled(effectiveOn === today ? null : effectiveOn);
-    onFiled?.();
+    report(effectiveOn === today ? null : effectiveOn);
+  };
+
+  const answerAboutTheStage = (question: Task, degree: ConfirmationDegree): void => {
+    record.append(observationDraft(question, degree, today));
+    setAsking(false);
+    setPicking(false);
+    report(null);
+  };
+
+  const answerAboutTheJob = (degree: ConfirmationDegree): void => {
+    if (subject === null) return;
+    if (degree.settles === 'done') {
+      setAsking(true);
+      return;
+    }
+    record.append({ answer: 'declined', taskId: subject.id, answeredOn: today });
+    settle();
+    report(null);
   };
 
   const answerAboutThePlant = (finished: boolean): void => {
@@ -127,14 +146,12 @@ export function useAnswering(
       ...(finished ? { lastOfIt: true } : {}),
     });
     settle();
-    setFiled(null);
-    onFiled?.();
+    report(null);
   };
 
   return {
     ...stateOf(subject, answeringAt, today, picking),
     asking,
-    filed,
     done: () => {
       if (subject === null) return;
       if (asksWhen(subject, answeringAt)) setAsking(true);
@@ -154,8 +171,7 @@ export function useAnswering(
           lastOfIt: true,
         });
         settle();
-        setFiled(null);
-        onFiled?.();
+        report(null);
         return;
       }
       setLastOfIt(true);
@@ -172,8 +188,7 @@ export function useAnswering(
       record.append({ answer: 'not-today', taskId: task.id, answeredOn: today });
       setAsking(false);
       setLastOfIt(false);
-      setFiled(null);
-      onFiled?.();
+      report(null);
     },
     answerWhen: file,
     pickADay: () => {
@@ -183,23 +198,8 @@ export function useAnswering(
       setPicking(false);
     },
     answerDegree: (degree) => {
-      if (asked?.asks === 'plant') {
-        record.append(observationDraft(asked.question, degree, today));
-        setAsking(false);
-        setPicking(false);
-        setFiled(null);
-        onFiled?.();
-        return;
-      }
-      if (subject === null) return;
-      if (degree.settles === 'done') {
-        setAsking(true);
-        return;
-      }
-      record.append({ answer: 'declined', taskId: subject.id, answeredOn: today });
-      settle();
-      setFiled(null);
-      onFiled?.();
+      if (asked?.asks === 'plant') answerAboutTheStage(asked.question, degree);
+      else answerAboutTheJob(degree);
     },
   };
 }

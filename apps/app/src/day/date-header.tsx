@@ -8,7 +8,8 @@ import { SEASON_CONTROL_LABEL, weatherLine, type WeatherLine } from './copy';
 import { weatherTakesItsOwnRow } from './day-bar';
 import { textStyle, useThemed } from '../ui/theme';
 import { FrostSentence } from './frost-text';
-import { SEASON_RING_SIZE, SeasonButton } from '../ui/icons';
+import { SeasonIcon } from '../ui/icons';
+import { UpPill } from '../ui/app-bar';
 
 const DAY_BAR_MIN_HEIGHT = 42;
 
@@ -28,6 +29,9 @@ function createStyles(scheme: ColorScheme) {
       gap: DAY_BAR_GAP,
       minHeight: DAY_BAR_MIN_HEIGHT,
       paddingVertical: tokens.space.sm,
+    },
+    control: {
+      flexShrink: 0,
     },
     column: {
       flexGrow: 1,
@@ -73,9 +77,10 @@ interface BarWidths {
   readonly block: number;
   readonly date: number;
   readonly weather: number;
+  readonly control: number;
 }
 
-const NOTHING_MEASURED: BarWidths = { block: 0, date: 0, weather: 0 };
+const NOTHING_MEASURED: BarWidths = { block: 0, date: 0, weather: 0, control: 0 };
 
 // An `onLayout` that writes state unconditionally re-renders into another layout pass, so a width that has not moved is not written back.
 function useBarWidths(): readonly [
@@ -149,7 +154,7 @@ export function DateHeader({
   const written = longDate(date);
   const stacked = weatherTakesItsOwnRow({
     block: widths.block,
-    control: SEASON_RING_SIZE,
+    control: widths.control,
     date: widths.date,
     gap: DAY_BAR_GAP,
     weather: widths.weather,
@@ -176,7 +181,9 @@ export function DateHeader({
             {weatherBox}
           </>
         )}
-        <SeasonButton label={SEASON_CONTROL_LABEL} onPress={onOpenSeason} />
+        <View onLayout={measure('control')} style={styles.control}>
+          <UpPill glyph={SeasonIcon} label={SEASON_CONTROL_LABEL} onPress={onOpenSeason} />
+        </View>
       </View>
     </View>
   );
