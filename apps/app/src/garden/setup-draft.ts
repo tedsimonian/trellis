@@ -17,28 +17,30 @@ import {
   SUN_HOURS_ANSWERS,
   type OnboardingAnswers,
 } from '../model/answers';
-import { lineOf, type OnboardingRoute } from '../model/steps';
+import { lineOf } from '../model/steps';
 import type { Cursor } from './flow';
 
-const FIRST_GARDEN_ROUTES: readonly string[] = lineOf('first-garden');
+const containerEditSchema = z.strictObject({
+  kind: containerKindSchema.exactOptional(),
+  type: containerTypeSchema.nullable().exactOptional(),
+  material: z.enum(MATERIAL_ANSWERS).nullable().exactOptional(),
+  depthBandId: z.string().min(1).nullable().exactOptional(),
+  lengthBandId: z.string().min(1).nullable().exactOptional(),
+  widthBandId: z.string().min(1).nullable().exactOptional(),
+  alreadyFilled: z.enum(ALREADY_FILLED_ANSWERS).nullable().exactOptional(),
+  count: z.number().int().positive().exactOptional(),
+  name: z.string().nullable().exactOptional(),
+});
 
-const containerEditSchema = z
-  .strictObject({
-    kind: containerKindSchema,
-    type: containerTypeSchema.nullable(),
-    material: z.enum(MATERIAL_ANSWERS).nullable(),
-    depthBandId: z.string().min(1).nullable(),
-    lengthBandId: z.string().min(1).nullable(),
-    widthBandId: z.string().min(1).nullable(),
-    alreadyFilled: z.enum(ALREADY_FILLED_ANSWERS).nullable(),
-    count: z.number().int().positive(),
-    name: z.string().nullable(),
-  })
-  .partial();
+export interface SetupDraft {
+  readonly cursor: Cursor;
+  readonly town: string;
+  readonly answers: OnboardingAnswers;
+}
 
-const draftSchema = z.strictObject({
+const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
   cursor: z.strictObject({
-    route: z.string().refine((route) => FIRST_GARDEN_ROUTES.includes(route)),
+    route: z.enum(lineOf('first-garden')),
     question: z.number().int().nonnegative(),
   }),
   town: z.string(),
@@ -67,19 +69,7 @@ const draftSchema = z.strictObject({
   }),
 });
 
-export interface SetupDraft {
-  readonly cursor: Cursor;
-  readonly town: string;
-  readonly answers: OnboardingAnswers;
-}
-
 export function draftFrom(stored: unknown): SetupDraft | null {
   const parsed = draftSchema.safeParse(stored);
-  if (!parsed.success) return null;
-  const { cursor, town, answers } = parsed.data;
-  return {
-    cursor: { route: cursor.route as OnboardingRoute, question: cursor.question },
-    town,
-    answers: answers as OnboardingAnswers,
-  };
+  return parsed.success ? parsed.data : null;
 }
