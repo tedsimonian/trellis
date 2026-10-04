@@ -38,6 +38,7 @@ import {
   SOIL_TEMPERATURE_DEPTH_CM,
   SOWING_LOOKAHEAD_DAYS,
   type StageAction,
+  containerBaseName,
   containerInASentence,
   type StageKey,
   standsInTheOutdoorForecast,
@@ -398,8 +399,16 @@ function spacingSlots(
       (one) => one.container_id === container.id,
     ).length;
     const room = plantsPerContainerFor({ container, crop, sharing });
-    const held = Math.ceil(planting.quantity / container.quantity);
-    return { plants_per_container: Math.min(held, room) };
+    const each = Math.min(Math.ceil(planting.quantity / container.quantity), room);
+    const filled = Math.ceil(planting.quantity / each);
+    return {
+      plants_per_container: each,
+      ...(filled < container.quantity
+        ? {
+            container_label: `${String(filled)} of your ${String(container.quantity)} ${containerBaseName(container)}s`,
+          }
+        : {}),
+    };
   }
   return spacing === undefined ? {} : { spacing: spacing.max };
 }
