@@ -301,13 +301,18 @@ function weeklyBudgetReason(
   );
 }
 
+function costsMoreThanADay(candidate: TaskCandidate): boolean {
+  const cost = WITHHOLDING_COST_BY_FAMILY[candidate.family];
+  return cost === 'the_plant' || cost === 'the_plant_but_the_week_costs_more';
+}
+
 function unwithholdableIn(
   context: GenerationContext,
   candidates: readonly TaskCandidate[],
   replacements: ReadonlySet<TaskCandidate>,
 ): ReadonlySet<TaskCandidate> {
   const unwithholdable = new Set([
-    ...candidates.filter((one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'the_plant'),
+    ...candidates.filter((one) => costsMoreThanADay(one)),
     ...candidates.filter((one) => correctsACardThePassCannotJudge(context, one)),
     ...replacements,
   ]);

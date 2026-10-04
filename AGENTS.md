@@ -31,8 +31,8 @@ written for a research ticket and kept because a decision record points at it.
 
 ## The gate
 
-`pnpm gate` is the whole check, in the order `package.json` gives. About a
-minute and a half, and there are no tests. Run it before you push, because CI
+`pnpm gate` is the whole check, in the order `package.json` gives, ending in
+`pnpm test`. About a minute and a half. Run it before you push, because CI
 does not: `.github/workflows/ci.yml` lists the same checks again as its own
 steps, so a step added to the gate script and not there never runs. CI starts
 only by hand, once a set of features is ready, so run the gate on `main` after
@@ -70,8 +70,7 @@ it reads. An invariant a type can hold goes in the type.
 A process gets a test only if all four hold: it runs in plain Node with no
 service, no gate step already fails on it, a person using the app would not
 notice it break, and the break would give a gardener wrong horticultural advice.
-No runner exists yet, so the first process that earns a test brings one with
-it. A test may read `data/` as input. It may never assert on this repository:
+Tests run on Node's own runner through `pnpm test`. A test may read `data/` as input. It may never assert on this repository:
 not a document's contents, not a config's shape, not which files exist.
 Anything needing a database is a documented command, not a test.
 

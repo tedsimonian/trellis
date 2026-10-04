@@ -23,9 +23,10 @@ purposes:
     # did: it caps what is open in one space at one instant, not what was
     # created over a fortnight. `maxReleasedPerSpacePerDay: 3` does not bound
     # it either, because `validateCandidates` skips `rejectForVolume` outright
-    # for any candidate whose family answers `the_plant` in
-    # `WITHHOLDING_COST_BY_FAMILY`, which is `sow.direct`, `sow.indoor` and
-    # `harden_off`, plus any `acquire` candidate funding one. Those three are
+    # for any candidate whose family answers `the_plant` or
+    # `the_plant_but_the_week_costs_more` in `WITHHOLDING_COST_BY_FAMILY`,
+    # which is `sow.direct`, `sow.indoor`, `harden_off`, `frost.protect` and
+    # `heat.protect`, plus any `acquire` candidate funding one. Those five are
     # exempt by design, because withholding them costs the plant.
     #
     # So the figure below is derived from the largest case the committed
