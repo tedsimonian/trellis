@@ -42,9 +42,7 @@ export function useCheckInAnswers(checkIn: CheckIn): CheckInHandle {
       setPicks((held) => withEverythingGone(held, space));
     },
     save: () => {
-      const changes = checkInChanges(checkIn, picks, today);
-      for (const ending of changes.endings) store.end(ending, today);
-      for (const correction of changes.corrections) store.correctStage(correction, today);
+      store.checkIn(checkInChanges(checkIn, picks, today), today);
     },
   };
 }

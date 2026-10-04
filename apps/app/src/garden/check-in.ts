@@ -12,6 +12,7 @@ import type { AwayCheckIn } from '../model/away';
 import type { Season } from '../model/season';
 import type { PlantEnding } from '../model/what-goes';
 import type { StageCorrection } from '../store/corrected';
+import type { CheckInChanges } from '../store/checked-in';
 import type { Ending } from '../store/ended';
 import { everythingIsGone, resumeLead, type FreshPlace } from './copy';
 import { groupNamed, plantGroups } from './group';
@@ -45,11 +46,6 @@ export interface CheckInPick {
 }
 
 export type CheckInPicks = ReadonlyMap<string, CheckInPick>;
-
-export interface CheckInChanges {
-  readonly endings: readonly Ending[];
-  readonly corrections: readonly StageCorrection[];
-}
 
 function stillUnfinished(space: GardenSpace, planting: Planting): boolean {
   if (planting.status !== 'active') return false;

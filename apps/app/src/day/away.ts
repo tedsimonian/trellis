@@ -43,11 +43,12 @@ export function openingRecord(previous: AwayRecord | null, today: CalendarDay): 
 function reopened(previous: AwayRecord, today: CalendarDay, days: number): AwayRecord {
   if (days < AWAY_FROM_DAYS) return { openedOn: today, reported: null, checkIn: previous.checkIn };
   const reported = { from: previous.openedOn, on: today };
-  return {
-    openedOn: today,
-    reported,
-    checkIn: days >= CHECK_IN_FROM_DAYS ? reported : previous.checkIn,
-  };
+  return { openedOn: today, reported, checkIn: owedAfter(previous.checkIn, reported, days) };
+}
+
+function owedAfter(owed: Absence | null, reported: Absence, days: number): Absence | null {
+  if (owed !== null) return { from: owed.from, on: reported.on };
+  return days >= CHECK_IN_FROM_DAYS ? reported : null;
 }
 
 export function checkedIn(record: AwayRecord): AwayRecord {
