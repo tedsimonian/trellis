@@ -83,7 +83,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Shortlist: (flow, units) => ({
     body: <ShortlistScreen flow={flow} units={units} />,
-    foot: <LastFoot flow={flow} />,
+    foot: <LastFoot flow={flow} picked={flow.state.answers.picks.length} />,
     listed: true,
   }),
   Route: (flow) => ({
@@ -102,9 +102,15 @@ function EndFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Eleme
   return <FlowFoot onBack={backOf(flow)} onFinish={flow.finish} state={endingStateOf(flow)} />;
 }
 
-function LastFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+function LastFoot({
+  flow,
+  picked = 0,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly picked?: number;
+}): React.JSX.Element {
   if (flow.routeEndsTheFlow) return <EndFoot flow={flow} />;
-  return <NextFoot flow={flow} picked={flow.state.answers.picks.length} />;
+  return <NextFoot flow={flow} picked={picked} />;
 }
 
 function endingStateOf(flow: OnboardingHandle): EndingState {
