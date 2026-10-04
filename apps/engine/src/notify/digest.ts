@@ -8,7 +8,7 @@ import {
 import { retell } from '@trellis/task-engine';
 
 import { weekdayIn } from '../timezone.js';
-import { NOTHING_TO_DO_TODAY, bodyIfItFits, nextThingLine } from './copy.js';
+import { NOTHING_TO_DO_TODAY, bodyIfItFits, moreTodayLine, nextTaskLine } from './copy.js';
 import type { Notification } from './message.js';
 import { firstBy } from './order.js';
 
@@ -25,9 +25,12 @@ export interface DigestInput {
   readonly units: UnitPreferences;
 }
 
-function isAskingNow(task: Task, at: Date): boolean {
-  if (task.urgency < NOTIFICATION_POLICY.minimumDigestUrgency) return false;
+function isOpenToday(task: Task, at: Date): boolean {
   return ASKING_NOW.includes(taskWindowState(task, at));
+}
+
+function isAskingNow(task: Task, at: Date): boolean {
+  return task.urgency >= NOTIFICATION_POLICY.minimumDigestUrgency && isOpenToday(task, at);
 }
 
 function byNearerEnd(left: Task, right: Task): number {
@@ -44,13 +47,6 @@ function bySoonerStart(left: Task, right: Task): number {
   );
 }
 
-function theOneThing(tasks: readonly Task[], at: Date): Task | null {
-  return firstBy(
-    tasks.filter((task) => isAskingNow(task, at)),
-    byNearerEnd,
-  );
-}
-
 function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
   const horizon = at.getTime() + NEXT_THING_HORIZON_DAYS * MILLISECONDS_PER_DAY;
   const upcoming = tasks.filter(
@@ -59,19 +55,27 @@ function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
   return firstBy(upcoming, bySoonerStart);
 }
 
-function activeDigest(named: Task, units: UnitPreferences): Notification {
+function moreTodayBody(headline: string, cardBody: string, others: number): string {
+  const more = moreTodayLine(others);
+  return bodyIfItFits(headline, `${cardBody} ${more}`) ?? more;
+}
+
+function activeDigest(named: Task, others: number, units: UnitPreferences): Notification {
   const words = retell(named, units);
   return {
     channel: 'digest.active',
     title: words.headline,
-    body: bodyIfItFits(words.headline, words.card_body),
+    body:
+      others > 0
+        ? moreTodayBody(words.headline, words.card_body, others)
+        : bodyIfItFits(words.headline, words.card_body),
     taskIds: [],
     gardenSpaceId: named.garden_space_id,
   };
 }
 
 function quietDigest(next: Task | null, timeZone: string): Notification {
-  const body = next === null ? null : nextThingLine(weekdayIn(timeZone, next.window_start));
+  const body = next === null ? null : nextTaskLine(weekdayIn(timeZone, next.window_start));
   return {
     channel: 'digest.quiet',
     title: NOTHING_TO_DO_TODAY,
@@ -82,7 +86,13 @@ function quietDigest(next: Task | null, timeZone: string): Notification {
 }
 
 export function composeDigest(input: DigestInput): Notification {
-  const named = theOneThing(input.tasks, input.at);
-  if (named !== null) return activeDigest(named, input.units);
+  const named = firstBy(
+    input.tasks.filter((task) => isAskingNow(task, input.at)),
+    byNearerEnd,
+  );
+  if (named !== null) {
+    const openToday = input.tasks.filter((task) => isOpenToday(task, input.at)).length;
+    return activeDigest(named, openToday - 1, input.units);
+  }
   return quietDigest(nextToOpen(input.tasks, input.at), input.timeZone);
 }

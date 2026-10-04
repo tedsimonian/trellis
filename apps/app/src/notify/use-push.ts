@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useRecord } from '../store/answers';
+import { useSeasonStore } from '../store/season';
 import { shouldAskNow, type PermissionState } from './asking';
 import { createNotificationChannels, readPermission, registrationCalls } from './platform';
 import { registerThisPhone } from './register';
@@ -8,8 +8,8 @@ import { refreshNotificationPermission } from './use-permission';
 
 // Android shows a channel in its settings only once the app may notify at all, so creating the channels before the ask costs nothing.
 export function usePushRegistration(): void {
-  const { log } = useRecord();
-  const [permission, setPermission] = useState<PermissionState>('unknown');
+  const hasGarden = useSeasonStore().season !== null;
+  const [permission, setPermission] = useState<PermissionState | null>(null);
   const asked = useRef(false);
 
   useEffect(() => {
@@ -18,12 +18,12 @@ export function usePushRegistration(): void {
   }, []);
 
   useEffect(() => {
-    if (log === null || !shouldAskNow(log, permission, asked.current)) return;
+    if (!shouldAskNow(hasGarden, permission, asked.current)) return;
     asked.current = true;
     void registerThisPhone(registrationCalls).then((outcome) => {
       setPermission(outcome.kind === 'registered' ? 'granted' : 'denied');
       // The platform's own permission dialog is answered without the app ever leaving the foreground, so no foreground signal reports it.
       refreshNotificationPermission();
     });
-  }, [log, permission]);
+  }, [hasGarden, permission]);
 }
