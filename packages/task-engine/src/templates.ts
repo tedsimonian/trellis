@@ -1111,7 +1111,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       note: 'About {water_depth} over {container_label}, at the base rather than the leaves.',
     },
     success_criterion:
-      'The potting mix is damp right through rather than only on top, and the pots feel heavy when you lift a corner.',
+      'The soil is damp right through rather than only on top, and the pots feel heavy when you lift a corner.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
