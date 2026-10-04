@@ -1,11 +1,6 @@
 import { type HeldReason, lastDayHasPassed, readinessMarkFor } from '@trellis/domain';
 
-import {
-  acquisitionDates,
-  canBeBoughtAsPlants,
-  plantNeedFor,
-  type SupplyNeed,
-} from './acquire.js';
+import { acquisitionDates, canBeBoughtAsPlants, plantNeedFor, type SupplyNeed } from './acquire.js';
 import { sowingShutNoteFor, sowingShutOn } from './closed-sowing.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 
