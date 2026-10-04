@@ -26,7 +26,9 @@ A missing flag fails before any request goes out:
 Two entry points. `@trellis/climate/pure` is the derivation and the guard:
 `deriveClimateCell(input)` returns a `ClimateCell`, and `guardFrostDates(cell)`
 returns it with its frost dates pulled in and a warning, or unchanged and a
-`null` warning. `@trellis/climate` adds `packages/climate/src/store.ts`, which
+`null` warning. `deriveClimateCell` throws `PlaceNotCoveredError` for a southern
+latitude or a half-year with no frost; `refuseSouthernLatitude` is the first check alone.
+`@trellis/climate` adds `packages/climate/src/store.ts`, which
 reads and writes `data/climate/`.
 
 ## Contributing
