@@ -1,5 +1,13 @@
-import { calendarDaySchema, type CalendarDay, formatIsoDate, type Planting } from '@trellis/domain';
-import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
+import {
+  calendarDaySchema,
+  type CalendarDay,
+  facesTheOutdoorNight,
+  type GardenSpace,
+  isResting,
+  type Planting,
+  wasRestedWhileAway,
+} from '@trellis/domain';
+import { seasonEndedOn } from '@trellis/task-engine';
 import { z } from 'zod';
 
 import { daysBetween } from '../model/calendar';
@@ -68,10 +76,6 @@ export function checkInOwed(record: AwayRecord | null): boolean {
   return owedCheckIn(record) !== null;
 }
 
-function endedOn(season: Season, planting: Planting): CalendarDay {
-  return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
-}
-
 function plantsThatFailed(season: Season): readonly Planting[] {
   return season.spaces.flatMap((space) =>
     space.plantings.filter(
@@ -83,28 +87,38 @@ function plantsThatFailed(season: Season): readonly Planting[] {
 interface LostPlant {
   readonly name: string;
   readonly on: CalendarDay;
+  readonly lastClearNight: CalendarDay | null;
 }
 
 function lostOn(season: Season, planting: Planting, absence: Absence): CalendarDay | null {
-  const on = endedOn(season, planting);
+  const on = seasonEndedOn(season.climate, planting);
   return on > absence.from && on <= absence.on ? on : null;
 }
 
+function lostPlant(season: Season, planting: Planting, absence: Absence): readonly LostPlant[] {
+  const crop = season.crops.get(planting.crop_slug);
+  const on = lostOn(season, planting, absence);
+  if (crop === undefined || on === null) return [];
+  const lastClearNight = planting.last_clear_night ?? null;
+  return [{ name: crop.common_name.toLowerCase(), on, lastClearNight }];
+}
+
 function lostPlants(season: Season, absence: Absence): readonly LostPlant[] {
-  return plantsThatFailed(season).flatMap((planting) => {
-    const crop = season.crops.get(planting.crop_slug);
-    const on = lostOn(season, planting, absence);
-    return crop === undefined || on === null ? [] : [{ name: crop.common_name.toLowerCase(), on }];
-  });
+  return plantsThatFailed(season).flatMap((planting) => lostPlant(season, planting, absence));
+}
+
+function onlyOne<TValue>(values: readonly TValue[]): TValue | null {
+  const distinct = [...new Set(values)];
+  return distinct.length === 1 ? (distinct[0] ?? null) : null;
 }
 
 function lostIn(season: Season, absence: Absence): AwayLoss | null {
   const lost = lostPlants(season, absence);
   if (lost.length === 0) return null;
-  const days = [...new Set(lost.map((plant) => plant.on))];
   return {
     crops: [...new Set(lost.map((plant) => plant.name))],
-    on: days.length === 1 ? (days[0] ?? null) : null,
+    on: onlyOne(lost.map((plant) => plant.on)),
+    lastClearNight: onlyOne(lost.map((plant) => plant.lastClearNight)),
   };
 }
 
@@ -112,7 +126,12 @@ function daysAway(from: CalendarDay, on: CalendarDay): number {
   return daysBetween(from, on) ?? 0;
 }
 
+function keepsTheOutdoorSeason(space: GardenSpace): boolean {
+  return (!isResting(space) || wasRestedWhileAway(space)) && facesTheOutdoorNight(space.exposure);
+}
+
 function seasonHasTurned(season: Season, days: number): boolean {
+  if (!season.spaces.some(keepsTheOutdoorSeason)) return false;
   return days >= season.climate.growing_season_days;
 }
 

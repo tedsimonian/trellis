@@ -1,11 +1,13 @@
 import type { TaskFamily } from '@trellis/domain';
 
+import { familyOf } from './templates.js';
+
 export interface CompletionWords {
   readonly asked: string;
   readonly claimed: string;
 }
 
-export const COMPLETION_WORDS_BY_FAMILY: Readonly<Record<TaskFamily, CompletionWords>> = {
+const COMPLETION_WORDS_BY_FAMILY: Readonly<Record<TaskFamily, CompletionWords>> = {
   'sow.indoor': { asked: 'sow it', claimed: 'sown them' },
   'sow.direct': { asked: 'sow it', claimed: 'sown them' },
   'sow.succession': { asked: 'sow it', claimed: 'sown them' },
@@ -31,3 +33,13 @@ export const COMPLETION_WORDS_BY_FAMILY: Readonly<Record<TaskFamily, CompletionW
   'observe.confirm': { asked: 'check it', claimed: 'checked it' },
   end_of_life: { asked: 'clear it', claimed: 'cleared it' },
 };
+
+const COMPLETION_WORDS_BY_TEMPLATE: ReadonlyMap<string, CompletionWords> = new Map([
+  ['frost.protect.last_picking', { asked: 'pick them', claimed: 'picked them' }],
+]);
+
+export function completionWordsFor(templateId: string): CompletionWords {
+  return (
+    COMPLETION_WORDS_BY_TEMPLATE.get(templateId) ?? COMPLETION_WORDS_BY_FAMILY[familyOf(templateId)]
+  );
+}

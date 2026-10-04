@@ -1,5 +1,18 @@
-import type { ClimateCell, FrostTolerance } from '@trellis/domain';
-import { fromDayOfYear } from '@trellis/domain';
+import {
+  addDays,
+  type CalendarDay,
+  type ClimateCell,
+  type ForecastDay,
+  type ForecastDays,
+  type FrostAnsweredDay,
+  formatIsoDate,
+  type FrostBand,
+  type FrostTolerance,
+  fromDayOfYear,
+  FROST_THRESHOLD_C,
+  frostWasAnswered,
+  parseIsoDate,
+} from '@trellis/domain';
 
 const DAYS_PER_WEEK = 7;
 
@@ -34,6 +47,109 @@ export function dateOfFirstAutumnFrost(
 
 export function endOfTheGrowingSeason(climate: ClimateCell, year: number): Date {
   return fromDayOfYear(year, climate.first_autumn_frost.p50_day_of_year);
+}
+
+export const PROTECTIVE_FROST_BANDS: readonly FrostBand[] = ['elevated', 'high'];
+
+export function isFrostyNight(day: ForecastDay): day is FrostAnsweredDay {
+  return frostWasAnswered(day) && PROTECTIVE_FROST_BANDS.includes(day.frost_band);
+}
+
+// Midway through the frost-free months a frost stops being a late spring one and becomes the autumn's.
+function autumnOpensOn(climate: ClimateCell, year: number): CalendarDay {
+  const midway = Math.round(
+    (climate.last_spring_frost.p50_day_of_year + climate.first_autumn_frost.p50_day_of_year) / 2,
+  );
+  return formatIsoDate(fromDayOfYear(year, midway));
+}
+
+export function isAnAutumnNight(climate: ClimateCell, night: CalendarDay): boolean {
+  return night >= autumnOpensOn(climate, parseIsoDate(night).getUTCFullYear());
+}
+
+function nightAfter(night: CalendarDay): CalendarDay {
+  return formatIsoDate(addDays(parseIsoDate(night), 1));
+}
+
+function laterOf(one: CalendarDay, other: CalendarDay): CalendarDay {
+  return one > other ? one : other;
+}
+
+export interface AutumnEnd {
+  readonly night: CalendarDay;
+  readonly lastClearNight: CalendarDay | null;
+}
+
+export interface SeasonWeather {
+  readonly climate: ClimateCell;
+  readonly weather: ForecastDays;
+  readonly forecastFrom: CalendarDay;
+  readonly awaySince: CalendarDay | null;
+}
+
+interface Wait {
+  readonly average: CalendarDay;
+  readonly forecastFrom: CalendarDay;
+  readonly awaySince: CalendarDay | null;
+}
+
+function endsTheSeason(day: ForecastDay, forecastFrom: CalendarDay): boolean {
+  if (!frostWasAnswered(day)) return false;
+  return (
+    day.frost_band === 'high' ||
+    (day.date < forecastFrom && day.temperature_min_c <= FROST_THRESHOLD_C)
+  );
+}
+
+function lastNightHeard(held: ForecastDay | undefined, wait: Wait): CalendarDay | null {
+  if (wait.awaySince === null) return null;
+  return held === undefined ? wait.awaySince : laterOf(held.date, wait.awaySince);
+}
+
+function unheardPastTheAverage(
+  held: ForecastDay | undefined,
+  next: ForecastDay,
+  wait: Wait,
+): boolean {
+  const heard = lastNightHeard(held, wait);
+  return (
+    heard !== null &&
+    next.date > wait.average &&
+    next.date <= wait.forecastFrom &&
+    next.date > nightAfter(heard)
+  );
+}
+
+function endsTheWait(held: readonly ForecastDay[], wait: Wait): number {
+  return held.findIndex(
+    (day, at) =>
+      endsTheSeason(day, wait.forecastFrom) || unheardPastTheAverage(held[at - 1], day, wait),
+  );
+}
+
+function lastClearBefore(held: readonly ForecastDay[], at: number): ForecastDay | undefined {
+  return held
+    .slice(0, at === -1 ? held.length : at)
+    .filter(frostWasAnswered)
+    .at(-1);
+}
+
+// Decision 0046: which night ends a tender plant, and what stands in when the weather shows no frost.
+export function firstAutumnFrostNight(season: SeasonWeather, year: number): AutumnEnd {
+  const opens = autumnOpensOn(season.climate, year);
+  const held = [...season.weather.inDateOrder()].filter((day) => day.date >= opens);
+  const average = formatIsoDate(endOfTheGrowingSeason(season.climate, year));
+  const at = endsTheWait(held, {
+    average,
+    forecastFrom: season.forecastFrom,
+    awaySince: season.awaySince,
+  });
+  const stop = held[at];
+  if (stop !== undefined && endsTheSeason(stop, season.forecastFrom))
+    return { night: stop.date, lastClearNight: null };
+  const clear = lastClearBefore(held, at);
+  if (clear === undefined) return { night: average, lastClearNight: null };
+  return { night: laterOf(nightAfter(clear.date), average), lastClearNight: clear.date };
 }
 
 export function usedLateFrostAnchor(

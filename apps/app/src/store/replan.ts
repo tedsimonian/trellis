@@ -20,6 +20,7 @@ export interface ReplanInput {
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly forecast: Forecast;
   readonly today: CalendarDay;
+  readonly awaySince?: CalendarDay | null;
   readonly answered: ReadonlySet<string>;
 }
 
@@ -165,13 +166,15 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
   const kept = withoutWorkForWhatIsGone(wire.days, input.spaces, today, input.answered);
   const before = kept.filter((day) => day.date < today);
   const carried = seasonFromWire({ ...wire, days: kept }).days.filter((day) => day.date < today);
+  const forecast = splicedForecast(wire.forecast, ahead, today);
 
   const replayed = replaySeason({
     spaces: input.spaces,
     crops: input.crops,
     climate: wire.climate,
-    forecast: readForecast(ahead),
+    forecast: readForecast(forecast),
     from: today,
+    awaySince: input.awaySince ?? null,
     timeInvestment: wire.timeInvestment,
     carried,
     answered: [...input.answered],
@@ -198,7 +201,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
         ...wire,
         spaces: input.spaces,
         crops: Object.fromEntries(input.crops),
-        forecast: splicedForecast(wire.forecast, ahead, today),
+        forecast,
         days,
       },
       today,

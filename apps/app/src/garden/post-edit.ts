@@ -18,6 +18,7 @@ import { supabase } from '../backend/supabase';
 import type { ContainerSize } from '../model/season';
 import type {
   AdvancePlantingStageCall,
+  AutumnNights,
   EndPlantingCall,
   RecordRestOfferCall,
   SetContainerFilledCall,
@@ -205,6 +206,7 @@ export const postPlantingEnded: EndPlantingCall = async (
   status: PlantingStatus,
   endedAt: string,
   said: boolean,
+  autumn: AutumnNights,
 ) => {
   const { error } = await supabase
     .rpc('end_planting', {
@@ -212,6 +214,8 @@ export const postPlantingEnded: EndPlantingCall = async (
       p_status: status,
       p_on: endedAt,
       p_said: said,
+      p_ended_on: autumn.frostNight,
+      p_last_clear_night: autumn.lastClearNight,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };

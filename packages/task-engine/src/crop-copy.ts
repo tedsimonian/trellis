@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 const CUE_SEPARATOR = '\n';
 
-function namePhrase(names: readonly string[]): string {
+export function namePhrase(names: readonly string[]): string {
   const lowered = names.map((name) => name.charAt(0).toLowerCase() + name.slice(1));
   const last = lowered[lowered.length - 1] ?? '';
   if (lowered.length < 2) return last;
