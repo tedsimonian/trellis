@@ -40,6 +40,9 @@ export const NO_SUCH_PLACE = 'I could not find that one. Try the nearest town in
 
 export const COULD_NOT_LOOK = 'I could not reach the map. Try again when you have signal.';
 
+export const PLACE_NOT_COVERED =
+  'Trellis does not cover this place yet. It plans for gardens in the northern hemisphere with a frost season.';
+
 export const COULD_NOT_PLACE_YOU = 'I could not find where you are';
 
 export const COULD_NOT_PLANT_YOUR_GARDEN = 'I could not plant your garden';

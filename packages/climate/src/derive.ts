@@ -15,6 +15,13 @@ import { deriveHardinessZone } from './zone.js';
 // Day 182 is the start of July, past the last spring frost and before the first autumn frost everywhere the product runs.
 const MIDSUMMER_DAY_OF_YEAR = 182;
 
+export class PlaceNotCoveredError extends Error {
+  constructor(reason: string) {
+    super(`This place is outside what Trellis covers yet: ${reason}.`);
+    this.name = 'PlaceNotCoveredError';
+  }
+}
+
 export interface ArchiveDay {
   readonly date: string;
   readonly temperatureMinC: number;
@@ -82,6 +89,16 @@ function soilGateDay(year: readonly ArchiveDay[]): number | null {
   return null;
 }
 
+export function refuseSouthernLatitude(latitude: number): void {
+  if (latitude < 0) throw new PlaceNotCoveredError('it is in the southern hemisphere');
+}
+
+function refuseFrostFreeHalf(springDays: readonly number[], autumnDays: readonly number[]): void {
+  if (springDays.length === 0 || autumnDays.length === 0) {
+    throw new PlaceNotCoveredError('the archive holds no frost in one half of the year');
+  }
+}
+
 export interface DeriveInput {
   readonly latitude: number;
   readonly longitude: number;
@@ -93,6 +110,7 @@ export interface DeriveInput {
 }
 
 export function deriveClimateCell(input: DeriveInput): ClimateCell {
+  refuseSouthernLatitude(input.latitude);
   const byYear = groupByYear(input.days);
   const years = [...byYear.keys()].sort((left, right) => left - right);
 
@@ -115,11 +133,7 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
     if (Number.isFinite(minimum)) yearlyMinima.push(minimum);
   }
 
-  if (springDays.length === 0 || autumnDays.length === 0) {
-    throw new Error(
-      'The archive holds no frost in one half of the year. The location is outside the range this derivation covers.',
-    );
-  }
+  refuseFrostFreeHalf(springDays, autumnDays);
 
   const meanAnnualExtremeMinC =
     yearlyMinima.reduce((total, value) => total + value, 0) / yearlyMinima.length;

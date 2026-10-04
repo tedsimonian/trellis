@@ -5,6 +5,7 @@ import {
   deriveClimateCell,
   fetchArchive,
   guardFrostDates,
+  refuseSouthernLatitude,
 } from '@trellis/climate/pure';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { type CalendarDay, readForecast } from '@trellis/domain';
@@ -28,6 +29,7 @@ export interface PlaceRequest {
 }
 
 export async function climateFor(place: PlaceRequest, now: Date): Promise<ClimateCell> {
+  refuseSouthernLatitude(place.latitude);
   const window = climateNormalWindow(now);
   const request = {
     host: ARCHIVE_HOST,
