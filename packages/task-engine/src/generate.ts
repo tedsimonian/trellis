@@ -92,7 +92,7 @@ import { SEED_ROUTES, seedRouteOf, type SeedRoute } from './starting.js';
 import { acquireRuleId } from './supply.js';
 import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
-import { cadenceForContainer, lastWateredAcross } from './watering.js';
+import { lastWateredAcross } from './watering.js';
 import {
   hardeningChain,
   hardeningSchedule,
@@ -1335,11 +1335,9 @@ function waterFacts(
   context: GenerationContext,
   crop: CropRecord,
   stage: CropStage,
-  planting: Planting,
 ): WaterFacts | null {
-  const stageCadence = stage.task_cadence_days;
-  if (stageCadence === undefined) return null;
-  const cadence = cadenceForContainer(containerOf(context, planting), stageCadence);
+  const cadence = stage.task_cadence_days;
+  if (cadence === undefined) return null;
   const horizon = wateringHorizon(context, cadence);
   const needMm = stage.water_mm_per_week ?? crop.water.water_mm_per_week.min;
   return {
@@ -1355,7 +1353,7 @@ function waterFactsWanted(
   planting: Planting,
 ): WaterFacts | null {
   const stage = stageWanting(crop, planting, 'water');
-  return stage === null ? null : waterFacts(context, crop, stage, planting);
+  return stage === null ? null : waterFacts(context, crop, stage);
 }
 
 function daysSinceWatering(
@@ -2296,7 +2294,7 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
   const stage = stageWanting(crop, planting, 'water');
   if (stage === null) return;
 
-  const facts = waterFacts(context, crop, stage, planting);
+  const facts = waterFacts(context, crop, stage);
   if (facts === null) return;
 
   const held = wateredRecentlyHold(context, crop, planting, facts);

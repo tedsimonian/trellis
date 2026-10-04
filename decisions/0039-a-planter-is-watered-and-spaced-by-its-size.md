@@ -9,11 +9,9 @@ the plant was already standing in.
 A plant in a container of the `container` kind is told to water until water runs from the bottom,
 never a depth of water. A bed keeps its depth.
 
-Its cadence is the stage's cadence, capped by how much the planter holds. Under 10 cm deep it is
-every day, under 30 cm every other day, and deeper than that the stage's own. A planter that gave
-no depth falls back to its volume, under 2 litres and under 15 litres. One that gave neither keeps
-the stage's cadence, because absent is not a default (invariant 10). `cadenceForContainer` in
-`packages/task-engine/src/watering.ts` holds the figures.
+Its cadence is the stage's cadence, as a bed's is. A shallow planter is not asked more often,
+because each watering card counts against the space's daily cap and a daily one crowds out the
+other crops' cards.
 
 Sowing, thinning and planting out in a planter say how many plants to leave in each planter, and
 never a distance. The count is the one capacity gives a single planter (`decisions/0044`). A bed
@@ -30,5 +28,4 @@ changes only from "compost" to "potting mix".
 
 ## What this does not settle
 
-- The depth and volume cut-offs above are a judgment, not a published figure. They set how often a
-  task is asked and appear on no card.
+- How often a small planter should be watered. It dries faster than a bed, and no card says so.
