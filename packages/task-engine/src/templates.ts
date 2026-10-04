@@ -235,7 +235,33 @@ interface SowDirectPlace {
   readonly method: readonly string[];
   readonly diaryHeadline: string;
   readonly timing: { readonly minimumStated: string; readonly noMinimum: string } | null;
+  readonly sowing: SowingShape;
 }
+
+interface SowingShape {
+  readonly required: readonly string[];
+  readonly measured: Readonly<Record<string, MeasurementSlot>>;
+  readonly cardBody: string;
+  readonly successCriterion: string;
+}
+
+const SOWN_IN_ROWS: SowingShape = {
+  required: ['spacing'],
+  measured: { spacing: CENTIMETRES },
+  cardBody:
+    'Sow the seeds thinly in the {container_label}, about {sow_depth} deep. Later, thin the seedlings to {spacing} apart.',
+  successCriterion:
+    'Seedlings come up evenly. Bare patches usually mean the seed went in too deep.',
+};
+
+const SOWN_IN_A_PLANTER: SowingShape = {
+  required: [],
+  measured: {},
+  cardBody:
+    'Sow a few seeds in the {container_label}, about {sow_depth} deep, then thin to the strongest seedling in each planter.',
+  successCriterion:
+    'The first seedlings break the surface in each planter. A planter where nothing came up is usually seed that went in too deep.',
+};
 
 const SOW_IN_A_BED: readonly string[] = [
   'Make a shallow groove about {sow_depth} deep. Sow the seeds thinly along it.',
@@ -244,9 +270,9 @@ const SOW_IN_A_BED: readonly string[] = [
 ];
 
 const SOW_IN_A_PLANTER: readonly string[] = [
-  'Press a few seeds about {sow_depth} deep into damp potting mix.',
+  'Press a few seeds about {sow_depth} deep into damp potting mix in each planter.',
   'Cover them and keep the mix damp.',
-  'When the seedlings have their first true leaves, thin them to about {spacing} apart.',
+  'When the seedlings have their first true leaves, thin to the strongest one in each planter.',
 ];
 
 const SOW_UNDER_GLASS: readonly string[] = [
@@ -261,6 +287,12 @@ const SOW_OUTDOORS_TIMING = {
   noMinimum: "It's the right time to sow this outdoors.",
 };
 
+const SOW_IN_THE_GREENHOUSE_TIMING = {
+  minimumStated:
+    "It's the right time to sow this in the greenhouse. The soil needs to be at least {soil_temp_min}.",
+  noMinimum: "It's the right time to sow this in the greenhouse.",
+};
+
 const SOW_DIRECT_PLACES: readonly SowDirectPlace[] = [
   {
     id: 'sow.direct.open_window',
@@ -268,6 +300,7 @@ const SOW_DIRECT_PLACES: readonly SowDirectPlace[] = [
     method: SOW_IN_A_BED,
     diaryHeadline: 'Sowed the {plant_name} outdoors',
     timing: SOW_OUTDOORS_TIMING,
+    sowing: SOWN_IN_ROWS,
   },
   {
     id: 'sow.direct.in_a_planter',
@@ -275,17 +308,23 @@ const SOW_DIRECT_PLACES: readonly SowDirectPlace[] = [
     method: SOW_IN_A_PLANTER,
     diaryHeadline: 'Sowed the {plant_name}',
     timing: SOW_OUTDOORS_TIMING,
+    sowing: SOWN_IN_A_PLANTER,
   },
   {
     id: 'sow.direct.in_the_greenhouse',
     headline: 'Sow {plant_name} seeds',
     method: SOW_UNDER_GLASS,
     diaryHeadline: 'Sowed the {plant_name}',
-    timing: {
-      minimumStated:
-        "It's the right time to sow this in the greenhouse. The soil needs to be at least {soil_temp_min}.",
-      noMinimum: "It's the right time to sow this in the greenhouse.",
-    },
+    timing: SOW_IN_THE_GREENHOUSE_TIMING,
+    sowing: SOWN_IN_ROWS,
+  },
+  {
+    id: 'sow.direct.in_a_greenhouse_planter',
+    headline: 'Sow {plant_name} seeds',
+    method: SOW_IN_A_PLANTER,
+    diaryHeadline: 'Sowed the {plant_name}',
+    timing: SOW_IN_THE_GREENHOUSE_TIMING,
+    sowing: SOWN_IN_A_PLANTER,
   },
   {
     id: 'sow.direct.indoors',
@@ -293,6 +332,7 @@ const SOW_DIRECT_PLACES: readonly SowDirectPlace[] = [
     method: ['You can sow this indoors at any time of year.', ...SOW_IN_A_PLANTER],
     diaryHeadline: 'Sowed the {plant_name}',
     timing: null,
+    sowing: SOWN_IN_A_PLANTER,
   },
 ];
 
@@ -334,18 +374,22 @@ function sowDirectTemplate(
     id,
     family: 'sow.direct',
     work_group: 'sow.direct',
-    required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing', ...soil.required],
-    measurement_slots: { sow_depth: MILLIMETRES, spacing: CENTIMETRES, ...soil.measured },
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'sow_depth',
+      ...place.sowing.required,
+      ...soil.required,
+    ],
+    measurement_slots: { sow_depth: MILLIMETRES, ...place.sowing.measured, ...soil.measured },
     headline: place.headline,
-    card_body:
-      'Sow the seeds thinly in the {container_label}, about {sow_depth} deep. Later, thin the seedlings to {spacing} apart.',
+    card_body: place.sowing.cardBody,
     instructions: [...clause.lines, ...place.method].join('\n'),
     diary: {
       headline: place.diaryHeadline,
-      note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
+      note: 'Sown in the {container_label}, about {sow_depth} deep.',
     },
-    success_criterion:
-      'Seedlings come up evenly. Bare patches usually mean the seed went in too deep.',
+    success_criterion: place.sowing.successCriterion,
     technique: THINNING,
     model_writable_slots: clause.writable,
     safety_critical: false,
@@ -593,6 +637,34 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
   },
   {
+    id: 'transplant.plant_out_planter',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Plant out the {plant_name}',
+    card_body:
+      'Into the {container_label}, one plant in each, at the same depth they were growing, then water them in well.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Fill each planter with potting mix and set one plant in it, at the same depth it was growing.',
+      'Firm the mix around the roots.',
+      'Water until water runs from the bottom.',
+    ].join('\n'),
+    diary: {
+      headline: 'Planted out the {plant_name}',
+      note: 'Into the {container_label}, one plant in each, at the same depth they were growing.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    technique: TRANSPLANTING,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'The frosts have finished, so these can go outside now.',
+    },
+  },
+  {
     id: 'water.outdoor.dry_spell',
     family: 'water.outdoor',
     work_group: 'water.outdoor',
@@ -671,6 +743,85 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
   },
   {
+    id: 'water.outdoor.planter_dry_spell',
+    family: 'water.outdoor',
+    work_group: 'water.outdoor',
+    required_slots: ['plant_name', 'container_label', 'rain_depth'],
+    measurement_slots: { rain_depth: MILLIMETRES },
+    headline: 'Water the {plant_name}',
+    card_body:
+      'Water the {container_label} until water runs from the bottom. Aim at the base of the plants, not the leaves.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Water the potting mix slowly until water runs out of the bottom of the planter.',
+      'Water the mix at the base of the plants and not the leaves.',
+      'A planter dries out faster than a bed, so check it again on the next dry day.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered the {plant_name}',
+      note: 'Until water ran from the bottom of the {container_label}.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and the planter feels heavy when you lift it.',
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause:
+        'Only {rain_depth} of rain is forecast over the next few days, which is not enough for this crop.',
+    },
+  },
+  {
+    id: 'water.outdoor.planter_keep_it_even',
+    family: 'water.outdoor',
+    work_group: 'water.outdoor',
+    required_slots: ['plant_name', 'container_label', 'rain_depth', 'fault_names'],
+    measurement_slots: { rain_depth: MILLIMETRES },
+    headline: 'Water the {plant_name}',
+    card_body:
+      'Water the {container_label} until it drains. Keeping it even is what stops {fault_names}.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Water the potting mix slowly until water runs out of the bottom of the planter.',
+      'Water the mix at the base of the plants and not the leaves.',
+      'Keep it even from here on. Letting the mix dry out and then soaking it is what causes {fault_names} on this crop, and that damage looks like a disease when it is not one.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered the {plant_name}',
+      note: 'Until water ran from the bottom of the {container_label}. Keeping it even is what holds off {fault_names}.',
+    },
+    success_criterion:
+      'The mix stays evenly damp between waterings rather than swinging from dry to soaked. That is what holds off {fault_names}, and the fruit that follows shows it first.',
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause:
+        'Only {rain_depth} of rain is forecast over the next few days, which is not enough for this crop.',
+    },
+  },
+  {
+    id: 'thin.seedlings_planter',
+    family: 'thin',
+    work_group: 'thin.seedlings',
+    required_slots: ['plant_name'],
+    measurement_slots: {},
+    headline: 'Thin the {plant_name} seedlings',
+    card_body: 'Pull out the smaller seedlings so the strongest one is left in each planter.',
+    instructions: [
+      'Pull out the smaller seedlings so the strongest one is left standing in each planter.',
+      'It feels wasteful and it is the difference between a planter of roots and a plant that can grow.',
+    ].join('\n'),
+    diary: {
+      headline: 'Thinned the {plant_name} seedlings',
+      note: 'The strongest one is left standing in each planter.',
+    },
+    success_criterion:
+      'The seedling left standing has light and room on every side, and it thickens up over the next week or two instead of stretching upwards.',
+    technique: THINNING,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'thin.seedlings',
     family: 'thin',
     work_group: 'thin.seedlings',
@@ -707,7 +858,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     instructions: [
       'The roots have filled what they are in. Left there they circle the pot and the plant stops putting on growth.',
       'Water them an hour beforehand, then tip each one out rather than pulling it up by the stem, so the root ball comes away whole.',
-      'Set it in the new pot at the same depth it was growing and fill around it, then water it in so the compost settles against the roots.',
+      'Set it in the new pot at the same depth it was growing and fill around it, then water it in so the potting mix settles against the roots.',
       'They stay where they are after this. Moving them to their spot comes later, as a task of its own.',
     ].join('\n'),
     diary: {
@@ -1092,6 +1243,35 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'transplant.plant_out_greenhouse_planter',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Plant out the {plant_name}',
+    card_body:
+      'Into the {container_label}, one plant in each, at the same depth they were growing, then water them in well.',
+    instructions: [
+      '{connective_weather_clause}',
+      'A greenhouse loses its heat to a clear sky overnight, so unless yours is heated the last frost inside it falls at very nearly the same time as the one outside. That is why this waits for the same date an open bed does.',
+      'Fill each planter with potting mix and set one plant in it, at the same depth it was growing.',
+      'Firm the mix around the roots.',
+      'Water until water runs from the bottom.',
+    ].join('\n'),
+    diary: {
+      headline: 'Planted out the {plant_name}',
+      note: 'Into the {container_label}, one plant in each, at the same depth they were growing.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    technique: TRANSPLANTING,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'The frosts have finished, so these can go in now.',
+    },
+  },
+  {
     id: 'water.greenhouse.under_cover',
     family: 'water.greenhouse',
     work_group: 'water.greenhouse',
@@ -1112,6 +1292,30 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
     success_criterion:
       'The compost is damp right through rather than only on top, and the pots feel heavy when you lift a corner.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.greenhouse.planter',
+    family: 'water.greenhouse',
+    work_group: 'water.greenhouse',
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Water the {plant_name} in the greenhouse',
+    card_body:
+      'Water the {container_label} until water runs from the bottom. No rain reaches these plants, so this one is on you.',
+    instructions: [
+      'Water the potting mix slowly until water runs out of the bottom of the planter.',
+      'Nothing that falls outside reaches these plants, so a wet week outdoors does not water them.',
+      'Water the mix at the base of the plants rather than over the leaves, and do it in the morning so the leaves are dry by night.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered the {plant_name} in the greenhouse',
+      note: 'Until water ran from the bottom of the {container_label}.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and the planter feels heavy when you lift it.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -1194,6 +1398,30 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary: {
       headline: 'Transplanted the {plant_name}',
       note: 'Into the {container_label}, about {spacing} apart and as deep as they were growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'transplant.indoors_planter',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Into the {container_label}, one plant in each, as deep as they were growing before. Then water them well.',
+    instructions: [
+      "They're big enough to move to their spot now. Indoors there's no frost to wait for.",
+      'Fill each planter with potting mix and set one plant in it, as deep as it was growing before.',
+      'Firm the mix around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Into the {container_label}, one plant in each, as deep as they were growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',

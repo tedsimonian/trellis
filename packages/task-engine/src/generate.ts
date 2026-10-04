@@ -3,6 +3,7 @@ import {
   assertNever,
   BASE_URGENCY_BY_FAMILY,
   type CalendarDay,
+  type Container,
   dayAndShortMonth,
   differenceInDays,
   endOfLastDay,
@@ -25,7 +26,6 @@ import {
   HEAT_RUN_LOOKAHEAD_DAYS,
   type HeldReason,
   isFinalPosition,
-  isPlot,
   isResting,
   lastDayHasPassed,
   lastUsableDate,
@@ -91,7 +91,7 @@ import { SEED_ROUTES, seedRouteOf, type SeedRoute } from './starting.js';
 import { acquireRuleId } from './supply.js';
 import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
-import { lastWateredAcross } from './watering.js';
+import { cadenceForContainer, lastWateredAcross } from './watering.js';
 import {
   hardeningChain,
   hardeningSchedule,
@@ -364,9 +364,26 @@ function lastSowingDayFor(context: GenerationContext, crop: CropRecord): Calenda
   return formatIsoDate(outlook.closes);
 }
 
+function containerOf(context: GenerationContext, planting: Planting): Container | undefined {
+  return context.space.containers.find((row) => row.id === planting.container_id);
+}
+
 function standsInAFinalPosition(context: GenerationContext, planting: Planting): boolean {
-  const container = context.space.containers.find((row) => row.id === planting.container_id);
+  const container = containerOf(context, planting);
   return container !== undefined && isFinalPosition(container.kind);
+}
+
+function growsInAPlanter(context: GenerationContext, planting: Planting): boolean {
+  return containerOf(context, planting)?.kind === 'container';
+}
+
+function spacingSlots(
+  context: GenerationContext,
+  planting: Planting,
+  spacing: CuratedRange | undefined,
+): Record<string, SlotValue> {
+  if (spacing === undefined || growsInAPlanter(context, planting)) return {};
+  return { spacing: spacing.max };
 }
 
 function hardensOffHere(context: GenerationContext): boolean {
@@ -524,7 +541,8 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
   });
 }
 
-type SowingPlace = 'outdoor_bed' | 'outdoor_planter' | 'greenhouse' | 'indoors';
+type SowingPlace =
+  'outdoor_bed' | 'outdoor_planter' | 'greenhouse_bed' | 'greenhouse_planter' | 'indoors';
 
 const SOW_DIRECT_TEMPLATES: Readonly<
   Record<
@@ -540,25 +558,27 @@ const SOW_DIRECT_TEMPLATES: Readonly<
     minimumStated: 'sow.direct.in_a_planter',
     noMinimum: 'sow.direct.in_a_planter_unread',
   },
-  greenhouse: {
+  greenhouse_bed: {
     minimumStated: 'sow.direct.in_the_greenhouse',
     noMinimum: 'sow.direct.in_the_greenhouse_unread',
   },
+  greenhouse_planter: {
+    minimumStated: 'sow.direct.in_a_greenhouse_planter',
+    noMinimum: 'sow.direct.in_a_greenhouse_planter_unread',
+  },
 };
 
-const SOWING_PLACE_BY_EXPOSURE: Readonly<Record<Exposure, SowingPlace | null>> = {
-  indoor: 'indoors',
-  greenhouse: 'greenhouse',
-  outdoor: null,
+const SOWING_PLACES_BY_EXPOSURE: Readonly<
+  Record<Exposure, { readonly bed: SowingPlace; readonly planter: SowingPlace }>
+> = {
+  indoor: { bed: 'indoors', planter: 'indoors' },
+  greenhouse: { bed: 'greenhouse_bed', planter: 'greenhouse_planter' },
+  outdoor: { bed: 'outdoor_bed', planter: 'outdoor_planter' },
 };
 
 function sowingPlaceOf(context: GenerationContext, planting: Planting): SowingPlace {
-  return SOWING_PLACE_BY_EXPOSURE[context.space.exposure] ?? outdoorSowingPlace(context, planting);
-}
-
-function outdoorSowingPlace(context: GenerationContext, planting: Planting): SowingPlace {
-  const container = context.space.containers.find((row) => row.id === planting.container_id);
-  return container !== undefined && isPlot(container.kind) ? 'outdoor_bed' : 'outdoor_planter';
+  const places = SOWING_PLACES_BY_EXPOSURE[context.space.exposure];
+  return growsInAPlanter(context, planting) ? places.planter : places.bed;
 }
 
 function sowDirectCopy(
@@ -566,12 +586,11 @@ function sowDirectCopy(
   crop: CropRecord,
   planting: Planting,
 ): SowDirectCopy {
-  const spacing = crop.sowing.spacing_in_row_cm;
   const published: Record<string, SlotValue> = {
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
     sow_depth: crop.sowing.sow_depth_mm.max,
-    ...(spacing === undefined ? {} : { spacing: spacing.max }),
+    ...spacingSlots(context, planting, crop.sowing.spacing_in_row_cm),
   };
 
   const place = sowingPlaceOf(context, planting);
@@ -1122,7 +1141,7 @@ function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
   const transplant = facesTheOutdoorNight(context.space.exposure)
     ? plantOutAfterTheFrost
     : moveWhenGrown;
-  transplant(builder, item, spacing.max);
+  transplant(builder, item, spacing);
 }
 
 function isAwaitingTransplant(context: GenerationContext, item: ResolvedPlanting): boolean {
@@ -1134,7 +1153,11 @@ function isAwaitingTransplant(context: GenerationContext, item: ResolvedPlanting
   );
 }
 
-function plantOutAfterTheFrost(builder: Builder, item: ResolvedPlanting, spacing: number): void {
+function plantOutAfterTheFrost(
+  builder: Builder,
+  item: ResolvedPlanting,
+  spacing: CuratedRange,
+): void {
   const { context } = builder;
   const { crop, planting } = item;
   const plantOut = plantOutDate(context, crop);
@@ -1145,10 +1168,10 @@ function plantOutAfterTheFrost(builder: Builder, item: ResolvedPlanting, spacing
     hold(builder, 'transplant', item, reason);
     return;
   }
-  pushTransplant(builder, item, spacing, transplantCopyFor(context, plantOut));
+  pushTransplant(builder, item, spacing, transplantCopyFor(context, planting, plantOut));
 }
 
-function moveWhenGrown(builder: Builder, item: ResolvedPlanting, spacing: number): void {
+function moveWhenGrown(builder: Builder, item: ResolvedPlanting, spacing: CuratedRange): void {
   const { crop, planting } = item;
   const ready = readyToMoveIndoorsOn(crop, planting);
   const reason = notYetGrownHold(crop, planting) ?? stillGrowingOnHold(builder.context, ready);
@@ -1157,7 +1180,9 @@ function moveWhenGrown(builder: Builder, item: ResolvedPlanting, spacing: number
     return;
   }
   pushTransplant(builder, item, spacing, {
-    templateId: 'transplant.indoors',
+    templateId: growsInAPlanter(builder.context, planting)
+      ? 'transplant.indoors_planter'
+      : 'transplant.indoors',
     cropFields:
       ready === null
         ? ['sowing.spacing_in_row_cm']
@@ -1214,17 +1239,24 @@ interface TransplantCopy {
   readonly precondition: string;
 }
 
-function transplantCopyFor(context: GenerationContext, plantOut: Date): TransplantCopy {
+function transplantCopyFor(
+  context: GenerationContext,
+  planting: Planting,
+  plantOut: Date,
+): TransplantCopy {
   const frostHasPassed = `the last frost has passed on ${formatIsoDate(plantOut)}`;
+  const inAPlanter = growsInAPlanter(context, planting);
   if (!hardensOffHere(context)) {
     return {
-      templateId: 'transplant.plant_out_greenhouse',
+      templateId: inAPlanter
+        ? 'transplant.plant_out_greenhouse_planter'
+        : 'transplant.plant_out_greenhouse',
       cropFields: plantOutFields(false),
       precondition: frostHasPassed,
     };
   }
   return {
-    templateId: 'transplant.plant_out',
+    templateId: inAPlanter ? 'transplant.plant_out_planter' : 'transplant.plant_out',
     cropFields: plantOutFields(true),
     precondition: `the hardening-off run is finished and ${frostHasPassed}`,
   };
@@ -1233,7 +1265,7 @@ function transplantCopyFor(context: GenerationContext, plantOut: Date): Transpla
 function pushTransplant(
   builder: Builder,
   item: ResolvedPlanting,
-  spacing: number,
+  spacing: CuratedRange,
   copy: TransplantCopy,
 ): void {
   const { context } = builder;
@@ -1247,7 +1279,7 @@ function pushTransplant(
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      spacing,
+      ...spacingSlots(context, planting, spacing),
     },
     weather_dependent: false,
     window_start: bounds.start,
@@ -1262,15 +1294,20 @@ function pushTransplant(
   });
 }
 
+const OUTDOOR_WATERING_TEMPLATES = {
+  bed: { even: 'water.outdoor.keep_it_even', dry: 'water.outdoor.dry_spell' },
+  planter: { even: 'water.outdoor.planter_keep_it_even', dry: 'water.outdoor.planter_dry_spell' },
+} as const;
+
 function wateringCopy(
+  context: GenerationContext,
   crop: CropRecord,
   planting: Planting,
 ): { templateId: string; faultNames: string | null } {
   const faultNames = consistencyFaultPhraseAtStage(crop, planting.current_stage_key);
-  return {
-    templateId: faultNames === null ? 'water.outdoor.dry_spell' : 'water.outdoor.keep_it_even',
-    faultNames,
-  };
+  const templates =
+    OUTDOOR_WATERING_TEMPLATES[growsInAPlanter(context, planting) ? 'planter' : 'bed'];
+  return { templateId: faultNames === null ? templates.dry : templates.even, faultNames };
 }
 
 interface WaterFacts {
@@ -1288,9 +1325,11 @@ function waterFacts(
   context: GenerationContext,
   crop: CropRecord,
   stage: CropStage,
+  planting: Planting,
 ): WaterFacts | null {
-  const cadence = stage.task_cadence_days;
-  if (cadence === undefined) return null;
+  const stageCadence = stage.task_cadence_days;
+  if (stageCadence === undefined) return null;
+  const cadence = cadenceForContainer(containerOf(context, planting), stageCadence);
   const horizon = wateringHorizon(context, cadence);
   const needMm = stage.water_mm_per_week ?? crop.water.water_mm_per_week.min;
   return {
@@ -1306,7 +1345,7 @@ function waterFactsWanted(
   planting: Planting,
 ): WaterFacts | null {
   const stage = stageWanting(crop, planting, 'water');
-  return stage === null ? null : waterFacts(context, crop, stage);
+  return stage === null ? null : waterFacts(context, crop, stage, planting);
 }
 
 function daysSinceWatering(
@@ -1379,7 +1418,7 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
   const { cadence, needOverCadence, horizon } = facts;
 
   const bounds = windowFor('water.outdoor', passDay(context), 1);
-  const copy = wateringCopy(crop, planting);
+  const copy = wateringCopy(context, crop, planting);
   push(builder, {
     planting_id: planting.id,
     family: 'water.outdoor',
@@ -1388,8 +1427,12 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      water_depth: Number(needOverCadence.toFixed(1)),
-      water_per_area: Number(needOverCadence.toFixed(1)),
+      ...(growsInAPlanter(context, planting)
+        ? {}
+        : {
+            water_depth: Number(needOverCadence.toFixed(1)),
+            water_per_area: Number(needOverCadence.toFixed(1)),
+          }),
       rain_depth: Number(horizon.rainfallMm.toFixed(1)),
       ...(copy.faultNames === null ? {} : { fault_names: copy.faultNames }),
     },
@@ -1472,8 +1515,11 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
     planting_id: planting.id,
     family: 'thin',
     rule_id: 'thin.seedlings',
-    template_id: 'thin.seedlings',
-    slot_values: { plant_name: crop.common_name.toLowerCase(), spacing: spacing.max },
+    template_id: growsInAPlanter(context, planting) ? 'thin.seedlings_planter' : 'thin.seedlings',
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      ...spacingSlots(context, planting, spacing),
+    },
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
@@ -1487,12 +1533,17 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
+function isBoughtIntoItsFinalPosition(context: GenerationContext, planting: Planting): boolean {
+  return planting.source === 'seedling' && standsInAFinalPosition(context, planting);
+}
+
 function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
   // No extension source publishes a lead time from germination to potting on, so the stage decides.
   if (stageWanting(crop, planting, 'pot_on') === null) return;
   if (!wasRaisedUnderCover(crop, planting)) return;
+  if (isBoughtIntoItsFinalPosition(context, planting)) return;
 
   const bounds = windowFor('pot_on', passDay(context), DAYS_PER_WEEK);
   push(builder, {
@@ -2235,18 +2286,12 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
   const stage = stageWanting(crop, planting, 'water');
   if (stage === null) return;
 
-  const facts = waterFacts(context, crop, stage);
+  const facts = waterFacts(context, crop, stage, planting);
   if (facts === null) return;
 
-  const since = daysSinceWatering(context, crop, planting);
-  if (since !== null && since < facts.cadence) {
-    hold(
-      builder,
-      'water.greenhouse',
-      item,
-      `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
-      { note: { kind: 'watered_recently', days_ago: since, cadence_days: facts.cadence } },
-    );
+  const held = wateredRecentlyHold(context, crop, planting, facts);
+  if (held !== null) {
+    hold(builder, 'water.greenhouse', item, held.reason, { note: held.note });
     return;
   }
   pushWaterGreenhouse(builder, item, facts);
@@ -2257,17 +2302,21 @@ function pushWaterGreenhouse(builder: Builder, item: ResolvedPlanting, facts: Wa
   const { crop, planting } = item;
   const bounds = windowFor('water.greenhouse', passDay(context), 1);
   const depth = Number(facts.needOverCadence.toFixed(1));
+  const templateId = growsInAPlanter(context, planting)
+    ? 'water.greenhouse.planter'
+    : 'water.greenhouse.under_cover';
 
   push(builder, {
     planting_id: planting.id,
     family: 'water.greenhouse',
-    rule_id: 'water.greenhouse.under_cover',
-    template_id: 'water.greenhouse.under_cover',
+    rule_id: templateId,
+    template_id: templateId,
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      water_depth: depth,
-      water_per_area: depth,
+      ...(templateId === 'water.greenhouse.planter'
+        ? {}
+        : { water_depth: depth, water_per_area: depth }),
     },
     weather_dependent: false,
     window_start: bounds.start,
