@@ -7,8 +7,6 @@ import {
 import type { CapacityBasis } from '@trellis/task-engine';
 
 import { dayAndShortMonth } from '../model/calendar';
-import { countWordCapitalised } from '../day/copy';
-import { countWord } from '../model/words';
 import { bearingFromDegrees } from '../model/answers';
 import { BEARING_WORD } from './onboarding-copy';
 import type { GroupState } from './stage';
@@ -130,7 +128,7 @@ export const GROWING_QUIETLY = 'Growing quietly';
 export const NOTHING_DATED = 'Nothing dated';
 
 export function gardenMeta(spaces: number, plantings: number): string {
-  return `${String(spaces)} spaces · ${plantingsCounted(plantings)}`;
+  return `${String(spaces)} ${spaces === 1 ? 'space' : 'spaces'} · ${plantingsCounted(plantings)}`;
 }
 
 export function plantingsCounted(plantings: number): string {
@@ -235,8 +233,8 @@ export function noCountForTheDepthLine(cropName: string): string {
 export function indexSummary(asking: number, quiet: number): string | null {
   if (asking === 0) return null;
   const spaces = asking === 1 ? 'space wants' : 'spaces want';
-  const rest = quiet === 1 ? 'other one is fine' : `other ${countWord(quiet)} are fine`;
-  return `${countWordCapitalised(asking)} ${spaces} something this week. The ${rest} and I will move them up when they are not.`;
+  const rest = quiet === 1 ? 'other one is fine' : `other ${String(quiet)} are fine`;
+  return `${String(asking)} ${spaces} something this week. The ${rest} and I will move them up when they are not.`;
 }
 
 export const FIND_A_SPACE = 'Find a space';
@@ -246,7 +244,7 @@ export const NOTHING_BY_THAT_NAME_SENTENCE =
   'Every space you have is still here. Clear the field and they are all back.';
 
 export function foundSummary(shown: number, all: number): string {
-  return `Showing ${countWord(shown)} of your ${countWord(all)} spaces.`;
+  return `Showing ${String(shown)} of your ${String(all)} spaces.`;
 }
 
 export const LATE = 'Late';
@@ -275,7 +273,7 @@ export const NOTHING_CURATED = 'Not known for this crop.';
 
 export function putOnTheListLabel(outstanding: number): string | null {
   if (outstanding <= 0) return null;
-  const things = outstanding === 1 ? 'the one I need' : `the ${countWord(outstanding)} I need`;
+  const things = outstanding === 1 ? 'the one I need' : `the ${String(outstanding)} I need`;
   return `Put ${things} on the list`;
 }
 
@@ -428,7 +426,7 @@ export function shallIRestLine(spaceName: string): string {
 export function jobsHandedOverLine(jobs: number, since: string): string {
   const noun = jobs === 1 ? 'job' : 'jobs';
   const answered = jobs === 1 ? 'it has' : 'them has';
-  return `I have handed you ${countWord(jobs)} ${noun} for it since ${dayAndShortMonth(since)} and none of ${answered} been answered.`;
+  return `I have handed you ${String(jobs)} ${noun} for it since ${dayAndShortMonth(since)} and none of ${answered} been answered.`;
 }
 
 export const ONLY_YOU_KNOW_WHICH =
@@ -501,7 +499,7 @@ export const TAKE_THESE_OUT = 'Take these out';
 export function plantsGoTooLine(plants: number): string {
   if (plants === 0) return 'Nothing is growing in them';
   const noun = plants === 1 ? 'plant' : 'plants';
-  return `The ${countWord(plants)} ${noun} in them go too`;
+  return `The ${String(plants)} ${noun} in them go too`;
 }
 
 export function plantsInThemValue(plants: number): string {

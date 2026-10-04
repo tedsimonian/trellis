@@ -1,7 +1,7 @@
 import type { ContainerType, Exposure, TimeUnit } from '@trellis/domain';
 
 import { countWordCapitalised } from '../day/copy';
-import { andList, countWord, sentenceCase } from '../model/words';
+import { andList, sentenceCase } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
 import { SUN_BOUNDARY, type MaterialAnswer, type SunHoursAnswer } from '../model/answers';
@@ -170,7 +170,7 @@ export function containerPhrase(count: number, kind: string): string {
 }
 
 export function containerAtDepthPhrase(count: number, kind: string, depth: string): string {
-  return containerPhrase(count, `${depth} ${kind}`);
+  return containerPhrase(count, `${depth.replace(/^([\d /]+) in$/, '$1-inch')} ${kind}`);
 }
 
 export const PLANTERS_AND_BEDS = 'Planters and beds';
@@ -390,7 +390,7 @@ const DAYS_IN_A_WEEK = 7;
 
 export function maturityClause(low: number, high: number, fromTransplant: boolean): string {
   if (low === high && low % DAYS_IN_A_WEEK === 0) {
-    const weeks = countWordCapitalised(low / DAYS_IN_A_WEEK);
+    const weeks = String(low / DAYS_IN_A_WEEK);
     return fromTransplant
       ? `${weeks} weeks from planting out to the first picking`
       : `${weeks} weeks from sowing to the first picking`;
@@ -432,7 +432,7 @@ export function plantListReason(
 }
 
 export function shortlistFullLine(size: number): string {
-  return `Left off because your week has room for ${countWord(size)}, and this one came after them.`;
+  return `Left off because your week has room for ${String(size)}, and this one came after them.`;
 }
 
 export function runsPastSeasonLine(needs: number, has: number): string {
@@ -611,7 +611,7 @@ export const ADDING_THIS_SPACE = 'Adding it...';
 export const PLANTING_IT = 'Planting it...';
 
 export function planMovedLine(moved: number, added: WireReplanAdded): string {
-  const jobs = moved === 1 ? 'one job' : `${countWord(moved)} jobs`;
+  const jobs = moved === 1 ? '1 job' : `${String(moved)} jobs`;
   const thing = added.count === 1 ? ADDED_NOUN[added.noun] : `${ADDED_NOUN[added.noun]}s`;
   return `I have moved ${jobs} to fit your new ${thing} in. Your week is shared across the whole garden.`;
 }

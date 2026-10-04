@@ -1,7 +1,6 @@
 import type { HeldReasonKind, RainCoversWateringReason, SowingOpensReason } from '@trellis/domain';
 
 import { dayAndMonth } from '../model/calendar';
-import { countWord } from '../model/words';
 
 export function notSownUntilLine(opensOn: string, lastDay: string): string {
   return `I will not sow it until ${opensOn}, and I will take no sowing after ${lastDay}.`;
@@ -20,7 +19,7 @@ export const HELD_SENTENCE = {
   rain_covers_watering: (reason: RainCoversWateringReason): string =>
     reason.forecast_days === RAIN_HORIZON_IS_TODAY
       ? RAIN_COVERS_WATERING_TODAY
-      : `rain in the next ${countWord(reason.forecast_days)} days covers the watering`,
+      : `rain in the next ${String(reason.forecast_days)} days covers the watering`,
 
   watered_recently: null,
 } satisfies HeldSentenceTable;

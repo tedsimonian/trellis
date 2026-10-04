@@ -1,7 +1,5 @@
 import type { GardenCap } from '@trellis/domain';
 
-import { countWordCapitalised } from '../day/copy';
-
 const CAP_NOUN: Readonly<Record<GardenCap, { readonly one: string; readonly many: string }>> = {
   spaces: { one: 'space', many: 'spaces' },
   containers: { one: 'container', many: 'containers' },
@@ -10,7 +8,7 @@ const CAP_NOUN: Readonly<Record<GardenCap, { readonly one: string; readonly many
 
 function counted(cap: GardenCap, count: number): string {
   const noun = CAP_NOUN[cap];
-  return `${countWordCapitalised(count)} ${count === 1 ? noun.one : noun.many}`;
+  return `${String(count)} ${count === 1 ? noun.one : noun.many}`;
 }
 
 export function capHeading(cap: GardenCap, ceiling: number): string {

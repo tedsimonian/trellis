@@ -13,18 +13,6 @@ import type { Away, AwayPlace } from '../model/away';
 import { dayAndMonth, monthName } from '../model/calendar';
 import { countWord } from '../model/words';
 
-const SMALL_ORDINAL_WORDS = [
-  'first',
-  'second',
-  'third',
-  'fourth',
-  'fifth',
-  'sixth',
-  'seventh',
-  'eighth',
-  'ninth',
-] as const;
-
 const DAYS_PER_WEEK = 7;
 
 const WEEKS_FROM_DAYS = 14;
@@ -42,7 +30,7 @@ const SKY_OVERCAST_BELOW = 0.125;
 export function daysLeftSentence(days: number): string {
   if (days <= 0) return TODAY_IS_THE_LAST_DAY;
   if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
-  if (days >= WEEKS_FROM_DAYS) return `${String(Math.floor(days / DAYS_PER_WEEK))} weeks`;
+  if (days >= WEEKS_FROM_DAYS) return `${String(Math.floor(days / DAYS_PER_WEEK))} weeks left`;
   return `${String(days)} days left`;
 }
 
@@ -55,17 +43,20 @@ export function deadlineKicker(days: number, day: string, weather: string | null
   if (days <= 0) return TODAY_IS_THE_LAST_DAY;
   if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
   if (days >= WEEKS_FROM_DAYS) {
-    return `Any time within ${countWord(Math.floor(days / DAYS_PER_WEEK))} weeks`;
+    return `Any time within ${String(Math.floor(days / DAYS_PER_WEEK))} weeks`;
   }
   return `Any day up to ${day}`;
 }
 
 export function daysPastSentence(days: number): string {
-  if (days <= 0) return CLOSED_TODAY_AND_STILL_OPEN;
-  return days === 1 ? 'Still open, 1 day past' : `Still open, ${String(days)} days past`;
+  if (days <= 0) return LATE_AND_STILL_OPEN;
+  const late = days === 1 ? '1 day late' : `${String(days)} days late`;
+  return `${late}. ${YOU_CAN_STILL_DO_IT}`;
 }
 
-const CLOSED_TODAY_AND_STILL_OPEN = 'Still open, closed today';
+const YOU_CAN_STILL_DO_IT = 'You can still do it.';
+
+const LATE_AND_STILL_OPEN = `Late. ${YOU_CAN_STILL_DO_IT}`;
 
 const FROST_OPENING = 'Frost, a low around';
 
@@ -118,12 +109,12 @@ export function beforeMonth(month: string): string {
 export function countedLine(count: number, horizon: string): string | null {
   if (count <= 0) return null;
   const things = count === 1 ? 'more thing' : 'more things';
-  return `${countWordCapitalised(count)} ${things} ${horizon}`;
+  return `${String(count)} ${things} ${horizon}`;
 }
 
 export function finishedSentence(heldBack: number): string {
   if (heldBack <= 0) return EVERYTHING_FOR_TODAY;
-  return `${EVERYTHING_FOR_TODAY} I have kept ${countWord(heldBack)} more back for tomorrow.`;
+  return `${EVERYTHING_FOR_TODAY} I have kept ${String(heldBack)} more back for tomorrow.`;
 }
 
 const EVERYTHING_FOR_TODAY = 'That is everything for today.';
@@ -151,11 +142,9 @@ const THE_ONLY_ONE_TODAY = 'The only one today';
 
 export function dayCountLine(answered: number, total: number): string {
   if (total <= 0) return NOTHING_TODAY;
-  if (answered >= total) return total === 1 ? NOTHING_LEFT_TODAY : `All ${countWord(total)} done`;
+  if (answered >= total) return total === 1 ? NOTHING_LEFT_TODAY : `All ${String(total)} done`;
   if (total === 1) return THE_ONLY_ONE_TODAY;
-  const ordinal = SMALL_ORDINAL_WORDS[answered];
-  if (ordinal === undefined) return `${String(answered + 1)} of ${String(total)}`;
-  return `The ${ordinal} of ${countWord(total)}`;
+  return `${String(answered + 1)} of ${String(total)}`;
 }
 
 const THE_LAST_ONE = 'The last one';
@@ -285,23 +274,20 @@ export const WEATHER_TAGS: Readonly<Partial<Record<TaskFamily, string>>> = {
 };
 
 export function awayLine(away: Away): string {
-  const opening = awayOpening(away.place);
   if (away.kind === 'season_turned') {
-    return `${opening} since ${monthName(away.since)}. ${SEASON_IS_OVER}`;
+    return `${YOU_HAVE_BEEN_AWAY} since ${monthName(away.since)}. ${SEASON_IS_OVER}`;
   }
-  const clause = `${opening} for ${countWord(away.days)} days.`;
+  const clause = `${YOU_HAVE_BEEN_AWAY} ${String(away.days)} ${away.days === 1 ? 'day' : 'days'}.`;
   return away.kind === 'nothing_ended'
-    ? `${clause} ${NOTHING_HAS_GONE_WRONG}`
+    ? `${clause} ${nothingWentWrong(away.place)}`
     : `${clause} ${didNotMakeIt(away.ending.crop, away.ending.on)}`;
 }
 
-function awayOpening(place: AwayPlace): string {
-  return place.kind === 'space'
-    ? `Your ${place.name} have been on their own`
-    : 'Your garden has been on its own';
-}
+const YOU_HAVE_BEEN_AWAY = "You've been away";
 
-const NOTHING_HAS_GONE_WRONG = 'Nothing has gone wrong.';
+function nothingWentWrong(place: AwayPlace): string {
+  return place.kind === 'space' ? `Nothing went wrong in ${place.name}.` : 'Nothing went wrong.';
+}
 
 const SEASON_IS_OVER = 'That season is over and it is all in your diary.';
 
