@@ -4,11 +4,12 @@ import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
 import { watchLeaving } from '../device/device-signals';
 import { useRailInset } from '../layout/use-width';
-import { UNDO } from './copy';
+import { CLOSE, UNDO } from './copy';
 import { elevation } from './elevation';
 import { Pressable } from './pressable';
 import { useFootPadding } from './screen-edges';
 import { textStyle, useThemed } from './theme';
+import { useScreenReader } from './use-screen-reader';
 
 const SNACKBAR_MILLISECONDS = 4000;
 
@@ -39,14 +40,14 @@ function createStyles(scheme: ColorScheme) {
       position: 'absolute',
       right: tokens.layout.screenGutter,
     },
-    undo: {
+    action: {
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: tokens.touch.min,
       minWidth: tokens.touch.min,
       paddingHorizontal: tokens.space.xs,
     },
-    undoLabel: {
+    actionLabel: {
       ...textStyle('label'),
       color: color('text.onInverse', scheme),
     },
@@ -76,12 +77,29 @@ export function useSnackbar(): SaySnackbar {
   return say;
 }
 
+function SnackbarAction({
+  label,
+  onPress,
+}: {
+  readonly label: string;
+  readonly onPress: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.action}>
+      <Text style={styles.actionLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function SnackbarLane({
   sentence,
   onUndo,
+  onClose,
 }: {
   readonly sentence: string;
   readonly onUndo: (() => void) | null;
+  readonly onClose: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const foot = useFootPadding(tokens.touch.primary + tokens.space.md);
@@ -94,11 +112,8 @@ function SnackbarLane({
     >
       <View pointerEvents={onUndo === null ? 'none' : 'auto'} style={styles.bar}>
         <Text style={styles.label}>{sentence}</Text>
-        {onUndo === null ? null : (
-          <Pressable accessibilityRole="button" onPress={onUndo} style={styles.undo}>
-            <Text style={styles.undoLabel}>{UNDO}</Text>
-          </Pressable>
-        )}
+        {onUndo === null ? null : <SnackbarAction label={UNDO} onPress={onUndo} />}
+        {onClose === null ? null : <SnackbarAction label={CLOSE} onPress={onClose} />}
       </View>
     </View>
   );
@@ -112,6 +127,8 @@ export function SnackbarProvider({
   const [said, setSaid] = useState<Said | null>(null);
   const showing = useRef<Said | null>(null);
   const count = useRef(0);
+  const screenReader = useScreenReader();
+  const waitsForTheGardener = said !== null && said.held !== null && screenReader;
 
   const close = useMemo(
     () =>
@@ -139,7 +156,7 @@ export function SnackbarProvider({
   );
 
   useEffect(() => {
-    if (said === null) return;
+    if (said === null || waitsForTheGardener) return;
     const timer = setTimeout(
       () => {
         close(said, false);
@@ -149,7 +166,7 @@ export function SnackbarProvider({
     return () => {
       clearTimeout(timer);
     };
-  }, [said, close]);
+  }, [said, waitsForTheGardener, close]);
 
   useEffect(() => {
     const writeNow = (): void => {
@@ -175,6 +192,13 @@ export function SnackbarProvider({
               : () => {
                   close(said, true);
                 }
+          }
+          onClose={
+            waitsForTheGardener
+              ? () => {
+                  close(said, false);
+                }
+              : null
           }
           sentence={said.sentence}
         />
