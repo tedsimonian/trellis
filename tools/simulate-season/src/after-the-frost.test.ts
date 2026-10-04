@@ -44,3 +44,21 @@ await test('between the first frosts no crop is held in a year it can no longer 
     }
   }
 });
+
+await test('a late-summer sign-up before the first frost always has a crop it can still grow', async () => {
+  const [account] = await loadSpaceFiles(['fixtures/flagstaff-raised-bed.yaml']);
+  assert.ok(account);
+  const { cell: climate } = await loadGuardedCell(account, calendarDay('2027-07-01'));
+  const crops = await loadValidatedCrops();
+  const frost = climate.first_autumn_frost.p10_day_of_year;
+  for (let day = 182; day <= frost; day += 1) {
+    const at = fromDayOfYear(2027, day);
+    const growable = crops.some((crop) => {
+      const year = seasonYearFor(crop, climate, at, 'outdoor');
+      const last = lastSowingThatMatures(crop, climate, year, 'outdoor');
+      const outlook = sowingOutlookFor(crop, climate, at, 'outdoor');
+      return outlook.kind !== 'shut' && (last === null || !lastDayHasPassed(last, at));
+    });
+    assert.ok(growable, `day ${day}`);
+  }
+});

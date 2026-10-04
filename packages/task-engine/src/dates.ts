@@ -11,12 +11,7 @@ import {
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext } from './context.js';
-import {
-  dateFromLastFrost,
-  dateOfFirstAutumnFrost,
-  firstFrostOfTheSeason,
-  usedLateFrostAnchor,
-} from './frost-anchor.js';
+import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
 
 const DAYS_PER_WEEK = 7;
 
@@ -63,9 +58,34 @@ export function seasonYearFor(
   if (!facesTheOutdoorNight(exposure)) return year;
   const frost = dateOfFirstAutumnFrost(climate, year, crop.suitability.frost_tolerance);
   if (lastDayHasPassed(frost, at)) return year + 1;
-  if (!lastDayHasPassed(firstFrostOfTheSeason(climate, year), at)) return year;
+  return nothingLeftToMature(crop, climate, year, at) ? year + 1 : year;
+}
+
+function nothingLeftToMature(crop: CropRecord, climate: ClimateCell, year: number, at: Date): boolean {
   const last = lastMaturingSowing(crop, climate, year);
-  return last !== null && lastDayHasPassed(last, at) ? year + 1 : year;
+  if (last === null || !lastDayHasPassed(last, at)) return false;
+  const days = daysOfTheYearFor(crop, climate, year);
+  const opens = Math.min(...days.opens.map((day) => day.getTime()));
+  return opens <= last.getTime() && days.closes.every((day) => lastDayHasPassed(day, at));
+}
+
+function daysOfTheYearFor(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+): { readonly opens: readonly Date[]; readonly closes: readonly Date[] } {
+  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  const outdoor = weeks === undefined ? [] : outdoorSowWindows(crop, climate, year, weeks);
+  const indoor = indoorSowWindow(crop, climate, year, 'outdoor');
+  const windows = indoor === null ? outdoor : [...outdoor, indoor];
+  const plantOut = indoor?.plantOut ?? plantOutDay(crop, climate, year);
+  return {
+    opens: windows.map((window) => window.opens),
+    closes: [
+      ...windows.map((window) => window.closes),
+      ...(plantOut === null ? [] : [plantOut]),
+    ],
+  };
 }
 
 export function seasonYearIn(context: GenerationContext, crop: CropRecord): number {
