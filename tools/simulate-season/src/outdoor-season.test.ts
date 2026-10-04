@@ -13,7 +13,8 @@ import {
 } from '@trellis/garden-loader';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason } from './simulate.js';
+import type { BehaviourName } from './behaviour.js';
+import { simulateSeason, type Resolution } from './simulate.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const LAST_DAY = calendarDay('2027-05-10');
@@ -36,10 +37,13 @@ async function recordedSeason(frozen: boolean): Promise<Forecast> {
   return forecastSchema.parse({ ...raw, days });
 }
 
-async function releasedByFamily(
-  fixture: string,
-  options: { readonly frozen: boolean; readonly forgetRoutes: boolean },
-): Promise<Readonly<Record<string, number>>> {
+interface RunOptions {
+  readonly frozen: boolean;
+  readonly forgetRoutes: boolean;
+  readonly behaviour?: BehaviourName;
+}
+
+async function released(fixture: string, options: RunOptions): Promise<readonly Resolution[]> {
   const loaded = await loadSpaceFiles([fixture]);
   const [account] = loaded;
   assert.ok(account);
@@ -51,13 +55,20 @@ async function releasedByFamily(
     recording: await recordedSeason(options.frozen),
     units: unitPreferencesFrom(account),
     timeBudget: null,
-    behaviour: 'diligent',
+    behaviour: options.behaviour ?? 'diligent',
     seed: 'trellis',
     from: FIRST_DAY,
     to: LAST_DAY,
   });
+  return result.resolutions;
+}
+
+async function releasedByFamily(
+  fixture: string,
+  options: RunOptions,
+): Promise<Readonly<Record<string, number>>> {
   const counts: Record<string, number> = {};
-  for (const entry of result.resolutions) {
+  for (const entry of await released(fixture, options)) {
     counts[entry.family] = (counts[entry.family] ?? 0) + 1;
   }
   return counts;
@@ -87,4 +98,24 @@ await test('a planting with no chosen route is sown by the advised route', async
   });
   assert.equal(unchosen['sow.indoor'], chosen['sow.indoor']);
   assert.equal(unchosen['sow.direct'], chosen['sow.direct']);
+});
+
+await test('a planting with no chosen route keeps one sowing route while its card waits', async () => {
+  const resolutions = await released('fixtures/minneapolis-nine-crop-bed.yaml', {
+    frozen: false,
+    forgetRoutes: true,
+    behaviour: 'absent',
+  });
+  const sowingFamilies = new Map<string, Set<string>>();
+  for (const entry of resolutions) {
+    const planting = entry.task.planting_id;
+    if (planting === null || !entry.family.startsWith('sow.')) continue;
+    const families = sowingFamilies.get(planting) ?? new Set<string>();
+    families.add(entry.family);
+    sowingFamilies.set(planting, families);
+  }
+  assert.ok(sowingFamilies.size > 0);
+  for (const [planting, families] of sowingFamilies) {
+    assert.equal(families.size, 1, `${planting} got ${[...families].join(' and ')}`);
+  }
 });

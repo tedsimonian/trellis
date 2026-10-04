@@ -17,6 +17,7 @@ import {
   type FrostAnsweredDay,
   type FrostBand,
   type FrostTolerance,
+  fromDayOfYear,
   frostWasAnswered,
   type GardenSpace,
   type GreenhouseProfile,
@@ -405,18 +406,22 @@ function advisedSeedRoute(context: GenerationContext, item: ResolvedPlanting): S
   const routes = startingRoutesFor({
     crop: item.crop,
     climate: context.climate,
-    at: passDay(context),
+    at: seasonStartFor(context, item.planting),
     exposure: context.space.exposure,
     containers: context.space.containers,
-    soilTemperatureC: todaysSoilTemperature(context),
+    soilTemperatureC: null,
   });
   const advised = routes.recommended ?? insistedRouteFor(routes);
   return SEED_ROUTES.find((route) => route === advised) ?? null;
 }
 
-function todaysSoilTemperature(context: GenerationContext): number | null {
-  return todaysForecast(context)?.soil_temperature_c ?? null;
+function seasonStartFor(context: GenerationContext, planting: Planting): Date {
+  const newYear = fromDayOfYear(passDay(context).getUTCFullYear(), FIRST_DAY_OF_THE_YEAR);
+  const planned = parseIsoDate(planting.stage_entered_on);
+  return planned.getTime() > newYear.getTime() ? planned : newYear;
 }
+
+const FIRST_DAY_OF_THE_YEAR = 1;
 
 const ONE_ROUTE = 1;
 
