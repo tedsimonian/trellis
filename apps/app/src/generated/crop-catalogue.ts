@@ -16228,7 +16228,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         'No pod has started to swell anywhere on that shoot',
       ],
       overripe_cost:
-        'A pod left to swell tells the plant its season is over and it stops making flowers, and the pods are never food, because every source that mentions them says they are poisonous',
+        "Sweet pea pods are poisonous. Don't eat them. A pod left to swell tells the plant its season is over, and it stops making flowers",
       confidence: 'medium',
       field_confidence: {
         harvest_window_days: 'low',

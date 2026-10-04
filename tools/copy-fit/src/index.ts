@@ -17,6 +17,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   days_since_last_sowing: 3,
   empty_handed_count: 3,
   fault_names: 40,
+  frost_night: 18,
   frost_probability_percent: 3,
   hardening_day: 3,
   hardening_days: 3,

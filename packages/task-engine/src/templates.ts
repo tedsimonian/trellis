@@ -828,15 +828,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
+      'frost_night',
       'frost_probability_percent',
       'temperature_min',
     ],
     measurement_slots: { temperature_min: TEMPERATURE },
     headline: 'Cover the {plant_name}',
     card_body:
-      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}. Cover the {container_label}.',
+      'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}. Cover the {container_label}.',
     instructions: [
-      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
+      'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
       'Cover the plants with fleece, an old sheet or an upturned pot before dusk.',
       'Take the cover off in the morning once the air has warmed up.',
     ].join('\n'),
@@ -1122,15 +1123,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
+      'frost_night',
       'frost_probability_percent',
       'temperature_min',
     ],
     measurement_slots: { temperature_min: TEMPERATURE },
     headline: 'Cover the {plant_name} in the greenhouse',
     card_body:
-      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}. Unheated glass will not hold that off.',
+      'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}. Unheated glass will not hold that off.',
     instructions: [
-      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
+      'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
       'An unheated greenhouse loses its heat to a clear sky all night, so by dawn the air inside sits close to the air outside. The glass counts for very little on the night it matters.',
       'Cover the plants in the {container_label} with fleece before dusk, or move them indoors for the night.',
       'Uncover them in the morning once the air has warmed up, or they will cook as soon as the sun is on the glass.',
