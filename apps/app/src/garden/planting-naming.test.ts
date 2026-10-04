@@ -2,9 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { GardenIdentities } from '../model/identities';
-import { nameablePlantings, type AccountSpace, type SpaceOfPlantings } from './planting-naming';
+import {
+  nameablePlantings,
+  namingFor,
+  type AccountSpace,
+  type SpaceOfPlantings,
+} from './planting-naming';
 
-const lettuce = (id: string) => ({ id, container_id: 'phone-bed', crop_slug: 'lettuce' });
+const lettuce = (id: string, status: 'active' | 'harvested' = 'active') => ({
+  id,
+  container_id: 'phone-bed',
+  crop_slug: 'lettuce',
+  status,
+});
 
 const phoneSpace: SpaceOfPlantings<ReturnType<typeof lettuce>> = {
   id: 'phone-space',
@@ -45,7 +55,16 @@ void test('a plant the account holds once, even ended, holds its answers until i
   const held: readonly AccountSpace[] = [
     { id: 'account-space', plantings: [{ ...accountRow('row-1'), status: 'harvested' }] },
   ];
-  const space = { id: 'phone-space', plantings: [lettuce('phone-lettuce-1')] };
+  const space = { id: 'phone-space', plantings: [lettuce('phone-lettuce-1', 'harvested')] };
   const nameable = nameablePlantings([space], identities({ 'phone-bed': 'account-bed' }), held);
   assert.equal(nameable.has('phone-lettuce-1'), true);
+});
+
+void test('a new plant is not linked to an ended plant the account holds in its bed', () => {
+  const held: readonly AccountSpace[] = [
+    { id: 'account-space', plantings: [{ ...accountRow('row-1'), status: 'harvested' }] },
+  ];
+  const minted = { space: 'account-space', containers: { 'phone-bed': 'account-bed' } };
+  const naming = namingFor(minted, lettuce('phone-lettuce-1'), held, new Set());
+  assert.deepEqual(naming, { kind: 'absent' });
 });

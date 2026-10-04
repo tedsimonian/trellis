@@ -4,7 +4,7 @@ import type { Planting } from '@trellis/domain';
 import { mintedFor, plantingIdentityFor, type GardenIdentities } from '../model/identities';
 import type { HeldPlanting } from './link-space';
 
-export type PlantingToName = Pick<Planting, 'id' | 'container_id' | 'crop_slug'>;
+export type PlantingToName = Pick<Planting, 'id' | 'container_id' | 'crop_slug' | 'status'>;
 
 export interface SpaceOfPlantings<P extends PlantingToName> {
   readonly id: string;
@@ -69,6 +69,7 @@ export function namingFor(
     (row) =>
       row.container_id === container &&
       row.crops.slug === planting.crop_slug &&
+      row.status === planting.status &&
       !claimed.has(row.id),
   );
   if (found.length > 1) return UNNAMEABLE;
