@@ -141,7 +141,7 @@ export function routeAsk(
     why: whyOf(routes),
     choices: [
       ...routes.offers
-        .filter((offer) => offer.blocked === null)
+        .filter((offer) => offer.blocked === null || offer.route === answer.route)
         .map((offer) => ({ route: offer.route, label: STARTING_ROUTE_LABEL[offer.route] })),
       { route: ALREADY_GROWING, label: IT_IS_ALREADY_GROWING },
     ],
