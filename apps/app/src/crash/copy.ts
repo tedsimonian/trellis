@@ -1,7 +1,7 @@
-export const COULD_NOT_START_HEADING = 'I could not start';
+export const COULD_NOT_START_HEADING = "Trellis couldn't start";
 
 export const COULD_NOT_START_SENTENCE =
-  'Nothing in your garden has been lost. Closing this and opening it again is worth trying. What is below is for whoever looks after the app.';
+  'Your garden is safe. Close the app and open it again. The details below are for support.';
 
 export const WHAT_STOPPED_IT = 'What stopped it';
 

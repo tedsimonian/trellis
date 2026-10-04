@@ -13,4 +13,4 @@ export const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 
 export const SIGNING_YOU_IN = 'Signing you in';
 
-export const COULD_NOT_SIGN_YOU_IN = 'I could not sign you in.';
+export const COULD_NOT_SIGN_YOU_IN = "Couldn't sign in";

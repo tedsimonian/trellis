@@ -4,11 +4,9 @@ import type {
   TimeInvestment,
   TimePeriod,
   TimeUnit,
-  UnitPreferences,
 } from '@trellis/domain';
 
 import { timePhrase } from '../garden/onboarding-copy';
-import { settingValueLabel } from '../ui/settings';
 
 export const YOU_TITLE = 'You';
 
@@ -77,21 +75,9 @@ export function hourBoundLine(hours: readonly ClockHour[]): string {
 
 export const CLOSE_AND_KEEP_THE_HOUR = 'Close and keep the hour';
 
-const NOTHING_HAS_CHANGED = ' and nothing has changed. Try again.';
+export const COULD_NOT_SAVE_NOTIFICATIONS = "Couldn't save. Try again.";
 
-const YOU_READ = 'You read ';
-
-const STILL_TO_REACH_THE_ACCOUNT =
-  ' here. Your account has not taken that yet, and I will keep offering it.';
-
-const STILL_PLAN_AGAINST = 'I still plan a new bed against ';
-
-export const COULD_NOT_SAVE_NOTIFICATIONS = 'Your notifications are still as they were. Try again.';
-
-export function couldNotSaveUnitsSentence(owed: UnitPreferences): string {
-  const answer = `${settingValueLabel(owed.length)} and ${settingValueLabel(owed.temperature)}`;
-  return `${YOU_READ}${answer}${STILL_TO_REACH_THE_ACCOUNT}`;
-}
+export const COULD_NOT_SAVE_UNITS = "Couldn't save your units yet. I'll keep trying.";
 
 const EVERY: Readonly<Record<TimePeriod, string>> = {
   day: 'a day',
@@ -121,14 +107,12 @@ export function investmentPhrase(investment: TimeInvestment): string {
 export const LESS_TIME = 'Less time';
 export const MORE_TIME = 'More time';
 
-const STILL_HAVE = 'You still have ';
-
 export function couldNotSaveTimeInvestment(stored: TimeInvestment): string {
-  return `${STILL_HAVE}${investmentPhrase(stored)}${NOTHING_HAS_CHANGED}`;
+  return `Couldn't save. Your time is still ${investmentPhrase(stored)}.`;
 }
 
 export function couldNotSaveCity(city: string): string {
-  return `${STILL_PLAN_AGAINST}${city}${NOTHING_HAS_CHANGED}`;
+  return `Couldn't save. New spaces still use ${city}.`;
 }
 
 export function bedsKeepAndNewBedsUse(beds: number, kept: string, taken: string): string {
@@ -177,7 +161,7 @@ export const SIGN_OUT = 'Sign out';
 
 export const SIGNING_YOU_OUT = 'Signing you out';
 
-export const COULD_NOT_SIGN_YOU_OUT = 'I could not sign you out.';
+export const COULD_NOT_SIGN_YOU_OUT = "Couldn't sign out";
 
 export const ACCOUNT_TITLE = 'Account';
 

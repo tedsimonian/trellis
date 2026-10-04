@@ -1,5 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 
+import { logFailure } from '../crash/log';
+
 export type ProfileOutcome =
   { readonly kind: 'ready' } | { readonly kind: 'failed'; readonly message: string };
 
@@ -12,6 +14,10 @@ export interface EnsureProfileArgs {
 export type EnsureProfileCall = (
   args: EnsureProfileArgs,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+const SOMETHING_WENT_WRONG = 'Something went wrong. Try again.';
+
+const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
 
 // Hermes implements Intl on both platforms, so an empty zone here is a floor rather than an expected path: https://github.com/facebook/hermes/blob/main/doc/IntlAPIs.md
 const UNKNOWN_TIMEZONE = 'UTC';
@@ -33,11 +39,17 @@ export async function ensureProfile(
 ): Promise<ProfileOutcome> {
   const provider = session.user.app_metadata.provider;
   if (provider === undefined || provider === '') {
-    return { kind: 'failed', message: 'The session does not say which provider it came from.' };
+    logFailure('profile', 'The session does not say which provider it came from.');
+    return { kind: 'failed', message: SOMETHING_WENT_WRONG };
   }
 
   const { timezone, locale } = readDeviceRegion();
   const { error } = await call({ p_timezone: timezone, p_locale: locale, p_provider: provider });
 
-  return error === null ? { kind: 'ready' } : { kind: 'failed', message: error.message };
+  if (error === null) {
+    return { kind: 'ready' };
+  }
+
+  logFailure('profile', error.message);
+  return { kind: 'failed', message: CHECK_YOUR_CONNECTION };
 }

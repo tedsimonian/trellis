@@ -54,23 +54,22 @@ export function typeToBeSure(phrase: string): string {
   return `Type these words to be sure: ${phrase}`;
 }
 
-export const COULD_NOT = 'I could not delete that';
+export const COULD_NOT = "Couldn't delete";
 
 export function stillHereSentence(name: string): string {
-  return `${name} is still here, exactly as it was. Try again when you have signal.`;
+  return `${name} wasn't deleted. Check your connection and try again.`;
 }
 
 export const SIGN_IN_STAYED =
-  'Everything in your account has gone and none of it comes back. Your sign-in is still here, and I could not take it away.';
+  "Your garden data is deleted. Your Google sign-in couldn't be removed. Try again later.";
 
 export const DELETE_ACCOUNT_ROW = {
   label: 'Delete my account',
   under: 'Everything goes, and none of it comes back',
 } as const;
 
-export const ALREADY_GONE = 'It has already gone';
+export const ALREADY_GONE = 'Already deleted';
 
-export const NOTHING_TO_TAKE_OUT =
-  'I could not find it in your garden, so there is nothing here to take out.';
+export const NOTHING_TO_TAKE_OUT = "It's no longer in your garden.";
 
 export const BACK_TO_YOUR_GARDEN = 'Go back to your garden';
