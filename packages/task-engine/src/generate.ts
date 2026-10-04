@@ -35,6 +35,7 @@ import {
   SOIL_TEMPERATURE_DEPTH_CM,
   SOWING_LOOKAHEAD_DAYS,
   type StageAction,
+  type StageKey,
   standsInTheOutdoorForecast,
   type TaskCandidate,
   type TaskFamily,
@@ -321,6 +322,27 @@ function sowDirectHold(
   return null;
 }
 
+const EMERGES_AS: StageKey = 'seedling';
+
+function seedlingHeat(context: GenerationContext, crop: CropRecord): CropHeat | null {
+  const { heat } = crop;
+  if (heat === null || !standsInTheOutdoorForecast(context.space.exposure)) return null;
+  return heat.stages_at_risk.includes(EMERGES_AS) ? heat : null;
+}
+
+function sowingHeatHold(context: GenerationContext, crop: CropRecord): HoldDecision | null {
+  const heat = seedlingHeat(context, crop);
+  if (heat === null) return null;
+  const run = firstHeatRun(context.forecast.days, heat);
+  if (run === null || daysAhead(context, run.startsOn) > HEAT_RUN_LOOKAHEAD_DAYS) return null;
+  const onset = stated(context, heat.day_max_temp_c.min, 'C');
+  return {
+    reason: `a run of ${String(run.days)} days at or above ${onset} starts on ${run.startsOn}, and this crop's seedlings suffer in that heat`,
+    note: null,
+    said: `a hot spell at or above ${onset} is forecast, and seedlings sown now would suffer in it`,
+  };
+}
+
 function sowingOpensNote(opens: Date, lastSowingOn: CalendarDay | null): HeldReason | null {
   if (lastSowingOn === null) return null;
   return { kind: 'sowing_opens', opens_on: formatIsoDate(opens), last_sowing_on: lastSowingOn };
@@ -396,18 +418,28 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
     minimum: crop.sowing.soil_temp_germination_min_c,
   };
 
-  const held = sowDirectHold(
-    context,
-    facts.window,
-    today?.soil_temperature_c ?? null,
-    facts.minimum,
-    lastSowingDayFor(context, crop),
-  );
+  const held = sowDirectHeld(context, crop, facts);
   if (held !== null) {
-    hold(builder, 'sow.direct', item, held.reason, { note: held.note });
+    hold(builder, 'sow.direct', item, held.reason, { note: held.note, said: held.said });
     return;
   }
   pushSowDirect(builder, item, facts);
+}
+
+function sowDirectHeld(
+  context: GenerationContext,
+  crop: CropRecord,
+  facts: SowDirectFacts,
+): HoldDecision | null {
+  return (
+    sowDirectHold(
+      context,
+      facts.window,
+      facts.today?.soil_temperature_c ?? null,
+      facts.minimum,
+      lastSowingDayFor(context, crop),
+    ) ?? sowingHeatHold(context, crop)
+  );
 }
 
 function sowingIsOverReason(

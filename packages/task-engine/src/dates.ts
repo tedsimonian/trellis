@@ -146,9 +146,15 @@ function lateWindowEndingOn(crop: CropRecord, spring: SowWindow, late: LateSowin
   };
 }
 
+function hasNoHeatToHoldBy(crop: CropRecord): boolean {
+  if (crop.heat !== null || crop.sowing.succession_habit === 'interval') return false;
+  const tolerance = crop.suitability.frost_tolerance;
+  return tolerance === 'very_hardy' || tolerance === 'hardy' || tolerance === 'half_hardy';
+}
+
 function lateWindowOpens(crop: CropRecord, spring: SowWindow, last: Date): Date {
-  // Extension sources publish succession sowings at a fixed interval up to the frost cutoff and name no day in between when the crop may not go in.
-  if (crop.sowing.succession_habit === 'interval') return spring.closes;
+  // Extension sources publish the earliest outdoor sowing and the frost cutoff, and name no day in between when the crop may not go in.
+  if (!hasNoHeatToHoldBy(crop)) return spring.closes;
   const run = addDays(last, -SOW_DIRECT_CARD_MAX_DAYS);
   return run.getTime() > spring.closes.getTime() ? run : spring.closes;
 }
