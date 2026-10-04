@@ -19,7 +19,9 @@ export type ForgetAccountCall = () => PromiseLike<unknown>;
 
 export type ForgetGardenerCall = () => PromiseLike<unknown>;
 
-const STILL_SIGNED_IN = 'Check your connection and try again.';
+const SIGN_OUT_REFUSED = 'Something went wrong. Try again.';
+
+const SIGN_OUT_UNREACHABLE = 'Check your connection and try again.';
 
 const ACCOUNT_STILL_CACHED = "You're signed out. Google may still offer this account next time.";
 
@@ -38,10 +40,10 @@ async function endSessionFailure(endSession: SupabaseSignOutCall): Promise<strin
     const { error } = await endSession();
     if (error === null) return null;
     logFailure('sign-out', error.message);
-    return STILL_SIGNED_IN;
+    return SIGN_OUT_REFUSED;
   } catch (error: unknown) {
     logFailure('sign-out', error instanceof Error ? error.message : String(error));
-    return STILL_SIGNED_IN;
+    return SIGN_OUT_UNREACHABLE;
   }
 }
 

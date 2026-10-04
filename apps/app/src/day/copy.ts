@@ -314,7 +314,7 @@ export const DAY_MOVED_ON_SENTENCE =
 
 export const FAILED_HEADING = "Couldn't save your answer";
 
-export const FAILED_SENTENCE = "I'll try again when you're online. Nothing is lost.";
+export const FAILED_SENTENCE = 'Your answer is still here. Tap Try again.';
 
 export const REFUSED_HEADING = "Your answer wasn't saved";
 
