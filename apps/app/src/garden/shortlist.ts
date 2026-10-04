@@ -71,7 +71,7 @@ export interface ShortlistRow {
 export interface Shortlist {
   readonly offered: readonly ShortlistRow[];
   readonly offeredNothingBecause:
-    'nothing_curated' | 'nothing_left_to_sow' | 'not_enough_sun' | null;
+    'nothing_curated' | 'nothing_left_to_sow' | 'not_enough_sun' | 'not_enough_light' | null;
   readonly fits: readonly ShortlistRow[];
   readonly struggles: readonly ShortlistRow[];
   readonly catalogue: readonly CatalogueRow[];
@@ -302,12 +302,26 @@ function isOutOfYear(struggle: Struggle | null): boolean {
   return struggle !== null && OUT_OF_YEAR_KINDS.includes(struggle.kind);
 }
 
-function isShortOfSun(row: ShortlistRow): boolean {
-  return row.report.verdicts.some((verdict) => verdict.struggle?.kind === 'not_enough_sun');
+const SHORT_OF: readonly (readonly [
+  'not_enough_sun' | 'not_enough_light',
+  readonly StruggleKind[],
+])[] = [
+  ['not_enough_sun', ['not_enough_sun']],
+  ['not_enough_light', ['needs_a_grow_light', 'no_light_indoors']],
+];
+
+function isShortOf(kinds: readonly StruggleKind[]): (row: ShortlistRow) => boolean {
+  return (row) =>
+    row.report.verdicts.some(
+      (verdict) => verdict.struggle !== null && kinds.includes(verdict.struggle.kind),
+    );
 }
 
-function everyOneIsShortOfSun(struggles: readonly ShortlistRow[]): boolean {
-  return struggles.length > 0 && struggles.every(isShortOfSun);
+function everyOneIs(
+  struggles: readonly ShortlistRow[],
+  short: (row: ShortlistRow) => boolean,
+): boolean {
+  return struggles.length > 0 && struggles.every(short);
 }
 
 function emptyBecause(
@@ -315,7 +329,8 @@ function emptyBecause(
   struggles: readonly ShortlistRow[],
 ): Shortlist['offeredNothingBecause'] {
   if (offered.length > 0) return null;
-  if (everyOneIsShortOfSun(struggles)) return 'not_enough_sun';
+  const short = SHORT_OF.find(([, kinds]) => everyOneIs(struggles, isShortOf(kinds)));
+  if (short !== undefined) return short[0];
   const outOfYear = struggles.some((row) => isOutOfYear(row.struggle));
   return outOfYear ? 'nothing_left_to_sow' : 'nothing_curated';
 }

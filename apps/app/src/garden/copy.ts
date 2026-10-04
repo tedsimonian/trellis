@@ -362,6 +362,10 @@ export const FACING = 'Facing';
 
 export const NOT_SURE = 'Not sure';
 
+export const GROW_LIGHT = 'Grow light';
+
+export const NO_WINDOW = 'No window';
+
 export const CONTAINERS = 'Containers';
 export const SETUP = 'Setup';
 

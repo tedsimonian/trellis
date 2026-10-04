@@ -35,7 +35,10 @@ export function firstCursor(kind: FlowKind): Cursor {
 
 type Screens = (answers: OnboardingAnswers) => number;
 
+export const INDOOR_LIGHT_ANSWERS = ['window', 'growLight'] as const;
+
 const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
+  Sun: (answers) => (answers.exposure === 'indoor' ? INDOOR_LIGHT_ANSWERS.length : 1),
   Route: (answers) => (routesToAsk(answers.routes).length > 0 ? 1 : 0),
   Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Plants: () => 0,
@@ -62,6 +65,10 @@ function screensAcross(routes: readonly OnboardingRoute[], answers: OnboardingAn
   return routes.reduce((sum, route) => sum + screensInLine(route, answers), 0);
 }
 
+function nameOf(phase: StepPhase, answers: OnboardingAnswers): string {
+  return answers.exposure === 'indoor' ? (phase.indoorName ?? phase.name) : phase.name;
+}
+
 function segmentOf(
   phase: StepPhase,
   at: number,
@@ -70,12 +77,13 @@ function segmentOf(
   answers: OnboardingAnswers,
 ): PhaseSegment {
   const screens = screensAcross(phase.routes, answers);
-  if (at !== here) return { name: phase.name, weight: screens, fill: at < here ? 1 : 0 };
+  const name = nameOf(phase, answers);
+  if (at !== here) return { name, weight: screens, fill: at < here ? 1 : 0 };
   const before = screensAcross(phase.routes.slice(0, phase.routes.indexOf(cursor.route)), answers);
   const done =
     screensInLine(cursor.route, answers) === 0 ? Math.max(before - 1, 0) : before + cursor.question;
   const weight = Math.max(screens, done + 1);
-  return { name: phase.name, weight, fill: done / weight };
+  return { name, weight, fill: done / weight };
 }
 
 export function stepProgress(
@@ -88,7 +96,7 @@ export function stepProgress(
   const phase = phases[here];
   if (phase === undefined) throw new Error(`The ${kind} flow has no phase ${String(here)}.`);
   return {
-    name: phase.name,
+    name: nameOf(phase, answers),
     count: stepCount(here + 1, phases.length),
     segments: phases.map((one, at) => segmentOf(one, at, here, cursor, answers)),
   };
@@ -154,6 +162,13 @@ interface Asked {
   readonly answers: OnboardingAnswers;
   readonly kind: FlowKind;
   readonly plans: readonly ContainerPlan[];
+  readonly question: number;
+}
+
+function sunAnswered({ answers, question }: Asked): boolean {
+  if (answers.exposure !== 'indoor') return answers.sunHours !== null;
+  const asked = INDOOR_LIGHT_ANSWERS[question];
+  return asked !== undefined && answers[asked] !== null;
 }
 
 type Answered = (asked: Asked) => boolean;
@@ -167,7 +182,7 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   // What a gardener must say about a container before setup can finish: decisions/0033.
   Containers: ({ plans }) => plans.length > 0,
   Time: () => true,
-  Sun: ({ answers }) => answers.sunHours !== null,
+  Sun: sunAnswered,
   Plants: () => true,
   Shortlist: ({ answers, kind }) => kind === 'another-space' || answers.picks.length > 0,
   Route: () => true,
@@ -180,5 +195,5 @@ export function answeredAt(
   kind: FlowKind,
   plans: readonly ContainerPlan[],
 ): boolean {
-  return ANSWERED[cursor.route]({ answers, kind, plans });
+  return ANSWERED[cursor.route]({ answers, kind, plans, question: cursor.question });
 }

@@ -13,6 +13,7 @@ import {
 
 import { SOMETHING_IS_ALREADY_GROWING } from '../model/answers';
 import { conditionsFor, firstUnmet } from './conditions';
+import { indoorLightOf } from './light';
 import type { QuestionId } from './questions';
 import {
   maturityOf,
@@ -30,6 +31,8 @@ const SETTLED_BY_BEING_IN_THE_GROUND: Readonly<Record<StruggleKind, boolean>> = 
   not_deep_enough: false,
   wrong_fill: false,
   not_enough_sun: false,
+  needs_a_grow_light: false,
+  no_light_indoors: false,
   too_late_this_year: true,
   no_sowing_left: true,
   no_sowing_to_stand_behind: true,
@@ -95,6 +98,7 @@ export function growingListForContainer(input: ContainerGrowingInput): Shortlist
       exposure: input.space.exposure,
       containers: [containerFactsOf(input.container)],
       sunHours: input.space.sun_hours_estimate,
+      light: indoorLightOf(input.space),
       climate: input.climate,
       today: input.today,
     },

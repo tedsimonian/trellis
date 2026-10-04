@@ -17,6 +17,7 @@ import {
   gardenSpaceSchema,
   type GreenhouseProfile,
   type GreenhouseStructure,
+  type GrowLight,
   parseIsoDate,
   type Planting,
   positiveInt,
@@ -26,6 +27,7 @@ import {
 } from '@trellis/domain';
 
 import {
+  aspectFrom,
   IT_IS_ALREADY_FILLED,
   materialFor,
   sunHoursFrom,
@@ -49,20 +51,31 @@ import {
   MATERIAL_LABEL,
 } from './onboarding-copy';
 import { struggleFrom } from './facts';
+import { indoorLightAnswered } from './light';
 import { routeFor } from './route';
 import type { Struggle, StruggleKind } from './shortlist';
 
 export interface CompletedAnswers extends OnboardingAnswers {
   readonly place: FoundPlace;
   readonly exposure: Exposure;
-  readonly sunHours: SunHoursAnswer;
   readonly timeInvestment: NonNullable<OnboardingAnswers['timeInvestment']>;
 }
 
-const ALWAYS_ASKED = ['place', 'exposure', 'sunHours', 'timeInvestment'] as const;
+const ALWAYS_ASKED = ['place', 'exposure', 'timeInvestment'] as const;
+
+const LIGHT_ASKED: Readonly<Record<Exposure, readonly (keyof OnboardingAnswers)[]>> = {
+  outdoor: ['sunHours'],
+  greenhouse: ['sunHours'],
+  indoor: ['window', 'growLight'],
+};
 
 function greenhouseIsDescribed(answers: OnboardingAnswers): boolean {
   return answers.exposure !== 'greenhouse' || answers.greenhouseStructure !== null;
+}
+
+function lightIsDescribed(answers: OnboardingAnswers): boolean {
+  if (answers.exposure === null) return false;
+  return LIGHT_ASKED[answers.exposure].every((key) => answers[key] !== null);
 }
 
 export function isComplete(
@@ -70,7 +83,7 @@ export function isComplete(
   plans: readonly ContainerPlan[],
 ): answers is CompletedAnswers {
   if (ALWAYS_ASKED.some((key) => answers[key] === null)) return false;
-  return greenhouseIsDescribed(answers) && plans.length > 0;
+  return greenhouseIsDescribed(answers) && lightIsDescribed(answers) && plans.length > 0;
 }
 
 const PLACEMENT_BY_EXPOSURE: Readonly<Record<Exposure, SpacePlacement>> = {
@@ -229,9 +242,22 @@ export function filledAnswered(
   return { already_filled: answer === IT_IS_ALREADY_FILLED };
 }
 
-function sunAnswered(answer: SunHoursAnswer): { readonly sun_hours_estimate?: number } {
-  const hours = sunHoursFrom(answer);
+function sunAnswered(answer: SunHoursAnswer | null): { readonly sun_hours_estimate?: number } {
+  const hours = answer === null ? undefined : sunHoursFrom(answer);
   return hours === undefined ? {} : { sun_hours_estimate: hours };
+}
+
+function lightAnswered(answers: CompletedAnswers): {
+  readonly aspect_degrees?: number;
+  readonly grow_light: GrowLight;
+} {
+  const light = indoorLightAnswered(answers);
+  if (light === undefined) return { grow_light: 'none' };
+  const aspect = aspectFrom(light.window);
+  return {
+    ...(aspect === undefined ? {} : { aspect_degrees: aspect }),
+    grow_light: light.growLight,
+  };
 }
 
 type PlannedContainer = Parameters<typeof plantCountFor>[0]['container'] & { readonly id: string };
@@ -318,9 +344,9 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     exposure: answers.exposure,
     placement: PLACEMENT_BY_EXPOSURE[answers.exposure],
     location: answers.place.location,
-    ...sunAnswered(answers.sunHours),
+    ...(answers.exposure === 'indoor' ? {} : sunAnswered(answers.sunHours)),
     shade_level: 'none',
-    grow_light: 'none',
+    ...lightAnswered(answers),
     greenhouse:
       answers.greenhouseStructure === null
         ? undefined

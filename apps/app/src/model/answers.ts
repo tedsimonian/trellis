@@ -9,6 +9,7 @@ import {
   type ContainerType,
   type Exposure,
   type GreenhouseStructure,
+  type GrowLight,
   type Location,
   type ShadeLevel,
   type TimeInvestment,
@@ -57,6 +58,12 @@ export interface StartingAnswer {
 const ASPECT_ANSWERS = ['north', 'east', 'south', 'west', 'not_sure'] as const;
 export type AspectAnswer = (typeof ASPECT_ANSWERS)[number];
 
+export const WINDOW_ANSWERS = ['north', 'east', 'south', 'west', 'no_window', 'not_sure'] as const;
+export type WindowAnswer = (typeof WINDOW_ANSWERS)[number];
+
+export const GROW_LIGHT_ANSWERS = ['yes', 'no'] as const;
+export type GrowLightAnswer = (typeof GROW_LIGHT_ANSWERS)[number];
+
 export interface ContainerPlan {
   readonly key: string;
   readonly slugs: readonly string[];
@@ -79,6 +86,8 @@ export interface OnboardingAnswers {
   readonly greenhouseStructure: GreenhouseStructure | null;
   readonly containerEdits: Readonly<Record<string, ContainerEdit>>;
   readonly sunHours: SunHoursAnswer | null;
+  readonly window: WindowAnswer | null;
+  readonly growLight: GrowLightAnswer | null;
   readonly name: string | null;
   readonly timeInvestment: TimeInvestment | null;
   readonly picks: readonly string[];
@@ -99,6 +108,8 @@ export const NO_ANSWERS: OnboardingAnswers = {
   greenhouseStructure: null,
   containerEdits: {},
   sunHours: null,
+  window: null,
+  growLight: null,
   name: null,
   timeInvestment: null,
   picks: [],
@@ -159,6 +170,19 @@ export function bearingFromDegrees(degrees: number | undefined): Bearing | null 
     if (answer !== 'not_sure' && BEARING_DEGREES[answer] === degrees) return answer;
   }
   return null;
+}
+
+function isBearing(answer: WindowAnswer): answer is Bearing {
+  return answer !== 'no_window' && answer !== 'not_sure';
+}
+
+export function aspectFrom(window: WindowAnswer): number | undefined {
+  return isBearing(window) ? BEARING_DEGREES[window] : undefined;
+}
+
+export function growLightFrom(growLight: GrowLightAnswer, window: WindowAnswer): GrowLight {
+  if (growLight === 'no') return 'none';
+  return window === 'no_window' ? 'primary' : 'supplemental';
 }
 
 export const SUN_BOUNDARY = {

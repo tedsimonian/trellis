@@ -4,7 +4,13 @@ import { countWordCapitalised } from '../day/copy';
 import { andList, sentenceCase } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
-import { SUN_BOUNDARY, type MaterialAnswer, type SunHoursAnswer } from '../model/answers';
+import {
+  SUN_BOUNDARY,
+  type GrowLightAnswer,
+  type MaterialAnswer,
+  type SunHoursAnswer,
+  type WindowAnswer,
+} from '../model/answers';
 import type { CatalogueFilter, CropStatus, GrowingCondition } from './verdicts';
 
 export function stepCount(step: number, total: number): string {
@@ -299,6 +305,11 @@ export const NOT_ENOUGH_SUN_FOR_ANY = 'Not enough sun here';
 export const NOT_ENOUGH_SUN_FOR_ANY_BODY =
   'Every plant I know wants more sun than you said this space gets. Every plant is still open to you.';
 
+export const NOT_ENOUGH_LIGHT_FOR_ANY = 'Not enough light here';
+
+export const NOT_ENOUGH_LIGHT_FOR_ANY_BODY =
+  'Every plant I know needs a grow light to grow well indoors. Every plant is still open to you.';
+
 export function nothingLeftToSowBody(frost: string): string {
   return `Sown today, nothing that suits this bed would be ready before your first frost around ${frost}. Every plant is still open to you.`;
 }
@@ -354,8 +365,12 @@ export const EXPOSURE_LABEL: Readonly<Record<Exposure, string>> = {
   greenhouse: GREENHOUSE,
 };
 
+const INDOOR_LIGHT_LABEL = 'Light';
+
 export function conditionLabel(condition: GrowingCondition, exposure: Exposure): string {
-  return condition === 'space_type' ? EXPOSURE_LABEL[exposure] : CONDITION_LABEL[condition];
+  if (condition === 'space_type') return EXPOSURE_LABEL[exposure];
+  if (condition === 'sunlight' && exposure === 'indoor') return INDOOR_LIGHT_LABEL;
+  return CONDITION_LABEL[condition];
 }
 
 export const WORKS = 'Works:';
@@ -467,6 +482,14 @@ export function wrongFillLine(kind: string): string {
   return `Wrong fill. It does not grow in what you have said is in ${kind}.`;
 }
 
+export function needsAGrowLightLine(): string {
+  return "Needs a grow light. Window light alone isn't enough for it indoors.";
+}
+
+export function noLightIndoorsLine(): string {
+  return 'No light. It needs a window or a grow light, and this space has neither.';
+}
+
 export function notIndoorsLine(): string {
   return 'It needs to be outside. Nothing indoors gives it the light it wants.';
 }
@@ -556,6 +579,29 @@ export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   '6h_to_8h': `${String(SUN_BOUNDARY.most)} to ${String(SUN_BOUNDARY.all)} hours`,
   over_8h: `${String(SUN_BOUNDARY.all)} hours or more`,
   not_sure: "I don't know",
+};
+
+export const WHICH_WAY_THE_WINDOW_FACES = 'Which way does the window face?';
+
+export const THE_WINDOW_IT_SITS_BY = 'The window the plants will sit by. A guess is fine.';
+
+export const WINDOW_LABEL: Readonly<Record<WindowAnswer, string>> = {
+  north: 'North',
+  east: 'East',
+  south: 'South',
+  west: 'West',
+  no_window: "There's no window",
+  not_sure: "I don't know",
+};
+
+export const DO_YOU_HAVE_A_GROW_LIGHT = 'Do you have a grow light?';
+
+export const WHAT_A_GROW_LIGHT_IS =
+  'A lamp made for growing plants. Most plants need one to grow well indoors.';
+
+export const GROW_LIGHT_LABEL: Readonly<Record<GrowLightAnswer, string>> = {
+  yes: 'Yes, I have one',
+  no: "No, I don't",
 };
 
 export const BESIDE_LABEL = {

@@ -18,6 +18,7 @@ export type FlowKind = (typeof FLOW_KINDS)[number];
 
 export interface StepPhase {
   readonly name: string;
+  readonly indoorName?: string;
   readonly routes: readonly OnboardingRoute[];
 }
 
@@ -25,7 +26,7 @@ const STEPS: Readonly<Record<FlowKind, readonly StepPhase[]>> = {
   'first-garden': [
     { name: 'Where you are', routes: ['Live', 'Town', 'Found'] },
     { name: 'Your space', routes: ['Grow', 'Greenhouse'] },
-    { name: 'Sunlight', routes: ['Sun'] },
+    { name: 'Sunlight', indoorName: 'Light', routes: ['Sun'] },
     { name: 'Your time', routes: ['Time'] },
     { name: 'Your plants', routes: ['Shortlist', 'Plants', 'Route'] },
     { name: 'Your containers', routes: ['Containers'] },

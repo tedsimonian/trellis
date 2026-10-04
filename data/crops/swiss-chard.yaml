@@ -5,7 +5,7 @@
 # frost date.
 
 slug: swiss-chard
-version: 2
+version: 3
 common_name: Swiss chard
 scientific_name: Beta vulgaris subsp. cicla
 crop_family: amaranthaceae
@@ -45,10 +45,14 @@ suitability:
   # Maryland's larger figure.
   container_volume_min_l: 1.9
   container_kinds: [plot, container]
-  indoor_viable: 'no'
+  # Minnesota: "Other leafy greens such as amaranth and swiss chard can also work well"
+  # indoors, and "supplemental lighting is almost always necessary."
+  indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   support_required: none
   confidence: high
+  field_confidence:
+    indoor_viable: medium
   sources:
     - tier: 1
       publisher: University of Maryland Extension
@@ -78,6 +82,13 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Minimum container size, Swiss chard row
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Small-scale hydroponics
+      url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics
+      read_on: 2026-10-04
+      curator: ted
+      locator: All year long, the crops for NFT systems, and Lighting
   conflicts:
     - field: container_volume_min_l
       resolution: unresolved
@@ -86,6 +97,13 @@ suitability:
         two gallons. The record takes NC State's figure because the depth beside
         it comes from the same row of the same table, and a depth and a volume
         read from two documents would describe no container either of them meant.
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Minnesota is the one source read that names chard indoors, and it speaks of a
+        hydroponic system. It says supplemental lighting is almost always necessary
+        indoors, so the record asks for a grow light. Whether chard crops as well
+        indoors in a pot of soil is not settled by it, which is why the field is medium.
 
 medium:
   media: [garden_soil, raised_bed_mix, soilless_potting_mix]

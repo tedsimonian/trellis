@@ -17,7 +17,10 @@ import {
   ENVIRONMENT,
   FACING,
   FITTED,
+  GROW_LIGHT,
+  NO,
   NOT_FITTED,
+  NO_WINDOW,
   NOT_SURE,
   RESTING,
   RESTING_AND_REMOVING,
@@ -25,6 +28,7 @@ import {
   SUN,
   THERMOMETER,
   VENTS,
+  YES,
 } from './copy';
 import { restingRowValue } from './resting';
 import { removalRow } from './removal-row';
@@ -56,15 +60,26 @@ export interface SettingsGroup {
   readonly rows: readonly SettingsRow[];
 }
 
+function lightRow(space: GardenSpace): SettingsRow {
+  if (space.exposure === 'indoor') {
+    return {
+      kind: 'stated',
+      label: GROW_LIGHT,
+      value: space.grow_light === 'none' ? NO : YES,
+    };
+  }
+  return {
+    kind: 'sun',
+    label: SUN,
+    value: SUN_HOURS_LABEL[sunHoursAnswerFor(space.sun_hours_estimate)],
+  };
+}
+
 function environment(space: GardenSpace): SettingsGroup {
   return {
     heading: ENVIRONMENT,
     rows: [
-      {
-        kind: 'sun',
-        label: SUN,
-        value: SUN_HOURS_LABEL[sunHoursAnswerFor(space.sun_hours_estimate)],
-      },
+      lightRow(space),
       { kind: 'city', ...cityRow(space) },
       { kind: 'stated', label: COVER, value: coverRowLabel(space.exposure) },
       { kind: 'stated', label: FACING, value: facingRowValue(space) },
@@ -73,6 +88,7 @@ function environment(space: GardenSpace): SettingsGroup {
 }
 
 function facingRowValue(space: GardenSpace): string {
+  if (space.grow_light === 'primary') return NO_WINDOW;
   const bearing = bearingFromDegrees(space.aspect_degrees);
   return bearing === null ? NOT_SURE : settingValueLabel(BEARING_WORD[bearing]);
 }
