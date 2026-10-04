@@ -20,6 +20,7 @@ import {
   FILTER_LABEL,
   FITS_YOUR_SEASON,
   GOOD_TO_PLANT_NOW,
+  goodToPlantFrom,
   IT_IS_GROWING_HERE,
   IT_IS_NOT_IN_HERE,
   NAME_WHAT_IS_ALREADY_THERE,
@@ -252,7 +253,13 @@ function Narrowing({
   if (offered.length === 0) {
     return <EmptyNarrowing climate={climate} shortlist={shortlist} today={today} />;
   }
-  const line = shortlistLine(offered, climate, today, shortlist.exposure, shortlist.forSpring);
+  const { title, line } = shortlistSaid(
+    offered,
+    climate,
+    today,
+    shortlist.exposure,
+    shortlist.forSpring,
+  );
   return (
     <Question
       body={
@@ -262,7 +269,7 @@ function Narrowing({
           {line.after}
         </>
       }
-      title={shortlist.forSpring ? PLAN_FOR_SPRING : GOOD_TO_PLANT_NOW}
+      title={title}
     />
   );
 }
@@ -333,22 +340,33 @@ function PlantingRoom({
   return <Card body={PLANTING_ROOM_NOTE} heading={roomHeading('plantings', roomLeft)} />;
 }
 
-function shortlistLine(
+function shortlistSaid(
   offered: readonly ShortlistRow[],
   climate: ClimateCell,
   today: CalendarDay,
   exposure: Exposure,
   forSpring: boolean,
-): AroundTheTown {
+): { readonly title: string; readonly line: AroundTheTown } {
+  const at = dayStartOf(today);
   const opens = shortlistOpensOn(
     offered.map((row) => row.crop),
     climate,
-    dayStartOf(today),
+    at,
     exposure,
   );
-  if (opens === 'any_time') return ANY_TIME_SHORTLIST_BODY;
+  if (opens === 'any_time') {
+    return {
+      title: forSpring ? PLAN_FOR_SPRING : GOOD_TO_PLANT_NOW,
+      line: ANY_TIME_SHORTLIST_BODY,
+    };
+  }
   const month = opens === null ? null : monthName(windowDateOf(opens));
-  return forSpring ? planForSpringBody(month) : shortlistBody(month);
+  if (forSpring) return { title: PLAN_FOR_SPRING, line: planForSpringBody(month) };
+  const openNow = opens !== null && opens.getTime() <= at.getTime();
+  return {
+    title: openNow ? GOOD_TO_PLANT_NOW : goodToPlantFrom(month),
+    line: shortlistBody(month),
+  };
 }
 
 function problemsOf(report: ConditionReport, exposure: Exposure): readonly Problem[] {

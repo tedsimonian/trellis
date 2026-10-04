@@ -53,10 +53,9 @@ function workingLabel(kind: EndingKind): string {
 function plantableLabel(state: EndingState): string {
   const going = plantableIn(state);
   if (going > 0) {
-    return pickedAnd(
-      state.picks,
-      state.kind === 'first-garden' ? START_GROWING : plantLabel(going),
-    );
+    return state.kind === 'first-garden'
+      ? START_GROWING
+      : pickedAnd(state.picks, plantLabel(going));
   }
   return state.picks === 0 ? PLANT_NOTHING_YET : PLANT_NONE_OF_THESE;
 }
