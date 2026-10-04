@@ -9,7 +9,7 @@ import { refreshNotificationPermission } from './use-permission';
 // Android shows a channel in its settings only once the app may notify at all, so creating the channels before the ask costs nothing.
 export function usePushRegistration(): void {
   const hasGarden = useSeasonStore().season !== null;
-  const [permission, setPermission] = useState<PermissionState>('unknown');
+  const [permission, setPermission] = useState<PermissionState | null>(null);
   const asked = useRef(false);
 
   useEffect(() => {
