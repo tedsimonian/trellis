@@ -60,7 +60,7 @@ import {
   type AcquisitionDates,
   type SupplyNeed,
 } from './acquire.js';
-import { fallbackPlantNeeds } from './fallback-plants.js';
+import { fallbackPlantNeeds, sowingShutNote } from './fallback-plants.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
 import { consistencyFaultPhraseAtStage, ripenessDetail } from './crop-copy.js';
@@ -87,7 +87,6 @@ import {
   directSowWindowFor,
   indoorSowWindowFor,
   sowingRouteFor,
-  sowingShutNoteFor,
   standsInAFinalPosition,
 } from './closed-sowing.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
@@ -388,7 +387,7 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
   const window = directSowWindowFor(context, item, weeks);
   if (window === null) {
     hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks), {
-      note: sowingShutNoteFor(context, item),
+      note: sowingShutNote(context, item),
     });
     return;
   }
@@ -749,7 +748,7 @@ function sowIndoorHold(
         : `, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
     return {
       reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}${before}`,
-      note: sowingShutNoteFor(context, item),
+      note: sowingShutNote(context, item),
       said: null,
     };
   }
@@ -2098,8 +2097,8 @@ function growingMediumCopy(
 }
 
 function plantTemplateFor(need: NeedFor<'plant'>, whileTheJobStands: boolean): string {
-  if (need.afterTheSowingClosed) return 'acquire.plant.sowing_closed';
-  return whileTheJobStands ? 'acquire.plant.run_open' : 'acquire.plant';
+  const stem = need.afterTheSowingClosed ? 'acquire.plant.sowing_closed' : 'acquire.plant';
+  return whileTheJobStands ? `${stem}.run_open` : stem;
 }
 
 function boughtPlantCopy(

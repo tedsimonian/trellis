@@ -66,7 +66,7 @@ export function plantingAfterAcquiring(
 }
 
 function isCovered(one: Planting, named: Planting, supply: SupplyKind): boolean {
-  return beginningWants(one, supply) || (one === named && standsInForASowing(one, supply));
+  return standsInForASowing(named, supply) ? one === named : beginningWants(one, supply);
 }
 
 export function plantingsCoveredBy(

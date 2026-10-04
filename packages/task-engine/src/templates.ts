@@ -1374,6 +1374,31 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'acquire.plant.sowing_closed.run_open',
+    family: 'acquire',
+    work_group: 'acquire.plant',
+    required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
+    measurement_slots: {},
+    headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
+    card_body:
+      "It's too late to sow seed, but a young plant still fits. Have {plant_count:it|them} by {needed_by}, the last day the {hardening_days} {hardening_days:day|days} outside still fit before the season ends.",
+    instructions: [
+      'Buy {plant_count} {plant_name} {plant_count:plant|plants} from a nursery or garden center.',
+      "The time to sow seed has passed, but a young plant starts later in the season and can still make it. I'll plan it from the day you have {plant_count:it|them}.",
+      'Have {plant_count:it|them} by {needed_by}. The run outside starts the day {plant_count:it|they} {plant_count:arrives|arrive}, an hour at a time, and it takes {hardening_days} {hardening_days:day|days} before the ground is safe.',
+      "Mark it off once {plant_count:it's|they're} here, and this task closes.",
+    ].join('\n'),
+    diary: {
+      headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+      note: '{plant_count} {plant_count:plant|plants}, bought because the time to sow seed had passed.',
+    },
+    success_criterion:
+      'The {plant_name} is here with the {hardening_days} {hardening_days:day|days} outside still able to finish before the season ends.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'acquire.plant.indoors',
     family: 'acquire',
     work_group: 'acquire.plant',
