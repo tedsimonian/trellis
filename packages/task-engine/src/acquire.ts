@@ -303,15 +303,12 @@ function plantNeedOutdoors(
   const opens = hardeningOffOpens(context, item);
   const days = item.crop.sowing.hardening_off_days;
   if (opens === null || days === undefined) return null;
-  const run = Math.round(days.max);
+  const run = hardensOffIn(context.space.exposure) ? Math.round(days.max) : null;
   return {
     supply: 'plant',
     item,
     neededOn: opens,
-    usableUntil: addDays(
-      lastPlantingOutOfTheSeason(context, item),
-      hardensOffIn(context.space.exposure) ? -run : 0,
-    ),
+    usableUntil: addDays(lastPlantingOutOfTheSeason(context, item), -(run ?? 0)),
     citedField: 'sowing.hardening_off_days',
     plantCount,
     hardeningDays: run,
