@@ -10,9 +10,18 @@ const COUNTED_BY_STATUS: Readonly<Record<PlantingStatus, boolean>> = {
   removed: false,
 };
 
-export function plantCount(plantings: readonly Planting[]): number {
+function countWhere(plantings: readonly Planting[], counted: boolean): number {
   return plantings.reduce(
-    (total, planting) => (COUNTED_BY_STATUS[planting.status] ? total + planting.quantity : total),
+    (total, planting) =>
+      COUNTED_BY_STATUS[planting.status] === counted ? total + planting.quantity : total,
     0,
   );
+}
+
+export function plantCount(plantings: readonly Planting[]): number {
+  return countWhere(plantings, true);
+}
+
+export function pastPlantCount(plantings: readonly Planting[]): number {
+  return countWhere(plantings, false);
 }
