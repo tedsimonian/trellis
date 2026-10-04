@@ -103,6 +103,9 @@ function Body(input: {
       <RoutesBody
         asked={[asked]}
         body={TAP_THE_WAY_YOU_WANT}
+        onAlong={(_slug, along) => {
+          flow.chooseAlong(along);
+        }}
         onChoose={(_slug, route) => {
           flow.chooseRoute(route);
         }}

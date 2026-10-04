@@ -239,10 +239,6 @@ export function startingRoutesFor(input: StartingInput): StartingRoutes {
   return { offers, ...adviseOn(at, offers) };
 }
 
-export function plannableRouteCount(routes: StartingRoutes): number {
-  return routes.offers.filter((offer) => offer.blocked === null).length;
-}
-
 export function insistedRouteFor(routes: StartingRoutes): SeedRoute | null {
   const onlyTheCalendarShutIt = SEED_ROUTES.filter(
     (route) => offerFor(routes, route).blocked === 'window_has_shut',

@@ -641,6 +641,21 @@ export const STARTING_ROUTE_LABEL = {
   bought_plants: 'Buy a young plant',
 } as const;
 
+export const IT_IS_ALREADY_GROWING = 'It is already growing';
+
+export const HOW_FAR_ALONG = 'How far along is it?';
+
+export const HOW_FAR_ALONG_EACH = 'How far along is each one?';
+
+export const TELL_ME_HOW_FAR_ALONG = 'I will plan from where each one is now.';
+
+export const ALONG_LABEL = {
+  small: 'Small plant',
+  flowering: 'Flowering',
+  fruiting: 'Fruiting',
+  ready: 'Ready to pick',
+} as const;
+
 export function thatStartsItSooner(inATray: boolean, on: string, instead: string): string {
   const way = inATray ? 'A tray' : 'Sowing where it grows';
   return `${way} starts it on ${on}, not ${instead}.`;

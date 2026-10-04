@@ -22,7 +22,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import type { StartingAnswer } from '../model/answers';
+import type { HowFarAlong, StartingAnswer } from '../model/answers';
 import { lengthIn } from './bands';
 import {
   shortlistFor,
@@ -31,8 +31,8 @@ import {
   type SpaceFacts,
   type Struggle,
 } from './shortlist';
-import { routeFor } from './route';
-import { raisedUnderCoverField, sourceForPick, startingStageFor } from './space';
+import { alongFor, routeFor } from './route';
+import { beginningOf } from './space';
 
 const SHORTLIST_IS_NOT_NARROWED: SpacePurpose = 'trying_it';
 
@@ -123,14 +123,13 @@ interface NewPlantingInput {
   readonly today: CalendarDay;
   readonly othersArriving?: number;
   readonly route?: StartingRoute | null;
+  readonly along?: HowFarAlong | null;
   readonly container?: Container | null;
 }
 
 function plantingFor(input: NewPlantingInput): Planting | null {
   const container = input.container ?? containerForCrop(input.space, input.crop);
   if (container === null) return null;
-  const route = input.route ?? null;
-  const source = sourceForPick(input.crop, input.struggle, route);
   const standing = input.space.plantings.filter(
     (planting) => planting.container_id === container.id,
   ).length;
@@ -143,16 +142,19 @@ function plantingFor(input: NewPlantingInput): Planting | null {
       crop: input.crop,
       sharing: standing + (input.othersArriving ?? 0) + 1,
     }),
-    source,
-    status: 'planned',
-    current_stage_key: startingStageFor(source),
-    stage_entered_on: input.today,
+    ...beginningOf({
+      crop: input.crop,
+      struggle: input.struggle,
+      route: input.route ?? null,
+      along: input.along ?? null,
+      kind: container.kind,
+      today: input.today,
+    }),
     hardening_off_days_done: 0,
     planting_year_index: positiveInt(1),
     supply_marks: [],
     jobs_done: [],
     empty_handed_pickings: 0,
-    ...raisedUnderCoverField(input.crop, source, route),
   };
 }
 
@@ -282,6 +284,7 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
       container,
       othersArriving: (arriving.get(container.id) ?? 1) - 1,
       route: routeFor(input.routes ?? [], row.crop.slug),
+      along: alongFor(input.routes ?? [], row.crop.slug),
     });
     if (planting === null) {
       left.push({ crop: row.crop, reason: 'no_container_suits' });
