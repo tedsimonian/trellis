@@ -14,8 +14,7 @@ const heldContainerSchema = z.object({
 const heldPlantingSchema = z.object({
   id: z.string().min(1),
   container_id: z.string().min(1),
-  status: z.string().min(1),
-  crops: z.object({ slug: z.string().min(1) }),
+  device_id: z.string().nullable(),
 });
 
 export type HeldPlanting = z.infer<typeof heldPlantingSchema>;

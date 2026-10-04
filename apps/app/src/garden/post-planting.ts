@@ -9,7 +9,7 @@ const WRITE_TIMEOUT_MS = 10_000;
 // `locations!inner` is PostgREST's inner join on an embedded table, so a space with no
 // place does not come back at all.
 const HELD_SPACE_COLUMNS =
-  'id,device_id,name,exposure,placement,locations!inner(id,climate_cell_key),containers(id,device_id,kind,label),plantings(id,container_id,status,crops!inner(slug))';
+  'id,device_id,name,exposure,placement,locations!inner(id,climate_cell_key),containers(id,device_id,kind,label),plantings(id,container_id,device_id)';
 
 // The signed-in role holds no INSERT on `plantings`: `add_planting` is a SECURITY DEFINER
 // function that takes the profile from the session.

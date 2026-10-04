@@ -4,7 +4,7 @@ import type { Planting } from '@trellis/domain';
 import { mintedFor, plantingIdentityFor, type GardenIdentities } from '../model/identities';
 import type { HeldPlanting } from './link-space';
 
-export type PlantingToName = Pick<Planting, 'id' | 'container_id' | 'crop_slug' | 'status'>;
+export type PlantingToName = Pick<Planting, 'id' | 'container_id'>;
 
 export interface SpaceOfPlantings<P extends PlantingToName> {
   readonly id: string;
@@ -57,6 +57,17 @@ function heldPlantingsOf(
   return held.find((space) => space.id === minted.space)?.plantings ?? [];
 }
 
+function writtenBy(planting: PlantingToName): (row: HeldPlanting) => boolean {
+  return (row) => row.device_id === planting.id || row.id === planting.id;
+}
+
+function unnamedIn(
+  container: string,
+  claimed: ReadonlySet<string>,
+): (row: HeldPlanting) => boolean {
+  return (row) => row.device_id === null && row.container_id === container && !claimed.has(row.id);
+}
+
 export function namingFor(
   minted: MintedGarden,
   planting: PlantingToName,
@@ -65,16 +76,10 @@ export function namingFor(
 ): PlantingNaming {
   const container = minted.containers[planting.container_id];
   if (container === undefined) return UNNAMEABLE;
-  const found = heldPlantingsOf(minted, held).filter(
-    (row) =>
-      row.container_id === container &&
-      row.crops.slug === planting.crop_slug &&
-      row.status === planting.status &&
-      !claimed.has(row.id),
-  );
-  if (found.length > 1) return UNNAMEABLE;
-  const [only] = found;
-  return only === undefined ? ABSENT : { kind: 'linked', id: only.id };
+  const rows = heldPlantingsOf(minted, held);
+  const written = rows.find(writtenBy(planting));
+  if (written !== undefined) return { kind: 'linked', id: written.id };
+  return rows.some(unnamedIn(container, claimed)) ? UNNAMEABLE : ABSENT;
 }
 
 export function nameablePlantings(
