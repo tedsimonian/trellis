@@ -210,20 +210,30 @@ const SOWING_ROUTE_SHUT: readonly StruggleKind[] = [
   'sown_outdoors_only',
 ];
 
+function sourceWhenSowingMayBeShut(
+  crop: CropRecord,
+  struggle: Struggle | null,
+  exposure: Exposure,
+): Planting['source'] {
+  const shut = struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
+  return shut && canBeBoughtAsPlants(crop, exposure) ? 'seedling' : 'seed';
+}
+
 export function sourceForPick(
   crop: CropRecord | undefined,
   struggle: Struggle | null,
+  exposure: Exposure,
   route: StartingRoute | null = null,
 ): Planting['source'] {
   if (route !== null) return beginningFor(route).source;
   if (crop === undefined || sourceOf(crop) === 'seedling') return 'seedling';
-  const shut = struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
-  return shut && canBeBoughtAsPlants(crop) ? 'seedling' : 'seed';
+  return sourceWhenSowingMayBeShut(crop, struggle, exposure);
 }
 
 export function beginningOf(input: {
   readonly crop: CropRecord | undefined;
   readonly struggle: Struggle | null;
+  readonly exposure: Exposure;
   readonly route: StartingRoute | null;
   readonly along: HowFarAlong | null;
   readonly kind: ContainerKind;
@@ -237,11 +247,11 @@ export function beginningOf(input: {
   | 'started_on'
   | 'raised_under_cover'
 > {
-  const { crop, struggle, route, along, kind, today } = input;
+  const { crop, struggle, exposure, route, along, kind, today } = input;
   if (crop !== undefined && along !== null) {
     return alreadyGrowingFields({ crop, along, kind, today });
   }
-  const source = sourceForPick(crop, struggle, route);
+  const source = sourceForPick(crop, struggle, exposure, route);
   return {
     source,
     status: 'planned',
@@ -432,6 +442,7 @@ function chosenPlanting(chosen: ChosenPlantingInput): unknown {
     ...beginningOf({
       crop,
       struggle,
+      exposure: input.answers.exposure,
       route,
       along: alongFor(input.answers.routes, slug),
       kind: plan.kind,

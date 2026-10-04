@@ -5,7 +5,7 @@
 # late (p90) frost date.
 
 slug: cantaloupe
-version: 3
+version: 4
 common_name: Cantaloupe
 scientific_name: Cucumis melo
 crop_family: cucurbit
@@ -160,7 +160,7 @@ sowing:
   block_spacing_cm: { min: 91.4, max: 121.9 }
   confidence: medium
   field_confidence:
-    hardening_off_days: low
+    hardening_off_days: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
@@ -228,6 +228,13 @@ sowing:
         Table 2, Plant Spacing column, cantaloupe row, and footnote 2 on
         equal-distance spacing
   conflicts:
+    - field: hardening_off_days
+      resolution: higher_tier_won
+      note: >-
+        Utah State publishes no hardening-off period for cantaloupe. NC State's
+        two weeks is a general instruction for transplants rather than a figure
+        for this crop. The general figure is accepted, and the field is marked
+        medium rather than high because it was not written for cantaloupe.
     - field: soil_temp_germination_min_c
       resolution: unresolved
       note: >-

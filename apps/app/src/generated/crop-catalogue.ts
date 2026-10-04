@@ -3837,7 +3837,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cantaloupe: {
     slug: 'cantaloupe',
-    version: 3,
+    version: 4,
     common_name: 'Cantaloupe',
     scientific_name: 'Cucumis melo',
     crop_family: 'cucurbit',
@@ -4009,7 +4009,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       confidence: 'medium',
       field_confidence: {
-        hardening_off_days: 'low',
+        hardening_off_days: 'medium',
       },
       sources: [
         {
@@ -4090,6 +4090,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         },
       ],
       conflicts: [
+        {
+          field: 'hardening_off_days',
+          resolution: 'higher_tier_won',
+          note: "Utah State publishes no hardening-off period for cantaloupe. NC State's two weeks is a general instruction for transplants rather than a figure for this crop. The general figure is accepted, and the field is marked medium rather than high because it was not written for cantaloupe.",
+        },
         {
           field: 'soil_temp_germination_min_c',
           resolution: 'unresolved',
@@ -4924,7 +4929,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cauliflower: {
     slug: 'cauliflower',
-    version: 3,
+    version: 4,
     common_name: 'Cauliflower',
     scientific_name: 'Brassica oleracea var. botrytis',
     crop_family: 'brassica',
@@ -5088,8 +5093,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 6.2,
       },
       hardening_off_days: {
-        min: 7,
-        max: 7,
+        min: 14,
+        max: 14,
       },
       days_to_maturity: {
         min: 50,
@@ -5110,7 +5115,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       confidence: 'medium',
       field_confidence: {
-        hardening_off_days: 'low',
+        hardening_off_days: 'medium',
       },
       sources: [
         {
@@ -5177,14 +5182,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
           read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Table 16-1, Intensive vegetable planting guide, Cauliflower row',
+          locator:
+            'Transplants, hardening off, and Table 16-1, Intensive vegetable planting guide, Cauliflower row',
         },
       ],
       conflicts: [
         {
           field: 'hardening_off_days',
-          resolution: 'unresolved',
-          note: 'Colorado State says to harden cole crop seedlings off before planting out and gives no length. The week here is the figure Minnesota publishes for broccoli, which is the same species, applied to a plant it was not written for, so the field is marked low.',
+          resolution: 'higher_tier_won',
+          note: "Colorado State says to harden cole crop seedlings off before planting out and gives no length. NC State's two weeks is a general instruction for transplants rather than a figure for this crop. The general figure is accepted, and the field is marked medium rather than high because it was not written for cauliflower.",
         },
         {
           field: 'block_spacing_cm',
@@ -16740,7 +16746,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'sweet-pepper': {
     slug: 'sweet-pepper',
-    version: 3,
+    version: 4,
     common_name: 'Sweet pepper',
     scientific_name: 'Capsicum annuum',
     crop_family: 'solanaceae',
@@ -16915,7 +16921,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       confidence: 'high',
       field_confidence: {
-        hardening_off_days: 'low',
+        hardening_off_days: 'medium',
       },
       sources: [
         {
@@ -16971,8 +16977,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       conflicts: [
         {
           field: 'hardening_off_days',
-          resolution: 'unresolved',
-          note: "Utah State publishes no hardening-off period for peppers. NC State's two weeks is a general instruction for transplants rather than a figure for this crop, and it is the same figure the cherry tomato beside it carries.",
+          resolution: 'higher_tier_won',
+          note: "Utah State publishes no hardening-off period for peppers. NC State's two weeks is a general instruction for transplants rather than a figure for this crop, and it is the same figure the cherry tomato beside it carries. The general figure is accepted, and the field is marked medium rather than high because it was not written for peppers.",
         },
         {
           field: 'propagation_methods',
@@ -18807,7 +18813,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   watermelon: {
     slug: 'watermelon',
-    version: 3,
+    version: 4,
     common_name: 'Watermelon',
     scientific_name: 'Citrullus lanatus',
     crop_family: 'cucurbit',
@@ -18979,7 +18985,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       confidence: 'medium',
       field_confidence: {
-        hardening_off_days: 'low',
+        hardening_off_days: 'medium',
       },
       sources: [
         {
@@ -19060,6 +19066,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         },
       ],
       conflicts: [
+        {
+          field: 'hardening_off_days',
+          resolution: 'higher_tier_won',
+          note: "Utah State publishes no hardening-off period for watermelon. NC State's two weeks is a general instruction for transplants rather than a figure for this crop. The general figure is accepted, and the field is marked medium rather than high because it was not written for watermelon.",
+        },
         {
           field: 'soil_temp_germination_min_c',
           resolution: 'unresolved',

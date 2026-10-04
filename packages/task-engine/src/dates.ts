@@ -10,7 +10,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
-import { passDay, type GenerationContext } from './context.js';
+import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
 
 const DAYS_PER_WEEK = 7;
@@ -92,6 +92,16 @@ function daysOfTheYearFor(
 
 export function seasonYearIn(context: GenerationContext, crop: CropRecord): number {
   return seasonYearFor(crop, context.climate, passDay(context), context.space.exposure);
+}
+
+export function plantingSeasonYearIn(context: GenerationContext, item: ResolvedPlanting): number {
+  const { crop, planting } = item;
+  if (planting.source === 'seed') return seasonYearIn(context, crop);
+  const at = passDay(context);
+  const year = at.getUTCFullYear();
+  if (!facesTheOutdoorNight(context.space.exposure)) return year;
+  const frost = dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
+  return lastDayHasPassed(frost, at) ? year + 1 : year;
 }
 
 export function daysFromSowingToHarvest(crop: CropRecord): number | null {
@@ -229,8 +239,8 @@ export function lastOutdoorSowingWindow(
   return windows[windows.length - 1] ?? frostAnchoredWindow(crop, climate, year, weeks);
 }
 
-export function plantOutDate(context: GenerationContext, crop: CropRecord): Date | null {
-  return plantOutDay(crop, context.climate, seasonYearIn(context, crop));
+export function plantOutDate(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  return plantOutDay(item.crop, context.climate, plantingSeasonYearIn(context, item));
 }
 
 function plantOutDay(crop: CropRecord, climate: ClimateCell, year: number): Date | null {
@@ -277,9 +287,9 @@ export function readyToMoveIndoorsOn(crop: CropRecord, planting: Planting): Date
   return addDays(parseIsoDate(planting.started_on), Math.round(lead.min * DAYS_PER_WEEK));
 }
 
-export function hardeningOffOpens(context: GenerationContext, crop: CropRecord): Date | null {
-  const days = crop.sowing.hardening_off_days;
-  const plantOut = plantOutDate(context, crop);
+export function hardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const days = item.crop.sowing.hardening_off_days;
+  const plantOut = plantOutDate(context, item);
   if (days === undefined || plantOut === null) return null;
   return addDays(plantOut, -Math.round(days.max));
 }

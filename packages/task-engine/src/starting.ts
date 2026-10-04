@@ -152,10 +152,10 @@ function seedOffer(
   };
 }
 
-function boughtPlantsOffer(crop: CropRecord): RouteOffer {
+function boughtPlantsOffer(crop: CropRecord, exposure: Exposure): RouteOffer {
   return {
     route: 'bought_plants',
-    blocked: canBeBoughtAsPlants(crop) ? null : 'no_plants_to_buy',
+    blocked: canBeBoughtAsPlants(crop, exposure) ? null : 'no_plants_to_buy',
     opens: null,
     closes: null,
     warmEnoughToday: null,
@@ -234,7 +234,7 @@ export function startingRoutesFor(input: StartingInput): StartingRoutes {
       windowsOf(ways, false, at),
       warmEnoughForSeed(crop, facesTheOutdoorNight(exposure) ? soilTemperatureC : null),
     ),
-    boughtPlantsOffer(crop),
+    boughtPlantsOffer(crop, exposure),
   ];
   return { offers, ...adviseOn(at, offers) };
 }
