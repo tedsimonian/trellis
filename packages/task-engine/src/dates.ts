@@ -48,6 +48,22 @@ function frostAnchoredWindow(
   };
 }
 
+export function seasonYearFor(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  exposure: Exposure,
+): number {
+  const year = at.getUTCFullYear();
+  if (!facesTheOutdoorNight(exposure)) return year;
+  const frost = dateOfFirstAutumnFrost(climate, year, crop.suitability.frost_tolerance);
+  return lastDayHasPassed(frost, at) ? year + 1 : year;
+}
+
+export function seasonYearIn(context: GenerationContext, crop: CropRecord): number {
+  return seasonYearFor(crop, context.climate, passDay(context), context.space.exposure);
+}
+
 export function daysFromSowingToHarvest(crop: CropRecord): number | null {
   const maturity = crop.sowing.days_to_maturity.max;
   if (crop.sowing.days_to_maturity_basis === 'sowing') return maturity;
@@ -168,7 +184,8 @@ export function nextSowWindow(
   weeks: CuratedRange,
   exposure: Exposure,
 ): SowWindow | null {
-  const windows = sowWindowsWhereItGrows(crop, climate, at.getUTCFullYear(), weeks, exposure);
+  const year = seasonYearFor(crop, climate, at, exposure);
+  const windows = sowWindowsWhereItGrows(crop, climate, year, weeks, exposure);
   return windows.find((window) => !lastDayHasPassed(window.closes, at)) ?? null;
 }
 
@@ -183,7 +200,7 @@ export function lastOutdoorSowingWindow(
 }
 
 export function plantOutDate(context: GenerationContext, crop: CropRecord): Date | null {
-  return plantOutDay(crop, context.climate, passDay(context).getUTCFullYear());
+  return plantOutDay(crop, context.climate, seasonYearIn(context, crop));
 }
 
 function plantOutDay(crop: CropRecord, climate: ClimateCell, year: number): Date | null {

@@ -12,9 +12,11 @@ import { passDay, type GenerationContext, type ResolvedPlanting } from './contex
 import {
   indoorSowWindow,
   lastOutdoorSowingWindow,
+  seasonYearIn,
   type IndoorSowWindow,
   type SowWindow,
 } from './dates.js';
+import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 
 const HOURS_PER_DAY = 24;
@@ -30,15 +32,20 @@ function runDays(family: SowingFamily): number {
   return WINDOW_BOUNDS_BY_FAMILY[family].maxHours / HOURS_PER_DAY;
 }
 
+function earlierOf(day: Date, limit: Date | null): Date {
+  return limit !== null && limit.getTime() < day.getTime() ? limit : day;
+}
+
 function insistedSowing(
   planting: Planting,
   family: SowingFamily,
   shutOn: Date,
   at: Date,
+  lastDay: Date | null,
 ): InsistedSowing | null {
   const opens = parseIsoDate(planting.stage_entered_on);
   if (opens.getTime() <= shutOn.getTime() || opens.getTime() > at.getTime()) return null;
-  const closes = addDays(opens, runDays(family));
+  const closes = earlierOf(addDays(opens, runDays(family)), lastDay);
   return lastDayHasPassed(closes, at) ? null : { opens, closes };
 }
 
@@ -64,10 +71,15 @@ export function insistedSowWindow(
   const last = lastOutdoorSowingWindow(
     item.crop,
     context.climate,
-    passDay(context).getUTCFullYear(),
+    seasonYearIn(context, item.crop),
     weeks,
   );
-  const run = insistedSowing(item.planting, 'sow.direct', last.closes, passDay(context));
+  const frost = dateOfFirstAutumnFrost(
+    context.climate,
+    seasonYearIn(context, item.crop),
+    item.crop.suitability.frost_tolerance,
+  );
+  const run = insistedSowing(item.planting, 'sow.direct', last.closes, passDay(context), frost);
   return run === null
     ? null
     : { ...run, lateAnchored: false, dating: 'chosen_after_the_window_shut' };
@@ -81,11 +93,11 @@ export function insistedIndoorSowWindow(
   const stated = indoorSowWindow(
     item.crop,
     context.climate,
-    passDay(context).getUTCFullYear(),
+    seasonYearIn(context, item.crop),
     context.space.exposure,
   );
   if (stated === null) return null;
-  const run = insistedSowing(item.planting, 'sow.indoor', stated.closes, passDay(context));
+  const run = insistedSowing(item.planting, 'sow.indoor', stated.closes, passDay(context), null);
   if (run === null) return null;
   return {
     ...run,

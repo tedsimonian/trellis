@@ -8,7 +8,7 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
-import { indoorSowWindow, sowWindowsWhereItGrows } from './dates.js';
+import { indoorSowWindow, seasonYearFor, sowWindowsWhereItGrows } from './dates.js';
 import { reachesTheGround } from './planting-out.js';
 import { sowDirectFields, sowIndoorFields } from './sowing-confidence.js';
 
@@ -90,7 +90,7 @@ export function sowingWaysFor(
   exposure: Exposure,
   containers: SowingContainers = [],
 ): readonly SowingWay[] {
-  const year = at.getUTCFullYear();
+  const year = seasonYearFor(crop, climate, at, exposure);
   const indoor = indoorWay(crop, climate, year, exposure);
   const stated =
     indoor === null

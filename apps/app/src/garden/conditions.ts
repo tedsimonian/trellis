@@ -11,6 +11,7 @@ import {
   daysFromSowingToHarvest,
   depthSuffices,
   lastSowingThatMatures,
+  seasonYearFor,
   sowingOutlookFor,
   type ContainerFacts,
   type SowingOutlook,
@@ -300,7 +301,7 @@ function sowingIsShutFor(asked: Asked): Struggle | null {
 
 function tooLateFor(asked: Asked): Struggle | null {
   const { crop, facts } = asked;
-  const year = facts.today.getUTCFullYear();
+  const year = seasonYearFor(crop, facts.climate, facts.today, facts.exposure);
   const last = lastSowingThatMatures(crop, facts.climate, year, facts.exposure);
   const needs = daysFromSowingToHarvest(crop);
   if (last === null || needs === null || !lastDayHasPassed(last, facts.today)) return null;

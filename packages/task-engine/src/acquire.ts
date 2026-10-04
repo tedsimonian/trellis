@@ -22,6 +22,7 @@ import {
   indoorSowWindow,
   nextSowWindow,
   plantOutDate,
+  seasonYearIn,
 } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
@@ -104,12 +105,7 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
   const window =
     insistedIndoorSowWindow(context, item) ??
-    indoorSowWindow(
-      crop,
-      context.climate,
-      passDay(context).getUTCFullYear(),
-      context.space.exposure,
-    );
+    indoorSowWindow(crop, context.climate, seasonYearIn(context, crop), context.space.exposure);
   if (window === null) return null;
   return {
     on: window.opens,
@@ -294,7 +290,7 @@ function plantNeedOutdoors(
     item,
     neededOn: opens,
     usableUntil: addDays(
-      endOfTheGrowingSeason(context.climate, passDay(context).getUTCFullYear()),
+      endOfTheGrowingSeason(context.climate, seasonYearIn(context, item.crop)),
       -run,
     ),
     citedField: 'sowing.hardening_off_days',

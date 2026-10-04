@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { alongTheCurve } from '@trellis/domain';
+import { alongTheCurve, facesTheOutdoorNight, lastDayHasPassed } from '@trellis/domain';
 import type { CropCategory, Curve, Exposure, SpacePurpose } from '@trellis/domain';
-import { sowingOutlookFor, type SowingOutlook } from '@trellis/task-engine';
+import { endOfTheGrowingSeason, sowingOutlookFor, type SowingOutlook } from '@trellis/task-engine';
 
 import { dayAndMonth, windowDateOf } from '../model/calendar';
 import {
@@ -77,6 +77,7 @@ export interface Shortlist {
   readonly catalogue: readonly CatalogueRow[];
   readonly size: number;
   readonly exposure: Exposure;
+  readonly forSpring: boolean;
 }
 
 export interface CatalogueRow {
@@ -292,8 +293,15 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     catalogue: everyCrop,
     size,
     exposure: facts.exposure,
+    forSpring: seasonIsOver(facts),
     offeredNothingBecause: emptyBecause(offered, struggles),
   };
+}
+
+function seasonIsOver(facts: SpaceFacts): boolean {
+  if (!facesTheOutdoorNight(facts.exposure)) return false;
+  const end = endOfTheGrowingSeason(facts.climate, facts.today.getUTCFullYear());
+  return lastDayHasPassed(end, facts.today);
 }
 
 const OUT_OF_YEAR_KINDS: readonly StruggleKind[] = ['too_late_this_year', 'no_sowing_left'];

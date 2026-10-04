@@ -80,6 +80,7 @@ import {
   nextSowWindow,
   plantOutDate,
   readyToMoveIndoorsOn,
+  seasonYearIn,
   type SowWindow,
 } from './dates.js';
 import { askIfFinished, type FinishedTriggers } from './finished.js';
@@ -816,7 +817,7 @@ function indoorSowWindowFor(
   const stated = indoorSowWindow(
     item.crop,
     context.climate,
-    passDay(context).getUTCFullYear(),
+    seasonYearIn(context, item.crop),
     context.space.exposure,
   );
   if (stated === null) return null;

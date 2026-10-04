@@ -75,6 +75,7 @@ function growingList(input: GrowingListInput): Shortlist {
     catalogue: everyCrop,
     size: 0,
     exposure: facts.exposure,
+    forSpring: false,
     offeredNothingBecause: null,
   };
 }

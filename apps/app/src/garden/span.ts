@@ -9,7 +9,7 @@ import {
   fromDayOfYear,
   type UnitInterval,
 } from '@trellis/domain';
-import { dateFromLastFrost, nextSowWindow } from '@trellis/task-engine';
+import { dateFromLastFrost, nextSowWindow, seasonYearFor } from '@trellis/task-engine';
 
 export interface SeasonSpan {
   readonly start: UnitInterval;
@@ -43,7 +43,8 @@ function nextOpeningFor(
   exposure: Exposure,
 ): Date | null {
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  if (outdoor === undefined) return goesInOn(crop, climate, at.getUTCFullYear());
+  if (outdoor === undefined)
+    return goesInOn(crop, climate, seasonYearFor(crop, climate, at, exposure));
   return nextSowWindow(crop, climate, at, outdoor, exposure)?.opens ?? null;
 }
 
@@ -73,7 +74,7 @@ export function seasonSpanFor(
   if (!facesTheOutdoorNight(exposure)) return null;
   const goesIn = nextGoesInOn(crop, climate, at, exposure);
   if (goesIn === null) return null;
-  const year = at.getUTCFullYear();
+  const year = seasonYearFor(crop, climate, at, 'outdoor');
   const opens = fromDayOfYear(year, climate.last_spring_frost.p50_day_of_year);
   const season = climate.growing_season_days;
   const ready = addDays(goesIn, crop.sowing.days_to_maturity.max);
