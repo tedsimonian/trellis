@@ -23,9 +23,7 @@ export interface AwayRecord {
 
 const absenceSchema = z.object({ from: calendarDaySchema, on: calendarDaySchema });
 
-const owedCheckInSchema = absenceSchema
-  .extend({ latestFrom: calendarDaySchema.optional() })
-  .transform((owed) => ({ ...owed, latestFrom: owed.latestFrom ?? owed.from }));
+const owedCheckInSchema = absenceSchema.extend({ latestFrom: calendarDaySchema });
 
 const awayRecordSchema = z.object({
   openedOn: calendarDaySchema,
