@@ -61,7 +61,12 @@ export function seasonYearFor(
   return nothingLeftToMature(crop, climate, year, at) ? year + 1 : year;
 }
 
-function nothingLeftToMature(crop: CropRecord, climate: ClimateCell, year: number, at: Date): boolean {
+function nothingLeftToMature(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+  at: Date,
+): boolean {
   const last = lastMaturingSowing(crop, climate, year);
   if (last === null || !lastDayHasPassed(last, at)) return false;
   const days = daysOfTheYearFor(crop, climate, year);
@@ -81,10 +86,7 @@ function daysOfTheYearFor(
   const plantOut = indoor?.plantOut ?? plantOutDay(crop, climate, year);
   return {
     opens: windows.map((window) => window.opens),
-    closes: [
-      ...windows.map((window) => window.closes),
-      ...(plantOut === null ? [] : [plantOut]),
-    ],
+    closes: [...windows.map((window) => window.closes), ...(plantOut === null ? [] : [plantOut])],
   };
 }
 
