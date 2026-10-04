@@ -43,6 +43,7 @@ import { useSettledJobs } from './answers';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { withGrowth } from './grown';
 import { withObservations, type Observation } from './observed';
+import { withResowings, type Resowing } from './resown';
 import { withOneTimeJobs, type OneTimeJob } from './once';
 import { withPickingAnswers, type PickingAnswers } from './picking';
 import type { Removal } from '../model/what-goes';
@@ -62,6 +63,7 @@ import {
   reshadedSeason,
   rewateredSeason,
   reworkedSeason,
+  sownAgainSeason,
   type ReplanInput,
 } from './replan';
 import { withStockings, type Stocking } from './stocked';
@@ -92,6 +94,7 @@ export interface SeasonHandle {
     mark: ReadinessMark,
   ) => void;
   readonly observe: (observations: readonly Observation[], today: CalendarDay) => void;
+  readonly resow: (resowings: readonly Resowing[], today: CalendarDay) => void;
   readonly work: (work: readonly WorkDone[], today: CalendarDay) => void;
   readonly settle: (jobs: readonly OneTimeJob[], today: CalendarDay) => void;
   readonly pick: (answers: readonly PickingAnswers[], today: CalendarDay) => void;
@@ -464,6 +467,12 @@ export function SeasonProvider({
     );
   };
 
+  const resow = (resowings: readonly Resowing[], today: CalendarDay): void => {
+    setWire((current) =>
+      current === null ? current : withResown(current, resowings, today, answered.current),
+    );
+  };
+
   const work = (done: readonly WorkDone[], today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withWorked(current, done, today, answered.current),
@@ -537,6 +546,7 @@ export function SeasonProvider({
         stock,
         setSupplyMark,
         observe,
+        resow,
         work,
         settle,
         pick,
@@ -637,6 +647,24 @@ function withObserved(
   const moved = withObservations(current, observations);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
   return restagedSeason({
+    wire: moved,
+    spaces: moved.spaces,
+    crops: new Map(Object.entries(moved.crops)),
+    forecast: moved.forecast,
+    today,
+    answered,
+  });
+}
+
+function withResown(
+  current: WireSeededSeason,
+  resowings: readonly Resowing[],
+  today: CalendarDay,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const moved = withResowings(current, resowings);
+  if (moved === current || !forecastStillReaches(moved, today)) return moved;
+  return sownAgainSeason({
     wire: moved,
     spaces: moved.spaces,
     crops: new Map(Object.entries(moved.crops)),

@@ -38,6 +38,7 @@ const notYetSchema = z.strictObject({
   taskId: z.string().min(1),
   answeredOn: calendarDaySchema,
   occurredAt: z.string().min(1),
+  sowAgain: z.boolean().optional(),
 });
 export type NotYet = z.infer<typeof notYetSchema>;
 

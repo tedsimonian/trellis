@@ -11,6 +11,7 @@ import {
   NOT_TODAY,
   PUT_IT_SOMEWHERE_ELSE,
   REST_SENTENCE,
+  SOW_AGAIN,
   countedLine,
   donePrimaryLabel,
   FINISHED_ANSWERS,
@@ -71,6 +72,11 @@ function createStyles(scheme: ColorScheme) {
       textAlign: 'center',
     },
     deferralUnderAPair: { marginTop: tokens.space.xs },
+    question: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
+      paddingBottom: tokens.space['2xs'],
+    },
     footer: {
       gap: tokens.touch.gap,
       paddingBottom: tokens.space.md,
@@ -192,6 +198,7 @@ function StageView({
 
 interface AnswerControls {
   readonly asking: boolean;
+  readonly askingToSowAgain: boolean;
   readonly asksAboutAJob: boolean;
   readonly observationDegrees: readonly ConfirmationDegree[];
   readonly asksIfCropIsFinished: boolean;
@@ -207,6 +214,7 @@ interface AnswerControls {
   readonly onAnswerWhen: (answer: CompletionDay) => void;
   readonly onPickADay: () => void;
   readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
+  readonly onAnswerSowAgain: (sowAgain: boolean) => void;
 }
 
 function FooterView({
@@ -227,10 +235,12 @@ function FooterView({
 
 function WorkingFooter({
   asking,
+  askingToSowAgain,
   asksAboutAJob,
   asksIfCropIsFinished,
   observationDegrees,
   onAnswerDegree,
+  onAnswerSowAgain,
   onAnswerWhen,
   onDefer,
   onFinished,
@@ -239,6 +249,7 @@ function WorkingFooter({
   ...work
 }: AnswerControls): React.JSX.Element | null {
   if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
+  if (askingToSowAgain) return <SowAgainQuestion onAnswer={onAnswerSowAgain} />;
   if (asksAboutAJob) return null;
   if (observationDegrees.length > 0)
     return (
@@ -278,6 +289,31 @@ function WorkAnswers({
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={onFinish} /> : null}
       {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}
       <QuietButton label={NOT_TODAY} onPress={onDefer} />
+    </>
+  );
+}
+
+function SowAgainQuestion({
+  onAnswer,
+}: {
+  readonly onAnswer: (sowAgain: boolean) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      <Text style={styles.question}>{SOW_AGAIN.question}</Text>
+      <PrimaryButton
+        label={SOW_AGAIN.yes}
+        onPress={() => {
+          onAnswer(true);
+        }}
+      />
+      <QuietButton
+        label={SOW_AGAIN.no}
+        onPress={() => {
+          onAnswer(false);
+        }}
+      />
     </>
   );
 }
@@ -379,9 +415,14 @@ function taskOn(stage: Stage): Task | null {
   return stage.kind === 'working' ? stage.task : null;
 }
 
-function confirmationOn(stage: Stage, season: Season, units: UnitPreferences): Confirmation | null {
+function confirmationOn(
+  stage: Stage,
+  season: Season,
+  units: UnitPreferences,
+  today: CalendarDay,
+): Confirmation | null {
   const task = taskOn(stage);
-  return task === null ? null : confirmationOf(task, season, units);
+  return task === null ? null : confirmationOf(task, season, units, today);
 }
 
 function offerPress(notice: Notice, onOfferRest: (offer: RestOffer) => void): (() => void) | null {
@@ -419,7 +460,7 @@ function DayView({
   const tabInset = useTabBottomInset();
   const [seasonOpen, setSeasonOpen] = useState(false);
   const onStage = taskOn(screen.stage);
-  const confirmation = confirmationOn(screen.stage, day.season, units);
+  const confirmation = confirmationOn(screen.stage, day.season, units, day.today);
   const answering = useAnswering(onStage, screen.at, day.today, undefined, confirmation);
   const aboutBeingFinished = asksIfFinished(onStage);
   const counted = countedLine(screen.heldBack, screen.heldBackHorizon);
@@ -467,12 +508,14 @@ function DayView({
         <View style={styles.footer}>
           <FooterView
             asking={answering.asking}
+            askingToSowAgain={answering.askingToSowAgain}
             asksAboutAJob={confirmation?.asks === 'job'}
             asksIfCropIsFinished={aboutBeingFinished}
             observationDegrees={degreesInTheFoot(confirmation)}
             offersLastOfIt={offersTheLastOfIt(onStage, day.season)}
             offersMove={moveOfferedBy(onStage, day.season) !== null}
             onAnswerDegree={answering.answerDegree}
+            onAnswerSowAgain={answering.answerSowAgain}
             onAnswerWhen={answering.answerWhen}
             onDefer={answering.defer}
             onDone={answering.done}

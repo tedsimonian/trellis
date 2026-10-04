@@ -1,0 +1,66 @@
+import {
+  differenceInDays,
+  parseIsoDate,
+  type CalendarDay,
+  type ClimateCell,
+  type Exposure,
+  type Planting,
+} from '@trellis/domain';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+
+import { sowingOutlookFor, type SowingContainers } from './sowing-outlook.js';
+import { standingOn } from './stage.js';
+
+const GERMINATED = 'germinated';
+
+function waitingForShoots(crop: CropRecord, planting: Planting, on: CalendarDay): boolean {
+  if (planting.source !== 'seed') return false;
+  const wait = standingOn(crop, planting, on).waitingOn;
+  return wait.kind === 'observation' && wait.stageKey === GERMINATED;
+}
+
+function daysToExpectShoots(crop: CropRecord, planting: Planting): number {
+  const standing = crop.stages.find((stage) => stage.stage_key === planting.current_stage_key);
+  return standing?.typical_duration_days?.max ?? crop.sowing.germination_days.max;
+}
+
+export interface ResowingInput {
+  readonly crop: CropRecord;
+  readonly planting: Planting;
+  readonly climate: ClimateCell;
+  readonly exposure: Exposure;
+  readonly containers: SowingContainers;
+  readonly on: CalendarDay;
+}
+
+export function sowAgainOffered(input: ResowingInput): boolean {
+  const { crop, planting, on } = input;
+  if (!waitingForShoots(crop, planting, on)) return false;
+  const waited = differenceInDays(parseIsoDate(planting.stage_entered_on), parseIsoDate(on));
+  if (waited <= daysToExpectShoots(crop, planting)) return false;
+  const outlook = sowingOutlookFor(
+    crop,
+    input.climate,
+    parseIsoDate(on),
+    input.exposure,
+    input.containers,
+  );
+  return outlook.kind === 'available' && outlook.opens === null;
+}
+
+export function plantingAfterResowing(
+  crop: CropRecord,
+  planting: Planting,
+  said: CalendarDay,
+): Planting {
+  if (planting.stage_entered_on >= said) return planting;
+  if (!waitingForShoots(crop, planting, said)) return planting;
+  const unsown: Planting = {
+    ...planting,
+    status: 'planned',
+    current_stage_key: 'sown',
+    stage_entered_on: said,
+  };
+  delete unsown.started_on;
+  return unsown;
+}

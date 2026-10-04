@@ -14,10 +14,10 @@ export interface MoveSubject {
 export function moveOfferedBy(task: Task | null, season: Season | null): MoveSubject | null {
   if (task === null || season === null) return null;
   if (!jobMovesThePlant(task.template_id)) return null;
-  return subjectOf(task, season);
+  return plantSubjectOf(task, season);
 }
 
-function subjectOf(task: Task, season: Season): MoveSubject | null {
+export function plantSubjectOf(task: Task, season: Season): MoveSubject | null {
   for (const space of season.spaces) {
     const planting = space.plantings.find((one) => one.id === task.planting_id);
     if (planting === undefined) continue;
