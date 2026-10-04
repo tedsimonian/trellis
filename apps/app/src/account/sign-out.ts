@@ -1,3 +1,4 @@
+import { logFailure } from '../crash/log';
 import type { LandingNote } from './landing-note';
 
 export type SignOutOutcome =
@@ -18,14 +19,11 @@ export type ForgetAccountCall = () => PromiseLike<unknown>;
 
 export type ForgetGardenerCall = () => PromiseLike<unknown>;
 
-const STILL_SIGNED_IN = 'You are still signed in and nothing has changed. Try again.';
+const SIGN_OUT_REFUSED = 'Something went wrong. Try again.';
 
-const ACCOUNT_STILL_CACHED =
-  'I signed you out, but Google still remembers this account on this phone.';
+const SIGN_OUT_UNREACHABLE = 'Check your connection and try again.';
 
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback;
-}
+const ACCOUNT_STILL_CACHED = "You're signed out. Google may still offer this account next time.";
 
 async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<string | null> {
   try {
@@ -40,9 +38,12 @@ async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<s
 async function endSessionFailure(endSession: SupabaseSignOutCall): Promise<string | null> {
   try {
     const { error } = await endSession();
-    return error === null ? null : error.message;
+    if (error === null) return null;
+    logFailure('sign-out', error.message);
+    return SIGN_OUT_REFUSED;
   } catch (error: unknown) {
-    return messageOf(error, STILL_SIGNED_IN);
+    logFailure('sign-out', error instanceof Error ? error.message : String(error));
+    return SIGN_OUT_UNREACHABLE;
   }
 }
 

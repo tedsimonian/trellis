@@ -36,27 +36,27 @@ export const FIND_THIS_PLACE = 'Find this place';
 
 export const LOOKING = 'Looking...';
 
-export const NO_SUCH_PLACE = 'I could not find that one. Try the nearest town instead.';
+export const NO_SUCH_PLACE = "Couldn't find that place. Try the nearest town.";
 
-export const COULD_NOT_LOOK = 'I could not reach the map. Try again when you have signal.';
+export const COULD_NOT_LOOK = "Couldn't reach the map. Check your connection and try again.";
 
 export const PLACE_NOT_COVERED =
   'Trellis does not cover this place yet. It plans for gardens in the northern hemisphere with a frost season.';
 
-export const COULD_NOT_PLACE_YOU = 'I could not find where you are';
+export const COULD_NOT_PLACE_YOU = "Couldn't find where you are";
 
-export const COULD_NOT_PLANT_YOUR_GARDEN = 'I could not plant your garden';
+export const COULD_NOT_PLANT_YOUR_GARDEN = "Couldn't save your garden";
 
-export const COULD_NOT_ADD_THIS_SPACE = 'I could not add this space';
+export const COULD_NOT_ADD_THIS_SPACE = "Couldn't add this space";
 
-export const COULD_NOT_PLANT_THAT = 'I could not plant that';
+export const COULD_NOT_PLANT_THAT = "Couldn't add that plant";
 
-export const COULD_NOT_FINISH = 'Nothing has been lost. Try again when you have signal.';
+export const COULD_NOT_FINISH = 'Nothing is lost. Check your connection and try again.';
 
 export const LOCATION_REFUSED =
   'No location, then. Tell me the town instead and you lose nothing: the frost dates come out the same either way.';
 
-export const LOCATION_FAILED = 'I could not read your location just now. Tell me the town instead.';
+export const LOCATION_FAILED = "Couldn't get your location. Enter your town instead.";
 
 export const NO_PLACE_HEADING = 'I do not know where you are yet';
 
@@ -65,7 +65,7 @@ export const NO_PLACE_SENTENCE =
 
 export const TELL_ME_THE_TOWN = 'Tell me the town';
 
-export const NOT_ENOUGH_YET_HEADING = 'I cannot narrow this down yet';
+export const NOT_ENOUGH_YET_HEADING = "I can't narrow this down yet";
 
 export const NOT_ENOUGH_YET_SENTENCE =
   'I am missing something about the bed itself, so anything I offered would be a guess. Go back a step and I will ask again.';
@@ -220,7 +220,7 @@ export const KEEP_WHAT_IS_THERE = 'Close and keep what is there';
 export const SOME_WILL_STRUGGLE_NOW = 'Some of these will struggle in that';
 
 export const SOME_WILL_STRUGGLE_BODY =
-  'I could not ask this until the container was described. Change the card holding it above, or go back and change the plants.';
+  'Describe the container first. Change it above, or go back and change the plants.';
 
 export const GO_BACK_TO_THE_PLANTS = 'Go back to the plants';
 
@@ -322,7 +322,7 @@ export const GROW_IT_ANYWAY = 'Grow it anyway';
 
 export const GROW_IT = 'Grow it';
 
-export const CANNOT_PLAN_THIS_ONE = 'I cannot plan this one';
+export const CANNOT_PLAN_THIS_ONE = "I can't plan this one";
 
 export const EVERY_PLANT_THERE_IS = 'Every plant';
 
@@ -470,7 +470,7 @@ export function wrongContainerLine(kind: string): string {
 }
 
 export function wrongFillLine(kind: string): string {
-  return `Wrong fill. It does not grow in what you have said is in ${kind}.`;
+  return `Wrong soil. It doesn't grow in what you said is in ${kind}.`;
 }
 
 export function notIndoorsLine(): string {
@@ -682,4 +682,4 @@ export const THE_GROUND_IS_NOT_WARM_ENOUGH_YET = 'The soil is too cold to sow it
 
 export const NO_RECORD_FOR_THAT_CROP_HEADING = 'I have lost track of that crop';
 export const NO_RECORD_FOR_THAT_CROP_SENTENCE =
-  'I do not have a record for one of the crops on your list, so I cannot say how to start it.';
+  "I don't have a record for one of the plants on your list, so I can't say how to start it.";

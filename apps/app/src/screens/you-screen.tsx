@@ -20,6 +20,7 @@ import type { UnitPreferencesHandle } from '../account/use-unit-preferences';
 import type { AccountCity } from '../you/city';
 import {
   ACCOUNT,
+  COULD_NOT_SAVE_UNITS,
   DISPLAY,
   GARDEN,
   MEASUREMENTS,
@@ -34,7 +35,6 @@ import {
   changesItTo,
   couldNotSaveCity,
   couldNotSaveTimeInvestment,
-  couldNotSaveUnitsSentence,
   investmentPhrase,
 } from '../you/copy';
 import type { TimeInvestmentHandle } from '../you/use-time-investment';
@@ -205,10 +205,7 @@ export function YouScreen({
           />
           <PickGroup label={GARDEN} rows={gardenRows(city, time, onOpenCity, onOpenTime)} />
           <NotificationsGroup onOpenNotifications={onOpenNotifications} />
-          <SaveFailure
-            sentence={couldNotSaveUnitsSentence(units.preferences)}
-            shown={units.saveFailed}
-          />
+          <SaveFailure sentence={COULD_NOT_SAVE_UNITS} shown={units.saveFailed} />
           <DisplayGroup units={units} />
           <PickGroup label={ACCOUNT} rows={accountRows(session, onOpenAccount)} />
         </ScrollView>

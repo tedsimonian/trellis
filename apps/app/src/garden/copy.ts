@@ -13,31 +13,31 @@ import type { GroupState } from './stage';
 
 export const GARDEN_HEADING = 'The garden';
 
-export const COULD_NOT_REACH_YOUR_GARDEN = 'I could not reach your garden.';
+export const COULD_NOT_REACH_YOUR_GARDEN = "Can't load your garden";
 
 export const YOUR_GARDEN_IS_SAFE =
-  'Everything in it is still there. I will try again when you are back in range.';
+  "You're offline. Your garden is safe. I'll try again when you're back online.";
 
-export const COULD_NOT_OPEN_YOUR_GARDEN = 'I could not open your garden.';
+export const COULD_NOT_OPEN_YOUR_GARDEN = "Can't open your garden";
 
 export const YOUR_GARDEN_IS_UNTOUCHED =
-  'Your garden is safe and nothing in it has changed. Something is wrong at my end, and trying again today will not put it right.';
+  'Your garden is safe. Something went wrong on my side. Try again tomorrow.';
 
-export const COULD_NOT_OPEN_YOUR_GARDEN_JUST_NOW = 'I could not open your garden just now.';
+export const COULD_NOT_OPEN_YOUR_GARDEN_JUST_NOW = "Can't open your garden right now";
 
 export const YOUR_GARDEN_IS_SAFE_AND_WORTH_ASKING_AGAIN =
-  'Your garden is safe and nothing in it has changed. Something is wrong at my end, and it is worth asking again.';
+  'Your garden is safe. Something went wrong on my side. Try again.';
 
-export const COULD_NOT_CHECK_YOUR_WEATHER = 'I could not check your weather.';
+export const COULD_NOT_CHECK_YOUR_WEATHER = "Can't get the weather";
 
 export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
-  'I have your garden. I could not reach the forecast, so there is no plan over it yet. I will try again when you are back in range.';
+  "Your garden is here, but I need the forecast to plan tasks. I'll try again when you're online.";
 
 export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
 
 export const TRYING_YOUR_GARDEN_AGAIN = 'Trying again...';
 
-export const AT_THE_INDEX = 'Index';
+export const AT_THE_INDEX = 'All spaces';
 
 export const UP_TO_GARDEN = 'Garden';
 
@@ -79,10 +79,9 @@ export function longerThanAName(cap: number): string {
   return `That is longer than a name. Take it to ${String(cap)} characters or fewer.`;
 }
 
-export const EDIT_NOT_SAVED_HEADING = 'I could not save a change here';
+export const EDIT_NOT_SAVED_HEADING = "Couldn't save your change";
 
-export const EDIT_NOT_SAVED_SENTENCE =
-  'The account has not taken it, and I will keep trying. Nothing else you changed is waiting behind it.';
+export const EDIT_NOT_SAVED_SENTENCE = "I'll keep trying. Your other changes are saved.";
 
 export const NO_NAME_HEADING = 'That is not in this bed any more';
 
@@ -223,11 +222,11 @@ export function roomOnTheRowLine(count: number, basis: CapacityBasis): string {
 }
 
 export function noCountForTheKindLine(cropName: string): string {
-  return `${cropName} does not go in a container like this one, so I cannot say how many more will fit.`;
+  return `${cropName} doesn't grow in this kind of container, so I can't say how many fit.`;
 }
 
 export function noCountForTheDepthLine(cropName: string): string {
-  return `This one is not deep enough for ${cropName}, so I cannot say how many more will fit.`;
+  return `This one isn't deep enough for ${cropName}.`;
 }
 
 export function indexSummary(asking: number, quiet: number): string | null {
@@ -260,7 +259,7 @@ export const NEED_IT = 'Need it';
 export const NOT_SAID = 'Not said';
 
 export const GROWS_IN = 'Grows in';
-export const FILL = 'Fill';
+export const FILL = 'Soil';
 export const SPACING = 'Spacing';
 
 export const SHOW_WHAT_IT_NEEDS = 'What it needs';
@@ -357,7 +356,7 @@ export const CONTENTS = 'Contents';
 
 export const SUN = 'Sun';
 export const CITY = 'City';
-export const COVER = 'Cover';
+export const COVER = 'Where it grows';
 export const FACING = 'Facing';
 
 export const NOT_SURE = 'Not sure';
@@ -368,9 +367,9 @@ export const SETUP = 'Setup';
 export const THERMOMETER = 'Thermometer';
 
 const COVER_WORD = {
-  outdoor: 'Under the open sky',
-  greenhouse: 'Under glass',
-  indoor: 'Indoors, on a sill',
+  outdoor: 'Outdoors',
+  greenhouse: 'Greenhouse',
+  indoor: 'Indoors',
 } as const;
 
 export function coverRowLabel(exposure: Exposure): string {
@@ -551,7 +550,7 @@ export const MOVE_IT_AND_EVERYTHING_FOLLOWS =
   'Tell me which one it is in and everything I plan for it follows it there: the watering, the counts, and how full each container is.';
 
 export const NOTHING_HERE_LOOKS_RIGHT =
-  'None of these looks right to me for it, either in kind or in depth. You can see the bed and I cannot, so pick the one it is really in.';
+  "None of these seem to suit it. Pick the one it's really in.";
 
 export const YOU_CAN_MOVE_IT_AGAIN =
   'Nothing is lost by moving it, and you can move it again the next time a card asks.';

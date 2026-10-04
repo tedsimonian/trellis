@@ -7,6 +7,7 @@ import {
 
 import type { Session } from '@supabase/supabase-js';
 
+import { logFailure } from '../crash/log';
 import { forgetGardener } from '../device/device-store';
 import { env } from '../device/env';
 import { ensureProfile } from './profile';
@@ -29,30 +30,38 @@ export function hasSignedInBefore(): boolean {
   return GoogleSignin.hasPreviousSignIn();
 }
 
-const PLAY_SERVICES_OUT_OF_DATE = 'This phone needs an up-to-date Google Play Services to sign in.';
+const PLAY_SERVICES_OUT_OF_DATE = 'Update Google Play services, then try again.';
+
+const SOMETHING_WENT_WRONG = 'Something went wrong. Try again.';
+
+const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
 
 const MESSAGE_BY_NATIVE_CODE: Readonly<Record<string, string>> = {
-  [statusCodes.IN_PROGRESS]: 'A sign-in is already in progress.',
+  [statusCodes.IN_PROGRESS]: 'Sign-in is already open. Finish it, or wait a moment.',
   [statusCodes.PLAY_SERVICES_NOT_AVAILABLE]: PLAY_SERVICES_OUT_OF_DATE,
 };
 
-const NO_REASON_GIVEN = 'Google did not say why. Try again.';
+function rawTextOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : NO_REASON_GIVEN;
+function failed(act: string, raw: string, message: string): SignInOutcome {
+  logFailure(act, raw);
+  return { kind: 'failed', message };
 }
 
 function describeFailure(error: unknown): SignInOutcome {
   if (!isErrorWithCode(error)) {
-    return { kind: 'failed', message: messageOf(error) };
+    return failed('Google sign-in', rawTextOf(error), CHECK_YOUR_CONNECTION);
   }
   if (error.code === statusCodes.SIGN_IN_CANCELLED) {
     return { kind: 'cancelled' };
   }
-  return {
-    kind: 'failed',
-    message: MESSAGE_BY_NATIVE_CODE[error.code] ?? `${messageOf(error)} (${error.code})`,
-  };
+  return failed(
+    'Google sign-in',
+    `${rawTextOf(error)} (${error.code})`,
+    MESSAGE_BY_NATIVE_CODE[error.code] ?? SOMETHING_WENT_WRONG,
+  );
 }
 
 async function claimProfile(session: Session): Promise<SignInOutcome> {
@@ -73,7 +82,7 @@ async function exchangeIdToken(idToken: string): Promise<SignInOutcome> {
 
   // The supabase-js response is a discriminated union rather than a pair of independent fields, so narrowing on the error is what makes data.session a session rather than a nullable one.
   if (error) {
-    return { kind: 'failed', message: error.message };
+    return failed('Supabase token exchange', error.message, CHECK_YOUR_CONNECTION);
   }
 
   return await claimProfile(data.session);
@@ -91,10 +100,7 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
     const idToken = response.data.idToken;
     if (idToken === null) {
       // Play Services answers with a success response and a null ID token when the configured web client is not one Google will mint a token for.
-      return {
-        kind: 'failed',
-        message: 'Google returned no ID token. Check the web client id.',
-      };
+      return failed('Google sign-in', 'Google returned no ID token', SOMETHING_WENT_WRONG);
     }
 
     return await exchangeIdToken(idToken);

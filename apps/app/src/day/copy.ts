@@ -211,7 +211,7 @@ export function backstopSentence(dayPhrase: string, boundedByTask: boolean): str
 }
 
 export function filedOnLine(day: string): string {
-  return `Filed on ${day}, which is the day you did it and not today.`;
+  return `Saved as done on ${day}.`;
 }
 
 export const THE_FIGURES = 'The figures';
@@ -230,7 +230,7 @@ export const ONCE_THE_TRUE_LEAVES_OPEN = 'once the first true leaves open';
 
 export const WHY_NOW = 'Why now?';
 
-export const COULD_NOT_DO_THIS_TODAY = 'I could not do this today';
+export const COULD_NOT_DO_THIS_TODAY = 'Not today';
 
 export function figureRange(low: string, high: string): string {
   return low === high ? low : `${low} to ${high}`;
@@ -300,7 +300,7 @@ function didNotMakeIt(crop: string, on: CalendarDay): string {
 }
 
 export function staleWeatherLine(day: string): string {
-  return `I have not been able to check your weather since ${day}. This is what I knew then.`;
+  return `No weather update since ${day}. These tasks use that forecast.`;
 }
 
 export function offlineLine(day: string): string {
@@ -311,20 +311,19 @@ export function neverKnownWeatherLine(): string {
   return 'I have never been able to check the weather here. Nothing on this day is read off a forecast.';
 }
 
-export const DAY_MOVED_ON_HEADING = 'The day has moved on from this job';
+export const DAY_MOVED_ON_HEADING = 'This task is from an earlier day';
 
 export const DAY_MOVED_ON_SENTENCE =
-  'This job was on an earlier day, and the day I am holding now does not carry it. Anything you had already told me about it is written down, and the rest of your day is untouched.';
+  "It's no longer on today's list. Anything you told me about it is saved.";
 
-export const FAILED_HEADING = 'I could not save that';
+export const FAILED_HEADING = "Couldn't save your answer";
 
-export const FAILED_SENTENCE =
-  'Your answer is still here and I will try again. Nothing has been lost.';
+export const FAILED_SENTENCE = 'Your answer is still here. Tap Try again.';
 
-export const REFUSED_HEADING = 'That one did not stand';
+export const REFUSED_HEADING = "Your answer wasn't saved";
 
 export function refusedSentence(job: string): string {
-  return `"${job}" was already settled before your answer reached me, so the record still says what it said.`;
+  return `"${job}" was already answered, so the first answer stays.`;
 }
 
 export const NOTHING_WRITTEN_DOWN = 'Nothing written down';
