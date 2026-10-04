@@ -1,52 +1,5 @@
-import { tokens } from '@trellis/design-tokens';
-
-import { drawnTextWidth } from '../layout/text-advance';
-import {
-  CONDITION_MARK_GAP,
-  CONDITION_SHAPE_SIZE,
-  CONDITION_SHAPE_TO_WORD_GAP,
-} from './condition-appearance';
-import { CONDITION_LABEL, EXPOSURE_LABEL } from './onboarding-copy';
 import type { CatalogueRow } from './shortlist';
 import type { CatalogueFilter, CropStatus } from './verdicts';
-
-export type CatalogueArrangement = 'grid' | 'list';
-
-export const CATALOGUE_COLUMN_GAP = tokens.space.sm;
-
-const MARKS_ON_A_ROW = 2;
-
-const WIDEST_MARK: number = Math.max(
-  ...[...Object.values(CONDITION_LABEL), ...Object.values(EXPOSURE_LABEL)].map(
-    (label) =>
-      CONDITION_SHAPE_SIZE + CONDITION_SHAPE_TO_WORD_GAP + drawnTextWidth(label, 'counted'),
-  ),
-);
-
-const CARD_CHROME: number = tokens.space.md * 2 + tokens.border.hairline * 2 + tokens.border.heavy;
-
-const CARD_MIN_WIDTH: number =
-  CARD_CHROME + MARKS_ON_A_ROW * WIDEST_MARK + (MARKS_ON_A_ROW - 1) * CONDITION_MARK_GAP;
-
-function columnsThatFit(width: number): number {
-  const perColumn = CARD_MIN_WIDTH + CATALOGUE_COLUMN_GAP;
-  return Math.max(1, Math.floor((width + CATALOGUE_COLUMN_GAP) / perColumn));
-}
-
-const GRID_MIN_COLUMNS = 2;
-
-export function catalogueArrangement(
-  chosen: CatalogueArrangement | null,
-  width: number,
-): CatalogueArrangement {
-  if (chosen !== null) return chosen;
-  return columnsThatFit(width) > 1 ? 'grid' : 'list';
-}
-
-export function catalogueColumns(chosen: CatalogueArrangement | null, width: number): number {
-  if (catalogueArrangement(chosen, width) === 'list') return 1;
-  return Math.max(GRID_MIN_COLUMNS, columnsThatFit(width));
-}
 
 function searchedFor(search: string): string {
   return search.trim().toLowerCase();
@@ -90,17 +43,4 @@ export function catalogueCounts(
     will_struggle: inStatus('will_struggle'),
     cannot_grow_here: inStatus('cannot_grow_here'),
   };
-}
-
-export function gridLines(
-  rows: readonly CatalogueRow[],
-  columns: number,
-): readonly (readonly (CatalogueRow | null)[])[] {
-  const lines: (CatalogueRow | null)[][] = [];
-  for (let start = 0; start < rows.length; start += columns) {
-    const line: (CatalogueRow | null)[] = rows.slice(start, start + columns);
-    while (line.length < columns) line.push(null);
-    lines.push(line);
-  }
-  return lines;
 }

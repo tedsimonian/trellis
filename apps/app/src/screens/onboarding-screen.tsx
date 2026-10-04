@@ -22,7 +22,7 @@ import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
-import { backOf, BackFoot, NextFoot } from './onboarding/step-foot';
+import { backOf, DoneFoot, NextFoot } from './onboarding/step-foot';
 import { SunScreen, TimeScreen } from './onboarding/plan';
 import { GreenhouseScreen, GrowScreen } from './onboarding/space';
 import { ContainersScreen } from './onboarding/containers';
@@ -78,7 +78,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Plants: (flow, units) => ({
     body: <PlantsScreen flow={flow} units={units} />,
-    foot: <BackFoot flow={flow} />,
+    foot: <DoneFoot flow={flow} picked={flow.state.answers.picks.length} />,
     listed: true,
   }),
   Shortlist: (flow, units) => ({
@@ -104,7 +104,7 @@ function EndFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Eleme
 
 function LastFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   if (flow.routeEndsTheFlow) return <EndFoot flow={flow} />;
-  return <NextFoot flow={flow} />;
+  return <NextFoot flow={flow} picked={flow.state.answers.picks.length} />;
 }
 
 function endingStateOf(flow: OnboardingHandle): EndingState {
