@@ -15,7 +15,7 @@ import { nameablePlantings, nameableSpaces } from '../garden/account-naming';
 import { readMeasuredCell } from '../garden/measured-cell-store';
 import { readOwnSpaces } from '../garden/post-planting';
 
-import { backFromTheAccount, towardTheAccount } from './account-ids';
+import { backFromTheAccount, towardTheAccount, type IdMap } from './account-ids';
 import { arrivalsFrom } from './arrivals';
 import {
   outboxFrom,
@@ -83,6 +83,13 @@ async function readAccountView(season: Season): Promise<AccountView | null> {
   ]);
   if (spaces.error !== null) return null;
   return { identities, held: heldSpacesFrom(spaces.data), names, cellKey: cell?.cell_key ?? null };
+}
+
+function restoringIds(season: Season, account: AccountView | null): IdMap | null {
+  if (account === null) return null;
+  const ground = groundFor(season, {}, account);
+  if (ground.nameableSpaces.size > 0 || ground.nameablePlantings.size > 0) return null;
+  return backFromTheAccount(account.identities);
 }
 
 function handleFor(log: AnswerLog | null, outbox: Outbox | null): AnswerSyncHandle {
@@ -164,10 +171,11 @@ export function AnswerSyncProvider({
     if (synced === null || read.current === clock) return;
     read.current = clock;
     const planned = candidatesById(synced.season);
-    void Promise.all([readAccountAnswers(), readIdentities()])
-      .then(([rows, identities]) => {
-        if (rows === null) return;
-        const arrived = arrivalsFrom(rows, backFromTheAccount(identities), (id) => planned.has(id));
+    void Promise.all([readAccountAnswers(), readAccountView(synced.season)])
+      .then(([rows, account]) => {
+        const ids = restoringIds(synced.season, account);
+        if (rows === null || ids === null) return;
+        const arrived = arrivalsFrom(rows, ids, (id) => planned.has(id));
         setOutbox((current) => withDeliveries(current ?? {}, arrived.sent));
         arrive(arrived.answers, arrived.cards);
       })
