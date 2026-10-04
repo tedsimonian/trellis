@@ -123,6 +123,10 @@ const NOTHING_TODAY = 'Nothing today';
 
 export const REST_SENTENCE = 'Nothing needs you today.';
 
+export function nextTaskClause(opensOn: string): string {
+  return `your next task opens on ${opensOn}`;
+}
+
 export const NOTHING_CLOSING_CLAUSE = 'nothing has a window closing this week';
 
 const REST_REASON_JOIN = ', and ';

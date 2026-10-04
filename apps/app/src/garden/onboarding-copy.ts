@@ -261,6 +261,16 @@ export const ANY_TIME_SHORTLIST_BODY: AroundTheTown = {
   after: '. Indoors, you can start them any time. Add the ones you want.',
 };
 
+export const PLAN_FOR_SPRING = 'Plan for spring';
+
+export function planForSpringBody(month: string | null): AroundTheTown {
+  const starting = month === null ? '' : `, starting in ${month}`;
+  return {
+    before: 'The growing season in ',
+    after: ` is over for this year. I'll plan for spring${starting}. Add the plants you want.`,
+  };
+}
+
 export const SPAN_FILL_LEGEND = 'Time to grow';
 export const SPAN_TRACK_LEGEND = 'Your season';
 

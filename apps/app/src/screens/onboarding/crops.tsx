@@ -38,6 +38,7 @@ import {
   NO_PLACE_HEADING,
   NO_PLACE_SENTENCE,
   PLANT_CATALOGUE,
+  PLAN_FOR_SPRING,
   NOT_ANSWERED_YET,
   SEARCH_PLANTS,
   SHOW_AS_GRID,
@@ -52,6 +53,7 @@ import {
   nothingLeftToSowBody,
   notAnsweredLine,
   nothingMatchedLine,
+  planForSpringBody,
   shortlistBody,
   worksLine,
   type AroundTheTown,
@@ -302,7 +304,7 @@ function Narrowing({
       <NothingOffered climate={climate} shortlist={shortlist} today={today} />
     );
   }
-  const line = shortlistLine(offered, climate, today, shortlist.exposure);
+  const line = shortlistLine(offered, climate, today, shortlist.exposure, shortlist.forSpring);
   return (
     <Question
       body={
@@ -312,7 +314,7 @@ function Narrowing({
           {line.after}
         </>
       }
-      title={PLANT_CATALOGUE}
+      title={shortlist.forSpring ? PLAN_FOR_SPRING : PLANT_CATALOGUE}
     />
   );
 }
@@ -388,6 +390,7 @@ function shortlistLine(
   climate: ClimateCell,
   today: CalendarDay,
   exposure: Exposure,
+  forSpring: boolean,
 ): AroundTheTown {
   const opens = shortlistOpensOn(
     offered.map((row) => row.crop),
@@ -396,7 +399,8 @@ function shortlistLine(
     exposure,
   );
   if (opens === 'any_time') return ANY_TIME_SHORTLIST_BODY;
-  return shortlistBody(opens === null ? null : monthName(windowDateOf(opens)));
+  const month = opens === null ? null : monthName(windowDateOf(opens));
+  return forSpring ? planForSpringBody(month) : shortlistBody(month);
 }
 
 function Pick({

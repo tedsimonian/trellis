@@ -83,6 +83,7 @@ import {
   nextSowWindow,
   plantOutDate,
   readyToMoveIndoorsOn,
+  seasonYearIn,
   type SowWindow,
 } from './dates.js';
 import { askIfFinished, type FinishedTriggers } from './finished.js';
@@ -850,7 +851,7 @@ function indoorSowWindowFor(
   const stated = indoorSowWindow(
     item.crop,
     context.climate,
-    passDay(context).getUTCFullYear(),
+    seasonYearIn(context, item.crop),
     context.space.exposure,
   );
   if (stated === null) return null;
@@ -2225,7 +2226,9 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
 
   if (differenceInDays(passDay(context), opens) > 0) {
     const reason = `the ${label} is not needed until ${formatIsoDate(need.neededOn)}, and the list for it opens ${String(ACQUISITION_LEAD_DAYS)} days before that on ${formatIsoDate(opens)}`;
-    hold(builder, 'acquire', need.item, reason);
+    hold(builder, 'acquire', need.item, reason, {
+      note: { kind: 'list_opens', opens_on: formatIsoDate(opens) },
+    });
     return;
   }
   if (lastDayHasPassed(inHandBy, passDay(context))) {

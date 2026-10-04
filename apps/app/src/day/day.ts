@@ -12,9 +12,15 @@ import { type SeededDay } from '@trellis/task-engine';
 import { jobKey } from '../model/job-key';
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
-import { dayBounds, monthAfter, monthKey } from '../model/calendar';
+import { dayAndMonth, dayBounds, monthAfter, monthKey } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
-import { NOTHING_CLOSING_CLAUSE, THIS_MONTH, beforeMonth, restReasonLine } from './copy';
+import {
+  NOTHING_CLOSING_CLAUSE,
+  THIS_MONTH,
+  beforeMonth,
+  nextTaskClause,
+  restReasonLine,
+} from './copy';
 import { dayOf, lastDate, type Season } from '../model/season';
 import { daysLeft } from './window';
 
@@ -173,14 +179,31 @@ function rainClauseFor(held: readonly HeldNote[]): string | null {
   return furthest === null ? null : HELD_SENTENCE.rain_covers_watering(furthest);
 }
 
+function nextTaskClauseFor(held: readonly HeldNote[], next: NextThing | null): string | null {
+  if (next !== null) return null;
+  const opens = held.flatMap((note) =>
+    note.reason.kind === 'sowing_opens' || note.reason.kind === 'list_opens'
+      ? [note.reason.opens_on]
+      : [],
+  );
+  const soonest = opens.reduce<CalendarDay | null>(
+    (earliest, day) => (earliest !== null && earliest <= day ? earliest : day),
+    null,
+  );
+  return soonest === null ? null : nextTaskClause(dayAndMonth(soonest));
+}
+
 function restReasonFor(
   season: Season,
   date: CalendarDay,
   held: readonly HeldNote[],
+  next: NextThing | null,
 ): string | null {
   const rain = rainClauseFor(held);
+  const nextTask = nextTaskClauseFor(held, next);
   return restReasonLine([
     ...(rain === null ? [] : [rain]),
+    ...(nextTask === null ? [] : [nextTask]),
     ...(anythingClosingThisWeek(season, date) ? [] : [NOTHING_CLOSING_CLAUSE]),
   ]);
 }
@@ -206,6 +229,7 @@ export function buildDay(
   const ordered = orderedStack(season, date, at, units, log);
   const tasks = atMostOneUnwritable(ordered).slice(0, DAY_MAX_CARDS);
   const drawnToday = new Set(tasks);
+  const next = nextThing(season, date, units, log);
   return {
     date,
     tasks,
@@ -216,7 +240,7 @@ export function buildDay(
       ordered.filter((task) => !drawnToday.has(task)),
     ),
     heldBackHorizon: heldBackHorizon(season, date),
-    next: nextThing(season, date, units, log),
-    restReason: restReasonFor(season, date, day.held),
+    next,
+    restReason: restReasonFor(season, date, day.held, next),
   };
 }
