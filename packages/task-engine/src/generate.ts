@@ -2279,7 +2279,9 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
 }
 
 function ruleAcquire(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  for (const need of collectSupplyNeeds(builder.context, items)) {
+  const { context } = builder;
+  const cropsThisYear = (item: ResolvedPlanting): boolean => latePlantsOf(context, item) === null;
+  for (const need of collectSupplyNeeds(context, items, cropsThisYear)) {
     pushAcquire(builder, need);
   }
 }

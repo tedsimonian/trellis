@@ -13,9 +13,9 @@ import {
 } from '@trellis/garden-loader';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason } from './simulate.js';
+import { simulateSeason, type Resolution, type SeasonResult } from './simulate.js';
 
-async function tooLateFamilies(bought: CalendarDay): Promise<readonly string[]> {
+async function seasonFrom(bought: CalendarDay): Promise<SeasonResult> {
   const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-bought-plants.yaml']);
   assert.ok(fixture);
   const tomato = {
@@ -45,7 +45,7 @@ async function tooLateFamilies(bought: CalendarDay): Promise<readonly string[]> 
     ),
   );
   const { cell: climate } = await loadGuardedCell(space, bought);
-  const result = simulateSeason({
+  return simulateSeason({
     spaces: [space],
     crops: indexCropsBySlug(await loadValidatedCrops()),
     climate,
@@ -57,6 +57,10 @@ async function tooLateFamilies(bought: CalendarDay): Promise<readonly string[]> 
     from: bought,
     to: bought,
   });
+}
+
+async function tooLateFamilies(bought: CalendarDay): Promise<readonly string[]> {
+  const result = await seasonFrom(bought);
   return [
     ...new Set(
       result.held
@@ -76,4 +80,21 @@ await test('a tomato bought in late August in Minneapolis is too late to crop', 
 
 await test('the same tomato bought in spring is not held as too late', async () => {
   assert.deepEqual(await tooLateFamilies(calendarDay('2027-04-20')), []);
+});
+
+function sentForAStake(entry: Resolution): boolean {
+  return entry.task.template_id === 'acquire.support';
+}
+
+await test('a tomato too late to crop is not sent for a stake', async () => {
+  const result = await seasonFrom(calendarDay('2027-07-05'));
+  assert.deepEqual(
+    result.resolutions.filter((entry) => sentForAStake(entry)),
+    [],
+  );
+});
+
+await test('a tomato that can still crop is sent for a stake', async () => {
+  const result = await seasonFrom(calendarDay('2027-07-01'));
+  assert.ok(result.resolutions.some((entry) => sentForAStake(entry)));
 });

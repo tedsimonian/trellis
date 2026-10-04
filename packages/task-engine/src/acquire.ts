@@ -229,12 +229,13 @@ function needsPerCrop(
 function supportNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
+  cropsThisYear: (item: ResolvedPlanting) => boolean,
 ): readonly SupplyNeed[] {
   return needsPerCrop(
     items,
     'support',
     (group) => supportNeedFor(context, group),
-    (item) => item.crop.suitability.support_required !== 'none',
+    (item) => item.crop.suitability.support_required !== 'none' && cropsThisYear(item),
   );
 }
 
@@ -410,12 +411,13 @@ function growingMediumNeeds(
 export function collectSupplyNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
+  cropsThisYear: (item: ResolvedPlanting) => boolean,
 ): readonly SupplyNeed[] {
   return [
     ...seedNeeds(context, items),
     ...plantNeeds(context, items),
     ...growingMediumNeeds(context, items),
-    ...supportNeeds(context, items),
+    ...supportNeeds(context, items, cropsThisYear),
   ];
 }
 
