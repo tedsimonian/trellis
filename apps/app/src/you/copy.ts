@@ -137,6 +137,32 @@ export function bedsKeepAndNewBedsUse(beds: number, kept: string, taken: string)
   return `${keeping} New beds will use ${taken}.`;
 }
 
+export function moveBedsQuestion(beds: number, city: string): string {
+  const yours = beds === 1 ? 'your bed' : `your ${String(beds)} beds`;
+  return `Move ${yours} to ${city} too?`;
+}
+
+export function moveBedsBody(beds: number): string {
+  const them = beds === 1 ? 'it' : 'them';
+  return `I'll plan ${them} again for the new place. Your plants and answers stay.`;
+}
+
+export function moveThem(beds: number, city: string): string {
+  return `Yes, move ${beds === 1 ? 'it' : 'them'} to ${city}`;
+}
+
+export function keepThem(beds: number, city: string): string {
+  return `No, keep ${beds === 1 ? 'it' : 'them'} in ${city}`;
+}
+
+export const MOVING_YOUR_BEDS = 'Moving your beds';
+
+export const COULD_NOT_MOVE_BEDS = "I couldn't move your beds";
+
+export function couldNotGetWeather(city: string): string {
+  return `I couldn't get the weather for ${city}, so nothing has moved. Try again when you have signal.`;
+}
+
 export function takeCity(city: string): string {
   return `Use ${city} from now on`;
 }

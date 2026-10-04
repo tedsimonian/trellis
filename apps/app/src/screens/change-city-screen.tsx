@@ -12,6 +12,7 @@ import { Band } from '../ui/band';
 import { ContentBlock } from '../ui/block';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { LeafIcon } from '../ui/icons';
+import { FailureCard } from '../message/statements';
 import { Card } from '../garden/onboarding';
 import { useFootPadding } from '../ui/screen-edges';
 import { useClock } from '../device/use-clock';
@@ -20,10 +21,17 @@ import {
   A_LONGER_SEASON,
   BACK_TO_YOU,
   bedsKeepAndNewBedsUse,
+  COULD_NOT_MOVE_BEDS,
   keepCity,
+  keepThem,
+  moveBedsBody,
+  moveBedsQuestion,
+  MOVING_YOUR_BEDS,
+  moveThem,
   takeCity,
   zoneLine,
 } from '../you/copy';
+import type { ChangeCityStep } from '../you/change-city';
 import type { ChangeCityHandle } from '../you/use-change-city';
 
 import { LiveFoot, LiveScreen, TownFoot, TownScreen } from './onboarding/place';
@@ -77,12 +85,10 @@ function foundRecordLine(city: AccountCity, standing: AccountCity, today: Calend
 function GiveBack({
   found,
   standing,
-  beds,
   today,
 }: {
   readonly found: AccountCity;
   readonly standing: AccountCity;
-  readonly beds: number;
   readonly today: CalendarDay;
 }): React.JSX.Element {
   const scheme = useScheme();
@@ -96,53 +102,102 @@ function GiveBack({
         heading={zoneLine(found.climate.hardiness_zone)}
         rule="growth"
       />
+    </View>
+  );
+}
+
+function MoveQuestion({
+  flow,
+  found,
+  standing,
+  beds,
+}: {
+  readonly flow: ChangeCityHandle;
+  readonly found: AccountCity;
+  readonly standing: AccountCity;
+  readonly beds: number;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  const { phase } = flow.state;
+  return (
+    <View style={styles.body}>
+      <LeafIcon color={color('status.growth.base', scheme)} size={tokens.icon.size.xl} />
+      <Text style={styles.place}>{found.location.label}</Text>
+      <Card
+        body={moveBedsBody(beds)}
+        heading={moveBedsQuestion(beds, found.location.label)}
+        rule="growth"
+      />
       <Band
         hue="rest"
         mark="clock"
         sentence={bedsKeepAndNewBedsUse(beds, standing.location.label, found.location.label)}
       />
+      {phase.kind === 'failed' ? (
+        <FailureCard heading={COULD_NOT_MOVE_BEDS} sentence={phase.message} />
+      ) : null}
     </View>
   );
 }
 
-function Stage({
-  flow,
-  standing,
-  beds,
-  today,
-}: {
+interface StepProps {
   readonly flow: ChangeCityHandle;
   readonly standing: AccountCity;
   readonly beds: number;
   readonly today: CalendarDay;
-}): React.JSX.Element {
-  const { found } = flow;
-  if (flow.step === 'found' && found !== null) {
-    return <GiveBack beds={beds} found={found} standing={standing} today={today} />;
-  }
-  if (flow.step === 'town') return <TownScreen flow={flow} />;
-  return <LiveScreen flow={flow} />;
 }
 
-function Foot({
-  flow,
-  standing,
-}: {
-  readonly flow: ChangeCityHandle;
-  readonly standing: AccountCity;
-}): React.JSX.Element {
+type Step = (props: StepProps) => React.JSX.Element | null;
+
+const STAGES: Readonly<Record<ChangeCityStep, Step>> = {
+  live: ({ flow }) => <LiveScreen flow={flow} />,
+  town: ({ flow }) => <TownScreen flow={flow} />,
+  found: ({ flow, standing, today }) =>
+    flow.found === null ? null : <GiveBack found={flow.found} standing={standing} today={today} />,
+  move: ({ flow, standing, beds }) =>
+    flow.found === null ? null : (
+      <MoveQuestion beds={beds} flow={flow} found={flow.found} standing={standing} />
+    ),
+};
+
+function MoveFoot({ flow, standing, beds }: StepProps): React.JSX.Element | null {
   const { found } = flow;
-  if (flow.step === 'found' && found !== null) {
-    return (
-      <>
-        <PrimaryButton label={takeCity(found.location.label)} onPress={flow.take} />
-        <QuietButton label={keepCity(standing.location.label)} onPress={flow.keep} />
-      </>
-    );
-  }
-  if (flow.step === 'town') return <TownFoot flow={flow} />;
-  return <LiveFoot flow={flow} />;
+  if (found === null) return null;
+  const working = flow.state.phase.kind === 'working';
+  return (
+    <>
+      <PrimaryButton
+        label={working ? MOVING_YOUR_BEDS : moveThem(beds, found.location.label)}
+        onPress={flow.moveBeds}
+        working={working}
+      />
+      <QuietButton
+        disabled={working}
+        label={keepThem(beds, standing.location.label)}
+        onPress={flow.keepBeds}
+      />
+    </>
+  );
 }
+
+function FoundFoot({ flow, standing }: StepProps): React.JSX.Element | null {
+  const { found } = flow;
+  if (found === null) return null;
+  return (
+    <>
+      <PrimaryButton label={takeCity(found.location.label)} onPress={flow.take} />
+      <QuietButton label={keepCity(standing.location.label)} onPress={flow.keep} />
+    </>
+  );
+}
+
+const FEET: Readonly<Record<ChangeCityStep, Step>> = {
+  live: ({ flow }) => <LiveFoot flow={flow} />,
+  town: ({ flow }) => <TownFoot flow={flow} />,
+  found: FoundFoot,
+  move: MoveFoot,
+};
 
 export function ChangeCityScreen({
   flow,
@@ -156,7 +211,9 @@ export function ChangeCityScreen({
   const styles = useThemed(THEMES);
   const today = deviceDateOf(useClock());
   const footPadding = useFootPadding(tokens.space.md);
-  const giveBack = flow.step === 'found' && flow.found !== null;
+  const giveBack = flow.step === 'found' || flow.step === 'move';
+  const Stage = STAGES[flow.step];
+  const Foot = FEET[flow.step];
   useHardwareBack(flow.back);
 
   return (
@@ -167,7 +224,7 @@ export function ChangeCityScreen({
           <Stage beds={beds} flow={flow} standing={standing} today={today} />
         </ScrollView>
         <View style={[styles.foot, { paddingBottom: footPadding }]}>
-          <Foot flow={flow} standing={standing} />
+          <Foot beds={beds} flow={flow} standing={standing} today={today} />
         </View>
       </ContentBlock>
     </View>

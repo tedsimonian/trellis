@@ -1421,7 +1421,8 @@ function ChangeCityRoute({
 }: NativeStackScreenProps<YouStackParamList, 'City'>): React.JSX.Element {
   const { city } = useAccount();
   const season = useSeason();
-  const flow = useChangeCity(city, () => {
+  const { moveBeds } = useSeasonStore();
+  const flow = useChangeCity(city, moveBeds, () => {
     navigation.popTo('You');
   });
   return (

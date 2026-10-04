@@ -38,8 +38,10 @@ import {
   postPlantingSown,
   postPlantingStage,
   postSpaceName,
+  postSpacePlace,
   postStillPicking,
 } from './post-edit';
+import { readMeasuredCell } from './measured-cell-store';
 import { readOwnSpaces } from './post-planting';
 import { publishEdits } from './publish-edit';
 
@@ -50,6 +52,8 @@ const STEPS = {
   remember: rememberSpace,
   forgetAccountName,
   setName: postSpaceName,
+  setPlace: postSpacePlace,
+  readCell: readMeasuredCell,
   setLabel: postContainerLabel,
   setFilled: postContainerFilled,
   setCount: postPlantingCount,

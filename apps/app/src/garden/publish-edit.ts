@@ -1,9 +1,12 @@
+import { climateCellKey } from '@trellis/climate/pure';
 import { instantFor, type MintedGarden } from '@trellis/db/garden';
 import type {
   CalendarDay,
+  ClimateCell,
   GardenSpace,
   GreenhouseThermometer,
   GreenhouseVentilation,
+  Location,
   PlantingStatus,
   ReadinessMark,
   ShadeLevel,
@@ -47,6 +50,12 @@ export type SetGreenhouseThermometerCall = (
 export type SetGreenhouseVentilationCall = (
   spaceId: string,
   ventilation: GreenhouseVentilation,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+export type SetSpacePlaceCall = (
+  spaceId: string,
+  place: Location,
+  cell: ClimateCell,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetContainerSizeCall = (
@@ -171,6 +180,8 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setEmptyHanded: SetEmptyHandedPickingsCall;
   readonly setStillPicking: SetStillPickingCall;
   readonly setEnded: EndPlantingCall;
+  readonly setPlace: SetSpacePlaceCall;
+  readonly readCell: (cellKey: string) => PromiseLike<ClimateCell | null>;
   readonly setSun: SetSpaceSunCall;
   readonly setThermometer: SetGreenhouseThermometerCall;
   readonly setVents: SetGreenhouseVentilationCall;
@@ -195,6 +206,8 @@ const EDIT_NOT_WRITTEN = 'a change to a garden did not reach the account';
 const NO_SPACE_IDENTITY = 'the database holds no space this one can be recognised as';
 
 const NO_PLANTING_IDENTITY = 'the database holds no plant this answer can be written on';
+
+const NO_MEASURED_CELL = 'the phone holds no measured climate for the place this bed moved to';
 
 const NO_CONTAINER_IDENTITY = 'the database holds no container this name can be written on';
 
@@ -235,6 +248,34 @@ async function sendMove(
   const container = minted.containers[edit.containerId];
   if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
   return landed(await steps.setContainer(planting, container));
+}
+
+async function sendPlace(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: Extract<GardenEdit, { kind: 'place' }>,
+): Promise<SendOutcome> {
+  const cell = await steps.readCell(
+    climateCellKey(edit.location.latitude, edit.location.longitude),
+  );
+  if (cell === null) return unaddressed(NO_MEASURED_CELL);
+  return landed(await steps.setPlace(minted.space, edit.location, cell));
+}
+
+type SpaceEdit = Extract<GardenEdit, { kind: 'name' | 'moved' | 'place' }>;
+
+function isAboutTheSpaceItself(edit: GardenEdit): edit is SpaceEdit {
+  return edit.kind === 'name' || edit.kind === 'moved' || edit.kind === 'place';
+}
+
+async function sendAboutTheSpaceItself(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: SpaceEdit,
+): Promise<SendOutcome> {
+  if (edit.kind === 'name') return await sendName(steps, minted, edit);
+  if (edit.kind === 'place') return await sendPlace(steps, minted, edit);
+  return await sendMove(steps, minted, edit);
 }
 
 type PlantEdit = Extract<
@@ -422,8 +463,7 @@ async function sendNamed(
   minted: MintedGarden,
   edit: GardenEdit,
 ): Promise<SendOutcome> {
-  if (edit.kind === 'name') return await sendName(steps, minted, edit);
-  if (edit.kind === 'moved') return await sendMove(steps, minted, edit);
+  if (isAboutTheSpaceItself(edit)) return await sendAboutTheSpaceItself(steps, minted, edit);
   if (isAboutAContainer(edit)) return await sendAboutAContainer(steps, minted, edit);
   if (isAboutTheBed(edit)) return await sendAboutTheBed(steps, minted, edit);
   return await sendAboutAPlant(steps, minted, edit);
