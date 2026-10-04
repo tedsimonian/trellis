@@ -1,4 +1,4 @@
-import { isResting, type GardenSpace } from '@trellis/domain';
+import { facesTheOutdoorNight, isResting, type GardenSpace } from '@trellis/domain';
 
 import type { Away } from '../model/away';
 
@@ -13,5 +13,5 @@ export function bedsRestedWhileAway(
   spaces: readonly GardenSpace[],
 ): readonly GardenSpace[] {
   if (!absenceRestsTheGarden(away)) return [];
-  return spaces.filter((space) => !isResting(space));
+  return spaces.filter((space) => !isResting(space) && facesTheOutdoorNight(space.exposure));
 }

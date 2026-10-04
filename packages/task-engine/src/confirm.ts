@@ -7,7 +7,7 @@ import {
 
 import { passDay, type GenerationContext } from './context.js';
 import { familyOf } from './templates.js';
-import { COMPLETION_WORDS_BY_FAMILY } from './verbs.js';
+import { completionWordsFor } from './verbs.js';
 
 export interface ConfirmationRequest {
   readonly missed: Task;
@@ -41,7 +41,7 @@ export function confirmationsDue(context: GenerationContext): readonly Confirmat
     .sort(oldestFirst)
     .map((missed) => ({
       missed,
-      job: COMPLETION_WORDS_BY_FAMILY[familyOf(missed.template_id)].asked,
+      job: completionWordsFor(missed.template_id).asked,
       windowDays: CONFIRMATION_WINDOW_DAYS,
     }));
 }

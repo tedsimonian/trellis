@@ -7,7 +7,7 @@ import {
   type TaskFamily,
   type UnitPreferences,
 } from '@trellis/domain';
-import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
+import { completionWordsFor } from '@trellis/task-engine';
 
 import type { Away, AwayPlace } from '../model/away';
 import { dayAndMonth, monthName } from '../model/calendar';
@@ -171,8 +171,8 @@ export function donePrimaryLabel(windowClosed: boolean): string {
 
 const I_HAVE = 'I have';
 
-export function jobPrimaryLabel(family: TaskFamily): string {
-  return `${I_HAVE} ${COMPLETION_WORDS_BY_FAMILY[family].claimed}`;
+export function jobPrimaryLabel(templateId: string): string {
+  return `${I_HAVE} ${completionWordsFor(templateId).claimed}`;
 }
 
 export const LAST_OF_IT = 'That was the last of it';
@@ -191,8 +191,8 @@ export const YESTERDAY = 'Yesterday';
 
 export const PICK_A_DAY = 'Pick a day';
 
-export function whichDayQuestion(family: TaskFamily): string {
-  return `Which day did you ${COMPLETION_WORDS_BY_FAMILY[family].asked}?`;
+export function whichDayQuestion(templateId: string): string {
+  return `Which day did you ${completionWordsFor(templateId).asked}?`;
 }
 
 export const CLOSE_WITHOUT_ANSWERING = 'Close without answering';

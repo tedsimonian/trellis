@@ -1,6 +1,7 @@
 import {
   type CalendarDay,
   type MonthKey,
+  forecastDays,
   formatIsoDate,
   type GardenSpace,
   type Planting,
@@ -8,7 +9,7 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
+import { endOfTheGrowingSeason, seasonEndingFrostNight } from '@trellis/task-engine';
 
 import {
   crossesAYear,
@@ -117,7 +118,8 @@ function entryFor(
 const ENDING_KEY = ':came-to-nothing';
 
 function seasonEndsOn(season: Season, planting: Planting): CalendarDay {
-  return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
+  const autumn = { climate: season.climate, weather: forecastDays(season.forecast.days) };
+  return seasonEndingFrostNight(autumn, planting);
 }
 
 function endingOf(

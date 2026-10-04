@@ -2,8 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   type CalendarDay,
   type ClimateCell,
-  formatIsoDate,
-  type FrostTolerance,
+  type ForecastDays,
   type GardenSpace,
   type HarvestMethod,
   parseIsoDate,
@@ -11,10 +10,8 @@ import {
   type PlantingStatus,
 } from '@trellis/domain';
 
-import { carriesOverBetweenSeasons } from './finished.js';
-import { endOfTheGrowingSeason } from './frost-anchor.js';
-import { frostToleranceAtStage, isUnderCover } from './generate.js';
-import { greenhouseProfileOf } from './greenhouse.js';
+import { firstAutumnFrostNight } from './frost-anchor.js';
+import { endsAtTheAutumnFrost } from './generate.js';
 import { advancedPlanting } from './stage.js';
 
 const HARVEST_TAKES_THE_WHOLE_PLANT: Readonly<Record<HarvestMethod, boolean>> = {
@@ -41,26 +38,6 @@ export function plantingAfterHarvest(
   return { ...planting, status: 'harvested' };
 }
 
-// half_hardy is left out because a plant that survives a light air frost is not over.
-export const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = [
-  'tender',
-  'very_tender',
-];
-
-// An unheated greenhouse sits close to outside air by dawn, so it is no shelter from a frost.
-function facesTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
-  if (isUnderCover(crop, planting)) return false;
-  return space.exposure === 'outdoor' || greenhouseProfileOf(space)?.heating === 'none';
-}
-
-function isStandingTender(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
-  if (planting.status !== 'active') return false;
-  if (carriesOverBetweenSeasons(crop)) return false;
-  if (!KILLED_BY_THE_FIRST_AUTUMN_FROST.includes(frostToleranceAtStage(crop, planting)))
-    return false;
-  return facesTheAutumn(space, crop, planting);
-}
-
 function reachedItsHarvest(crop: CropRecord, planting: Planting): boolean {
   const standing = crop.stages.findIndex((stage) => stage.stage_key === planting.current_stage_key);
   const picking = crop.stages.findIndex((stage) => stage.actions.includes('harvest'));
@@ -75,17 +52,26 @@ export function seasonYearOf(planting: Planting): number {
   return parseIsoDate(planting.started_on ?? planting.stage_entered_on).getUTCFullYear();
 }
 
+export interface SeasonWeather {
+  readonly climate: ClimateCell;
+  readonly weather: ForecastDays;
+}
+
+export function seasonEndingFrostNight(season: SeasonWeather, planting: Planting): CalendarDay {
+  return firstAutumnFrostNight(season.climate, season.weather, seasonYearOf(planting));
+}
+
 export function plantingAfterAutumn(
   space: GardenSpace,
   crop: CropRecord,
   planting: Planting,
-  climate: ClimateCell,
+  season: SeasonWeather,
   on: CalendarDay,
 ): Planting {
-  const frostDay = formatIsoDate(endOfTheGrowingSeason(climate, seasonYearOf(planting)));
-  if (on < frostDay) return planting;
-  const atTheFrost = advancedPlanting(crop, planting, frostDay);
-  if (!isStandingTender(space, crop, atTheFrost)) return planting;
+  const frostNight = seasonEndingFrostNight(season, planting);
+  if (on <= frostNight) return planting;
+  const atTheFrost = advancedPlanting(crop, planting, frostNight);
+  if (!endsAtTheAutumnFrost(space, crop, atTheFrost)) return planting;
   return { ...atTheFrost, status: statusAtTheEndOfTheSeason(crop, atTheFrost) };
 }
 
@@ -93,22 +79,22 @@ function settledPlanting(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   planting: Planting,
-  when: { readonly climate: ClimateCell; readonly on: CalendarDay },
+  when: { readonly season: SeasonWeather; readonly on: CalendarDay },
 ): Planting {
   const crop = crops.get(planting.crop_slug);
   if (crop === undefined) return planting;
-  const ended = plantingAfterAutumn(space, crop, planting, when.climate, when.on);
+  const ended = plantingAfterAutumn(space, crop, planting, when.season, when.on);
   return ended === planting ? advancedPlanting(crop, planting, when.on) : ended;
 }
 
 export function settledSpace(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
-  climate: ClimateCell,
+  season: SeasonWeather,
   on: CalendarDay,
 ): GardenSpace {
   const plantings = space.plantings.map((planting) =>
-    settledPlanting(space, crops, planting, { climate, on }),
+    settledPlanting(space, crops, planting, { season, on }),
   );
   return plantings.every((planting, at) => planting === space.plantings[at])
     ? space

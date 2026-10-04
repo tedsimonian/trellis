@@ -21,7 +21,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import type { ForecastReach } from './context.js';
 import { generateCandidates, type HeldCandidate } from './generate.js';
-import { settledSpace } from './end.js';
+import { type SeasonWeather, settledSpace } from './end.js';
 import {
   frostNightHasGone,
   supersededWeatherTasks,
@@ -146,54 +146,84 @@ function speakableHolds(held: readonly HeldCandidate[]): readonly HeldNote[] {
   );
 }
 
-export function replaySeason(input: SeasonInput): ReplayedSeason {
-  const units = unitsFor(input.spaces);
+interface Replay {
+  readonly input: SeasonInput;
+  readonly autumn: SeasonWeather;
+  readonly units: UnitPreferences;
+  readonly draw: DrawTask;
+  readonly minutesAWeek: number | null;
+  readonly ledger: Task[];
+  readonly answered: ReadonlySet<string>;
+  readonly withdrawn: Set<string>;
+  readonly takenBack: string[];
+}
+
+function minutesAWeekFor(input: SeasonInput): number | null {
   const investment = input.timeInvestment ?? null;
-  const minutesAWeek = investment === null ? null : minutesAWeekOf(investment);
+  return investment === null ? null : minutesAWeekOf(investment);
+}
+
+function replayOf(input: SeasonInput): Replay {
+  const units = unitsFor(input.spaces);
   const carried = input.carried ?? [];
   const draw = input.draw ?? synthesise;
-  const ledger: Task[] = [...carriedTasks(carried, units, draw)];
-  const answered = new Set(input.answered ?? []);
-  const days: SeededDay[] = [];
-  const withdrawn = new Set<string>(
-    carried.flatMap((day) => day.withdrawn.map((candidate) => candidate.id)),
-  );
-  const takenBack: string[] = [];
+  return {
+    input,
+    autumn: { climate: input.climate, weather: input.forecast.days },
+    units,
+    draw,
+    minutesAWeek: minutesAWeekFor(input),
+    ledger: [...carriedTasks(carried, units, draw)],
+    answered: new Set(input.answered ?? []),
+    withdrawn: new Set(carried.flatMap((day) => day.withdrawn.map((candidate) => candidate.id))),
+    takenBack: [],
+  };
+}
 
-  for (const date of planningDays(input.climate, input.forecast, input.from)) {
-    const at = parseIsoDate(date);
-    const weather = forecastFrom(input.forecast, date);
-    const released: TaskCandidate[] = [];
-    const held: HeldNote[] = [];
-    for (const space of input.spaces) {
-      const outcome = runDay({
-        at,
-        today: date,
-        units,
-        draw,
-        space: settledSpace(space, input.crops, input.climate, date),
-        crops: input.crops,
-        climate: input.climate,
-        forecast: weather.forecast,
-        forecastReach: weather.reach,
-        minutesAWeek,
-        openTasks: openIn(ledger, space.id, at, withdrawn),
-        answered,
-        unanswered: [],
-        releasedThisWeek: releasedInTheWeekBefore(ledger, at),
-      });
-      for (const task of [...outcome.superseded, ...outcome.withdrawn]) {
-        withdrawn.add(task.id);
-        takenBack.push(task.id);
-      }
-      ledger.push(...outcome.tasks);
-      released.push(...outcome.released);
-      held.push(...speakableHolds(outcome.held));
+function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
+  const { input, ledger, withdrawn } = replay;
+  const at = parseIsoDate(date);
+  const weather = forecastFrom(input.forecast, date);
+  const released: TaskCandidate[] = [];
+  const held: HeldNote[] = [];
+  for (const space of input.spaces) {
+    const outcome = runDay({
+      at,
+      today: date,
+      units: replay.units,
+      draw: replay.draw,
+      space: settledSpace(space, input.crops, replay.autumn, date),
+      crops: input.crops,
+      climate: input.climate,
+      forecast: weather.forecast,
+      forecastReach: weather.reach,
+      minutesAWeek: replay.minutesAWeek,
+      openTasks: openIn(ledger, space.id, at, withdrawn),
+      answered: replay.answered,
+      unanswered: [],
+      releasedThisWeek: releasedInTheWeekBefore(ledger, at),
+    });
+    for (const task of [...outcome.superseded, ...outcome.withdrawn]) {
+      withdrawn.add(task.id);
+      replay.takenBack.push(task.id);
     }
-    days.push({ date, released, held, withdrawn: [] });
+    ledger.push(...outcome.tasks);
+    released.push(...outcome.released);
+    held.push(...speakableHolds(outcome.held));
   }
+  return { date, released, held, withdrawn: [] };
+}
 
-  return { days: days.map((day) => partitioned(day, withdrawn)), units, withdrawn: takenBack };
+export function replaySeason(input: SeasonInput): ReplayedSeason {
+  const replay = replayOf(input);
+  const days = planningDays(input.climate, input.forecast, input.from).map((date) =>
+    replayedDay(replay, date),
+  );
+  return {
+    days: days.map((day) => partitioned(day, replay.withdrawn)),
+    units: replay.units,
+    withdrawn: replay.takenBack,
+  };
 }
 
 function partitioned(day: SeededDay, withdrawn: ReadonlySet<string>): SeededDay {

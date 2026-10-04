@@ -182,6 +182,6 @@ export function taskDetail(
         : figuresFrom(candidate.justification.crop_fields, crop, family, units),
     technique: techniqueFor(task.template_id),
     whyNow,
-    primaryLabel: jobPrimaryLabel(family),
+    primaryLabel: jobPrimaryLabel(task.template_id),
   };
 }

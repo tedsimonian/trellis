@@ -425,11 +425,12 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
   let candidates = 0;
 
   let spaces = run.spaces;
+  const season = { climate: run.climate, weather: recording.days };
 
   for (const date of dates) {
     const at = parseIsoDate(date);
     expireClosed(resolutions, at, date);
-    spaces = spaces.map((space) => settledSpace(space, run.crops, run.climate, date));
+    spaces = spaces.map((space) => settledSpace(space, run.crops, season, date));
     const weather = forecastOn(recording, date);
 
     for (const space of spaces) {

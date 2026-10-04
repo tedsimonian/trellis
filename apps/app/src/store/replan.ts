@@ -165,12 +165,13 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
   const kept = withoutWorkForWhatIsGone(wire.days, input.spaces, today, input.answered);
   const before = kept.filter((day) => day.date < today);
   const carried = seasonFromWire({ ...wire, days: kept }).days.filter((day) => day.date < today);
+  const forecast = splicedForecast(wire.forecast, ahead, today);
 
   const replayed = replaySeason({
     spaces: input.spaces,
     crops: input.crops,
     climate: wire.climate,
-    forecast: readForecast(ahead),
+    forecast: readForecast(forecast),
     from: today,
     timeInvestment: wire.timeInvestment,
     carried,
@@ -198,7 +199,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
         ...wire,
         spaces: input.spaces,
         crops: Object.fromEntries(input.crops),
-        forecast: splicedForecast(wire.forecast, ahead, today),
+        forecast,
         days,
       },
       today,

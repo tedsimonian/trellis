@@ -1,13 +1,14 @@
 import {
   calendarDaySchema,
   type CalendarDay,
-  formatIsoDate,
+  facesTheOutdoorNight,
+  forecastDays,
   type GardenSpace,
   isResting,
   type Planting,
   wasRestedWhileAway,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
+import { seasonEndingFrostNight, type SeasonWeather } from '@trellis/task-engine';
 import { z } from 'zod';
 
 import { daysBetween } from '../model/calendar';
@@ -50,21 +51,17 @@ function placeOfGarden(spaces: readonly GardenSpace[]): AwayPlace {
   return only === undefined ? { kind: 'garden' } : { kind: 'space', name: only.name };
 }
 
-function endedOn(season: Season, planting: Planting): CalendarDay {
-  return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
-}
-
 function plantsThatFailed(season: Season): readonly Planting[] {
   return season.spaces.flatMap((space) =>
     space.plantings.filter((planting) => planting.status === 'failed'),
   );
 }
 
-function endingOf(season: Season, planting: Planting): AwayEnding | null {
+function endingOf(season: Season, autumn: SeasonWeather, planting: Planting): AwayEnding | null {
   const crop = season.crops.get(planting.crop_slug);
   return crop === undefined
     ? null
-    : { crop: crop.common_name.toLowerCase(), on: endedOn(season, planting) };
+    : { crop: crop.common_name.toLowerCase(), on: seasonEndingFrostNight(autumn, planting) };
 }
 
 function insideTheAbsence(ending: AwayEnding, from: CalendarDay, today: CalendarDay): boolean {
@@ -77,15 +74,21 @@ function later(held: AwayEnding | null, ending: AwayEnding): AwayEnding {
 
 function endedIn(season: Season, from: CalendarDay, today: CalendarDay): AwayEnding | null {
   let latest: AwayEnding | null = null;
+  const autumn = { climate: season.climate, weather: forecastDays(season.forecast.days) };
   for (const planting of plantsThatFailed(season)) {
-    const ending = endingOf(season, planting);
+    const ending = endingOf(season, autumn, planting);
     if (ending === null || !insideTheAbsence(ending, from, today)) continue;
     latest = later(latest, ending);
   }
   return latest;
 }
 
+function keepsTheOutdoorSeason(space: GardenSpace): boolean {
+  return tendedOverTheAbsence(space) && facesTheOutdoorNight(space.exposure);
+}
+
 function seasonHasTurned(season: Season, days: number): boolean {
+  if (!season.spaces.some(keepsTheOutdoorSeason)) return false;
   return days >= season.climate.growing_season_days;
 }
 
