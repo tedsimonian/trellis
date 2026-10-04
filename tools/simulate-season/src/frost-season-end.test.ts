@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, lastUsableDate } from '@trellis/domain';
+import { calendarDay, forecastSchema, lastUsableDate, plantingSchema } from '@trellis/domain';
 import {
   loadGuardedCell,
   loadSpaceFiles,
@@ -18,8 +18,12 @@ import { simulateSeason, type SeasonResult } from './simulate.js';
 const FIRST_DAY = calendarDay('2027-03-01');
 const RECORDED_FROST_NIGHT = '2027-10-24';
 
-async function tomatoSeason(): Promise<SeasonResult> {
-  const spaces = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+type Spaces = Awaited<ReturnType<typeof loadSpaceFiles>>;
+
+async function tomatoSeason(
+  planted: (spaces: Spaces) => Spaces = (spaces) => spaces,
+): Promise<SeasonResult> {
+  const spaces = planted(await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']));
   const [account] = spaces;
   assert.ok(account);
   const recording = forecastSchema.parse(
@@ -53,4 +57,39 @@ await test('a tender plant is picked until the recorded frost and asked for ever
     .filter((entry) => entry.family === 'harvest')
     .map((entry) => entry.releasedOn);
   assert.equal(pickings.at(-1), RECORDED_FROST_NIGHT);
+});
+
+function withLettuceBesideTheTomato(spaces: Spaces): Spaces {
+  return spaces.map((space) => ({
+    ...space,
+    plantings: [
+      ...space.plantings,
+      plantingSchema.parse({
+        id: 'planting-lettuce',
+        container_id: 'tomato-bed',
+        crop_slug: 'lettuce',
+        quantity: 6,
+        source: 'seed',
+        status: 'active',
+        current_stage_key: 'vegetative',
+        stage_entered_on: '2027-10-15',
+        started_on: '2027-09-15',
+      }),
+    ],
+  }));
+}
+
+await test('a bed with something else to cover still gets its cover card on the last-picking night', async () => {
+  const season = await tomatoSeason(withLettuceBesideTheTomato);
+  const onTheFrost = season.resolutions.filter(
+    (entry) =>
+      entry.family === 'frost.protect' && lastUsableDate(entry.task) === RECORDED_FROST_NIGHT,
+  );
+  const lettuceCover = onTheFrost.filter(
+    (entry) =>
+      entry.task.template_id === 'frost.protect.cover' &&
+      entry.task.planting_id === 'planting-lettuce',
+  );
+  assert.ok(lettuceCover.length > 0);
+  assert.ok(onTheFrost.some((entry) => entry.task.template_id === 'frost.protect.last_picking'));
 });

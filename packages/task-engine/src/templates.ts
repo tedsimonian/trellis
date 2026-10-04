@@ -33,6 +33,7 @@ export type WorkGroup =
   | 'prune.pinch.growing_tip'
   | 'pollinate.by_insects'
   | 'frost.protect.cover'
+  | 'frost.protect.last_picking'
   | 'heat.protect'
   | 'greenhouse.condition.hold_band'
   | 'greenhouse.vent'
@@ -854,7 +855,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'frost.protect.last_picking',
     family: 'frost.protect',
-    work_group: 'frost.protect.cover',
+    work_group: 'frost.protect.last_picking',
     required_slots: [
       'plant_names',
       'container_label',

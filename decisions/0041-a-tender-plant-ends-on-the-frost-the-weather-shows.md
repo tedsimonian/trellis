@@ -1,4 +1,4 @@
-# 0040 — A tender plant ends on the frost the weather shows
+# 0041 — A tender plant ends on the frost the weather shows
 
 A tender plant outdoors, or in an unheated greenhouse, ended on the average first autumn frost date,
 whatever the weather did. In Minneapolis in 2027 that is 14 October. The real first frost came on
@@ -18,20 +18,22 @@ weather history from spring to today, and no new store is needed.
 last spring frost and the average first autumn frost. A frost earlier than that midpoint is a late
 spring frost and does not end anything.
 
-- The first night in the frost band a frost card is raised for is the frost night. The plant ends
-  the morning after it.
-- Once the average date has passed, a day the weather says nothing about, or gives no frost answer
-  for, counts as the frost night. A phone with no weather at all ends the plant on the night of the
-  average date, as before.
+- The first night in the frost band is the frost night. The plant ends the morning after it.
+- A day the forecast gives no frost answer for is skipped. It is not taken for the frost night.
+- When no answered night is in the frost band, the plant ends the night after the last answered day,
+  and never before the average date. A phone with no answered day at all ends the plant on the night
+  of the average date, as before.
 
-The same night is what the away screen and the diary name for a plant that did not make it.
+The plant records the day it ended. That day, not the weather, is what the away screen and the
+diary name for a plant that did not make it, so trimming old forecast days cannot move it.
 
 ## The last picking
 
-When the forecast shows that night, the frost card for a container holding a tender plant at its
-picking stage is `frost.protect.last_picking`, not a cover card. It names every such plant in the
-container and asks for everything worth having to be picked before the frost. It is the same job as
-the cover card, so it moves and is withdrawn with the forecast as a frost card does.
+When the forecast shows that night, a tender plant at its picking stage gets
+`frost.protect.last_picking`. It names every such plant in the container and asks for everything
+worth having to be picked before the frost. It is its own job, apart from the cover card, and stays a
+frost card, so it moves and is withdrawn with the forecast. Any other plant in the container that
+needs cover still gets the cover card for the same night.
 
 ## What this rules out
 
@@ -42,5 +44,5 @@ the cover card, so it moves and is withdrawn with the forecast as a frost card d
 
 - A tender plant not yet at its picking stage still gets a cover card, and is still marked failed
   the morning after the frost.
-- If the app is not opened for longer than the forecast reaches, the plant can end on a day the
-  weather never answered, even though a later forecast would have shown no frost.
+- If the app is not opened for longer than the forecast reaches, a frost in that gap is never seen,
+  and the plant ends on the first frost a later forecast shows.

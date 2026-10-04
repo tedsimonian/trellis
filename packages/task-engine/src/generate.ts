@@ -1817,28 +1817,43 @@ interface FrostCard {
 
 const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
 
-function frostCardFor(
+function lastPickingCards(picking: readonly ResolvedPlanting[]): readonly FrostCard[] {
+  const first = picking[0];
+  if (first === undefined) return [];
+  const names = new Set(picking.map(({ crop }) => crop.common_name.toLowerCase()));
+  return [
+    {
+      item: first,
+      ruleId: LAST_PICKING_TEMPLATE,
+      templateId: LAST_PICKING_TEMPLATE,
+      named: { plant_names: namePhrase([...names]) },
+    },
+  ];
+}
+
+function coverCards(
+  context: GenerationContext,
+  speaker: ResolvedPlanting | null,
+): readonly FrostCard[] {
+  if (speaker === null) return [];
+  return [
+    {
+      item: speaker,
+      ruleId: 'frost.protect.cover',
+      templateId: frostTemplateFor(context),
+      named: { plant_name: speaker.crop.common_name.toLowerCase() },
+    },
+  ];
+}
+
+function frostCardsFor(
   context: GenerationContext,
   frost: FrostGroup,
   night: CalendarDay,
-): FrostCard {
+): readonly FrostCard[] {
   const picking = pickedBeforeTheFrost(context, frost.group, night);
-  const first = picking[0];
-  if (first === undefined) {
-    return {
-      item: frost.speaker,
-      ruleId: 'frost.protect.cover',
-      templateId: frostTemplateFor(context),
-      named: { plant_name: frost.speaker.crop.common_name.toLowerCase() },
-    };
-  }
-  const names = new Set(picking.map(({ crop }) => crop.common_name.toLowerCase()));
-  return {
-    item: first,
-    ruleId: LAST_PICKING_TEMPLATE,
-    templateId: LAST_PICKING_TEMPLATE,
-    named: { plant_names: namePhrase([...names]) },
-  };
+  const covered = frost.group.filter((item) => !picking.includes(item));
+  return [...lastPickingCards(picking), ...coverCards(context, frostSpeakerIn(context, covered))];
 }
 
 function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
@@ -1898,8 +1913,27 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
     return false;
   }
 
-  const card = frostCardFor(context, frost, day.date);
+  pushFrostCards(builder, frost, { day, band, nightsAway, bounds });
+  return true;
+}
+
+interface FrostNight {
+  readonly day: FrostAnsweredDay;
+  readonly band: 'high' | 'elevated';
+  readonly nightsAway: number;
+  readonly bounds: BandedWindow;
+}
+
+function pushFrostCards(builder: Builder, frost: FrostGroup, night: FrostNight): void {
+  for (const card of frostCardsFor(builder.context, frost, night.day.date)) {
+    pushFrostCard(builder, card, night);
+  }
+}
+
+function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): void {
+  const { context } = builder;
   const { crop, planting } = card.item;
+  const { day, band, bounds } = night;
   push(builder, {
     planting_id: planting.id,
     family: 'frost.protect',
@@ -1908,7 +1942,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
     slot_values: {
       ...card.named,
       container_label: containerLabel(context, planting.container_id),
-      frost_night: frostNightPhrase(nightsAway, frostNight),
+      frost_night: frostNightPhrase(night.nightsAway, parseIsoDate(day.date)),
       frost_probability_percent: Math.round(day.frost_probability * 100),
       temperature_min: day.temperature_min_c,
     },
@@ -1925,7 +1959,6 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
       precondition: `frost probability on ${day.date} stays at or above the ${band} band`,
     },
   });
-  return true;
 }
 
 function heatAtRisk(context: GenerationContext, item: ResolvedPlanting): CropHeat | null {

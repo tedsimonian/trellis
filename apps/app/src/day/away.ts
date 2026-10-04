@@ -2,13 +2,12 @@ import {
   calendarDaySchema,
   type CalendarDay,
   facesTheOutdoorNight,
-  forecastDays,
   type GardenSpace,
   isResting,
   type Planting,
   wasRestedWhileAway,
 } from '@trellis/domain';
-import { seasonEndingFrostNight, type SeasonWeather } from '@trellis/task-engine';
+import { seasonEndedOn } from '@trellis/task-engine';
 import { z } from 'zod';
 
 import { daysBetween } from '../model/calendar';
@@ -57,11 +56,11 @@ function plantsThatFailed(season: Season): readonly Planting[] {
   );
 }
 
-function endingOf(season: Season, autumn: SeasonWeather, planting: Planting): AwayEnding | null {
+function endingOf(season: Season, planting: Planting): AwayEnding | null {
   const crop = season.crops.get(planting.crop_slug);
   return crop === undefined
     ? null
-    : { crop: crop.common_name.toLowerCase(), on: seasonEndingFrostNight(autumn, planting) };
+    : { crop: crop.common_name.toLowerCase(), on: seasonEndedOn(season.climate, planting) };
 }
 
 function insideTheAbsence(ending: AwayEnding, from: CalendarDay, today: CalendarDay): boolean {
@@ -74,9 +73,8 @@ function later(held: AwayEnding | null, ending: AwayEnding): AwayEnding {
 
 function endedIn(season: Season, from: CalendarDay, today: CalendarDay): AwayEnding | null {
   let latest: AwayEnding | null = null;
-  const autumn = { climate: season.climate, weather: forecastDays(season.forecast.days) };
   for (const planting of plantsThatFailed(season)) {
-    const ending = endingOf(season, autumn, planting);
+    const ending = endingOf(season, planting);
     if (ending === null || !insideTheAbsence(ending, from, today)) continue;
     latest = later(latest, ending);
   }

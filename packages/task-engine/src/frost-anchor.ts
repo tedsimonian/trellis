@@ -74,27 +74,21 @@ function laterOf(one: CalendarDay, other: CalendarDay): CalendarDay {
   return one > other ? one : other;
 }
 
-function endsTheWait(day: ForecastDay, average: CalendarDay): boolean {
-  if (isFrostyNight(day)) return true;
-  return !frostWasAnswered(day) && day.date >= average;
-}
-
-// Decision 0040: which night ends a tender plant, and what stands in for a night the weather never answered.
+// Decision 0041: which night ends a tender plant, and what stands in when the weather shows no frost.
 export function firstAutumnFrostNight(
   climate: ClimateCell,
   weather: ForecastDays,
   year: number,
 ): CalendarDay {
+  const opens = autumnOpensOn(climate, year);
+  const answered = [...weather.inDateOrder()].filter(
+    (day) => day.date >= opens && frostWasAnswered(day),
+  );
+  const frosty = answered.find(isFrostyNight);
+  if (frosty !== undefined) return frosty.date;
   const average = formatIsoDate(endOfTheGrowingSeason(climate, year));
-  let unheard = autumnOpensOn(climate, year);
-  const autumn = [...weather.inDateOrder()].filter((day) => day.date >= unheard);
-  for (const day of autumn) {
-    const silent = laterOf(unheard, average);
-    if (day.date > silent) return silent;
-    if (endsTheWait(day, average)) return day.date;
-    unheard = nightAfter(day.date);
-  }
-  return laterOf(unheard, average);
+  const last = answered.at(-1);
+  return last === undefined ? average : laterOf(nightAfter(last.date), average);
 }
 
 export function usedLateFrostAnchor(

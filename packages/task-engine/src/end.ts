@@ -3,6 +3,7 @@ import {
   type CalendarDay,
   type ClimateCell,
   type ForecastDays,
+  formatIsoDate,
   type GardenSpace,
   type HarvestMethod,
   parseIsoDate,
@@ -10,7 +11,7 @@ import {
   type PlantingStatus,
 } from '@trellis/domain';
 
-import { firstAutumnFrostNight } from './frost-anchor.js';
+import { endOfTheGrowingSeason, firstAutumnFrostNight } from './frost-anchor.js';
 import { endsAtTheAutumnFrost } from './generate.js';
 import { advancedPlanting } from './stage.js';
 
@@ -57,8 +58,8 @@ export interface SeasonWeather {
   readonly weather: ForecastDays;
 }
 
-export function seasonEndingFrostNight(season: SeasonWeather, planting: Planting): CalendarDay {
-  return firstAutumnFrostNight(season.climate, season.weather, seasonYearOf(planting));
+export function seasonEndedOn(climate: ClimateCell, planting: Planting): CalendarDay {
+  return planting.ended_on ?? formatIsoDate(endOfTheGrowingSeason(climate, seasonYearOf(planting)));
 }
 
 export function plantingAfterAutumn(
@@ -68,11 +69,15 @@ export function plantingAfterAutumn(
   season: SeasonWeather,
   on: CalendarDay,
 ): Planting {
-  const frostNight = seasonEndingFrostNight(season, planting);
+  const frostNight = firstAutumnFrostNight(season.climate, season.weather, seasonYearOf(planting));
   if (on <= frostNight) return planting;
   const atTheFrost = advancedPlanting(crop, planting, frostNight);
   if (!endsAtTheAutumnFrost(space, crop, atTheFrost)) return planting;
-  return { ...atTheFrost, status: statusAtTheEndOfTheSeason(crop, atTheFrost) };
+  return {
+    ...atTheFrost,
+    status: statusAtTheEndOfTheSeason(crop, atTheFrost),
+    ended_on: frostNight,
+  };
 }
 
 function settledPlanting(
