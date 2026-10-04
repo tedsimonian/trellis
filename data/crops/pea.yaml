@@ -5,7 +5,7 @@
 # date rather than the average one.
 
 slug: pea
-version: 2
+version: 3
 common_name: Pea
 scientific_name: Pisum sativum
 crop_family: fabaceae
@@ -38,13 +38,17 @@ suitability:
   # NC State Table 18-1, 2 gallon, which is 7.6 L.
   container_volume_min_l: 7.6
   container_kinds: [plot, container]
-  indoor_viable: 'no'
+  # Utah State: "Lettuce, peas and many herbs generally do well when grown indoors",
+  # with dwarf varieties preferred.
+  indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   # Utah State: "Most pea varieties are self-supporting during growth." The
   # source offers a cage or a trellis as a convenience for taller varieties
   # rather than as a requirement, so the record does not demand one.
   support_required: none
   confidence: high
+  field_confidence:
+    indoor_viable: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
@@ -67,7 +71,30 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Table 18-1, Minimum container size needed for vegetables, peas row
-  conflicts: []
+    - tier: 1
+      publisher: Utah State University Extension
+      title: 'Ask an Expert: Five Tips for Indoor Gardening'
+      url: https://extension.usu.edu/news_sections/gardening/indoor-gardening
+      read_on: 2026-10-04
+      curator: ted
+      locator: Tips 1 and 5, light and what grows indoors
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Small-scale hydroponics
+      url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics
+      read_on: 2026-10-04
+      curator: ted
+      locator: All year long, the crops for NFT systems, and Lighting
+  conflicts:
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Sources disagree on whether a window is light enough. Utah State says a west or
+        south window gives enough light for many crops, and also lights its indoor crops
+        with fluorescent tubes about six inches above them. Minnesota says supplemental
+        lighting is almost always necessary indoors. The record takes the stricter
+        reading, because an indoor plan runs through the winter, when a window gives the
+        least light.
 
 medium:
   media: [garden_soil, raised_bed_mix, soilless_potting_mix]

@@ -7,6 +7,7 @@ import type {
   GreenhouseThermometer,
   GreenhouseVentilation,
   Location,
+  GrowLight,
   PlantingStatus,
   ReadinessMark,
   ShadeLevel,
@@ -56,6 +57,11 @@ export type SetSpacePlaceCall = (
   spaceId: string,
   place: Location,
   cell: ClimateCell,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+export type SetSpaceGrowLightCall = (
+  spaceId: string,
+  growLight: GrowLight,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetContainerSizeCall = (
@@ -185,6 +191,7 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setSun: SetSpaceSunCall;
   readonly setThermometer: SetGreenhouseThermometerCall;
   readonly setVents: SetGreenhouseVentilationCall;
+  readonly setGrowLight: SetSpaceGrowLightCall;
   readonly setContainerSize: SetContainerSizeCall;
   readonly setContainerCount: SetContainerQuantityCall;
   readonly setContainerResting: SetContainerRestingCall;
@@ -378,6 +385,7 @@ type BedEdit = Extract<
       | 'sun'
       | 'thermometer'
       | 'vents'
+      | 'growLight'
       | 'resting'
       | 'restedWhileAway'
       | 'restOffered'
@@ -395,6 +403,7 @@ const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = 
   sun: (steps, space, edit) => steps.setSun(space, edit.hours ?? null, edit.shade),
   thermometer: (steps, space, edit) => steps.setThermometer(space, edit.thermometer),
   vents: (steps, space, edit) => steps.setVents(space, edit.ventilation),
+  growLight: (steps, space, edit) => steps.setGrowLight(space, edit.growLight),
   resting: (steps, space, edit) => steps.setResting(space, edit.since),
   restedWhileAway: (steps, space, edit) => steps.recordRestWhileAway(space, edit.on),
   restOffered: (steps, space, edit) => steps.recordRestOffer(space, edit.on),

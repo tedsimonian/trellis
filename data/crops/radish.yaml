@@ -6,7 +6,7 @@
 # every source that gives a number uses.
 
 slug: radish
-version: 3
+version: 4
 common_name: Radish
 scientific_name: Raphanus sativus
 gbif_usage_key: 3042782
@@ -49,10 +49,14 @@ suitability:
   # NC State Table 18-1, 2 quart. Two US quarts is 1.9 L.
   container_volume_min_l: 1.9
   container_kinds: [plot, container]
-  indoor_viable: 'no'
+  # Virginia Tech: "For a quick-growing crop, try radishes." Vermont suggests radishes
+  # among the salad extras grown indoors, and calls artificial lighting the better option.
+  indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   support_required: none
   confidence: high
+  field_confidence:
+    indoor_viable: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
@@ -82,7 +86,36 @@ suitability:
       read_on: 2026-08-07
       curator: ted
       locator: Table 18-1, Minimum container size needed for vegetables, radish row
-  conflicts: []
+    - tier: 1
+      publisher: Virginia Cooperative Extension
+      title: Vegetable Gardening in Containers
+      url: https://www.pubs.ext.vt.edu/426/426-336/426-336.html
+      read_on: 2026-10-04
+      curator: ted
+      locator: Indoor container gardening with vegetables
+    - tier: 1
+      publisher: University of Vermont Extension
+      title: Growing Greens Indoors in Winter
+      url: https://www.uvm.edu/extension/news/growing-greens-indoors-winter
+      read_on: 2026-10-04
+      curator: ted
+      locator: Containers, light and the salad extras
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Small-scale hydroponics
+      url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics
+      read_on: 2026-10-04
+      curator: ted
+      locator: All year long, the crops for NFT systems, and Lighting
+  conflicts:
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Sources disagree on whether a window is light enough. Virginia Tech says a sunny
+        south window "is a must" and asks for added light only for fruiting crops in
+        winter. Vermont calls lights the better option, and Minnesota says they are
+        almost always necessary indoors. The record takes the stricter reading, because
+        an indoor plan runs through the winter, when a window gives the least light.
 
 medium:
   # The fill, not the container. Which of the three a given planting gets is

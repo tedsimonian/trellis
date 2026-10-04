@@ -18,6 +18,8 @@ import {
   BESIDE_LABEL,
   CONTAINER_CHOICE_LABEL,
   CONTAINER_TYPE_LABEL,
+  DO_YOU_HAVE_A_GROW_LIGHT,
+  GROW_LIGHT_LABEL,
   HOURS_OF_SUN_ON_A_SUNNY_DAY,
   HOW_MANY,
   IF_IT_NEEDS_FILLING,
@@ -31,18 +33,24 @@ import {
   SHADED_FROM_OUTSIDE_BODY,
   SOIL_DEPTH,
   SUN_HOURS_LABEL,
+  THE_WINDOW_IT_SITS_BY,
+  WHAT_A_GROW_LIGHT_IS,
   WHAT_IS_IT_MADE_OF,
   WHAT_IS_IT_MOST_LIKE,
   WHAT_IT_GROWS_IN,
   WHAT_IT_SITS_IN,
+  WHICH_WAY_THE_WINDOW_FACES,
+  WINDOW_LABEL,
 } from './onboarding-copy';
 import {
   ABOVE_ANSWERS,
   ALREADY_FILLED_ANSWERS,
   ALREADY_GROWING_ANSWERS,
   BESIDE_ANSWERS,
+  GROW_LIGHT_ANSWERS,
   MATERIAL_ANSWERS,
   SUN_HOURS_ANSWERS,
+  WINDOW_ANSWERS,
 } from '../model/answers';
 
 export type QuestionId =
@@ -56,6 +64,8 @@ export type QuestionId =
   | 'alreadyFilled'
   | 'alreadyGrowing'
   | 'sunHours'
+  | 'window'
+  | 'growLight'
   | 'beside'
   | 'above';
 
@@ -133,6 +143,28 @@ export const SUN_QUESTION: Question = {
   title: SUN,
   body: HOURS_OF_SUN_ON_A_SUNNY_DAY,
   answered: { kind: 'choice', options: SUN_OPTIONS },
+};
+
+export const WINDOW_QUESTION: Question = {
+  id: 'window',
+  question: 3,
+  title: WHICH_WAY_THE_WINDOW_FACES,
+  body: THE_WINDOW_IT_SITS_BY,
+  answered: {
+    kind: 'choice',
+    options: WINDOW_ANSWERS.map((value) => ({ value, label: WINDOW_LABEL[value] })),
+  },
+};
+
+export const GROW_LIGHT_QUESTION: Question = {
+  id: 'growLight',
+  question: 3,
+  title: DO_YOU_HAVE_A_GROW_LIGHT,
+  body: WHAT_A_GROW_LIGHT_IS,
+  answered: {
+    kind: 'choice',
+    options: GROW_LIGHT_ANSWERS.map((value) => ({ value, label: GROW_LIGHT_LABEL[value] })),
+  },
 };
 
 const BESIDE_OPTIONS: readonly ChoiceOption[] = BESIDE_ANSWERS.map((value) => ({

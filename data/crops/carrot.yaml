@@ -5,7 +5,7 @@
 # last frost date.
 
 slug: carrot
-version: 2
+version: 3
 common_name: Carrot
 scientific_name: Daucus carota subsp. sativus
 crop_family: apiaceae
@@ -48,7 +48,9 @@ suitability:
   # for Maryland's larger figure.
   container_volume_min_l: 1.9
   container_kinds: [plot, container]
-  indoor_viable: 'no'
+  # Virginia Tech: "Carrots are slower, but can be grown in the same way; use the
+  # small-rooted varieties, such as Little Finger, for best results indoors."
+  indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   support_required: none
   confidence: medium
@@ -81,6 +83,27 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Minimum container size, carrots row
+    - tier: 1
+      publisher: Virginia Cooperative Extension
+      title: Vegetable Gardening in Containers
+      url: https://www.pubs.ext.vt.edu/426/426-336/426-336.html
+      read_on: 2026-10-04
+      curator: ted
+      locator: Indoor container gardening with vegetables
+    - tier: 1
+      publisher: University of Vermont Extension
+      title: Growing Greens Indoors in Winter
+      url: https://www.uvm.edu/extension/news/growing-greens-indoors-winter
+      read_on: 2026-10-04
+      curator: ted
+      locator: Containers, light and the salad extras
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Small-scale hydroponics
+      url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics
+      read_on: 2026-10-04
+      curator: ted
+      locator: All year long, the crops for NFT systems, and Lighting
   conflicts:
     - field: container_volume_min_l
       resolution: unresolved
@@ -92,6 +115,14 @@ suitability:
         table, and a depth and a volume read from two documents would describe no
         container either of them meant. Maryland's figure is the more generous of
         the two and a gardener who follows it is not doing anything wrong.
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Sources disagree on whether a window is light enough. Virginia Tech says a sunny
+        south window "is a must" and asks for added light only for fruiting crops in
+        winter. Vermont calls lights the better option, and Minnesota says they are
+        almost always necessary indoors. The record takes the stricter reading, because
+        an indoor plan runs through the winter, when a window gives the least light.
 
 medium:
   # The fill, not the container. Which of the three a given planting gets is

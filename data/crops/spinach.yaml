@@ -5,7 +5,7 @@
 # frost date.
 
 slug: spinach
-version: 2
+version: 3
 common_name: Spinach
 scientific_name: Spinacia oleracea
 crop_family: amaranthaceae
@@ -47,7 +47,10 @@ suitability:
   # NC State Table 18-1, 1 gallon. One US gallon is 3.8 L.
   container_volume_min_l: 3.8
   container_kinds: [plot, container]
-  indoor_viable: 'no'
+  # Vermont lists spinach among the greens suited to growing indoors in containers, and
+  # calls artificial lighting "a better option" than a windowsill. Minnesota names it among
+  # the leafy greens suited to growing indoors under lights.
+  indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   support_required: none
   confidence: medium
@@ -80,6 +83,20 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Cool Season Vegetables, Hardy Vegetables, which lists spinach
+    - tier: 1
+      publisher: University of Vermont Extension
+      title: Growing Greens Indoors in Winter
+      url: https://www.uvm.edu/extension/news/growing-greens-indoors-winter
+      read_on: 2026-10-04
+      curator: ted
+      locator: Containers, light and the salad extras
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Small-scale hydroponics
+      url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics
+      read_on: 2026-10-04
+      curator: ted
+      locator: All year long, the crops for NFT systems, and Lighting
   conflicts:
     - field: sun_requirement
       resolution: unresolved
@@ -91,6 +108,14 @@ suitability:
         hours behind it is what the recommendation gate compares a space
         against, and it takes the cooler-end band because the same crop bolts out
         of a summer bed. The group is medium partly for this reason.
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Sources disagree on whether a window is light enough. Vermont says a sunny south
+        windowsill "might do the trick" and calls lights the better option. Minnesota
+        says supplemental lighting "is almost always necessary". The record takes the
+        stricter reading, because an indoor plan runs through the winter, when a window
+        gives the least light.
 
 medium:
   # The fill, not the container. Which of the three a given planting gets is

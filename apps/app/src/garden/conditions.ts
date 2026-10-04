@@ -20,6 +20,7 @@ import {
 import {
   barelyTooShallowLine,
   conditionLabel,
+  needsAGrowLightLine,
   neverReachesTheGroundLine,
   noSowingLeftLine,
   noSowingToStandBehindLine,
@@ -33,6 +34,7 @@ import {
   wrongContainerLine,
   wrongFillLine,
 } from './onboarding-copy';
+import type { IndoorLight } from './light';
 import { GROWING_CONDITIONS, type CropStatus, type GrowingCondition } from './verdicts';
 
 export type ConditionMark = 'met' | 'unmet' | 'not_said' | 'not_asked_yet';
@@ -48,7 +50,8 @@ export type StruggleKind =
   | 'wrong_container'
   | 'not_deep_enough'
   | 'wrong_fill'
-  | 'not_enough_sun';
+  | 'not_enough_sun'
+  | 'needs_a_grow_light';
 
 export interface Struggle {
   readonly kind: StruggleKind;
@@ -70,6 +73,7 @@ export interface SpaceFacts {
   readonly exposure: Exposure;
   readonly containers: readonly ContainerFacts[];
   readonly sunHours: number | undefined;
+  readonly light: IndoorLight | undefined;
   readonly climate: ClimateCell;
   readonly today: Date;
 }
@@ -97,6 +101,7 @@ const CAN_BE_OVERRULED: Readonly<Record<StruggleKind, boolean>> = {
   not_deep_enough: true,
   wrong_fill: true,
   not_enough_sun: true,
+  needs_a_grow_light: true,
   never_reaches_the_ground: false,
   no_sowing_to_stand_behind: false,
 };
@@ -268,11 +273,20 @@ function growingMediumMet(asked: Asked): Answer {
 
 // Why a gardener who does not know their sun is never narrowed on it: decisions/0028
 function sunlightMet(asked: Asked): Answer {
+  if (asked.facts.exposure === 'indoor') return indoorLightMet(asked);
   const counted = asked.facts.sunHours;
   if (counted === undefined) return 'not_said';
   const needs = asked.crop.suitability.sun_hours_min;
   if (needs <= counted) return 'met';
   return { kind: 'not_enough_sun', reason: notEnoughSunLine(needs, counted) };
+}
+
+// Which crops a window alone can light: decisions/0041
+function indoorLightMet(asked: Asked): Answer {
+  const { light } = asked.facts;
+  if (light === undefined) return 'not_said';
+  if (light.growLight !== 'none' || asked.crop.suitability.indoor_viable === 'yes') return 'met';
+  return { kind: 'needs_a_grow_light', reason: needsAGrowLightLine() };
 }
 
 function sowingWindowMet(asked: Asked): Answer {

@@ -53,7 +53,10 @@ suitability:
   # NC State Table 18-1, 5 gallon. Five US gallons is 18.9 L.
   container_volume_min_l: 18.9
   container_kinds: [plot, container]
-  indoor_viable: 'no'
+  # Utah State: "Smaller tomato varieties are best suited for indoor growing", under a
+  # fluorescent light. Virginia Tech: fruiting vegetables "will also need supplemental light,
+  # during winter months."
+  indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   support_required: stake
   confidence: high
@@ -86,6 +89,27 @@ suitability:
       read_on: 2026-08-07
       curator: ted
       locator: Plant growth and development, temperature
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Growing Tomatoes in Winter
+      url: https://extension.usu.edu/news_sections/gardening/tomatoes
+      read_on: 2026-10-04
+      curator: ted
+      locator: Varieties for indoors, and light
+    - tier: 1
+      publisher: Virginia Cooperative Extension
+      title: Vegetable Gardening in Containers
+      url: https://www.pubs.ext.vt.edu/426/426-336/426-336.html
+      read_on: 2026-10-04
+      curator: ted
+      locator: Indoor container gardening with vegetables
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Get growing with indoor kitchen garden
+      url: https://extension.illinois.edu/news-releases/get-growing-indoor-kitchen-garden
+      read_on: 2026-10-04
+      curator: ted
+      locator: Lettuce, and patio tomatoes
   conflicts:
     - field: frost_tolerance
       resolution: higher_tier_won

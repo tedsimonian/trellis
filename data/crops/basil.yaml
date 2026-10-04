@@ -45,6 +45,8 @@ suitability:
   # 10.2 cm.
   container_depth_min_cm: 10.2
   container_kinds: [plot, container]
+  # Maryland: "Annual herbs like basil can be grown indoors year-round", and in winter
+  # grow lights "are necessary to supplement the light the plants receive."
   indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   support_required: none
@@ -78,6 +80,20 @@ suitability:
       read_on: 2026-08-07
       curator: ted
       locator: Table 18-5 and the herb container note
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Herbs in Containers and Indoors
+      url: https://extension.umd.edu/resource/growing-herbs-containers-and-indoors
+      read_on: 2026-10-04
+      curator: ted
+      locator: Indoor herb gardening
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Herbs Indoors
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-herbs-indoors
+      read_on: 2026-10-04
+      curator: ted
+      locator: Best Herbs for Indoors, and Providing More Light
   conflicts:
     - field: container_depth_min_cm
       resolution: widened_range
@@ -86,6 +102,13 @@ suitability:
         The record reads the smaller published diameter as a depth, because a
         standard pot is about as deep as it is wide. That reading is why the
         group is medium rather than high.
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Sources disagree on whether a window is light enough. Iowa State and Clemson
+        accept a sunny south or west window for herbs. Maryland and Minnesota say lights
+        are necessary in winter. The record takes the stricter reading, because an
+        indoor plan runs through the winter, when a window gives the least light.
 
 medium:
   # The fill, not the container. Which of the three a given planting gets is

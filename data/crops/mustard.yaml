@@ -4,7 +4,7 @@
 # takes it from seed to a full-sized leaf in as little as forty days.
 
 slug: mustard
-version: 3
+version: 4
 common_name: Mustard
 scientific_name: Brassica juncea
 crop_family: brassica
@@ -36,10 +36,14 @@ suitability:
   # NC State Table 18-1, mustard greens row: 3 gallons, which is 11.4 L.
   container_volume_min_l: 11.4
   container_kinds: [plot, container]
-  indoor_viable: 'no'
+  # Minnesota: "plants in the Brassica family, such as mustards and kale, grow well
+  # year-round" indoors, and "supplemental lighting is almost always necessary."
+  indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   support_required: none
   confidence: high
+  field_confidence:
+    indoor_viable: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
@@ -62,7 +66,21 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Table 2, Vegetables Planting Chart, mustard row
-  conflicts: []
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Small-scale hydroponics
+      url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics
+      read_on: 2026-10-04
+      curator: ted
+      locator: All year long, the crops for NFT systems, and Lighting
+  conflicts:
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Minnesota is the one source read that names mustard indoors, and it speaks of a
+        hydroponic system. It says supplemental lighting is almost always necessary
+        indoors, so the record asks for a grow light. Whether mustard crops as well
+        indoors in a pot of soil is not settled by it, which is why the field is medium.
 
 medium:
   media: [garden_soil, raised_bed_mix, soilless_potting_mix]
