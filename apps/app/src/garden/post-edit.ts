@@ -175,12 +175,14 @@ export const postPlantingEnded: EndPlantingCall = async (
   plantingId: string,
   status: PlantingStatus,
   endedAt: string,
+  said: boolean,
 ) => {
   const { error } = await supabase
     .rpc('end_planting', {
       p_planting: plantingId,
       p_status: status,
       p_on: endedAt,
+      p_said: said,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
