@@ -2,7 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import { NAME_MAX_CHARS } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
-import { WHAT_DO_YOU_CALL_THIS_SPACE } from '../../garden/onboarding-copy';
+import { WHAT_DO_YOU_CALL_THIS_SPACE, WHY_NOTIFICATIONS } from '../../garden/onboarding-copy';
 import { spaceLabelForPlans } from '../../garden/space';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { Question } from '../../garden/onboarding';
@@ -25,7 +25,10 @@ export function NameScreen({ flow }: { readonly flow: OnboardingHandle }): React
   if (shown === null) return <></>;
   return (
     <>
-      <Question title={WHAT_DO_YOU_CALL_THIS_SPACE} />
+      <Question
+        body={flow.state.kind === 'first-garden' ? WHY_NOTIFICATIONS : null}
+        title={WHAT_DO_YOU_CALL_THIS_SPACE}
+      />
       <View style={styles.field}>
         <TextField
           cap={NAME_MAX_CHARS}

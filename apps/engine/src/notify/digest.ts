@@ -8,7 +8,7 @@ import {
 import { retell } from '@trellis/task-engine';
 
 import { weekdayIn } from '../timezone.js';
-import { NOTHING_TO_DO_TODAY, bodyIfItFits, nextThingLine } from './copy.js';
+import { NOTHING_TO_DO_TODAY, bodyIfItFits, moreTodayLine, nextTaskLine } from './copy.js';
 import type { Notification } from './message.js';
 import { firstBy } from './order.js';
 
@@ -44,11 +44,8 @@ function bySoonerStart(left: Task, right: Task): number {
   );
 }
 
-function theOneThing(tasks: readonly Task[], at: Date): Task | null {
-  return firstBy(
-    tasks.filter((task) => isAskingNow(task, at)),
-    byNearerEnd,
-  );
+function askingNow(tasks: readonly Task[], at: Date): readonly Task[] {
+  return tasks.filter((task) => isAskingNow(task, at));
 }
 
 function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
@@ -59,19 +56,19 @@ function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
   return firstBy(upcoming, bySoonerStart);
 }
 
-function activeDigest(named: Task, units: UnitPreferences): Notification {
+function activeDigest(named: Task, others: number, units: UnitPreferences): Notification {
   const words = retell(named, units);
   return {
     channel: 'digest.active',
     title: words.headline,
-    body: bodyIfItFits(words.headline, words.card_body),
+    body: others > 0 ? moreTodayLine(others) : bodyIfItFits(words.headline, words.card_body),
     taskIds: [],
     gardenSpaceId: named.garden_space_id,
   };
 }
 
 function quietDigest(next: Task | null, timeZone: string): Notification {
-  const body = next === null ? null : nextThingLine(weekdayIn(timeZone, next.window_start));
+  const body = next === null ? null : nextTaskLine(weekdayIn(timeZone, next.window_start));
   return {
     channel: 'digest.quiet',
     title: NOTHING_TO_DO_TODAY,
@@ -82,7 +79,8 @@ function quietDigest(next: Task | null, timeZone: string): Notification {
 }
 
 export function composeDigest(input: DigestInput): Notification {
-  const named = theOneThing(input.tasks, input.at);
-  if (named !== null) return activeDigest(named, input.units);
+  const asking = askingNow(input.tasks, input.at);
+  const named = firstBy(asking, byNearerEnd);
+  if (named !== null) return activeDigest(named, asking.length - 1, input.units);
   return quietDigest(nextToOpen(input.tasks, input.at), input.timeZone);
 }

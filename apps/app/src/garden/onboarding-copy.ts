@@ -604,6 +604,8 @@ export function askWhatYouCall(noun: string): string {
 
 export const WHAT_DO_YOU_CALL_THIS_SPACE = askWhatYouCall(SPACE_NOUN);
 
+export const WHY_NOTIFICATIONS = "I'll tell you when frost is coming and when a task is due.";
+
 export const ADD_THIS_SPACE = 'Add this space';
 
 export const ADDING_THIS_SPACE = 'Adding it...';

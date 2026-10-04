@@ -199,8 +199,8 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
   return (
     <AccountProvider session={session}>
       <RecordProvider>
-        <PushRegistration />
         <SeasonProvider>
+          <PushRegistration />
           <SownPlantings />
           <StockedSupplies />
           <ObservedPlantings />
