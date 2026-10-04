@@ -247,6 +247,8 @@ export const TIME_NOTE = 'Ten minutes a week is enough to grow something.';
 
 export const PLANTS = 'Plants';
 
+export const GOOD_TO_PLANT_NOW = 'Good to plant now';
+
 export const ALL_PLANTS_BODY = 'Everything I know about. Add the ones you want.';
 
 export interface AroundTheTown {

@@ -19,6 +19,7 @@ import {
   CANNOT_PLAN_THIS_ONE,
   FILTER_LABEL,
   FITS_YOUR_SEASON,
+  GOOD_TO_PLANT_NOW,
   IT_IS_GROWING_HERE,
   IT_IS_NOT_IN_HERE,
   NAME_WHAT_IS_ALREADY_THERE,
@@ -241,7 +242,7 @@ function Narrowing({
           {line.after}
         </>
       }
-      title={shortlist.forSpring ? PLAN_FOR_SPRING : PLANTS}
+      title={shortlist.forSpring ? PLAN_FOR_SPRING : GOOD_TO_PLANT_NOW}
     />
   );
 }
