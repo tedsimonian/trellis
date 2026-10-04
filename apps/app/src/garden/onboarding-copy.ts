@@ -1,7 +1,7 @@
 import type { ContainerType, Exposure, TimeUnit } from '@trellis/domain';
 
 import { countWordCapitalised } from '../day/copy';
-import { andList, countWord, sentenceCase } from '../model/words';
+import { andList, sentenceCase } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
 import { SUN_BOUNDARY, type MaterialAnswer, type SunHoursAnswer } from '../model/answers';
@@ -167,7 +167,7 @@ export function containerPhrase(count: number, kind: string): string {
 }
 
 export function containerAtDepthPhrase(count: number, kind: string, depth: string): string {
-  return containerPhrase(count, `${depth.replace(/ in$/, '-inch')} ${kind}`);
+  return containerPhrase(count, `${depth.replace(/^([\d /]+) in$/, '$1-inch')} ${kind}`);
 }
 
 export const PLANTERS_AND_BEDS = 'Planters and beds';
@@ -351,7 +351,7 @@ export function conditionLabel(condition: GrowingCondition, exposure: Exposure):
 }
 
 export const WORKS = 'Works:';
-export const NOT_ANSWERED_YET = 'Still to answer:';
+export const NOT_ANSWERED_YET = 'Not answered yet:';
 
 export function worksLine(names: readonly string[]): string {
   return `${names.map((name) => name.toLowerCase()).join(', ')}.`;
@@ -363,10 +363,15 @@ export function notAnsweredLine(
 ): string {
   const lower = (names: readonly string[]): string =>
     andList(names.map((name) => name.toLowerCase()));
-  const said = unanswered.length === 0 ? [] : [`${sentenceCase(lower(unanswered))}.`];
+  const said = unanswered.length === 0 ? [] : [`${lower(unanswered)}.`];
+  const verb = notAskedYet.length === 1 ? 'is' : 'are';
   const asked =
-    notAskedYet.length === 0 ? [] : [`You'll choose ${lower(notAskedYet)} with containers.`];
-  return [...said, ...asked].join(' ');
+    notAskedYet.length === 0
+      ? []
+      : [`${lower(notAskedYet)} ${verb} asked when you choose containers.`];
+  return [...said, ...asked]
+    .map((line, index) => (index === 0 ? line : sentenceCase(line)))
+    .join(' ');
 }
 
 export function nothingMatchedLine(search: string): string {
@@ -377,7 +382,7 @@ const DAYS_IN_A_WEEK = 7;
 
 export function maturityClause(low: number, high: number, fromTransplant: boolean): string {
   if (low === high && low % DAYS_IN_A_WEEK === 0) {
-    const weeks = countWordCapitalised(low / DAYS_IN_A_WEEK);
+    const weeks = String(low / DAYS_IN_A_WEEK);
     return fromTransplant
       ? `${weeks} weeks from planting out to the first picking`
       : `${weeks} weeks from sowing to the first picking`;
@@ -419,7 +424,7 @@ export function plantListReason(
 }
 
 export function shortlistFullLine(size: number): string {
-  return `Left off because your week has room for ${countWord(size)}, and this one came after them.`;
+  return `Left off because your week has room for ${String(size)}, and this one came after them.`;
 }
 
 export function runsPastSeasonLine(needs: number, has: number): string {
@@ -598,7 +603,7 @@ export const ADDING_THIS_SPACE = 'Adding it...';
 export const PLANTING_IT = 'Planting it...';
 
 export function planMovedLine(moved: number, added: WireReplanAdded): string {
-  const jobs = moved === 1 ? 'one job' : `${countWord(moved)} jobs`;
+  const jobs = moved === 1 ? '1 job' : `${String(moved)} jobs`;
   const thing = added.count === 1 ? ADDED_NOUN[added.noun] : `${ADDED_NOUN[added.noun]}s`;
   return `I have moved ${jobs} to fit your new ${thing} in. Your week is shared across the whole garden.`;
 }

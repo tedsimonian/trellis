@@ -67,7 +67,7 @@ export interface WeatherLine {
 
 function windWord(speed: number | null): string | null {
   if (speed === null) return null;
-  return speed <= STILL_UP_TO_KMH ? 'calm' : null;
+  return speed <= STILL_UP_TO_KMH ? 'still' : null;
 }
 
 function skyWord(share: number | null): string | null {
@@ -109,7 +109,7 @@ export function beforeMonth(month: string): string {
 export function countedLine(count: number, horizon: string): string | null {
   if (count <= 0) return null;
   const things = count === 1 ? 'more thing' : 'more things';
-  return `${countWordCapitalised(count)} ${things} ${horizon}`;
+  return `${String(count)} ${things} ${horizon}`;
 }
 
 export function finishedSentence(heldBack: number): string {
