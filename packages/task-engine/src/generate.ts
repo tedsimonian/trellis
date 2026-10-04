@@ -60,6 +60,7 @@ import {
   type AcquisitionDates,
   type SupplyNeed,
 } from './acquire.js';
+import { plantsPerContainerFor } from './capacity.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
 import { consistencyFaultPhraseAtStage, ripenessDetail } from './crop-copy.js';
@@ -379,11 +380,18 @@ function growsInAPlanter(context: GenerationContext, planting: Planting): boolea
 
 function spacingSlots(
   context: GenerationContext,
-  planting: Planting,
+  item: ResolvedPlanting,
   spacing: CuratedRange | undefined,
 ): Record<string, SlotValue> {
-  if (spacing === undefined || growsInAPlanter(context, planting)) return {};
-  return { spacing: spacing.max };
+  const { crop, planting } = item;
+  const container = containerOf(context, planting);
+  if (container?.kind === 'container') {
+    const sharing = context.space.plantings.filter(
+      (one) => one.container_id === container.id,
+    ).length;
+    return { plants_per_container: plantsPerContainerFor({ container, crop, sharing }) };
+  }
+  return spacing === undefined ? {} : { spacing: spacing.max };
 }
 
 function hardensOffHere(context: GenerationContext): boolean {
@@ -590,7 +598,7 @@ function sowDirectCopy(
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
     sow_depth: crop.sowing.sow_depth_mm.max,
-    ...spacingSlots(context, planting, crop.sowing.spacing_in_row_cm),
+    ...spacingSlots(context, { crop, planting }, crop.sowing.spacing_in_row_cm),
   };
 
   const place = sowingPlaceOf(context, planting);
@@ -1279,7 +1287,7 @@ function pushTransplant(
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      ...spacingSlots(context, planting, spacing),
+      ...spacingSlots(context, item, spacing),
     },
     weather_dependent: false,
     window_start: bounds.start,
@@ -1518,7 +1526,7 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
     template_id: growsInAPlanter(context, planting) ? 'thin.seedlings_planter' : 'thin.seedlings',
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
-      ...spacingSlots(context, planting, spacing),
+      ...spacingSlots(context, item, spacing),
     },
     weather_dependent: false,
     window_start: bounds.start,

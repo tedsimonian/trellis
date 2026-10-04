@@ -15,11 +15,12 @@ no depth falls back to its volume, under 2 litres and under 15 litres. One that 
 the stage's cadence, because absent is not a default (invariant 10). `cadenceForContainer` in
 `packages/task-engine/src/watering.ts` holds the figures.
 
-A planter holds one plant to each of its objects (`decisions/0023`), so sowing, thinning and
-planting out say one plant in each planter, and never a distance. A bed keeps its distance.
+Sowing, thinning and planting out in a planter say how many plants to leave in each planter, and
+never a distance. The count is the one capacity gives a single planter (`decisions/0044`). A bed
+keeps its distance.
 
-Pot-on says "the pot it was raised in", not the planter the plant now stands in, and a bought
-plant already standing in its final planter is not asked to pot on.
+A bought seedling already standing in its container is not asked to pot on. The pot-on wording
+changes only from "compost" to "potting mix".
 
 ## What this rules out
 

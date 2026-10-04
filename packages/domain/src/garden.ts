@@ -148,9 +148,18 @@ export function bedGrowingAreaCm2(container: {
   readonly quantity: number;
 }): number | null {
   if (!isPlot(container.kind)) return null;
-  const { depth_cm, length_cm, width_cm, volume_l, quantity } = container;
-  const areaCm2 = areaCm2Across(length_cm, width_cm) ?? areaCm2Over(volume_l, depth_cm);
-  return areaCm2 === null ? null : areaCm2 * quantity;
+  const areaCm2 = growingAreaCm2Each(container);
+  return areaCm2 === null ? null : areaCm2 * container.quantity;
+}
+
+export function growingAreaCm2Each(container: {
+  readonly depth_cm?: number | undefined;
+  readonly length_cm?: number | undefined;
+  readonly width_cm?: number | undefined;
+  readonly volume_l?: number | undefined;
+}): number | null {
+  const { depth_cm, length_cm, width_cm, volume_l } = container;
+  return areaCm2Across(length_cm, width_cm) ?? areaCm2Over(volume_l, depth_cm);
 }
 
 function areaCm2Across(lengthCm: number | undefined, widthCm: number | undefined): number | null {

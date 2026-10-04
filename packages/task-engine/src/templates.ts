@@ -255,10 +255,10 @@ const SOWN_IN_ROWS: SowingShape = {
 };
 
 const SOWN_IN_A_PLANTER: SowingShape = {
-  required: [],
+  required: ['plants_per_container'],
   measured: {},
   cardBody:
-    'Sow a few seeds in the {container_label}, about {sow_depth} deep, then thin to the strongest seedling in each planter.',
+    'Sow a few seeds in the {container_label}, about {sow_depth} deep, then thin to the strongest {plants_per_container} in each planter.',
   successCriterion:
     'The first seedlings break the surface in each planter. A planter where nothing came up is usually seed that went in too deep.',
 };
@@ -272,7 +272,7 @@ const SOW_IN_A_BED: readonly string[] = [
 const SOW_IN_A_PLANTER: readonly string[] = [
   'Press a few seeds about {sow_depth} deep into damp potting mix in each planter.',
   'Cover them and keep the mix damp.',
-  'When the seedlings have their first true leaves, thin to the strongest one in each planter.',
+  'When the seedlings have their first true leaves, thin to the strongest {plants_per_container} in each planter.',
 ];
 
 const SOW_UNDER_GLASS: readonly string[] = [
@@ -640,20 +640,20 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'transplant.plant_out_planter',
     family: 'transplant',
     work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label'],
+    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
     measurement_slots: {},
     headline: 'Plant out the {plant_name}',
     card_body:
-      'Into the {container_label}, one plant in each, at the same depth they were growing, then water them in well.',
+      'Into the {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, at the same depth they were growing, then water them in well.',
     instructions: [
       '{connective_weather_clause}',
-      'Fill each planter with potting mix and set one plant in it, at the same depth it was growing.',
+      'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, at the same depth it was growing.',
       'Firm the mix around the roots.',
       'Water until water runs from the bottom.',
     ].join('\n'),
     diary: {
       headline: 'Planted out the {plant_name}',
-      note: 'Into the {container_label}, one plant in each, at the same depth they were growing.',
+      note: 'Into the {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, at the same depth they were growing.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
@@ -802,20 +802,21 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'thin.seedlings_planter',
     family: 'thin',
     work_group: 'thin.seedlings',
-    required_slots: ['plant_name'],
+    required_slots: ['plant_name', 'plants_per_container'],
     measurement_slots: {},
     headline: 'Thin the {plant_name} seedlings',
-    card_body: 'Pull out the smaller seedlings so the strongest one is left in each planter.',
+    card_body:
+      'Pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:is|are} left in each planter.',
     instructions: [
-      'Pull out the smaller seedlings so the strongest one is left standing in each planter.',
+      'Pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:is|are} left standing in each planter.',
       'It feels wasteful and it is the difference between a planter of roots and a plant that can grow.',
     ].join('\n'),
     diary: {
       headline: 'Thinned the {plant_name} seedlings',
-      note: 'The strongest one is left standing in each planter.',
+      note: 'The strongest {plants_per_container} {plants_per_container:is|are} left standing in each planter.',
     },
     success_criterion:
-      'The seedling left standing has light and room on every side, and it thickens up over the next week or two instead of stretching upwards.',
+      'What is left standing has light and room on every side, and it thickens up over the next week or two instead of stretching upwards.',
     technique: THINNING,
     model_writable_slots: [],
     safety_critical: false,
@@ -1246,21 +1247,21 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'transplant.plant_out_greenhouse_planter',
     family: 'transplant',
     work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label'],
+    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
     measurement_slots: {},
     headline: 'Plant out the {plant_name}',
     card_body:
-      'Into the {container_label}, one plant in each, at the same depth they were growing, then water them in well.',
+      'Into the {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, at the same depth they were growing, then water them in well.',
     instructions: [
       '{connective_weather_clause}',
       'A greenhouse loses its heat to a clear sky overnight, so unless yours is heated the last frost inside it falls at very nearly the same time as the one outside. That is why this waits for the same date an open bed does.',
-      'Fill each planter with potting mix and set one plant in it, at the same depth it was growing.',
+      'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, at the same depth it was growing.',
       'Firm the mix around the roots.',
       'Water until water runs from the bottom.',
     ].join('\n'),
     diary: {
       headline: 'Planted out the {plant_name}',
-      note: 'Into the {container_label}, one plant in each, at the same depth they were growing.',
+      note: 'Into the {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, at the same depth they were growing.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
@@ -1409,19 +1410,19 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'transplant.indoors_planter',
     family: 'transplant',
     work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label'],
+    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
     measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
-      'Into the {container_label}, one plant in each, as deep as they were growing before. Then water them well.',
+      'Into the {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
     instructions: [
       "They're big enough to move to their spot now. Indoors there's no frost to wait for.",
-      'Fill each planter with potting mix and set one plant in it, as deep as it was growing before.',
+      'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as it was growing before.',
       'Firm the mix around each one and water it well.',
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
-      note: 'Into the {container_label}, one plant in each, as deep as they were growing before.',
+      note: 'Into the {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
