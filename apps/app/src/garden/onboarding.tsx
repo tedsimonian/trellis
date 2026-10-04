@@ -1,36 +1,20 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import {
-  addPlantLabel,
-  removePlantLabel,
-  SPAN_FILL_LEGEND,
-  SPAN_TRACK_LEGEND,
-} from './onboarding-copy';
 import type { StepProgress } from './flow';
-import type { SeasonSpan } from './span';
 import { textStyle, useThemed } from '../ui/theme';
 import { cardSurface } from '../ui/card-surface';
 import { elevation } from '../ui/elevation';
 import { useFootPadding } from '../ui/screen-edges';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
-import { StepTarget } from '../ui/counted-field';
-import { MinusIcon, PlusIcon } from '../ui/icons';
 import { KeyboardClear } from '../ui/keyboard-clear';
 import { StandingFailure } from '../message/statements';
-import { WINDOW_BAR_TRACK_HEIGHT } from '../day/window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
 
 const STEP_TRACK_HEIGHT = tokens.space['2xs'];
 
 export const WIZARD_GUTTER = tokens.space.lg;
-
-const PICK_CHOSEN_BORDER = tokens.border.meaningful;
-
-const PICK_CHOSEN_PADDING = tokens.space.sm - (tokens.border.meaningful - tokens.border.hairline);
-
-const SPAN_HEIGHT = WINDOW_BAR_TRACK_HEIGHT;
 
 const AS_PERCENT = 100;
 
@@ -97,36 +81,6 @@ function createStyles(scheme: ColorScheme) {
     column: {
       flex: 1,
     },
-    pick: {
-      alignSelf: 'stretch',
-      backgroundColor: color('bg.raised', scheme),
-      borderColor: color('border.hairline', scheme),
-      borderRadius: tokens.radius.sm,
-      borderWidth: tokens.border.hairline,
-      marginBottom: tokens.space.xs,
-      padding: tokens.space.sm,
-    },
-    pickChosen: {
-      borderColor: color('action.primaryFill', scheme),
-      borderWidth: PICK_CHOSEN_BORDER,
-      padding: PICK_CHOSEN_PADDING,
-    },
-    pickHead: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: tokens.space.xs,
-      justifyContent: 'space-between',
-    },
-    pickName: {
-      ...textStyle('titleMedium'),
-      color: color('text.primary', scheme),
-      flexShrink: 1,
-    },
-    pickRoom: {
-      ...textStyle('labelSmall'),
-      color: color('text.secondary', scheme),
-      marginTop: tokens.space.xs,
-    },
     scroll: {
       flex: 1,
     },
@@ -165,33 +119,6 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       gap: tokens.space['2xs'],
     },
-    span: {
-      alignSelf: 'stretch',
-      backgroundColor: color('status.growth.base', scheme),
-      borderRadius: tokens.radius.pill,
-    },
-    spanLegend: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: tokens.space.xs,
-      justifyContent: 'space-between',
-      marginTop: tokens.space['2xs'],
-    },
-    spanLegendEnd: {
-      ...textStyle('legend'),
-      color: color('status.growth.ink', scheme),
-      flexShrink: 1,
-    },
-    spanTrack: {
-      backgroundColor: color('bg.sunken', scheme),
-      borderColor: color('border.hairline', scheme),
-      borderRadius: tokens.radius.pill,
-      borderWidth: tokens.border.hairline,
-      flexDirection: 'row',
-      height: SPAN_HEIGHT,
-      marginTop: tokens.space['2xs'],
-      overflow: 'hidden',
-    },
     title: {
       ...textStyle('actionTitle'),
       color: color('text.primary', scheme),
@@ -212,7 +139,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function share(fraction: number): `${number}%` {
+export function share(fraction: number): `${number}%` {
   return `${fraction * AS_PERCENT}%`;
 }
 
@@ -375,54 +302,5 @@ function CardTitle({
       <Text style={styles.cardHeading}>{heading}</Text>
       <Text style={styles.cardBody}>{body}</Text>
     </>
-  );
-}
-
-function SeasonSpanBar({ span }: { readonly span: SeasonSpan }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <View>
-      <View style={styles.spanTrack}>
-        <View style={{ width: share(span.start) }} />
-        <View style={[styles.span, { width: share(span.length) }]} />
-      </View>
-      <View style={styles.spanLegend}>
-        <Text style={styles.spanLegendEnd}>{SPAN_FILL_LEGEND}</Text>
-        <Text style={styles.spanLegendEnd}>{SPAN_TRACK_LEGEND}</Text>
-      </View>
-    </View>
-  );
-}
-
-export function CropPick({
-  name,
-  span,
-  chosen,
-  onToggle,
-  room = null,
-  children,
-}: {
-  readonly name: string;
-  readonly span: SeasonSpan | null;
-  readonly chosen: boolean;
-  readonly onToggle: () => void;
-  readonly room?: string | null;
-  readonly children: React.ReactNode;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <View style={[styles.pick, chosen && styles.pickChosen]}>
-      <View style={styles.pickHead}>
-        <Text style={styles.pickName}>{name}</Text>
-        <StepTarget
-          glyph={chosen ? MinusIcon : PlusIcon}
-          label={chosen ? removePlantLabel(name) : addPlantLabel(name)}
-          onPress={onToggle}
-        />
-      </View>
-      {room === null ? null : <Text style={styles.pickRoom}>{room}</Text>}
-      {span === null ? null : <SeasonSpanBar span={span} />}
-      {children}
-    </View>
   );
 }

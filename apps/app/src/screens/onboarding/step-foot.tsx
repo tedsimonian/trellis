@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { NEXT } from '../../garden/onboarding-copy';
+import { DONE, NEXT, pickedAnd } from '../../garden/onboarding-copy';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { BACK } from '../../ui/copy';
 import { PrimaryButton, QuietButton } from '../../ui/controls';
@@ -41,14 +41,34 @@ export function backOf(flow: OnboardingHandle): (() => void) | null {
   return flow.hasWayBack ? flow.back : null;
 }
 
-export function NextFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function NextFoot({
+  flow,
+  picked = 0,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly picked?: number;
+}): React.JSX.Element {
   return (
     <StepFoot onBack={backOf(flow)}>
-      <PrimaryButton disabled={!flow.answered} label={NEXT} onPress={flow.next} />
+      <PrimaryButton
+        disabled={!flow.answered}
+        label={pickedAnd(picked, NEXT)}
+        onPress={flow.next}
+      />
     </StepFoot>
   );
 }
 
-export function BackFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  return <StepFoot onBack={backOf(flow)}>{null}</StepFoot>;
+export function DoneFoot({
+  flow,
+  picked,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly picked: number;
+}): React.JSX.Element {
+  return (
+    <StepFoot onBack={null}>
+      <PrimaryButton label={pickedAnd(picked, DONE)} onPress={flow.next} />
+    </StepFoot>
+  );
 }

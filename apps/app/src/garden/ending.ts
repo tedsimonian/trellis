@@ -10,6 +10,7 @@ import {
   PLANT_NONE_OF_THESE,
   PLANT_NOTHING_YET,
   START_GROWING,
+  pickedAnd,
   plantLabel,
 } from './onboarding-copy';
 import type { FailureHue } from '../message/statements';
@@ -41,11 +42,21 @@ export interface EndingControl {
 }
 
 function labelFor(state: EndingState, working: boolean): string {
-  const { kind } = state;
-  if (kind === 'another-space') return working ? ADDING_THIS_SPACE : ADD_THIS_SPACE;
-  if (working) return kind === 'a-plant-here' ? PLANTING_IT : PLANTING_YOUR_GARDEN;
+  if (state.kind === 'another-space') return working ? ADDING_THIS_SPACE : ADD_THIS_SPACE;
+  return working ? workingLabel(state.kind) : plantableLabel(state);
+}
+
+function workingLabel(kind: EndingKind): string {
+  return kind === 'a-plant-here' ? PLANTING_IT : PLANTING_YOUR_GARDEN;
+}
+
+function plantableLabel(state: EndingState): string {
   const going = plantableIn(state);
-  if (going > 0) return kind === 'first-garden' ? START_GROWING : plantLabel(going);
+  if (going > 0) {
+    return state.kind === 'first-garden'
+      ? START_GROWING
+      : pickedAnd(state.picks, plantLabel(going));
+  }
   return state.picks === 0 ? PLANT_NOTHING_YET : PLANT_NONE_OF_THESE;
 }
 
