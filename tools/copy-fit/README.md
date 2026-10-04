@@ -20,9 +20,9 @@ words, because the figure itself is never printed.
 | `... reads as N ... over`         | The template's own copy is too long. Shorten it, or lower a budget wider than reality |
 | `... which no slot budget covers` | A template fills a slot nothing has budgeted. Add it to `SLOT_BUDGETS`                |
 
-Each budget is a stated ceiling, not a measurement of today's data. `container_label` is
-`NAME_MAX_CHARS`, the same number the naming card hands its text field, so the width this check
-measures and the width a gardener can type cannot drift apart. A date is `30 Sep`, and a
+Each budget is a stated ceiling, not a measurement of today's data. `container_label` is `your `
+plus `NAME_MAX_CHARS`, the same number the naming card hands its text field, so the width this
+check measures and the width a gardener can type cannot drift apart. A date is `30 Sep`, and a
 measurement is its widest rendering in either unit system, which is usually the imperial one.
 
 Where a slot is filled from curated data, such as `plant_name` or `fault_names`, the budget is

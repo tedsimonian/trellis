@@ -17,7 +17,7 @@ import {
 } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import { questionsFor, typeQuestion, type Question } from './questions';
-import { containerLabelFor, filledAnswered } from './space';
+import { defaultContainerName, filledAnswered } from './space';
 
 export interface AddContainerAnswers {
   readonly containerKind: ContainerKind | null;
@@ -119,7 +119,10 @@ export function containerFrom(
     kind: containerKind,
     ...typeOf(answers.containerType),
     ...materialFor(containerKind, answers.material),
-    label: containerLabelFor(containerKind, count, depthCm, units),
+    label: defaultContainerName(
+      { kind: containerKind, type: answers.containerType },
+      space.containers.map((container) => container.label),
+    ),
     quantity: count,
     ...filledAnswered(containerKind, answers.alreadyFilled),
     ...depth,

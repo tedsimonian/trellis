@@ -37,6 +37,7 @@ import {
   SOIL_TEMPERATURE_DEPTH_CM,
   SOWING_LOOKAHEAD_DAYS,
   type StageAction,
+  containerInASentence,
   type StageKey,
   standsInTheOutdoorForecast,
   type TaskCandidate,
@@ -243,9 +244,8 @@ function stageWanting(crop: CropRecord, planting: Planting, action: StageAction)
 }
 
 function containerLabel(context: GenerationContext, containerId: string): string {
-  return (
-    context.space.containers.find((container) => container.id === containerId)?.label ?? containerId
-  );
+  const container = context.space.containers.find((held) => held.id === containerId);
+  return container === undefined ? containerId : containerInASentence(container);
 }
 
 function push(
@@ -2127,7 +2127,7 @@ function growingMediumCopy(
       needed_by: terms.neededBy,
     },
     cropFields: ['medium.media', need.citedField],
-    precondition: `the ${need.containerLabel} still records no fill against it`,
+    precondition: `${need.containerLabel} still records no fill against it`,
   };
 }
 

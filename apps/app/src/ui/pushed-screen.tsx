@@ -43,6 +43,7 @@ const PUSHED_SCREEN_COLUMN_ID = 'pushed-screen-column';
 
 export function PushedScreen({
   title,
+  subtitle,
   backLabel,
   onBack,
   children,
@@ -50,6 +51,7 @@ export function PushedScreen({
   listed = false,
 }: {
   readonly title: string;
+  readonly subtitle?: string | null | undefined;
   readonly backLabel: string;
   readonly onBack: () => void;
   readonly children: React.ReactNode;
@@ -62,7 +64,7 @@ export function PushedScreen({
   return (
     <KeyboardClear style={styles.page} testID={PUSHED_SCREEN_COLUMN_ID}>
       <ContentBlock style={styles.block}>
-        <BackBar backLabel={backLabel} onBack={onBack} title={title} />
+        <BackBar backLabel={backLabel} onBack={onBack} subtitle={subtitle} title={title} />
         <ScrollView
           contentContainerStyle={[
             listed ? styles.bodyListed : styles.body,
