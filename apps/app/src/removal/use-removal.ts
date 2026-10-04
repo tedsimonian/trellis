@@ -16,7 +16,7 @@ import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
 import { typedNameMatches, type TypedName } from './typed-name';
 import type { Removal } from '../model/what-goes';
-import { performRemoval, type RemovalSteps } from './write';
+import { performRemoval, type RemovalGarden, type RemovalSteps } from './write';
 
 export interface RemovalHandle {
   readonly ask: RemovalAsk | null;
@@ -62,6 +62,36 @@ function leaveTheGarden(
   say(REMOVED);
 }
 
+function waitsForUndo(removal: Removal, ask: RemovalAsk): boolean {
+  if (removal.kind === 'account' || ask.typedName !== null) return false;
+  return removal.kind !== 'planting' || removal.ending === undefined;
+}
+
+interface HeldRemoval {
+  readonly steps: RemovalSteps;
+  readonly removal: Removal;
+  readonly garden: RemovalGarden;
+  readonly clock: Date;
+  readonly failure: string;
+}
+
+async function removeAfterUndo(
+  store: SeasonHandle,
+  say: SaySnackbar,
+  held: HeldRemoval,
+): Promise<void> {
+  const { steps, removal, garden, clock } = held;
+  const outcome = await performRemoval(steps, removal, garden, clock.toISOString());
+  store.releaseRemoval(removal);
+  if (outcome.kind === 'failed') {
+    logFailure('removal', outcome.reason);
+    say(held.failure);
+    return;
+  }
+  for (const reason of outcome.unfinished) logFailure('removal', reason);
+  store.remove(removal, deviceDateOf(clock));
+}
+
 function accountEntries(
   removal: Removal,
   season: Season,
@@ -69,7 +99,7 @@ function accountEntries(
   today: CalendarDay,
   units: UnitPreferences,
 ): number {
-  const log = record.log;
+  const log = record.shown;
   if (removal.kind !== 'account' || log === null) return 0;
   return entriesIn(bookRows(season, { log, cards: record.cards }, today, units));
 }
@@ -79,8 +109,9 @@ export function useRemoval(
   onDone: () => void,
   steps: RemovalSteps = removalSteps,
 ): RemovalHandle {
-  const season = useSeason();
+  const shown = useSeason();
   const store = useSeasonStore();
+  const season = store.season ?? shown;
   const record = useRecord();
   const clock = useClock();
   const { units } = useAccount();
@@ -89,7 +120,7 @@ export function useRemoval(
   const [failed, setFailed] = useState(false);
   const [typing, setTyping] = useState(false);
   const today = deviceDateOf(clock);
-  const log = record.log;
+  const log = record.shown;
 
   const entries = accountEntries(removal, season, record, today, units.preferences);
   const ask =
@@ -97,7 +128,31 @@ export function useRemoval(
   const typed = useTypedName(ask === null ? null : ask.typedName);
   const armed = ask !== null && typed.armed;
 
+  const holdForUndo = (asked: RemovalAsk): void => {
+    const held: HeldRemoval = {
+      steps,
+      removal,
+      garden: { spaces: season.spaces, cellKey: season.climate.cell_key },
+      clock,
+      failure: asked.failure.sentence,
+    };
+    store.holdRemoval(removal, today);
+    say(REMOVED, {
+      write: () => {
+        void removeAfterUndo(store, say, held);
+      },
+      undo: () => {
+        store.releaseRemoval(removal);
+      },
+    });
+    onDone();
+  };
+
   const run = async (): Promise<void> => {
+    if (ask !== null && waitsForUndo(removal, ask)) {
+      holdForUndo(ask);
+      return;
+    }
     setWorking(true);
     setFailed(false);
     const outcome = await performRemoval(

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { recordAnalytics } from '../analytics/use-analytics';
 import { now } from '../device/clock';
@@ -20,11 +20,14 @@ import {
   NO_ANSWERED_CARDS,
   type AnsweredCards,
 } from '../model/answered-cards';
+import type { HeldWrite } from '../ui/snackbar';
 
 export interface RecordHandle {
   readonly log: AnswerLog | null;
+  readonly shown: AnswerLog | null;
   readonly cards: AnsweredCards;
   readonly append: (draft: AnswerDraft) => void;
+  readonly hold: (drafts: readonly AnswerDraft[]) => HeldWrite;
   readonly arrive: (answers: readonly AnswerRecord[], cards: AnsweredCards) => void;
   readonly saveFailed: boolean;
   readonly retry: () => void;
@@ -39,8 +42,10 @@ export function RecordProvider({
 }): React.JSX.Element {
   const [log, setLog] = useState<AnswerLog | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [held, setHeld] = useState<readonly (readonly AnswerRecord[])[]>([]);
   const stored = useRef<AnswerLog | null>(null);
   const cards = useAnsweredCards();
+  const shown = useMemo(() => shownLog(log, held), [log, held]);
 
   useEffect(() => {
     let subscribed = true;
@@ -75,17 +80,36 @@ export function RecordProvider({
     };
   }, [log, saveFailed]);
 
+  const write = (answers: readonly AnswerRecord[]): void => {
+    for (const answer of answers) recordAnalytics({ name: 'job.answered', answer: answer.answer });
+    setLog((current) => answers.reduce(withAnswer, current ?? []));
+    setSaveFailed(false);
+  };
+
   const value: RecordHandle = {
     log,
+    shown,
     cards: cards.held,
     saveFailed,
     append: (draft) => {
       // Read before the update rather than inside it: React may run a state updater more than once,
       // and each run would stamp a different moment.
-      const answer = stamp(draft, now());
-      recordAnalytics({ name: 'job.answered', answer: draft.answer });
-      setLog((current) => withAnswer(current ?? [], answer));
-      setSaveFailed(false);
+      write([stamp(draft, now())]);
+    },
+    hold: (drafts) => {
+      const at = now();
+      const answers = drafts.map((draft) => stamp(draft, at));
+      setHeld((current) => [...current, answers]);
+      const release = (): void => {
+        setHeld((current) => current.filter((one) => one !== answers));
+      };
+      return {
+        write: () => {
+          release();
+          write(answers);
+        },
+        undo: release,
+      };
     },
     arrive: (answers, arrived) => {
       cards.arrive(arrived);
@@ -137,6 +161,14 @@ function useAnsweredCards(): CardsHandle {
   };
 }
 
+function shownLog(
+  log: AnswerLog | null,
+  held: readonly (readonly AnswerRecord[])[],
+): AnswerLog | null {
+  if (log === null || held.length === 0) return log;
+  return [...log, ...held.flat()];
+}
+
 export function useRecord(): RecordHandle {
   const record = useContext(RecordContext);
   if (record === null) {
@@ -146,8 +178,8 @@ export function useRecord(): RecordHandle {
 }
 
 export function useSettledJobs(): ReadonlySet<string> {
-  const record = useContext(RecordContext);
-  return settledTasks(record?.log ?? NOTHING_ANSWERED);
+  const log = useContext(RecordContext)?.log ?? NOTHING_ANSWERED;
+  return useMemo(() => settledTasks(log), [log]);
 }
 
 const NOTHING_ANSWERED: AnswerLog = [];

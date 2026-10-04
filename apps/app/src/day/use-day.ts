@@ -80,7 +80,7 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
   const today = deviceDateOf(clock);
   const reachability = useReachability();
   const record = useRecord();
-  const log = record.log;
+  const log = record.shown;
   const away = useAway(today);
 
   const { refused } = useAnswerSync();

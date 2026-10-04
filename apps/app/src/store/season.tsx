@@ -11,7 +11,7 @@ import {
   type ShadeLevel,
   type SupplyKind,
 } from '@trellis/domain';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   seasonFromWire,
@@ -81,6 +81,7 @@ import { withWorkDone, type WorkDone } from './worked';
 
 export interface SeasonHandle {
   readonly season: Season | null;
+  readonly shown: Season | null;
   readonly reading: boolean;
   readonly plant: (season: WireSeededSeason) => void;
   readonly setSpaceName: (spaceId: string, name: string) => void;
@@ -110,6 +111,8 @@ export interface SeasonHandle {
   readonly grow: (today: CalendarDay, awaySince: CalendarDay | null) => void;
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
   readonly remove: (removal: Removal, today: CalendarDay) => void;
+  readonly holdRemoval: (removal: Removal, today: CalendarDay) => void;
+  readonly releaseRemoval: (removal: Removal) => void;
   readonly end: (ending: Ending, today: CalendarDay) => void;
   readonly correctStage: (correction: StageCorrection, today: CalendarDay) => void;
   readonly checkIn: (changes: CheckInChanges, today: CalendarDay) => void;
@@ -215,6 +218,7 @@ export function SeasonProvider({
     answered.current = settled;
   }, [settled]);
   const opened = useRef<WireSeededSeason | null>(null);
+  const [held, setHeld] = useState<readonly HeldRemoval[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -306,6 +310,14 @@ export function SeasonProvider({
     setWire((current) =>
       current === null ? current : withRemoved(current, removal, today, answered.current),
     );
+  };
+
+  const holdRemoval = (removal: Removal, today: CalendarDay): void => {
+    setHeld((current) => [...current, { removal, today }]);
+  };
+
+  const releaseRemoval = (removal: Removal): void => {
+    setHeld((current) => current.filter((one) => one.removal !== removal));
   };
 
   const end = (ending: Ending, today: CalendarDay): void => {
@@ -541,11 +553,14 @@ export function SeasonProvider({
   };
 
   const season = wire === null ? null : seasonFromWire(wire);
+  const shownWire = useMemo(() => withHeldRemovals(wire, held, settled), [wire, held, settled]);
+  const shown = shownWire === null || shownWire === wire ? season : seasonFromWire(shownWire);
 
   return (
     <SeasonContext.Provider
       value={{
         season,
+        shown,
         reading,
         plant,
         setSpaceName,
@@ -576,6 +591,8 @@ export function SeasonProvider({
         water,
         shade,
         remove,
+        holdRemoval,
+        releaseRemoval,
         end,
         correctStage,
         checkIn,
@@ -826,8 +843,8 @@ function withForecast(
 export function useSeason(): Season {
   const handle = useContext(SeasonContext);
   if (handle === null) throw new Error('useSeason outside SeasonProvider.');
-  if (handle.season === null) throw new Error('useSeason before there is a season.');
-  return handle.season;
+  if (handle.shown === null) throw new Error('useSeason before there is a season.');
+  return handle.shown;
 }
 
 export function useSeasonStore(): SeasonHandle {
@@ -853,6 +870,23 @@ function withRemoved(
     today,
     answered,
   });
+}
+
+interface HeldRemoval {
+  readonly removal: Removal;
+  readonly today: CalendarDay;
+}
+
+function withHeldRemovals(
+  wire: WireSeededSeason | null,
+  held: readonly HeldRemoval[],
+  answered: ReadonlySet<string>,
+): WireSeededSeason | null {
+  return held.reduce<WireSeededSeason | null>(
+    (shown, { removal, today }) =>
+      shown === null ? shown : (withRemoved(shown, removal, today, answered) ?? shown),
+    wire,
+  );
 }
 
 function withEnded(

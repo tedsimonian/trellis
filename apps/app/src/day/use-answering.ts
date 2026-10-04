@@ -1,11 +1,11 @@
 import type { CalendarDay, Task } from '@trellis/domain';
 import { useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
 
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { useRecord } from '../store/answers';
-import { ANSWER_HEARD } from './copy';
+import { useSnackbar } from '../ui/snackbar';
+import { ANSWER_SAID } from './copy';
 import {
   asksWhen,
   completionPicker,
@@ -81,13 +81,10 @@ export function useAnswering(
   confirmation?: Confirmation | null,
 ): Answering {
   const store = useRecord();
-  const record = {
-    append: (draft: AnswerDraft): void => {
-      store.append(draft);
-      AccessibilityInfo.announceForAccessibility(
-        ANSWER_HEARD['sowAgain' in draft ? 'sow-again' : draft.answer],
-      );
-    },
+  const say = useSnackbar();
+  const record = (drafts: readonly [AnswerDraft, ...AnswerDraft[]]): void => {
+    const [first] = drafts;
+    say(ANSWER_SAID['sowAgain' in first ? 'sow-again' : first.answer], store.hold(drafts));
   };
   const [asking, setAsking] = useState(false);
   const [askingToSowAgain, setAskingToSowAgain] = useState(false);
@@ -101,16 +98,20 @@ export function useAnswering(
     onFiled?.(filed);
   };
 
-  const settle = (): void => {
-    if (asked !== null) {
-      store.append({
+  const confirmed = (): readonly AnswerDraft[] => {
+    if (asked === null) return [];
+    return [
+      {
         answer: 'done',
         taskId: asked.question.id,
         effectiveOn: today,
         answeredOn: today,
         source: 'just-now',
-      });
-    }
+      },
+    ];
+  };
+
+  const settle = (): void => {
     setAsking(false);
     setPicking(false);
     setLastOfIt(false);
@@ -127,21 +128,24 @@ export function useAnswering(
       source: SOURCE_OF[answer.kind],
       ...(lastOfIt ? { lastOfIt: true } : {}),
     };
-    record.append(draft);
+    record([draft, ...confirmed()]);
     settle();
     report(effectiveOn === today ? null : effectiveOn);
   };
 
   const answerAboutThePlant = (finished: boolean): void => {
     if (task === null) return;
-    record.append({
-      answer: 'done',
-      taskId: task.id,
-      effectiveOn: today,
-      answeredOn: today,
-      source: 'just-now',
-      ...(finished ? { lastOfIt: true } : {}),
-    });
+    record([
+      {
+        answer: 'done',
+        taskId: task.id,
+        effectiveOn: today,
+        answeredOn: today,
+        source: 'just-now',
+        ...(finished ? { lastOfIt: true } : {}),
+      },
+      ...confirmed(),
+    ]);
     settle();
     report(null);
   };
@@ -151,7 +155,7 @@ export function useAnswering(
       setAskingToSowAgain(true);
       return;
     }
-    record.append(observationDraft(question.question, degree, today));
+    record([observationDraft(question.question, degree, today)]);
     setAsking(false);
     setPicking(false);
     report(null);
@@ -163,7 +167,7 @@ export function useAnswering(
       setAsking(true);
       return;
     }
-    record.append({ answer: 'declined', taskId: subject.id, answeredOn: today });
+    record([{ answer: 'declined', taskId: subject.id, answeredOn: today }, ...confirmed()]);
     settle();
     report(null);
   };
@@ -180,16 +184,19 @@ export function useAnswering(
     finish: () => {
       if (subject === null) return;
       if (!asksWhen(subject, answeringAt)) {
-        record.append({
-          answer: 'done',
-          taskId: subject.id,
-          effectiveOn: today,
-          answeredOn: today,
-          source: 'just-now',
-          // A React state update is not visible to the render that scheduled it:
-          // https://react.dev/reference/react/useState
-          lastOfIt: true,
-        });
+        record([
+          {
+            answer: 'done',
+            taskId: subject.id,
+            effectiveOn: today,
+            answeredOn: today,
+            source: 'just-now',
+            // A React state update is not visible to the render that scheduled it:
+            // https://react.dev/reference/react/useState
+            lastOfIt: true,
+          },
+          ...confirmed(),
+        ]);
         settle();
         report(null);
         return;
@@ -205,7 +212,7 @@ export function useAnswering(
     },
     defer: () => {
       if (task === null) return;
-      record.append({ answer: 'not-today', taskId: task.id, answeredOn: today });
+      record([{ answer: 'not-today', taskId: task.id, answeredOn: today }]);
       setAsking(false);
       setLastOfIt(false);
       report(null);
@@ -223,7 +230,7 @@ export function useAnswering(
     },
     answerSowAgain: (sowAgain) => {
       if (asked?.asks !== 'plant') return;
-      record.append(sowAgainDraft(asked.question, sowAgain, today));
+      record([sowAgainDraft(asked.question, sowAgain, today)]);
       setAskingToSowAgain(false);
       report(null);
     },

@@ -23,7 +23,7 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
   const today = deviceDateOf(clock);
   const reachability = useReachability();
   const record = useRecord();
-  const log = record.log;
+  const log = record.shown;
 
   const chrome = bookChrome(SEASON, today);
   const rows = log === null ? null : bookRows(SEASON, { log, cards: record.cards }, today, units);

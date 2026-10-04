@@ -68,7 +68,7 @@ export function usePlant(spaceId: string, plantingId: string, units: UnitPrefere
   const garden = gardenOf(season);
   const clock = useClock();
   const shown = deviceDateOf(clock);
-  const log = useRecord().log;
+  const log = useRecord().shown;
   const at = instantOn(shown, clock);
 
   const plant =
