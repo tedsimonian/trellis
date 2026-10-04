@@ -40,7 +40,10 @@ own id too. A phone that cannot read the account sends nothing until it can.
 
 The phone sends every answer the account does not yet hold, and reads every answer the account holds
 each time the app comes to the front. An answer read back joins the log if the phone did not have
-it, and its card is kept beside the log when the phone's plan does not hold that card. The account
+it, and its card is kept beside the log when the phone's plan does not hold that card. The read
+waits while the catch-up can still give a space or planting an account id, by the same decision the
+sending reads, and runs again once the catch-up settles; read sooner, a restored phone logs each
+answer under the account's ids and then again under its own. The account
 screen warns before sign-out while any answer is still only on the phone.
 
 ## What this rules out
