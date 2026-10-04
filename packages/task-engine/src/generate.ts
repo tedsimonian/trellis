@@ -1119,18 +1119,28 @@ function waterFactsWanted(
   return stage === null ? null : waterFacts(context, crop, stage);
 }
 
-function daysSinceWatering(context: GenerationContext, planting: Planting): number | null {
-  const on = lastWateredAcross(plantingsOfTheCropInTheContainer(context.space, planting.id));
+function daysSinceWatering(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+): number | null {
+  const byHand = isWateredByHand(context, crop, planting);
+  const on = lastWateredAcross(
+    plantingsOfTheCropInTheContainer(context.space, planting.id).filter(
+      (one) => isWateredByHand(context, crop, one) === byHand,
+    ),
+  );
   if (on === null) return null;
   return differenceInDays(parseIsoDate(on), passDay(context));
 }
 
 function wateredRecentlyHold(
   context: GenerationContext,
+  crop: CropRecord,
   planting: Planting,
   facts: WaterFacts,
 ): HoldDecision | null {
-  const since = daysSinceWatering(context, planting);
+  const since = daysSinceWatering(context, crop, planting);
   if (since === null || since >= facts.cadence) return null;
   return {
     reason: `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
@@ -1141,10 +1151,11 @@ function wateredRecentlyHold(
 
 function waterOutdoorHold(
   context: GenerationContext,
+  crop: CropRecord,
   planting: Planting,
   facts: WaterFacts,
 ): HoldDecision | null {
-  const recently = wateredRecentlyHold(context, planting, facts);
+  const recently = wateredRecentlyHold(context, crop, planting, facts);
   if (recently !== null) return recently;
   if (facts.horizon.rainfallMm >= facts.needOverCadence) {
     return {
@@ -1164,7 +1175,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
   const facts = waterFactsWanted(context, crop, planting);
   if (facts === null) return;
 
-  const held = waterOutdoorHold(context, planting, facts);
+  const held = waterOutdoorHold(context, crop, planting, facts);
   if (held !== null) {
     hold(builder, 'water.outdoor', item, held.reason, { note: held.note, said: held.said });
     return;
@@ -1225,7 +1236,7 @@ function ruleWaterIndoor(builder: Builder, item: ResolvedPlanting): void {
   const facts = waterFactsWanted(context, crop, planting);
   if (facts === null) return;
 
-  const held = wateredRecentlyHold(context, planting, facts);
+  const held = wateredRecentlyHold(context, crop, planting, facts);
   if (held !== null) {
     hold(builder, 'water.indoor', item, held.reason, { note: held.note, said: held.said });
     return;
@@ -1968,7 +1979,7 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
   const facts = waterFacts(context, crop, stage);
   if (facts === null) return;
 
-  const since = daysSinceWatering(context, planting);
+  const since = daysSinceWatering(context, crop, planting);
   if (since !== null && since < facts.cadence) {
     hold(
       builder,
