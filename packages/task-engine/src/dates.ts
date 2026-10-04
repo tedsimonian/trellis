@@ -1,5 +1,4 @@
 import {
-  WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   facesTheOutdoorNight,
   lastDayHasPassed,
@@ -12,10 +11,6 @@ import { passDay, type GenerationContext } from './context.js';
 import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
 
 const DAYS_PER_WEEK = 7;
-
-const HOURS_PER_DAY = 24;
-
-const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
 
 export type SowWindowDating =
   | 'curated_band'
@@ -105,7 +100,7 @@ function outdoorSowWindows(
   const spring = frostAnchoredWindow(crop, climate, year, weeks);
   const late = lastLateSowing(crop, climate, year);
   if (late === null || late.on.getTime() <= spring.closes.getTime()) return [spring];
-  return [spring, lateWindowEndingOn(crop, spring, late)];
+  return [spring, lateWindowEndingOn(spring, late)];
 }
 
 interface LateSowingEnd {
@@ -137,20 +132,9 @@ function lastSowingThatEmergesBeforeFrost(
   return addDays(frost, -crop.sowing.germination_days.max);
 }
 
-function lateWindowEndingOn(crop: CropRecord, spring: SowWindow, late: LateSowingEnd): SowWindow {
-  return {
-    opens: lateWindowOpens(crop, spring, late.on),
-    closes: late.on,
-    lateAnchored: false,
-    dating: late.dating,
-  };
-}
-
-function lateWindowOpens(crop: CropRecord, spring: SowWindow, last: Date): Date {
-  // Extension sources publish succession sowings at a fixed interval up to the frost cutoff and name no day in between when the crop may not go in.
-  if (crop.sowing.succession_habit === 'interval') return spring.closes;
-  const run = addDays(last, -SOW_DIRECT_CARD_MAX_DAYS);
-  return run.getTime() > spring.closes.getTime() ? run : spring.closes;
+function lateWindowEndingOn(spring: SowWindow, late: LateSowingEnd): SowWindow {
+  // Extension sources publish the earliest outdoor sowing and the frost cutoff, and name no day in between when the crop may not go in.
+  return { opens: spring.closes, closes: late.on, lateAnchored: false, dating: late.dating };
 }
 
 export function nextSowWindow(
