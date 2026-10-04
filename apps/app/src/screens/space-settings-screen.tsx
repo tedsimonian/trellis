@@ -2,7 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
 import { BACK_FROM_SETTINGS } from '../garden/copy';
-import type { SettingsGroup, SettingsRow } from '../garden/space-settings';
+import type { Fitting, SettingsGroup, SettingsRow } from '../garden/space-settings';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -16,7 +16,7 @@ export interface SettingsActs {
   readonly onSun: () => void;
   readonly onContainers: () => void;
   readonly onSetup: () => void;
-  readonly onFitting: (fitting: 'thermometer' | 'vents') => void;
+  readonly onFitting: (fitting: Fitting, fitted: boolean) => void;
   readonly onResting: () => void;
   readonly onDelete: () => void;
 }
@@ -48,7 +48,7 @@ const ROW_DRAWN: {
     label: row.label,
     value: row.value,
     onPress: () => {
-      acts.onFitting(row.fitting);
+      acts.onFitting(row.fitting, row.fitted);
     },
   }),
   resting: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onResting }),

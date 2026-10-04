@@ -4468,6 +4468,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Containers, light and the salad extras',
         },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Small-scale hydroponics',
+          url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics',
+          read_on: '2026-10-04',
+          curator: 'ted',
+          locator: 'All year long, the crops for NFT systems, and Lighting',
+        },
       ],
       conflicts: [
         {
@@ -12629,6 +12638,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Tips 1 and 5, light and what grows indoors',
         },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Small-scale hydroponics',
+          url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics',
+          read_on: '2026-10-04',
+          curator: 'ted',
+          locator: 'All year long, the crops for NFT systems, and Lighting',
+        },
       ],
       conflicts: [
         {
@@ -13213,6 +13231,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-10-04',
           curator: 'ted',
           locator: 'Containers, light and the salad extras',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Small-scale hydroponics',
+          url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics',
+          read_on: '2026-10-04',
+          curator: 'ted',
+          locator: 'All year long, the crops for NFT systems, and Lighting',
         },
       ],
       conflicts: [

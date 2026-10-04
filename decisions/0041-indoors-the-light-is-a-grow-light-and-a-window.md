@@ -1,4 +1,4 @@
-# 0040 — Indoors the light is a grow light and a window
+# 0041 — Indoors the light is a grow light and a window
 
 Indoor setup asked how many hours of direct sun the space gets, as it does outdoors. Nobody can count
 that for a windowsill, and it is not what decides whether a plant grows indoors. The crop records
@@ -49,8 +49,7 @@ nothing tier 1 was found for the rest.
 
 ## What this leaves open
 
-- The grow light is shown in the space settings and cannot be changed there yet. Changing it needs
-  a write the server does not have.
 - No `light.adjust` task is generated. The sources give hours under a light and a height above the
   plants, but no crop record carries them, and a task needs a curated figure.
-- Indoor spaces set up before this were written `'none'` without being asked.
+- Indoor spaces set up before this were written `'none'` without being asked. The gardener can
+  say they have a grow light in the space settings, but nothing asks them to.

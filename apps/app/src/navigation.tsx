@@ -918,11 +918,7 @@ function SpaceSettingsRoute({
         onSetup: () => {
           navigation.navigate('Setup', { spaceId });
         },
-        onFitting: (fitting) => {
-          const glass = space.greenhouse;
-          if (glass === undefined) return;
-          const fitted =
-            fitting === 'thermometer' ? glass.thermometer !== 'none' : glass.ventilation !== 'none';
+        onFitting: (fitting, fitted) => {
           store.setFitting(spaceId, fittingAfterPress(fitting, fitted), today);
         },
         onResting: () => {

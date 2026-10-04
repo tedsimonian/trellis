@@ -4,6 +4,7 @@ import type {
   GardenSpace,
   GreenhouseThermometer,
   GreenhouseVentilation,
+  GrowLight,
   Planting,
   PlantingStatus,
   ReadinessMark,
@@ -160,6 +161,11 @@ export type GardenEdit =
       readonly ventilation: GreenhouseVentilation;
     }
   | {
+      readonly kind: 'growLight';
+      readonly spaceId: string;
+      readonly growLight: GrowLight;
+    }
+  | {
       readonly kind: 'containerSize';
       readonly spaceId: string;
       readonly containerId: string;
@@ -181,6 +187,7 @@ export interface GardenAnswers {
   readonly sun: Readonly<Record<string, SunAnswer>>;
   readonly thermometers: Readonly<Record<string, GreenhouseThermometer>>;
   readonly vents: Readonly<Record<string, GreenhouseVentilation>>;
+  readonly growLights: Readonly<Record<string, GrowLight>>;
   readonly containerSizes: Readonly<Record<string, ContainerSize>>;
   readonly containerCounts: Readonly<Record<string, number>>;
 }
@@ -263,6 +270,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   sun: {},
   thermometers: {},
   vents: {},
+  growLights: {},
   containerSizes: {},
   containerCounts: {},
   resting: {},
@@ -331,6 +339,11 @@ function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
     vents: Object.fromEntries(
       spaces.flatMap((space) =>
         space.greenhouse === undefined ? [] : [[space.id, space.greenhouse.ventilation] as const],
+      ),
+    ),
+    growLights: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.exposure === 'indoor' ? [[space.id, space.grow_light] as const] : [],
       ),
     ),
     containerSizes: Object.fromEntries(
@@ -600,6 +613,13 @@ function fittingsOwed(space: GardenSpace, known: PublishedAnswers): readonly (Ga
   ];
 }
 
+function growLightOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+  if (space.exposure !== 'indoor') return null;
+  const held = known.growLights[space.id];
+  if (held === undefined || held === space.grow_light) return null;
+  return { kind: 'growLight', spaceId: space.id, growLight: space.grow_light };
+}
+
 function containerOwes(
   space: GardenSpace,
   container: Container,
@@ -685,6 +705,7 @@ function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEd
     ]),
     sunOwed(space, known),
     ...fittingsOwed(space, known),
+    growLightOwed(space, known),
     ...space.plantings.flatMap((one) => plantOwes(space, one, known)),
     restingOwed(space, known),
     ...offerDatesOwed(space, known),
@@ -796,6 +817,10 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     ...known,
     vents: { ...known.vents, [edit.spaceId]: edit.ventilation },
   }),
+  growLight: (known, edit) => ({
+    ...known,
+    growLights: { ...known.growLights, [edit.spaceId]: edit.growLight },
+  }),
   containerSize: (known, edit) => ({
     ...known,
     containerSizes: { ...known.containerSizes, [edit.containerId]: edit.size },
@@ -835,6 +860,7 @@ export function knownAfter(
     sun: { ...now.sun, ...known.sun },
     thermometers: { ...now.thermometers, ...known.thermometers },
     vents: { ...now.vents, ...known.vents },
+    growLights: { ...now.growLights, ...known.growLights },
     containerSizes: { ...now.containerSizes, ...known.containerSizes },
     containerCounts: { ...now.containerCounts, ...known.containerCounts },
     resting: known.resting,

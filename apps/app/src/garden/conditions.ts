@@ -284,7 +284,7 @@ function sunlightMet(asked: Asked): Answer {
   return { kind: 'not_enough_sun', reason: notEnoughSunLine(needs, counted) };
 }
 
-// Which crops a window alone can light: decisions/0040
+// Which crops a window alone can light: decisions/0041
 function indoorLightMet(asked: Asked): Answer {
   const { light } = asked.facts;
   if (light === undefined) return 'not_said';

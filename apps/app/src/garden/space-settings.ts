@@ -1,11 +1,7 @@
-import {
-  containerCount,
-  type GardenSpace,
-  type GreenhouseThermometer,
-  type GreenhouseVentilation,
-} from '@trellis/domain';
+import { containerCount, type GardenSpace } from '@trellis/domain';
 
 import { bearingFromDegrees, sunHoursAnswerFor } from '../model/answers';
+import type { GardenFitting } from '../model/season';
 import { BEARING_WORD, GREENHOUSE, SUN_HOURS_LABEL } from './onboarding-copy';
 import { settingValueLabel } from '../ui/settings';
 
@@ -34,6 +30,8 @@ import { restingRowValue } from './resting';
 import { removalRow } from './removal-row';
 import { cityRow } from './space-city';
 
+export type Fitting = 'thermometer' | 'vents' | 'growLight';
+
 export type SettingsRow =
   | { readonly kind: 'sun'; readonly label: string; readonly value: string }
   | { readonly kind: 'city'; readonly label: string; readonly caption: string }
@@ -42,7 +40,7 @@ export type SettingsRow =
   | { readonly kind: 'setup'; readonly label: string }
   | {
       readonly kind: 'fitting';
-      readonly fitting: 'thermometer' | 'vents';
+      readonly fitting: Fitting;
       readonly label: string;
       readonly value: string;
       readonly fitted: boolean;
@@ -62,10 +60,14 @@ export interface SettingsGroup {
 
 function lightRow(space: GardenSpace): SettingsRow {
   if (space.exposure === 'indoor') {
+    if (space.grow_light === 'primary') return { kind: 'stated', label: GROW_LIGHT, value: YES };
+    const fitted = space.grow_light !== 'none';
     return {
-      kind: 'stated',
+      kind: 'fitting',
+      fitting: 'growLight',
       label: GROW_LIGHT,
-      value: space.grow_light === 'none' ? NO : YES,
+      value: fitted ? YES : NO,
+      fitted,
     };
   }
   return {
@@ -145,12 +147,10 @@ function restingAndRemoving(space: GardenSpace, spaces: number): SettingsGroup {
   };
 }
 
-export function fittingAfterPress(
-  fitting: 'thermometer' | 'vents',
-  fitted: boolean,
-):
-  | { readonly thermometer: GreenhouseThermometer }
-  | { readonly ventilation: GreenhouseVentilation } {
+export function fittingAfterPress(fitting: Fitting, fitted: boolean): GardenFitting {
+  if (fitting === 'growLight') {
+    return { growLight: fitted ? 'none' : 'supplemental' };
+  }
   if (fitting === 'thermometer') {
     return { thermometer: fitted ? 'none' : 'min_max_thermometer' };
   }
