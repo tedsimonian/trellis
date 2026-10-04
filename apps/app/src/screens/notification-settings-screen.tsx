@@ -31,7 +31,6 @@ import {
   ON,
   PHONE_NOTIFICATIONS,
   WHEN_IT_ARRIVES,
-  changesItTo,
   hourBoundLine,
   hourLabel,
 } from '../you/copy';
@@ -71,7 +70,7 @@ function kindRow(
   return {
     label: NOTIFICATION_KIND_LABEL[kind],
     value: on ? ON : OFF,
-    hint: changesItTo(on ? OFF : ON),
+    on,
     onPress: () => {
       onFlip(kind, !on);
     },

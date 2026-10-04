@@ -99,7 +99,9 @@ export function SignInScreen({
         <ContentBlock style={styles.block}>
           <ScrollView contentContainerStyle={styles.stage} style={styles.scroll}>
             <AppMark />
-            <Text style={styles.title}>{returning ? RETURNING_TITLE : FIRST_RUN_TITLE}</Text>
+            <Text accessibilityRole="header" style={styles.title}>
+              {returning ? RETURNING_TITLE : FIRST_RUN_TITLE}
+            </Text>
             {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>

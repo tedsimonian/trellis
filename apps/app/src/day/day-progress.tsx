@@ -7,6 +7,8 @@ import { textStyle, useScheme, useThemed } from '../ui/theme';
 
 const PIP_HEIGHT = 4;
 
+const CURRENT_PIP_HEIGHT = PIP_HEIGHT * 2;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     segment: {
@@ -15,7 +17,11 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: 1,
       height: PIP_HEIGHT,
     },
+    segmentCurrent: {
+      height: CURRENT_PIP_HEIGHT,
+    },
     row: {
+      alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space['2xs'],
       paddingHorizontal: tokens.layout.screenGutter,
@@ -63,12 +69,17 @@ export function DayProgress({
     segments.length === 0 ? [{ kind: 'waiting' }] : segments;
 
   return (
-    <View style={styles.row}>
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.row}
+    >
       {drawn.map((segment, index) => (
         <View
           key={index}
           style={[
             styles.segment,
+            segment.kind === 'current' && styles.segmentCurrent,
             segment.kind === 'waiting' ? styles.unfilled : inkFor(segment, scheme),
           ]}
         />

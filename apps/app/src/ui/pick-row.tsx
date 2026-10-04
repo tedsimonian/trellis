@@ -72,6 +72,7 @@ export interface PickRowFields {
   readonly hint?: string;
   readonly divided?: boolean;
   readonly selected?: boolean;
+  readonly on?: boolean;
 }
 
 export type PickRowAct =
@@ -86,8 +87,10 @@ export type PickRowAct =
 
 export type PickRowProps = PickRowFields & PickRowAct;
 
-function accessibleName({ label, value, caption }: PickRowProps): string {
-  return [label, value, caption].filter((part) => part !== undefined).join(', ');
+function accessibleName({ label, value, caption, on }: PickRowProps): string {
+  return [label, on === undefined ? value : undefined, caption]
+    .filter((part) => part !== undefined)
+    .join(', ');
 }
 
 function RowMark({
@@ -105,7 +108,7 @@ function RowMark({
 }
 
 export function PickRow(props: PickRowProps): React.JSX.Element {
-  const { label, caption, value, onPress, onOpen, hint, divided = false, selected } = props;
+  const { label, caption, value, onPress, onOpen, hint, divided = false, selected, on } = props;
   const styles = useThemed(THEMES);
 
   const act = onOpen ?? onPress;
@@ -129,10 +132,10 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
 
   return (
     <Pressable
-      accessibilityHint={hint}
+      accessibilityHint={on === undefined ? hint : undefined}
       accessibilityLabel={accessibleName(props)}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityRole={on === undefined ? 'button' : 'switch'}
+      accessibilityState={on === undefined ? { selected } : { checked: on }}
       onPress={act}
       style={({ pressed }) => [...box, pressed && styles.rowPressed]}
     >
@@ -151,7 +154,11 @@ export function PickGroup({
   const styles = useThemed(THEMES);
   return (
     <View style={styles.group}>
-      {label === undefined ? null : <Text style={styles.groupLabel}>{label}</Text>}
+      {label === undefined ? null : (
+        <Text accessibilityRole="header" style={styles.groupLabel}>
+          {label}
+        </Text>
+      )}
       {rows.map((row, index) => (
         <PickRow key={row.label} {...row} divided={index > 0} />
       ))}

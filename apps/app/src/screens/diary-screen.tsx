@@ -48,18 +48,25 @@ function createStyles(scheme: ColorScheme) {
       flex: 1,
     },
     strip: {
-      borderBottomColor: color('border.hairline', scheme),
-      borderBottomWidth: tokens.border.hairline,
       flexDirection: 'row',
       gap: tokens.space['2xs'],
-      paddingBottom: tokens.space.xs,
+      minWidth: '100%',
       paddingHorizontal: tokens.layout.screenGutter,
+    },
+    stripScroll: {
+      borderBottomColor: color('border.hairline', scheme),
+      borderBottomWidth: tokens.border.hairline,
+      flexGrow: 0,
+      paddingBottom: tokens.space.xs,
       paddingTop: tokens.space['2xs'],
     },
     stripChip: {
       borderRadius: tokens.radius.xs,
       flexBasis: 0,
       flexGrow: 1,
+      justifyContent: 'center',
+      minHeight: tokens.touch.min,
+      minWidth: tokens.touch.min,
       paddingVertical: tokens.space['2xs'],
     },
     stripChipCurrent: {
@@ -87,15 +94,6 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-const CHIP_LINES_WITH_YEAR = 2;
-
-const CHIP_LINES_WITHOUT_YEAR = 1;
-
-function chipReach(lines: number): number {
-  const drawn = tokens.space['2xs'] * 2 + tokens.type.scale.labelSmall.lineHeight * lines;
-  return Math.max(tokens.touch.min - drawn, 0) / 2;
-}
-
 function MonthChip({
   month,
   onOpen,
@@ -104,12 +102,10 @@ function MonthChip({
   readonly onOpen: (key: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const reach = chipReach(month.year === null ? CHIP_LINES_WITHOUT_YEAR : CHIP_LINES_WITH_YEAR);
   return (
     <Pressable
       accessibilityLabel={openMonthLabel(month.name)}
       accessibilityRole="button"
-      hitSlop={{ top: reach, bottom: reach }}
       onPress={() => {
         onOpen(month.key);
       }}
@@ -136,11 +132,16 @@ function MonthStrip({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={styles.strip}>
+    <ScrollView
+      contentContainerStyle={styles.strip}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.stripScroll}
+    >
       {months.map((month) => (
         <MonthChip key={month.key} month={month} onOpen={onOpen} />
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -209,7 +210,9 @@ function BookView({
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
         <View style={styles.bar}>
-          <Text style={styles.title}>{DIARY_TITLE}</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            {DIARY_TITLE}
+          </Text>
           <Text style={styles.meta}>{seasonProgressLine(chrome.daysLeft)}</Text>
         </View>
         <MonthStrip months={chrome.strip} onOpen={openMonth} />

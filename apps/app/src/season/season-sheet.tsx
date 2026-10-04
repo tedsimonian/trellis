@@ -215,7 +215,12 @@ function MonthGroup({ group }: { readonly group: SeasonSheetGroup }): React.JSX.
   return (
     <View>
       <View style={styles.month}>
-        <Text style={[styles.monthName, group.now && styles.monthNameNow]}>{group.heading}</Text>
+        <Text
+          accessibilityRole="header"
+          style={[styles.monthName, group.now && styles.monthNameNow]}
+        >
+          {group.heading}
+        </Text>
         <View style={[styles.monthRule, group.now && styles.monthRuleNow]} />
         <Text style={styles.monthCount}>{String(group.count)}</Text>
       </View>
@@ -306,7 +311,9 @@ export function SeasonSheetView({
           <SheetGrab />
           <ContentBlock style={styles.block}>
             <View style={styles.head}>
-              <Text style={styles.title}>{sheet.title}</Text>
+              <Text accessibilityRole="header" style={styles.title}>
+                {sheet.title}
+              </Text>
               <Text style={styles.meta}>{sheet.meta}</Text>
             </View>
             <ScrollView

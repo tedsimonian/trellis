@@ -6,6 +6,7 @@ import { textStyle, useThemed } from './theme';
 import { ContentBlock } from './block';
 import { elevation } from './elevation';
 import { useFootPadding } from './screen-edges';
+import { useReducedMotion } from './use-reduced-motion';
 import { Pressable } from './pressable';
 
 function createStyles(scheme: ColorScheme) {
@@ -84,7 +85,10 @@ export function SheetHead({
   const styles = useThemed(THEMES);
   return (
     <>
-      <Text style={boundary === undefined ? [styles.heading, styles.headingAlone] : styles.heading}>
+      <Text
+        accessibilityRole="header"
+        style={boundary === undefined ? [styles.heading, styles.headingAlone] : styles.heading}
+      >
         {heading}
       </Text>
       {boundary === undefined ? null : <Text style={styles.boundary}>{boundary}</Text>}
@@ -106,8 +110,14 @@ export function SheetSurface({
   const footPadding = useFootPadding(tokens.space.md);
 
   const railInset = useRailInset();
+  const reduced = useReducedMotion();
   return (
-    <Modal animationType="slide" onRequestClose={onDismiss} transparent visible>
+    <Modal
+      animationType={reduced ? 'none' : 'slide'}
+      onRequestClose={onDismiss}
+      transparent
+      visible
+    >
       <View style={[styles.surface, { paddingLeft: railInset }]}>
         <Pressable
           accessibilityLabel={dismissLabel}

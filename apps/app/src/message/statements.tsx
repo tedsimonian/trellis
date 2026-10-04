@@ -6,10 +6,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { nearDayName } from '../model/calendar';
 import { NEXT_LABEL, nextThingLine } from '../day/copy';
 import type { NextThing } from '../day/day';
-import { leavesOnItsOwn, lingerFor } from './dismiss';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { RingedCheck } from '../ui/icons';
-import { Message } from './message';
+import { Message, useCloseMessage } from './message';
+import { QuietButton } from '../ui/controls';
+import { CLOSE } from '../ui/copy';
 import { PROSE_MEASURE } from '../ui/prose';
 
 function createStyles(scheme: ColorScheme) {
@@ -148,18 +149,19 @@ export function FailureCard({
   readonly onGone?: (() => void) | null;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
-  const carriesAnAction = children !== null;
   return (
-    <Message
-      key={`${heading}\n${sentence}`}
-      linger={leavesOnItsOwn(carriesAnAction) ? lingerFor(heading, sentence) : null}
-      onGone={onGone}
-    >
+    <Message key={`${heading}\n${sentence}`} onGone={onGone}>
       <StandingFailure heading={heading} hue={hue} sentence={sentence}>
-        {children}
+        {children ?? <CloseFailure />}
       </StandingFailure>
     </Message>
   );
+}
+
+function CloseFailure(): React.JSX.Element | null {
+  const close = useCloseMessage();
+  if (close === null) return null;
+  return <QuietButton label={CLOSE} onPress={close} />;
 }
 
 export function StandingFailure({
@@ -201,7 +203,9 @@ export function RuledCard({
   return (
     <RuledHueContext.Provider value={hue}>
       <View style={[styles.failed, styles[HUE_STYLE[hue]]]} testID={testID}>
-        <Text style={[styles.failedHeading, ink]}>{heading}</Text>
+        <Text accessibilityRole="header" style={[styles.failedHeading, ink]}>
+          {heading}
+        </Text>
         {children}
       </View>
     </RuledHueContext.Provider>

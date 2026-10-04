@@ -120,7 +120,9 @@ function GroupView({
   return (
     <View style={styles.group}>
       <View style={styles.groupHeading}>
-        <Text style={styles.groupHeadingLabel}>{heading}</Text>
+        <Text accessibilityRole="header" style={styles.groupHeadingLabel}>
+          {heading}
+        </Text>
         <View style={styles.groupHeadingRule} />
       </View>
       {rows.map((row) => (

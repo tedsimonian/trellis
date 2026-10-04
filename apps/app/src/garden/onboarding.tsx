@@ -291,7 +291,12 @@ export function Question({
   const styles = useThemed(THEMES);
   return (
     <>
-      <Text style={[styles.title, { marginTop: TITLE_GAP_ABOVE[above] }]}>{title}</Text>
+      <Text
+        accessibilityRole="header"
+        style={[styles.title, { marginTop: TITLE_GAP_ABOVE[above] }]}
+      >
+        {title}
+      </Text>
       {body === null ? null : <Text style={styles.body}>{body}</Text>}
     </>
   );
