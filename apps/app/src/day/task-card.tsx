@@ -144,6 +144,7 @@ export function TaskCard({
   onPress,
   degrees = [],
   onAnswer,
+  done = false,
 }: {
   readonly task: Task;
   readonly at: Date;
@@ -152,6 +153,7 @@ export function TaskCard({
   readonly onPress?: () => void;
   readonly degrees?: readonly ConfirmationDegree[];
   readonly onAnswer?: (degree: ConfirmationDegree) => void;
+  readonly done?: boolean;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
@@ -161,7 +163,9 @@ export function TaskCard({
   const kicker = onTheDay ? statusKicker(task, at) : null;
   const box = asking
     ? [styles.card, styles.questionRule]
-    : [styles.card, styles.rule, { borderLeftColor: color(STATUS_BASE_ROLE[role], scheme) }];
+    : done
+      ? styles.card
+      : [styles.card, styles.rule, { borderLeftColor: color(STATUS_BASE_ROLE[role], scheme) }];
 
   const content = (
     <>
@@ -176,13 +180,15 @@ export function TaskCard({
         style={styles.body}
       />
       <CardAnswers degrees={degrees} onAnswer={onAnswer} />
-      <CardFoot
-        at={at}
-        kickerPhrase={kicker?.phrase ?? null}
-        onTheDay={onTheDay}
-        role={role}
-        task={task}
-      />
+      {done ? null : (
+        <CardFoot
+          at={at}
+          kickerPhrase={kicker?.phrase ?? null}
+          onTheDay={onTheDay}
+          role={role}
+          task={task}
+        />
+      )}
     </>
   );
 

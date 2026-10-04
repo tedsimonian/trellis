@@ -271,7 +271,7 @@ function RowPreview({
         <BackControl label={BACK_TO_THE_SEASON} onPress={onBack} />
         <Text style={styles.previewWhen}>{row.when}</Text>
       </View>
-      <TaskCard at={at} task={row.task} units={units} />
+      <TaskCard at={at} done={row.done} task={row.task} units={units} />
       {row.place === null ? null : <Text style={styles.place}>{row.place}</Text>}
     </View>
   );

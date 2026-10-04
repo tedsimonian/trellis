@@ -1,4 +1,4 @@
-# 0039 — The day is a short list
+# 0043 — The day is a short list
 
 The Tasks tab shows today's tasks as one list. The first open task is open: its card and its
 answers sit in the list. Every other open task is a row with its deadline and its headline, and a

@@ -2,7 +2,7 @@
 
 Trellis tells a gardener what to do in their garden today.
 
-It is for someone who wants to grow food and does not know where to start. It takes where you are, what you are growing in, and the weather above it, and each day gives a short list of the few things to do today: sow this, water that, cover the bed tonight. The rest of the season can be looked at, but nothing in it asks for an answer before its day. `decisions/0039` says why the day is a list.
+It is for someone who wants to grow food and does not know where to start. It takes where you are, what you are growing in, and the weather above it, and each day gives a short list of the few things to do today: sow this, water that, cover the bed tonight. The rest of the season can be looked at, but nothing in it asks for an answer before its day. `decisions/0043` says why the day is a list.
 
 ## What is in here
 

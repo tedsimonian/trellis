@@ -600,6 +600,7 @@ export function TasksScreen({
   return (
     <DayView
       day={day}
+      key={screen.date}
       onComingBack={onComingBack}
       onMovePlant={onMovePlant}
       onOfferRest={onOfferRest}

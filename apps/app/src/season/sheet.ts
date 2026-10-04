@@ -60,6 +60,7 @@ export interface SeasonSheetRow {
   readonly status: StatusRole | null;
   readonly today: boolean;
   readonly dim: boolean;
+  readonly done: boolean;
 }
 
 export interface SeasonSheetGroup {
@@ -172,6 +173,7 @@ function rowOf(job: Job, date: CalendarDay, at: Date, place: string | null): Sea
     status: job.done ? null : statusRole(job.governing, at),
     today: when === WHEN_TODAY,
     dim: dimmed(job, date),
+    done: job.done,
   };
 }
 
