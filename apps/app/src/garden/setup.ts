@@ -1,17 +1,18 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, UnitPreferences } from '@trellis/domain';
 
-import { LETS_GO_TO_SETUP, STILL_TO_SET_UP } from './copy';
+import { SAY_WHAT_YOU_HAVE, SEE_WHAT_YOU_NEED, WHAT_YOU_NEED_TO_GET } from './copy';
 import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
 
 export interface SetupCall {
+  readonly heading: string;
   readonly label: string;
   readonly caption: string;
 }
 
 export function setupCall(outstanding: number): SetupCall | null {
   if (outstanding <= 0) return null;
-  return { label: LETS_GO_TO_SETUP, caption: STILL_TO_SET_UP };
+  return { heading: WHAT_YOU_NEED_TO_GET, label: SEE_WHAT_YOU_NEED, caption: SAY_WHAT_YOU_HAVE };
 }
 
 export interface SetupScreen {

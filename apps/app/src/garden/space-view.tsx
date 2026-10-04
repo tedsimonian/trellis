@@ -20,12 +20,21 @@ function createStyles(scheme: ColorScheme) {
       paddingVertical: tokens.layout.screenGutter,
     },
     setup: {
-      gap: tokens.space.xs,
+      backgroundColor: color('bg.raised', scheme),
+      borderColor: color('border.hairline', scheme),
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.hairline,
+      gap: tokens.space.sm,
+      padding: tokens.space.md,
     },
     setupCaption: {
       ...textStyle('bodyMedium'),
       ...PROSE_MEASURE,
-      color: color('text.muted', scheme),
+      color: color('text.secondary', scheme),
+    },
+    setupHeading: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
     },
   });
 }
@@ -84,8 +93,9 @@ function SetupControl({
   if (setup === null || onOpenSetup === null) return null;
   return (
     <View style={styles.setup}>
-      <OutlineButton label={setup.label} onPress={onOpenSetup} />
+      <Text style={styles.setupHeading}>{setup.heading}</Text>
       <Text style={styles.setupCaption}>{setup.caption}</Text>
+      <OutlineButton label={setup.label} onPress={onOpenSetup} />
     </View>
   );
 }

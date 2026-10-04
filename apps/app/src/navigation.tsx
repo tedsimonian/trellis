@@ -58,7 +58,7 @@ import {
   RESTING,
   SETTINGS,
   SUN,
-  WHAT_EACH_NEEDS,
+  WHAT_YOU_NEED_TO_GET,
 } from './garden/copy';
 import {
   addContainerQuestions,
@@ -705,7 +705,7 @@ function SpaceSetupRoute({
         backLabel={BACK_FROM_SETUP}
         missing="space"
         onBack={back}
-        title={WHAT_EACH_NEEDS}
+        title={WHAT_YOU_NEED_TO_GET}
       />
     );
   }

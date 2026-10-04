@@ -2,13 +2,14 @@ import {
   AMOUNT_BOUNDS_BY_UNIT,
   TIME_PERIOD_VALUES,
   TIME_UNIT_VALUES,
+  sameInvestment,
   type TimeInvestment,
   type TimePeriod,
   type TimeUnit,
 } from '@trellis/domain';
 
 import { timeNoun } from '../garden/onboarding-copy';
-import { PERIOD_LABEL, UNIT_LABEL, investmentPhrase } from './copy';
+import { PERIOD_LABEL, TIME_CHOICES, UNIT_LABEL, investmentPhrase } from './copy';
 
 export interface Dial {
   readonly value: number;
@@ -23,8 +24,14 @@ export interface Choice<Value> {
   readonly selected: boolean;
 }
 
+export interface TimeChoice extends Choice<number> {
+  readonly investment: TimeInvestment;
+}
+
 export interface TimeInvestmentView {
   readonly figure: string;
+  readonly choices: readonly TimeChoice[];
+  readonly exact: boolean;
   readonly dial: Dial;
   readonly units: readonly Choice<TimeUnit>[];
   readonly periods: readonly Choice<TimePeriod>[];
@@ -41,8 +48,16 @@ function dialFor(investment: TimeInvestment): Dial {
 }
 
 export function timeInvestmentView(investment: TimeInvestment): TimeInvestmentView {
+  const choices = TIME_CHOICES.map((choice, index) => ({
+    value: index,
+    label: choice.label,
+    investment: choice.investment,
+    selected: sameInvestment(choice.investment, investment),
+  }));
   return {
     figure: investmentPhrase(investment),
+    choices,
+    exact: !choices.some((choice) => choice.selected),
     dial: dialFor(investment),
     units: TIME_UNIT_VALUES.map((unit) => ({
       value: unit,

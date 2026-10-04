@@ -253,11 +253,10 @@ export function nextOn(day: string): string {
   return `Next ${day}`;
 }
 
-export const WHAT_EACH_NEEDS = 'What each one needs to grow in';
+export const WHAT_YOU_NEED_TO_GET = 'What you need to get';
 
-export const HAVE_IT = 'Have it';
-export const NEED_IT = 'Need it';
-export const NOT_SAID = 'Not said';
+export const HAVE_IT = 'I have it';
+export const NEED_IT = 'I need it';
 
 export const GROWS_IN = 'Grows in';
 export const FILL = 'Fill';
@@ -281,9 +280,9 @@ export const MARK_THEM_OFF = 'You can mark them off as you get hold of them.';
 
 export const NOTHING_OUTSTANDING = 'Everything these plants need is already here.';
 
-export const LETS_GO_TO_SETUP = "Let's go to setup";
+export const SEE_WHAT_YOU_NEED = 'See the list';
 
-export const STILL_TO_SET_UP = 'Setting this bed up is not finished.';
+export const SAY_WHAT_YOU_HAVE = 'Tell me what you have and what you need.';
 
 const TO_PLANT = 'to plant';
 
