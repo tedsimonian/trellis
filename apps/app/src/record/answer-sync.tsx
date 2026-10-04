@@ -141,10 +141,16 @@ export function AnswerSyncProvider({
   const [missed, setMissed] = useState(0);
   const read = useRef<Date | null>(null);
   const reading = useRef(false);
+  const latestCaughtUp = useRef(caughtUp);
+  const [missedRead, setMissedRead] = useState(0);
 
   useEffect(() => {
     latestLog.current = log;
   }, [log]);
+
+  useEffect(() => {
+    latestCaughtUp.current = caughtUp;
+  }, [caughtUp]);
 
   useEffect(() => {
     const synced = syncedFrom(season, log, outbox);
@@ -173,6 +179,7 @@ export function AnswerSyncProvider({
     const synced = syncedFrom(season, log, outbox);
     if (synced === null || read.current === clock || reading.current) return;
     reading.current = true;
+    const readFrom = caughtUp;
     const planned = candidatesById(synced.season);
     void Promise.all([readAccountAnswers(), readAccountView(synced.season)])
       .then(([rows, account]) => {
@@ -188,8 +195,9 @@ export function AnswerSyncProvider({
       })
       .finally(() => {
         reading.current = false;
+        if (latestCaughtUp.current !== readFrom) setMissedRead((count) => count + 1);
       });
-  }, [season, log, outbox, clock, caughtUp, arrive, setOutbox]);
+  }, [season, log, outbox, clock, caughtUp, missedRead, arrive, setOutbox]);
 
   return (
     <AnswerSyncContext.Provider value={handleFor(log, outbox)}>
