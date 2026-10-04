@@ -24,6 +24,7 @@ export type WorkGroup =
   | 'harden_off.run'
   | 'transplant.plant_out'
   | 'water.outdoor'
+  | 'water.indoor'
   | 'water.greenhouse'
   | 'thin.seedlings'
   | 'pot_on'
@@ -960,6 +961,30 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'The thermometer is back at a single reading rather than holding two, which is what tells you the reset took.',
     model_writable_slots: [],
     safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.indoor.until_it_drains',
+    family: 'water.indoor',
+    work_group: 'water.indoor',
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Water the {plant_name}',
+    card_body:
+      'Water the {container_label} until water runs from the bottom, then tip out what collects in the saucer.',
+    instructions: [
+      'Water the potting mix at the base of the {plant_name} until water runs out of the drainage holes.',
+      "Empty the saucer after a few minutes so the roots don't sit in water.",
+      'Feel the mix first. If it still feels damp, wait a day and water then.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered the {plant_name}',
+      note: 'Until water ran from the bottom of the {container_label}.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and the container feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
     fallback_clauses: {},
   },
   {
