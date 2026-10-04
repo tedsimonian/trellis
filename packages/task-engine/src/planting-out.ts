@@ -1,4 +1,4 @@
-import { facesTheOutdoorNight, type Exposure } from '@trellis/domain';
+import { keepsAnOutdoorSeason, type Exposure, type GrowingPlace } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
@@ -26,7 +26,7 @@ export function hardensOffIn(exposure: Exposure): boolean {
   return exposure === 'outdoor';
 }
 
-export function reachesTheGround(crop: CropRecord, exposure: Exposure): boolean {
-  if (!facesTheOutdoorNight(exposure)) return true;
-  return silencingField(crop, plantOutFields(hardensOffIn(exposure))) === null;
+export function reachesTheGround(crop: CropRecord, place: GrowingPlace): boolean {
+  if (!keepsAnOutdoorSeason(place)) return true;
+  return silencingField(crop, plantOutFields(hardensOffIn(place.exposure))) === null;
 }

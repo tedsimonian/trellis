@@ -1,15 +1,23 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  calendarOf,
   canHoldAFinalPosition,
   differenceInDays,
-  facesTheOutdoorNight,
+  keepsAnOutdoorSeason,
   lastDayHasPassed,
 } from '@trellis/domain';
-import type { ClimateCell, Exposure, GrowingMedium } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Exposure,
+  GreenhouseProfile,
+  GrowingMedium,
+  GrowingPlace,
+} from '@trellis/domain';
 import {
   dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
   depthSuffices,
+  growingSeasonDays,
   lastSowingThatMatures,
   seasonYearFor,
   sowingOutlookFor,
@@ -71,6 +79,7 @@ export interface ConditionReport {
 
 export interface SpaceFacts {
   readonly exposure: Exposure;
+  readonly greenhouse?: GreenhouseProfile | undefined;
   readonly containers: readonly ContainerFacts[];
   readonly sunHours: number | undefined;
   readonly light: IndoorLight | undefined;
@@ -121,7 +130,7 @@ export function conditionsFor(input: ConditionInput): ConditionReport {
   const { crop, facts } = input;
   const asked: Asked = {
     ...input,
-    outlook: sowingOutlookFor(crop, facts.climate, facts.today, facts.exposure, facts.containers),
+    outlook: sowingOutlookFor(crop, facts.climate, facts.today, facts, facts.containers),
   };
   const verdicts = GROWING_CONDITIONS.map((condition) =>
     verdictOf(condition, CHECK_BY_CONDITION[condition](asked)),
@@ -173,22 +182,22 @@ export interface ConditionGroups {
   readonly notAskedYet: readonly string[];
 }
 
-function isAskedIn(condition: GrowingCondition, exposure: Exposure): boolean {
-  return condition !== 'season_length' || facesTheOutdoorNight(exposure);
+function isAskedIn(condition: GrowingCondition, place: GrowingPlace): boolean {
+  return condition !== 'season_length' || keepsAnOutdoorSeason(place);
 }
 
 export function conditionGroups(
   verdicts: readonly ConditionVerdict[],
-  exposure: Exposure,
+  place: GrowingPlace,
 ): ConditionGroups {
-  const asked = verdicts.filter((verdict) => isAskedIn(verdict.condition, exposure));
+  const asked = verdicts.filter((verdict) => isAskedIn(verdict.condition, place));
   const labelled = (mark: ConditionMark): readonly string[] =>
     asked
       .filter((verdict) => verdict.mark === mark)
-      .map((verdict) => conditionLabel(verdict.condition, exposure));
+      .map((verdict) => conditionLabel(verdict.condition, place.exposure));
   return {
     problems: asked.filter(isUnmet).map((verdict) => ({
-      label: conditionLabel(verdict.condition, exposure),
+      label: conditionLabel(verdict.condition, place.exposure),
       reason: verdict.struggle.reason,
     })),
     works: labelled('met'),
@@ -204,8 +213,8 @@ function verdictOf(condition: GrowingCondition, answer: Answer): ConditionVerdic
 }
 
 function seasonLengthMet(asked: Asked): Answer {
-  if (!facesTheOutdoorNight(asked.facts.exposure)) return 'met';
-  const season = asked.facts.climate.growing_season_days;
+  if (!keepsAnOutdoorSeason(asked.facts)) return 'met';
+  const season = growingSeasonDays(asked.facts.climate, calendarOf(asked.facts));
   const needs = asked.crop.sowing.days_to_maturity.max;
   if (needs <= season) return 'met';
   return { kind: 'runs_past_your_season', reason: runsPastSeasonLine(needs, season) };
@@ -320,11 +329,16 @@ function sowingIsShutFor(asked: Asked): Struggle | null {
 
 function tooLateFor(asked: Asked): Struggle | null {
   const { crop, facts } = asked;
-  const year = seasonYearFor(crop, facts.climate, facts.today, facts.exposure);
-  const last = lastSowingThatMatures(crop, facts.climate, year, facts.exposure);
+  const year = seasonYearFor(crop, facts.climate, facts.today, facts);
+  const last = lastSowingThatMatures(crop, facts.climate, year, facts);
   const needs = daysFromSowingToHarvest(crop);
   if (last === null || needs === null || !lastDayHasPassed(last, facts.today)) return null;
-  const frost = dateOfFirstAutumnFrost(facts.climate, year, crop.suitability.frost_tolerance);
+  const frost = dateOfFirstAutumnFrost(
+    facts.climate,
+    calendarOf(facts),
+    year,
+    crop.suitability.frost_tolerance,
+  );
   return {
     kind: 'too_late_this_year',
     reason: tooLateThisYearLine(needs, Math.max(0, differenceInDays(facts.today, frost))),

@@ -2,6 +2,7 @@ import type { CuratedRange } from '@trellis/crop-schema/pure';
 import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
+  calendarOf,
   lastDayHasPassed,
   parseIsoDate,
   type Planting,
@@ -56,7 +57,7 @@ function everyRouteIsShut(context: GenerationContext, item: ResolvedPlanting): b
     item.crop,
     context.climate,
     passDay(context),
-    context.space.exposure,
+    context.space,
     context.space.containers,
   );
   return outlook.kind === 'shut';
@@ -73,9 +74,11 @@ export function insistedSowWindow(
     context.climate,
     seasonYearIn(context, item.crop),
     weeks,
+    context.space,
   );
   const frost = dateOfFirstAutumnFrost(
     context.climate,
+    calendarOf(context.space),
     seasonYearIn(context, item.crop),
     item.crop.suitability.frost_tolerance,
   );
@@ -94,7 +97,7 @@ export function insistedIndoorSowWindow(
     item.crop,
     context.climate,
     seasonYearIn(context, item.crop),
-    context.space.exposure,
+    context.space,
   );
   if (stated === null) return null;
   const run = insistedSowing(item.planting, 'sow.indoor', stated.closes, passDay(context), null);

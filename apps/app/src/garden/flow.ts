@@ -40,6 +40,8 @@ const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
   Sun: (answers) => (answers.exposure === 'indoor' ? INDOOR_LIGHT_ANSWERS.length : 1),
   Route: (answers) => (answers.routes.length > 0 ? 1 : 0),
   Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
+  Heated: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
+  Thermometer: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Plants: () => 0,
   Town: () => 0,
 };
@@ -178,6 +180,8 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Found: ({ answers }) => answers.place !== null,
   Grow: ({ answers }) => answers.exposure !== null,
   Greenhouse: ({ answers }) => answers.greenhouseStructure !== null,
+  Heated: ({ answers }) => answers.greenhouseHeated !== null,
+  Thermometer: ({ answers }) => answers.greenhouseThermometer !== null,
   // What a gardener must say about a container before setup can finish: decisions/0033.
   Containers: ({ plans }) => plans.length > 0,
   Time: () => true,

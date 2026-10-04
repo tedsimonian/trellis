@@ -1,4 +1,5 @@
 import {
+  calendarOf,
   type CalendarDay,
   type MonthKey,
   formatIsoDate,
@@ -8,7 +9,7 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
+import { endOfTheGrowingSeason, latestSeasonEnd, seasonYearOf } from '@trellis/task-engine';
 
 import {
   crossesAYear,
@@ -120,8 +121,10 @@ function entryFor(
 
 const ENDING_KEY = ':came-to-nothing';
 
-function seasonEndsOn(season: Season, planting: Planting): CalendarDay {
-  return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
+function seasonEndsOn(season: Season, space: GardenSpace, planting: Planting): CalendarDay {
+  return formatIsoDate(
+    endOfTheGrowingSeason(season.climate, calendarOf(space), seasonYearOf(planting)),
+  );
 }
 
 function endingOf(
@@ -131,7 +134,7 @@ function endingOf(
   today: CalendarDay,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
-  const on = seasonEndsOn(season, planting);
+  const on = seasonEndsOn(season, space, planting);
   if (crop === undefined || on > today) return null;
   return {
     entry: {
@@ -197,14 +200,7 @@ function closingOf(
   today: CalendarDay,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
-  const on = sowingClosedOn(
-    planting,
-    crop,
-    season.climate,
-    space.exposure,
-    space.containers,
-    today,
-  );
+  const on = sowingClosedOn(planting, crop, season.climate, space, space.containers, today);
   if (crop === undefined || on === null) return null;
   return {
     entry: {
@@ -371,7 +367,7 @@ function lastMonthAhead(season: Season, today: CalendarDay): MonthKey {
   const current = monthKey(today);
   const year = Number(yearOf(today));
   if (Number.isNaN(year)) return current;
-  const ends = monthKey(formatIsoDate(endOfTheGrowingSeason(season.climate, year)));
+  const ends = monthKey(formatIsoDate(latestSeasonEnd(season.climate, season.spaces, year)));
   return ends < current ? current : ends;
 }
 

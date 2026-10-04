@@ -4,6 +4,7 @@ import type {
   CalendarDay,
   ClimateCell,
   GardenSpace,
+  GreenhouseHeating,
   GreenhouseThermometer,
   GreenhouseVentilation,
   Location,
@@ -41,6 +42,11 @@ export type SetSpaceSunCall = (
   spaceId: string,
   hours: number | null,
   shade: ShadeLevel,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+export type SetGreenhouseHeatingCall = (
+  spaceId: string,
+  heating: GreenhouseHeating,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetGreenhouseThermometerCall = (
@@ -190,6 +196,7 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setPlace: SetSpacePlaceCall;
   readonly readCell: (cellKey: string) => PromiseLike<ClimateCell | null>;
   readonly setSun: SetSpaceSunCall;
+  readonly setHeating: SetGreenhouseHeatingCall;
   readonly setThermometer: SetGreenhouseThermometerCall;
   readonly setVents: SetGreenhouseVentilationCall;
   readonly setGrowLight: SetSpaceGrowLightCall;
@@ -385,6 +392,7 @@ type BedEdit = Extract<
   {
     kind:
       | 'sun'
+      | 'heating'
       | 'thermometer'
       | 'vents'
       | 'growLight'
@@ -403,6 +411,7 @@ type CarriedBed<K extends BedEdit['kind']> = (
 
 const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = {
   sun: (steps, space, edit) => steps.setSun(space, edit.hours ?? null, edit.shade),
+  heating: (steps, space, edit) => steps.setHeating(space, edit.heating),
   thermometer: (steps, space, edit) => steps.setThermometer(space, edit.thermometer),
   vents: (steps, space, edit) => steps.setVents(space, edit.ventilation),
   growLight: (steps, space, edit) => steps.setGrowLight(space, edit.growLight),

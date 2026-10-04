@@ -1,9 +1,9 @@
 import {
   GREENHOUSE_SUNNY_DAY_FRACTION,
-  UNREAD_GREENHOUSE_MINIMUM_RISE_C,
   VENTED_GREENHOUSE_MINIMUM_RISE_C,
   WINDOW_BOUNDS_BY_FAMILY,
   type ForecastDay,
+  type ForecastDays,
   type GardenSpace,
   type GreenhouseProfile,
   type GreenhouseReading,
@@ -22,18 +22,6 @@ const READING_STALE_HOURS = WINDOW_BOUNDS_BY_FAMILY['greenhouse.read'].minHours;
 export function greenhouseProfileOf(space: GardenSpace): GreenhouseProfile | null {
   if (space.exposure !== 'greenhouse') return null;
   return space.greenhouse ?? null;
-}
-
-export function assumedRiseC(profile: GreenhouseProfile): number {
-  return profile.thermometer === 'none'
-    ? UNREAD_GREENHOUSE_MINIMUM_RISE_C
-    : VENTED_GREENHOUSE_MINIMUM_RISE_C;
-}
-
-export function conditionTemplateFor(profile: GreenhouseProfile): string {
-  return profile.thermometer === 'none'
-    ? 'greenhouse.condition.hold_band_unread'
-    : 'greenhouse.condition.hold_band';
 }
 
 export interface VentCeiling {
@@ -55,8 +43,27 @@ export function brightness(day: ForecastDay): 'unknown' | 'bright' | 'dull' {
   return day.sunshine_fraction >= GREENHOUSE_SUNNY_DAY_FRACTION ? 'bright' : 'dull';
 }
 
-export function reachesCeiling(outdoorMaxC: number, riseC: number, ceilingC: number): boolean {
-  return outdoorMaxC + riseC >= ceilingC;
+// Which days call for the vents, and why a warm spell is asked once: decisions/0042.
+function reachesCeiling(outdoorMaxC: number, ceilingC: number): boolean {
+  return outdoorMaxC + VENTED_GREENHOUSE_MINIMUM_RISE_C >= ceilingC;
+}
+
+export function callsForVenting(day: ForecastDay, ceilingC: number): boolean {
+  return brightness(day) === 'bright' && reachesCeiling(day.temperature_max_c, ceilingC);
+}
+
+export function lastDayOfTheVentingSpell(
+  days: ForecastDays,
+  from: ForecastDay,
+  ceilingC: number,
+): ForecastDay {
+  let last = from;
+  let next = days.dayAfter(from.date);
+  while (next !== undefined && callsForVenting(next, ceilingC)) {
+    last = next;
+    next = days.dayAfter(next.date);
+  }
+  return last;
 }
 
 export function hasReadableThermometer(profile: GreenhouseProfile): boolean {
@@ -82,7 +89,7 @@ export function readingIsDue(readings: readonly GreenhouseReading[], at: Date): 
 export function heaterCoversNight(profile: GreenhouseProfile, outdoorMinC: number): boolean {
   if (profile.heating === 'none') return false;
   const setPoint = profile.heater_set_point_c;
-  if (setPoint === undefined) return false;
+  if (setPoint === undefined) return true;
   return outdoorMinC >= setPoint;
 }
 

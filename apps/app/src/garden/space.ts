@@ -16,8 +16,6 @@ import {
   type Exposure,
   type GardenSpace,
   gardenSpaceSchema,
-  type GreenhouseProfile,
-  type GreenhouseStructure,
   type GrowLight,
   parseIsoDate,
   type Planting,
@@ -29,6 +27,7 @@ import {
 
 import {
   aspectFrom,
+  greenhouseFrom,
   hasWindowFrom,
   IT_IS_ALREADY_FILLED,
   materialFor,
@@ -73,7 +72,7 @@ const LIGHT_ASKED: Readonly<Record<Exposure, readonly (keyof OnboardingAnswers)[
 };
 
 function greenhouseIsDescribed(answers: OnboardingAnswers): boolean {
-  return answers.exposure !== 'greenhouse' || answers.greenhouseStructure !== null;
+  return answers.exposure !== 'greenhouse' || greenhouseFrom(answers) !== undefined;
 }
 
 function lightIsDescribed(answers: OnboardingAnswers): boolean {
@@ -94,16 +93,6 @@ const PLACEMENT_BY_EXPOSURE: Readonly<Record<Exposure, SpacePlacement>> = {
   indoor: 'windowsill',
   greenhouse: 'greenhouse_interior',
 };
-
-function greenhouseProfileOf(structure: GreenhouseStructure): GreenhouseProfile {
-  return {
-    structure,
-    heating: 'none',
-    ventilation: 'manual_vents_only',
-    shading: 'none',
-    thermometer: 'none',
-  };
-}
 
 export interface SpaceInput {
   readonly id: string;
@@ -398,10 +387,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     ...(answers.exposure === 'indoor' ? {} : sunAnswered(answers.sunHours)),
     shade_level: 'none',
     ...lightAnswered(answers),
-    greenhouse:
-      answers.greenhouseStructure === null
-        ? undefined
-        : greenhouseProfileOf(answers.greenhouseStructure),
+    greenhouse: greenhouseFrom(answers),
     containers,
     plantings: plans.flatMap((plan, at) =>
       plan.slugs.map((slug) =>

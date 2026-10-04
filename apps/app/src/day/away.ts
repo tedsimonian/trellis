@@ -1,4 +1,11 @@
-import { calendarDaySchema, type CalendarDay, formatIsoDate, type Planting } from '@trellis/domain';
+import {
+  calendarDaySchema,
+  calendarOf,
+  type CalendarDay,
+  formatIsoDate,
+  type GardenSpace,
+  type Planting,
+} from '@trellis/domain';
 import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
 import { z } from 'zod';
 
@@ -68,15 +75,23 @@ export function checkInOwed(record: AwayRecord | null): boolean {
   return owedCheckIn(record) !== null;
 }
 
-function endedOn(season: Season, planting: Planting): CalendarDay {
-  return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
+interface FailedPlanting {
+  readonly space: GardenSpace;
+  readonly planting: Planting;
 }
 
-function plantsThatFailed(season: Season): readonly Planting[] {
+function endedOn(season: Season, failed: FailedPlanting): CalendarDay {
+  const { space, planting } = failed;
+  return formatIsoDate(
+    endOfTheGrowingSeason(season.climate, calendarOf(space), seasonYearOf(planting)),
+  );
+}
+
+function plantsThatFailed(season: Season): readonly FailedPlanting[] {
   return season.spaces.flatMap((space) =>
-    space.plantings.filter(
-      (planting) => planting.status === 'failed' && planting.ended_said_on === undefined,
-    ),
+    space.plantings
+      .filter((planting) => planting.status === 'failed' && planting.ended_said_on === undefined)
+      .map((planting) => ({ space, planting })),
   );
 }
 
@@ -85,15 +100,15 @@ interface LostPlant {
   readonly on: CalendarDay;
 }
 
-function lostOn(season: Season, planting: Planting, absence: Absence): CalendarDay | null {
-  const on = endedOn(season, planting);
+function lostOn(season: Season, failed: FailedPlanting, absence: Absence): CalendarDay | null {
+  const on = endedOn(season, failed);
   return on > absence.from && on <= absence.on ? on : null;
 }
 
 function lostPlants(season: Season, absence: Absence): readonly LostPlant[] {
-  return plantsThatFailed(season).flatMap((planting) => {
-    const crop = season.crops.get(planting.crop_slug);
-    const on = lostOn(season, planting, absence);
+  return plantsThatFailed(season).flatMap((failed) => {
+    const crop = season.crops.get(failed.planting.crop_slug);
+    const on = lostOn(season, failed, absence);
     return crop === undefined || on === null ? [] : [{ name: crop.common_name.toLowerCase(), on }];
   });
 }
