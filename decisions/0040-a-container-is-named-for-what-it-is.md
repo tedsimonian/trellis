@@ -12,7 +12,8 @@ the diary.
 - The name setup writes is `containerBaseName` in `packages/domain/src/container-name.ts`, in
   sentence case. Two containers with the same base are numbered in the order setup lists them. One
   alone is not.
-- A container added later takes the base name, or the first free `Base 2`, `Base 3`.
+- A container added later takes the base name if neither it nor any numbered `Base N` exists.
+  Otherwise it takes the first free `Base N`, counting from `Base 1`.
 - The depth and the count are no longer in the name. The container screen shows them as a subtitle:
   `3 pots · 6 in deep`. The name field on the card follows the type, not the depth or the count.
 - A task sentence says `your raised bed`. `containerInASentence` writes the slot, so a template says

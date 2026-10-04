@@ -250,8 +250,10 @@ export function defaultContainerName(
   taken: readonly string[],
 ): string {
   const base = sentenceCase(containerBaseName(held));
-  if (!taken.includes(base)) return base;
-  let ordinal = 2;
+  const numbered = (name: string): boolean =>
+    name.startsWith(`${base} `) && /^\d+$/.test(name.slice(base.length + 1));
+  if (!taken.includes(base) && !taken.some(numbered)) return base;
+  let ordinal = 1;
   while (taken.includes(`${base} ${String(ordinal)}`)) ordinal += 1;
   return `${base} ${String(ordinal)}`;
 }
