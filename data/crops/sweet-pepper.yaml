@@ -213,11 +213,13 @@ sowing:
         equal-distance spacing
   conflicts:
     - field: hardening_off_days
-      resolution: unresolved
+      resolution: higher_tier_won
       note: >-
         Utah State publishes no hardening-off period for peppers. NC State's two
         weeks is a general instruction for transplants rather than a figure for
         this crop, and it is the same figure the cherry tomato beside it carries.
+        The general figure is accepted, and the field is marked medium rather
+        than high because it was not written for peppers.
     - field: propagation_methods
       resolution: unresolved
       note: >-

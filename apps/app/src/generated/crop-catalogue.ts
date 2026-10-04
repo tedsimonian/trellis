@@ -4068,6 +4068,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       ],
       conflicts: [
         {
+          field: 'hardening_off_days',
+          resolution: 'higher_tier_won',
+          note: "Utah State publishes no hardening-off period for cantaloupe. NC State's two weeks is a general instruction for transplants rather than a figure for this crop. The general figure is accepted, and the field is marked medium rather than high because it was not written for cantaloupe.",
+        },
+        {
           field: 'soil_temp_germination_min_c',
           resolution: 'unresolved',
           note: "UC gives 60 F as the lowest soil temperature at which muskmelon seed germinates at all, and Utah State plants at 65 F. The record carries Utah State's figure because this field gates a sowing date for a crop Colorado State says a cool week can stunt outright.",
@@ -5033,8 +5038,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 6.2,
       },
       hardening_off_days: {
-        min: 7,
-        max: 7,
+        min: 14,
+        max: 14,
       },
       days_to_maturity: {
         min: 50,
@@ -5122,14 +5127,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening',
           read_on: '2026-09-22',
           curator: 'ted',
-          locator: 'Table 16-1, Intensive vegetable planting guide, Cauliflower row',
+          locator:
+            'Transplants, hardening off, and Table 16-1, Intensive vegetable planting guide, Cauliflower row',
         },
       ],
       conflicts: [
         {
           field: 'hardening_off_days',
-          resolution: 'unresolved',
-          note: 'Colorado State says to harden cole crop seedlings off before planting out and gives no length. The week here is the figure Minnesota publishes for broccoli, which is the same species, applied to a plant it was not written for, so the field is marked medium.',
+          resolution: 'higher_tier_won',
+          note: "Colorado State says to harden cole crop seedlings off before planting out and gives no length. NC State's two weeks is a general instruction for transplants rather than a figure for this crop. The general figure is accepted, and the field is marked medium rather than high because it was not written for cauliflower.",
         },
         {
           field: 'block_spacing_cm',
@@ -16710,8 +16716,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       conflicts: [
         {
           field: 'hardening_off_days',
-          resolution: 'unresolved',
-          note: "Utah State publishes no hardening-off period for peppers. NC State's two weeks is a general instruction for transplants rather than a figure for this crop, and it is the same figure the cherry tomato beside it carries.",
+          resolution: 'higher_tier_won',
+          note: "Utah State publishes no hardening-off period for peppers. NC State's two weeks is a general instruction for transplants rather than a figure for this crop, and it is the same figure the cherry tomato beside it carries. The general figure is accepted, and the field is marked medium rather than high because it was not written for peppers.",
         },
         {
           field: 'propagation_methods',
@@ -18783,6 +18789,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         },
       ],
       conflicts: [
+        {
+          field: 'hardening_off_days',
+          resolution: 'higher_tier_won',
+          note: "Utah State publishes no hardening-off period for watermelon. NC State's two weeks is a general instruction for transplants rather than a figure for this crop. The general figure is accepted, and the field is marked medium rather than high because it was not written for watermelon.",
+        },
         {
           field: 'soil_temp_germination_min_c',
           resolution: 'unresolved',

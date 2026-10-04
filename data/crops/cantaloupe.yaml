@@ -228,6 +228,13 @@ sowing:
         Table 2, Plant Spacing column, cantaloupe row, and footnote 2 on
         equal-distance spacing
   conflicts:
+    - field: hardening_off_days
+      resolution: higher_tier_won
+      note: >-
+        Utah State publishes no hardening-off period for cantaloupe. NC State's
+        two weeks is a general instruction for transplants rather than a figure
+        for this crop. The general figure is accepted, and the field is marked
+        medium rather than high because it was not written for cantaloupe.
     - field: soil_temp_germination_min_c
       resolution: unresolved
       note: >-

@@ -310,7 +310,7 @@ function plantNeedOutdoors(
     supply: 'plant',
     item,
     neededOn: opens,
-    usableUntil: addDays(lastPlantingOutOfTheSeason(context, first.crop), -run),
+    usableUntil: addDays(lastPlantingOutOfTheSeason(context, item.crop), -run),
     citedField: 'sowing.hardening_off_days',
     plantCount,
     hardeningDays: run,
@@ -434,8 +434,10 @@ export function boughtPlantsTooLate(
   context: GenerationContext,
   need: Extract<SupplyNeed, { readonly supply: 'plant' }>,
 ): LatePlants | null {
-  const springPlantOut = addDays(need.neededOn, need.hardeningDays);
-  const plantOut = projectedPlantingOut(springPlantOut, passDay(context), need.hardeningDays);
+  const days = need.hardeningDays;
+  if (days === null) return null;
+  const springPlantOut = addDays(need.neededOn, days);
+  const plantOut = projectedPlantingOut(springPlantOut, passDay(context), days);
   const reason = tooLateToCrop(context, need.item.crop, plantOut);
   return reason === null ? null : { reason, plantOut };
 }

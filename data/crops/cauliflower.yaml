@@ -146,10 +146,10 @@ sowing:
   sow_indoor_weeks_before_transplant: { min: 6, max: 7 }
   # Utah State: transplants go out "1-2 weeks before the last frost free date".
   transplant_weeks_relative_to_last_frost: { min: -2, max: -1 }
-  # Colorado State asks for cole crop seedlings to be hardened off before they go
-  # out but publishes no length, so the record carries the same week Minnesota
-  # publishes for the broccoli beside it. See the conflict note.
-  hardening_off_days: { min: 7, max: 7 }
+  # NC State: start hardening off at least two weeks before planting out. It is
+  # a general instruction for transplants rather than a cauliflower figure. See
+  # the conflict note.
+  hardening_off_days: { min: 14, max: 14 }
   # UC: minimum 40 F for cauliflower seed. 40 F is 4.4 C.
   soil_temp_germination_min_c: 4.4
   # UC: optimum 65 to 85 F, which is 18.3 to 29.4 C.
@@ -229,15 +229,18 @@ sowing:
       url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
       read_on: 2026-09-22
       curator: ted
-      locator: Table 16-1, Intensive vegetable planting guide, Cauliflower row
+      locator: >-
+        Transplants, hardening off, and Table 16-1, Intensive vegetable planting
+        guide, Cauliflower row
   conflicts:
     - field: hardening_off_days
-      resolution: unresolved
+      resolution: higher_tier_won
       note: >-
         Colorado State says to harden cole crop seedlings off before planting out
-        and gives no length. The week here is the figure Minnesota publishes for
-        broccoli, which is the same species, applied to a plant it was not
-        written for, so the field is marked medium.
+        and gives no length. NC State's two weeks is a general instruction for
+        transplants rather than a figure for this crop. The general figure is
+        accepted, and the field is marked medium rather than high because it was
+        not written for cauliflower.
     - field: block_spacing_cm
       resolution: widened_range
       note: >-
