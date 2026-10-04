@@ -89,8 +89,7 @@ export function TimeInvestmentControl({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const view = timeInvestmentView(investment);
-  const [exactOpen, setExactOpen] = useState(view.exact);
-  const showingExact = exactOpen || view.exact;
+  const [showingExact, setShowingExact] = useState(view.exact);
   return (
     <View style={styles.control}>
       <AnswerStack flush>
@@ -110,7 +109,7 @@ export function TimeInvestmentControl({
         expanded={showingExact}
         label={showingExact ? HIDE_EXACT_TIME : SET_EXACT_TIME}
         onPress={() => {
-          setExactOpen(!showingExact);
+          setShowingExact(!showingExact);
         }}
       />
       {showingExact ? <ExactAmount investment={investment} onChange={onChange} /> : null}

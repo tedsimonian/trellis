@@ -25,7 +25,6 @@ import { useHardwareBack } from '../ui/use-hardware-back';
 export interface GardenWaysOut {
   readonly onOpenSpace: (spaceId: string) => void;
   readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
-  readonly onOpenSetup: (spaceId: string) => void;
   readonly onOpenName: (target: NameTarget) => void;
   readonly onOpenSettings: (spaceId: string) => void;
   readonly onAddSpace: () => void;
@@ -58,8 +57,7 @@ function OpenSpace({
   readonly waysOut: GardenWaysOut;
   readonly onUp: () => void;
 }): React.JSX.Element {
-  const { onOpenPlant, onOpenSetup, onOpenName, onOpenSettings, onAddPlanting, onAddContainer } =
-    waysOut;
+  const { onOpenPlant, onOpenName, onOpenSettings, onAddPlanting, onAddContainer } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   const refused = useEditRefused();
@@ -107,9 +105,6 @@ function OpenSpace({
             }}
             onOpenPlant={(plantingId) => {
               onOpenPlant(space.spaceId, plantingId);
-            }}
-            onOpenSetup={() => {
-              onOpenSetup(space.spaceId);
             }}
             onStartAgain={() => {
               garden.startAgain(space.spaceId);

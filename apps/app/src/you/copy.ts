@@ -1,11 +1,11 @@
-import {
-  positiveInt,
-  type ClockHour,
-  type NotificationKind,
-  type TimeInvestment,
-  type TimePeriod,
-  type TimeUnit,
-  type UnitPreferences,
+import type {
+  ClockHour,
+  NotificationKind,
+  TimeInvestment,
+  TimePeriod,
+  TimeUnit,
+  UnitPreferences,
+  WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import { timePhrase } from '../garden/onboarding-copy';
@@ -119,33 +119,13 @@ export function investmentPhrase(investment: TimeInvestment): string {
   return `${timePhrase(investment.amount, investment.unit)} ${EVERY[investment.period]}`;
 }
 
-export interface TimeChoiceCopy {
-  readonly label: string;
-  readonly investment: TimeInvestment;
-}
-
-export const TIME_CHOICES: readonly TimeChoiceCopy[] = [
-  {
-    label: 'About 10 minutes a week',
-    investment: { amount: positiveInt(10), unit: 'minute', period: 'week' },
-  },
-  {
-    label: 'About 30 minutes a week',
-    investment: { amount: positiveInt(30), unit: 'minute', period: 'week' },
-  },
-  {
-    label: 'About an hour a week',
-    investment: { amount: positiveInt(1), unit: 'hour', period: 'week' },
-  },
-  {
-    label: 'About 2 hours a week',
-    investment: { amount: positiveInt(2), unit: 'hour', period: 'week' },
-  },
-  {
-    label: '3 hours or more a week',
-    investment: { amount: positiveInt(3), unit: 'hour', period: 'week' },
-  },
-];
+export const TIME_CHOICE_LABEL: Readonly<Record<WeeklyTimeBudget, string>> = {
+  ten_minutes: 'About 10 minutes a week',
+  thirty_minutes: 'About 30 minutes a week',
+  one_hour: 'About an hour a week',
+  two_hours: 'About 2 hours a week',
+  hour_plus: '3 hours or more a week',
+};
 
 export const SET_EXACT_TIME = 'Set an exact amount';
 export const HIDE_EXACT_TIME = 'Hide the exact amount';

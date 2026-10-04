@@ -176,6 +176,7 @@ interface TasksStackParamList extends Record<string, object | undefined> {
   Rest: { offer: RestOffer };
   ComingBack: { question: ComingBack };
   Move: { taskId: string };
+  Setup: { spaceId: string };
 }
 
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
@@ -363,6 +364,9 @@ function DayScreenRoute({
       onOpenGarden={() => {
         tabs.navigate('Garden');
       }}
+      onOpenSetup={(spaceId) => {
+        navigation.navigate('Setup', { spaceId });
+      }}
       onMovePlant={(taskId) => {
         navigation.navigate('Move', { taskId });
       }}
@@ -488,6 +492,7 @@ function TasksTab(): React.JSX.Element {
       <TasksStack.Screen component={RestOfferRoute} name="Rest" />
       <TasksStack.Screen component={ComingBackRoute} name="ComingBack" />
       <TasksStack.Screen component={MovePlantRoute} name="Move" />
+      <TasksStack.Screen component={SpaceSetupRoute} name="Setup" />
     </TasksStack.Navigator>
   );
 }
@@ -500,7 +505,6 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   AddPlanting: { spaceId: string; containerId?: string };
   Plant: { spaceId: string; plantingId: string };
   AddMore: { spaceId: string; plantingId: string };
-  Setup: { spaceId: string };
   Settings: { spaceId: string };
   Resting: { spaceId: string };
   Containers: { spaceId: string };
@@ -579,9 +583,6 @@ function gardenWaysOut(navigation: NativeStackNavigationProp<GardenStackParamLis
     },
     onOpenSettings: (spaceId) => {
       navigation.navigate('Settings', { spaceId });
-    },
-    onOpenSetup: (spaceId) => {
-      navigation.navigate('Setup', { spaceId });
     },
     onOpenSpace: (spaceId) => {
       navigation.navigate('Space', { spaceId });
@@ -691,7 +692,7 @@ function AddMoreRoute({
 function SpaceSetupRoute({
   navigation,
   route,
-}: NativeStackScreenProps<GardenStackParamList, 'Setup'>): React.JSX.Element {
+}: NativeStackScreenProps<TasksStackParamList, 'Setup'>): React.JSX.Element {
   const { units } = useAccount();
   const { spaceId } = route.params;
   const held = useSetup(spaceId, units.preferences);
@@ -1369,7 +1370,6 @@ function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={SpaceRoute} name="Space" />
       <GardenStack.Screen component={PlantRoute} name="Plant" />
       <GardenStack.Screen component={AddMoreRoute} name="AddMore" />
-      <GardenStack.Screen component={SpaceSetupRoute} name="Setup" />
       <GardenStack.Screen component={NamingRoute} name="Name" />
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />
       <GardenStack.Screen component={AddPlantingRoute} name="AddPlanting" />
