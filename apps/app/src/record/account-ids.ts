@@ -29,10 +29,6 @@ function reversed(map: ReadonlyMap<string, string>): ReadonlyMap<string, string>
 
 const NO_PLANTING = 'space';
 
-export function spaceOfTask(taskId: string): string {
-  return taskId.split(':')[0] ?? taskId;
-}
-
 const ID_PARTS = 3;
 
 export function mappedTaskId(taskId: string, ids: IdMap): string {

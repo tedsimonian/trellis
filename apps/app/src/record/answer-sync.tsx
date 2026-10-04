@@ -43,6 +43,9 @@ function groundFor(
   return {
     ids: towardTheAccount(identities),
     heldSpaces: new Set(season.spaces.map((space) => space.id)),
+    heldPlantings: new Set(
+      season.spaces.flatMap((space) => space.plantings.map((planting) => planting.id)),
+    ),
     cardOf: (taskId) => {
       const planned = candidates.get(taskId);
       return planned === undefined ? (cards[taskId] ?? null) : wireCard(planned);

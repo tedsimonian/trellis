@@ -334,7 +334,7 @@ export const FAILED_SENTENCE =
 export const REFUSED_HEADING = 'That one did not stand';
 
 export function refusedSentence(job: string): string {
-  return `"${job}" was already settled before your answer reached me, so the record still says what it said.`;
+  return `I could not save your answer to "${job}" to your account. It is still on this phone, so stay signed in here to keep it in your diary.`;
 }
 
 export const NOTHING_WRITTEN_DOWN = 'Nothing written down';

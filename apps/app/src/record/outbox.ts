@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { WireCandidate } from '../generated/seeded-season';
 import { answerKey, type AnswerLog, type AnswerRecord } from '../model/answer-log';
-import { mappedCard, mappedTaskId, spaceOfTask, type IdMap } from './account-ids';
+import { mappedCard, mappedTaskId, type IdMap } from './account-ids';
 
 const deliverySchema = z.union([z.literal('sent'), z.strictObject({ refused: z.string().min(1) })]);
 
@@ -26,13 +26,25 @@ export interface Sendable {
 export interface SendingGround {
   readonly ids: IdMap;
   readonly heldSpaces: ReadonlySet<string>;
+  readonly heldPlantings: ReadonlySet<string>;
   readonly cardOf: (taskId: string) => WireCandidate | null;
 }
 
-// Decision 0039: why an answer waits for its space to reach the account.
-export function awaitsItsSpace(record: AnswerRecord, ground: SendingGround): boolean {
-  const space = spaceOfTask(record.taskId);
-  return ground.heldSpaces.has(space) && !ground.ids.spaces.has(space);
+function unpublished(
+  id: string | undefined,
+  held: ReadonlySet<string>,
+  published: ReadonlyMap<string, string>,
+): boolean {
+  return id !== undefined && held.has(id) && !published.has(id);
+}
+
+// Decision 0039: why an answer waits for its space and its planting to reach the account.
+export function awaitsTheAccount(record: AnswerRecord, ground: SendingGround): boolean {
+  const [space, planting] = record.taskId.split(':');
+  return (
+    unpublished(space, ground.heldSpaces, ground.ids.spaces) ||
+    unpublished(planting, ground.heldPlantings, ground.ids.plantings)
+  );
 }
 
 type DoneFields = Pick<Sendable, 'effective_on' | 'source' | 'last_of_it'>;

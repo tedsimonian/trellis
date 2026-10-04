@@ -1,6 +1,6 @@
 import { answerKey, type AnswerLog } from '../model/answer-log';
 import {
-  awaitsItsSpace,
+  awaitsTheAccount,
   sendableOf,
   stillOwed,
   type Delivery,
@@ -29,7 +29,7 @@ export async function drain(
 ): Promise<Outbox> {
   const delivered: Record<string, Delivery> = {};
   for (const record of stillOwed(log, outbox)) {
-    if (awaitsItsSpace(record, ground)) continue;
+    if (awaitsTheAccount(record, ground)) continue;
     const delivery = deliveryOf(await postAnswer(sendableOf(record, ground)));
     if (delivery === null) break;
     delivered[answerKey(record)] = delivery;

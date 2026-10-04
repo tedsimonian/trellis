@@ -24,10 +24,10 @@ two phones name the same card the same way, and a restored phone, whose ids are 
 places a past entry in the right bed. A card's id opens with its space id and its planting id, and
 neither a phone's id nor a database uuid holds a colon, which is what lets the swap read them.
 
-An answer to a card whose space is still in the garden waits until that space has an account id,
-because sending it sooner would name the card in a way no other phone can. A space that has left
-the garden will never get one, so its answers go with the phone's own id. A planting that never
-reached the account keeps the phone's id for the same reason.
+An answer to a card whose space or planting is still in the garden waits until that space and that
+planting have account ids, because sending it sooner would name the card in a way no other phone
+can. A space or planting that has left the garden will never get one, so its answers go with the
+phone's own id.
 
 ## When it moves
 

@@ -21,9 +21,9 @@ export const ASK_BY_KIND: Readonly<Record<RemovalKind, (name: string) => string>
   planting: (name) => `Take out the ${name}?`,
 };
 
-export const PLACE_CLOSING = 'Your diary keeps every job you did there.';
+export const PLACE_CLOSING = 'Your diary keeps everything that happened there.';
 
-export const PLANT_CLOSING = 'Your diary keeps every job you did for it.';
+export const PLANT_CLOSING = 'Your diary keeps everything that happened to it.';
 
 export const ACCOUNT_CLOSING =
   'Every one of them, and the account itself. There is no way to undo this and no way for me to get any of it back.';
