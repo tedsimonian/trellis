@@ -582,6 +582,9 @@ function gardenWaysOut(navigation: NativeStackNavigationProp<GardenStackParamLis
     onAddSpace: () => {
       navigation.navigate('AddSpace');
     },
+    onOpenContainer: (spaceId, containerId) => {
+      navigation.navigate('Container', { spaceId, containerId });
+    },
     onOpenName: (target) => {
       navigation.navigate(
         'Name',
@@ -1350,7 +1353,7 @@ function AddContainerRoute({
       crops: cropsNamed(answers.growing),
       today,
     });
-    navigation.popTo('Containers', { spaceId });
+    backToSpace(navigation, spaceId, true);
     void writeContainer(space, season.climate.cell_key, container, growing, answers.growing);
   };
 

@@ -11,6 +11,7 @@ import {
 } from '@trellis/domain';
 
 import { dayAndShortMonth } from '../model/calendar';
+import { plantCount } from '../model/plant-count';
 import { drawnTextWidth } from '../layout/text-advance';
 import { andList, sentenceCase } from '../model/words';
 import { needOf, outranks, pressureRank, type Need } from './attention';
@@ -18,7 +19,7 @@ import {
   cropsNotNamed,
   indexSummary,
   nextOn,
-  plantingsCounted,
+  plantCountLabel,
   NOTHING_DATED,
   RESTING,
   TALLY_JOINER,
@@ -93,7 +94,9 @@ function namedTail(planted: readonly string[], head: string, track: number): str
 }
 
 function countedTail(space: GardenSpace, head: string, track: number): string | null {
-  const counted = plantingsCounted(space.plantings.length);
+  const plants = plantCount(space.plantings);
+  if (plants === 0) return null;
+  const counted = plantCountLabel(plants);
   return fits(head, counted, track) ? counted : null;
 }
 

@@ -15,8 +15,6 @@ export const NOTIFICATIONS = 'Notifications';
 export const DISPLAY = 'Display';
 export const ACCOUNT = 'Account';
 
-export const NOTIFICATIONS_NONE_DELIVERED = 'Notifications, none delivered';
-
 export const TIME_INVESTMENT = 'Time investment';
 
 export const MESSAGES = 'Messages';
@@ -34,14 +32,14 @@ export const THEME = 'Theme';
 export const MEASUREMENTS = 'Measurements';
 export const TEMPERATURE = 'Temperature';
 
+export const CLOSE_AND_KEEP_THE_THEME = 'Close and keep the theme';
+export const CLOSE_AND_KEEP_THE_MEASUREMENTS = 'Close and keep the measurements';
+export const CLOSE_AND_KEEP_THE_TEMPERATURE = 'Close and keep the temperature';
+
 export const ON = 'On';
 export const OFF = 'Off';
 
 export const NONE_DELIVERED = 'None delivered';
-
-export function changesItTo(value: string): string {
-  return `Changes it to ${value}`;
-}
 
 export const NO_ADDRESS = 'no email on this account';
 

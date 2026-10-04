@@ -10,7 +10,7 @@ import { Band } from '../ui/band';
 import { OutlineButton } from '../ui/controls';
 import { PROSE_MEASURE } from '../ui/prose';
 import { NothingPlanted } from './nothing-planted';
-import { PlantsList } from './plants-list';
+import { ContainerSections } from './container-sections';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -34,13 +34,23 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 function PlantsView({
   space,
+  onOpenContainer,
   onOpenPlant,
 }: {
   readonly space: SpaceView;
+  readonly onOpenContainer: ((containerId: string) => void) | null;
   readonly onOpenPlant: ((plantingId: string) => void) | null;
 }): React.JSX.Element {
-  if (space.empty) return <NothingPlanted />;
-  return <PlantsList onOpenPlant={onOpenPlant} plants={space.plants} />;
+  return (
+    <>
+      {space.empty ? <NothingPlanted /> : null}
+      <ContainerSections
+        onOpenContainer={onOpenContainer}
+        onOpenPlant={onOpenPlant}
+        sections={space.sections}
+      />
+    </>
+  );
 }
 
 function RestingControl({
@@ -92,6 +102,7 @@ function SetupControl({
 
 export function SpaceViewBody({
   space,
+  onOpenContainer = null,
   onOpenPlant = null,
   onOpenSetup = null,
   onAddPlanting = null,
@@ -99,6 +110,7 @@ export function SpaceViewBody({
   onStartAgain = null,
 }: {
   readonly space: SpaceView;
+  readonly onOpenContainer?: ((containerId: string) => void) | null;
   readonly onOpenPlant?: ((plantingId: string) => void) | null;
   readonly onOpenSetup?: (() => void) | null;
   readonly onAddPlanting?: (() => void) | null;
@@ -113,7 +125,7 @@ export function SpaceViewBody({
         <Band hue={RESTING_BAND.hue} mark={RESTING_BAND.mark} sentence={space.resting.line} />
       )}
       <RestingControl onStartAgain={onStartAgain} space={space} />
-      <PlantsView onOpenPlant={onOpenPlant} space={space} />
+      <PlantsView onOpenContainer={onOpenContainer} onOpenPlant={onOpenPlant} space={space} />
       <SetupControl onOpenSetup={onOpenSetup} setup={space.setup} />
       <AddPlantingControl onAddPlanting={onAddPlanting} />
       <AddContainerControl onAddContainer={onAddContainer} />

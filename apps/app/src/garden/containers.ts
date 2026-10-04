@@ -57,6 +57,7 @@ import {
   THAT_IS_HOW_MANY,
   VOLUME,
 } from './copy';
+import { plantCount } from '../model/plant-count';
 import { sentenceCase } from '../model/words';
 import { objectNoun } from './space';
 import type { ContainerSize } from '../model/season';
@@ -105,7 +106,7 @@ export interface ContainerList {
 }
 
 function plantsIn(space: GardenSpace, container: Container): number {
-  return space.plantings.filter((planting) => planting.container_id === container.id).length;
+  return plantCount(space.plantings.filter((planting) => planting.container_id === container.id));
 }
 
 function sizeFigureOf(

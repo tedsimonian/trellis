@@ -1,5 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FAILED_HEADING } from '../day/copy';
@@ -8,31 +10,33 @@ import { notificationsAreOn } from '../notify/permission-watch';
 import { useNotificationPermission } from '../notify/use-permission';
 import { settingValueLabel } from '../ui/settings';
 import { textStyle, useThemed, useThemeHandle } from '../ui/theme';
-import { nextThemeChoice } from '../ui/theme-choice';
+import { THEME_CHOICE_VALUES } from '../ui/theme-choice';
 import type { ThemeHandle } from '../ui/use-theme';
 import { ContentBlock } from '../ui/block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
+import { PickSheet } from '../ui/pick-sheet';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../message/statements';
-import { nextLengthSystem, nextTemperatureUnit } from '../account/unit-preferences';
 import type { UnitPreferencesHandle } from '../account/use-unit-preferences';
 import type { AccountCity } from '../you/city';
 import {
   ACCOUNT,
+  CLOSE_AND_KEEP_THE_MEASUREMENTS,
+  CLOSE_AND_KEEP_THE_TEMPERATURE,
+  CLOSE_AND_KEEP_THE_THEME,
   COULD_NOT_SAVE_UNITS,
   DISPLAY,
   GARDEN,
   MEASUREMENTS,
   MESSAGES,
   NOTIFICATIONS,
-  NOTIFICATIONS_NONE_DELIVERED,
+  NONE_DELIVERED,
   NO_EMAIL,
   TEMPERATURE,
   THEME,
   TIME_INVESTMENT,
   YOU_TITLE,
-  changesItTo,
   couldNotSaveCity,
   couldNotSaveTimeInvestment,
   investmentPhrase,
@@ -85,35 +89,47 @@ function gardenRows(
   ];
 }
 
-function notificationRows(onOpenNotifications: () => void): readonly PickRowProps[] {
-  return [{ label: MESSAGES, onOpen: onOpenNotifications }];
+function notificationRows(
+  notificationsOn: boolean,
+  onOpenNotifications: () => void,
+): readonly PickRowProps[] {
+  return [
+    {
+      label: MESSAGES,
+      onOpen: onOpenNotifications,
+      ...(notificationsOn ? {} : { caption: NONE_DELIVERED }),
+    },
+  ];
 }
 
-function displayRows(units: UnitPreferencesHandle, theme: ThemeHandle): readonly PickRowProps[] {
+type DisplayChoice = 'theme' | 'length' | 'temperature';
+
+function displayRows(
+  units: UnitPreferencesHandle,
+  theme: ThemeHandle,
+  onOpenChoice: (choice: DisplayChoice) => void,
+): readonly PickRowProps[] {
   const { preferences } = units;
   return [
     {
       label: THEME,
       value: settingValueLabel(theme.choice),
-      hint: changesItTo(settingValueLabel(nextThemeChoice(theme.choice))),
-      onPress: () => {
-        theme.setChoice(nextThemeChoice(theme.choice));
+      onOpen: () => {
+        onOpenChoice('theme');
       },
     },
     {
       label: MEASUREMENTS,
       value: settingValueLabel(preferences.length),
-      hint: changesItTo(settingValueLabel(nextLengthSystem(preferences.length))),
-      onPress: () => {
-        units.setLength(nextLengthSystem(preferences.length));
+      onOpen: () => {
+        onOpenChoice('length');
       },
     },
     {
       label: TEMPERATURE,
       value: settingValueLabel(preferences.temperature),
-      hint: changesItTo(settingValueLabel(nextTemperatureUnit(preferences.temperature))),
-      onPress: () => {
-        units.setTemperature(nextTemperatureUnit(preferences.temperature));
+      onOpen: () => {
+        onOpenChoice('temperature');
       },
     },
   ];
@@ -149,8 +165,8 @@ function NotificationsGroup({
   const notificationsOn = notificationsAreOn(useNotificationPermission());
   return (
     <PickGroup
-      label={notificationsOn ? NOTIFICATIONS : NOTIFICATIONS_NONE_DELIVERED}
-      rows={notificationRows(onOpenNotifications)}
+      label={NOTIFICATIONS}
+      rows={notificationRows(notificationsOn, onOpenNotifications)}
     />
   );
 }
@@ -161,10 +177,60 @@ function DisplayGroup({
   readonly units: UnitPreferencesHandle;
 }): React.JSX.Element | null {
   const theme = useThemeHandle();
+  const [choosing, setChoosing] = useState<DisplayChoice | null>(null);
   if (!units.ready || !theme.ready) {
     return null;
   }
-  return <PickGroup label={DISPLAY} rows={displayRows(units, theme)} />;
+  const close = (): void => {
+    setChoosing(null);
+  };
+  return (
+    <>
+      <PickGroup label={DISPLAY} rows={displayRows(units, theme, setChoosing)} />
+      {choosing === 'theme' ? (
+        <PickSheet
+          chosen={theme.choice}
+          dismissLabel={CLOSE_AND_KEEP_THE_THEME}
+          heading={THEME}
+          labelOf={settingValueLabel}
+          onDismiss={close}
+          onPick={(choice) => {
+            theme.setChoice(choice);
+            close();
+          }}
+          options={THEME_CHOICE_VALUES}
+        />
+      ) : null}
+      {choosing === 'length' ? (
+        <PickSheet
+          chosen={units.preferences.length}
+          dismissLabel={CLOSE_AND_KEEP_THE_MEASUREMENTS}
+          heading={MEASUREMENTS}
+          labelOf={settingValueLabel}
+          onDismiss={close}
+          onPick={(system) => {
+            units.setLength(system);
+            close();
+          }}
+          options={UNIT_SYSTEM_VALUES}
+        />
+      ) : null}
+      {choosing === 'temperature' ? (
+        <PickSheet
+          chosen={units.preferences.temperature}
+          dismissLabel={CLOSE_AND_KEEP_THE_TEMPERATURE}
+          heading={TEMPERATURE}
+          labelOf={settingValueLabel}
+          onDismiss={close}
+          onPick={(unit) => {
+            units.setTemperature(unit);
+            close();
+          }}
+          options={TEMPERATURE_UNIT_VALUES}
+        />
+      ) : null}
+    </>
+  );
 }
 
 export function YouScreen({

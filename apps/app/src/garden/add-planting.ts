@@ -23,6 +23,7 @@ import {
 } from '@trellis/domain';
 
 import type { HowFarAlong, StartingAnswer } from '../model/answers';
+import { plantCount } from '../model/plant-count';
 import { lengthIn } from './bands';
 import {
   shortlistFor,
@@ -58,9 +59,7 @@ function roomOrder(space: GardenSpace, a: Container, b: Container): number {
 }
 
 function plantsIn(space: GardenSpace, container: Container): number {
-  return space.plantings
-    .filter((planting) => planting.container_id === container.id)
-    .reduce((total, planting) => total + planting.quantity, 0);
+  return plantCount(space.plantings.filter((planting) => planting.container_id === container.id));
 }
 
 function heldBy(container: Container): number {

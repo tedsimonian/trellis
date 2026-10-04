@@ -10,11 +10,12 @@ import { jobsOn } from '../day/day';
 import type { Season } from '../model/season';
 import type { AnswerLog } from '../model/answer-log';
 import { needsByPlanting, type Need } from './attention';
-import { nextOn, spaceAspect, spaceMeta } from './copy';
+import { NOTHING_GROWING_YET, nextOn, plantCountLabel, spaceAspect, spaceMeta } from './copy';
 import { indexFound, type IndexSearch } from './find';
 import { spaceOf, type Garden } from './garden';
 import { plantGroups } from './group';
-import { containerNameUnder, spaceNameRow, type NameRow } from './naming';
+import { plantCount } from '../model/plant-count';
+import { spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
 import { restingBand, type RestingBand } from './resting';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
@@ -32,11 +33,18 @@ export interface PlantRow {
   readonly next: string | null;
 }
 
+export interface ContainerSection {
+  readonly containerId: string;
+  readonly label: string;
+  readonly caption: string;
+  readonly plants: readonly PlantRow[];
+}
+
 export interface SpaceView {
   readonly spaceId: string;
   readonly name: string;
   readonly meta: string;
-  readonly plants: readonly PlantRow[];
+  readonly sections: readonly ContainerSection[];
   readonly empty: boolean;
   readonly setup: SetupCall | null;
   readonly nameRow: NameRow;
@@ -92,9 +100,27 @@ function plantRows(
       plantingId: group.plantingId,
       label: group.label,
       count: group.shownCount,
-      where: containerNameUnder(space, group.containerId),
+      where: null,
       need,
       next: need !== null || next === undefined ? null : nextOn(dayAndShortMonth(next)),
+    };
+  });
+}
+
+function containerSections(
+  space: GardenSpace,
+  rows: readonly PlantRow[],
+): readonly ContainerSection[] {
+  return space.containers.map((container) => {
+    const held = space.plantings.filter((planting) => planting.container_id === container.id);
+    const heldIds = new Set(held.map((planting) => planting.id));
+    const plants = rows.filter((row) => heldIds.has(row.plantingId));
+    const count = plantCount(held);
+    return {
+      containerId: container.id,
+      label: container.label,
+      caption: count === 0 ? NOTHING_GROWING_YET : plantCountLabel(count),
+      plants,
     };
   });
 }
@@ -121,7 +147,7 @@ function spaceView(
       spaceAspect(space.aspect_degrees),
       space.sun_hours_estimate,
     ),
-    plants: plantRows(space, garden, tasks, context),
+    sections: containerSections(space, plantRows(space, garden, tasks, context)),
     empty: tally.planted === 0 && tally.planned === 0,
     setup: setupCall(outstandingCount(specs)),
     nameRow: spaceNameRow(space),
