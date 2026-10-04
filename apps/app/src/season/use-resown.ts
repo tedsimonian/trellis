@@ -6,7 +6,7 @@ import { resowingsFrom } from '../store/resown';
 export function useResownPlantings(): void {
   const { resow } = useSeasonStore();
 
-  useNewAnswers((season, log, today) => {
-    resow(resowingsFrom(season, log), today);
+  useNewAnswers((_season, log, today) => {
+    resow(resowingsFrom(log), today);
   });
 }

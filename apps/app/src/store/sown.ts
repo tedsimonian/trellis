@@ -88,7 +88,7 @@ function batchBehind(season: Season, candidate: TaskCandidate, on: CalendarDay):
 }
 
 function sowingAnswers(season: Season, log: AnswerLog): readonly Completion[] {
-  const resownAt = resowingPositions(season, log);
+  const resownAt = resowingPositions(log);
   const byId = candidatesById(season);
   const follows = (taskId: string, at: number): boolean =>
     at > (resownAt.get(byId.get(taskId)?.planting_id ?? '') ?? -1);

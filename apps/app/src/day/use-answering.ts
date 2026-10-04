@@ -62,11 +62,14 @@ function asksToSowAgain(asked: Confirmation, degree: ConfirmationDegree): boolea
 }
 
 function sowAgainDraft(question: Task, sowAgain: boolean, today: CalendarDay): AnswerDraft {
+  const plantingId = question.planting_id;
   return {
     answer: 'not-yet',
     taskId: question.id,
     answeredOn: today,
-    ...(sowAgain ? { sowAgain: true } : {}),
+    ...(sowAgain && plantingId !== null
+      ? { sowAgain: { spaceId: question.garden_space_id, plantingId } }
+      : {}),
   };
 }
 
