@@ -328,6 +328,7 @@ const spaceShapeSchema = z.strictObject({
   purpose: spacePurposeSchema.optional(),
   location: locationSchema,
   aspect_degrees: z.number().min(0).max(DEGREES_IN_A_TURN).optional(),
+  has_window: z.boolean().optional(),
   sun_hours_estimate: z.number().min(0).max(MAX_PLAUSIBLE_SUN_HOURS).optional(),
   shade_level: shadeLevelSchema,
   grow_light: growLightSchema,

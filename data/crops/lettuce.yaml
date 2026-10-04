@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: lettuce
-version: 2
+version: 3
 common_name: Lettuce
 scientific_name: Lactuca sativa
 crop_family: asteraceae
@@ -39,12 +39,17 @@ suitability:
   # lettuce. Both are 1.9 L, so the two tables agree.
   container_volume_min_l: 1.9
   container_kinds: [plot, container]
-  indoor_viable: 'no'
+  # Virginia Tech: "You can grow small-fruited tomatoes and peppers, several types of
+  # lettuce, radishes, and many herbs in an indoor garden." Illinois: "If your windows don't
+  # receive that kind of light during the winter months, you can use supplemental lighting."
+  indoor_viable: yes_with_grow_light
   # Maryland: "Increasing day-length and high temperatures usually cause
   # seedstalk formation (bolting) and bitter flavor."
   daylength_sensitivity: long_day
   support_required: none
   confidence: high
+  field_confidence:
+    indoor_viable: medium
   sources:
     - tier: 1
       publisher: University of Maryland Extension
@@ -74,6 +79,41 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Minimum container size, leaf lettuce row
+    - tier: 1
+      publisher: Virginia Cooperative Extension
+      title: Vegetable Gardening in Containers
+      url: https://www.pubs.ext.vt.edu/426/426-336/426-336.html
+      read_on: 2026-10-04
+      curator: ted
+      locator: Indoor container gardening with vegetables
+    - tier: 1
+      publisher: Utah State University Extension
+      title: 'Ask an Expert: Five Tips for Indoor Gardening'
+      url: https://extension.usu.edu/news_sections/gardening/indoor-gardening
+      read_on: 2026-10-04
+      curator: ted
+      locator: Tips 1 and 5, light and what grows indoors
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Grow Herbs and Lettuce Indoors this Winter
+      url: https://extension.illinois.edu/blogs/good-growing/2017-11-17-grow-herbs-and-lettuce-indoors-winter
+      read_on: 2026-10-04
+      curator: ted
+      locator: Light, and the supplemental lighting paragraph
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Get growing with indoor kitchen garden
+      url: https://extension.illinois.edu/news-releases/get-growing-indoor-kitchen-garden
+      read_on: 2026-10-04
+      curator: ted
+      locator: Lettuce, and patio tomatoes
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Small-scale hydroponics
+      url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics
+      read_on: 2026-10-04
+      curator: ted
+      locator: All year long, the crops for NFT systems, and Lighting
   conflicts:
     - field: frost_tolerance
       resolution: unresolved
@@ -82,6 +122,14 @@ suitability:
         it semi-hardy. The record takes the softer of the two, because the band
         decides which frost percentile the sowing date is anchored on and a crop
         put out too early is the failure the gardener cannot undo.
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Sources disagree on whether a window is light enough. Utah State says a west or
+        south window gives enough light for many crops, and Illinois calls a south
+        window great. Minnesota says that indoors "you will likely need artificial
+        lights in the winter". The record takes the stricter reading, because an indoor
+        plan runs through the winter, when a window gives the least light.
 
 medium:
   media: [garden_soil, raised_bed_mix, soilless_potting_mix]

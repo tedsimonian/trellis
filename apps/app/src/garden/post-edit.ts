@@ -5,6 +5,7 @@ import type {
   GreenhouseThermometer,
   GreenhouseVentilation,
   Location,
+  GrowLight,
   PlantingStatus,
   ReadinessMark,
   ShadeLevel,
@@ -36,6 +37,7 @@ import type {
   SetStillPickingCall,
   SetGreenhouseThermometerCall,
   SetGreenhouseVentilationCall,
+  SetSpaceGrowLightCall,
   SetSpaceNameCall,
   SetSpacePlaceCall,
   RecordRestWhileAwayCall,
@@ -298,6 +300,16 @@ export const postGreenhouseVentilation: SetGreenhouseVentilationCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_greenhouse_ventilation', { p_space: spaceId, p_ventilation: ventilation })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+export const postSpaceGrowLight: SetSpaceGrowLightCall = async (
+  spaceId: string,
+  growLight: GrowLight,
+) => {
+  const { error } = await supabase
+    .rpc('set_space_grow_light', { p_space: spaceId, p_grow_light: growLight })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

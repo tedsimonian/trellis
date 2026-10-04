@@ -11,6 +11,7 @@ import {
   type GreenhouseThermometer,
   type GreenhouseVentilation,
   type Location,
+  type GrowLight,
   type Planting,
   type PositiveInt,
   type ReadinessMark,
@@ -311,13 +312,19 @@ function withSun(space: GardenSpace, hours: number | undefined, shade: ShadeLeve
   return said;
 }
 
-export function withGreenhouseFitting(
+export type GardenFitting =
+  | { readonly thermometer: GreenhouseThermometer }
+  | { readonly ventilation: GreenhouseVentilation }
+  | { readonly growLight: GrowLight };
+
+export function withFitting(
   wire: WireSeededSeason,
   spaceId: string,
-  fitted:
-    | { readonly thermometer: GreenhouseThermometer }
-    | { readonly ventilation: GreenhouseVentilation },
+  fitted: GardenFitting,
 ): WireSeededSeason {
+  if ('growLight' in fitted) {
+    return withSpaceAnswer(wire, spaceId, { grow_light: fitted.growLight });
+  }
   const glass = wire.spaces.find((one) => one.id === spaceId)?.greenhouse;
   if (glass === undefined) return wire;
   return withSpaceAnswer(wire, spaceId, { greenhouse: { ...glass, ...fitted } });

@@ -1,11 +1,7 @@
-import {
-  containerCount,
-  type GardenSpace,
-  type GreenhouseThermometer,
-  type GreenhouseVentilation,
-} from '@trellis/domain';
+import { containerCount, type GardenSpace, type GrowLight } from '@trellis/domain';
 
 import { bearingFromDegrees, sunHoursAnswerFor } from '../model/answers';
+import type { GardenFitting } from '../model/season';
 import { BEARING_WORD, GREENHOUSE, SUN_HOURS_LABEL } from './onboarding-copy';
 import { settingValueLabel } from '../ui/settings';
 
@@ -17,7 +13,10 @@ import {
   ENVIRONMENT,
   FACING,
   FITTED,
+  GROW_LIGHT,
+  NO,
   NOT_FITTED,
+  NO_WINDOW,
   NOT_SURE,
   RESTING,
   RESTING_AND_REMOVING,
@@ -25,10 +24,13 @@ import {
   SUN,
   THERMOMETER,
   VENTS,
+  YES,
 } from './copy';
 import { restingRowValue } from './resting';
 import { removalRow } from './removal-row';
 import { cityRow } from './space-city';
+
+export type Fitting = 'thermometer' | 'vents' | 'growLight';
 
 export type SettingsRow =
   | { readonly kind: 'sun'; readonly label: string; readonly value: string }
@@ -38,7 +40,7 @@ export type SettingsRow =
   | { readonly kind: 'setup'; readonly label: string }
   | {
       readonly kind: 'fitting';
-      readonly fitting: 'thermometer' | 'vents';
+      readonly fitting: Fitting;
       readonly label: string;
       readonly value: string;
       readonly fitted: boolean;
@@ -56,15 +58,29 @@ export interface SettingsGroup {
   readonly rows: readonly SettingsRow[];
 }
 
+function lightRow(space: GardenSpace): SettingsRow {
+  if (space.exposure === 'indoor') {
+    const fitted = space.grow_light !== 'none';
+    return {
+      kind: 'fitting',
+      fitting: 'growLight',
+      label: GROW_LIGHT,
+      value: fitted ? YES : NO,
+      fitted,
+    };
+  }
+  return {
+    kind: 'sun',
+    label: SUN,
+    value: SUN_HOURS_LABEL[sunHoursAnswerFor(space.sun_hours_estimate)],
+  };
+}
+
 function environment(space: GardenSpace): SettingsGroup {
   return {
     heading: ENVIRONMENT,
     rows: [
-      {
-        kind: 'sun',
-        label: SUN,
-        value: SUN_HOURS_LABEL[sunHoursAnswerFor(space.sun_hours_estimate)],
-      },
+      lightRow(space),
       { kind: 'city', ...cityRow(space) },
       { kind: 'stated', label: COVER, value: coverRowLabel(space.exposure) },
       { kind: 'stated', label: FACING, value: facingRowValue(space) },
@@ -73,6 +89,7 @@ function environment(space: GardenSpace): SettingsGroup {
 }
 
 function facingRowValue(space: GardenSpace): string {
+  if (space.has_window === false) return NO_WINDOW;
   const bearing = bearingFromDegrees(space.aspect_degrees);
   return bearing === null ? NOT_SURE : settingValueLabel(BEARING_WORD[bearing]);
 }
@@ -129,16 +146,24 @@ function restingAndRemoving(space: GardenSpace, spaces: number): SettingsGroup {
   };
 }
 
+type Pressed = (space: GardenSpace, fitted: boolean) => GardenFitting;
+
+function growLightFitted(space: GardenSpace): GrowLight {
+  return space.has_window === false ? 'primary' : 'supplemental';
+}
+
+const PRESSED: Readonly<Record<Fitting, Pressed>> = {
+  growLight: (space, fitted) => ({ growLight: fitted ? 'none' : growLightFitted(space) }),
+  thermometer: (_space, fitted) => ({ thermometer: fitted ? 'none' : 'min_max_thermometer' }),
+  vents: (_space, fitted) => ({ ventilation: fitted ? 'none' : 'manual_vents_only' }),
+};
+
 export function fittingAfterPress(
-  fitting: 'thermometer' | 'vents',
+  space: GardenSpace,
+  fitting: Fitting,
   fitted: boolean,
-):
-  | { readonly thermometer: GreenhouseThermometer }
-  | { readonly ventilation: GreenhouseVentilation } {
-  if (fitting === 'thermometer') {
-    return { thermometer: fitted ? 'none' : 'min_max_thermometer' };
-  }
-  return { ventilation: fitted ? 'none' : 'manual_vents_only' };
+): GardenFitting {
+  return PRESSED[fitting](space, fitted);
 }
 
 export function spaceSettings(space: GardenSpace, spaces: number): readonly SettingsGroup[] {

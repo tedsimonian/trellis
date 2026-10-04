@@ -31,6 +31,8 @@ import {
   NOTHING_LEFT_TO_SOW,
   NOTHING_SUITS_BODY,
   NOTHING_SUITS_YET,
+  NOT_ENOUGH_LIGHT_FOR_ANY,
+  NOT_ENOUGH_LIGHT_FOR_ANY_BODY,
   NOT_ENOUGH_SUN_FOR_ANY,
   NOT_ENOUGH_SUN_FOR_ANY_BODY,
   NOT_ENOUGH_YET_HEADING,
@@ -284,6 +286,28 @@ function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): Narrowing
   };
 }
 
+const SHORT_OF_LIGHT_SAID = {
+  not_enough_sun: { title: NOT_ENOUGH_SUN_FOR_ANY, body: NOT_ENOUGH_SUN_FOR_ANY_BODY },
+  not_enough_light: { title: NOT_ENOUGH_LIGHT_FOR_ANY, body: NOT_ENOUGH_LIGHT_FOR_ANY_BODY },
+} as const;
+
+function EmptyNarrowing({
+  shortlist,
+  climate,
+  today,
+}: {
+  readonly shortlist: Shortlist;
+  readonly climate: ClimateCell;
+  readonly today: CalendarDay;
+}): React.JSX.Element {
+  const because = shortlist.offeredNothingBecause;
+  if (because === 'not_enough_sun' || because === 'not_enough_light') {
+    const said = SHORT_OF_LIGHT_SAID[because];
+    return <Question body={said.body} title={said.title} />;
+  }
+  return <NothingOffered climate={climate} shortlist={shortlist} today={today} />;
+}
+
 function Narrowing({
   shortlist,
   climate,
@@ -298,11 +322,7 @@ function Narrowing({
   const styles = useThemed(THEMES);
   const { offered } = shortlist;
   if (offered.length === 0) {
-    return shortlist.offeredNothingBecause === 'not_enough_sun' ? (
-      <Question body={NOT_ENOUGH_SUN_FOR_ANY_BODY} title={NOT_ENOUGH_SUN_FOR_ANY} />
-    ) : (
-      <NothingOffered climate={climate} shortlist={shortlist} today={today} />
-    );
+    return <EmptyNarrowing climate={climate} shortlist={shortlist} today={today} />;
   }
   const line = shortlistLine(offered, climate, today, shortlist.exposure, shortlist.forSpring);
   return (

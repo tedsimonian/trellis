@@ -9,6 +9,7 @@ import {
   type OnboardingAnswers,
 } from '../model/answers';
 import { bandById, depthBands, figureOf, lengthIn } from './bands';
+import { indoorLightAnswered } from './light';
 import { EITHER_KIND } from './onboarding-copy';
 import {
   containerStruggleFor,
@@ -37,6 +38,7 @@ function spaceFactsFrom(
     exposure: given.exposure,
     containers,
     sunHours: answers.sunHours === null ? undefined : sunHoursFrom(answers.sunHours),
+    light: indoorLightAnswered(answers),
     climate: given.place.climate,
     today,
   };

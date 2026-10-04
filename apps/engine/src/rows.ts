@@ -48,6 +48,7 @@ export const spaceRowSchema = z.object({
   purpose: spacePurposeSchema.nullable(),
   location_id: z.uuid(),
   aspect_degrees: z.number().nullable(),
+  has_window: z.boolean().nullable(),
   sun_hours_estimate: z.number().nullable(),
   shade_level: shadeLevelSchema,
   grow_light: growLightSchema,

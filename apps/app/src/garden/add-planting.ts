@@ -24,6 +24,7 @@ import {
 
 import type { HowFarAlong, StartingAnswer } from '../model/answers';
 import { lengthIn } from './bands';
+import { indoorLightOf } from './light';
 import {
   shortlistFor,
   type Shortlist,
@@ -89,6 +90,7 @@ export function factsForSpace(
     exposure: space.exposure,
     containers: (container === null ? space.containers : [container]).map(containerFactsOf),
     sunHours: space.sun_hours_estimate,
+    light: indoorLightOf(space),
     climate,
     today,
   };

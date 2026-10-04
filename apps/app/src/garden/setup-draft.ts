@@ -15,7 +15,9 @@ import {
   ALREADY_FILLED_ANSWERS,
   HOW_FAR_ALONG_ANSWERS,
   MATERIAL_ANSWERS,
+  GROW_LIGHT_ANSWERS,
   SUN_HOURS_ANSWERS,
+  WINDOW_ANSWERS,
   type OnboardingAnswers,
 } from '../model/answers';
 import { lineOf } from '../model/steps';
@@ -51,6 +53,8 @@ const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
     greenhouseStructure: greenhouseStructureSchema.nullable(),
     containerEdits: z.record(z.string(), containerEditSchema),
     sunHours: z.enum(SUN_HOURS_ANSWERS).nullable(),
+    window: z.enum(WINDOW_ANSWERS).nullable().default(null),
+    growLight: z.enum(GROW_LIGHT_ANSWERS).nullable().default(null),
     name: z.string().nullable(),
     timeInvestment: z
       .strictObject({

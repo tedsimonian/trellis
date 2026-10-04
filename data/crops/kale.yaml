@@ -5,7 +5,7 @@
 # ones extremely hardy, which is a different claim from surviving a light frost.
 
 slug: kale
-version: 3
+version: 4
 common_name: Kale
 scientific_name: Brassica oleracea var. acephala
 crop_family: brassica
@@ -41,10 +41,14 @@ suitability:
   # NC State Table 18-1, kale row: 3 gallons, which is 11.4 L.
   container_volume_min_l: 11.4
   container_kinds: [plot, container]
-  indoor_viable: 'no'
+  # Vermont lists kale among the greens suited to growing indoors in containers. Minnesota:
+  # "plants in the Brassica family, such as mustards and kale, grow well year-round" indoors.
+  indoor_viable: yes_with_grow_light
   daylength_sensitivity: day_neutral
   support_required: none
   confidence: high
+  field_confidence:
+    indoor_viable: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
@@ -67,7 +71,29 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Table 1, planting dates, kale row
-  conflicts: []
+    - tier: 1
+      publisher: University of Vermont Extension
+      title: Growing Greens Indoors in Winter
+      url: https://www.uvm.edu/extension/news/growing-greens-indoors-winter
+      read_on: 2026-10-04
+      curator: ted
+      locator: Containers, light and the salad extras
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Small-scale hydroponics
+      url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/small-scale-hydroponics
+      read_on: 2026-10-04
+      curator: ted
+      locator: All year long, the crops for NFT systems, and Lighting
+  conflicts:
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Sources disagree on whether a window is light enough. Vermont says a sunny south
+        windowsill "might do the trick" and calls lights the better option. Minnesota
+        says supplemental lighting "is almost always necessary". The record takes the
+        stricter reading, because an indoor plan runs through the winter, when a window
+        gives the least light.
 
 medium:
   media: [garden_soil, raised_bed_mix, soilless_potting_mix]
