@@ -36,7 +36,9 @@ The room count is that figure times the number of planters, divided among the cr
 planters, rounded up, and never fewer than one.
 
 The cards for sowing, thinning and planting out in a planter say the planting's own `quantity`
-over the number of planters, rounded up, and never more than that room.
+over the number of planters, rounded up, and never more than that room. When that fills fewer
+planters than the row holds, the card names the row by its usual label and then the count it
+fills, as in "your pot 1: 1 of its 2 pots", and never tells the gardener to fill every planter.
 
 ## What stays
 
