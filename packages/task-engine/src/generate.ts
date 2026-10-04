@@ -40,7 +40,6 @@ import {
   type StageAction,
   containerBaseName,
   containerInASentence,
-  containerOwnName,
   type StageKey,
   standsInTheOutdoorForecast,
   type TaskCandidate,
@@ -405,17 +404,15 @@ function spacingSlots(
     return {
       plants_per_container: each,
       ...(filled < container.quantity
-        ? { container_label: `${String(filled)} of your ${plantersInASentence(container)}` }
+        ? { container_label: partOfPlanters(container, filled) }
         : {}),
     };
   }
   return spacing === undefined ? {} : { spacing: spacing.max };
 }
 
-function plantersInASentence(container: Container): string {
-  return (
-    containerOwnName(container) ?? `${String(container.quantity)} ${containerBaseName(container)}s`
-  );
+function partOfPlanters(container: Container, filled: number): string {
+  return `${containerInASentence(container)}: ${String(filled)} of its ${String(container.quantity)} ${containerBaseName(container)}s`;
 }
 
 function hardensOffHere(context: GenerationContext): boolean {
