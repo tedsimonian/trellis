@@ -100,7 +100,7 @@ function lastClearBefore(held: readonly ForecastDay[], at: number): ForecastDay 
     .at(-1);
 }
 
-// Decision 0041: which night ends a tender plant, and what stands in when the weather shows no frost.
+// Decision 0046: which night ends a tender plant, and what stands in when the weather shows no frost.
 export function firstAutumnFrostNight(
   climate: ClimateCell,
   weather: ForecastDays,

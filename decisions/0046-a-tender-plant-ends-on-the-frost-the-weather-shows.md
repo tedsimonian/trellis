@@ -1,4 +1,4 @@
-# 0041 — A tender plant ends on the frost the weather shows
+# 0046 — A tender plant ends on the frost the weather shows
 
 A tender plant outdoors, or in an unheated greenhouse, ended on the average first autumn frost date,
 whatever the weather did. In Minneapolis in 2027 that is 14 October. The real first frost came on
