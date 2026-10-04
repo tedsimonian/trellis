@@ -258,7 +258,7 @@ const SOWN_IN_A_PLANTER: SowingShape = {
   required: ['plants_per_container'],
   measured: {},
   cardBody:
-    'Sow a few seeds in the {container_label}, about {sow_depth} deep, then thin to the strongest {plants_per_container} in each planter.',
+    'Sow a few seeds in the {container_label}, about {sow_depth} deep, then thin to the strongest {plants_per_container} {plants_per_container:seedling|seedlings} in each planter.',
   successCriterion:
     'The first seedlings break the surface in each planter. A planter where nothing came up is usually seed that went in too deep.',
 };
@@ -272,7 +272,7 @@ const SOW_IN_A_BED: readonly string[] = [
 const SOW_IN_A_PLANTER: readonly string[] = [
   'Press a few seeds about {sow_depth} deep into damp potting mix in each planter.',
   'Cover them and keep the mix damp.',
-  'When the seedlings have their first true leaves, thin to the strongest {plants_per_container} in each planter.',
+  'When the seedlings have their first true leaves, thin to the strongest {plants_per_container} {plants_per_container:seedling|seedlings} in each planter.',
 ];
 
 const SOW_UNDER_GLASS: readonly string[] = [
@@ -806,14 +806,14 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Thin the {plant_name} seedlings',
     card_body:
-      'Pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:is|are} left in each planter.',
+      'Pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left in each planter.',
     instructions: [
-      'Pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:is|are} left standing in each planter.',
+      'Pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing in each planter.',
       'It feels wasteful and it is the difference between a planter of roots and a plant that can grow.',
     ].join('\n'),
     diary: {
       headline: 'Thinned the {plant_name} seedlings',
-      note: 'The strongest {plants_per_container} {plants_per_container:is|are} left standing in each planter.',
+      note: 'The strongest {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing in each planter.',
     },
     success_criterion:
       'What is left standing has light and room on every side, and it thickens up over the next week or two instead of stretching upwards.',

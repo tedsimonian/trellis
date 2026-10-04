@@ -389,7 +389,9 @@ function spacingSlots(
     const sharing = context.space.plantings.filter(
       (one) => one.container_id === container.id,
     ).length;
-    return { plants_per_container: plantsPerContainerFor({ container, crop, sharing }) };
+    const room = plantsPerContainerFor({ container, crop, sharing });
+    const held = Math.ceil(planting.quantity / container.quantity);
+    return { plants_per_container: Math.min(held, room) };
   }
   return spacing === undefined ? {} : { spacing: spacing.max };
 }

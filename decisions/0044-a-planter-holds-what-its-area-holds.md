@@ -10,8 +10,10 @@ its volume over its depth. The footprint is the narrow ladder of `decisions/0023
 area over the footprint, and never fewer than one. Sharing divides it as it divides a plot.
 
 `plantsPerContainerFor` in `packages/task-engine/src/capacity.ts` gives the count for one planter.
-The cards for sowing, thinning and planting out in a planter say it. The room count is that figure
-times the number of planters.
+The room count is that figure times the number of planters.
+
+The cards for sowing, thinning and planting out in a planter say the planting's own `quantity`
+over the number of planters, rounded up, and never more than that room.
 
 ## What stays
 
