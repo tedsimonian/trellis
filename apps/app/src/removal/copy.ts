@@ -7,9 +7,9 @@ export const BLOCK_HEADING = 'What goes with it';
 export const ROW_NAME = {
   spaces: 'Garden spaces',
   plants: 'Plants',
+  pastPlants: 'Past plants and their history',
   entries: 'Diary entries',
   containers: 'Containers',
-  standing: 'Plants standing in them',
   jobs: 'Tasks still planned',
   sown: 'Sown',
 } as const;

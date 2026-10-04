@@ -2,6 +2,7 @@ import type { UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
 import { deviceDateOf } from '../model/calendar';
+import { plantCount } from '../model/plant-count';
 import { useContainerWidth } from '../layout/use-width';
 
 import { useRecord } from '../store/answers';
@@ -12,7 +13,7 @@ import { gardenScreen, type GardenScreen } from './screen';
 
 export interface GardenHandle {
   readonly screen: GardenScreen | null;
-  readonly plantings: number;
+  readonly plants: number;
   readonly openIndex: () => void;
   readonly find: (typed: string) => void;
   readonly startAgain: (spaceId: string) => void;
@@ -21,7 +22,7 @@ export interface GardenHandle {
 export function useGarden(units: UnitPreferences, openSpaceId: string | null): GardenHandle {
   const SEASON = useSeason();
   const GARDEN = gardenOf(SEASON);
-  const PLANTINGS = GARDEN.spaces.reduce((total, space) => total + space.plantings.length, 0);
+  const PLANTS = GARDEN.spaces.reduce((total, space) => total + plantCount(space.plantings), 0);
   const clock = useClock();
   const today = deviceDateOf(clock);
   const trackWidth = useContainerWidth();
@@ -49,7 +50,7 @@ export function useGarden(units: UnitPreferences, openSpaceId: string | null): G
 
   return {
     screen,
-    plantings: PLANTINGS,
+    plants: PLANTS,
     openIndex: () => {
       setAtIndex(true);
     },
