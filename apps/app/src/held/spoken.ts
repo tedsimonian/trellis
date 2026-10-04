@@ -1,4 +1,9 @@
-import type { HeldReasonKind, RainCoversWateringReason, SowingOpensReason } from '@trellis/domain';
+import type {
+  HeldReasonKind,
+  RainCoversWateringReason,
+  SowingOpensReason,
+  TooLateToCropReason,
+} from '@trellis/domain';
 
 import { dayAndMonth } from '../model/calendar';
 
@@ -22,4 +27,7 @@ export const HELD_SENTENCE = {
       : `rain in the next ${String(reason.forecast_days)} days covers the watering`,
 
   watered_recently: null,
+
+  too_late_to_crop: (reason: TooLateToCropReason): string =>
+    `It's too late this year. It needs ${String(reason.needs_days)} days from planting out, and I count ${String(reason.left_days)} before the first frost.`,
 } satisfies HeldSentenceTable;

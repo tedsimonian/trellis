@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: cauliflower
-version: 3
+version: 4
 common_name: Cauliflower
 scientific_name: Brassica oleracea var. botrytis
 crop_family: brassica
@@ -171,7 +171,7 @@ sowing:
   block_spacing_cm: { min: 38.1, max: 45.7 }
   confidence: medium
   field_confidence:
-    hardening_off_days: low
+    hardening_off_days: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension
@@ -237,7 +237,7 @@ sowing:
         Colorado State says to harden cole crop seedlings off before planting out
         and gives no length. The week here is the figure Minnesota publishes for
         broccoli, which is the same species, applied to a plant it was not
-        written for, so the field is marked low.
+        written for, so the field is marked medium.
     - field: block_spacing_cm
       resolution: widened_range
       note: >-

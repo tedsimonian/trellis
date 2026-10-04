@@ -7,9 +7,11 @@ import {
   isPlot,
   mediaForContainer,
   type Container,
+  type Exposure,
   type GrowingMedium,
   type SupplyKind,
   type SupportRequired,
+  type TooLateToCropReason,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
@@ -24,6 +26,9 @@ import {
   plantOutDate,
 } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
+import { projectedPlantingOut } from './hardening.js';
+import { lastPlantingOutThatCrops, tooLateToCrop } from './late-planting.js';
+import { hardensOffIn } from './planting-out.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
 
 const HOURS_PER_DAY = 24;
@@ -47,6 +52,7 @@ export type SupplyNeed =
       readonly supply: 'support';
       readonly item: ResolvedPlanting;
       readonly neededOn: Date;
+      readonly usableUntil: Date;
       readonly citedField: string;
       readonly plantCount: number;
       readonly supportKind: SupportRequired;
@@ -177,7 +183,7 @@ function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): S
     return {
       on: plantOut,
       field: 'sowing.transplant_weeks_relative_to_last_frost',
-      lastChance: plantOut,
+      lastChance: lastPlantingOutOfTheSeason(context, crop),
     };
   }
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
@@ -242,6 +248,7 @@ function supportNeedFor(
     supply: 'support',
     item: need.item,
     neededOn: need.start.on,
+    usableUntil: need.start.lastChance,
     citedField: need.start.field,
     plantCount: need.plantCount,
     supportKind: need.item.crop.suitability.support_required,
@@ -255,17 +262,27 @@ function plantNeeds(
   return needsPerCrop(items, 'plant', (group) => plantNeedFor(context, group));
 }
 
-const BOUGHT_PLANT_FIELDS: readonly string[] = [
-  'sowing.propagation_methods',
+const BOUGHT_PLANT_FIELDS: readonly string[] = ['sowing.propagation_methods'];
+
+const HARDENED_BOUGHT_PLANT_FIELDS: readonly string[] = [
+  ...BOUGHT_PLANT_FIELDS,
   'sowing.hardening_off_days',
 ];
 
-export function canBeBoughtAsPlants(crop: CropRecord): boolean {
-  return (
-    crop.sowing.transplant_weeks_relative_to_last_frost !== undefined &&
-    crop.sowing.hardening_off_days !== undefined &&
-    silencingField(crop, BOUGHT_PLANT_FIELDS) === null
-  );
+function hardeningIsStated(crop: CropRecord, exposure: Exposure): boolean {
+  return !hardensOffIn(exposure) || crop.sowing.hardening_off_days !== undefined;
+}
+
+export function canBeBoughtAsPlants(crop: CropRecord, exposure: Exposure): boolean {
+  if (crop.sowing.transplant_weeks_relative_to_last_frost === undefined) return false;
+  const fields = hardensOffIn(exposure) ? HARDENED_BOUGHT_PLANT_FIELDS : BOUGHT_PLANT_FIELDS;
+  return hardeningIsStated(crop, exposure) && silencingField(crop, fields) === null;
+}
+
+function lastPlantingOutOfTheSeason(context: GenerationContext, crop: CropRecord): Date {
+  const end = endOfTheGrowingSeason(context.climate, passDay(context).getUTCFullYear());
+  const last = lastPlantingOutThatCrops(context, crop);
+  return last === null || last.getTime() > end.getTime() ? end : last;
 }
 
 function plantNeedFor(
@@ -293,10 +310,7 @@ function plantNeedOutdoors(
     supply: 'plant',
     item,
     neededOn: opens,
-    usableUntil: addDays(
-      endOfTheGrowingSeason(context.climate, passDay(context).getUTCFullYear()),
-      -run,
-    ),
+    usableUntil: addDays(lastPlantingOutOfTheSeason(context, first.crop), -run),
     citedField: 'sowing.hardening_off_days',
     plantCount,
     hardeningDays: run,
@@ -411,8 +425,19 @@ export interface AcquisitionDates {
   readonly whileTheJobStands: boolean;
 }
 
-function lastUsefulDay(need: SupplyNeed): Date | null {
-  return need.supply === 'support' ? null : need.usableUntil;
+export interface LatePlants {
+  readonly reason: TooLateToCropReason;
+  readonly plantOut: Date;
+}
+
+export function boughtPlantsTooLate(
+  context: GenerationContext,
+  need: Extract<SupplyNeed, { readonly supply: 'plant' }>,
+): LatePlants | null {
+  const springPlantOut = addDays(need.neededOn, need.hardeningDays);
+  const plantOut = projectedPlantingOut(springPlantOut, passDay(context), need.hardeningDays);
+  const reason = tooLateToCrop(context, need.item.crop, plantOut);
+  return reason === null ? null : { reason, plantOut };
 }
 
 export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
@@ -421,9 +446,5 @@ export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
   if (at.getTime() <= beforeTheJobAppears.getTime()) {
     return { opens, inHandBy: beforeTheJobAppears, whileTheJobStands: false };
   }
-  const lastChance = lastUsefulDay(need);
-  if (lastChance === null) {
-    return { opens, inHandBy: beforeTheJobAppears, whileTheJobStands: false };
-  }
-  return { opens, inHandBy: lastChance, whileTheJobStands: true };
+  return { opens, inHandBy: need.usableUntil, whileTheJobStands: true };
 }

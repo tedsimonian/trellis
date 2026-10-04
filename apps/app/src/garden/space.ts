@@ -205,15 +205,24 @@ const SOWING_ROUTE_SHUT: readonly StruggleKind[] = [
   'sown_outdoors_only',
 ];
 
+function sourceWhenSowingMayBeShut(
+  crop: CropRecord,
+  struggle: Struggle | null,
+  exposure: Exposure,
+): Planting['source'] {
+  const shut = struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
+  return shut && canBeBoughtAsPlants(crop, exposure) ? 'seedling' : 'seed';
+}
+
 export function sourceForPick(
   crop: CropRecord | undefined,
   struggle: Struggle | null,
+  exposure: Exposure,
   route: StartingRoute | null = null,
 ): Planting['source'] {
   if (route !== null) return beginningFor(route).source;
   if (crop === undefined || sourceOf(crop) === 'seedling') return 'seedling';
-  const shut = struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
-  return shut && canBeBoughtAsPlants(crop) ? 'seedling' : 'seed';
+  return sourceWhenSowingMayBeShut(crop, struggle, exposure);
 }
 
 export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedling' {
@@ -357,7 +366,7 @@ function chosenPlanting(chosen: ChosenPlantingInput): unknown {
       ? null
       : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn), plan);
   const route = routeFor(input.answers.routes, slug);
-  const source = sourceForPick(crop, struggle, route);
+  const source = sourceForPick(crop, struggle, input.answers.exposure, route);
   return {
     id: `${id}-${slug}`,
     container_id: container.id,

@@ -4,6 +4,7 @@ export const HELD_REASON_KINDS = [
   'sowing_opens',
   'rain_covers_watering',
   'watered_recently',
+  'too_late_to_crop',
 ] as const;
 
 export type HeldReasonKind = (typeof HELD_REASON_KINDS)[number];
@@ -25,7 +26,14 @@ export interface WateredRecentlyReason {
   readonly cadence_days: number;
 }
 
-export type HeldReason = SowingOpensReason | RainCoversWateringReason | WateredRecentlyReason;
+export interface TooLateToCropReason {
+  readonly kind: 'too_late_to_crop';
+  readonly needs_days: number;
+  readonly left_days: number;
+}
+
+export type HeldReason =
+  SowingOpensReason | RainCoversWateringReason | WateredRecentlyReason | TooLateToCropReason;
 
 export interface HeldNote {
   readonly planting_id: string;

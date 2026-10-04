@@ -56,7 +56,9 @@ import {
 import {
   ACQUISITION_LEAD_DAYS,
   acquisitionDates,
+  boughtPlantsTooLate,
   collectSupplyNeeds,
+  type LatePlants,
   type AcquisitionDates,
   type SupplyNeed,
 } from './acquire.js';
@@ -85,6 +87,7 @@ import {
 } from './dates.js';
 import { askIfFinished, type FinishedTriggers } from './finished.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
+import { tooLateToCrop, tooLateWords } from './late-planting.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 import { SEED_ROUTES, seedRouteOf, type SeedRoute } from './starting.js';
@@ -1172,6 +1175,43 @@ function stillGrowingOnHold(context: GenerationContext, ready: Date | null): str
   return `the seedlings grow on under cover until ${formatIsoDate(ready)}, which is as long after sowing as this crop's record says they need before they move`;
 }
 
+function plantsOutOn(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+  springPlantOut: Date,
+): Date {
+  const days = crop.sowing.hardening_off_days;
+  const schedule =
+    days === undefined || !hardensOffHere(context) ? null : hardeningSchedule(Math.round(days.max));
+  const remaining =
+    schedule === null ? 0 : Math.max(0, schedule.length - planting.hardening_off_days_done);
+  return projectedPlantingOut(springPlantOut, passDay(context), remaining);
+}
+
+function latePlantsOf(context: GenerationContext, item: ResolvedPlanting): LatePlants | null {
+  const { crop, planting } = item;
+  const springPlantOut = plantOutDate(context, crop);
+  if (springPlantOut === null || !isUnderCover(crop, planting)) return null;
+  const plantOut = plantsOutOn(context, crop, planting, springPlantOut);
+  const reason = tooLateToCrop(context, crop, plantOut);
+  return reason === null ? null : { reason, plantOut };
+}
+
+function unlessTooLate(
+  family: 'transplant' | 'harden_off',
+  rule: (builder: Builder, item: ResolvedPlanting) => void,
+): (builder: Builder, item: ResolvedPlanting) => void {
+  return (builder, item) => {
+    const late = latePlantsOf(builder.context, item);
+    if (late === null) {
+      rule(builder, item);
+      return;
+    }
+    hold(builder, family, item, tooLateWords(late.reason, late.plantOut), { note: late.reason });
+  };
+}
+
 function transplantHold(
   context: GenerationContext,
   crop: CropRecord,
@@ -2172,6 +2212,25 @@ function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, labe
   return `the ${label} had to be here by ${by}, which has already passed`;
 }
 
+function acquireIsHeld(
+  builder: Builder,
+  need: SupplyNeed,
+  dates: AcquisitionDates,
+  label: string,
+): boolean {
+  const { context } = builder;
+  const late = need.supply === 'plant' ? boughtPlantsTooLate(context, need) : null;
+  if (late !== null) {
+    hold(builder, 'acquire', need.item, tooLateWords(late.reason, late.plantOut), {
+      note: late.reason,
+    });
+    return true;
+  }
+  if (!lastDayHasPassed(dates.inHandBy, passDay(context))) return false;
+  hold(builder, 'acquire', need.item, acquisitionIsOverReason(need, dates, label));
+  return true;
+}
+
 function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const { context } = builder;
   const dates = acquisitionDates(need, passDay(context));
@@ -2183,10 +2242,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
     hold(builder, 'acquire', need.item, reason);
     return;
   }
-  if (lastDayHasPassed(inHandBy, passDay(context))) {
-    hold(builder, 'acquire', need.item, acquisitionIsOverReason(need, dates, label));
-    return;
-  }
+  if (acquireIsHeld(builder, need, dates, label)) return;
 
   const day = passDay(context);
   const start = day.getTime() > opens.getTime() ? day : opens;
@@ -2473,7 +2529,7 @@ const CONTAINER_RULES: readonly ((builder: Builder, items: readonly ResolvedPlan
 const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowDirect,
   ruleSowIndoor,
-  ruleTransplant,
+  unlessTooLate('transplant', ruleTransplant),
   ruleGreenhouseCondition,
   ruleAskIfFinished,
   ruleWaterOutdoor,
@@ -2485,7 +2541,7 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   rulePinch,
   rulePollinate,
   ruleHarvest,
-  ruleHardenOff,
+  unlessTooLate('harden_off', ruleHardenOff),
   ruleSowSuccession,
 ];
 

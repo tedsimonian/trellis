@@ -5,7 +5,7 @@
 # late (p90) frost date.
 
 slug: watermelon
-version: 3
+version: 4
 common_name: Watermelon
 scientific_name: Citrullus lanatus
 crop_family: cucurbit
@@ -162,7 +162,7 @@ sowing:
   block_spacing_cm: { min: 91.4, max: 121.9 }
   confidence: medium
   field_confidence:
-    hardening_off_days: low
+    hardening_off_days: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension

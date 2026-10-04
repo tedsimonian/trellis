@@ -5,7 +5,7 @@
 # (p90) frost date.
 
 slug: sweet-pepper
-version: 2
+version: 3
 common_name: Sweet pepper
 scientific_name: Capsicum annuum
 crop_family: solanaceae
@@ -168,7 +168,7 @@ sowing:
   block_spacing_cm: { min: 22.9, max: 45.7 }
   confidence: high
   field_confidence:
-    hardening_off_days: low
+    hardening_off_days: medium
   sources:
     - tier: 1
       publisher: Utah State University Extension

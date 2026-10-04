@@ -3814,7 +3814,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cantaloupe: {
     slug: 'cantaloupe',
-    version: 3,
+    version: 4,
     common_name: 'Cantaloupe',
     scientific_name: 'Cucumis melo',
     crop_family: 'cucurbit',
@@ -3986,7 +3986,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       confidence: 'medium',
       field_confidence: {
-        hardening_off_days: 'low',
+        hardening_off_days: 'medium',
       },
       sources: [
         {
@@ -4869,7 +4869,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cauliflower: {
     slug: 'cauliflower',
-    version: 3,
+    version: 4,
     common_name: 'Cauliflower',
     scientific_name: 'Brassica oleracea var. botrytis',
     crop_family: 'brassica',
@@ -5055,7 +5055,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       confidence: 'medium',
       field_confidence: {
-        hardening_off_days: 'low',
+        hardening_off_days: 'medium',
       },
       sources: [
         {
@@ -5129,7 +5129,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'hardening_off_days',
           resolution: 'unresolved',
-          note: 'Colorado State says to harden cole crop seedlings off before planting out and gives no length. The week here is the figure Minnesota publishes for broccoli, which is the same species, applied to a plant it was not written for, so the field is marked low.',
+          note: 'Colorado State says to harden cole crop seedlings off before planting out and gives no length. The week here is the figure Minnesota publishes for broccoli, which is the same species, applied to a plant it was not written for, so the field is marked medium.',
         },
         {
           field: 'block_spacing_cm',
@@ -16479,7 +16479,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'sweet-pepper': {
     slug: 'sweet-pepper',
-    version: 2,
+    version: 3,
     common_name: 'Sweet pepper',
     scientific_name: 'Capsicum annuum',
     crop_family: 'solanaceae',
@@ -16654,7 +16654,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       confidence: 'high',
       field_confidence: {
-        hardening_off_days: 'low',
+        hardening_off_days: 'medium',
       },
       sources: [
         {
@@ -18530,7 +18530,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   watermelon: {
     slug: 'watermelon',
-    version: 3,
+    version: 4,
     common_name: 'Watermelon',
     scientific_name: 'Citrullus lanatus',
     crop_family: 'cucurbit',
@@ -18702,7 +18702,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       confidence: 'medium',
       field_confidence: {
-        hardening_off_days: 'low',
+        hardening_off_days: 'medium',
       },
       sources: [
         {

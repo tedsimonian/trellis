@@ -1,0 +1,55 @@
+import {
+  addDays,
+  differenceInDays,
+  facesTheOutdoorNight,
+  formatIsoDate,
+  type TooLateToCropReason,
+} from '@trellis/domain';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+
+import { passDay, type GenerationContext } from './context.js';
+import { daysFromSowingToHarvest } from './dates.js';
+import { dateOfFirstAutumnFrost } from './frost-anchor.js';
+
+const DAYS_PER_WEEK = 7;
+
+function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
+  const maturity = crop.sowing.days_to_maturity.max;
+  if (crop.sowing.days_to_maturity_basis === 'transplant') return maturity;
+  const lead = crop.sowing.sow_indoor_weeks_before_transplant;
+  if (lead === undefined || daysFromSowingToHarvest(crop) === null) return null;
+  return Math.max(0, maturity - Math.round(lead.max * DAYS_PER_WEEK));
+}
+
+function firstFrostFor(context: GenerationContext, crop: CropRecord): Date {
+  return dateOfFirstAutumnFrost(
+    context.climate,
+    passDay(context).getUTCFullYear(),
+    crop.suitability.frost_tolerance,
+  );
+}
+
+export function lastPlantingOutThatCrops(
+  context: GenerationContext,
+  crop: CropRecord,
+): Date | null {
+  if (!facesTheOutdoorNight(context.space.exposure)) return null;
+  const needs = daysFromPlantingOutToHarvest(crop);
+  return needs === null ? null : addDays(firstFrostFor(context, crop), -needs);
+}
+
+export function tooLateToCrop(
+  context: GenerationContext,
+  crop: CropRecord,
+  plantedOutOn: Date,
+): TooLateToCropReason | null {
+  const needs = daysFromPlantingOutToHarvest(crop);
+  const last = lastPlantingOutThatCrops(context, crop);
+  if (needs === null || last === null || plantedOutOn.getTime() <= last.getTime()) return null;
+  const left = differenceInDays(plantedOutOn, firstFrostFor(context, crop));
+  return { kind: 'too_late_to_crop', needs_days: needs, left_days: Math.max(0, left) };
+}
+
+export function tooLateWords(reason: TooLateToCropReason, plantedOutOn: Date): string {
+  return `too late this year: a plant set out on ${formatIsoDate(plantedOutOn)} has ${String(reason.left_days)} days before the first frost and this crop needs ${String(reason.needs_days)} days from planting out`;
+}

@@ -126,23 +126,23 @@ interface NewPlantingInput {
   readonly container?: Container | null;
 }
 
+function sharingFor(input: NewPlantingInput, container: Container): number {
+  const standing = input.space.plantings.filter(
+    (planting) => planting.container_id === container.id,
+  ).length;
+  return standing + (input.othersArriving ?? 0) + 1;
+}
+
 function plantingFor(input: NewPlantingInput): Planting | null {
   const container = input.container ?? containerForCrop(input.space, input.crop);
   if (container === null) return null;
   const route = input.route ?? null;
-  const source = sourceForPick(input.crop, input.struggle, route);
-  const standing = input.space.plantings.filter(
-    (planting) => planting.container_id === container.id,
-  ).length;
+  const source = sourceForPick(input.crop, input.struggle, input.space.exposure, route);
   return {
     id: `${input.space.id}-${input.crop.slug}-${input.today}`,
     container_id: container.id,
     crop_slug: input.crop.slug,
-    quantity: plantCountFor({
-      container,
-      crop: input.crop,
-      sharing: standing + (input.othersArriving ?? 0) + 1,
-    }),
+    quantity: plantCountFor({ container, crop: input.crop, sharing: sharingFor(input, container) }),
     source,
     status: 'planned',
     current_stage_key: startingStageFor(source),
