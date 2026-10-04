@@ -5,7 +5,7 @@ const READ_TIMEOUT_MS = 10_000;
 const PAGE_ROWS = 1000;
 
 const ANSWER_COLUMNS =
-  'task_key,occurred_at,answer,answered_on,effective_on,source,last_of_it,card';
+  'task_key,occurred_at,answer,answered_on,effective_on,source,last_of_it,card,sow_again';
 
 async function readPage(from: number): Promise<readonly unknown[] | null> {
   const { data, error } = await supabase

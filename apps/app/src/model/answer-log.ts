@@ -33,14 +33,18 @@ const deferralSchema = z.strictObject({
 });
 export type Deferral = z.infer<typeof deferralSchema>;
 
+export const sowAgainSchema = z.strictObject({
+  spaceId: z.string().min(1),
+  plantingId: z.string().min(1),
+});
+export type SowAgain = z.infer<typeof sowAgainSchema>;
+
 const notYetSchema = z.strictObject({
   answer: z.literal('not-yet'),
   taskId: z.string().min(1),
   answeredOn: calendarDaySchema,
   occurredAt: z.string().min(1),
-  sowAgain: z
-    .strictObject({ spaceId: z.string().min(1), plantingId: z.string().min(1) })
-    .optional(),
+  sowAgain: sowAgainSchema.optional(),
 });
 export type NotYet = z.infer<typeof notYetSchema>;
 

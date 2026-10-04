@@ -110,7 +110,9 @@ export function nameablePlantings(
   spaces: readonly SpaceOfPlantings<PlantingToName>[],
   identities: GardenIdentities,
   held: readonly AccountSpace[],
+  cellKey: string | null,
 ): ReadonlySet<string> {
+  if (cellKey === null) return new Set();
   const claimed = claimedPlantings(identities);
   return new Set(
     owedPlantings(spaces, identities)

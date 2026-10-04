@@ -1,9 +1,14 @@
 import { z } from 'zod';
 
-import { answerKey, answerRecordFrom, type AnswerRecord } from '../model/answer-log';
+import {
+  answerKey,
+  answerRecordFrom,
+  sowAgainSchema,
+  type AnswerRecord,
+} from '../model/answer-log';
 import { cardFrom, type AnsweredCards } from '../model/answered-cards';
 import type { WireCandidate } from '../generated/seeded-season';
-import { mappedCard, mappedTaskId, type IdMap } from './account-ids';
+import { mappedCard, mappedSowAgain, mappedTaskId, type IdMap } from './account-ids';
 import type { Outbox } from './outbox';
 
 const heldAnswerSchema = z.object({
@@ -15,6 +20,7 @@ const heldAnswerSchema = z.object({
   source: z.string().nullable(),
   last_of_it: z.boolean().nullable(),
   card: z.unknown(),
+  sow_again: sowAgainSchema.nullable(),
 });
 
 type HeldAnswer = z.infer<typeof heldAnswerSchema>;
@@ -32,21 +38,29 @@ function sameInstant(said: string): string | null {
   return Number.isNaN(instant.getTime()) ? null : instant.toISOString();
 }
 
+function doneFieldsOf(held: HeldAnswer): object {
+  return {
+    effectiveOn: held.effective_on,
+    source: held.source,
+    ...(held.last_of_it === null ? {} : { lastOfIt: held.last_of_it }),
+  };
+}
+
+function answerFieldsOf(held: HeldAnswer, ids: IdMap): object {
+  if (held.answer === 'done') return doneFieldsOf(held);
+  if (held.sow_again === null) return {};
+  return { sowAgain: mappedSowAgain(held.sow_again, ids) };
+}
+
 function recordOf(held: HeldAnswer, ids: IdMap): AnswerRecord | null {
   const occurredAt = sameInstant(held.occurred_at);
   if (occurredAt === null) return null;
-  const said = {
+  return answerRecordFrom({
     answer: held.answer,
     taskId: mappedTaskId(held.task_key, ids),
     answeredOn: held.answered_on,
     occurredAt,
-  };
-  if (held.answer !== 'done') return answerRecordFrom(said);
-  return answerRecordFrom({
-    ...said,
-    effectiveOn: held.effective_on,
-    source: held.source,
-    ...(held.last_of_it === null ? {} : { lastOfIt: held.last_of_it }),
+    ...answerFieldsOf(held, ids),
   });
 }
 

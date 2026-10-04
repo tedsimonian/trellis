@@ -1,4 +1,5 @@
 import type { WireCandidate } from '../generated/seeded-season';
+import type { SowAgain } from '../model/answer-log';
 import type { GardenIdentities } from '../model/identities';
 
 export interface IdMap {
@@ -50,5 +51,12 @@ export function mappedCard(card: WireCandidate, ids: IdMap): WireCandidate {
     garden_space_id: mapped(card.garden_space_id, ids.spaces),
     planting_id: card.planting_id === null ? null : mapped(card.planting_id, ids.plantings),
     subject_task_id: card.subject_task_id === null ? null : mappedTaskId(card.subject_task_id, ids),
+  };
+}
+
+export function mappedSowAgain(sowAgain: SowAgain, ids: IdMap): SowAgain {
+  return {
+    spaceId: mapped(sowAgain.spaceId, ids.spaces),
+    plantingId: mapped(sowAgain.plantingId, ids.plantings),
   };
 }

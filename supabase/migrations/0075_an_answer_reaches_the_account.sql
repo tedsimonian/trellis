@@ -53,10 +53,12 @@ CREATE TABLE answers (
   source       text        CHECK (source IN ('just-now', 'yesterday', 'picker')),
   last_of_it   boolean,
   card         jsonb       CHECK (card IS NULL OR jsonb_typeof(card) = 'object'),
+  sow_again    jsonb       CHECK (sow_again IS NULL OR jsonb_typeof(sow_again) = 'object'),
   received_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (profile_id, task_key, occurred_at),
   CHECK ((answer = 'done') = (effective_on IS NOT NULL AND source IS NOT NULL)),
-  CHECK (answer = 'done' OR last_of_it IS NULL)
+  CHECK (answer = 'done' OR last_of_it IS NULL),
+  CHECK (answer = 'not-yet' OR sow_again IS NULL)
 );
 
 COMMENT ON TABLE answers IS
@@ -64,6 +66,9 @@ COMMENT ON TABLE answers IS
 
 COMMENT ON COLUMN answers.task_key IS
   'The card''s id, with the space and planting named by the account''s ids wherever the phone held them.';
+
+COMMENT ON COLUMN answers.sow_again IS
+  'The space and planting a "not yet" answer sowed again, in the account''s ids wherever the phone held them, or null where nothing was sown again.';
 
 COMMENT ON COLUMN answers.card IS
   'The candidate the answer was given to, in the same ids as task_key. Read back by the phone to draw the diary; nothing on the server reads it.';
@@ -108,10 +113,12 @@ BEGIN
   END IF;
 
   INSERT INTO answers (
-    profile_id, task_key, occurred_at, answer, answered_on, effective_on, source, last_of_it, card
+    profile_id, task_key, occurred_at, answer, answered_on, effective_on, source, last_of_it, card,
+    sow_again
   )
   SELECT v_caller, a.task_key, a.occurred_at, a.answer, a.answered_on, a.effective_on, a.source,
-         a.last_of_it, nullif(p_answer -> 'card', 'null'::jsonb)
+         a.last_of_it, nullif(p_answer -> 'card', 'null'::jsonb),
+         nullif(p_answer -> 'sow_again', 'null'::jsonb)
   FROM jsonb_to_record(p_answer) AS a(
     task_key     text,
     occurred_at  timestamptz,

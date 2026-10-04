@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 import type { WireCandidate } from '../generated/seeded-season';
-import { answerKey, type AnswerLog, type AnswerRecord } from '../model/answer-log';
-import { mappedCard, mappedTaskId, type IdMap } from './account-ids';
+import { answerKey, type AnswerLog, type AnswerRecord, type SowAgain } from '../model/answer-log';
+import { mappedCard, mappedSowAgain, mappedTaskId, type IdMap } from './account-ids';
 
 const deliverySchema = z.union([z.literal('sent'), z.strictObject({ refused: z.string().min(1) })]);
 
@@ -21,6 +21,7 @@ export interface Sendable {
   readonly source: string | null;
   readonly last_of_it: boolean | null;
   readonly card: WireCandidate | null;
+  readonly sow_again: SowAgain | null;
 }
 
 export interface SendingGround {
@@ -49,6 +50,11 @@ function doneFields(record: AnswerRecord): DoneFields {
   };
 }
 
+function sowAgainOf(record: AnswerRecord, ids: IdMap): SowAgain | null {
+  if (record.answer !== 'not-yet' || record.sowAgain === undefined) return null;
+  return mappedSowAgain(record.sowAgain, ids);
+}
+
 export function sendableOf(record: AnswerRecord, ground: SendingGround): Sendable {
   const card = ground.cardOf(record.taskId);
   return {
@@ -58,6 +64,7 @@ export function sendableOf(record: AnswerRecord, ground: SendingGround): Sendabl
     answered_on: record.answeredOn,
     ...doneFields(record),
     card: card === null ? null : mappedCard(card, ground.ids),
+    sow_again: sowAgainOf(record, ground.ids),
   };
 }
 

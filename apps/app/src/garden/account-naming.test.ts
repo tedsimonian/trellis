@@ -32,7 +32,7 @@ function identities(containers: Readonly<Record<string, string>>): GardenIdentit
 
 void test('a plant whose container has no account id does not hold its answers', () => {
   const held: readonly AccountSpace[] = [{ id: 'account-space', plantings: [] }];
-  const nameable = nameablePlantings([phoneSpace], identities({}), held);
+  const nameable = nameablePlantings([phoneSpace], identities({}), held, 'cell');
   assert.equal(nameable.has('phone-lettuce-1'), false);
 });
 
@@ -40,7 +40,7 @@ void test('plants beside account rows written before device ids do not hold thei
   const held: readonly AccountSpace[] = [
     { id: 'account-space', plantings: [accountRow('row-1', null), accountRow('row-2', null)] },
   ];
-  const nameable = nameablePlantings([phoneSpace], identities(minted.containers), held);
+  const nameable = nameablePlantings([phoneSpace], identities(minted.containers), held, 'cell');
   assert.equal(nameable.has('phone-lettuce-1'), false);
   assert.equal(nameable.has('phone-lettuce-2'), false);
 });
@@ -63,7 +63,13 @@ void test('a new plant is not linked to an old plant another phone wrote in its 
 
 void test('a plant whose bed the account has archived does not hold its answers', () => {
   const held: readonly AccountSpace[] = [];
-  const nameable = nameablePlantings([phoneSpace], identities(minted.containers), held);
+  const nameable = nameablePlantings([phoneSpace], identities(minted.containers), held, 'cell');
+  assert.equal(nameable.has('phone-lettuce-1'), false);
+});
+
+void test('a plant does not hold its answers while the phone has no measured cell', () => {
+  const held: readonly AccountSpace[] = [{ id: 'account-space', plantings: [] }];
+  const nameable = nameablePlantings([phoneSpace], identities(minted.containers), held, null);
   assert.equal(nameable.has('phone-lettuce-1'), false);
 });
 

@@ -51,7 +51,7 @@ function groundFor(season: Season, cards: AnsweredCards, account: AccountView): 
   return {
     ids: towardTheAccount(identities),
     nameableSpaces: nameableSpaces(season.spaces, identities, held, account.names, account.cellKey),
-    nameablePlantings: nameablePlantings(season.spaces, identities, held),
+    nameablePlantings: nameablePlantings(season.spaces, identities, held, account.cellKey),
     cardOf: (taskId) => {
       const planned = candidates.get(taskId);
       return planned === undefined ? (cards[taskId] ?? null) : wireCard(planned);
