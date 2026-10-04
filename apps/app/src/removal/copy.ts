@@ -1,4 +1,4 @@
-import type { RemovalKind } from '../model/what-goes';
+import type { PlantEnding, RemovalKind } from '../model/what-goes';
 
 export const ACCOUNT_NAME = 'Your account';
 
@@ -10,7 +10,7 @@ export const ROW_NAME = {
   entries: 'Diary entries',
   containers: 'Containers',
   standing: 'Plants standing in them',
-  jobs: 'Jobs still planned',
+  jobs: 'Tasks still planned',
   sown: 'Sown',
 } as const;
 
@@ -18,7 +18,7 @@ export const ASK_BY_KIND: Readonly<Record<RemovalKind, (name: string) => string>
   account: () => 'Delete your account?',
   space: (name) => `Delete ${name}?`,
   container: (name) => `Take out ${name}?`,
-  planting: (name) => `Take out the ${name}?`,
+  planting: (name) => `Remove the ${name}?`,
 };
 
 export const PLACE_CLOSING = 'Your diary keeps everything that happened there.';
@@ -47,8 +47,31 @@ export const WORDS_BY_KIND: Readonly<
   account: { act: 'Delete my account', working: 'Deleting it...', wayBack: 'Keep my account' },
   space: { act: 'Delete this space', working: 'Deleting it...', wayBack: 'Keep it' },
   container: { act: 'Take it out', working: 'Taking it out...', wayBack: 'Keep them' },
-  planting: { act: 'Take it out', working: 'Taking it out...', wayBack: 'Keep it' },
+  planting: { act: 'Remove it', working: 'Removing it...', wayBack: 'Keep it' },
 };
+
+export const ASK_BY_ENDING: Readonly<Record<PlantEnding, (name: string) => string>> = {
+  died: (name) => `Did the ${name} die?`,
+  'pulled-out': (name) => `Did you pull out the ${name}?`,
+  finished: (name) => `Is the ${name} finished?`,
+};
+
+export const WORDS_BY_ENDING: Readonly<
+  Record<PlantEnding, { readonly act: string; readonly working: string; readonly wayBack: string }>
+> = {
+  died: { act: 'Yes, it died', working: 'Saving it...', wayBack: 'No, keep it' },
+  'pulled-out': {
+    act: 'Yes, I pulled it out',
+    working: 'Saving it...',
+    wayBack: 'No, keep it',
+  },
+  finished: { act: 'Yes, it is finished', working: 'Saving it...', wayBack: 'No, keep it' },
+};
+
+export const ENDING_HEADING = 'What happens';
+
+export const ENDING_CLOSING =
+  'I stop asking for tasks for it and write it in your diary. This cannot be undone.';
 
 export function typeToBeSure(phrase: string): string {
   return `Type these words to be sure: ${phrase}`;

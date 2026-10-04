@@ -1,15 +1,37 @@
-import type { CalendarDay, GardenSpace, HeldNote, Task, UnitPreferences } from '@trellis/domain';
+import type {
+  CalendarDay,
+  GardenSpace,
+  HeldNote,
+  Planting,
+  PlantingStatus,
+  StageKey,
+  Task,
+  UnitPreferences,
+} from '@trellis/domain';
 
+import { stagesAhead } from '../store/corrected';
 import { containerRowFor } from './containers';
+import { stageWords } from './copy';
 import type { Garden } from './garden';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
+import { plantActionsFor, type PlantAction } from './plant-actions';
 import { waitingToSow, type WaitingToSow } from './sowing-opens';
 
 export interface PlantContainer {
   readonly containerId: string;
   readonly label: string;
   readonly caption: string;
+}
+
+export interface StageChoice {
+  readonly stageKey: StageKey;
+  readonly label: string;
+}
+
+export interface ComingUp {
+  readonly headline: string;
+  readonly on: CalendarDay;
 }
 
 export interface PlantDetail {
@@ -20,6 +42,11 @@ export interface PlantDetail {
   readonly label: string;
   readonly container: PlantContainer | null;
   readonly count: number;
+  readonly status: PlantingStatus;
+  readonly endedOn: CalendarDay | null;
+  readonly actions: readonly PlantAction[];
+  readonly stages: readonly StageChoice[];
+  readonly comingUp: readonly ComingUp[];
   readonly tasks: readonly Task[];
   readonly waiting: WaitingToSow | null;
 }
@@ -39,6 +66,15 @@ function tasksOn(tasks: readonly Task[], plantingId: string): readonly Task[] {
   return tasks.filter((task) => task.planting_id === plantingId);
 }
 
+function stagesOf(garden: Garden, planting: Planting, shown: CalendarDay): readonly StageChoice[] {
+  const crop = garden.crops.get(planting.crop_slug);
+  if (crop === undefined) return [];
+  return stagesAhead(crop, planting, shown).flatMap((stageKey) => {
+    const label = stageWords(stageKey);
+    return label === null ? [] : [{ stageKey, label }];
+  });
+}
+
 export function plantDetail(
   space: GardenSpace,
   garden: Garden,
@@ -48,11 +84,14 @@ export function plantDetail(
     readonly shown: CalendarDay;
     readonly held: readonly HeldNote[];
     readonly units: UnitPreferences;
+    readonly comingUp: readonly ComingUp[];
   },
 ): PlantDetail | null {
   const groups = plantGroups(space, garden.crops, garden.climate, context.shown);
   const group = groupNamed(groups, plantingId);
-  if (group === null) return null;
+  const planting = space.plantings.find((held) => held.id === plantingId);
+  if (group === null || planting === undefined) return null;
+  const stages = stagesOf(garden, planting, context.shown);
   return {
     spaceId: space.id,
     plantingId,
@@ -61,6 +100,11 @@ export function plantDetail(
     label: group.label,
     container: containerOf(space, group.containerId, context.units),
     count: group.count,
+    status: planting.status,
+    endedOn: planting.ended_said_on ?? null,
+    actions: plantActionsFor(planting.status, stages.length),
+    stages,
+    comingUp: context.comingUp,
     tasks: tasksOn(tasks, plantingId),
     waiting: waitingToSow(space, garden.crops, context.held, plantingId),
   };

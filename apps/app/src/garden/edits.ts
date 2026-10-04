@@ -117,6 +117,7 @@ export type GardenEdit =
       readonly plantingId: string;
       readonly status: PlantingStatus;
       readonly on: CalendarDay;
+      readonly said: boolean;
     }
   | {
       readonly kind: 'resting';
@@ -571,7 +572,8 @@ function endedOwed(
     spaceId: space.id,
     plantingId: planting.id,
     status: planting.status,
-    on: planting.stage_entered_on,
+    on: planting.ended_said_on ?? planting.stage_entered_on,
+    said: planting.ended_said_on !== undefined,
   };
 }
 
