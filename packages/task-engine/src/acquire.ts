@@ -4,6 +4,7 @@ import {
   addDays,
   facesTheOutdoorNight,
   lastDayHasPassed,
+  containerInASentence,
   isPlot,
   mediaForContainer,
   type Container,
@@ -364,7 +365,7 @@ function mediumNeedFor(
       citedField: start.field,
       litres,
       medium,
-      containerLabel: container.label,
+      containerLabel: containerInASentence(container),
     };
   }
   return need;

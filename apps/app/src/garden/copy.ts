@@ -513,6 +513,10 @@ function soilDepthClause(depth: Measurement | null, units: UnitPreferences): str
   return `${formatMeasurement(depth, units)} of soil`;
 }
 
+export function deepClause(depth: Measurement, units: UnitPreferences): string {
+  return `${formatMeasurement(depth, units)} deep`;
+}
+
 const SIZE_NOT_SAID_YET = 'size not said yet';
 
 export function containerSizeClause(

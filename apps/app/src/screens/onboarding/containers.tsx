@@ -196,12 +196,10 @@ function PlantCards({
 function NameField({
   flow,
   plan,
-  units,
   onSubmit,
 }: {
   readonly flow: OnboardingHandle;
   readonly plan: ContainerPlan;
-  readonly units: UnitPreferences;
   readonly onSubmit: () => void;
 }): React.JSX.Element {
   return (
@@ -214,7 +212,7 @@ function NameField({
         }}
         onSubmit={onSubmit}
         returnKeyType="done"
-        value={plan.name ?? derivedContainerLabel(plan, units)}
+        value={plan.name ?? derivedContainerLabel(plan, flow.plans)}
       />
     </View>
   );
@@ -268,7 +266,7 @@ function PlanCard({
             />
           </View>
           <PickGroup rows={rows} />
-          <NameField flow={flow} onSubmit={onToggle} plan={plan} units={units} />
+          <NameField flow={flow} onSubmit={onToggle} plan={plan} />
         </>
       ) : null}
       <QuietButton label={open ? DONE_WITH_IT : SAY_MORE_ABOUT_IT} onPress={onToggle} />

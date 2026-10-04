@@ -76,6 +76,7 @@ import {
   containerAsk,
   containerList,
   containerScreen,
+  containerSubtitle,
   containerSizeAfter,
   type ContainerQuestion,
 } from './garden/containers';
@@ -1104,6 +1105,7 @@ function ContainerRoute({
         navigation.navigate('AddPlanting', { spaceId, containerId });
       }}
       onBack={back}
+      subtitle={containerSubtitle(container, units.preferences)}
       title={container.label}
     />
   );

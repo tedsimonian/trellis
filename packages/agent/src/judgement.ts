@@ -84,7 +84,7 @@ const WATER_BED: CandidateSketch = {
   family: 'water.outdoor',
   template_id: 'water.outdoor.dry_spell',
   urgency: 2,
-  slot_values: { plant_name: 'lettuce', container_label: 'the raised bed', water_depth_mm: 12 },
+  slot_values: { plant_name: 'lettuce', container_label: 'your raised bed', water_depth_mm: 12 },
   precondition: 'no rain is forecast for three days',
 };
 
@@ -145,7 +145,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
         family: 'support',
         template_id: 'support.stake',
         urgency: 2,
-        slot_values: { plant_name: 'cherry tomato', container_label: 'the big pot' },
+        slot_values: { plant_name: 'cherry tomato', container_label: 'your big pot' },
         precondition: 'the tomato is tall enough to need support',
       }),
       candidateFrom(THIN_RADISH),

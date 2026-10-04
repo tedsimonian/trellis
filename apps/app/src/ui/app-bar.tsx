@@ -188,10 +188,12 @@ export function BackControl({
 
 export function BackBar({
   title,
+  subtitle,
   backLabel,
   onBack,
 }: {
   readonly title: string;
+  readonly subtitle?: string | null | undefined;
   readonly backLabel: string;
   readonly onBack: () => void;
 }): React.JSX.Element {
@@ -199,7 +201,14 @@ export function BackBar({
   return (
     <View style={styles.backBar}>
       <BackControl label={backLabel} onPress={onBack} />
-      <Text style={styles.title}>{title}</Text>
+      {subtitle === null || subtitle === undefined ? (
+        <Text style={styles.title}>{title}</Text>
+      ) : (
+        <View style={styles.titles}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.meta}>{subtitle}</Text>
+        </View>
+      )}
     </View>
   );
 }

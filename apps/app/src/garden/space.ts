@@ -7,6 +7,7 @@ import {
 } from '@trellis/task-engine';
 import {
   type CalendarDay,
+  containerBaseName,
   type ContainerDepthBand,
   type ContainerKind,
   type ContainerLengthBand,
@@ -41,13 +42,12 @@ import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
   CONTAINER_TYPE_NOUN,
-  PLANTERS_AND_BEDS,
-  containerAtDepthPhrase,
-  containerPhrase,
+  MY_GARDEN,
   containerSentence,
   EITHER_KIND,
   MATERIAL_LABEL,
 } from './onboarding-copy';
+import { sentenceCase } from '../model/words';
 import { struggleFrom } from './facts';
 import { routeFor } from './route';
 import type { Struggle, StruggleKind } from './shortlist';
@@ -129,19 +129,8 @@ function depthOf(plan: ContainerPlan, units: UnitPreferences): Depth | null {
   return { band: depth.id, cm: figureOf(depth) };
 }
 
-function spaceLabelFor(kind: ContainerKind, count: number): string {
-  return containerPhrase(count, containerCountNoun(kind, count));
-}
-
 export function spaceLabelForPlans(plans: readonly ContainerPlan[]): string {
-  const kinds = new Set(plans.map((plan) => plan.kind));
-  const [only] = [...kinds];
-  if (only === undefined) return '';
-  if (kinds.size > 1) return PLANTERS_AND_BEDS;
-  return spaceLabelFor(
-    only,
-    plans.reduce((sum, plan) => sum + plan.count, 0),
-  );
+  return plans.length === 0 ? '' : MY_GARDEN;
 }
 
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {
@@ -256,30 +245,43 @@ function depthFigures(depth: Depth | null): Readonly<Record<string, number | str
   return depth === null ? {} : { depth_cm: depth.cm, depth_band: depth.band };
 }
 
-export function containerLabelFor(
-  kind: ContainerKind,
-  count: number,
-  depthCm: number | null,
-  units: UnitPreferences,
+export function defaultContainerName(
+  held: { readonly kind: ContainerKind; readonly type?: ContainerType | null | undefined },
+  taken: readonly string[],
 ): string {
-  const noun = containerCountNoun(kind, count);
-  const phrase =
-    depthCm === null
-      ? containerPhrase(count, noun)
-      : containerAtDepthPhrase(count, noun, lengthIn(depthCm, units));
-  return phrase.toLowerCase();
+  const base = sentenceCase(containerBaseName(held));
+  if (!taken.includes(base)) return base;
+  let ordinal = 2;
+  while (taken.includes(`${base} ${String(ordinal)}`)) ordinal += 1;
+  return `${base} ${String(ordinal)}`;
 }
 
-export function derivedContainerLabel(plan: ContainerPlan, units: UnitPreferences): string {
-  return containerLabelFor(plan.kind, plan.count, depthOf(plan, units)?.cm ?? null, units);
+function defaultNamesFor(plans: readonly ContainerPlan[]): readonly string[] {
+  const bases = plans.map((plan) => sentenceCase(containerBaseName(plan)));
+  return bases.map((base, at) => {
+    if (bases.filter((other) => other === base).length === 1) return base;
+    return `${base} ${String(bases.slice(0, at + 1).filter((other) => other === base).length)}`;
+  });
 }
 
-function containerName(plan: ContainerPlan, units: UnitPreferences): string {
+export function derivedContainerLabel(
+  plan: ContainerPlan,
+  plans: readonly ContainerPlan[],
+): string {
+  return defaultNamesFor(plans)[plans.indexOf(plan)] ?? sentenceCase(containerBaseName(plan));
+}
+
+function containerName(plan: ContainerPlan, derived: string): string {
   const given = plan.name?.trim() ?? '';
-  return given === '' ? derivedContainerLabel(plan, units) : given;
+  return given === '' ? derived : given;
 }
 
-function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences): PlannedContainer {
+function containerFrom(
+  plan: ContainerPlan,
+  id: string,
+  units: UnitPreferences,
+  derived: string,
+): PlannedContainer {
   const depth = depthOf(plan, units);
   return {
     id,
@@ -287,7 +289,7 @@ function containerFrom(plan: ContainerPlan, id: string, units: UnitPreferences):
     ...(plan.type === null ? {} : { type: plan.type }),
     ...materialFor(plan.kind, plan.material),
     ...filledAnswered(plan.kind, plan.alreadyFilled),
-    label: containerName(plan, units),
+    label: containerName(plan, derived),
     ...depthFigures(depth),
     ...bedFigures(sidesOf(plan, units), depth),
     quantity: positiveInt(plan.count),
@@ -300,7 +302,7 @@ export function plantCountIn(
   units: UnitPreferences,
 ): PositiveInt {
   return plantCountFor({
-    container: containerFrom(plan, plan.key, units),
+    container: containerFrom(plan, plan.key, units, sentenceCase(containerBaseName(plan))),
     crop,
     sharing: plan.slugs.length,
   });
@@ -308,8 +310,9 @@ export function plantCountIn(
 
 export function spaceFrom(input: SpaceInput): GardenSpace {
   const { id, answers, plans, units } = input;
+  const derived = defaultNamesFor(plans);
   const containers = plans.map((plan, at) =>
-    containerFrom(plan, `${id}-container-${String(at)}`, units),
+    containerFrom(plan, `${id}-container-${String(at)}`, units, derived[at] ?? ''),
   );
   const name = spaceName(answers, spaceLabelForPlans(plans));
   return gardenSpaceSchema.parse({

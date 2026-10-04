@@ -40,6 +40,7 @@ import {
   CONTAINER,
   containerRestingClause,
   containerSizeClause,
+  deepClause,
   CONTAINERS,
   CONTENTS,
   NAME,
@@ -57,6 +58,7 @@ import {
   VOLUME,
 } from './copy';
 import { sentenceCase } from '../model/words';
+import { objectNoun } from './space';
 import type { ContainerSize } from '../model/season';
 import { sizeOfContainer } from './edits';
 import type { AskAnswers } from './ask';
@@ -299,6 +301,24 @@ function restingAndRemoving(space: GardenSpace, container: Container): Container
       },
     ],
   };
+}
+
+function manyClause(container: Container): string | null {
+  if (container.quantity < 2) return null;
+  const noun = objectNoun(container.kind, container.type ?? null, container.quantity);
+  return `${String(container.quantity)} ${noun}`;
+}
+
+function deepClauseOf(container: Container, units: UnitPreferences): string | null {
+  const depth = sizeFigureOf(container, 'depth', units);
+  return depth === null ? null : deepClause(depth, units);
+}
+
+export function containerSubtitle(container: Container, units: UnitPreferences): string | null {
+  const said = [manyClause(container), deepClauseOf(container, units)].filter(
+    (clause) => clause !== null,
+  );
+  return said.length === 0 ? null : said.join(' · ');
 }
 
 export function containerScreen(

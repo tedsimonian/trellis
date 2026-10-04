@@ -169,11 +169,7 @@ export function containerPhrase(count: number, kind: string): string {
   return `${countWordCapitalised(count)} ${kind}`;
 }
 
-export function containerAtDepthPhrase(count: number, kind: string, depth: string): string {
-  return containerPhrase(count, `${depth.replace(/^([\d /]+) in$/, '$1-inch')} ${kind}`);
-}
-
-export const PLANTERS_AND_BEDS = 'Planters and beds';
+export const MY_GARDEN = 'My garden';
 
 export const WHERE_YOUR_PLANTS_WILL_GROW = 'Where your plants will grow';
 

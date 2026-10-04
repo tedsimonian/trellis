@@ -100,12 +100,14 @@ export function ContainerListScreen({
 
 export function ContainerScreen({
   title,
+  subtitle,
   groups,
   acts,
   onAddPlant,
   onBack,
 }: {
   readonly title: string;
+  readonly subtitle: string | null;
   readonly groups: readonly ContainerGroup[];
   readonly acts: ContainerActs;
   readonly onAddPlant: () => void;
@@ -118,6 +120,7 @@ export function ContainerScreen({
       foot={<OutlineButton label={ADD_A_PLANT} onPress={onAddPlant} />}
       listed
       onBack={onBack}
+      subtitle={subtitle}
       title={title}
     >
       <View>
