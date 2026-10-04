@@ -40,12 +40,9 @@ import {
   type WireSeededSeason,
 } from '../generated/seeded-season';
 
-export type SeasonOrigin = 'device' | 'database';
-
 export type Spaces = readonly [GardenSpace, ...GardenSpace[]];
 
 export interface Season {
-  readonly origin: SeasonOrigin;
   readonly spaces: Spaces;
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly climate: ClimateCell;
@@ -93,7 +90,6 @@ export function spaceIn(season: Season, spaceId: string): GardenSpace | null {
 
 export function seasonFromWire(wire: WireSeededSeason): Season {
   return {
-    origin: 'device',
     spaces: spacesOf(wire),
     crops: new Map(Object.entries(wire.crops)),
     climate: wire.climate,

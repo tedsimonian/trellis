@@ -33,14 +33,18 @@ const deferralSchema = z.strictObject({
 });
 export type Deferral = z.infer<typeof deferralSchema>;
 
+export const sowAgainSchema = z.strictObject({
+  spaceId: z.string().min(1),
+  plantingId: z.string().min(1),
+});
+export type SowAgain = z.infer<typeof sowAgainSchema>;
+
 const notYetSchema = z.strictObject({
   answer: z.literal('not-yet'),
   taskId: z.string().min(1),
   answeredOn: calendarDaySchema,
   occurredAt: z.string().min(1),
-  sowAgain: z
-    .strictObject({ spaceId: z.string().min(1), plantingId: z.string().min(1) })
-    .optional(),
+  sowAgain: sowAgainSchema.optional(),
 });
 export type NotYet = z.infer<typeof notYetSchema>;
 
@@ -78,6 +82,22 @@ export function answersFrom(stored: string | null): AnswerLog {
 
 export function withAnswer(log: AnswerLog, record: AnswerRecord): AnswerLog {
   return [...log, record];
+}
+
+export function answerRecordFrom(said: unknown): AnswerRecord | null {
+  const parsed = answerRecordSchema.safeParse(said);
+  return parsed.success ? parsed.data : null;
+}
+
+export function answerKey(record: AnswerRecord): string {
+  return `${record.taskId}:${record.occurredAt}`;
+}
+
+export function withAnswersArrived(log: AnswerLog, arrived: readonly AnswerRecord[]): AnswerLog {
+  const held = new Set(log.map(answerKey));
+  const fresh = arrived.filter((record) => !held.has(answerKey(record)));
+  if (fresh.length === 0) return log;
+  return [...log, ...fresh].sort((left, right) => left.occurredAt.localeCompare(right.occurredAt));
 }
 
 function latestByTask(log: AnswerLog): ReadonlyMap<string, AnswerRecord> {

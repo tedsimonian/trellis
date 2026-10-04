@@ -1,11 +1,12 @@
-import type { CalendarDay } from '@trellis/domain';
+import type { CalendarDay, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
 import { useAccount } from '../account/account';
 import { deviceDateOf } from '../model/calendar';
+import type { Season } from '../model/season';
 import { bookRows } from '../diary/book';
 import { logFailure } from '../crash/log';
-import { useRecord } from '../store/answers';
+import { useRecord, type RecordHandle } from '../store/answers';
 import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../store/season';
 import { useSnackbar, type SaySnackbar } from '../ui/snackbar';
@@ -61,6 +62,18 @@ function leaveTheGarden(
   say(REMOVED);
 }
 
+function accountEntries(
+  removal: Removal,
+  season: Season,
+  record: RecordHandle,
+  today: CalendarDay,
+  units: UnitPreferences,
+): number {
+  const log = record.log;
+  if (removal.kind !== 'account' || log === null) return 0;
+  return entriesIn(bookRows(season, { log, cards: record.cards }, today, units));
+}
+
 export function useRemoval(
   removal: Removal,
   onDone: () => void,
@@ -78,10 +91,7 @@ export function useRemoval(
   const today = deviceDateOf(clock);
   const log = record.log;
 
-  const entries =
-    removal.kind === 'account' && log !== null
-      ? entriesIn(bookRows(season, log, today, units.preferences))
-      : 0;
+  const entries = accountEntries(removal, season, record, today, units.preferences);
   const ask =
     log === null ? null : removalAsk({ season, log, today, removal, diaryEntries: entries });
   const typed = useTypedName(ask === null ? null : ask.typedName);

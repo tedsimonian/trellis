@@ -317,10 +317,10 @@ export const FAILED_HEADING = "Couldn't save your answer";
 
 export const FAILED_SENTENCE = 'Your answer is still here. Tap Try again.';
 
-export const REFUSED_HEADING = "Your answer wasn't saved";
+export const REFUSED_HEADING = "Your answer wasn't saved to your account";
 
 export function refusedSentence(job: string): string {
-  return `"${job}" was already answered, so the first answer stays.`;
+  return `"${job}" is saved on this phone only. Stay signed in here to keep it in your diary.`;
 }
 
 export const NOTHING_WRITTEN_DOWN = 'Nothing written down';
