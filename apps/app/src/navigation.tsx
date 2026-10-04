@@ -43,6 +43,8 @@ import {
   ADD_A_PLANT,
   ADD_A_SPACE,
   BACK_FROM_ADD_MORE,
+  BACK_FROM_CHANGE_COUNT,
+  BACK_FROM_STAGE,
   BACK_FROM_CONTAINER_ANSWER,
   BACK_FROM_CONTAINERS,
   BACK_FROM_NAME,
@@ -54,7 +56,9 @@ import {
   BACK_FROM_SUN,
   ADD_A_CONTAINER,
   CONTAINERS,
+  HOW_FAR_ALONG,
   HOW_MANY_MORE,
+  HOW_MANY_NOW,
   RESTING,
   SETTINGS,
   SUN,
@@ -117,6 +121,9 @@ import { SPACE_NOUN } from './garden/onboarding-copy';
 import { gardenOf } from './garden/garden';
 import { plantGroups } from './garden/group';
 import { useAddMore } from './garden/use-add-more';
+import { useChangeCount } from './garden/use-change-count';
+import { useStageCorrection } from './garden/use-stage-correction';
+import type { PlantAction } from './garden/plant-actions';
 import { usePlant } from './garden/use-plant';
 import { useSetup } from './garden/use-setup';
 import { signOutWithinTheBudget } from './account/google-auth';
@@ -128,6 +135,8 @@ import type { Removal } from './model/what-goes';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
 import { AddMoreScreen } from './screens/add-more-screen';
+import { ChangeCountScreen } from './screens/change-count-screen';
+import { StageScreen } from './screens/stage-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen, type GardenWaysOut } from './screens/garden-screen';
@@ -505,6 +514,8 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   AddPlanting: { spaceId: string; containerId?: string };
   Plant: { spaceId: string; plantingId: string };
   AddMore: { spaceId: string; plantingId: string };
+  ChangeCount: { spaceId: string; plantingId: string };
+  Stage: { spaceId: string; plantingId: string };
   Setup: { spaceId: string };
   Settings: { spaceId: string };
   Resting: { spaceId: string };
@@ -617,9 +628,16 @@ function PlantRoute({
   const { spaceId, plantingId } = route.params;
   const space = useHeldSpace(spaceId);
   const opened = usePlant(spaceId, plantingId, units.preferences);
+  const openRemoval = useOpenRemoval();
   const plant = opened.plant;
   const back = (): void => {
     navigation.goBack();
+  };
+  const choose = (action: PlantAction): void => {
+    if (action === 'count') navigation.navigate('ChangeCount', { spaceId, plantingId });
+    else if (action === 'stage') navigation.navigate('Stage', { spaceId, plantingId });
+    else if (action === 'remove') openRemoval({ kind: 'planting', spaceId, plantingId });
+    else openRemoval({ kind: 'planting', spaceId, plantingId, ending: action });
   };
 
   if (opened.reading) return <View style={styles.page} />;
@@ -650,11 +668,83 @@ function PlantRoute({
         navigation.navigate('AddMore', { spaceId, plantingId });
       }}
       onBack={back}
+      onChoose={choose}
       onOpenContainer={(containerId) => {
         navigation.navigate('Container', { spaceId, containerId });
       }}
       plant={plant}
       units={units.preferences}
+    />
+  );
+}
+
+function ChangeCountRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'ChangeCount'>): React.JSX.Element {
+  const { spaceId, plantingId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const asked = useChangeCount(spaceId, plantingId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (asked.form === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_CHANGE_COUNT}
+        missing={space === undefined ? 'space' : 'named'}
+        onBack={back}
+        title={HOW_MANY_NOW}
+      />
+    );
+  }
+  return (
+    <ChangeCountScreen
+      form={asked.form}
+      onBack={back}
+      onSave={() => {
+        asked.save();
+        back();
+      }}
+      onStep={asked.step}
+    />
+  );
+}
+
+function StageRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Stage'>): React.JSX.Element {
+  const { units } = useAccount();
+  const { spaceId, plantingId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const opened = usePlant(spaceId, plantingId, units.preferences);
+  const correct = useStageCorrection(spaceId, plantingId);
+  const styles = useThemed(THEMES);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (opened.reading) return <View style={styles.page} />;
+  if (opened.plant === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_STAGE}
+        missing={space === undefined ? 'space' : 'named'}
+        onBack={back}
+        title={HOW_FAR_ALONG}
+      />
+    );
+  }
+  return (
+    <StageScreen
+      onBack={back}
+      onPick={(stageKey) => {
+        correct(stageKey);
+        back();
+      }}
+      plant={opened.plant}
     />
   );
 }
@@ -1374,6 +1464,8 @@ function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={SpaceRoute} name="Space" />
       <GardenStack.Screen component={PlantRoute} name="Plant" />
       <GardenStack.Screen component={AddMoreRoute} name="AddMore" />
+      <GardenStack.Screen component={ChangeCountRoute} name="ChangeCount" />
+      <GardenStack.Screen component={StageRoute} name="Stage" />
       <GardenStack.Screen component={SpaceSetupRoute} name="Setup" />
       <GardenStack.Screen component={NamingRoute} name="Name" />
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />

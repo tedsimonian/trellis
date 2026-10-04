@@ -1,3 +1,5 @@
+import type { PlantingStatus } from '@trellis/domain';
+
 import { dayAndShortMonth } from '../model/calendar';
 import { capitalised } from '../day/copy';
 import { growingLeft } from '../season/copy';
@@ -41,6 +43,21 @@ const SEASON_ENDED_FIRST = 'The season ended before there was anything to pick.'
 export function nothingCameOfNote(sownOn: string | null): string {
   if (sownOn === null) return SEASON_ENDED_FIRST;
   return `It went in on ${dayAndShortMonth(sownOn)} and the season ended before there was anything to pick.`;
+}
+
+export const STOPPED_ASKING_FOR_TASKS = 'I stopped asking for tasks for it.';
+
+export function saidEndingHeadline(status: PlantingStatus, cropName: string): string | null {
+  if (status === 'failed') return `The ${cropName} did not make it`;
+  if (status === 'removed') return `Pulled out the ${cropName}`;
+  if (status === 'harvested') return `Finished with the ${cropName}`;
+  return null;
+}
+
+export function saidEndingNote(status: PlantingStatus, placeName: string): string {
+  if (status === 'failed') return 'You told me it died.';
+  if (status === 'removed') return `You pulled it out of ${placeName}.`;
+  return 'You told me it was finished.';
 }
 
 export const STOPPED_PLANNING_WORK = 'We stopped planning work for it.';

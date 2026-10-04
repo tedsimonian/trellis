@@ -419,6 +419,8 @@ export const heldPlantingSchema = z.object({
   shade_up_until: z.string().nullable(),
   empty_handed_pickings: z.number().int(),
   still_picking_said_on: z.string().nullable(),
+  ended_at: z.string().nullable(),
+  ending_said: z.boolean(),
   planting_supply_marks: z
     .array(z.object({ supply: supplyKindSchema, mark: readinessMarkSchema }))
     .default([]),
@@ -558,6 +560,10 @@ function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
     ...optional('last_hardened_off_on', row.last_hardened_off_on),
     ...optional('shade_up_until', row.shade_up_until),
     ...optional('still_picking_said_on', row.still_picking_said_on),
+    ...optional(
+      'ended_said_on',
+      row.ending_said && row.ended_at !== null ? dayOf(row.ended_at) : null,
+    ),
     supply_marks: row.planting_supply_marks.map((held) => ({
       supply: held.supply,
       mark: held.mark,
