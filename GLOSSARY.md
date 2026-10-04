@@ -80,7 +80,7 @@ task being generated at all, because silence is safer than invention.
 `data/enums/confidence.yaml`
 
 **Urgency** — What it costs to miss a task, one to five. Three is the floor for
-the daily message. Five is the only level allowed to interrupt.
+the task the daily message names. Five is the only level allowed to interrupt.
 `data/enums/urgency.yaml`
 
 **Held** — Work the engine chose not to ask for, with a reason worth telling.
