@@ -167,7 +167,7 @@ export function containerPhrase(count: number, kind: string): string {
 }
 
 export function containerAtDepthPhrase(count: number, kind: string, depth: string): string {
-  return containerPhrase(count, `${depth} ${kind}`);
+  return containerPhrase(count, `${depth.replace(/ in$/, '-inch')} ${kind}`);
 }
 
 export const PLANTERS_AND_BEDS = 'Planters and beds';
@@ -351,7 +351,7 @@ export function conditionLabel(condition: GrowingCondition, exposure: Exposure):
 }
 
 export const WORKS = 'Works:';
-export const NOT_ANSWERED_YET = 'Not answered yet:';
+export const NOT_ANSWERED_YET = 'Still to answer:';
 
 export function worksLine(names: readonly string[]): string {
   return `${names.map((name) => name.toLowerCase()).join(', ')}.`;
@@ -363,15 +363,10 @@ export function notAnsweredLine(
 ): string {
   const lower = (names: readonly string[]): string =>
     andList(names.map((name) => name.toLowerCase()));
-  const said = unanswered.length === 0 ? [] : [`${lower(unanswered)}.`];
-  const verb = notAskedYet.length === 1 ? 'is' : 'are';
+  const said = unanswered.length === 0 ? [] : [`${sentenceCase(lower(unanswered))}.`];
   const asked =
-    notAskedYet.length === 0
-      ? []
-      : [`${lower(notAskedYet)} ${verb} asked when you choose containers.`];
-  return [...said, ...asked]
-    .map((line, index) => (index === 0 ? line : sentenceCase(line)))
-    .join(' ');
+    notAskedYet.length === 0 ? [] : [`You'll choose ${lower(notAskedYet)} with containers.`];
+  return [...said, ...asked].join(' ');
 }
 
 export function nothingMatchedLine(search: string): string {

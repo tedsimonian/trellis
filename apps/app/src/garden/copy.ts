@@ -122,11 +122,11 @@ export const GROWING_QUIETLY = 'Growing quietly';
 export const NOTHING_DATED = 'Nothing dated';
 
 export function gardenMeta(spaces: number, plantings: number): string {
-  return `${String(spaces)} spaces · ${plantingsCounted(plantings)}`;
+  return `${String(spaces)} ${spaces === 1 ? 'space' : 'spaces'} · ${plantingsCounted(plantings)}`;
 }
 
 export function plantingsCounted(plantings: number): string {
-  return `${String(plantings)} ${plantings === 1 ? 'planting' : 'plantings'}`;
+  return `${String(plantings)} ${plantings === 1 ? 'plant' : 'plants'}`;
 }
 
 export function cropsNotNamed(crops: number): string {
@@ -238,7 +238,7 @@ export const NOTHING_BY_THAT_NAME_SENTENCE =
   'Every space you have is still here. Clear the field and they are all back.';
 
 export function foundSummary(shown: number, all: number): string {
-  return `Showing ${countWord(shown)} of your ${countWord(all)} spaces.`;
+  return `Showing ${String(shown)} of your ${String(all)} spaces.`;
 }
 
 export const LATE = 'Late';
@@ -410,7 +410,7 @@ export const YOU_CAN_START_AGAIN =
   'You can start again whenever you like, and I will pick up from wherever the plants have got to.';
 
 export function nothingHasHappenedLine(spaceName: string): string {
-  return `Nothing has happened in the ${spaceName} for a month. Shall I rest it?`;
+  return `No tasks done in ${spaceName} for a month. Pause it?`;
 }
 
 export function shallIRestLine(spaceName: string): string {
@@ -449,7 +449,7 @@ export function containerRestingClause(since: string): string {
 }
 
 export function restedWhileYouWereAwayLine(spaceName: string): string {
-  return `I rested the ${spaceName} while you were away. Shall I pick it back up?`;
+  return `I paused ${spaceName} while you were away. Shall I pick it back up?`;
 }
 
 export function pickItUpLine(spaceName: string): string {

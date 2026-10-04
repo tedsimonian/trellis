@@ -1,6 +1,4 @@
-import { countWord } from '../model/words';
-
-export const SEASON_TITLE = 'Your first season';
+export const SEASON_TITLE = 'This season';
 
 export const CLOSE_THE_SEASON = 'Close the season and go back to the day';
 
@@ -10,16 +8,16 @@ const DAYS_PER_WEEK = 7;
 
 function thingsLeft(left: number): string {
   if (left <= 0) return 'nothing left';
-  return `${countWord(left)} ${left === 1 ? 'thing' : 'things'} left`;
+  return `${String(left)} ${left === 1 ? 'thing' : 'things'} left`;
 }
 
 const GROWING_SEASON_OVER = 'the growing season is over';
 
 export function growingLeft(days: number): string {
   if (days <= 0) return GROWING_SEASON_OVER;
-  if (days < DAYS_PER_WEEK) return `${countWord(days)} more growing ${days === 1 ? 'day' : 'days'}`;
+  if (days < DAYS_PER_WEEK) return `${String(days)} more growing ${days === 1 ? 'day' : 'days'}`;
   const weeks = Math.floor(days / DAYS_PER_WEEK);
-  return `${countWord(weeks)} more growing ${weeks === 1 ? 'week' : 'weeks'}`;
+  return `${String(weeks)} more growing ${weeks === 1 ? 'week' : 'weeks'}`;
 }
 
 export function seasonMeta(days: number, left: number): string {
