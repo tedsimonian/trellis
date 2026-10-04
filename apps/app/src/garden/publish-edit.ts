@@ -277,7 +277,8 @@ const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
   shaded: (steps, planting, edit) => steps.setShaded(planting, edit.until),
   emptyHanded: (steps, planting, edit) => steps.setEmptyHanded(planting, edit.run),
   stillPicking: (steps, planting, edit) => steps.setStillPicking(planting, edit.on),
-  ended: (steps, planting, edit) => steps.setEnded(planting, edit.status, instantFor(edit.on), edit.said),
+  ended: (steps, planting, edit) =>
+    steps.setEnded(planting, edit.status, instantFor(edit.on), edit.said),
 };
 
 function callFor(steps: EditWriteSteps, planting: string, edit: PlantEdit): CallAnswer {
