@@ -40,6 +40,8 @@ import {
   type RouteJudgement,
   type RouteAsk,
 } from './route';
+import { clearSetupDraft, saveSetupDraft } from './setup-draft-store';
+import type { SetupDraft } from './setup-draft';
 import { COULD_NOT_FINISH } from './onboarding-copy';
 import type { CarriedAnswers } from './carry-over';
 import {
@@ -85,7 +87,14 @@ export interface OnboardingState {
   readonly town: string;
 }
 
-function startFor(kind: FlowKind, carried: CarriedAnswers | null): OnboardingState {
+function startFor(
+  kind: FlowKind,
+  carried: CarriedAnswers | null,
+  draft: SetupDraft | null,
+): OnboardingState {
+  if (draft !== null) {
+    return { ...draft, kind, phase: { kind: 'asking' }, matches: [] };
+  }
   return {
     kind,
     cursor: firstCursor(kind),
@@ -263,6 +272,7 @@ export interface FlowOptions {
   readonly units: UnitPreferences;
   readonly kind: FlowKind;
   readonly carried: CarriedAnswers | null;
+  readonly draft?: SetupDraft | null;
   readonly gardenCell: string | null;
   readonly room: FlowRoom;
   readonly onLeave?: () => void;
@@ -280,13 +290,22 @@ function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
   }, [kind, route]);
 }
 
+function useSavedDraft(state: OnboardingState): void {
+  const { kind, cursor, answers, town, phase } = state;
+  const saving = kind === 'first-garden' && phase.kind !== 'working';
+  useEffect(() => {
+    if (saving) void saveSetupDraft({ cursor, answers, town });
+  }, [saving, cursor, answers, town]);
+}
+
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
-  const { units, kind, carried, gardenCell, room, onLeave, onFinished } = options;
-  const [state, dispatch] = useReducer(reduce, startFor(kind, carried));
+  const { units, kind, carried, draft = null, gardenCell, room, onLeave, onFinished } = options;
+  const [state, dispatch] = useReducer(reduce, startFor(kind, carried, draft));
   const writing = useRef(false);
   const clock = useClock();
   const store = useSeasonStore();
   useStepsReached(state.kind, state.cursor.route);
+  useSavedDraft(state);
 
   const finder = placeFinder(
     {
@@ -401,6 +420,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       writeFailed();
       return;
     }
+    if (state.kind === 'first-garden') await clearSetupDraft();
     recordAnalytics({ name: 'setting.up.finished', flow: state.kind });
   };
 

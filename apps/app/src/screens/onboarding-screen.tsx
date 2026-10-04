@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import type { UnitPreferences } from '@trellis/domain';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
 
 import type { FlowRoom } from '../entitlement/caps';
@@ -11,6 +11,8 @@ import type { EndingState } from '../garden/ending';
 import { stepProgress } from '../garden/flow';
 import type { OnboardingRoute } from '../model/steps';
 import { fixedQuestionLine } from '../garden/what-is-fixed';
+import type { SetupDraft } from '../garden/setup-draft';
+import { readSetupDraft } from '../garden/setup-draft-store';
 import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';
 import { Band } from '../ui/band';
 import { OnboardingFrame } from '../garden/onboarding';
@@ -163,11 +165,27 @@ export function OnboardingScreen({
   units,
 }: {
   readonly units: UnitPreferences;
+}): React.JSX.Element | null {
+  const [draft, setDraft] = useState<SetupDraft | null | undefined>(undefined);
+  useEffect(() => {
+    void readSetupDraft().then(setDraft);
+  }, []);
+  if (draft === undefined) return null;
+  return <FirstGardenScreen draft={draft} units={units} />;
+}
+
+function FirstGardenScreen({
+  draft,
+  units,
+}: {
+  readonly draft: SetupDraft | null;
+  readonly units: UnitPreferences;
 }): React.JSX.Element {
   const flow = useOnboarding({
     units,
     kind: 'first-garden',
     carried: null,
+    draft,
     gardenCell: null,
     room: roomForAFirstGarden(CURRENT_ALLOWANCES),
   });
