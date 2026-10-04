@@ -15,8 +15,6 @@ export const RESTING_BAND: BandAppearance = { hue: 'rest', mark: 'leaf' };
 
 const BAND_APPEARANCE = {
   away: { hue: 'rest', mark: 'leaf' },
-  comingBack: RESTING_BAND,
-  offer: RESTING_BAND,
   neverKnown: { hue: 'due', mark: 'cloud' },
   offline: { hue: 'rest', mark: 'cloud' },
   replanned: { hue: 'rest', mark: 'clock' },

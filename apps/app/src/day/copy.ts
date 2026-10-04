@@ -1,5 +1,4 @@
 import {
-  type CalendarDay,
   type ForecastDay,
   formatMeasurement,
   GREENHOUSE_SUNNY_DAY_FRACTION,
@@ -9,10 +8,10 @@ import {
 } from '@trellis/domain';
 import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 
-import type { Away, AwayPlace } from '../model/away';
+import type { Away, AwayCheckIn, AwayLoss } from '../model/away';
 import type { Answer } from '../model/job-answer';
 import { dayAndMonth, monthName } from '../model/calendar';
-import { countWord } from '../model/words';
+import { andList, countWord } from '../model/words';
 
 const DAYS_PER_WEEK = 7;
 
@@ -278,22 +277,28 @@ export function awayLine(away: Away): string {
   if (away.kind === 'season_turned') {
     return `${YOU_HAVE_BEEN_AWAY} since ${monthName(away.since)}. ${SEASON_IS_OVER}`;
   }
-  const clause = `${YOU_HAVE_BEEN_AWAY} ${String(away.days)} ${away.days === 1 ? 'day' : 'days'}.`;
-  return away.kind === 'nothing_ended'
-    ? `${clause} ${nothingWentWrong(away.place)}`
-    : `${clause} ${didNotMakeIt(away.ending.crop, away.ending.on)}`;
+  const clause = awayForDays(away.days);
+  return away.kind === 'nothing_ended' ? clause : `${clause} ${lostToFrost(away.lost)}`;
+}
+
+const TELL_ME_WHAT_IS_GROWING = "Tell me what's still growing.";
+
+export function checkInLead(checkIn: AwayCheckIn): string {
+  const lost = checkIn.lost === null ? [] : [lostToFrost(checkIn.lost)];
+  return [awayForDays(checkIn.days), ...lost, TELL_ME_WHAT_IS_GROWING].join(' ');
 }
 
 const YOU_HAVE_BEEN_AWAY = "You've been away";
 
-function nothingWentWrong(place: AwayPlace): string {
-  return place.kind === 'space' ? `Nothing went wrong in ${place.name}.` : 'Nothing went wrong.';
+function awayForDays(days: number): string {
+  return `${YOU_HAVE_BEEN_AWAY} ${String(days)} ${days === 1 ? 'day' : 'days'}.`;
 }
 
-const SEASON_IS_OVER = 'That season is over and it is all in your diary.';
+const SEASON_IS_OVER = "That season is over, and it's all in your diary.";
 
-function didNotMakeIt(crop: string, on: CalendarDay): string {
-  return `The ${crop} did not make it through the frost on ${dayAndMonth(on)}.`;
+function lostToFrost(lost: AwayLoss): string {
+  const when = lost.on === null ? '' : ` on ${dayAndMonth(lost.on)}`;
+  return `The ${andList(lost.crops)} didn't make it through the frost${when}.`;
 }
 
 export function staleWeatherLine(day: string): string {

@@ -4,10 +4,13 @@ import type { ComingBack } from './coming-back';
 import type { RestOffer } from './rest-offer';
 import type { WireReplan, WireReplanAdded } from '../generated/seeded-season';
 
-export type Notice =
+export type WeatherNotice =
   | { readonly kind: 'neverKnown' }
   | { readonly kind: 'offline'; readonly lastKnown: CalendarDay }
-  | { readonly kind: 'stale'; readonly lastKnown: CalendarDay }
+  | { readonly kind: 'stale'; readonly lastKnown: CalendarDay };
+
+export type Notice =
+  | WeatherNotice
   | { readonly kind: 'failed' }
   | { readonly kind: 'refused'; readonly job: string }
   | {
@@ -15,7 +18,9 @@ export type Notice =
       readonly movedJobs: number;
       readonly added: WireReplanAdded;
     }
-  | { readonly kind: 'away'; readonly away: Away }
+  | { readonly kind: 'away'; readonly away: Away; readonly weather: WeatherNotice | null };
+
+export type RestAsk =
   | { readonly kind: 'offer'; readonly offer: RestOffer }
   | { readonly kind: 'comingBack'; readonly comingBack: ComingBack };
 
@@ -26,7 +31,7 @@ export interface RestNotice {
   readonly comingBack: ComingBack | null;
 }
 
-export interface NoticeInput extends RestNotice {
+export interface NoticeInput {
   readonly today: CalendarDay;
   readonly lastKnown: CalendarDay | null;
   readonly reachability: Reachability;
@@ -37,15 +42,23 @@ export interface NoticeInput extends RestNotice {
 }
 
 export function noticeFor(input: NoticeInput): Notice | null {
+  return problemNotice(input) ?? awayNotice(input) ?? replanNotice(input) ?? weatherNotice(input);
+}
+
+function problemNotice(input: NoticeInput): Notice | null {
   if (input.refusedJob !== null) return { kind: 'refused', job: input.refusedJob };
-  if (input.saveFailed) return { kind: 'failed' };
+  return input.saveFailed ? { kind: 'failed' } : null;
+}
+
+function awayNotice(input: NoticeInput): Notice | null {
   const away = input.away;
-  if (away !== null) return { kind: 'away', away };
-  const comingBack = input.comingBack;
-  if (comingBack !== null) return { kind: 'comingBack', comingBack };
-  const offer = input.offer;
-  if (offer !== null) return { kind: 'offer', offer };
-  return replanNotice(input) ?? freshnessNotice(input);
+  return away === null ? null : { kind: 'away', away, weather: weatherNotice(input) };
+}
+
+export function restAskFor(rest: RestNotice): RestAsk | null {
+  if (rest.comingBack !== null) return { kind: 'comingBack', comingBack: rest.comingBack };
+  if (rest.offer !== null) return { kind: 'offer', offer: rest.offer };
+  return null;
 }
 
 function replanNotice(input: NoticeInput): Notice | null {
@@ -60,7 +73,7 @@ function stillOwed(replan: WireReplan, today: CalendarDay): boolean {
   return replan.saidOn === null || replan.saidOn === today;
 }
 
-function freshnessNotice(input: NoticeInput): Notice | null {
+function weatherNotice(input: NoticeInput): WeatherNotice | null {
   const lastKnown = input.lastKnown;
   if (lastKnown === null) return { kind: 'neverKnown' };
   if (input.reachability === 'unreachable') return { kind: 'offline', lastKnown };

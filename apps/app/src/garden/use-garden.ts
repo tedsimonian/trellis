@@ -6,7 +6,7 @@ import { useContainerWidth } from '../layout/use-width';
 
 import { useRecord } from '../store/answers';
 import { useClock } from '../device/use-clock';
-import { useSeason, useSeasonStore } from '../store/season';
+import { useSeason } from '../store/season';
 import { gardenOf } from './garden';
 import { gardenScreen, type GardenScreen } from './screen';
 
@@ -15,7 +15,6 @@ export interface GardenHandle {
   readonly plantings: number;
   readonly openIndex: () => void;
   readonly find: (typed: string) => void;
-  readonly startAgain: (spaceId: string) => void;
 }
 
 export function useGarden(units: UnitPreferences, openSpaceId: string | null): GardenHandle {
@@ -26,7 +25,6 @@ export function useGarden(units: UnitPreferences, openSpaceId: string | null): G
   const today = deviceDateOf(clock);
   const trackWidth = useContainerWidth();
 
-  const store = useSeasonStore();
   const log = useRecord().log;
   const [atIndex, setAtIndex] = useState(false);
   const [finding, setFinding] = useState('');
@@ -55,9 +53,6 @@ export function useGarden(units: UnitPreferences, openSpaceId: string | null): G
     },
     find: (typed: string) => {
       setFinding(typed);
-    },
-    startAgain: (spaceId: string) => {
-      store.rest(spaceId, null, today);
     },
   };
 }

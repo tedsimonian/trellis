@@ -1,10 +1,15 @@
 import type { CalendarDay } from '@trellis/domain';
 import { useEffect, useState } from 'react';
 
-import { openingRecord, type AwayRecord } from './away';
+import { checkedIn, openingRecord, type AwayRecord } from './away';
 import { readAwayRecord, writeAwayRecord } from './away-store';
 
-export function useAway(today: CalendarDay): AwayRecord | null {
+export interface AwayHandle {
+  readonly record: AwayRecord | null;
+  readonly finishCheckIn: () => void;
+}
+
+export function useAway(today: CalendarDay): AwayHandle {
   const [record, setRecord] = useState<AwayRecord | null>(null);
 
   useEffect(() => {
@@ -20,5 +25,14 @@ export function useAway(today: CalendarDay): AwayRecord | null {
     };
   }, [today]);
 
-  return record;
+  return {
+    record,
+    finishCheckIn: () => {
+      if (record === null) return;
+      const done = checkedIn(record);
+      if (done === record) return;
+      setRecord(done);
+      void writeAwayRecord(done);
+    },
+  };
 }
