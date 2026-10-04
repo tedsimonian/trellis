@@ -61,6 +61,7 @@ import {
   type SupplyNeed,
 } from './acquire.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
+import { frostNightPhrase } from './frost-night.js';
 import { consistencyFaultPhraseAtStage, ripenessDetail } from './crop-copy.js';
 import {
   passDay,
@@ -1775,6 +1776,7 @@ function pushFrostProtect(
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
+      frost_night: frostNightPhrase(nightsAway, frostNight),
       frost_probability_percent: Math.round(day.frost_probability * 100),
       temperature_min: day.temperature_min_c,
     },
