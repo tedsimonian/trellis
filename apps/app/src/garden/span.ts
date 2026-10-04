@@ -4,6 +4,8 @@ import {
   clampToUnitInterval,
   type ClimateCell,
   differenceInDays,
+  type Exposure,
+  facesTheOutdoorNight,
   fromDayOfYear,
   type UnitInterval,
 } from '@trellis/domain';
@@ -23,33 +25,53 @@ function goesInOn(crop: CropRecord, climate: ClimateCell, year: number): Date | 
   return dateFromLastFrost(climate, year, offset.min, crop.suitability.frost_tolerance);
 }
 
-function nextGoesInOn(crop: CropRecord, climate: ClimateCell, at: Date): Date | null {
-  const opens = nextOpeningFor(crop, climate, at);
+function nextGoesInOn(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  exposure: Exposure,
+): Date | null {
+  const opens = nextOpeningFor(crop, climate, at, exposure);
   if (opens === null) return null;
   return opens.getTime() > at.getTime() ? opens : at;
 }
 
-function nextOpeningFor(crop: CropRecord, climate: ClimateCell, at: Date): Date | null {
+function nextOpeningFor(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  exposure: Exposure,
+): Date | null {
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor === undefined) return goesInOn(crop, climate, at.getUTCFullYear());
-  // Whether the season bar should ask exposure at all is open in decisions/0015.
-  return nextSowWindow(crop, climate, at, outdoor, 'outdoor')?.opens ?? null;
+  return nextSowWindow(crop, climate, at, outdoor, exposure)?.opens ?? null;
 }
 
+export type ShortlistOpening = Date | 'any_time' | null;
+
+// Whether a space with no frost has a season to show: decisions/0039.
 export function shortlistOpensOn(
   crops: readonly CropRecord[],
   climate: ClimateCell,
   at: Date,
-): Date | null {
+  exposure: Exposure,
+): ShortlistOpening {
+  if (!facesTheOutdoorNight(exposure)) return 'any_time';
   const days = crops
-    .map((crop) => nextGoesInOn(crop, climate, at))
+    .map((crop) => nextGoesInOn(crop, climate, at, exposure))
     .filter((day): day is Date => day !== null);
   const earliest = Math.min(...days.map((day) => day.getTime()));
   return days.length === 0 ? null : new Date(earliest);
 }
 
-export function seasonSpanFor(crop: CropRecord, climate: ClimateCell, at: Date): SeasonSpan | null {
-  const goesIn = nextGoesInOn(crop, climate, at);
+export function seasonSpanFor(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  exposure: Exposure,
+): SeasonSpan | null {
+  if (!facesTheOutdoorNight(exposure)) return null;
+  const goesIn = nextGoesInOn(crop, climate, at, exposure);
   if (goesIn === null) return null;
   const year = at.getUTCFullYear();
   const opens = fromDayOfYear(year, climate.last_spring_frost.p50_day_of_year);

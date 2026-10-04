@@ -36,6 +36,10 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     argues_for: [
       'sow.direct.open_window',
       'sow.direct.open_window_unread',
+      'sow.direct.in_a_planter',
+      'sow.direct.in_a_planter_unread',
+      'sow.direct.in_the_greenhouse',
+      'sow.direct.in_the_greenhouse_unread',
       'harden_off.overnight',
       'transplant.plant_out',
       'transplant.plant_out_greenhouse',
@@ -49,7 +53,13 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
     reach: 'one_day_settles_it',
     wording: 'stands_on_one_day',
     reads: 'the_days_own_weather',
-    argues_for: ['sow.direct.open_window', 'sow.direct.open_window_unread', 'transplant.plant_out'],
+    argues_for: [
+      'sow.direct.open_window',
+      'sow.direct.open_window_unread',
+      'sow.direct.in_a_planter',
+      'sow.direct.in_a_planter_unread',
+      'transplant.plant_out',
+    ],
   },
   {
     id: 'no_rain_in_the_stretch',

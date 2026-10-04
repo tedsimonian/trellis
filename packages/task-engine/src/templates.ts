@@ -80,7 +80,7 @@ const THINNING: TaskTechnique = {
   method: [
     'Pull the weaker seedling of each close pair and leave the stronger one standing.',
     'Do it when the soil is damp, and take each one off at ground level rather than tugging it out, so the roots of the one you are keeping stay where they are.',
-    'It feels wasteful, and it is the difference between a row of roots and a row of leaves.',
+    'It feels wasteful, but crowded seedlings all grow weak.',
   ].join(' '),
 };
 
@@ -229,99 +229,202 @@ function finishedTemplate(id: string): TaskTemplate {
   };
 }
 
-export const TEMPLATES: readonly TaskTemplate[] = [
+interface SowDirectPlace {
+  readonly id: string;
+  readonly headline: string;
+  readonly method: readonly string[];
+  readonly diaryHeadline: string;
+  readonly timing: { readonly minimumStated: string; readonly noMinimum: string } | null;
+}
+
+const SOW_IN_A_BED: readonly string[] = [
+  'Make a shallow groove about {sow_depth} deep. Sow the seeds thinly along it.',
+  'Cover them and press the soil down gently.',
+  'When the seedlings have their first true leaves, thin them to about {spacing} apart.',
+];
+
+const SOW_IN_A_PLANTER: readonly string[] = [
+  'Press a few seeds about {sow_depth} deep into damp potting mix.',
+  'Cover them and keep the mix damp.',
+  'When the seedlings have their first true leaves, thin them to about {spacing} apart.',
+];
+
+const SOW_UNDER_GLASS: readonly string[] = [
+  'Sow the seeds thinly, about {sow_depth} deep.',
+  'Cover them lightly and press them down gently.',
+  'When the seedlings have their first true leaves, thin them to about {spacing} apart.',
+];
+
+const SOW_OUTDOORS_TIMING = {
+  minimumStated:
+    "It's the right time to sow this outdoors. The soil needs to be at least {soil_temp_min}.",
+  noMinimum: "It's the right time to sow this outdoors.",
+};
+
+const SOW_DIRECT_PLACES: readonly SowDirectPlace[] = [
   {
     id: 'sow.direct.open_window',
-    family: 'sow.direct',
-    work_group: 'sow.direct',
-    required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing', 'soil_temp_min'],
-    measurement_slots: {
-      sow_depth: MILLIMETRES,
-      spacing: CENTIMETRES,
-      soil_temp_min: TEMPERATURE,
-    },
     headline: 'Sow {plant_name} outdoors',
-    card_body:
-      'Sow thinly in the {container_label}, about {sow_depth} deep, then thin the seedlings to {spacing} apart.',
-    instructions: [
-      '{connective_weather_clause}',
-      'Make a shallow drill about {sow_depth} deep and sow thinly along the row.',
-      'Cover lightly and firm the soil down.',
-      'Thin the seedlings to about {spacing} apart once they have their first proper leaves.',
-    ].join('\n'),
-    diary: {
-      headline: 'Sowed the {plant_name} outdoors',
-      note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
-    },
-    success_criterion:
-      'The first seedlings break the surface in a line you can follow along the row. A long bare stretch where nothing came up is usually seed that went in too deep.',
-    technique: THINNING,
-    model_writable_slots: ['connective_weather_clause'],
-    safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause:
-        'This is the stretch of the year this crop goes in outdoors. It wants the ground at {soil_temp_min}, and I am not holding the sowing back.',
+    method: SOW_IN_A_BED,
+    diaryHeadline: 'Sowed the {plant_name} outdoors',
+    timing: SOW_OUTDOORS_TIMING,
+  },
+  {
+    id: 'sow.direct.in_a_planter',
+    headline: 'Sow {plant_name} seeds',
+    method: SOW_IN_A_PLANTER,
+    diaryHeadline: 'Sowed the {plant_name}',
+    timing: SOW_OUTDOORS_TIMING,
+  },
+  {
+    id: 'sow.direct.in_the_greenhouse',
+    headline: 'Sow {plant_name} seeds',
+    method: SOW_UNDER_GLASS,
+    diaryHeadline: 'Sowed the {plant_name}',
+    timing: {
+      minimumStated:
+        "It's the right time to sow this in the greenhouse. The soil needs to be at least {soil_temp_min}.",
+      noMinimum: "It's the right time to sow this in the greenhouse.",
     },
   },
   {
-    id: 'sow.direct.open_window_unread',
+    id: 'sow.direct.indoors',
+    headline: 'Sow {plant_name} seeds',
+    method: ['You can sow this indoors at any time of year.', ...SOW_IN_A_PLANTER],
+    diaryHeadline: 'Sowed the {plant_name}',
+    timing: null,
+  },
+];
+
+interface SoilMinimum {
+  readonly required: readonly string[];
+  readonly measured: Readonly<Record<string, MeasurementSlot>>;
+}
+
+const SOIL_MINIMUM_STATED: SoilMinimum = {
+  required: ['soil_temp_min'],
+  measured: { soil_temp_min: TEMPERATURE },
+};
+
+const NO_SOIL_MINIMUM: SoilMinimum = { required: [], measured: {} };
+
+interface WeatherClause {
+  readonly lines: readonly string[];
+  readonly writable: readonly string[];
+  readonly fallback: Readonly<Record<string, string>>;
+}
+
+const NO_WEATHER_CLAUSE: WeatherClause = { lines: [], writable: [], fallback: {} };
+
+function weatherClause(clause: string): WeatherClause {
+  return {
+    lines: ['{connective_weather_clause}'],
+    writable: ['connective_weather_clause'],
+    fallback: { connective_weather_clause: clause },
+  };
+}
+
+function sowDirectTemplate(
+  place: SowDirectPlace,
+  id: string,
+  soil: SoilMinimum,
+  clause: WeatherClause,
+): TaskTemplate {
+  return {
+    id,
     family: 'sow.direct',
     work_group: 'sow.direct',
-    required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing'],
-    measurement_slots: {
-      sow_depth: MILLIMETRES,
-      spacing: CENTIMETRES,
-    },
-    headline: 'Sow {plant_name} outdoors',
+    required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing', ...soil.required],
+    measurement_slots: { sow_depth: MILLIMETRES, spacing: CENTIMETRES, ...soil.measured },
+    headline: place.headline,
     card_body:
-      'Sow thinly in the {container_label}, about {sow_depth} deep, then thin the seedlings to {spacing} apart.',
-    instructions: [
-      '{connective_weather_clause}',
-      'Make a shallow drill about {sow_depth} deep and sow thinly along the row.',
-      'Cover lightly and firm the soil down.',
-      'Thin the seedlings to about {spacing} apart once they have their first proper leaves.',
-    ].join('\n'),
+      'Sow the seeds thinly in the {container_label}, about {sow_depth} deep. Later, thin the seedlings to {spacing} apart.',
+    instructions: [...clause.lines, ...place.method].join('\n'),
     diary: {
-      headline: 'Sowed the {plant_name} outdoors',
+      headline: place.diaryHeadline,
       note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
     },
     success_criterion:
-      'The first seedlings break the surface in a line you can follow along the row. A long bare stretch where nothing came up is usually seed that went in too deep.',
+      'Seedlings come up evenly. Bare patches usually mean the seed went in too deep.',
     technique: THINNING,
-    model_writable_slots: ['connective_weather_clause'],
+    model_writable_slots: clause.writable,
     safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause:
-        'This is the stretch of the year this crop goes in outdoors. I am not holding the sowing back.',
-    },
-  },
-  {
-    id: 'sow.indoor.open_window',
+    fallback_clauses: clause.fallback,
+  };
+}
+
+function sowDirectTemplates(place: SowDirectPlace): readonly TaskTemplate[] {
+  const { id, timing } = place;
+  if (timing === null) return [sowDirectTemplate(place, id, NO_SOIL_MINIMUM, NO_WEATHER_CLAUSE)];
+  return [
+    sowDirectTemplate(place, id, SOIL_MINIMUM_STATED, weatherClause(timing.minimumStated)),
+    sowDirectTemplate(place, `${id}_unread`, NO_SOIL_MINIMUM, weatherClause(timing.noMinimum)),
+  ];
+}
+
+const SOW_INDOOR_DIARY: DiaryPair = {
+  headline: 'Sowed the {plant_name} indoors',
+  note: 'About {sow_depth} deep in seed-starting mix, somewhere warm and bright.',
+};
+
+const SOW_INDOOR_SUCCESS =
+  'Green shoots come up evenly across the tray. If nothing comes up, the mix probably dried out on top.';
+
+interface SowIndoorPlace {
+  readonly id: string;
+  readonly moves: string;
+  readonly clause: string | null;
+}
+
+const TOO_COLD_OUTSIDE = "It's too cold outside for this one yet, so it starts indoors.";
+
+function sowIndoorTemplate(place: SowIndoorPlace): TaskTemplate {
+  const { clause } = place;
+  return {
+    id: place.id,
     family: 'sow.indoor',
     work_group: 'sow.indoor',
     required_slots: ['plant_name', 'sow_depth', 'weeks_to_planting_out'],
     measurement_slots: { sow_depth: MILLIMETRES },
-    headline: 'Sow {plant_name} indoors',
+    headline: 'Start {plant_name} seeds indoors',
     card_body:
-      'Sow about {sow_depth} deep in damp compost, somewhere warm and bright. These go outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}.',
+      'Sow about {sow_depth} deep in damp seed-starting mix, somewhere warm and bright. They move to their spot in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}.',
     instructions: [
-      '{connective_weather_clause}',
-      'Fill a small pot or tray with damp compost and sow about {sow_depth} deep.',
-      'Keep it somewhere warm and bright, and keep the compost just damp.',
-      'These plants go outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, once the frosts have finished.',
+      clause === null
+        ? 'You can start these indoors at any time of year.'
+        : '{connective_weather_clause}',
+      'Fill a small pot or tray with damp seed-starting mix and sow about {sow_depth} deep.',
+      'Keep it somewhere warm and bright, and keep the mix just damp.',
+      place.moves,
     ].join('\n'),
-    diary: {
-      headline: 'Sowed the {plant_name} indoors',
-      note: 'About {sow_depth} deep in damp compost, somewhere warm and bright. Outside in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}.',
-    },
-    success_criterion:
-      'Green shows at the surface of the compost, evenly across the tray rather than in one corner. Compost that dried out at the top is the usual reason nothing comes up.',
+    diary: SOW_INDOOR_DIARY,
+    success_criterion: SOW_INDOOR_SUCCESS,
     model_writable_slots: [],
     safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause: 'It is too cold outside for this one yet, so it starts indoors.',
-    },
-  },
+    fallback_clauses: clause === null ? {} : { connective_weather_clause: clause },
+  };
+}
+
+export const TEMPLATES: readonly TaskTemplate[] = [
+  ...SOW_DIRECT_PLACES.flatMap(sowDirectTemplates),
+  sowIndoorTemplate({
+    id: 'sow.indoor.open_window',
+    moves:
+      'After the last frost, in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, they move outside.',
+    clause: TOO_COLD_OUTSIDE,
+  }),
+  sowIndoorTemplate({
+    id: 'sow.indoor.open_window_greenhouse',
+    moves:
+      'After the last frost, in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, they move into the greenhouse.',
+    clause: TOO_COLD_OUTSIDE,
+  }),
+  sowIndoorTemplate({
+    id: 'sow.indoor.indoors',
+    moves:
+      "In about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, they'll be big enough to move to their spot.",
+    clause: null,
+  }),
   {
     id: 'sow.succession.next_batch',
     family: 'sow.succession',
@@ -510,8 +613,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'About {water_depth} of water over the {container_label}. Water the soil at the base of the plants and not the leaves.',
     instructions: [
       '{connective_weather_clause}',
-      'Give the bed about {water_depth} of water.',
-      'That is {water_per_area} of bed.',
+      'Give the {container_label} about {water_depth} of water.',
+      "In a bed, that's {water_per_area}.",
       'Water the soil at the base of the plants and not the leaves.',
     ].join('\n'),
     diary: {
@@ -549,8 +652,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'About {water_depth} of water over the {container_label}. Keeping it even is what stops {fault_names}.',
     instructions: [
       '{connective_weather_clause}',
-      'Give the bed about {water_depth} of water.',
-      'That is {water_per_area} of bed.',
+      'Give the {container_label} about {water_depth} of water.',
+      "In a bed, that's {water_per_area}.",
       'Water the soil at the base of the plants and not the leaves.',
       'Keep it even from here on. Letting the soil dry out and then soaking it is what causes {fault_names} on this crop, and that damage looks like a disease when it is not one.',
     ].join('\n'),
@@ -578,7 +681,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
     instructions: [
       'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
-      'It feels wasteful and it is the difference between a row of roots and a row of leaves.',
+      'It feels wasteful, but crowded seedlings all grow weak.',
     ].join('\n'),
     diary: {
       headline: 'Thinned the {plant_name} seedlings',
@@ -595,24 +698,24 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'pot_on.into_a_bigger_pot',
     family: 'pot_on',
     work_group: 'pot_on',
-    required_slots: ['plant_name', 'container_label'],
+    required_slots: ['plant_name'],
     measurement_slots: {},
     // No consulted source publishes the pot size a seedling steps through, so none is stated.
-    headline: 'Pot on the {plant_name}',
+    headline: 'Move the {plant_name} to bigger pots',
     card_body:
-      'Move each one from the {container_label} into a bigger pot, at the same depth it was growing, and water it in.',
+      'Move each seedling into a bigger pot, as deep as it was growing before. Then water it well.',
     instructions: [
       'The roots have filled what they are in. Left there they circle the pot and the plant stops putting on growth.',
       'Water them an hour beforehand, then tip each one out rather than pulling it up by the stem, so the root ball comes away whole.',
       'Set it in the new pot at the same depth it was growing and fill around it, then water it in so the compost settles against the roots.',
-      'These stay under cover after this. Hardening off and planting out come later, and both are jobs of their own.',
+      'They stay where they are after this. Moving them to their spot comes later, as a task of its own.',
     ].join('\n'),
     diary: {
-      headline: 'Potted on the {plant_name}',
-      note: 'Out of the {container_label} and into a bigger pot, at the same depth they were growing.',
+      headline: 'Moved the {plant_name} to bigger pots',
+      note: 'Into bigger pots, as deep as before.',
     },
     success_criterion:
-      'The plants carry on growing without a check, and new leaves come faster than they did in the old pot. Roots showing at the drainage holes again means it is time for the next size up.',
+      "The plants keep growing without a setback, and new leaves come faster than they did in the old pot. Roots showing at the drainage holes again means it's time for the next size up.",
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -998,9 +1101,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'About {water_depth} over the {container_label}. No rain reaches these plants, so this one is entirely on you.',
     instructions: [
       'Give the {container_label} about {water_depth}.',
-      'That is {water_per_area} of bench.',
+      "In a bed, that's {water_per_area}.",
       'Nothing that falls outside reaches these plants, so a wet week outdoors does not water them.',
-      'Water the compost at the base of the plants rather than over the leaves, and do it in the morning so the leaves are dry by night.',
+      'Water the soil at the base of the plants. Do it in the morning so the leaves dry by night.',
     ].join('\n'),
     diary: {
       headline: 'Watered the {plant_name} under glass',
@@ -1070,6 +1173,31 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {
       connective_weather_clause: 'The frosts have finished, so these can go in now.',
     },
+  },
+  {
+    id: 'transplant.indoors',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Plant them in the {container_label}, {spacing} apart and as deep as they were growing before. Then water them well.',
+    instructions: [
+      "They're big enough to move to their spot now. Indoors there's no frost to wait for.",
+      'Make a hole in the potting mix a little wider than the root ball, and set each plant in as deep as it was growing before.',
+      'Space the plants about {spacing} apart.',
+      'Firm the mix around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Into the {container_label}, about {spacing} apart and as deep as they were growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
   },
   {
     id: 'graft.onto_rootstock',
@@ -1145,6 +1273,30 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'acquire.seed.sowing_open_indoors',
+    family: 'acquire',
+    work_group: 'acquire.seed',
+    required_slots: ['plant_name', 'plant_count'],
+    measurement_slots: {},
+    headline: 'Find seed for the {plant_name}',
+    card_body:
+      'Enough for {plant_count} {plant_count:plant|plants}. The sowing task is already on your list, and indoors you can sow it any time.',
+    instructions: [
+      'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
+      "The sowing task is already waiting on it. Indoors there's no season to miss, so it'll wait for you.",
+      "Mark it off once it's here, and this task closes.",
+    ].join('\n'),
+    diary: {
+      headline: 'Got the {plant_name} seed in',
+      note: 'Enough for {plant_count} {plant_count:plant|plants}, to sow indoors.',
+    },
+    success_criterion:
+      'The seed is here, so the sowing already on your list is one you can do today.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'acquire.plant',
     family: 'acquire',
     work_group: 'acquire.plant',
@@ -1195,6 +1347,30 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'acquire.plant.indoors',
+    family: 'acquire',
+    work_group: 'acquire.plant',
+    required_slots: ['plant_name', 'plant_count'],
+    measurement_slots: {},
+    headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
+    card_body:
+      "They're growing indoors, so they don't need days outside first. They can go in as soon as you have them.",
+    instructions: [
+      'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
+      "They're growing indoors, so they don't need days outside to get used to the weather first.",
+      "They can go into their spot as soon as they're here.",
+      "Mark it off once they're here, and this task closes.",
+    ].join('\n'),
+    diary: {
+      headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+      note: '{plant_count} {plant_count:plant|plants}, ready to go straight into their spot indoors.',
+    },
+    success_criterion: 'The {plant_name} is here, and nothing about it has to wait on the weather.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'acquire.growing_medium',
     family: 'acquire',
     work_group: 'acquire.growing_medium',
@@ -1230,6 +1406,30 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill the {container_label}.',
       'The sowing job is already waiting on it. The window stays open until {needed_by}, and nothing goes into the {container_label} before it is filled.',
+      'Garden soil out of the ground is not a substitute in a container. It packs down and leaves the roots no air, which is the failure this fill exists to prevent.',
+    ].join('\n'),
+    diary: {
+      headline: 'Got the {medium_name} in',
+      note: 'About {medium_volume} for the {container_label}, with the sowing still to go in.',
+    },
+    success_criterion:
+      'There is enough {medium_name} to fill the {container_label} to the top, with none of it made up out of garden soil.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'acquire.growing_medium.sowing_open_indoors',
+    family: 'acquire',
+    work_group: 'acquire.growing_medium',
+    required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label'],
+    measurement_slots: { medium_volume: LITRES },
+    headline: 'Find {medium_name} for the {plant_name}',
+    card_body:
+      'About {medium_volume} to fill the {container_label}. The sowing task is waiting on it, and indoors you can sow any time.',
+    instructions: [
+      'It takes about {medium_volume} of {medium_name} to fill the {container_label}.',
+      "The sowing task is already waiting on it, and nothing goes into the {container_label} before it's filled. Indoors there's no season to miss.",
       'Garden soil out of the ground is not a substitute in a container. It packs down and leaves the roots no air, which is the failure this fill exists to prevent.',
     ].join('\n'),
     diary: {
@@ -1285,7 +1485,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       note: 'From the {container_label}, judged by what a ripe one looks like rather than by the date.',
     },
     success_criterion:
-      'What you picked matches the cues above rather than the calendar, and what you left behind carries on swelling for the next pick.',
+      'What you picked matches the cues above rather than the calendar, and what you leave keeps growing for the next pick.',
     technique: JUDGING_RIPENESS,
     model_writable_slots: [],
     safety_critical: false,

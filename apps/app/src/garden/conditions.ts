@@ -167,16 +167,21 @@ export interface ConditionGroups {
   readonly notAskedYet: readonly string[];
 }
 
+function isAskedIn(condition: GrowingCondition, exposure: Exposure): boolean {
+  return condition !== 'season_length' || facesTheOutdoorNight(exposure);
+}
+
 export function conditionGroups(
   verdicts: readonly ConditionVerdict[],
   exposure: Exposure,
 ): ConditionGroups {
+  const asked = verdicts.filter((verdict) => isAskedIn(verdict.condition, exposure));
   const labelled = (mark: ConditionMark): readonly string[] =>
-    verdicts
+    asked
       .filter((verdict) => verdict.mark === mark)
       .map((verdict) => conditionLabel(verdict.condition, exposure));
   return {
-    problems: verdicts.filter(isUnmet).map((verdict) => ({
+    problems: asked.filter(isUnmet).map((verdict) => ({
       label: conditionLabel(verdict.condition, exposure),
       reason: verdict.struggle.reason,
     })),

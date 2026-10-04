@@ -1,4 +1,10 @@
-import { lastDayHasPassed, type ClimateCell, type Exposure, type Planting } from '@trellis/domain';
+import {
+  facesTheOutdoorNight,
+  lastDayHasPassed,
+  type ClimateCell,
+  type Exposure,
+  type Planting,
+} from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { canBeBoughtAsPlants } from './acquire.js';
@@ -226,7 +232,7 @@ export function startingRoutesFor(input: StartingInput): StartingRoutes {
     seedOffer(
       'where_it_grows',
       windowsOf(ways, false, at),
-      warmEnoughForSeed(crop, soilTemperatureC),
+      warmEnoughForSeed(crop, facesTheOutdoorNight(exposure) ? soilTemperatureC : null),
     ),
     boughtPlantsOffer(crop),
   ];

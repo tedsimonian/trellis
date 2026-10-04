@@ -16,6 +16,7 @@ import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import { useContainerWidth } from '../../layout/use-width';
 import {
   ALREADY_ADDED,
+  ANY_TIME_SHORTLIST_BODY,
   CANNOT_PLAN_THIS_ONE,
   EVERY_PLANT_THERE_IS,
   FILTER_LABEL,
@@ -301,7 +302,7 @@ function Narrowing({
       <NothingOffered climate={climate} shortlist={shortlist} today={today} />
     );
   }
-  const line = shortlistLine(offered, climate, today);
+  const line = shortlistLine(offered, climate, today, shortlist.exposure);
   return (
     <Question
       body={
@@ -386,12 +387,15 @@ function shortlistLine(
   offered: readonly ShortlistRow[],
   climate: ClimateCell,
   today: CalendarDay,
+  exposure: Exposure,
 ): AroundTheTown {
   const opens = shortlistOpensOn(
     offered.map((row) => row.crop),
     climate,
     dayStartOf(today),
+    exposure,
   );
+  if (opens === 'any_time') return ANY_TIME_SHORTLIST_BODY;
   return shortlistBody(opens === null ? null : monthName(windowDateOf(opens)));
 }
 
@@ -412,7 +416,7 @@ function Pick({
         onToggle(row.crop.slug);
       }}
       room={room?.get(row.crop.slug) ?? null}
-      span={seasonSpanFor(row.crop, climate, at)}
+      span={seasonSpanFor(row.crop, climate, at, exposure)}
     >
       <ConditionSentences exposure={exposure} verdicts={row.report.verdicts} />
     </CropPick>
