@@ -1,3 +1,4 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
   CalendarDay,
   GardenSpace,
@@ -66,13 +67,20 @@ function tasksOn(tasks: readonly Task[], plantingId: string): readonly Task[] {
   return tasks.filter((task) => task.planting_id === plantingId);
 }
 
-function stagesOf(garden: Garden, planting: Planting, shown: CalendarDay): readonly StageChoice[] {
-  const crop = garden.crops.get(planting.crop_slug);
-  if (crop === undefined) return [];
+export function stageChoicesFor(
+  crop: CropRecord,
+  planting: Planting,
+  shown: CalendarDay,
+): readonly StageChoice[] {
   return stagesAhead(crop, planting, shown).flatMap((stageKey) => {
     const label = stageWords(stageKey);
     return label === null ? [] : [{ stageKey, label }];
   });
+}
+
+function stagesOf(garden: Garden, planting: Planting, shown: CalendarDay): readonly StageChoice[] {
+  const crop = garden.crops.get(planting.crop_slug);
+  return crop === undefined ? [] : stageChoicesFor(crop, planting, shown);
 }
 
 export function plantDetail(

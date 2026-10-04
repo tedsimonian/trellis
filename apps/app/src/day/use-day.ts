@@ -7,7 +7,8 @@ import { useRecord } from '../store/answers';
 import { useAnswerSync } from '../record/answer-sync';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
-import { awayFor, type AwayRecord } from './away';
+import { awayCheckIn, awayFor, checkInOwed, type AwayRecord } from './away';
+import type { AwayCheckIn } from '../model/away';
 import { deviceDateOf } from '../model/calendar';
 import { jobsOn } from './day';
 import { drawn } from '../model/drawn';
@@ -22,6 +23,9 @@ export interface DayHandle {
   readonly season: Season;
   readonly answer: (draft: AnswerDraft) => void;
   readonly retry: () => void;
+  readonly checkIn: AwayCheckIn | null;
+  readonly checkInOwed: boolean;
+  readonly finishCheckIn: () => void;
 }
 
 function refusedHeadline(
@@ -77,7 +81,7 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
   const reachability = useReachability();
   const record = useRecord();
   const log = record.log;
-  const awayRecord = useAway(today);
+  const away = useAway(today);
 
   const { refused } = useAnswerSync();
   const refusedJob = refusedHeadline(SEASON, units, refused);
@@ -90,9 +94,18 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
     reachability,
     saveFailed: record.saveFailed,
     refusedJob,
-    awayRecord,
+    awayRecord: away.record,
     rest,
   });
 
-  return { ...reading, today, season: SEASON, answer: record.append, retry: record.retry };
+  return {
+    ...reading,
+    today,
+    season: SEASON,
+    answer: record.append,
+    retry: record.retry,
+    checkIn: awayCheckIn(SEASON, away.record),
+    checkInOwed: checkInOwed(away.record),
+    finishCheckIn: away.finishCheckIn,
+  };
 }

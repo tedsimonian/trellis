@@ -440,97 +440,123 @@ export const FITTED = 'Fitted';
 
 export const NOT_FITTED = 'Not fitted';
 
-export const RESTING_AND_REMOVING = 'Resting and removing';
+export const RESTING_AND_REMOVING = 'Pausing and removing';
 
 export const THINGS_GROW_AND_FENCES_GO_UP =
   'Things grow and fences go up. Tell me when they do and I will plan around it.';
 
-export const RESTING = 'Resting';
+export const RESTING = 'Paused';
 
 export const YES = 'Yes';
 export const NO = 'No';
 
 export function restingSinceLine(since: string): string {
-  return `Resting since ${dayAndShortMonth(since)}. Nothing here is on your list.`;
+  return `Paused since ${dayAndShortMonth(since)}. No tasks for this space.`;
 }
 
 export function restedWhileAwayLine(since: string): string {
-  return `I rested this bed on ${dayAndShortMonth(since)}, while you were away. Nothing here is on your list.`;
+  return `I paused this space on ${dayAndShortMonth(since)} while you were away. No tasks for it.`;
 }
 
-export const START_PLANNING_AGAIN = 'Start planning for this bed again';
+export const START_PLANNING_AGAIN = 'Resume tasks for this space';
 
-export const AM_I_PLANNING_FOR_THIS_BED = 'Am I planning for this bed?';
+export const AM_I_PLANNING_FOR_THIS_BED = 'Keep giving you tasks for this space?';
 
-export const REST_IT_AND_I_WILL_STOP =
-  'Rest it and I will stop handing you work for it. Everything in it stays where it is, and the week goes to your other beds.';
+export const REST_IT_AND_I_WILL_STOP = "If you pause it, I'll stop giving you tasks for it.";
 
-export const YES_KEEP_IT_ON_MY_LIST = 'Yes, keep it on my list';
+export const YES_KEEP_IT_ON_MY_LIST = 'Yes, keep tasks coming';
 
-export const NO_LET_IT_REST = 'No, let it rest';
+export const NO_LET_IT_REST = 'No, pause it';
 
 export const YOU_CAN_START_AGAIN =
-  'You can start again whenever you like, and I will pick up from wherever the plants have got to.';
-
-export function nothingHasHappenedLine(spaceName: string): string {
-  return `Nothing has happened in the ${spaceName} for a month. Shall I rest it?`;
-}
+  "You can resume any time. I'll ask what's still growing before I pick up again.";
 
 export function shallIRestLine(spaceName: string): string {
-  return `Shall I rest the ${spaceName}?`;
+  return `Pause ${spaceName}?`;
 }
 
 export function jobsHandedOverLine(jobs: number, since: string): string {
-  const noun = jobs === 1 ? 'job' : 'jobs';
-  const answered = jobs === 1 ? 'it has' : 'them has';
-  return `I have handed you ${String(jobs)} ${noun} for it since ${dayAndShortMonth(since)} and none of ${answered} been answered.`;
+  const day = dayAndShortMonth(since);
+  if (jobs === 1) return `You haven't answered its task since ${day}.`;
+  return `You haven't answered any of its ${String(jobs)} tasks since ${day}.`;
 }
 
 export const ONLY_YOU_KNOW_WHICH =
-  'That is what a bed being rested on purpose looks like, and it is what a bed that slipped your mind looks like. Only you know which.';
+  "Maybe you're taking a break, or maybe you forgot. Either is fine.";
 
-export const YES_LET_IT_REST = 'Yes, let it rest';
+export const YES_LET_IT_REST = 'Yes, pause it';
 
-export const NO_I_AM_STILL_TENDING = 'No, I am still tending it';
+export const NO_I_AM_STILL_TENDING = "No, I'm still looking after it";
 
 export const RESTING_CHANGES_NOTHING =
-  'Resting it changes nothing in the bed. Everything in it stays where it is, and you can start again whenever you like.';
+  'Pausing only stops tasks. Your plants stay in the app, and you can resume any time.';
 
 export const BACK_FROM_CONTAINER_RESTING = 'Back';
 
-export const AM_I_PLANNING_FOR_THESE = 'Am I planning for these?';
+export const AM_I_PLANNING_FOR_THESE = 'Keep giving you tasks for these?';
 
 export const REST_THESE_AND_I_WILL_STOP =
-  'Rest them and I will stop handing you work for what is in them. Everything in them stays where it is, and the week goes to the rest of your garden.';
+  "If you pause them, I'll stop giving you tasks for their plants. Your time goes to the rest of your garden.";
 
-export const YES_KEEP_THESE_ON_MY_LIST = 'Yes, keep them on my list';
+export const YES_KEEP_THESE_ON_MY_LIST = 'Yes, keep tasks coming';
 
-export const NO_LET_THESE_REST = 'No, let them rest';
+export const NO_LET_THESE_REST = 'No, pause them';
 
 export function containerRestingClause(since: string): string {
-  return `resting since ${dayAndShortMonth(since)}`;
-}
-
-export function restedWhileYouWereAwayLine(spaceName: string): string {
-  return `I rested the ${spaceName} while you were away. Shall I pick it back up?`;
+  return `paused since ${dayAndShortMonth(since)}`;
 }
 
 export function pickItUpLine(spaceName: string): string {
-  return `Shall I pick the ${spaceName} back up?`;
+  return `Resume ${spaceName}?`;
 }
 
 export const I_STOPPED_WHILE_YOU_WERE_AWAY =
-  'You were away a whole growing season, so I stopped planning for this bed rather than carrying on against weather that had already happened.';
+  'You were away for a whole season, so I paused this space.';
 
-export const ONLY_YOU_KNOW_WHAT_IS_OUT_THERE =
-  'I have not seen this bed since. Only you know what is out there now.';
+export const ONLY_YOU_KNOW_WHAT_IS_OUT_THERE = "Take a look at it. Only you know what's there now.";
 
-export const YES_PICK_IT_UP = 'Yes, pick it back up';
+export const YES_PICK_IT_UP = 'Yes, resume';
 
-export const NO_LEAVE_IT_RESTING = 'No, leave it resting';
+export const NO_LEAVE_IT_RESTING = 'No, keep it paused';
 
-export const WHATEVER_YOU_SAY_NOTHING_MOVES =
-  'Whichever you say, nothing in the bed moves. I have not changed a single plant while you were away, and I will not decide for you what came through.';
+export const STILL_GROWING = 'Still growing';
+
+export const HARVESTED = 'Harvested';
+
+export const GONE = 'Gone';
+
+export const FURTHER_ALONG = "It's further along";
+
+export const HIDE_THE_STAGES = 'Hide the stages';
+
+export type FreshPlace = 'bed' | 'planters' | 'space';
+
+const FRESH_PLACE: Readonly<Record<FreshPlace, string>> = {
+  bed: 'this bed',
+  planters: 'these planters',
+  space: 'this space',
+};
+
+export function everythingIsGone(place: FreshPlace): string {
+  return `Everything is gone, start ${FRESH_PLACE[place]} fresh`;
+}
+
+export function resumeLead(spaceName: string): string {
+  return `Before I resume ${spaceName}, tell me what's still growing.`;
+}
+
+export const CHECK_IN_TITLE = "What's still growing";
+
+export const CHECK_IN_LEFT_ALONE =
+  "Anything you don't answer stays as it is. You can change it later from the plant's screen.";
+
+export const BACK_FROM_CHECK_IN = 'Back';
+
+export const CHECK_IN_DONE = 'Done';
+
+export function spokenForPlant(plantName: string, label: string): string {
+  return `${plantName}: ${label}`;
+}
 
 export const ADD_A_CONTAINER = 'Add a container';
 

@@ -1,0 +1,53 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { PROSE_MEASURE } from './prose';
+import { textStyle, useThemed } from './theme';
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    card: {
+      alignSelf: 'stretch',
+      backgroundColor: color('bg.raised', scheme),
+      borderColor: color('border.hairline', scheme),
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.hairline,
+      gap: tokens.space.sm,
+      padding: tokens.space.md,
+    },
+    caption: {
+      ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
+      color: color('text.secondary', scheme),
+    },
+    heading: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
+    },
+  });
+}
+
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+export function RaisedCard({
+  heading,
+  lines,
+  children,
+}: {
+  readonly heading: string;
+  readonly lines: readonly string[];
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.heading}>{heading}</Text>
+      {lines.map((line) => (
+        <Text key={line} style={styles.caption}>
+          {line}
+        </Text>
+      ))}
+      {children}
+    </View>
+  );
+}

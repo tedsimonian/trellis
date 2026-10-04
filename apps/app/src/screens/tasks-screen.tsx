@@ -23,7 +23,7 @@ import { offersTheLastOfIt } from '../day/last-of-it';
 import { moveOfferedBy } from '../day/moving';
 import type { Season } from '../model/season';
 import type { Removal } from '../model/what-goes';
-import type { DayRow, DayScreen, Stage } from '../day/state';
+import { askOn, noticeOn, type DayRow, type DayScreen, type Stage } from '../day/state';
 import {
   confirmationOf,
   degreesInTheFoot,
@@ -40,9 +40,10 @@ import { SetupCard } from '../garden/setup-card';
 import { useSeasonSheet } from '../season/use-sheet';
 import { usePlanMoved } from '../day/use-plan-moved';
 import { useRestOffered } from '../day/use-rest-offered';
-import type { ComingBack } from '../model/coming-back';
-import type { RestOffer } from '../model/rest-offer';
-import type { Notice } from '../model/notice';
+import { useAwayCheckIn } from '../garden/use-check-in';
+import { useRestAskAnswers, type RestAskAnswers } from '../garden/use-rest-ask';
+import { RestAskCard } from '../garden/rest-ask-card';
+import { AwayCheckInScreen } from './check-in-screen';
 import { textStyle, useThemed } from '../ui/theme';
 import type { SeasonSheet } from '../season/sheet';
 import { ContentBlock } from '../ui/block';
@@ -454,49 +455,57 @@ interface DayViewProps {
   readonly onOpenSetup: (spaceId: string) => void;
   readonly onOpenTask: (taskId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
-  readonly onOfferRest: (offer: RestOffer) => void;
-  readonly onComingBack: (question: ComingBack) => void;
+  readonly askAnswers: RestAskAnswers;
   readonly onMovePlant: (taskId: string) => void;
-}
-
-function offerPress(notice: Notice, onOfferRest: (offer: RestOffer) => void): (() => void) | null {
-  if (notice.kind !== 'offer') return null;
-  const offer = notice.offer;
-  return () => {
-    onOfferRest(offer);
-  };
-}
-
-function comingBackPress(
-  notice: Notice,
-  onComingBack: (question: ComingBack) => void,
-): (() => void) | null {
-  if (notice.kind !== 'comingBack') return null;
-  const question = notice.comingBack;
-  return () => {
-    onComingBack(question);
-  };
 }
 
 function DayNotice({
   screen,
   day,
-  onOfferRest,
-  onComingBack,
+  askAnswers,
+  setup,
+  onOpenSetup,
 }: Pick<
   DayViewProps,
-  'screen' | 'day' | 'onOfferRest' | 'onComingBack'
->): React.JSX.Element | null {
-  if (screen.notice === null) return null;
+  'screen' | 'day' | 'askAnswers' | 'setup' | 'onOpenSetup'
+>): React.JSX.Element {
+  const ask = screen.ask;
   return (
-    <NoticeStrip
-      notice={screen.notice}
-      onComingBack={comingBackPress(screen.notice, onComingBack)}
-      onOffer={offerPress(screen.notice, onOfferRest)}
-      onRetry={day.retry}
-      today={day.today}
-    />
+    <>
+      {screen.notice === null ? null : (
+        <NoticeStrip notice={screen.notice} onRetry={day.retry} today={day.today} />
+      )}
+      {ask === null ? null : (
+        <RestAskCard
+          ask={ask}
+          onNo={() => {
+            askAnswers.no(ask);
+          }}
+          onYes={() => {
+            askAnswers.yes(ask);
+          }}
+        />
+      )}
+      {setup === null ? null : <SetupCard onOpenSetup={onOpenSetup} setup={setup} />}
+    </>
   );
+}
+
+function SeasonSlot({
+  open,
+  sheet,
+  at,
+  units,
+  onDismiss,
+}: {
+  readonly open: boolean;
+  readonly sheet: SeasonSheet | null;
+  readonly at: Date;
+  readonly units: UnitPreferences;
+  readonly onDismiss: () => void;
+}): React.JSX.Element | null {
+  if (!open || sheet === null) return null;
+  return <SeasonSheetView at={at} onDismiss={onDismiss} sheet={sheet} units={units} />;
 }
 
 function StillDay({
@@ -546,8 +555,7 @@ function DayView({
   onOpenSetup,
   onOpenTask,
   onTakeOut,
-  onOfferRest,
-  onComingBack,
+  askAnswers,
   onMovePlant,
 }: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -557,10 +565,13 @@ function DayView({
   const [filed, setFiled] = useState<CalendarDay | null>(null);
   const stage = screen.stage;
   const notice = (
-    <>
-      <DayNotice day={day} onComingBack={onComingBack} onOfferRest={onOfferRest} screen={screen} />
-      {setup === null ? null : <SetupCard onOpenSetup={onOpenSetup} setup={setup} />}
-    </>
+    <DayNotice
+      askAnswers={askAnswers}
+      day={day}
+      onOpenSetup={onOpenSetup}
+      screen={screen}
+      setup={setup}
+    />
   );
 
   return (
@@ -603,65 +614,63 @@ function DayView({
           />
         )}
       </ContentBlock>
-      {seasonOpen && sheet !== null ? (
-        <SeasonSheetView
-          at={screen.at}
-          onDismiss={() => {
-            setSeasonOpen(false);
-          }}
-          sheet={sheet}
-          units={units}
-        />
-      ) : null}
+      <SeasonSlot
+        at={screen.at}
+        onDismiss={() => {
+          setSeasonOpen(false);
+        }}
+        open={seasonOpen}
+        sheet={sheet}
+        units={units}
+      />
     </View>
   );
 }
 
-export function TasksScreen({
+function TasksDay({
+  day,
   units,
-  onOpenGarden,
-  onOpenSetup,
-  onOpenTask,
-  onTakeOut,
-  onOfferRest,
-  onComingBack,
-  onMovePlant,
+  onResume,
   showing,
-}: {
-  readonly units: UnitPreferences;
-  readonly onOpenGarden: () => void;
-  readonly onOpenSetup: (spaceId: string) => void;
-  readonly onOpenTask: (taskId: string) => void;
-  readonly onOfferRest: (offer: RestOffer) => void;
-  readonly onComingBack: (question: ComingBack) => void;
-  readonly onMovePlant: (taskId: string) => void;
-  readonly onTakeOut: (removal: Removal) => void;
-  readonly showing: boolean;
-}): React.JSX.Element {
+  ...waysOut
+}: Parameters<typeof TasksScreen>[0] & { readonly day: DayHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const day = useDay(units, useRestNotice());
   const sheet = useSeasonSheet(units);
   const screen = day.screen;
-  usePlanMoved(screen?.notice ?? null, day.today, showing);
-  useRestOffered(screen?.notice ?? null, day.today, showing);
+  const askAnswers = useRestAskAnswers(onResume);
+  usePlanMoved(noticeOn(screen), day.today, showing);
+  useRestOffered(askOn(screen), day.today, showing);
 
   if (screen === null) return <View style={styles.page} />;
 
   return (
     <DayView
+      {...waysOut}
+      askAnswers={askAnswers}
       day={day}
       key={screen.date}
-      onComingBack={onComingBack}
-      onMovePlant={onMovePlant}
-      onOfferRest={onOfferRest}
-      onOpenGarden={onOpenGarden}
-      onOpenSetup={onOpenSetup}
-      onOpenTask={onOpenTask}
-      onTakeOut={onTakeOut}
       screen={screen}
       setup={setupCall(gardenOf(day.season), units)}
       sheet={sheet}
       units={units}
     />
   );
+}
+
+export function TasksScreen(props: {
+  readonly units: UnitPreferences;
+  readonly onOpenGarden: () => void;
+  readonly onOpenSetup: (spaceId: string) => void;
+  readonly onOpenTask: (taskId: string) => void;
+  readonly onResume: (spaceId: string) => void;
+  readonly onMovePlant: (taskId: string) => void;
+  readonly onTakeOut: (removal: Removal) => void;
+  readonly showing: boolean;
+}): React.JSX.Element {
+  const day = useDay(props.units, useRestNotice());
+  const checkIn = useAwayCheckIn(day);
+  if (checkIn !== null) {
+    return <AwayCheckInScreen checkIn={checkIn} onDone={day.finishCheckIn} />;
+  }
+  return <TasksDay day={day} {...props} />;
 }

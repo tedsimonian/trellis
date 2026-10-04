@@ -16,8 +16,6 @@ const DAYS_IN_A_WEEK = 7;
 
 const SILENCE_DAYS = WEEKS_OF_SILENCE * DAYS_IN_A_WEEK;
 
-const SMALLEST_GARDEN_THE_OFFER_REACHES = 2;
-
 export interface PlannedJob {
   readonly id: string;
   readonly garden_space_id: string;
@@ -30,7 +28,6 @@ export interface PlanDay {
 
 interface RestOfferInput {
   readonly space: GardenSpace;
-  readonly spaces: number;
   readonly days: readonly PlanDay[];
   readonly log: AnswerLog;
   readonly today: CalendarDay;
@@ -100,7 +97,6 @@ function workedEveryWeek(jobDays: readonly CalendarDay[], today: CalendarDay): b
 
 function restOffer(input: RestOfferInput): RestOffer | null {
   if (isResting(input.space)) return null;
-  if (input.spaces < SMALLEST_GARDEN_THE_OFFER_REACHES) return null;
 
   const jobDays = jobDaysFor(input.days, input.space.id);
   const answered = answerDaysFor(input.days, input.log, input.space.id);
@@ -125,7 +121,6 @@ export function gardenRestOffer(input: GardenOfferInput): RestOffer | null {
   for (const space of input.spaces) {
     const offer = restOffer({
       space,
-      spaces: input.spaces.length,
       days: input.days,
       log: input.log,
       today: input.today,

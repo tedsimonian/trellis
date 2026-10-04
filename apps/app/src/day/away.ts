@@ -1,27 +1,34 @@
-import {
-  calendarDaySchema,
-  type CalendarDay,
-  formatIsoDate,
-  type GardenSpace,
-  isResting,
-  type Planting,
-  wasRestedWhileAway,
-} from '@trellis/domain';
+import { calendarDaySchema, type CalendarDay, formatIsoDate, type Planting } from '@trellis/domain';
 import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
 import { z } from 'zod';
 
 import { daysBetween } from '../model/calendar';
 import type { Season } from '../model/season';
-import type { Away, AwayEnding, AwayPlace } from '../model/away';
+import type { Away, AwayCheckIn, AwayLoss } from '../model/away';
+
+export interface Absence {
+  readonly from: CalendarDay;
+  readonly on: CalendarDay;
+}
+
+interface OwedCheckIn extends Absence {
+  readonly latestFrom: CalendarDay;
+}
 
 export interface AwayRecord {
   readonly openedOn: CalendarDay;
-  readonly reported: { readonly from: CalendarDay; readonly on: CalendarDay } | null;
+  readonly reported: Absence | null;
+  readonly checkIn: OwedCheckIn | null;
 }
+
+const absenceSchema = z.object({ from: calendarDaySchema, on: calendarDaySchema });
+
+const owedCheckInSchema = absenceSchema.extend({ latestFrom: calendarDaySchema });
 
 const awayRecordSchema = z.object({
   openedOn: calendarDaySchema,
-  reported: z.object({ from: calendarDaySchema, on: calendarDaySchema }).nullable(),
+  reported: absenceSchema.nullable(),
+  checkIn: owedCheckInSchema.nullable().default(null),
 });
 
 export function awayRecordFrom(stored: unknown): AwayRecord | null {
@@ -31,23 +38,36 @@ export function awayRecordFrom(stored: unknown): AwayRecord | null {
 
 const AWAY_FROM_DAYS = 7;
 
+const CHECK_IN_FROM_DAYS = 14;
+
 export function openingRecord(previous: AwayRecord | null, today: CalendarDay): AwayRecord {
-  if (previous === null) return { openedOn: today, reported: null };
+  if (previous === null) return { openedOn: today, reported: null, checkIn: null };
   if (today <= previous.openedOn) return previous;
-  const days = daysBetween(previous.openedOn, today);
-  return days !== null && days >= AWAY_FROM_DAYS
-    ? { openedOn: today, reported: { from: previous.openedOn, on: today } }
-    : { openedOn: today, reported: null };
+  return reopened(previous, today, daysBetween(previous.openedOn, today) ?? 0);
 }
 
-function tendedOverTheAbsence(space: GardenSpace): boolean {
-  return !isResting(space) || wasRestedWhileAway(space);
+function reopened(previous: AwayRecord, today: CalendarDay, days: number): AwayRecord {
+  if (days < AWAY_FROM_DAYS) return { openedOn: today, reported: null, checkIn: previous.checkIn };
+  const reported = { from: previous.openedOn, on: today };
+  return { openedOn: today, reported, checkIn: owedAfter(previous.checkIn, reported, days) };
 }
 
-function placeOfGarden(spaces: readonly GardenSpace[]): AwayPlace {
-  const tended = spaces.filter(tendedOverTheAbsence);
-  const only = tended.length === 1 ? tended[0] : undefined;
-  return only === undefined ? { kind: 'garden' } : { kind: 'space', name: only.name };
+function owedAfter(owed: OwedCheckIn | null, reported: Absence, days: number): OwedCheckIn | null {
+  const latest = { on: reported.on, latestFrom: reported.from };
+  if (owed !== null) return { from: owed.from, ...latest };
+  return days >= CHECK_IN_FROM_DAYS ? { from: reported.from, ...latest } : null;
+}
+
+export function checkedIn(record: AwayRecord): AwayRecord {
+  return record.checkIn === null ? record : { ...record, checkIn: null };
+}
+
+function owedCheckIn(record: AwayRecord | null): OwedCheckIn | null {
+  return record === null ? null : record.checkIn;
+}
+
+export function checkInOwed(record: AwayRecord | null): boolean {
+  return owedCheckIn(record) !== null;
 }
 
 function endedOn(season: Season, planting: Planting): CalendarDay {
@@ -62,33 +82,52 @@ function plantsThatFailed(season: Season): readonly Planting[] {
   );
 }
 
-function endingOf(season: Season, planting: Planting): AwayEnding | null {
-  const crop = season.crops.get(planting.crop_slug);
-  return crop === undefined
-    ? null
-    : { crop: crop.common_name.toLowerCase(), on: endedOn(season, planting) };
+interface LostPlant {
+  readonly name: string;
+  readonly on: CalendarDay;
 }
 
-function insideTheAbsence(ending: AwayEnding, from: CalendarDay, today: CalendarDay): boolean {
-  return ending.on > from && ending.on <= today;
+function lostOn(season: Season, planting: Planting, absence: Absence): CalendarDay | null {
+  const on = endedOn(season, planting);
+  return on > absence.from && on <= absence.on ? on : null;
 }
 
-function later(held: AwayEnding | null, ending: AwayEnding): AwayEnding {
-  return held !== null && held.on >= ending.on ? held : ending;
+function lostPlants(season: Season, absence: Absence): readonly LostPlant[] {
+  return plantsThatFailed(season).flatMap((planting) => {
+    const crop = season.crops.get(planting.crop_slug);
+    const on = lostOn(season, planting, absence);
+    return crop === undefined || on === null ? [] : [{ name: crop.common_name.toLowerCase(), on }];
+  });
 }
 
-function endedIn(season: Season, from: CalendarDay, today: CalendarDay): AwayEnding | null {
-  let latest: AwayEnding | null = null;
-  for (const planting of plantsThatFailed(season)) {
-    const ending = endingOf(season, planting);
-    if (ending === null || !insideTheAbsence(ending, from, today)) continue;
-    latest = later(latest, ending);
-  }
-  return latest;
+function lostIn(season: Season, absence: Absence): AwayLoss | null {
+  const lost = lostPlants(season, absence);
+  if (lost.length === 0) return null;
+  const days = [...new Set(lost.map((plant) => plant.on))];
+  return {
+    crops: [...new Set(lost.map((plant) => plant.name))],
+    on: days.length === 1 ? (days[0] ?? null) : null,
+  };
+}
+
+function daysAway(from: CalendarDay, on: CalendarDay): number {
+  return daysBetween(from, on) ?? 0;
 }
 
 function seasonHasTurned(season: Season, days: number): boolean {
   return days >= season.climate.growing_season_days;
+}
+
+function reportedOn(record: AwayRecord | null, today: CalendarDay): Absence | null {
+  if (record === null) return null;
+  const reported = record.reported;
+  return reported !== null && reported.on === today ? reported : null;
+}
+
+function awayOf(season: Season, reported: Absence, days: number): Away {
+  if (seasonHasTurned(season, days)) return { kind: 'season_turned', since: reported.from };
+  const lost = lostIn(season, reported);
+  return lost === null ? { kind: 'nothing_ended', days } : { kind: 'something_ended', days, lost };
 }
 
 export function awayFor(
@@ -96,16 +135,15 @@ export function awayFor(
   record: AwayRecord | null,
   today: CalendarDay,
 ): Away | null {
-  const reported = record?.reported ?? null;
-  if (reported?.on !== today) return null;
-  const days = daysBetween(reported.from, today);
-  if (days === null || days < AWAY_FROM_DAYS) return null;
-  const place = placeOfGarden(season.spaces);
-  if (seasonHasTurned(season, days)) {
-    return { kind: 'season_turned', place, since: reported.from };
-  }
-  const ending = endedIn(season, reported.from, today);
-  return ending === null
-    ? { kind: 'nothing_ended', place, days }
-    : { kind: 'something_ended', place, days, ending };
+  const reported = reportedOn(record, today);
+  if (reported === null) return null;
+  const days = daysBetween(reported.from, today) ?? 0;
+  return days < AWAY_FROM_DAYS ? null : awayOf(season, reported, days);
+}
+
+export function awayCheckIn(season: Season, record: AwayRecord | null): AwayCheckIn | null {
+  const absence = owedCheckIn(record);
+  if (absence === null) return null;
+  if (seasonHasTurned(season, daysAway(absence.latestFrom, absence.on))) return null;
+  return { days: daysAway(absence.from, absence.on), lost: lostIn(season, absence) };
 }
