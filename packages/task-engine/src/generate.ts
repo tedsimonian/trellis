@@ -86,7 +86,13 @@ import { askIfFinished, type FinishedTriggers } from './finished.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
-import { SEED_ROUTES, seedRouteOf, type SeedRoute } from './starting.js';
+import {
+  insistedRouteFor,
+  SEED_ROUTES,
+  seedRouteOf,
+  startingRoutesFor,
+  type SeedRoute,
+} from './starting.js';
 import { acquireRuleId } from './supply.js';
 import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
@@ -387,12 +393,34 @@ function sowingRouteFor(context: GenerationContext, item: ResolvedPlanting): See
   const { planting } = item;
   if (planting.status !== 'planned' || planting.source !== 'seed') return null;
   const standing = SEED_ROUTES.filter((route) => ROUTE_STANDS_HERE[route](context, item));
-  const chosen = seedRouteOf(planting);
-  if (chosen !== null) return standing.includes(chosen) ? chosen : null;
-  return standing.length === ONE_ROUTE ? (standing[0] ?? null) : null;
+  const wanted = seedRouteOf(planting) ?? onlyRoute(standing) ?? advisedSeedRoute(context, item);
+  return standing.find((route) => route === wanted) ?? null;
+}
+
+function onlyRoute(routes: readonly SeedRoute[]): SeedRoute | null {
+  return routes.length === ONE_ROUTE ? (routes[0] ?? null) : null;
+}
+
+function advisedSeedRoute(context: GenerationContext, item: ResolvedPlanting): SeedRoute | null {
+  const routes = startingRoutesFor({
+    crop: item.crop,
+    climate: context.climate,
+    at: passDay(context),
+    exposure: context.space.exposure,
+    containers: context.space.containers,
+    soilTemperatureC: todaysSoilTemperature(context),
+  });
+  const advised = routes.recommended ?? insistedRouteFor(routes);
+  return SEED_ROUTES.find((route) => route === advised) ?? null;
+}
+
+function todaysSoilTemperature(context: GenerationContext): number | null {
+  return todaysForecast(context)?.soil_temperature_c ?? null;
 }
 
 const ONE_ROUTE = 1;
+
+const FREEZING_C = 0;
 
 function wantsDirectSowing(context: GenerationContext, item: ResolvedPlanting): boolean {
   return sowingRouteFor(context, item) === 'where_it_grows';
@@ -1338,12 +1366,24 @@ function wateredRecentlyHold(
   };
 }
 
+function frozenGroundHold(context: GenerationContext): HoldDecision | null {
+  const today = todaysForecast(context);
+  if (today === undefined || today.temperature_max_c > FREEZING_C) return null;
+  return {
+    reason: `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and watering at or below freezing does the plants no good`,
+    said: "it's at or below freezing all day, so water would just freeze",
+    note: null,
+  };
+}
+
 function waterOutdoorHold(
   context: GenerationContext,
   crop: CropRecord,
   planting: Planting,
   facts: WaterFacts,
 ): HoldDecision | null {
+  const frozen = frozenGroundHold(context);
+  if (frozen !== null) return frozen;
   const recently = wateredRecentlyHold(context, crop, planting, facts);
   if (recently !== null) return recently;
   if (facts.horizon.rainfallMm >= facts.needOverCadence) {
