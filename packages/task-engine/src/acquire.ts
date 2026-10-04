@@ -308,7 +308,10 @@ function plantNeedOutdoors(
     supply: 'plant',
     item,
     neededOn: opens,
-    usableUntil: addDays(lastPlantingOutOfTheSeason(context, item), -run),
+    usableUntil: addDays(
+      lastPlantingOutOfTheSeason(context, item),
+      hardensOffIn(context.space.exposure) ? -run : 0,
+    ),
     citedField: 'sowing.hardening_off_days',
     plantCount,
     hardeningDays: run,
