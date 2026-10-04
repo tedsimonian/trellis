@@ -159,5 +159,6 @@ export function checkInChanges(
   return {
     endings: asked.flatMap((where) => endingOf(where, picks.get(where.plantingId)) ?? []),
     corrections: asked.flatMap((where) => correctionOf(where, picks.get(where.plantingId)) ?? []),
+    spoken: checkIn.spaces.map((space) => space.spaceId),
   };
 }

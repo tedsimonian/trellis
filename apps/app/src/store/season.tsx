@@ -51,7 +51,7 @@ import type { Removal } from '../model/what-goes';
 import { withoutRemoved } from './gone';
 import { withStageCorrected, type StageCorrection } from './corrected';
 import { withPlantingEnded, type Ending } from './ended';
-import { withCheckInApplied, type CheckInChanges } from './checked-in';
+import { withCheckInApplied, withCheckInSpoken, type CheckInChanges } from './checked-in';
 import {
   correctedSeason,
   endedSeason,
@@ -896,6 +896,19 @@ function withCheckedIn(
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const checked = withCheckInApplied(current, changes, answered);
+  return withCheckInSpoken(
+    replannedAfterCheckIn(current, checked, today, answered),
+    changes,
+    today,
+  );
+}
+
+function replannedAfterCheckIn(
+  current: WireSeededSeason,
+  checked: WireSeededSeason,
+  today: CalendarDay,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
   if (checked === current || !forecastStillReaches(checked, today)) return checked;
   return correctedSeason({
     wire: checked,
