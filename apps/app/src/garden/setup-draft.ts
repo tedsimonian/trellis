@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 import {
   ALREADY_FILLED_ANSWERS,
+  HOW_FAR_ALONG_ANSWERS,
   MATERIAL_ANSWERS,
   SUN_HOURS_ANSWERS,
   type OnboardingAnswers,
@@ -64,6 +65,7 @@ const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
         slug: z.string().min(1),
         route: z.enum(['under_cover', 'where_it_grows', 'bought_plants']),
         asked: z.boolean(),
+        along: z.enum(HOW_FAR_ALONG_ANSWERS).nullable(),
       }),
     ),
   }),
