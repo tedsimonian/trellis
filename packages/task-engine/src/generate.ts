@@ -22,6 +22,7 @@ import {
   GROWING_MEDIUM_NAMES,
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
   HEAT_RUN_LOOKAHEAD_DAYS,
+  COOL_SEASON_HEAT_ONSET_C,
   type HeldReason,
   isFinalPosition,
   isResting,
@@ -109,7 +110,7 @@ import {
   ventingIsManual,
   type VentCeiling,
 } from './greenhouse.js';
-import { firstHeatRun, type HeatRun } from './heat-run.js';
+import { firstHeatRun, type HeatOnset, type HeatRun } from './heat-run.js';
 import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
 import {
   DEFAULT_HARVEST_TEMPLATE,
@@ -324,9 +325,19 @@ function sowDirectHold(
 
 const EMERGES_AS: StageKey = 'seedling';
 
-function seedlingHeat(context: GenerationContext, crop: CropRecord): CropHeat | null {
+const COOL_SEASON_HEAT: HeatOnset = {
+  day_max_temp_c: { min: COOL_SEASON_HEAT_ONSET_C, max: COOL_SEASON_HEAT_ONSET_C },
+};
+
+function isCoolSeason(crop: CropRecord): boolean {
+  const tolerance = crop.suitability.frost_tolerance;
+  return tolerance === 'very_hardy' || tolerance === 'hardy' || tolerance === 'half_hardy';
+}
+
+function seedlingHeat(context: GenerationContext, crop: CropRecord): HeatOnset | null {
+  if (!standsInTheOutdoorForecast(context.space.exposure)) return null;
   const { heat } = crop;
-  if (heat === null || !standsInTheOutdoorForecast(context.space.exposure)) return null;
+  if (heat === null) return isCoolSeason(crop) ? COOL_SEASON_HEAT : null;
   return heat.stages_at_risk.includes(EMERGES_AS) ? heat : null;
 }
 

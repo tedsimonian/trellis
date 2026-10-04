@@ -63,6 +63,9 @@ export const HEAT_RUN_DAYS = 2;
 
 export const HEAT_RUN_LOOKAHEAD_DAYS = 3;
 
+/** The bottom of the 80 to 85 F Iowa State publishes for cool-season annuals as a class, for a hardy crop with no heat figure of its own. https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals */
+export const COOL_SEASON_HEAT_ONSET_C = 26.7;
+
 // The sign is not uniform: Minneapolis and Denver derive early, Boston and Portland late, so nothing downstream may assume a direction.
 /** Against the published NOAA NCEI 1991-2020 freeze normals at five lowland US stations, a 0 C ERA5-Land crossing lands -4 to +5 days from the published 32 F date, mean +0.6. */
 export const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
