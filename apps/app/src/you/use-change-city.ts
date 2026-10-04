@@ -1,5 +1,5 @@
 import { guardFrostDates } from '@trellis/climate/pure';
-import { useReducer } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import type { MovedBeds } from '../store/season';
 
 import type { PlaceQuestionHandle } from '../garden/place-question';
@@ -30,6 +30,13 @@ export function useChangeCity(
 ): ChangeCityHandle {
   const [state, dispatch] = useReducer(reduceChangeCity, NO_CHANGE);
   const clock = useClock();
+  const move = useRef<object | null>(null);
+  useEffect(
+    () => () => {
+      move.current = null;
+    },
+    [],
+  );
 
   const finder = placeFinder(
     {
@@ -73,28 +80,37 @@ export function useChangeCity(
       void finder.takeMatch(place);
     },
     back: () => {
+      move.current = null;
       if (backFromStep(state.step) === null) {
         onLeave();
         return;
       }
       dispatch({ type: 'back' });
     },
-    keep: onLeave,
+    keep: () => {
+      move.current = null;
+      onLeave();
+    },
     take: () => {
       if (state.found === null) return;
       dispatch({ type: 'askToMove' });
     },
     keepBeds: () => {
       if (state.found === null) return;
+      move.current = null;
       city.change(state.found);
       onLeave();
     },
     moveBeds: () => {
       const place = state.found;
       if (place === null) return;
+      const attempt = {};
+      move.current = attempt;
       dispatch({ type: 'working' });
       void forecastFor(place.location, clock).then(
         (forecast) => {
+          if (move.current !== attempt) return;
+          move.current = null;
           city.change(place);
           moveBeds({
             location: place.location,
@@ -106,6 +122,8 @@ export function useChangeCity(
           onLeave();
         },
         () => {
+          if (move.current !== attempt) return;
+          move.current = null;
           dispatch({ type: 'failed', message: couldNotGetWeather(place.location.label) });
         },
       );
