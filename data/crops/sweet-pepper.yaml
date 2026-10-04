@@ -5,7 +5,7 @@
 # (p90) frost date.
 
 slug: sweet-pepper
-version: 2
+version: 3
 common_name: Sweet pepper
 scientific_name: Capsicum annuum
 crop_family: solanaceae
@@ -358,7 +358,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Have the first two narrow seed leaves opened above the compost?
+      prompt: Have the first two narrow seed leaves opened above the soil?
     typical_duration_days: { min: 21, max: 28 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: very_tender

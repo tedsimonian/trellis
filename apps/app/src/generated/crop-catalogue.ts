@@ -12,7 +12,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   aubergine: {
     slug: 'aubergine',
-    version: 2,
+    version: 3,
     common_name: 'Aubergine',
     scientific_name: 'Solanum melongena',
     crop_family: 'solanaceae',
@@ -369,7 +369,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see the first pair of seed leaves standing above the compost?',
+          prompt: 'Can you see the first pair of seed leaves standing above the soil?',
         },
         typical_duration_days: {
           min: 14,
@@ -512,7 +512,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   basil: {
     slug: 'basil',
-    version: 4,
+    version: 5,
     common_name: 'Basil',
     scientific_name: 'Ocimum basilicum',
     gbif_usage_key: 2927096,
@@ -988,7 +988,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Have the first two rounded seed leaves opened above the compost?',
+          prompt: 'Have the first two rounded seed leaves opened above the soil?',
         },
         typical_duration_days: {
           min: 10,
@@ -1097,7 +1097,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Root rot',
         symptoms: ['Soft brown patches on the root', 'A sour smell when the root is pulled'],
         stages_affected: ['seedling', 'vegetative'],
-        conditions_that_favour_it: 'Compost that stays wet, and pots with no drainage',
+        conditions_that_favour_it: 'Soil that stays wet, and pots with no drainage',
         severity: 'moderate',
       },
     ],
@@ -1627,7 +1627,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   broccoli: {
     slug: 'broccoli',
-    version: 3,
+    version: 4,
     common_name: 'Broccoli',
     scientific_name: 'Brassica oleracea var. italica',
     crop_family: 'brassica',
@@ -2072,7 +2072,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Have the first two rounded seed leaves opened above the compost?',
+          prompt: 'Have the first two rounded seed leaves opened above the soil?',
         },
         typical_duration_days: {
           min: 10,
@@ -2760,7 +2760,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cabbage: {
     slug: 'cabbage',
-    version: 3,
+    version: 4,
     common_name: 'Cabbage',
     scientific_name: 'Brassica oleracea var. capitata',
     crop_family: 'brassica',
@@ -3161,7 +3161,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Have the first two rounded seed leaves opened above the compost?',
+          prompt: 'Have the first two rounded seed leaves opened above the soil?',
         },
         typical_duration_days: {
           min: 10,
@@ -5925,7 +5925,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'cherry-tomato': {
     slug: 'cherry-tomato',
-    version: 3,
+    version: 4,
     common_name: 'Cherry tomato',
     scientific_name: 'Solanum lycopersicum var. cerasiforme',
     gbif_usage_key: 2930137,
@@ -6463,7 +6463,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Have the first two rounded seed leaves opened above the compost?',
+          prompt: 'Have the first two rounded seed leaves opened above the soil?',
         },
         typical_duration_days: {
           min: 10,
@@ -8745,7 +8745,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   kale: {
     slug: 'kale',
-    version: 2,
+    version: 3,
     common_name: 'Kale',
     scientific_name: 'Brassica oleracea var. acephala',
     crop_family: 'brassica',
@@ -9128,7 +9128,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see the first pair of seed leaves standing above the compost?',
+          prompt: 'Can you see the first pair of seed leaves standing above the soil?',
         },
         typical_duration_days: {
           min: 10,
@@ -16479,7 +16479,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'sweet-pepper': {
     slug: 'sweet-pepper',
-    version: 2,
+    version: 3,
     common_name: 'Sweet pepper',
     scientific_name: 'Capsicum annuum',
     crop_family: 'solanaceae',
@@ -16888,7 +16888,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Have the first two narrow seed leaves opened above the compost?',
+          prompt: 'Have the first two narrow seed leaves opened above the soil?',
         },
         typical_duration_days: {
           min: 21,

@@ -5,7 +5,7 @@
 # ones extremely hardy, which is a different claim from surviving a light frost.
 
 slug: kale
-version: 2
+version: 3
 common_name: Kale
 scientific_name: Brassica oleracea var. acephala
 crop_family: brassica
@@ -361,7 +361,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see the first pair of seed leaves standing above the compost?
+      prompt: Can you see the first pair of seed leaves standing above the soil?
     typical_duration_days: { min: 10, max: 14 }
     water_mm_per_week: 12.7
     frost_tolerance_at_stage: very_hardy

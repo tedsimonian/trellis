@@ -6,7 +6,7 @@
 # date than the average last frost, and the difference is the whole plant.
 
 slug: basil
-version: 4
+version: 5
 common_name: Basil
 scientific_name: Ocimum basilicum
 gbif_usage_key: 2927096
@@ -485,7 +485,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Have the first two rounded seed leaves opened above the compost?
+      prompt: Have the first two rounded seed leaves opened above the soil?
     typical_duration_days: { min: 10, max: 21 }
     frost_tolerance_at_stage: very_tender
     task_cadence_days: 2
@@ -572,7 +572,7 @@ problems:
       - Soft brown patches on the root
       - A sour smell when the root is pulled
     stages_affected: [seedling, vegetative]
-    conditions_that_favour_it: Compost that stays wet, and pots with no drainage
+    conditions_that_favour_it: Soil that stays wet, and pots with no drainage
     severity: moderate
 
 regional_overrides: []
