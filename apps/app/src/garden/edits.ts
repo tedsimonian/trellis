@@ -1,4 +1,3 @@
-import { calendarDay } from '@trellis/domain';
 import type {
   CalendarDay,
   Container,
@@ -578,33 +577,13 @@ function jobsDoneOwed(
   );
 }
 
-function jobsUndoneOwed(
-  space: GardenSpace,
-  planting: Planting,
-  known: PublishedAnswers,
-): readonly GardenEdit[] {
-  const done = new Set(planting.jobs_done.map((row) => row.template_id));
-  const prefix = `${planting.id}:`;
-  return Object.keys(known.jobsDone).flatMap((key) => {
-    if (!key.startsWith(prefix)) return [];
-    const templateId = key.slice(prefix.length);
-    if (templateId.includes(':') || done.has(templateId)) return [];
-    return [{ kind: 'jobUndone' as const, spaceId: space.id, plantingId: planting.id, templateId }];
-  });
-}
-
 function wateredOwed(
   space: GardenSpace,
   planting: Planting,
   known: PublishedAnswers,
 ): GardenEdit | null {
   const on = planting.last_watered_on;
-  const held = known.watered[planting.id];
-  if (held === on) return null;
-  if (held !== undefined && (on === undefined || on < held)) {
-    return { kind: 'wateredBack', spaceId: space.id, plantingId: planting.id, on: on ?? null };
-  }
-  if (on === undefined) return null;
+  if (on === undefined || known.watered[planting.id] === on) return null;
   return { kind: 'watered', spaceId: space.id, plantingId: planting.id, on };
 }
 
@@ -683,7 +662,6 @@ function plantOwes(
     movedOwed(space, planting, known),
     ...marksOwed(space, planting, known),
     ...jobsDoneOwed(space, planting, known),
-    ...jobsUndoneOwed(space, planting, known),
     wateredOwed(space, planting, known),
     hardeningOwed(space, planting, known),
     shadedOwed(space, planting, known),
@@ -835,53 +813,13 @@ function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEd
   ];
 }
 
-function goneOwed(spaces: readonly GardenSpace[], known: PublishedAnswers): readonly GardenEdit[] {
-  const standing = new Set(spaces.flatMap((space) => space.plantings.map((one) => one.id)));
-  return Object.keys(known.counts).flatMap((plantingId) => {
-    const on = known.sown[plantingId];
-    if (standing.has(plantingId) || on === undefined) return [];
-    const containerId = known.containers[plantingId];
-    const space = spaces.find((one) => one.containers.some((held) => held.id === containerId));
-    return space === undefined
-      ? []
-      : [{ kind: 'gone' as const, spaceId: space.id, plantingId, on: calendarDay(on) }];
-  });
-}
-
-function unsownOwed(
-  spaces: readonly GardenSpace[],
-  known: PublishedAnswers,
-  takenBack: ReadonlySet<string>,
-): readonly GardenEdit[] {
-  return spaces.flatMap((space) =>
-    space.plantings.flatMap((planting) =>
-      planting.status !== 'planned' ||
-      !takenBack.has(planting.id) ||
-      known.sown[planting.id] === undefined
-        ? []
-        : [
-            {
-              kind: 'unsown' as const,
-              spaceId: space.id,
-              plantingId: planting.id,
-              stageKey: planting.current_stage_key,
-              on: planting.stage_entered_on,
-            },
-          ],
-    ),
-  );
-}
-
 export function editsOwed(
   spaces: readonly GardenSpace[],
   known: PublishedAnswers,
-  takenBack: ReadonlySet<string>,
 ): readonly GardenEdit[] {
-  return [
-    ...spaces.flatMap((space) => owedBy(space, known)),
-    ...unsownOwed(spaces, known, takenBack),
-    ...goneOwed(spaces, known),
-  ].flatMap((edit) => (edit === null ? [] : [edit]));
+  return spaces
+    .flatMap((space) => owedBy(space, known))
+    .flatMap((edit) => (edit === null ? [] : [edit]));
 }
 
 type Recorded<K extends GardenEdit['kind']> = (

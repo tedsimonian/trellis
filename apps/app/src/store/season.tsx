@@ -39,7 +39,14 @@ import {
   type GardenFitting,
   type Season,
 } from '../model/season';
-import { ANSWER_BEFORE_KEY, SEASON_KEY } from '../device/device-keys';
+import { ANSWER_BEFORE_KEY, ANSWER_REVERSALS_KEY, SEASON_KEY } from '../device/device-keys';
+import {
+  NO_REVERSALS,
+  reversalsBetween,
+  reversalsFrom,
+  sameReversal,
+  type Reversal,
+} from '../garden/reversals';
 import { answerSettles } from '../model/answer-log';
 import type { Answer } from '../model/job-answer';
 import { useSettledJobs } from './answers';
@@ -80,7 +87,6 @@ import {
   answerBefore,
   answersBeforeFrom,
   answersBeforeOn,
-  plantingsUnsownBy,
   withAfterPinned,
   withAnswerTakenBack,
   NOTHING_BEFORE,
@@ -132,8 +138,8 @@ export interface SeasonHandle {
   readonly keepBefore: (taskIds: readonly string[], answeredOn: CalendarDay) => void;
   readonly changeable: (today: CalendarDay) => ReadonlySet<string>;
   readonly takeBack: (taskId: string, answer: Answer, today: CalendarDay) => void;
-  readonly unsownByTakeBack: ReadonlySet<string>;
-  readonly forgetUnsown: (plantingIds: readonly string[]) => void;
+  readonly reversals: readonly Reversal[];
+  readonly settleReversals: (settled: readonly Reversal[]) => void;
   readonly checkIn: (changes: CheckInChanges, today: CalendarDay) => void;
   readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
   readonly restContainer: (
@@ -242,8 +248,18 @@ export function SeasonProvider({
   useEffect(() => {
     latest.current = wire;
   }, [wire]);
-  const [befores, changeBefores] = useAnswersBefore();
-  const [unsownByTakeBack, setUnsownByTakeBack] = useState<ReadonlySet<string>>(new Set());
+  const [befores, changeBefores] = useStoredOnPhone(
+    ANSWER_BEFORE_KEY,
+    answersBeforeFrom,
+    NOTHING_BEFORE,
+    beforesKept,
+  );
+  const [reversals, changeReversals] = useStoredOnPhone(
+    ANSWER_REVERSALS_KEY,
+    reversalsFrom,
+    NO_REVERSALS,
+    reversalsKept,
+  );
 
   useEffect(() => {
     let alive = true;
@@ -393,9 +409,10 @@ export function SeasonProvider({
     changeBefores((stored) =>
       Object.fromEntries(Object.entries(stored).filter(([id]) => id !== taskId)),
     );
-    const unsown = latest.current === null ? [] : plantingsUnsownBy(latest.current, before);
-    if (unsown.length > 0) {
-      setUnsownByTakeBack((current) => new Set([...current, ...unsown]));
+    const current = latest.current;
+    if (current !== null) {
+      const owed = reversalsBetween(current.spaces, withAnswerTakenBack(current, before).spaces);
+      if (owed.length > 0) changeReversals((held) => [...held, ...owed]);
     }
     const settled = answeredWith(answered.current, taskId, answerSettles(answer));
     setWire((current) =>
@@ -403,10 +420,10 @@ export function SeasonProvider({
     );
   };
 
-  const forgetUnsown = (plantingIds: readonly string[]): void => {
-    if (plantingIds.length === 0) return;
-    setUnsownByTakeBack(
-      (current) => new Set([...current].filter((id) => !plantingIds.includes(id))),
+  const settleReversals = (settled: readonly Reversal[]): void => {
+    if (settled.length === 0) return;
+    changeReversals((held) =>
+      held.filter((reversal) => !settled.some((one) => sameReversal(one, reversal))),
     );
   };
 
@@ -684,8 +701,8 @@ export function SeasonProvider({
         keepBefore,
         changeable,
         takeBack,
-        unsownByTakeBack,
-        forgetUnsown,
+        reversals,
+        settleReversals,
         checkIn,
         grow,
         refreshForecast,
@@ -1048,38 +1065,48 @@ function answeredWith(
   return next;
 }
 
-function useAnswersBefore(): readonly [
-  AnswersBefore,
-  (change: (stored: AnswersBefore) => AnswersBefore) => void,
-] {
-  const [befores, setBefores] = useState<AnswersBefore | null>(null);
-  const stored = useRef<AnswersBefore | null>(null);
+function beforesKept(read: AnswersBefore, held: AnswersBefore): AnswersBefore {
+  return { ...read, ...held };
+}
+
+function reversalsKept(read: readonly Reversal[], held: readonly Reversal[]): readonly Reversal[] {
+  return [...read, ...held];
+}
+
+function useStoredOnPhone<TStored>(
+  key: string,
+  readFrom: (raw: string | null) => TStored,
+  empty: TStored,
+  merged: (read: TStored, held: TStored) => TStored,
+): readonly [TStored, (change: (stored: TStored) => TStored) => void] {
+  const [value, setValue] = useState<TStored | null>(null);
+  const stored = useRef<TStored | null>(null);
 
   useEffect(() => {
     let alive = true;
-    void AsyncStorage.getItem(ANSWER_BEFORE_KEY).then((raw) => {
+    void AsyncStorage.getItem(key).then((raw) => {
       if (!alive) return;
-      const read = answersBeforeFrom(raw);
+      const read = readFrom(raw);
       stored.current = read;
-      setBefores((current) => (current === null ? read : { ...read, ...current }));
+      setValue((current) => (current === null ? read : merged(read, current)));
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [key, readFrom, merged]);
 
   useEffect(() => {
-    if (befores === null || stored.current === null || befores === stored.current) return;
-    stored.current = befores;
-    AsyncStorage.setItem(ANSWER_BEFORE_KEY, JSON.stringify(befores)).catch(() => {
+    if (value === null || stored.current === null || value === stored.current) return;
+    stored.current = value;
+    AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {
       // Storage refused.
     });
-  }, [befores]);
+  }, [key, value]);
 
   return [
-    befores ?? NOTHING_BEFORE,
+    value ?? empty,
     (change) => {
-      setBefores((current) => change(current ?? NOTHING_BEFORE));
+      setValue((current) => change(current ?? empty));
     },
   ];
 }

@@ -28,11 +28,14 @@ the log changes, so a later answer to the same plant today is not lost.
 
 The account's plant rows follow the phone's plant, as for any answer. Three writes a Done travels
 through only ever move forward, so a step back has its own write: the plant goes back to planned,
-a job done is unset, and the day last watered goes back. A batch the phone no longer holds is taken
-out the way a removed plant is. The phone sends these only when it saw the value move forward and
-then back, so a second phone holding older values never pulls the account back. A plant goes back
-to planned on the account only when a changed answer put it back; a resowing still stays on the
-phone.
+a job done is unset, and the day last watered goes back. A batch the Done added is taken out the way
+a removed plant is.
+
+When the answer is taken back, the phone compares the plant before and after the restore and keeps
+the step backs it owes under its own key, beside the day's copy. They are sent with the other edits
+and dropped once sent. So a phone restarted at any time after the Done, or one with no signal, still
+sends them. A step back is also dropped once the plant no longer stands where it put it, so a plant
+sown again, or watered again, is never pulled back later. A resowing is never sent as a step back.
 
 ## How the diary stays append-only
 
@@ -50,7 +53,3 @@ nothing to put back, so the entry offers no change.
 
 A new kind of answer, or a new column on `answers`. The change is a Not today or a Didn't do it row,
 sent the way `decisions/0045` sends every answer.
-
-Undoing a step back the phone did not see. A phone restarted between the change and the send has
-no record that the plant moved forward, so the account keeps the Done's effects until it is
-changed again.

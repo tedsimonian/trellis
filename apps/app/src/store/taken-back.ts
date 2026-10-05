@@ -190,13 +190,3 @@ export function withAnswerTakenBack(
   const spaces = wire.spaces.map((space) => takenBackSpace(space, held, after, before.sown));
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }
-
-export function plantingsUnsownBy(wire: WireSeededSeason, before: AnswerBefore): readonly string[] {
-  return before.plantings
-    .filter((planting) => planting.status === 'planned')
-    .filter((planting) => {
-      const now = plantingIn(wire, planting.id);
-      return now !== undefined && now.status !== 'planned';
-    })
-    .map((planting) => planting.id);
-}

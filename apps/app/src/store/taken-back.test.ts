@@ -9,13 +9,9 @@ import type { AnswerLog, AnswerRecord } from '../model/answer-log';
 import { revivedCard } from '../model/answered-cards';
 import type { Season } from '../model/season';
 import { withStageCorrected } from './corrected';
+import { reversalsBetween, reversalsFrom, reversalStands } from '../garden/reversals';
 import { observationsFrom, withObservations } from './observed';
-import {
-  answerBefore,
-  plantingsUnsownBy,
-  withAfterPinned,
-  withAnswerTakenBack,
-} from './taken-back';
+import { answerBefore, withAfterPinned, withAnswerTakenBack } from './taken-back';
 import { wateringsFrom, withWaterings } from './watered';
 
 const TODAY = calendarDay('2027-06-20');
@@ -175,14 +171,30 @@ void test('a stage set back by hand after the answer stays when the answer chang
   assert.equal(changed.stage_entered_on, TODAY);
 });
 
-void test('only a plant the changed answer moved back to planned counts as unsown by it', () => {
+void test('a watering changed after a restart still steps the account back', () => {
+  const before = beforeOf(wire, WATERING.id);
+  const watered = answered(wire, [done(WATERING.id, '08:00')]);
+
+  const restored = withAnswerTakenBack(watered, before);
+
+  const owed = reversalsBetween(watered.spaces, restored.spaces);
+  assert.deepEqual(owed, [{ kind: 'wateredBack', spaceId: 's1', plantingId: 'p1', on: null }]);
+  const afterRestart = reversalsFrom(JSON.stringify(owed));
+  assert.deepEqual(afterRestart, owed);
+  assert.ok(afterRestart.every((reversal) => reversalStands(restored.spaces, reversal)));
+});
+
+void test('an unsowing owed by a changed answer lapses once the plant is sown again', () => {
   const planned = {
     ...wire,
     spaces: [{ ...wire.spaces[0], plantings: [{ ...planting, status: 'planned' }] }],
   } as unknown as WireSeededSeason;
-  const before = beforeOf(planned, WATERING.id);
-  const otherBefore = beforeOf(wire, WATERING.id);
 
-  assert.deepEqual(plantingsUnsownBy(wire, before), ['p1']);
-  assert.deepEqual(plantingsUnsownBy(wire, otherBefore), []);
+  const owed = reversalsBetween(wire.spaces, planned.spaces);
+  assert.deepEqual(
+    owed.map((reversal) => reversal.kind),
+    ['unsown'],
+  );
+  assert.ok(owed.every((reversal) => reversalStands(planned.spaces, reversal)));
+  assert.ok(owed.every((reversal) => !reversalStands(wire.spaces, reversal)));
 });

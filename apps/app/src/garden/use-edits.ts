@@ -50,6 +50,7 @@ import {
 import { readMeasuredCell } from './measured-cell-store';
 import { readOwnSpaces } from './post-planting';
 import { publishEdits } from './publish-edit';
+import { reversalStands, type Reversal } from './reversals';
 
 const STEPS = {
   readIdentities,
@@ -101,38 +102,34 @@ interface Held {
 async function runOnce(
   held: { current: Held },
   spaces: readonly GardenSpace[],
-  takenBack: ReadonlySet<string>,
-  forgetUnsown: (plantingIds: readonly string[]) => void,
+  reversals: readonly Reversal[],
+  settle: (settled: readonly Reversal[]) => void,
   cellKey: string,
 ): Promise<void> {
-  const owed = editsOwed(spaces, held.current.known, takenBack);
+  const owed = [...reversals, ...editsOwed(spaces, held.current.known)];
   if (owed.length === 0) return;
   const { sent, refused } = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
   sayEditRefused(refused);
   held.current = { ...held.current, known: knownAfter(spaces, held.current.known, sent) };
-  forgetUnsown(sent.flatMap((edit) => (edit.kind === 'unsown' ? [edit.plantingId] : [])));
+  settle(reversals.filter((reversal) => sent.includes(reversal)));
 }
 
-function owedAfterTick(
-  held: { current: Held },
-  spaces: readonly GardenSpace[],
-  takenBack: ReadonlySet<string>,
-): boolean {
-  const owed = editsOwed(spaces, held.current.tried, takenBack);
+function owedAfterTick(held: { current: Held }, spaces: readonly GardenSpace[]): boolean {
+  const owed = editsOwed(spaces, held.current.tried);
   held.current = {
     known: knownAfter(spaces, held.current.known, []),
     tried: knownAfter(spaces, held.current.tried, owed),
   };
-  if (editsOwed(spaces, held.current.known, takenBack).length === 0) sayEditRefused([]);
+  if (editsOwed(spaces, held.current.known).length === 0) sayEditRefused([]);
   return owed.length > 0;
 }
 
 export function useGardenEdits(): void {
-  const { season, unsownByTakeBack, forgetUnsown } = useSeasonStore();
-  const forget = useRef(forgetUnsown);
+  const { season, reversals, settleReversals } = useSeasonStore();
+  const settle = useRef(settleReversals);
   useEffect(() => {
-    forget.current = forgetUnsown;
-  }, [forgetUnsown]);
+    settle.current = settleReversals;
+  }, [settleReversals]);
   const clock = useClock();
   const held = useRef<Held>({ known: NOTHING_PUBLISHED, tried: NOTHING_PUBLISHED });
   const acted = useRef<Date | null>(null);
@@ -146,13 +143,17 @@ export function useGardenEdits(): void {
       acted.current = clock;
       held.current = { ...held.current, tried: held.current.known };
     }
-    if (!owedAfterTick(held, spaces, unsownByTakeBack)) return;
-    const forgetSent = (ids: readonly string[]): void => {
-      forget.current(ids);
+    const standing = reversals.filter((reversal) => reversalStands(spaces, reversal));
+    if (standing.length < reversals.length) {
+      settle.current(reversals.filter((reversal) => !standing.includes(reversal)));
+    }
+    if (!owedAfterTick(held, spaces) && standing.length === 0) return;
+    const settleSent = (settled: readonly Reversal[]): void => {
+      settle.current(settled);
     };
     queue.current = queue.current.then(
-      () => runOnce(held, spaces, unsownByTakeBack, forgetSent, cellKey),
-      () => runOnce(held, spaces, unsownByTakeBack, forgetSent, cellKey),
+      () => runOnce(held, spaces, standing, settleSent, cellKey),
+      () => runOnce(held, spaces, standing, settleSent, cellKey),
     );
-  }, [season, unsownByTakeBack, clock]);
+  }, [season, reversals, clock]);
 }
