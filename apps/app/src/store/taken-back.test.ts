@@ -9,7 +9,7 @@ import type { AnswerLog, AnswerRecord } from '../model/answer-log';
 import { revivedCard } from '../model/answered-cards';
 import type { Season } from '../model/season';
 import { withStageCorrected } from './corrected';
-import { reversalsBetween, reversalsFrom, reversalStands } from '../garden/reversals';
+import { reversalsBetween, reversalsFrom, reversalStands } from '../model/reversals';
 import { observationsFrom, withObservations } from './observed';
 import { answerBefore, withAfterPinned, withAnswerTakenBack } from './taken-back';
 import { wateringsFrom, withWaterings } from './watered';
@@ -52,6 +52,7 @@ const card = (id: string, family: string, templateId: string): WireCandidate =>
     planting_id: 'p1',
     family,
     template_id: templateId,
+    slot_values: {},
     window_start: '2027-06-20T00:00:00.000Z',
     window_end: '2027-06-21T00:00:00.000Z',
   }) as unknown as WireCandidate;
