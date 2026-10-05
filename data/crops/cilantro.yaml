@@ -1,0 +1,581 @@
+# Cilantro. Curated from tier 1 extension sources only.
+#
+# Cilantro is `half_hardy`, so the generator anchors its frost-relative offsets
+# on the average (p50) last frost date. The sowing window sits at the last frost
+# because four tier 1 sources say to sow once the danger of frost has passed.
+
+slug: cilantro
+version: 1
+common_name: Cilantro
+regional_names:
+  GB: Coriander
+scientific_name: Coriandrum sativum
+crop_family: apiaceae
+crop_category: herb
+lifecycle: annual
+# Easy to start and quick to pick, and it runs to seed in a hot spell. The risk
+# is timing, which is why it is not the easiest crop in the set.
+difficulty: 2
+flower_sexes: [perfect]
+
+# How it is drawn in the garden plot. Uncited: no extension source publishes
+# what a plant looks like from above.
+appearance:
+  # Leafy stems picked a few at a time and never lifted.
+  archetype: herb
+  leaf: leaf2
+  # A lighter, yellower green than basil, so the two herbs read apart on the same
+  # shape. What a gardener picks is the leaf, so the harvested part states the
+  # same green.
+  crop_part: '#7FB75A'
+
+suitability:
+  # Clemson: plants "prefer at least six hours of sun per day". Utah State and
+  # Illinois both say full sun.
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  # Oregon State: mature plants tolerate light freezing. Utah State, Iowa State,
+  # Clemson and Illinois all sow outdoors once the danger of frost has passed.
+  frost_tolerance: half_hardy
+  container_suitable: true
+  # University of Wisconsin: small plants including cilantro need a container of
+  # at least two gallons that is four to six inches deep. The record takes the
+  # deeper end, because Oregon State describes a long taproot. Six inches is
+  # 15.2 cm.
+  container_depth_min_cm: 15.2
+  # Two gallons is 7.6 L.
+  container_volume_min_l: 7.6
+  container_kinds: [plot, container]
+  # Penn State names cilantro among the herbs for an indoor garden and says it
+  # tolerates low light, and for lights it gives 14 to 16 hours. Iowa State lists
+  # it among the best herbs for indoors and calls for supplemental light where a
+  # window is not enough. Utah State says it can be grown indoors in a deep
+  # container.
+  indoor_viable: yes_with_grow_light
+  # Oregon State: in the cooler, shorter days of spring or fall the plants grow
+  # leaves for weeks or months before flowering. See the conflict note.
+  daylength_sensitivity: long_day
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: The Cilantro-Coriander Connection
+      url: https://hgic.clemson.edu/the-cilantro-coriander-connection/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Growing conditions, sun and containers
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cilantro/Coriander in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cilantro-coriander-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Planting, sun, and the indoor growing section
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Cilantro
+      url: https://extension.illinois.edu/herbs/cilantro
+      read_on: 2026-10-05
+      curator: ted
+      locator: Light, and sowing after danger of frost
+    - tier: 1
+      publisher: Oregon State University Extension Service
+      title: How to grow cilantro for leaves, or coriander seeds
+      url: https://extension.oregonstate.edu/news/how-grow-cilantro-leaves-or-coriander-seeds
+      read_on: 2026-10-05
+      curator: ted
+      locator: Seed and light freezing, the taproot, and the cooler shorter days of spring and fall
+    - tier: 1
+      publisher: University of Wisconsin-Madison Extension
+      title: Growing Vegetables in Containers
+      url: https://hort.extension.wisc.edu/articles/growing-vegetables-containers/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Container size, the group of smaller plants that includes cilantro
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-10-05
+      curator: ted
+      locator: Container herb gardens, pot sizes for small herbs
+    - tier: 1
+      publisher: Penn State Extension
+      title: Growing Herbs Indoors
+      url: https://extension.psu.edu/growing-herbs-indoors
+      read_on: 2026-10-05
+      curator: ted
+      locator: Great options for an indoor herb garden, low light herbs, and supplemental lighting
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Which herbs are best for growing indoors?
+      url: https://yardandgarden.extension.iastate.edu/faq/which-herbs-are-best-growing-indoors
+      read_on: 2026-10-05
+      curator: ted
+      locator: The list of herbs that are good candidates to grow indoors
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Herbs Indoors
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-herbs-indoors
+      read_on: 2026-10-05
+      curator: ted
+      locator: Best Herbs for Indoors, and Providing More Light
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Herbs in Containers and Indoors
+      url: https://extension.umd.edu/resource/growing-herbs-containers-and-indoors
+      read_on: 2026-10-05
+      curator: ted
+      locator: Indoor herb gardening, window and grow light guidance
+  conflicts:
+    - field: sun_requirement
+      resolution: unresolved
+      note: >-
+        Clemson, Utah State and Illinois say full sun. Maryland's page on
+        cilantro prefers light afternoon shade and plants that are shaded by
+        other plants, and NC State lists full sun or partial shade. Oregon State
+        also suggests a cool or semi-shaded place in the warm season, to hold
+        off flowering. The record takes the six hour figure Clemson publishes,
+        because it is the only one with hours behind it, and the shade advice
+        is a hot-weather measure rather than a growing requirement.
+    - field: frost_tolerance
+      resolution: unresolved
+      note: >-
+        Oregon State says mature plants tolerate light freezing and sows from
+        early spring. Utah State, Iowa State, Clemson and Illinois sow after the
+        danger of frost has passed, and none publishes how cold a plant
+        survives. The record takes the light-freeze reading for the plant and
+        the later sowing date for the seed, which is the safe direction.
+    - field: container_depth_min_cm
+      resolution: widened_range
+      note: >-
+        Wisconsin gives a range of four to six inches for the group of smaller
+        plants that includes cilantro, and Maryland and Utah State give no
+        depth. The record takes the deeper end, because Oregon State and NC State
+        both warn that the taproot is long and easily damaged. The volume is
+        Wisconsin's two gallons. Maryland says two to five gallons for small
+        herbs.
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Sources disagree on whether a window is light enough. Penn State says
+        cilantro tolerates low light and needs only 2 to 6 hours of direct sun,
+        and Iowa State accepts a bright window. Maryland says lights are
+        necessary in winter. The record takes the stricter reading, because an
+        indoor plan runs through the winter, when a window gives the least
+        light.
+    - field: daylength_sensitivity
+      resolution: unresolved
+      note: >-
+        Only Oregon State ties flowering to day length, in the contrast between
+        long summer days and the shorter days of spring and fall. The other
+        sources speak of heat alone. One source is not three, so the record
+        states the reading as long_day and the group is medium rather than high.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Clemson: a pH of 6 to 7. It is the only source that publishes one.
+  ph: { min: 6.0, max: 7.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: The Cilantro-Coriander Connection
+      url: https://hgic.clemson.edu/the-cilantro-coriander-connection/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil, pH and organic matter
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cilantro/Coriander in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cilantro-coriander-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soils, well drained and moderately fertile
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Cilantro
+      url: https://extension.illinois.edu/herbs/cilantro
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil, average well-drained garden soil
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-10-05
+      curator: ted
+      locator: Potting media that drain well
+  conflicts:
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Only Clemson publishes a pH band for cilantro. Utah State and Illinois
+        describe a well-drained soil and give no pH. The band is one source's
+        figure, which is why the group is medium rather than high.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for cilantro, so the
+        allow-list is a reading of two things that are published. Utah State,
+        Illinois and Clemson describe a well-drained garden soil for the ground,
+        and NC State and Maryland say a container takes a soilless mix that
+        drains well. The reading is why the group is medium rather than high.
+
+sowing:
+  # Direct sown only. Oregon State says the long taproot makes transplanting
+  # difficult and NC State says to take care not to damage it. Utah State does
+  # describe starting seed indoors 4 to 6 weeks before transplanting, but no
+  # source publishes a hardening-off period, so the record does not claim a
+  # route it cannot schedule.
+  propagation_methods: [direct_sow]
+  # One sowing a season. Maryland says every 2 to 3 weeks and Illinois every 3 to
+  # 4 weeks, and Oregon State and Utah State say every few weeks. The record
+  # states no interval: see the conflict note.
+  succession_habit: single_sowing
+  # Utah State, Iowa State, Clemson and Illinois: sow after the danger of frost
+  # has passed, so the offset from the last frost is zero.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Oregon State sows again in early autumn and NC State has a fall planting, so
+  # there is a sowing left after the band above shuts. The day it shuts on is
+  # read from this record's own days to maturity, counted back from the first
+  # autumn frost.
+  late_sowing_habit: counted_back_from_frost
+  # Oregon State: seeds germinate at soil temperatures of 55 to 68 F, which is
+  # 12.8 to 20.0 C.
+  soil_temp_germination_optimal_c: { min: 12.8, max: 20.0 }
+  # Clemson gives a quarter inch, Utah State a quarter to a half and Oregon State
+  # a half. A quarter inch is 6.4 mm and a half is 12.7 mm.
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  # Iowa State says 7 to 10 days. Utah State says about 21.
+  germination_days: { min: 7, max: 21 }
+  # Illinois gives 28 to 40 days for the Leisure cultivar and NC State's crop
+  # guide gives 45 to 70 days from sowing for leaves.
+  days_to_maturity: { min: 28, max: 70 }
+  days_to_maturity_basis: sowing
+  # Utah State seeds a leaf crop 2 inches apart, which is 5.1 cm.
+  sow_spacing_cm: { min: 5.1, max: 5.1 }
+  # What the row is thinned to. Clemson gives 6 to 8 inches, Maryland 7 to 10,
+  # Oregon State 8 and Iowa State 12, which is 15.2 to 30.5 cm.
+  spacing_in_row_cm: { min: 15.2, max: 30.5 }
+  # Clemson gives 1 foot, Utah State at least 15 inches and Oregon State 18 to 24
+  # inches, which is 30.5 to 61.0 cm.
+  row_spacing_cm: { min: 30.5, max: 61.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cilantro/Coriander in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cilantro-coriander-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Planting and spacing, seed depth, germination and the 15 inches between rows
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: 'Cilantro: A Plant with Two Identities'
+      url: https://www.extension.iastate.edu/newsrel/2004/may04/may0403.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Planting, germination in 7 to 10 days, and thinning
+    - tier: 1
+      publisher: Oregon State University Extension Service
+      title: How to grow cilantro for leaves, or coriander seeds
+      url: https://extension.oregonstate.edu/news/how-grow-cilantro-leaves-or-coriander-seeds
+      read_on: 2026-10-05
+      curator: ted
+      locator: Seed germination temperature, planting details, and sowing again in early autumn
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: The Cilantro-Coriander Connection
+      url: https://hgic.clemson.edu/the-cilantro-coriander-connection/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Seed depth, thinning, and the 1 foot between rows
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Cilantro/Coriander
+      url: https://extension.umd.edu/resource/cilantrocoriander
+      read_on: 2026-10-05
+      curator: ted
+      locator: Thinning, and sowing in succession every 2 to 3 weeks
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Cilantro
+      url: https://extension.illinois.edu/herbs/cilantro
+      read_on: 2026-10-05
+      curator: ted
+      locator: Direct sowing after frost, successive sowings every 3 to 4 weeks, and the Leisure cultivar
+    - tier: 1
+      publisher: NC State Extension, Plants for Human Health Institute
+      title: Crop Guide, Cilantro
+      url: https://stem.plantsforhumanhealth.ncsu.edu/school-gardens/crop-guides/crop-guide-cilantro/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Days to harvest, spring and fall planting, and the taproot note
+  conflicts:
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Maryland says every 2 to 3 weeks and Illinois every 3 to 4 weeks, and
+        Oregon State and Utah State say every few weeks. That is a real interval
+        in two sources and a vaguer one in two more. The record states none,
+        because the outdoor sowing window above is a single date and a sowing
+        interval that does not fit inside the window is refused. No source
+        publishes how many weeks after the last frost a spring sowing may still
+        be made, and the record does not invent one. The late sowing in autumn
+        is dated from the first frost instead.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Clemson gives a quarter inch, Utah State a quarter to a half and Oregon
+        State a half. The range covers all three.
+    - field: germination_days
+      resolution: widened_range
+      note: >-
+        Iowa State gives 7 to 10 days and Utah State gives about 21 days without
+        a soil temperature. The range covers both, and the spread is why the
+        group is medium.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Illinois gives 28 to 40 days for one named cultivar and NC State gives 45
+        to 70 days from sowing. Iowa State says direct sown plants grow for 8 to
+        10 weeks before they bolt. The range covers the first two.
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        Absent. Oregon State gives an optimum band and no minimum, and no other
+        consulted source gives a soil temperature for germination.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        Utah State is the only source with a seed spacing, 2 inches for a leaf
+        crop. Oregon State gives 10 to 15 seeds per foot, which is a seeding rate
+        rather than a distance. The record takes Utah State's figure as a point.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Clemson gives 6 to 8 inches, Maryland 7 to 10, Oregon State 8 and Iowa
+        State 12. The range covers all four. Utah State's 8 to 10 inches is for
+        a plant grown for its seed and is left out.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Clemson gives 1 foot, Utah State at least 15 inches and Oregon State 18
+        to 24 inches. The range covers all three.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes one figure applied in every direction, so
+        the field is absent.
+    - field: hardening_off_days
+      resolution: unresolved
+      note: >-
+        Absent, because the crop is direct sown and no source publishes a
+        hardening-off period.
+
+water:
+  water_need: moderate
+  # Utah State's weekly irrigation table gives cilantro 1 to 1.5 inches, which is
+  # 25.4 to 38.1 mm. Clemson says an inch a week once established.
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-10-05
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, cilantro row
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: The Cilantro-Coriander Connection
+      url: https://hgic.clemson.edu/the-cilantro-coriander-connection/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Water, an inch a week once established
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-10-05
+      curator: ted
+      locator: Herbs that need more consistent root moisture
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State's table gives 1 to 1.5 inches a week and Clemson gives an
+        inch once the plants are established, adding that extreme heat calls
+        for more. Utah State's cilantro page says established plants need little
+        water. The range takes the table. Maryland agrees in words, grouping
+        cilantro with the herbs that need more consistent root moisture, and
+        publishes no rate. The group is medium because of the spread.
+
+harvest:
+  # The large outer leaves are picked and the plant carries on, which is what
+  # Iowa State describes. It also gives the whole plant as an alternative.
+  harvest_method: cut_and_come_again
+  # See the conflict note. No consulted source publishes a harvest window.
+  harvest_window_days: { min: 14, max: 28 }
+  # Iowa State, Utah State, Maryland and Illinois all say to pick once the plant
+  # is about 6 inches tall, and Utah State and Maryland give 4 to 6 inches for
+  # picking leaves, which is 10.2 to 15.2 cm.
+  ripeness_cues:
+    - The plant is {{10.2 cm}} to {{15.2 cm}} tall. Pick the large outer leaves first
+    - Leave the small leaves in the middle to grow on. You can expect about 2 pickings this way
+    - You can also cut the whole plant before it sends up a flower stalk
+  # Clemson: once the plant bolts the foliage can turn bitter and less
+  # palatable.
+  overripe_cost: Once a flower stalk comes up, the leaves turn bitter and the picking is nearly over
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: 'Cilantro: A Plant with Two Identities'
+      url: https://www.extension.iastate.edu/newsrel/2004/may04/may0403.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest, the large outside leaves at 6 inches and the whole plant
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Cilantro/Coriander
+      url: https://extension.umd.edu/resource/cilantrocoriander
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest, 4 to 6 inches, and pinching off flower stems
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Cilantro/Coriander in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/cilantro-coriander-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest, leaves 4 to 6 inches tall
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: The Cilantro-Coriander Connection
+      url: https://hgic.clemson.edu/the-cilantro-coriander-connection/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Bolting, and the foliage turning bitter
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a harvest window in days. Iowa State says
+        direct sown plants grow for 8 to 10 weeks before they bolt and that the
+        outer leaves give about two pickings, and Oregon State says a mid-summer
+        plant bolts within 4 to 6 weeks. None of that is a span of picking. The
+        number here is the curator's estimate, so the field is marked low and
+        generates no task.
+
+# Never staked and never pinched. Maryland mentions pinching off the flower
+# stems to extend the leaf harvest, but the record has no pinch style for a
+# flower stem and one source is not three.
+training: null
+
+# Heat does make cilantro bolt, and this record still states no threshold.
+#
+# Oregon State, Maryland, Clemson and NC State all say hot weather sends it to
+# seed and the leaves turn bitter. The only temperatures published are soil
+# temperatures. Iowa State says a flower stalk forms when the soil exceeds 75 F
+# and Utah State says to keep the soil below 75 F. This group states an
+# afternoon air temperature, which is what a forecast carries, and no source
+# gives the air temperature that holds the soil at that figure. Converting one
+# to the other would be a number no source published.
+#
+# So the group is absent rather than invented. The heat interrupt never fires
+# for cilantro until a source publishes an air temperature.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see a line of small green shoots along the row?
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 7 }
+    typical_duration_days: { min: 7, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 7 }
+    typical_duration_days: { min: 7, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is the plant about {{15.2 cm}} tall, with no flower stalk rising from the middle?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects packed along the newest stems and under the leaves
+      - A sticky shine on the leaves below them
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Soft fast growth, which usually means too much feeding early on
+    severity: moderate
+  - kind: pest
+    name: Slug
+    symptoms:
+      - Ragged holes chewed out of the middle of a leaf overnight
+      - Silvery slime trails on the soil or the pot
+    stages_affected: [germinated, seedling, vegetative]
+    conditions_that_favour_it: Wet weather and dense planting that holds moisture
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-10-05

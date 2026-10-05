@@ -112,6 +112,19 @@ const SHAPES: Readonly<Record<string, readonly Shape[]>> = {
     { fill: 'part', d: 'M12 20.5a7.5 6.5 0 1 1 0-13 7.5 6.5 0 0 1 0 13z' },
     { fill: 'leaf', d: 'M12 8.5l-3.5-1 2-1.5L12 3.5l1.5 2.5 2 1.5z' },
   ],
+  chili: [
+    {
+      fill: 'part',
+      d: 'M9 7.5C6.5 8 5.5 11 6.5 14.5c1 3.5 3.5 6 8 7.5-1.5-3-1-5.5 0.5-8 1.5-2.5 2-4.5 0-6-1.5-1-4-1-6-0.5z',
+    },
+    { fill: 'line', d: 'M10.5 7.5c0-2 1-3.5 3-4.5' },
+  ],
+  cilantro: [
+    { fill: 'line', d: 'M12 22V13' },
+    { fill: 'leaf', d: 'M12 13c-4.5 0.5-8-1.5-8-5 3 0 5.5 1 8 5z' },
+    { fill: 'leaf', d: 'M12 13c4.5 0.5 8-1.5 8-5-3 0-5.5 1-8 5z' },
+    { fill: 'leaf', d: 'M12 13c-2.5-2.5-3-5.5-1.5-9 2.5 2 3.5 5.5 1.5 9z' },
+  ],
   cosmos: [
     {
       fill: 'part',
@@ -135,6 +148,14 @@ const SHAPES: Readonly<Record<string, readonly Shape[]>> = {
     { fill: 'line', d: 'M8 12.5l0.5 2' },
     { fill: 'line', d: 'M12 10l0.5 2' },
     { fill: 'line', d: 'M16 7.5l0.5 2' },
+  ],
+  dill: [
+    { fill: 'line', d: 'M12 22V7' },
+    { fill: 'line', d: 'M12 7L6 3.5' },
+    { fill: 'line', d: 'M12 7l6-3.5' },
+    { fill: 'line', d: 'M12 7V2.5' },
+    { fill: 'leaf', d: 'M12 17c-3 0-5-1.5-5.5-4 3 0 5 1.5 5.5 4z' },
+    { fill: 'leaf', d: 'M12 17c3 0 5-1.5 5.5-4-3 0-5 1.5-5.5 4z' },
   ],
   kale: [
     { fill: 'leaf', d: 'M12 21.5V16' },
@@ -186,6 +207,14 @@ const SHAPES: Readonly<Record<string, readonly Shape[]>> = {
       fill: 'part',
       d: 'M17 2.5c2.8 0.5 4.2 2.2 4.2 4.2s-2 3.5-4.5 3c-1.5-0.5-2-2.5-1.5-4.5 0.4-1.5 0.9-2.3 1.8-2.7z',
     },
+  ],
+  parsley: [
+    { fill: 'line', d: 'M12 22V13' },
+    { fill: 'line', d: 'M12 17l-5-3' },
+    { fill: 'line', d: 'M12 17l5-3' },
+    { fill: 'leaf', d: 'M12 13c-2-1-3-3-2-5 1.5-0.5 3 0 4 2 0.5 1.5 0 2.5-2 3z' },
+    { fill: 'leaf', d: 'M7 14c-2.5 0-4-1.5-4-4 2.5-0.5 4.5 0.5 4 4z' },
+    { fill: 'leaf', d: 'M17 14c2.5 0 4-1.5 4-4-2.5-0.5-4.5 0.5-4 4z' },
   ],
   parsnip: [
     { fill: 'leaf', d: 'M12 7C9.5 6.5 8 4 8.5 2c2.5 0.5 3.5 2.5 3.5 5z' },

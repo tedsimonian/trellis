@@ -1,0 +1,626 @@
+# Dill. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. Dill is
+# `half_hardy`, so the generator anchors those offsets on the average (p50)
+# last frost date.
+
+slug: dill
+version: 1
+common_name: Dill
+scientific_name: Anethum graveolens
+crop_family: apiaceae
+crop_category: herb
+lifecycle: annual
+# Easy to grow from seed and hard to move. The taproot rules out transplanting,
+# and a plant that bolts in the first hot spell is the part a beginner reads as
+# failure.
+difficulty: 2
+flower_sexes: [perfect]
+
+# How it is drawn in the garden plot. Uncited: no extension source publishes what
+# a plant looks like from above.
+appearance:
+  # Fine feathery leaves on upright stems, cut a handful at a time and never
+  # lifted.
+  archetype: herb
+  # Maryland describes yellow-green plume-like leaves, which is a lighter green
+  # than basil's.
+  leaf: leaf1
+  # What a gardener cuts off a dill is the feathery leaf, so this states the same
+  # yellow-green.
+  crop_part: '#A3C16B'
+
+suitability:
+  sun_requirement: full_sun
+  # Utah State and Wisconsin say full sun and publish no figure in hours, so this
+  # is the floor of the full sun band rather than a number for dill.
+  sun_hours_min: 6
+  # Wisconsin: "tolerant of light frost". Penn State: seedlings "can withstand
+  # minor frost". Utah State: quite hardy. None of them says a hard freeze is
+  # survived, so the crop sits in the half hardy band.
+  frost_tolerance: half_hardy
+  container_suitable: true
+  # NC State chapter 18: "Some herbs with a large taproot, however, need a
+  # 12-inch deep container." 12 inches is 30.5 cm. Wisconsin says dill has "a tap
+  # root like a carrot" and wants a deep pot. See the conflict note.
+  container_depth_min_cm: 30.5
+  container_kinds: [plot, container]
+  # Purdue lists dill among the herbs "adaptable to growing indoors" in a sunny
+  # window, and Maryland and Iowa State both say winter light needs a lamp.
+  indoor_viable: yes_with_grow_light
+  # No consulted source says whether day length drives bolting. See the conflict
+  # note.
+  daylength_sensitivity: day_neutral
+  # Maryland and Wisconsin both say tall plants may need staking. "May" is not a
+  # need, so no support task is generated.
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Dill in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/dill-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Sun, and the hardiness line
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Dill (Anethum graveolens)
+      url: https://hort.extension.wisc.edu/articles/dill-anethum-graveolens/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Light and frost, containers, and the tap root
+    - tier: 1
+      publisher: Penn State Extension
+      title: Herb Garden Plants Dill
+      url: https://extension.psu.edu/herb-garden-plants-dill
+      read_on: 2026-10-05
+      curator: ted
+      locator: Plant type and hardiness, and cultivation
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Dill
+      url: https://extension.illinois.edu/herbs/dill
+      read_on: 2026-10-05
+      curator: ted
+      locator: Light and soil, and the container cultivars
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-10-05
+      curator: ted
+      locator: The herb container note, and the taproot herbs
+    - tier: 1
+      publisher: Purdue Extension
+      title: Grow a Windowsill of Flavor This Winter
+      url: https://www.purdue.edu/hla/sites/yardandgarden/grow-a-windowsill-of-flavor-this-winter/
+      read_on: 2026-10-05
+      curator: ted
+      locator: The herbs adaptable to growing indoors, and supplemental lighting
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Herbs in Containers and Indoors
+      url: https://extension.umd.edu/resource/growing-herbs-containers-and-indoors
+      read_on: 2026-10-05
+      curator: ted
+      locator: Indoor herb gardening
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Herbs Indoors
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-herbs-indoors
+      read_on: 2026-10-05
+      curator: ted
+      locator: Best Herbs for Indoors, and Providing More Light
+  conflicts:
+    - field: container_depth_min_cm
+      resolution: unresolved
+      note: >-
+        NC State gives 12 inches for herbs with a large taproot and does not name
+        dill. Wisconsin names the dill taproot and says to use a deep pot, with no
+        depth. Penn State says only that the shorter cultivars grow well in
+        containers, and Illinois names 'Ella' and 'Monia' as good for them. The
+        record reads dill as one of the taproot herbs and takes NC State's
+        figure. That reading is why the group is medium rather than high.
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Purdue names dill among the herbs adaptable to a sunny window, which is a
+        statement about dill. Iowa State's list of the best herbs for indoors does
+        not include it, Maryland speaks of herbs in general, and Penn State says
+        seedlings are difficult to transplant when started inside. No source
+        gives a pot depth or a light figure for dill indoors. The record takes
+        the stricter reading, a grow light, because an indoor plan runs through
+        the winter, when a window gives the least light, and it keeps the plant
+        sown in the pot it will stay in.
+    - field: daylength_sensitivity
+      resolution: unresolved
+      note: >-
+        Utah State says only that oil in the leaves rises with longer days. Not
+        one consulted source says day length makes dill flower, and Wisconsin,
+        Penn State and Utah State all blame heat and dry spells. The value is the
+        neutral one because the enumeration has no unknown, not because a source
+        says dill is day neutral.
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        Utah State, Wisconsin, Penn State and Illinois say full sun and none
+        gives an hour count, so the figure is the floor of the band.
+    - field: frost_tolerance
+      resolution: unresolved
+      note: >-
+        Utah State calls dill quite hardy and able to take cold winters, while
+        Wisconsin and Penn State only claim a light or minor frost. The record
+        takes the narrower claim. Maryland sows after all danger of frost has
+        passed, which is stricter still.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Utah State gives 5.5 to 6.5. OMAFRA gives the same band and Penn State gives
+  # 6.5, which sits inside it.
+  ph: { min: 5.5, max: 6.5 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Dill in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/dill-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil, and the ideal pH range
+    - tier: 1
+      publisher: Ontario Ministry of Agriculture, Food and Rural Affairs
+      title: Dill
+      url: https://www.omafra.gov.on.ca/CropOp/en/herbs/culinary/dill.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil and pH
+    - tier: 1
+      publisher: Penn State Extension
+      title: Herb Garden Plants Dill
+      url: https://extension.psu.edu/herb-garden-plants-dill
+      read_on: 2026-10-05
+      curator: ted
+      locator: Light and soil
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-10-05
+      curator: ted
+      locator: Container gardening, and soil from the yard
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Purdue Extension
+      title: Grow a Windowsill of Flavor This Winter
+      url: https://www.purdue.edu/hla/sites/yardandgarden/grow-a-windowsill-of-flavor-this-winter/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for dill, so the allow-list
+        is a reading of what is published. Utah State and Wisconsin call for a
+        well-drained soil and the container sources agree that yard soil must not
+        go into a container: NC State says so outright, Clemson says it is too
+        heavy, and Purdue says the same of garden soil in a pot. The reading is
+        why the group is medium rather than high.
+    - field: media
+      resolution: unresolved
+      note: >-
+        The record carries no soil richness. Utah State says dill does not need
+        an overly rich soil, while Penn State asks for a rich one and Wisconsin
+        for average to fertile. No closed vocabulary in this repository can yet
+        express it, so it is left out rather than approximated.
+
+sowing:
+  propagation_methods: [direct_sow]
+  # Utah State: "sow seeds every 4 to 6 weeks". Wisconsin gives 10 to 14 days and
+  # Penn State 10, both while the weather is cool, and Illinois gives two weeks.
+  # The range covers all four.
+  succession_habit: interval
+  succession_interval_days: { min: 10, max: 42 }
+  # Wisconsin: a week or two before the last hard frost. Illinois: one to two
+  # weeks before the last frost. Maryland: after all danger of frost has passed.
+  # The record states the span the sources do, from two weeks before to the last
+  # frost. No source states when the spring window closes as a number, so it does
+  # not state one. Sowings after it are the late window below.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -2, max: 0 }
+  # Utah State sows dill in late summer for a fall harvest and Wisconsin makes
+  # late fall plantings, so there is a sowing left after the band above shuts.
+  # The day it shuts on is not restated here because it can be read: this
+  # record's own days to maturity, counted back from the first autumn frost this
+  # crop's frost tolerance selects, which is the rule Iowa State publishes.
+  late_sowing_habit: counted_back_from_frost
+  # Wisconsin: an eighth to a quarter of an inch deep. Utah State says to cover
+  # lightly and Penn State says to barely cover, because the seed needs light.
+  # An eighth of an inch is 3.2 mm and a quarter is 6.4 mm.
+  sow_depth_mm: { min: 3.2, max: 6.4 }
+  # Utah State gives 7 to 21 days, depending on soil temperature, and Wisconsin
+  # and Penn State both give 10 to 14.
+  germination_days: { min: 7, max: 21 }
+  # Utah State: harvest 6 to 8 weeks after sowing. Oregon State gives about 65
+  # days for the varieties it lists, and OMAFRA gives 30 to 55 days for dill
+  # weed. The range covers the home garden figure and Oregon State's.
+  days_to_maturity: { min: 42, max: 65 }
+  days_to_maturity_basis: sowing
+  # What the row is thinned to. Wisconsin thins to 3 to 6 inches, Oregon State
+  # stands the plants 6 to 10 inches apart, and Utah State thins to 9. Three
+  # inches is 7.6 cm and ten inches is 25.4 cm.
+  spacing_in_row_cm: { min: 7.6, max: 25.4 }
+  # Utah State puts rows 12 inches apart and Oregon State puts them 2 to 3 feet
+  # apart. Twelve inches is 30.5 cm and three feet is 91.4 cm.
+  row_spacing_cm: { min: 30.5, max: 91.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Dill in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/dill-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Planting dates, seeding, spacing, germination, days to harvest and succession sowing
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Dill (Anethum graveolens)
+      url: https://hort.extension.wisc.edu/articles/dill-anethum-graveolens/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Planting, seed depth, germination, thinning and successive plantings
+    - tier: 1
+      publisher: Penn State Extension
+      title: Herb Garden Plants Dill
+      url: https://extension.psu.edu/herb-garden-plants-dill
+      read_on: 2026-10-05
+      curator: ted
+      locator: Cultivation, sowing, germination and succession
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Dill
+      url: https://extension.illinois.edu/herbs/dill
+      read_on: 2026-10-05
+      curator: ted
+      locator: Sowing before the last frost, direct sowing and successive sowing
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Dill
+      url: https://extension.umd.edu/resource/dill/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Sowing after danger of frost, and difficult to transplant
+    - tier: 1
+      publisher: Oregon State University College of Agricultural Sciences
+      title: Dill
+      url: https://agsci.oregonstate.edu/oregon-vegetables/dill-0
+      read_on: 2026-10-05
+      curator: ted
+      locator: Spacing, rows and days to harvest
+    - tier: 1
+      publisher: Ontario Ministry of Agriculture, Food and Rural Affairs
+      title: Dill
+      url: https://www.omafra.gov.on.ca/CropOp/en/herbs/culinary/dill.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Spacing, days to harvest and transplanting
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-10-05
+      curator: ted
+      locator: >-
+        The fall planting tables, which have no dill row, and "Once you have the
+        total time needed to produce a crop, work backward from the average first
+        frost to find the sowing date"
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: widened_range
+      note: >-
+        Wisconsin and Illinois sow one to two weeks before the last frost,
+        Maryland after all danger of frost, and Penn State when nights stay above
+        45 F. The range runs from two weeks before to the last frost. None of the
+        sources says when the spring window closes, so the closing is the last
+        frost only because no later figure is published, and the late window
+        covers every sowing after it.
+    - field: late_sowing_habit
+      resolution: unresolved
+      note: >-
+        Utah State is the one source that names a late summer sowing for a fall
+        harvest. Iowa State's fall tables have no dill row, so the rule counted
+        back from the first autumn frost is Iowa State's method applied to a crop
+        it does not list. Dill is frost tolerant in every source that says
+        anything about frost, which is why the method is read as fitting.
+    - field: succession_interval_days
+      resolution: widened_range
+      note: >-
+        Penn State gives 10 days, Wisconsin 10 to 14, Illinois two weeks and
+        Utah State 4 to 6 weeks. The first three say to sow in succession while
+        the weather is cool. The range covers all four, and the spread is why the
+        group is medium.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Utah State gives 6 to 8 weeks after sowing, which is 42 to 56 days, and
+        Oregon State gives about 65 days for the varieties it lists. OMAFRA gives
+        30 to 55 days for dill weed, which is a commercial figure. The range
+        covers the first two and leaves OMAFRA's lower end out, because the
+        shorter span is for a crop cut while it is small.
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        The field is absent. Penn State gives a night temperature above 45 F for
+        sowing, which is an air figure, and OMAFRA gives a single planting
+        temperature without saying whether it is the soil's minimum or its
+        optimum. No consulted source publishes a soil temperature band for
+        dill, so the record states none.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent, because no consulted source publishes a distance
+        between dill seeds. Wisconsin, Utah State and Oregon State give only
+        what the row is thinned to, and OMAFRA gives a band width for a
+        commercial seeder.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Wisconsin thins to 3 to 6 inches, Oregon State to 6 to 10 and Utah State
+        to 9. All three are tier 1 and the range covers them.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State puts rows 12 inches apart and Oregon State puts them 2 to 3
+        feet apart. OMAFRA's 30 to 60 cm sits inside the range. The range spans
+        both because capacity reads the wider figure, which is the safe
+        direction.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes one figure applied in every direction, so
+        the field is absent.
+    - field: hardening_off_days
+      resolution: unresolved
+      note: >-
+        The field is absent because the record is not raised under cover.
+        Wisconsin says transplants are not usually necessary, and Maryland,
+        Illinois, OMAFRA and Penn State all say dill is difficult to
+        transplant.
+
+water:
+  water_need: moderate
+  # NC State gives an inch a week for vegetable gardens generally. Utah State
+  # says dill is not a big water user and needs one or two irrigations a week
+  # once it is established, and gives no depth. One inch is 25.4 mm.
+  water_mm_per_week: { min: 25.4, max: 25.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Dill in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/dill-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Water, and the powdery mildew line
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-10-05
+      curator: ted
+      locator: Watering
+    - tier: 1
+      publisher: Penn State Extension
+      title: Herb Garden Plants Dill
+      url: https://extension.psu.edu/herb-garden-plants-dill
+      read_on: 2026-10-05
+      curator: ted
+      locator: Light and soil, moist but not constantly wet
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Dill
+      url: https://extension.illinois.edu/herbs/dill
+      read_on: 2026-10-05
+      curator: ted
+      locator: Light and soil, moist and well-drained
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a rate for dill. The figure is NC State's
+        one inch a week for vegetable gardens generally. Utah State says one or
+        two irrigations a week and warns that over-watering invites powdery
+        mildew, Penn State asks for soil moist but not constantly wet, and
+        Illinois asks for moist and well-drained. That is why the group is
+        medium rather than high.
+
+harvest:
+  # The leaves are cut and the plant keeps growing until it flowers.
+  harvest_method: cut_and_come_again
+  harvest_window_days: { min: 14, max: 42 }
+  # Wisconsin: the leaves "can be cut anytime after the plant is a few inches high
+  # until the seed stalk begins to form". Utah State: "For the best flavor,
+  # harvest dill when the flowers begin to open." Maryland: pick leaves just as
+  # the flowers open. Penn State and Illinois say to cut before it flowers.
+  ripeness_cues:
+    - The plant is well up and growing fast. The feathery leaves can be cut from then on
+    - The flavor is strongest as the first flower heads begin to open, so that is the best day for a large cut
+  overripe_cost: The plant declines soon after it flowers, and the leaf harvest ends
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Dill in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/dill-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest, the flavor at flowering
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Dill (Anethum graveolens)
+      url: https://hort.extension.wisc.edu/articles/dill-anethum-graveolens/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvesting, cut until the seed stalk forms
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Dill
+      url: https://extension.umd.edu/resource/dill/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest timing, leaves as the flowers open
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Dill
+      url: https://extension.illinois.edu/herbs/dill
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvesting, foliage cut at any time
+    - tier: 1
+      publisher: Penn State Extension
+      title: Herb Garden Plants Dill
+      url: https://extension.psu.edu/herb-garden-plants-dill
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvesting, cut dill weed before it flowers
+  conflicts:
+    - field: ripeness_cues
+      resolution: unresolved
+      note: >-
+        Utah State and Maryland say the leaves are best as the flowers open, and
+        Penn State and Illinois say to cut before the plant flowers. The first
+        cue allows an early cut and the second names the flavor peak, so a
+        gardener who cuts early is not doing anything wrong. No source gives a plant height in a figure, Wisconsin says only
+        "a few inches", so the cue states none.
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a leaf harvest period in days. Illinois
+        sows again every two weeks because plants decline soon after they flower,
+        and Utah State sows every 4 to 6 weeks, so the figure is the curator's
+        reading of those two intervals. It is marked low and generates no task.
+
+# Never pinched. Maryland and Wisconsin say tall plants may need staking, which
+# is a support question and is answered in the suitability group.
+training: null
+
+# Heat does make dill bolt, and this record still states no threshold.
+#
+# Utah State is plain about the response: "Temperature stress (high heat) and
+# overcrowding promote bolting." Wisconsin and Penn State say hot or dry weather
+# sends up one long flower stalk. Only Utah State publishes a temperature, and
+# that is for seed production above 95 F, which is not the bolting onset and
+# sits far above where a leaf crop is lost.
+#
+# So the group is absent rather than invented, which is the same rule the
+# greenhouse targets follow: silence is safe and a synthesised number is not.
+# The heat interrupt never fires for dill until a source publishes a figure.
+heat: null
+
+# No stage carries a duration. Only the span from sowing to harvest is published,
+# and no source splits it between the stages, so each stage after the first is
+# entered by what the gardener sees, and the harvest by the first figure Utah
+# State gives, 6 weeks.
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    # Utah State: one or two irrigations a week once established. The cadence is
+    # the only figure published, so every stage reuses it.
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see seedlings standing up above the soil?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Are the seedlings growing new feathery leaves?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition:
+      kind: user_observation
+      prompt: Is each plant standing up on its own, with several feathery leaves?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition: { kind: elapsed_days, days: 42 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Green or black soft-bodied insects packed on the underside of the leaves
+      - Leaves crinkling and curling in on themselves
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Worst when the plant starts to flower and the seeds ripen
+    severity: moderate
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - White fungal patches on the leaves and stems
+      - Leaves yellowing and dying back from the oldest ones
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Over-watering, and plants standing too close for the leaves to dry
+    severity: moderate
+  - kind: disease
+    name: Root rot
+    symptoms:
+      - Soft brown patches on the root
+      - A sour smell when the root is pulled
+    stages_affected: [seedling, vegetative]
+    conditions_that_favour_it: Soil that stays wet, and pots with no drainage
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-10-05
