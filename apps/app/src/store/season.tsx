@@ -39,7 +39,9 @@ import {
   type GardenFitting,
   type Season,
 } from '../model/season';
-import { SEASON_KEY } from '../device/device-keys';
+import { ANSWER_BEFORE_KEY, SEASON_KEY } from '../device/device-keys';
+import { answerSettles } from '../model/answer-log';
+import type { Answer } from '../model/job-answer';
 import { useSettledJobs } from './answers';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { withGrowth } from './grown';
@@ -71,8 +73,18 @@ import {
   rewateredSeason,
   reworkedSeason,
   sownAgainSeason,
+  takenBackSeason,
   type ReplanInput,
 } from './replan';
+import {
+  answerBefore,
+  answersBeforeFrom,
+  answersBeforeOn,
+  withAnswerTakenBack,
+  NOTHING_BEFORE,
+  type AnswerBefore,
+  type AnswersBefore,
+} from './taken-back';
 import { withStockings, type Stocking } from './stocked';
 import { forecastStillReaches, withSowings, type Sown } from './sown';
 import { withShadings, type Shading } from './shaded';
@@ -115,6 +127,9 @@ export interface SeasonHandle {
   readonly releaseRemoval: (removal: Removal) => void;
   readonly end: (ending: Ending, today: CalendarDay) => void;
   readonly correctStage: (correction: StageCorrection, today: CalendarDay) => void;
+  readonly keepBefore: (taskIds: readonly string[], answeredOn: CalendarDay) => void;
+  readonly changeable: (today: CalendarDay) => ReadonlySet<string>;
+  readonly takeBack: (taskId: string, answer: Answer, today: CalendarDay) => void;
   readonly checkIn: (changes: CheckInChanges, today: CalendarDay) => void;
   readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
   readonly restContainer: (
@@ -219,6 +234,11 @@ export function SeasonProvider({
   }, [settled]);
   const opened = useRef<WireSeededSeason | null>(null);
   const [held, setHeld] = useState<readonly HeldRemoval[]>([]);
+  const latest = useRef(wire);
+  useEffect(() => {
+    latest.current = wire;
+  }, [wire]);
+  const [befores, changeBefores] = useAnswersBefore();
 
   useEffect(() => {
     let alive = true;
@@ -329,6 +349,34 @@ export function SeasonProvider({
   const correctStage = (correction: StageCorrection, today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withCorrected(current, correction, today, answered.current),
+    );
+  };
+
+  const keepBefore = (taskIds: readonly string[], answeredOn: CalendarDay): void => {
+    const current = latest.current;
+    if (current === null) return;
+    const kept = taskIds.flatMap((taskId) => {
+      const before = answerBefore(current, taskId, answeredOn);
+      return before === null ? [] : [[taskId, before] as const];
+    });
+    if (kept.length === 0) return;
+    changeBefores((stored) =>
+      answersBeforeOn({ ...stored, ...Object.fromEntries(kept) }, answeredOn),
+    );
+  };
+
+  const changeable = (today: CalendarDay): ReadonlySet<string> =>
+    new Set(Object.keys(answersBeforeOn(befores, today)));
+
+  const takeBack = (taskId: string, answer: Answer, today: CalendarDay): void => {
+    const before = answersBeforeOn(befores, today)[taskId];
+    if (before === undefined) return;
+    changeBefores((stored) =>
+      Object.fromEntries(Object.entries(stored).filter(([id]) => id !== taskId)),
+    );
+    const settled = answeredWith(answered.current, taskId, answerSettles(answer));
+    setWire((current) =>
+      current === null ? current : withTakenBack(current, before, today, settled),
     );
   };
 
@@ -601,6 +649,9 @@ export function SeasonProvider({
         releaseRemoval,
         end,
         correctStage,
+        keepBefore,
+        changeable,
+        takeBack,
         checkIn,
         grow,
         refreshForecast,
@@ -932,6 +983,71 @@ function withCorrected(
     today,
     answered,
   });
+}
+
+function withTakenBack(
+  current: WireSeededSeason,
+  before: AnswerBefore,
+  today: CalendarDay,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const restored = withAnswerTakenBack(current, before);
+  if (!forecastStillReaches(restored, today)) return restored;
+  return takenBackSeason({
+    wire: restored,
+    spaces: restored.spaces,
+    crops: new Map(Object.entries(restored.crops)),
+    forecast: restored.forecast,
+    today,
+    answered,
+  });
+}
+
+function answeredWith(
+  answered: ReadonlySet<string>,
+  taskId: string,
+  settles: boolean,
+): ReadonlySet<string> {
+  const next = new Set(answered);
+  if (settles) next.add(taskId);
+  else next.delete(taskId);
+  return next;
+}
+
+function useAnswersBefore(): readonly [
+  AnswersBefore,
+  (change: (stored: AnswersBefore) => AnswersBefore) => void,
+] {
+  const [befores, setBefores] = useState<AnswersBefore | null>(null);
+  const stored = useRef<AnswersBefore | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void AsyncStorage.getItem(ANSWER_BEFORE_KEY).then((raw) => {
+      if (!alive) return;
+      const read = answersBeforeFrom(raw);
+      stored.current = read;
+      setBefores((current) => (current === null ? read : { ...read, ...current }));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (befores === null || stored.current === null || befores === stored.current) return;
+    stored.current = befores;
+    AsyncStorage.setItem(ANSWER_BEFORE_KEY, JSON.stringify(befores)).catch(() => {
+      // Storage refused.
+    });
+  }, [befores]);
+
+  return [
+    befores ?? NOTHING_BEFORE,
+    (change) => {
+      setBefores((current) => change(current ?? NOTHING_BEFORE));
+    },
+  ];
 }
 
 function withCheckedIn(

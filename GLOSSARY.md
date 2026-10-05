@@ -136,8 +136,9 @@ span of frost dates, and also a strip on a screen.
 `packages/domain/src/container-size.ts`
 
 **Diary** — What the product said and what the gardener did. Written, not
-derived: correcting a crop record cannot change what someone was told.
-`supabase/migrations/0005_tasks_immutability.sql`
+derived: correcting a crop record cannot change what someone was told. A Done
+the gardener changed stays, with an entry after it saying what it became.
+`supabase/migrations/0005_tasks_immutability.sql`, `apps/app/src/diary/book.ts`
 
 **Notice** — The one banner the app draws for itself. It never leaves the
 device. A notification is the thing that does. `apps/app/src/model/notice.ts`

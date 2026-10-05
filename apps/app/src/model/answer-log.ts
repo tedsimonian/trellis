@@ -115,6 +115,10 @@ const SETTLES: Readonly<Record<Answer, boolean>> = {
   'not-yet': true,
 };
 
+export function answerSettles(answer: Answer): boolean {
+  return SETTLES[answer];
+}
+
 export function settledBefore(log: AnswerLog, date: CalendarDay): ReadonlySet<string> {
   return settledWhere(log, (record) => record.answeredOn < date);
 }
@@ -144,6 +148,23 @@ export function answersOn(log: AnswerLog, date: CalendarDay): Answers {
     }
   }
   return answers;
+}
+
+export interface ChangedAnswer {
+  readonly was: Completion;
+  readonly now: AnswerRecord;
+}
+
+// Decision 0048: why a "Done" followed by a later answer to the same card is a changed answer.
+export function changedAnswers(log: AnswerLog): readonly ChangedAnswer[] {
+  const changed: ChangedAnswer[] = [];
+  const latest = new Map<string, AnswerRecord>();
+  for (const record of log) {
+    const was = latest.get(record.taskId);
+    if (was?.answer === 'done') changed.push({ was, now: record });
+    latest.set(record.taskId, record);
+  }
+  return changed;
 }
 
 export function completions(log: AnswerLog): readonly Completion[] {

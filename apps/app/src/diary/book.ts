@@ -25,14 +25,23 @@ import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, seasonPosition, type Season } from '../model/season';
 import { chosenAnyway } from '../garden/chosen-anyway';
 import { sowingClosedOn } from '../garden/sowing-closed';
-import { completions, type AnswerLog, type Completion } from '../model/answer-log';
+import {
+  answerKey,
+  changedAnswers,
+  completions,
+  type AnswerLog,
+  type ChangedAnswer,
+  type Completion,
+} from '../model/answer-log';
 import { revivedCard, type AnsweredCards } from '../model/answered-cards';
 import {
+  ANSWER_CHANGED,
   NOTHING_FILED,
   NOTHING_WRITTEN,
   PLANNED_IT_ANYWAY,
   STOPPED_ASKING_FOR_TASKS,
   STOPPED_PLANNING_A_SOWING,
+  answerChangedNote,
   chapterCount,
   choseItAnyway,
   choseItAnywayNote,
@@ -58,6 +67,7 @@ export interface DiaryEntry {
   readonly freezing: readonly string[];
   readonly place: string | null;
   readonly firstOfYear: boolean;
+  readonly taskToChange: string | null;
 }
 
 export interface DiaryFailureEntry extends DiaryEntry {
@@ -94,11 +104,16 @@ function diaryLines(task: Task): { readonly headline: string; readonly note: str
   return { headline: task.diary_headline, note: task.diary_note };
 }
 
+interface Answered {
+  readonly candidates: ReadonlyMap<string, TaskCandidate>;
+  readonly season: Season;
+  readonly units: UnitPreferences;
+}
+
 function entryFor(
   completion: Completion,
-  candidates: ReadonlyMap<string, TaskCandidate>,
-  season: Season,
-  units: UnitPreferences,
+  { candidates, season, units }: Answered,
+  taskToChange: string | null,
 ): BookEntry | null {
   const candidate = candidates.get(completion.taskId);
   if (candidate === undefined) return null;
@@ -107,13 +122,14 @@ function entryFor(
   if (lines === null) return null;
   return {
     entry: {
-      id: completion.taskId,
+      id: answerKey(completion),
       date: completion.effectiveOn,
       headline: lines.headline,
       note: lines.note,
       freezing: freezingFigures(task, units),
       place: placeOf(season, candidate),
       firstOfYear: FIRSTS_OF_THE_YEAR.has(completion.taskId),
+      taskToChange,
     },
     changed: CHANGED_RULES.get(completion.taskId) ?? null,
   };
@@ -149,6 +165,7 @@ function endingOf(
       freezing: [],
       place: space.name,
       firstOfYear: false,
+      taskToChange: null,
     },
     changed: STOPPED_ASKING_FOR_TASKS,
   };
@@ -182,6 +199,7 @@ function saidEndingOf(planting: Planting, space: GardenSpace, season: Season): B
       freezing: [],
       place: space.name,
       firstOfYear: false,
+      taskToChange: null,
     },
     changed: STOPPED_ASKING_FOR_TASKS,
   };
@@ -215,6 +233,7 @@ function closingOf(
       freezing: [],
       place: space.name,
       firstOfYear: false,
+      taskToChange: null,
     },
     changed: STOPPED_PLANNING_A_SOWING,
   };
@@ -240,6 +259,7 @@ function chosenAnywayOf(
       freezing: [],
       place: space.name,
       firstOfYear: false,
+      taskToChange: null,
     },
     changed: PLANNED_IT_ANYWAY,
   };
@@ -275,6 +295,7 @@ function rowFor(book: BookEntry): DiaryRow {
 export interface Written {
   readonly log: AnswerLog;
   readonly cards: AnsweredCards;
+  readonly changeable: ReadonlySet<string>;
 }
 
 function answeredCandidates(
@@ -286,16 +307,64 @@ function answeredCandidates(
   return held;
 }
 
-function entriesOf(
+function changeOffered(
+  completion: Completion,
+  standing: ReadonlySet<string>,
+  { changeable }: Written,
+  today: CalendarDay,
+): string | null {
+  const offered =
+    completion.answeredOn === today &&
+    changeable.has(completion.taskId) &&
+    standing.has(answerKey(completion));
+  return offered ? completion.taskId : null;
+}
+
+function correctionFor(change: ChangedAnswer, answered: Answered): BookEntry | null {
+  const was = entryFor(change.was, answered, null);
+  if (was === null) return null;
+  return {
+    entry: {
+      ...was.entry,
+      id: answerKey(change.now),
+      date: change.now.answeredOn,
+      headline: ANSWER_CHANGED,
+      note: answerChangedNote(was.entry.headline, change.now.answer),
+      freezing: [],
+      firstOfYear: false,
+    },
+    changed: null,
+  };
+}
+
+function answeredEntriesOf(
   season: Season,
-  { log, cards }: Written,
+  written: Written,
   today: CalendarDay,
   units: UnitPreferences,
 ): readonly BookEntry[] {
-  const candidates = answeredCandidates(season, cards);
-  const answered = completions(log)
-    .map((completion) => entryFor(completion, candidates, season, units))
-    .filter((book): book is BookEntry => book !== null);
+  const answered = { candidates: answeredCandidates(season, written.cards), season, units };
+  const standing = new Set(completions(written.log).map(answerKey));
+  const changes = new Map(changedAnswers(written.log).map((change) => [change.now, change]));
+  return written.log.flatMap((record) => {
+    const change = changes.get(record);
+    const books = [
+      change === undefined ? null : correctionFor(change, answered),
+      record.answer === 'done'
+        ? entryFor(record, answered, changeOffered(record, standing, written, today))
+        : null,
+    ];
+    return books.filter((book): book is BookEntry => book !== null);
+  });
+}
+
+function entriesOf(
+  season: Season,
+  written: Written,
+  today: CalendarDay,
+  units: UnitPreferences,
+): readonly BookEntry[] {
+  const answered = answeredEntriesOf(season, written, today, units);
   const unasked = [
     ...endingsOf(season, today),
     ...saidEndingsOf(season),
