@@ -43,7 +43,8 @@ asks for each planter to be watered until water runs from the bottom. The card c
 the plantings it covers in its `planting_ids` slot, and answering it marks each of them watered.
 A planter not yet due is not on the card and is not marked. An open card holds back a new one only
 when it already names every planting the new one would water, so a planter that falls due while
-another planter's card is open is asked that day.
+another planter's card is open is asked that day. A planter already named by an open card is left
+off the new one, so no planter is asked twice.
 
 ## How many a planter holds
 

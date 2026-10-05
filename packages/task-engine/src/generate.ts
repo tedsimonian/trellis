@@ -110,6 +110,7 @@ import {
   mixDepthCm,
   PLANTING_IDS_SLOT,
   planterCadenceDays,
+  plantingIdsWateredBy,
 } from './watering.js';
 import {
   hardeningChain,
@@ -3043,9 +3044,24 @@ function pushPlanterRound(
   });
 }
 
+function onAnOpenCard(context: GenerationContext, planter: PlanterWatering): boolean {
+  return context.openTasks.some(
+    (task) =>
+      familyOf(task.template_id) === planter.family &&
+      lastUsableDate(task) >= context.today &&
+      plantingIdsWateredBy(task).includes(planter.item.planting.id),
+  );
+}
+
+function plantersToAsk(builder: Builder, family: WateringFamily): readonly PlanterWatering[] {
+  const due = builder.planters.filter((one) => one.family === family);
+  const fresh = due.filter((one) => !onAnOpenCard(builder.context, one));
+  return fresh.length === 0 ? due : fresh;
+}
+
 function ruleWaterPlanters(builder: Builder): void {
   for (const family of Object.keys(PLANTER_ROUND_TEMPLATES) as WateringFamily[]) {
-    const due = builder.planters.filter((one) => one.family === family);
+    const due = plantersToAsk(builder, family);
     const [first] = due;
     if (first === undefined) continue;
     const places = new Set(due.map(({ item }) => cropInContainerKey(item.planting)));
