@@ -74,7 +74,9 @@ function fallbackPlantNeeds(
   items: readonly ResolvedPlanting[],
   cropsThisYear: CropsThisYear,
 ): readonly (SupplyNeed & { supply: 'plant' })[] {
-  return fallbackGroups(context, items, cropsThisYear).flatMap((group) => plantInsteadOfSeed(context, group));
+  return fallbackGroups(context, items, cropsThisYear).flatMap((group) =>
+    plantInsteadOfSeed(context, group),
+  );
 }
 
 export function withFallbackPlants(

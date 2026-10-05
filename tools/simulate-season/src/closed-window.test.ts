@@ -31,9 +31,7 @@ async function weekFrom(
   const [account] = spaces;
   assert.ok(account);
   const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, recordingFile), 'utf8'),
-    ),
+    JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, recordingFile), 'utf8')),
   );
   const { cell: climate } = await loadGuardedCell(account, calendarDay(first));
   return simulateSeason({
