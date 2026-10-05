@@ -259,8 +259,9 @@ sowing:
   # Maryland: sow from mid-July for fall harvest and through mid-August for
   # overwintered production.
   late_sowing_habit: overwinters_from_autumn_sowing
-  # Ontario: soil above 5 C at planting. One source. See the conflict note.
-  soil_temp_germination_min_c: 5
+  # UC gives a minimum soil temperature of 40 F for parsley seed, which is
+  # 4.4 C. Ontario says soil above 5 C at planting. See the conflict note.
+  soil_temp_germination_min_c: 4.4
   # Illinois gives an eighth of an inch, Purdue, Colorado and Arkansas a quarter
   # of an inch, and Maryland a third of an inch. An eighth is 3.2 mm and a third
   # is 8.5 mm.
@@ -286,7 +287,6 @@ sowing:
   confidence: medium
   field_confidence:
     germination_days: low
-    soil_temp_germination_min_c: low
   sources:
     - tier: 1
       publisher: Purdue University Cooperative Extension Service
@@ -344,6 +344,13 @@ sowing:
       read_on: 2026-10-05
       curator: ted
       locator: Cultivation notes, spacing and long germination
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: 'GN 154: Soil Temperature Conditions for Vegetable Seed Germination'
+      url: https://ucanr.edu/sites/ucmgplacer/files/345143.pdf
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, parsley row
   conflicts:
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
@@ -376,9 +383,10 @@ sowing:
     - field: soil_temp_germination_min_c
       resolution: unresolved
       note: >-
-        Ontario gives a soil temperature above 5 C at planting. No other
-        consulted source publishes a soil temperature for parsley, so the field
-        is marked low. No optimum band is stated for the same reason.
+        UC gives 40 F, which is 4.4 C, as the minimum soil temperature for
+        parsley seed, and Ontario gives a soil temperature above 5 C at
+        planting. The two agree to within a degree. The record carries UC's
+        figure, which is the one stated as a germination minimum.
     - field: sow_spacing_cm
       resolution: unresolved
       note: >-

@@ -14280,7 +14280,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 0,
       },
       late_sowing_habit: 'overwinters_from_autumn_sowing',
-      soil_temp_germination_min_c: 5,
+      soil_temp_germination_min_c: 4.4,
       sow_depth_mm: {
         min: 3.2,
         max: 8.5,
@@ -14305,7 +14305,6 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       confidence: 'medium',
       field_confidence: {
         germination_days: 'low',
-        soil_temp_germination_min_c: 'low',
       },
       sources: [
         {
@@ -14381,6 +14380,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Cultivation notes, spacing and long germination',
         },
+        {
+          tier: 1,
+          publisher: 'University of California Agriculture and Natural Resources',
+          title: 'GN 154: Soil Temperature Conditions for Vegetable Seed Germination',
+          url: 'https://ucanr.edu/sites/ucmgplacer/files/345143.pdf',
+          read_on: '2026-10-05',
+          curator: 'ted',
+          locator: 'Soil temperature conditions for vegetable seed germination, parsley row',
+        },
       ],
       conflicts: [
         {
@@ -14406,7 +14414,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'soil_temp_germination_min_c',
           resolution: 'unresolved',
-          note: 'Ontario gives a soil temperature above 5 C at planting. No other consulted source publishes a soil temperature for parsley, so the field is marked low. No optimum band is stated for the same reason.',
+          note: "UC gives 40 F, which is 4.4 C, as the minimum soil temperature for parsley seed, and Ontario gives a soil temperature above 5 C at planting. The two agree to within a degree. The record carries UC's figure, which is the one stated as a germination minimum.",
         },
         {
           field: 'sow_spacing_cm',
