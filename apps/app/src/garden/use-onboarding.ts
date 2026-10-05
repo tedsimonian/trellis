@@ -25,6 +25,7 @@ import {
   NO_ANSWERS,
   answersAfter,
   containerEdited,
+  greenhouseFrom,
   togglePick,
   withPick,
   type ContainerEdit,
@@ -190,7 +191,12 @@ function picked(answers: OnboardingAnswers, picks: readonly string[], at: Date):
 function judgementFrom(answers: OnboardingAnswers, at: Date): RouteJudgement | null {
   const { place, exposure } = answers;
   if (place === null || exposure === null) return null;
-  return { climate: place.climate, exposure, at, soilTemperatureC: null };
+  return {
+    climate: place.climate,
+    place: { exposure, greenhouse: greenhouseFrom(answers) },
+    at,
+    soilTemperatureC: null,
+  };
 }
 
 type Picking = Extract<Action, { type: 'toggle' | 'grow' | 'container' }>;

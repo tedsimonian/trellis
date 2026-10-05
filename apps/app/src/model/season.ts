@@ -8,6 +8,7 @@ import {
   type Forecast,
   type ForecastDay,
   type GardenSpace,
+  type GreenhouseHeating,
   type GreenhouseThermometer,
   type GreenhouseVentilation,
   type Location,
@@ -308,10 +309,12 @@ function withSun(space: GardenSpace, hours: number | undefined, shade: ShadeLeve
   return said;
 }
 
-export type GardenFitting =
+type GreenhouseFitted =
   | { readonly thermometer: GreenhouseThermometer }
   | { readonly ventilation: GreenhouseVentilation }
-  | { readonly growLight: GrowLight };
+  | { readonly heating: GreenhouseHeating };
+
+export type GardenFitting = GreenhouseFitted | { readonly growLight: GrowLight };
 
 export function withFitting(
   wire: WireSeededSeason,
@@ -323,7 +326,15 @@ export function withFitting(
   }
   const glass = wire.spaces.find((one) => one.id === spaceId)?.greenhouse;
   if (glass === undefined) return wire;
-  return withSpaceAnswer(wire, spaceId, { greenhouse: { ...glass, ...fitted } });
+  return withSpaceAnswer(wire, spaceId, { greenhouse: fittedGlass(glass, fitted) });
+}
+
+type WireGreenhouse = NonNullable<WireSeededSeason['spaces'][number]['greenhouse']>;
+
+function fittedGlass(glass: WireGreenhouse, fitted: GreenhouseFitted): WireGreenhouse {
+  const next = { ...glass, ...fitted };
+  if ('heating' in fitted && fitted.heating === 'none') delete next.heater_set_point_c;
+  return next;
 }
 
 export function withPlantingCount(

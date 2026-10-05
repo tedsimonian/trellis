@@ -30,6 +30,7 @@ import {
   type ContainerKind,
   type ContainerType,
   type Exposure,
+  type GreenhouseHeating,
   type GrowingMedium,
   type ReadinessMark,
   type SupplyKind,
@@ -83,6 +84,27 @@ export function standsInTheOutdoorForecast(exposure: Exposure): boolean {
 // By dawn an unheated greenhouse has lost its heat to a clear sky and sits close to outside.
 export function facesTheOutdoorNight(exposure: Exposure): boolean {
   return exposure !== 'indoor';
+}
+
+export interface GrowingPlace {
+  readonly exposure: Exposure;
+  readonly greenhouse?: { readonly heating: GreenhouseHeating } | undefined;
+}
+
+export type Calendar = 'outdoor' | 'unheated_greenhouse' | 'all_year';
+
+// Which dates a space keeps, and what a greenhouse's heater changes about them: decisions/0042.
+export function calendarOf(place: GrowingPlace): Calendar {
+  if (place.exposure === 'greenhouse') return greenhouseCalendarOf(place.greenhouse);
+  return place.exposure === 'outdoor' ? 'outdoor' : 'all_year';
+}
+
+function greenhouseCalendarOf(glass: GrowingPlace['greenhouse']): Calendar {
+  return glass === undefined || glass.heating === 'none' ? 'unheated_greenhouse' : 'all_year';
+}
+
+export function keepsAnOutdoorSeason(place: GrowingPlace): boolean {
+  return calendarOf(place) !== 'all_year';
 }
 
 export const GROWING_MEDIUM_NAMES: Readonly<Record<GrowingMedium, string>> = {
@@ -357,42 +379,23 @@ type RefinedSpace = z.infer<typeof spaceShapeSchema>;
 
 export const gardenSpaceSchema = spaceShapeSchema.superRefine((space, ctx) => {
   checkGreenhouseProfilePresence(space, ctx);
-  checkHeaterSetPoint(space, ctx);
   checkPlantingContainers(space, ctx);
 });
 export type GardenSpace = z.infer<typeof gardenSpaceSchema>;
 
 function checkGreenhouseProfilePresence(space: RefinedSpace, ctx: z.RefinementCtx): void {
-  if (space.exposure === 'greenhouse' && space.greenhouse === undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['greenhouse'],
-      message:
-        'A greenhouse space must carry a greenhouse profile. Without one the engine cannot tell whether a frost offset applies, and guessing is the failure that kills plants.',
-    });
-  }
-  if (space.exposure !== 'greenhouse' && space.greenhouse !== undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['greenhouse'],
-      message: 'Only a greenhouse space may carry a greenhouse profile.',
-    });
-  }
+  const message = greenhouseProfileProblem(
+    space.exposure === 'greenhouse',
+    space.greenhouse !== undefined,
+  );
+  if (message !== null) ctx.addIssue({ code: 'custom', path: ['greenhouse'], message });
 }
 
-function checkHeaterSetPoint(space: RefinedSpace, ctx: z.RefinementCtx): void {
-  if (
-    space.greenhouse !== undefined &&
-    space.greenhouse.heating !== 'none' &&
-    space.greenhouse.heater_set_point_c === undefined
-  ) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['greenhouse', 'heater_set_point_c'],
-      message:
-        'A heated greenhouse must state the set point the user gave. The frost rule reasons over that number and has nothing else to reason over.',
-    });
-  }
+function greenhouseProfileProblem(isGreenhouse: boolean, hasProfile: boolean): string | null {
+  if (isGreenhouse === hasProfile) return null;
+  return isGreenhouse
+    ? 'A greenhouse space must carry a greenhouse profile. Without one the engine cannot tell whether the greenhouse is heated, and guessing is the failure that kills plants.'
+    : 'Only a greenhouse space may carry a greenhouse profile.';
 }
 
 function checkPlantingContainers(space: RefinedSpace, ctx: z.RefinementCtx): void {

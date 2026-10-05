@@ -87,6 +87,7 @@ export function factsForSpace(
 ): SpaceFacts {
   return {
     exposure: space.exposure,
+    greenhouse: space.greenhouse,
     containers: (container === null ? space.containers : [container]).map(containerFactsOf),
     sunHours: space.sun_hours_estimate,
     light: indoorLightOf(space),

@@ -1,4 +1,9 @@
-import { containerCount, type GardenSpace, type GrowLight } from '@trellis/domain';
+import {
+  containerCount,
+  type GardenSpace,
+  type GreenhouseProfile,
+  type GrowLight,
+} from '@trellis/domain';
 
 import { bearingFromDegrees, sunHoursAnswerFor } from '../model/answers';
 import type { GardenFitting } from '../model/season';
@@ -14,6 +19,7 @@ import {
   FACING,
   FITTED,
   GROW_LIGHT,
+  HEATER,
   NO,
   NOT_FITTED,
   NO_WINDOW,
@@ -30,7 +36,9 @@ import { restingRowValue } from './resting';
 import { removalRow } from './removal-row';
 import { cityRow } from './space-city';
 
-export type Fitting = 'thermometer' | 'vents' | 'growLight';
+type GreenhouseFitting = 'heater' | 'thermometer' | 'vents';
+
+export type Fitting = GreenhouseFitting | 'growLight';
 
 export type SettingsRow =
   | { readonly kind: 'sun'; readonly label: string; readonly value: string }
@@ -104,29 +112,33 @@ function contents(space: GardenSpace): SettingsGroup {
   };
 }
 
+const IS_FITTED: Readonly<Record<GreenhouseFitting, (glass: GreenhouseProfile) => boolean>> = {
+  heater: (glass) => glass.heating !== 'none',
+  thermometer: (glass) => glass.thermometer !== 'none',
+  vents: (glass) => glass.ventilation !== 'none',
+};
+
+const FITTINGS: readonly { readonly fitting: GreenhouseFitting; readonly label: string }[] = [
+  { fitting: 'heater', label: HEATER },
+  { fitting: 'thermometer', label: THERMOMETER },
+  { fitting: 'vents', label: VENTS },
+];
+
+function fittingRow(
+  glass: GreenhouseProfile,
+  fitting: GreenhouseFitting,
+  label: string,
+): SettingsRow {
+  const fitted = IS_FITTED[fitting](glass);
+  return { kind: 'fitting', fitting, label, value: fitted ? FITTED : NOT_FITTED, fitted };
+}
+
 function greenhouse(space: GardenSpace): SettingsGroup | null {
   const glass = space.greenhouse;
   if (glass === undefined) return null;
-  const thermometer = glass.thermometer !== 'none';
-  const vents = glass.ventilation !== 'none';
   return {
     heading: GREENHOUSE,
-    rows: [
-      {
-        kind: 'fitting',
-        fitting: 'thermometer',
-        label: THERMOMETER,
-        value: thermometer ? FITTED : NOT_FITTED,
-        fitted: thermometer,
-      },
-      {
-        kind: 'fitting',
-        fitting: 'vents',
-        label: VENTS,
-        value: vents ? FITTED : NOT_FITTED,
-        fitted: vents,
-      },
-    ],
+    rows: FITTINGS.map(({ fitting, label }) => fittingRow(glass, fitting, label)),
   };
 }
 
@@ -154,6 +166,7 @@ function growLightFitted(space: GardenSpace): GrowLight {
 
 const PRESSED: Readonly<Record<Fitting, Pressed>> = {
   growLight: (space, fitted) => ({ growLight: fitted ? 'none' : growLightFitted(space) }),
+  heater: (_space, fitted) => ({ heating: fitted ? 'none' : 'frost_free_heater' }),
   thermometer: (_space, fitted) => ({ thermometer: fitted ? 'none' : 'min_max_thermometer' }),
   vents: (_space, fitted) => ({ ventilation: fitted ? 'none' : 'manual_vents_only' }),
 };
