@@ -86,8 +86,9 @@ the task the daily message names. Five is the only level allowed to interrupt.
 **Held** — Work the engine chose not to ask for, with a reason worth telling.
 Only the reasons `HELD_REASON_KINDS` names can be said, and a hold with any
 other reason is dropped.
-Elsewhere held means possessed, or suppressed, or not shown today.
-`packages/domain/src/held.ts`
+Elsewhere held means possessed, or suppressed, or not shown today. In the app,
+a held write is an answer or removal not yet sent, waiting out its Undo.
+`packages/domain/src/held.ts`, `apps/app/src/ui/snackbar.tsx`
 
 **Cap** — Three different limits. The gardener's jobs a week, a per-space safety
 limit, and a subscription limit. `packages/domain/src/time-investment.ts`,
