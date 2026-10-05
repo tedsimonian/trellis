@@ -195,6 +195,7 @@ interface Builder {
   readonly candidates: TaskCandidate[];
   readonly held: HeldCandidate[];
   readonly planters: PlanterWatering[];
+  planterSlot: number | null;
 }
 
 interface PlanterWatering {
@@ -1575,6 +1576,7 @@ function giveWater(
   facts: WaterFacts,
 ): void {
   if (growsInAPlanter(builder.context, item.planting)) {
+    builder.planterSlot ??= builder.candidates.length;
     builder.planters.push({ item, family, facts });
     return;
   }
@@ -3060,6 +3062,7 @@ function plantersToAsk(builder: Builder, family: WateringFamily): readonly Plant
 }
 
 function ruleWaterPlanters(builder: Builder): void {
+  const before = builder.candidates.length;
   for (const family of Object.keys(PLANTER_ROUND_TEMPLATES) as WateringFamily[]) {
     const due = plantersToAsk(builder, family);
     const [first] = due;
@@ -3071,6 +3074,9 @@ function ruleWaterPlanters(builder: Builder): void {
       pushPlanterRound(builder, family, due);
     }
   }
+  if (builder.planterSlot === null) return;
+  const rounds = builder.candidates.splice(before);
+  builder.candidates.splice(builder.planterSlot, 0, ...rounds);
 }
 
 const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] = [
@@ -3086,7 +3092,7 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
 
 export function generateCandidates(context: GenerationContext): GenerationResult {
   if (isResting(context.space)) return { candidates: [], held: [] };
-  const builder: Builder = { context, candidates: [], held: [], planters: [] };
+  const builder: Builder = { context, candidates: [], held: [], planters: [], planterSlot: null };
   const items = resolvePlantings(context);
   for (const rule of CONTAINER_RULES) rule(builder, items);
   for (const item of items) {

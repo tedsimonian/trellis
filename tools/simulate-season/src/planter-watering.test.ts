@@ -141,6 +141,24 @@ await test('every planter due is watered on one card, so the space cap still hol
   assert.ok(trays.length > TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
 });
 
+await test('beside a bed, every planter is watered more often than the bed', () => {
+  const planters = [planter('pot-deep', 45), planter('pot-shallow', 15), planter('tray', 5)];
+  const containers = [plain, ...planters];
+  const watered = wateringsIn(containers, 'fruiting', null);
+  const times = (container: Container): number =>
+    watered.filter((entry) =>
+      plantingIdsWateredBy(entry.task).includes(`tomato-in-${container.id}`),
+    ).length;
+  const bedTimes = times(plain);
+  assert.ok(bedTimes > 0);
+  for (const one of planters) {
+    assert.ok(
+      times(one) > bedTimes,
+      `${one.id}: ${String(times(one))} waterings, bed: ${String(bedTimes)}`,
+    );
+  }
+});
+
 function dayInput(
   space: GardenSpace,
   date: CalendarDay,
