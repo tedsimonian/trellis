@@ -432,6 +432,8 @@ export const NOT_FITTED = 'No';
 
 export const RESTING_AND_REMOVING = 'Pause or delete';
 
+export const PAUSING_AND_REMOVING_CONTAINERS = 'Pause or remove';
+
 export const THINGS_GROW_AND_FENCES_GO_UP = 'Things change. Update these answers when they do.';
 
 export const RESTING = 'Paused';
