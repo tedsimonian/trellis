@@ -1,6 +1,7 @@
 import {
   NOTIFICATION_POLICY,
   taskWindowState,
+  type DateOrder,
   type Task,
   type TaskWindowState,
   type UnitPreferences,
@@ -23,6 +24,7 @@ export interface DigestInput {
   readonly at: Date;
   readonly timeZone: string;
   readonly units: UnitPreferences;
+  readonly dateOrder: DateOrder;
 }
 
 function isOpenToday(task: Task, at: Date): boolean {
@@ -60,8 +62,13 @@ function moreTodayBody(headline: string, cardBody: string, others: number): stri
   return bodyIfItFits(headline, `${cardBody} ${more}`) ?? more;
 }
 
-function activeDigest(named: Task, others: number, units: UnitPreferences): Notification {
-  const words = retell(named, units);
+function activeDigest(
+  named: Task,
+  others: number,
+  units: UnitPreferences,
+  order: DateOrder,
+): Notification {
+  const words = retell(named, units, order);
   return {
     channel: 'digest.active',
     title: words.headline,
@@ -92,7 +99,7 @@ export function composeDigest(input: DigestInput): Notification {
   );
   if (named !== null) {
     const openToday = input.tasks.filter((task) => isOpenToday(task, input.at)).length;
-    return activeDigest(named, openToday - 1, input.units);
+    return activeDigest(named, openToday - 1, input.units, input.dateOrder);
   }
   return quietDigest(nextToOpen(input.tasks, input.at), input.timeZone);
 }

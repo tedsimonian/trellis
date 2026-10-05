@@ -1219,7 +1219,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       note: '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
     },
     success_criterion:
-      'The thermometer sits inside the band by day and by night, and the plant carries on setting fruit rather than flowering and dropping it.',
+      'The thermometer sits inside the band by day and by night, and the plant keeps setting fruit rather than flowering and dropping it.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},

@@ -43,6 +43,14 @@ export interface SeededDay {
 // Decision 0002: the phone passes a drawing that cannot throw, seeding takes the default that can.
 export type DrawTask = (candidate: TaskCandidate, createdAt: Date, units: UnitPreferences) => Task;
 
+function synthesiseMonthFirst(
+  candidate: TaskCandidate,
+  createdAt: Date,
+  units: UnitPreferences,
+): Task {
+  return synthesise(candidate, createdAt, units, 'month_first');
+}
+
 export interface SeasonInput {
   readonly spaces: readonly GardenSpace[];
   readonly crops: ReadonlyMap<string, CropRecord>;
@@ -178,7 +186,7 @@ function autumnOf(input: SeasonInput): SeasonWeather {
 function replayOf(input: SeasonInput): Replay {
   const units = unitsFor(input.spaces);
   const carried = input.carried ?? [];
-  const draw = input.draw ?? synthesise;
+  const draw = input.draw ?? synthesiseMonthFirst;
   return {
     input,
     autumn: autumnOf(input),
@@ -296,7 +304,7 @@ export function runDay(input: DayInput): DayOutcome {
   return {
     released: validated,
     tasks: validated.map((candidate) =>
-      (input.draw ?? synthesise)(candidate, input.at, input.units),
+      (input.draw ?? synthesiseMonthFirst)(candidate, input.at, input.units),
     ),
     held,
     judged,

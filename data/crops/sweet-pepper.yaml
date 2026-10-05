@@ -5,8 +5,10 @@
 # (p90) frost date.
 
 slug: sweet-pepper
-version: 4
-common_name: Sweet pepper
+version: 5
+common_name: Bell pepper
+regional_names:
+  GB: Sweet pepper
 scientific_name: Capsicum annuum
 crop_family: solanaceae
 crop_category: vegetable_fruit
@@ -278,7 +280,7 @@ harvest:
     - The fruit is full size, firm and plump, with smooth shiny skin
     - A green pepper is ready as soon as it is full size, and the same fruit left on turns red and sweeter
     - Cut the stem rather than pulling, because the branches snap easily
-  overripe_cost: A fruit left to colour up holds the plant back, so the ones behind it come slower
+  overripe_cost: A fruit left to color up holds the plant back, so the ones behind it come slower
   confidence: medium
   field_confidence:
     harvest_window_days: low

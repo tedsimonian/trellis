@@ -5,8 +5,10 @@
 # last frost date.
 
 slug: beetroot
-version: 2
-common_name: Beetroot
+version: 3
+common_name: Beet
+regional_names:
+  GB: Beetroot
 scientific_name: Beta vulgaris subsp. vulgaris
 crop_family: amaranthaceae
 crop_category: vegetable_root
@@ -318,7 +320,7 @@ harvest:
   # Utah State: beets "can be harvested as soon as the roots begin to size", and
   # "As the roots get larger they tend to get more fibrous."
   ripeness_cues:
-    - The shoulder of the root is pushing up out of the soil and has coloured up
+    - The shoulder of the root is pushing up out of the soil and has colored up
     - Pull one to check. Small is better than big on this crop, so take them early rather than late
     - Twist the tops off rather than cutting close, and the root keeps longer
   overripe_cost: Left to grow on, the root turns coarse and stringy inside and no amount of cooking softens it
@@ -449,7 +451,7 @@ problems:
   - kind: disease
     name: Cercospora leaf spot
     symptoms:
-      - Round spots with pale grey centres and a dark red-brown ring around each one
+      - Round spots with pale gray centers and a dark red-brown ring around each one
       - Older leaves dying off from the outside of the plant inwards
     stages_affected: [vegetative, harvest]
     conditions_that_favour_it: Warm humid weather and leaves that stay wet

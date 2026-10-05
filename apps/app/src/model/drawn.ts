@@ -9,6 +9,7 @@ import { diaryPairOf, synthesise, TEMPLATES_BY_ID } from '@trellis/task-engine';
 
 import { crashFrom } from '../crash/crash';
 import { logFailure } from '../crash/log';
+import { DEVICE_DATE_ORDER } from './calendar';
 
 const CARD_NOT_WRITTEN_HEADLINE = "This task can't be shown";
 
@@ -65,7 +66,7 @@ function unwritten(candidate: TaskCandidate, createdAt: Date): Task {
 // Decision 0002: what a gardener sees when a card cannot be drawn.
 export function drawn(candidate: TaskCandidate, createdAt: Date, units: UnitPreferences): Task {
   try {
-    return synthesise(candidate, createdAt, units);
+    return synthesise(candidate, createdAt, units, DEVICE_DATE_ORDER);
   } catch (thrown) {
     if (!ALREADY_REPORTED.has(candidate.template_id)) {
       ALREADY_REPORTED.add(candidate.template_id);

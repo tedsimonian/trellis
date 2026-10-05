@@ -408,14 +408,32 @@ function lintBounds(record: CropRecord): LintIssue[] {
 
 type Push = (rule: string, path: string, message: string) => void;
 
-function checkCommonNameCase(record: CropRecord, push: Push): void {
-  const [first] = record.common_name;
+function checkNameCase(name: string, path: string, push: Push): void {
+  const [first] = name;
   if (first === undefined || first === first.toUpperCase()) return;
   push(
     'common-name-case',
-    'common_name',
-    `"${record.common_name}" starts lower case. A name is stored as it is written at the head of a line, and every generator lowers it for use inside a sentence.`,
+    path,
+    `"${name}" starts lower case. A name is stored as it is written at the head of a line, and every generator lowers it for use inside a sentence.`,
   );
+}
+
+function checkCommonNameCase(record: CropRecord, push: Push): void {
+  checkNameCase(record.common_name, 'common_name', push);
+  for (const [country, name] of Object.entries(record.regional_names ?? {})) {
+    checkNameCase(name, `regional_names.${country}`, push);
+  }
+}
+
+function checkRegionalNames(record: CropRecord, push: Push): void {
+  for (const [country, name] of Object.entries(record.regional_names ?? {})) {
+    if (name !== record.common_name) continue;
+    push(
+      'regional-name-differs',
+      `regional_names.${country}`,
+      `"${name}" is already the common name, which is the name in every country this list leaves out.`,
+    );
+  }
 }
 
 function checkSunBandAgreement(record: CropRecord, push: Push): void {
@@ -1221,6 +1239,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkTrainingPath,
   checkWaterConsistencyFaults,
   checkCommonNameCase,
+  checkRegionalNames,
   checkSunBandAgreement,
   checkStageSpine,
   checkStageFrostTolerance,

@@ -6,7 +6,7 @@
 # date than the average last frost, and the difference is the whole plant.
 
 slug: basil
-version: 6
+version: 7
 common_name: Basil
 scientific_name: Ocimum basilicum
 gbif_usage_key: 2927096
@@ -569,7 +569,7 @@ problems:
     name: Basil downy mildew
     symptoms:
       - Yellowing between the leaf veins, starting on the lower leaves
-      - A grey or purple fuzz on the underside of the leaf
+      - A gray or purple fuzz on the underside of the leaf
     stages_affected: [vegetative, harvest]
     conditions_that_favour_it: Warm wet humid weather, and leaves that stay damp overnight
     severity: high

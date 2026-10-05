@@ -20,7 +20,7 @@ which re-exports every module below. Nothing else can be imported from it.
 | `packages/domain/src/constants.ts`                                                                                | The figures the rules read, and the tables keyed by task family: window bounds, base urgency, repeat, confirmation grace                                                                                       |
 | `packages/domain/src/units.ts`, `packages/domain/src/time-investment.ts`                                          | Length, temperature and volume measurements, unit preferences and the prose renderer; the time a gardener said they can give                                                                                   |
 | `packages/domain/src/entitlements.ts`, `packages/domain/src/notifications.ts`, `packages/domain/src/identity.ts`  | Plan ceilings, the trial (`tierOn`) and who pays for a photo diagnosis (`payerForDiagnosis`, `grantSurvives`), the notification channel table and quiet hours, and the request that deletes a sign-in identity |
-| `packages/domain/src/clock.ts`, `packages/domain/src/result.ts`                                                   | Date arithmetic at UTC midnight, weekday and month names written out, and `Result`, `ok`, `err`, `assertNever`                                                                                                 |
+| `packages/domain/src/clock.ts`, `packages/domain/src/result.ts`                                                   | Date arithmetic at UTC midnight, weekday and month names written out, the date order and clock a locale uses, and `Result`, `ok`, `err`, `assertNever`                                                         |
 
 ## Contributing
 

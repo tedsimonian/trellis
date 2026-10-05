@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: cauliflower
-version: 4
+version: 5
 common_name: Cauliflower
 scientific_name: Brassica oleracea var. botrytis
 crop_family: brassica
@@ -388,7 +388,7 @@ stages:
     # harvest gate below asks about.
     entry_condition_direct_sown:
       kind: user_observation
-      prompt: Has the plant made a spreading circle of long upright leaves, with nothing showing at its centre yet?
+      prompt: Has the plant made a spreading circle of long upright leaves, with nothing showing at its center yet?
     typical_duration_days: { min: 50, max: 80 }
     water_mm_per_week: 38.1
     frost_tolerance_at_stage: half_hardy
@@ -420,7 +420,7 @@ problems:
     symptoms:
       - A tiny head on a plant that never grew big enough to carry one
       - The head appearing far too early, with only a few small leaves around it
-    conditions_that_favour_it: Cold weather after planting out, or a check for water or feed while the plant is still small
+    conditions_that_favour_it: Cold weather after transplanting, or a setback from too little water or feed while the plant is still small
     stages_affected: [vegetative, harvest]
     severity: high
   - kind: pest
@@ -434,7 +434,7 @@ problems:
   - kind: pest
     name: Imported cabbageworm
     symptoms:
-      - Pale green caterpillars along the leaf ribs, the same colour as the leaf
+      - Pale green caterpillars along the leaf ribs, the same color as the leaf
       - Holes chewed through the leaves, and caterpillars hiding down in the head
       - White butterflies flying low over the bed on a warm day
     stages_affected: [seedling, vegetative, harvest]

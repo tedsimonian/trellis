@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
-  dayAndShortMonth,
   forecastSchema,
   lastUsableDate,
   WINDOW_BOUNDS_BY_FAMILY,
@@ -60,6 +59,6 @@ await test('the last day to get a supply is the day the card says it is needed b
     .filter((task) => familyOf(task.template_id) === 'acquire' && !hitsTheLongestWindow(task));
   assert.ok(acquires.length > 0);
   for (const task of acquires) {
-    assert.equal(dayAndShortMonth(lastUsableDate(task)), task.slot_values['needed_by'], task.id);
+    assert.equal(lastUsableDate(task), task.slot_values['needed_by'], task.id);
   }
 });

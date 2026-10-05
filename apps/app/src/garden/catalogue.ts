@@ -8,7 +8,10 @@ function searchedFor(search: string): string {
 function matchesSearch(row: CatalogueRow, search: string): boolean {
   const wanted = searchedFor(search);
   if (wanted === '') return true;
-  const names = `${row.crop.common_name} ${row.crop.scientific_name}`.toLowerCase();
+  const regional = Object.values(row.crop.regional_names ?? {});
+  const names = [row.crop.common_name, ...regional, row.crop.scientific_name]
+    .join(' ')
+    .toLowerCase();
   return names.includes(wanted);
 }
 

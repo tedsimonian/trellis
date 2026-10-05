@@ -1,4 +1,5 @@
 import {
+  dayAndShortMonth,
   diaryLines,
   formatMeasurement,
   formatWaterPerArea,
@@ -7,6 +8,7 @@ import {
   type Task,
   type TaskCandidate,
   type TaskCopy,
+  type DateOrder,
   type TaskFigures,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -21,6 +23,13 @@ import {
 const SLOT_PATTERN = /\{([a-z_]+)(?::([^{}|]*)\|([^{}|]*))?\}/g;
 
 const SINGULAR_FIGURE = '1';
+
+const DATE_SLOTS: ReadonlySet<string> = new Set([
+  'closed_on',
+  'needed_by',
+  'picking_ran_out_on',
+  'planting_out_date',
+]);
 
 const WIDEST_CHARACTER = 'W';
 
@@ -53,12 +62,13 @@ export function synthesise(
   candidate: TaskCandidate,
   createdAt: Date,
   units: UnitPreferences,
+  order: DateOrder,
 ): Task {
   const template = TEMPLATES_BY_ID.get(candidate.template_id);
   if (template === undefined) {
     throw new Error(`Template ${candidate.template_id} is not in the catalogue.`);
   }
-  const written = writeCopy(template, candidate.slot_values, units);
+  const written = writeCopy(template, candidate.slot_values, units, order);
   return {
     ...written.copy,
     id: candidate.id,
@@ -78,11 +88,15 @@ export function synthesise(
   };
 }
 
-export function retell(task: TaskFigures & TaskCopy, units: UnitPreferences): TaskCopy {
+export function retell(
+  task: TaskFigures & TaskCopy,
+  units: UnitPreferences,
+  order: DateOrder,
+): TaskCopy {
   const template = TEMPLATES_BY_ID.get(task.template_id);
   if (template === undefined) return frozenCopy(task);
   try {
-    return writeCopy(template, task.slot_values, units).copy;
+    return writeCopy(template, task.slot_values, units, order).copy;
   } catch {
     return frozenCopy(task);
   }
@@ -107,8 +121,9 @@ function writeCopy(
   template: TaskTemplate,
   values: Readonly<Record<string, SlotValue>>,
   units: UnitPreferences,
+  order: DateOrder,
 ): Written {
-  const written = writtenSlots(template, values, units);
+  const written = writtenSlots(template, values, units, order);
   const clauses = clauseSlots(template, values, written);
   const forFilling = { ...written, ...clauses };
   const diary = diaryPairOf(template);
@@ -130,26 +145,31 @@ export function renderedSlots(
   templateId: string,
   values: Readonly<Record<string, SlotValue>>,
   units: UnitPreferences,
+  order: DateOrder,
 ): Readonly<Record<string, string>> {
   const template = TEMPLATES_BY_ID.get(templateId);
   if (template === undefined) {
     throw new Error(`Template ${templateId} is not in the catalogue.`);
   }
-  return writtenSlots(template, values, units);
+  return writtenSlots(template, values, units, order);
 }
 
 function writtenSlots(
   template: TaskTemplate,
   values: Readonly<Record<string, SlotValue>>,
   units: UnitPreferences,
+  order: DateOrder,
 ): Record<string, string> {
   const written: Record<string, string> = {};
   for (const [name, value] of Object.entries(values)) {
     const measurement = template.measurement_slots[name];
-    written[name] =
-      measurement === undefined
-        ? renderMeasurementProse(String(value), units)
-        : writeMeasurement(measurement, value, units);
+    if (measurement !== undefined) {
+      written[name] = writeMeasurement(measurement, value, units);
+    } else if (DATE_SLOTS.has(name)) {
+      written[name] = dayAndShortMonth(String(value), order);
+    } else {
+      written[name] = renderMeasurementProse(String(value), units);
+    }
   }
   return written;
 }

@@ -6,8 +6,10 @@
 # frost date.
 
 slug: bush-bean
-version: 3
+version: 4
 common_name: Bush bean
+regional_names:
+  GB: Dwarf French bean
 scientific_name: Phaseolus vulgaris
 crop_family: fabaceae
 crop_category: legume
@@ -452,7 +454,7 @@ problems:
   - kind: pest
     name: Mexican bean beetle
     symptoms:
-      - Round copper or tan beetles with black spots, which look like large ladybirds
+      - Round copper or tan beetles with black spots, which look like large ladybugs
       - Yellow clusters of eggs on the underside of the leaves
       - Leaves eaten down to a lace of veins, worst while the plants are small
     stages_affected: [seedling, vegetative, flowering, fruiting, harvest]

@@ -10,7 +10,7 @@
 # more of them rather than to keep cutting one plant.
 
 slug: sunflower
-version: 4
+version: 5
 common_name: Sunflower
 scientific_name: Helianthus annuus
 crop_family: asteraceae
@@ -370,9 +370,9 @@ harvest:
   # gives the later seed-head test instead, and both are worth stating because
   # the same plant is grown for both.
   ripeness_cues:
-    - The ring of petals around the outside is just starting to lift away from the flat centre. That is the moment to cut it for a vase
+    - The ring of petals around the outside is just starting to lift away from the flat center. That is the moment to cut it for a vase
     - For the seed instead, wait until the head has tipped over to face the ground and the back of it has gone pale yellow
-    - The small flowers packed into the centre rub off easily once the seed behind them is ripe
+    - The small flowers packed into the center rub off easily once the seed behind them is ripe
   # Iowa State ties waiting to the seed and Illinois ties cutting early to the
   # vase, so what is lost depends on which one the gardener wanted.
   overripe_cost: Left standing, the petals drop and the head becomes a seed head, which is worth having but is no longer a flower
@@ -496,7 +496,7 @@ stages:
   - stage_key: harvest
     entry_condition:
       kind: user_observation
-      prompt: Are the outer petals starting to lift away from the flat centre of the head?
+      prompt: Are the outer petals starting to lift away from the flat center of the head?
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
     task_cadence_days: 5

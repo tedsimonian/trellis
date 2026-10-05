@@ -71,6 +71,7 @@ export type LocationRow = z.infer<typeof locationRowSchema>;
 export const profileRowSchema = z.object({
   id: z.uuid(),
   timezone: z.string().min(1),
+  locale: z.string().min(1),
   length_unit_system: unitSystemSchema.nullable(),
   temperature_unit: temperatureUnitSchema.nullable(),
   time_investment_amount: positiveIntSchema,

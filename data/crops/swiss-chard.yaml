@@ -5,7 +5,7 @@
 # frost date.
 
 slug: swiss-chard
-version: 3
+version: 4
 common_name: Swiss chard
 scientific_name: Beta vulgaris subsp. cicla
 crop_family: amaranthaceae
@@ -321,7 +321,7 @@ harvest:
   # picked "until frost". Utah State: harvest "when the leaves reach full size".
   ripeness_cues:
     - The outer leaves have reached full size and stand up on their own stems
-    - Cut the outer leaves at the base and leave the small ones in the middle, and the plant carries on for months
+    - Cut the outer leaves at the base and leave the small ones in the middle, and the plant keeps going for months
     - Take a few leaves from several plants rather than stripping one
   # Utah State ties extended heat to bitter or off flavours rather than to age,
   # so what a leaf left on the plant costs is stem rather than quality.
@@ -441,7 +441,7 @@ problems:
   - kind: disease
     name: Cercospora leaf spot
     symptoms:
-      - Round spots with pale grey centres and a dark red-brown ring around each one
+      - Round spots with pale gray centers and a dark red-brown ring around each one
       - Older leaves dying off from the outside of the plant inwards
     stages_affected: [vegetative, harvest]
     conditions_that_favour_it: Warm humid weather and leaves that stay wet

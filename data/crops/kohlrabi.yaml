@@ -9,7 +9,7 @@
 # sits above ground.
 
 slug: kohlrabi
-version: 2
+version: 3
 common_name: Kohlrabi
 scientific_name: Brassica oleracea var. gongylodes
 crop_family: brassica
@@ -382,7 +382,7 @@ problems:
   - kind: pest
     name: Cabbage aphid
     symptoms:
-      - Grey-green insects under a dusty white bloom, packed into the crinkles of a leaf
+      - Gray-green insects under a dusty white bloom, packed into the crinkles of a leaf
       - Colonies sitting deepest where the youngest leaves come off the swollen stem
     stages_affected: [seedling, vegetative, harvest]
     conditions_that_favour_it: Warm dry spells, and beds that carried a brassica the year before

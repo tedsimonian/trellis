@@ -8,6 +8,7 @@ import type {
 } from '@trellis/domain';
 
 import { timePhrase } from '../garden/onboarding-copy';
+import { DEVICE_CLOCK_STYLE } from '../model/calendar';
 
 export const YOU_TITLE = 'You';
 
@@ -51,6 +52,7 @@ export function zoneLine(zone: string): string {
 const HOURS_ON_THE_CLOCK_FACE = 12;
 
 export function hourLabel(hour: ClockHour): string {
+  if (DEVICE_CLOCK_STYLE === 'twenty_four_hour') return `${String(hour)}:00`;
   const onTheFace =
     hour % HOURS_ON_THE_CLOCK_FACE === 0 ? HOURS_ON_THE_CLOCK_FACE : hour % HOURS_ON_THE_CLOCK_FACE;
   return `${String(onTheFace)} ${hour < HOURS_ON_THE_CLOCK_FACE ? 'AM' : 'PM'}`;

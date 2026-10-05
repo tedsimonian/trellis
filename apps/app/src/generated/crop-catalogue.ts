@@ -12,8 +12,11 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   aubergine: {
     slug: 'aubergine',
-    version: 3,
-    common_name: 'Aubergine',
+    version: 4,
+    common_name: 'Eggplant',
+    regional_names: {
+      GB: 'Aubergine',
+    },
     scientific_name: 'Solanum melongena',
     crop_family: 'solanaceae',
     crop_category: 'vegetable_fruit',
@@ -297,7 +300,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       ripeness_cues: [
         'The skin is glossy rather than dull, and it springs back when you press it',
         'The fruit is {{15.2 cm}} to {{20.3 cm}} long on the common long-fruited kinds',
-        'Cut the stalk with secateurs rather than pulling, because the stem is woody and tears',
+        'Cut the stalk with pruners rather than pulling, because the stem is woody and tears',
       ],
       confidence: 'medium',
       field_confidence: {
@@ -512,7 +515,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   basil: {
     slug: 'basil',
-    version: 6,
+    version: 7,
     common_name: 'Basil',
     scientific_name: 'Ocimum basilicum',
     gbif_usage_key: 2927096,
@@ -1087,7 +1090,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Basil downy mildew',
         symptoms: [
           'Yellowing between the leaf veins, starting on the lower leaves',
-          'A grey or purple fuzz on the underside of the leaf',
+          'A gray or purple fuzz on the underside of the leaf',
         ],
         stages_affected: ['vegetative', 'harvest'],
         conditions_that_favour_it: 'Warm wet humid weather, and leaves that stay damp overnight',
@@ -1129,8 +1132,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   beetroot: {
     slug: 'beetroot',
-    version: 2,
-    common_name: 'Beetroot',
+    version: 3,
+    common_name: 'Beet',
+    regional_names: {
+      GB: 'Beetroot',
+    },
     scientific_name: 'Beta vulgaris subsp. vulgaris',
     crop_family: 'amaranthaceae',
     crop_category: 'vegetable_root',
@@ -1465,7 +1471,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 28,
       },
       ripeness_cues: [
-        'The shoulder of the root is pushing up out of the soil and has coloured up',
+        'The shoulder of the root is pushing up out of the soil and has colored up',
         'Pull one to check. Small is better than big on this crop, so take them early rather than late',
         'Twist the tops off rather than cutting close, and the root keeps longer',
       ],
@@ -1637,7 +1643,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'disease',
         name: 'Cercospora leaf spot',
         symptoms: [
-          'Round spots with pale grey centres and a dark red-brown ring around each one',
+          'Round spots with pale gray centers and a dark red-brown ring around each one',
           'Older leaves dying off from the outside of the plant inwards',
         ],
         stages_affected: ['vegetative', 'harvest'],
@@ -1650,7 +1656,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   broccoli: {
     slug: 'broccoli',
-    version: 4,
+    version: 5,
     common_name: 'Broccoli',
     scientific_name: 'Brassica oleracea var. italica',
     crop_family: 'brassica',
@@ -2150,7 +2156,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         entry_condition: {
           kind: 'user_observation',
           prompt:
-            'Is there a firm green head at the centre of the plant, about {{15.2 cm}} across, with every bud still shut?',
+            'Is there a firm green head at the center of the plant, about {{15.2 cm}} across, with every bud still shut?',
         },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'hardy',
@@ -2172,7 +2178,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Imported cabbageworm',
         symptoms: [
           'Ragged holes chewed out of the middle of the leaves',
-          'A velvety green caterpillar lying along a leaf vein, the same colour as the leaf',
+          'A velvety green caterpillar lying along a leaf vein, the same color as the leaf',
           'Small dark green pellets of frass caught in the head',
         ],
         stages_affected: ['seedling', 'vegetative', 'harvest'],
@@ -2183,7 +2189,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'pest',
         name: 'Cabbage aphid',
         symptoms: [
-          'Dense grey-green clusters packed into the growing point and under the leaves',
+          'Dense gray-green clusters packed into the growing point and under the leaves',
           'Leaves that curl and crinkle around the cluster',
         ],
         stages_affected: ['seedling', 'vegetative', 'harvest'],
@@ -2218,8 +2224,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'bush-bean': {
     slug: 'bush-bean',
-    version: 3,
+    version: 4,
     common_name: 'Bush bean',
+    regional_names: {
+      GB: 'Dwarf French bean',
+    },
     scientific_name: 'Phaseolus vulgaris',
     crop_family: 'fabaceae',
     crop_category: 'legume',
@@ -2745,7 +2754,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'pest',
         name: 'Mexican bean beetle',
         symptoms: [
-          'Round copper or tan beetles with black spots, which look like large ladybirds',
+          'Round copper or tan beetles with black spots, which look like large ladybugs',
           'Yellow clusters of eggs on the underside of the leaves',
           'Leaves eaten down to a lace of veins, worst while the plants are small',
         ],
@@ -2783,7 +2792,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cabbage: {
     slug: 'cabbage',
-    version: 4,
+    version: 5,
     common_name: 'Cabbage',
     scientific_name: 'Brassica oleracea var. capitata',
     crop_family: 'brassica',
@@ -3239,7 +3248,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         entry_condition: {
           kind: 'user_observation',
           prompt:
-            'Is there a head at the centre of the plant that stays solid when you press on it?',
+            'Is there a head at the center of the plant that stays solid when you press on it?',
         },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'hardy',
@@ -3261,7 +3270,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Imported cabbageworm',
         symptoms: [
           'Ragged holes chewed out of the middle of the leaves',
-          'A velvety green caterpillar lying along a leaf vein, the same colour as the leaf',
+          'A velvety green caterpillar lying along a leaf vein, the same color as the leaf',
           'Small dark green pellets of frass caught in the head',
         ],
         stages_affected: ['seedling', 'vegetative', 'harvest'],
@@ -3272,7 +3281,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'pest',
         name: 'Cabbage aphid',
         symptoms: [
-          'Dense grey-green clusters packed into the growing point and under the leaves',
+          'Dense gray-green clusters packed into the growing point and under the leaves',
           'Leaves that curl and crinkle around the cluster',
         ],
         stages_affected: ['seedling', 'vegetative', 'harvest'],
@@ -3837,7 +3846,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cantaloupe: {
     slug: 'cantaloupe',
-    version: 4,
+    version: 5,
     common_name: 'Cantaloupe',
     scientific_name: 'Cucumis melo',
     crop_family: 'cucurbit',
@@ -4160,7 +4169,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       ripeness_cues: [
         'The stem slips away from the fruit at a light touch instead of having to be cut',
-        'The background skin colour has turned from green to yellow under the netting',
+        'The background skin color has turned from green to yellow under the netting',
         'Pick each melon as it ripens, because they do not all come at once',
       ],
       confidence: 'medium',
@@ -4356,7 +4365,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Cucumber beetle',
         symptoms: [
           'Small striped or spotted beetles feeding on the leaves and the vines',
-          'Plants losing vigour, and whole vines wilting where the grubs have reached the roots',
+          'Plants losing vigor, and whole vines wilting where the grubs have reached the roots',
         ],
         stages_affected: ['seedling', 'vegetative', 'flowering', 'fruiting', 'harvest'],
         conditions_that_favour_it:
@@ -4929,7 +4938,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cauliflower: {
     slug: 'cauliflower',
-    version: 4,
+    version: 5,
     common_name: 'Cauliflower',
     scientific_name: 'Brassica oleracea var. botrytis',
     crop_family: 'brassica',
@@ -5362,7 +5371,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt:
-            'Has the plant made a spreading circle of long upright leaves, with nothing showing at its centre yet?',
+            'Has the plant made a spreading circle of long upright leaves, with nothing showing at its center yet?',
         },
         typical_duration_days: {
           min: 50,
@@ -5405,7 +5414,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         ],
         stages_affected: ['vegetative', 'harvest'],
         conditions_that_favour_it:
-          'Cold weather after planting out, or a check for water or feed while the plant is still small',
+          'Cold weather after transplanting, or a setback from too little water or feed while the plant is still small',
         severity: 'high',
       },
       {
@@ -5423,7 +5432,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'pest',
         name: 'Imported cabbageworm',
         symptoms: [
-          'Pale green caterpillars along the leaf ribs, the same colour as the leaf',
+          'Pale green caterpillars along the leaf ribs, the same color as the leaf',
           'Holes chewed through the leaves, and caterpillars hiding down in the head',
           'White butterflies flying low over the bed on a warm day',
         ],
@@ -5460,7 +5469,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   celosia: {
     slug: 'celosia',
-    version: 2,
+    version: 3,
     common_name: 'Celosia',
     scientific_name: 'Celosia argentea var. cristata',
     crop_family: 'amaranthaceae',
@@ -5728,7 +5737,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 90,
       },
       ripeness_cues: [
-        'The crested head has filled out and firmed up, with the colour even all over it',
+        'The crested head has filled out and firmed up, with the color even all over it',
         'Cut it fully developed rather than while it is still opening, because a cut celosia does not open any further',
         'For drying, cut on a dry day and hang the stems upside down somewhere dark and airy',
       ],
@@ -5887,7 +5896,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'flowering',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Has the first crested head started to colour up at the top of a stem?',
+          prompt: 'Has the first crested head started to color up at the top of a stem?',
         },
         typical_duration_days: {
           min: 20,
@@ -5904,7 +5913,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'harvest',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Has a head filled out and firmed up, with the colour even all over it?',
+          prompt: 'Has a head filled out and firmed up, with the color even all over it?',
         },
         water_mm_per_week: 38.1,
         frost_tolerance_at_stage: 'tender',
@@ -5938,7 +5947,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Aphid',
         symptoms: [
           'Small soft insects packed along the growing tips and under the young leaves',
-          'Sticky shine on the leaves below them, sometimes with black mould growing on it',
+          'Sticky shine on the leaves below them, sometimes with black mold growing on it',
         ],
         stages_affected: ['vegetative', 'flowering', 'harvest'],
         conditions_that_favour_it: 'Soft growth after a heavy feed, and warm still weather',
@@ -5986,7 +5995,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'cherry-tomato': {
     slug: 'cherry-tomato',
-    version: 5,
+    version: 6,
     common_name: 'Cherry tomato',
     scientific_name: 'Solanum lycopersicum var. cerasiforme',
     gbif_usage_key: 2930137,
@@ -6375,7 +6384,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 90,
       },
       ripeness_cues: [
-        'The fruit has coloured all over, right up to the shoulders, and is still firm to hold',
+        'The fruit has colored all over, right up to the shoulders, and is still firm to hold',
         'A fully ripe one can come off on its own, so look under the plant as well as on it',
       ],
       confidence: 'medium',
@@ -6841,7 +6850,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Fruit splitting',
         symptoms: [
           'Cracks running round the shoulders of the fruit, or out from where the stem joins it',
-          'Fruit that splits open as it colours, most often in the days after heavy rain',
+          'Fruit that splits open as it colors, most often in the days after heavy rain',
         ],
         stages_affected: ['fruiting', 'harvest'],
         conditions_that_favour_it:
@@ -6885,7 +6894,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cosmos: {
     slug: 'cosmos',
-    version: 4,
+    version: 5,
     common_name: 'Cosmos',
     scientific_name: 'Cosmos bipinnatus',
     crop_family: 'asteraceae',
@@ -7246,7 +7255,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 120,
       },
       ripeness_cues: [
-        'The head is fully open, its ring of petals flat and its yellow centre showing',
+        'The head is fully open, its ring of petals flat and its yellow center showing',
         'Cut a long stem rather than a short one. The plant branches from below the cut and sends up more',
       ],
       overripe_cost:
@@ -7379,7 +7388,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         entry_condition: {
           kind: 'user_observation',
           prompt:
-            'Are there buds on the tips of the stems, showing colour between the green points?',
+            'Are there buds on the tips of the stems, showing color between the green points?',
         },
         typical_duration_days: {
           min: 5,
@@ -7396,7 +7405,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'harvest',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Is at least one head fully open, with its yellow centre showing?',
+          prompt: 'Is at least one head fully open, with its yellow center showing?',
         },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'tender',
@@ -7443,8 +7452,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   courgette: {
     slug: 'courgette',
-    version: 4,
-    common_name: 'Courgette',
+    version: 5,
+    common_name: 'Zucchini',
+    regional_names: {
+      GB: 'Courgette',
+    },
     scientific_name: 'Cucurbita pepo',
     gbif_usage_key: 2874508,
     crop_family: 'cucurbit',
@@ -8063,7 +8075,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'fruiting',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Is there a tiny courgette already formed behind one of the flowers?',
+          prompt: 'Is there a tiny zucchini already formed behind one of the flowers?',
         },
         typical_duration_days: {
           min: 3,
@@ -8107,7 +8119,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         ],
         stages_affected: ['flowering'],
         conditions_that_favour_it:
-          'The start of flowering on every courgette plant, and nothing is wrong. For the first week or two the plant opens male flowers only: they carry the pollen and never set fruit, so they open and fall. The female flowers open after that and each one has a tiny courgette already formed behind the petals. Watch for that, and leave those flowers to the bees.',
+          'The start of flowering on every zucchini plant, and nothing is wrong. For the first week or two the plant opens male flowers only: they carry the pollen and never set fruit, so they open and fall. The female flowers open after that and each one has a tiny zucchini already formed behind the petals. Watch for that, and leave those flowers to the bees.',
         severity: 'low',
       },
       {
@@ -8127,7 +8139,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Powdery mildew',
         symptoms: [
           'A white dusty coating on the upper side of the older leaves',
-          'Leaves yellow and dry out from the centre of the plant outwards',
+          'Leaves yellow and dry out from the center of the plant outwards',
         ],
         stages_affected: ['vegetative', 'flowering', 'fruiting', 'harvest'],
         conditions_that_favour_it: 'Warm days, cool nights and crowded plants that dry slowly',
@@ -8139,7 +8151,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cucumber: {
     slug: 'cucumber',
-    version: 4,
+    version: 5,
     common_name: 'Cucumber',
     scientific_name: 'Cucumis sativus',
     gbif_usage_key: 2874569,
@@ -8821,7 +8833,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Powdery mildew',
         symptoms: [
           'A white dusty coating on the upper side of the older leaves',
-          'Leaves yellow and dry out from the centre of the plant outwards',
+          'Leaves yellow and dry out from the center of the plant outwards',
         ],
         stages_affected: ['vegetative', 'flowering', 'fruiting', 'harvest'],
         conditions_that_favour_it: 'Warm days, cool nights and crowded plants that dry slowly',
@@ -8833,7 +8845,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   kale: {
     slug: 'kale',
-    version: 4,
+    version: 5,
     common_name: 'Kale',
     scientific_name: 'Brassica oleracea var. acephala',
     crop_family: 'brassica',
@@ -9169,7 +9181,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       ripeness_cues: [
         'The outer leaves have reached full size and the middle of the plant is still small and tight',
-        'Strip the older outer leaves off at the base and leave the growing point alone, and the plant carries on',
+        'Strip the older outer leaves off at the base and leave the growing point alone, and the plant keeps going',
         'Take a few leaves from several plants rather than stripping one bare',
       ],
       confidence: 'medium',
@@ -9315,7 +9327,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'pest',
         name: 'Cabbage aphid',
         symptoms: [
-          'Grey-green insects under a dusty white bloom, packed into the crinkles of a leaf',
+          'Gray-green insects under a dusty white bloom, packed into the crinkles of a leaf',
           'Colonies sitting deepest in the middle of the plant where the youngest leaves are',
         ],
         stages_affected: ['vegetative', 'harvest'],
@@ -9352,7 +9364,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   kohlrabi: {
     slug: 'kohlrabi',
-    version: 2,
+    version: 3,
     common_name: 'Kohlrabi',
     scientific_name: 'Brassica oleracea var. gongylodes',
     crop_family: 'brassica',
@@ -9789,7 +9801,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'pest',
         name: 'Cabbage aphid',
         symptoms: [
-          'Grey-green insects under a dusty white bloom, packed into the crinkles of a leaf',
+          'Gray-green insects under a dusty white bloom, packed into the crinkles of a leaf',
           'Colonies sitting deepest where the youngest leaves come off the swollen stem',
         ],
         stages_affected: ['seedling', 'vegetative', 'harvest'],
@@ -10400,7 +10412,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   marigold: {
     slug: 'marigold',
-    version: 4,
+    version: 5,
     common_name: 'French marigold',
     scientific_name: 'Tagetes patula',
     crop_family: 'asteraceae',
@@ -10790,7 +10802,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 120,
       },
       ripeness_cues: [
-        'The head is fully open and its colour is even, with no brown creeping into the outer petals',
+        'The head is fully open and its color is even, with no brown creeping into the outer petals',
         'There are unopened buds behind it on the same plant, so cutting this one costs nothing',
       ],
       overripe_cost:
@@ -10962,7 +10974,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'flowering',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Are there tight buds showing colour at the tips of the stems?',
+          prompt: 'Are there tight buds showing color at the tips of the stems?',
         },
         typical_duration_days: {
           min: 3,
@@ -11000,7 +11012,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'pest',
         name: 'Spider mite',
         symptoms: [
-          'Pale stippling across the upper side of the leaves, as though the colour has been sucked out',
+          'Pale stippling across the upper side of the leaves, as though the color has been sucked out',
           'Fine webbing between the leaves and the stem',
         ],
         stages_affected: ['vegetative', 'flowering', 'harvest'],
@@ -11025,7 +11037,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Japanese beetle',
         symptoms: [
           'Metallic green and copper beetles sitting openly on the flowers',
-          'Petals chewed away from the outside in, leaving the centre of the head bare',
+          'Petals chewed away from the outside in, leaving the center of the head bare',
         ],
         stages_affected: ['flowering', 'harvest'],
         conditions_that_favour_it: 'Midsummer, and a lawn nearby that the grubs came out of',
@@ -11046,7 +11058,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'disease',
         name: 'Aster yellows',
         symptoms: [
-          'Flowers come out deformed, often green where they should be coloured',
+          'Flowers come out deformed, often green where they should be colored',
           'The plant is stunted and its new growth is yellow and spindly',
         ],
         stages_affected: ['flowering', 'harvest'],
@@ -11060,7 +11072,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   mustard: {
     slug: 'mustard',
-    version: 4,
+    version: 5,
     common_name: 'Mustard',
     scientific_name: 'Brassica juncea',
     crop_family: 'brassica',
@@ -11527,7 +11539,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Aphid',
         symptoms: [
           'Small soft insects packed along the growing tips and under the young leaves',
-          'Sticky shine on the leaves below them, sometimes with black mould growing on it',
+          'Sticky shine on the leaves below them, sometimes with black mold growing on it',
         ],
         stages_affected: ['seedling', 'vegetative', 'harvest'],
         conditions_that_favour_it: 'Soft growth after a heavy feed, and warm still weather',
@@ -11550,7 +11562,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   nasturtium: {
     slug: 'nasturtium',
-    version: 4,
+    version: 5,
     common_name: 'Nasturtium',
     scientific_name: 'Tropaeolum majus',
     crop_family: 'other',
@@ -11931,7 +11943,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 120,
       },
       ripeness_cues: [
-        'The flower is fully open and the spur at the back of it is plump rather than shrivelled',
+        'The flower is fully open and the spur at the back of it is plump rather than shriveled',
         'The leaf beside it is young and firm, because an old leaf turns bitter',
         'There are more buds coming behind it on the same stem, so picking this one costs nothing',
       ],
@@ -12064,7 +12076,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'flowering',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Are there buds showing colour on stalks held above the leaves?',
+          prompt: 'Are there buds showing color on stalks held above the leaves?',
         },
         typical_duration_days: {
           min: 7,
@@ -13794,7 +13806,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   spinach: {
     slug: 'spinach',
-    version: 3,
+    version: 4,
     common_name: 'Spinach',
     scientific_name: 'Spinacia oleracea',
     crop_family: 'amaranthaceae',
@@ -14141,7 +14153,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       ripeness_cues: [
         'The outer leaves are big enough to be worth eating and the middle of the plant is still flat',
-        'Nothing is rising out of the centre. A stalk pushing up means the picking is nearly over',
+        'Nothing is rising out of the center. A stalk pushing up means the picking is nearly over',
         'Take the outer leaves and leave the small ones in the middle to grow on',
       ],
       overripe_cost:
@@ -14318,7 +14330,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         entry_condition: {
           kind: 'user_observation',
           prompt:
-            'Are the outer leaves big enough to pick, with nothing rising out of the centre of the plant?',
+            'Are the outer leaves big enough to pick, with nothing rising out of the center of the plant?',
         },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'hardy',
@@ -14352,7 +14364,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Downy mildew',
         symptoms: [
           'Pale yellow patches on the top of a leaf with no clear edge to them',
-          'A grey or purple furry growth on the underside, directly behind each patch',
+          'A gray or purple furry growth on the underside, directly behind each patch',
         ],
         stages_affected: ['seedling', 'vegetative', 'harvest'],
         conditions_that_favour_it:
@@ -14377,8 +14389,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'spring-onion': {
     slug: 'spring-onion',
-    version: 3,
-    common_name: 'Spring onion',
+    version: 4,
+    common_name: 'Green onion',
+    regional_names: {
+      GB: 'Spring onion',
+    },
     scientific_name: 'Allium cepa',
     crop_family: 'allium',
     crop_category: 'vegetable_leaf',
@@ -14686,7 +14701,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         'Take them before the base starts to swell into a bulb',
       ],
       overripe_cost:
-        'Left in the ground the base swells into a bulb and the tops go tough, so it stops being a spring onion',
+        'Left in the ground the base swells into a bulb and the tops go tough, so it stops being a green onion',
       confidence: 'medium',
       field_confidence: {
         harvest_window_days: 'low',
@@ -14824,7 +14839,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'pest',
         name: 'Thrips',
         symptoms: [
-          'Leaves going silver or grey in streaks, then twisting and dying back',
+          'Leaves going silver or gray in streaks, then twisting and dying back',
           'Tiny slender insects down in the crease where the leaves fold together',
         ],
         stages_affected: ['seedling', 'vegetative', 'harvest'],
@@ -14860,7 +14875,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   squash: {
     slug: 'squash',
-    version: 4,
+    version: 5,
     common_name: 'Winter squash',
     scientific_name: 'Cucurbita maxima',
     gbif_usage_key: 2874515,
@@ -15585,7 +15600,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         name: 'Powdery mildew',
         symptoms: [
           'A white dusty coating on the upper side of the older leaves',
-          'Leaves yellow and dry out from the centre of the plant outwards',
+          'Leaves yellow and dry out from the center of the plant outwards',
         ],
         stages_affected: ['vegetative', 'flowering', 'fruiting', 'harvest'],
         conditions_that_favour_it: 'Warm days, cool nights and crowded plants that dry slowly',
@@ -15597,7 +15612,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   sunflower: {
     slug: 'sunflower',
-    version: 4,
+    version: 5,
     common_name: 'Sunflower',
     scientific_name: 'Helianthus annuus',
     crop_family: 'asteraceae',
@@ -15927,9 +15942,9 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 30,
       },
       ripeness_cues: [
-        'The ring of petals around the outside is just starting to lift away from the flat centre. That is the moment to cut it for a vase',
+        'The ring of petals around the outside is just starting to lift away from the flat center. That is the moment to cut it for a vase',
         'For the seed instead, wait until the head has tipped over to face the ground and the back of it has gone pale yellow',
-        'The small flowers packed into the centre rub off easily once the seed behind them is ripe',
+        'The small flowers packed into the center rub off easily once the seed behind them is ripe',
       ],
       overripe_cost:
         'Left standing, the petals drop and the head becomes a seed head, which is worth having but is no longer a flower',
@@ -16073,7 +16088,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'harvest',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Are the outer petals starting to lift away from the flat centre of the head?',
+          prompt: 'Are the outer petals starting to lift away from the flat center of the head?',
         },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'tender',
@@ -16132,7 +16147,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'sweet-pea': {
     slug: 'sweet-pea',
-    version: 5,
+    version: 6,
     common_name: 'Sweet pea',
     scientific_name: 'Lathyrus odoratus',
     crop_family: 'fabaceae',
@@ -16659,7 +16674,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'flowering',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Are there buds showing colour on stems coming out of the climbing growth?',
+          prompt: 'Are there buds showing color on stems coming out of the climbing growth?',
         },
         typical_duration_days: {
           min: 7,
@@ -16746,8 +16761,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'sweet-pepper': {
     slug: 'sweet-pepper',
-    version: 4,
-    common_name: 'Sweet pepper',
+    version: 5,
+    common_name: 'Bell pepper',
+    regional_names: {
+      GB: 'Sweet pepper',
+    },
     scientific_name: 'Capsicum annuum',
     crop_family: 'solanaceae',
     crop_category: 'vegetable_fruit',
@@ -17049,7 +17067,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         'Cut the stem rather than pulling, because the branches snap easily',
       ],
       overripe_cost:
-        'A fruit left to colour up holds the plant back, so the ones behind it come slower',
+        'A fruit left to color up holds the plant back, so the ones behind it come slower',
       confidence: 'medium',
       field_confidence: {
         harvest_window_days: 'low',
@@ -17309,8 +17327,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   sweetcorn: {
     slug: 'sweetcorn',
-    version: 3,
+    version: 4,
     common_name: 'Sweet corn',
+    regional_names: {
+      GB: 'Sweetcorn',
+    },
     scientific_name: 'Zea mays',
     crop_family: 'poaceae',
     crop_category: 'vegetable_fruit',
@@ -17828,7 +17849,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'swiss-chard': {
     slug: 'swiss-chard',
-    version: 3,
+    version: 4,
     common_name: 'Swiss chard',
     scientific_name: 'Beta vulgaris subsp. cicla',
     crop_family: 'amaranthaceae',
@@ -18158,7 +18179,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       ripeness_cues: [
         'The outer leaves have reached full size and stand up on their own stems',
-        'Cut the outer leaves at the base and leave the small ones in the middle, and the plant carries on for months',
+        'Cut the outer leaves at the base and leave the small ones in the middle, and the plant keeps going for months',
         'Take a few leaves from several plants rather than stripping one',
       ],
       overripe_cost:
@@ -18313,7 +18334,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'disease',
         name: 'Cercospora leaf spot',
         symptoms: [
-          'Round spots with pale grey centres and a dark red-brown ring around each one',
+          'Round spots with pale gray centers and a dark red-brown ring around each one',
           'Older leaves dying off from the outside of the plant inwards',
         ],
         stages_affected: ['vegetative', 'harvest'],
@@ -19370,7 +19391,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   zinnia: {
     slug: 'zinnia',
-    version: 4,
+    version: 5,
     common_name: 'Zinnia',
     scientific_name: 'Zinnia elegans',
     crop_family: 'asteraceae',
@@ -19859,7 +19880,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'flowering',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Is there a bud at the top of a stem showing colour between the green scales?',
+          prompt: 'Is there a bud at the top of a stem showing color between the green scales?',
         },
         typical_duration_days: {
           min: 5,
@@ -19909,7 +19930,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         kind: 'disease',
         name: 'Alternaria leaf spot',
         symptoms: [
-          'Round reddish brown spots on the leaves, each with a pale grey centre',
+          'Round reddish brown spots on the leaves, each with a pale gray center',
           'Spots on the petals, and stems that darken and die back above them',
         ],
         stages_affected: ['vegetative', 'flowering', 'harvest'],

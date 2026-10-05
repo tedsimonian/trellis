@@ -4,8 +4,10 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: spring-onion
-version: 3
-common_name: Spring onion
+version: 4
+common_name: Green onion
+regional_names:
+  GB: Spring onion
 scientific_name: Allium cepa
 crop_family: allium
 # Pulled for the shank and the green tops, not for a root and not for a fruit,
@@ -300,7 +302,7 @@ harvest:
     - The white shank has thickened up and the green tops are standing tall
     - Pull the biggest ones first and leave the rest more room, which is the thinning as well as the picking
     - Take them before the base starts to swell into a bulb
-  overripe_cost: Left in the ground the base swells into a bulb and the tops go tough, so it stops being a spring onion
+  overripe_cost: Left in the ground the base swells into a bulb and the tops go tough, so it stops being a green onion
   confidence: medium
   field_confidence:
     harvest_window_days: low
@@ -403,7 +405,7 @@ problems:
   - kind: pest
     name: Thrips
     symptoms:
-      - Leaves going silver or grey in streaks, then twisting and dying back
+      - Leaves going silver or gray in streaks, then twisting and dying back
       - Tiny slender insects down in the crease where the leaves fold together
     stages_affected: [seedling, vegetative, harvest]
     conditions_that_favour_it: Hot dry weather, which is when the numbers build fastest

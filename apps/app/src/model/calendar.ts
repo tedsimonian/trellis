@@ -1,12 +1,20 @@
 import {
-  dayAndShortMonth,
+  clockStyleOf,
+  dateOrderOf,
+  dayAndShortMonth as dayAndShortMonthIn,
   MONTH_SHORT_NAMES,
   shortYear,
   WEEKDAY_NAMES,
   yearOf,
   type CalendarDay,
+  type ClockStyle,
+  type DateOrder,
   type MonthKey,
 } from '@trellis/domain';
+
+export const DEVICE_DATE_ORDER: DateOrder = dateOrderOf();
+
+export const DEVICE_CLOCK_STYLE: ClockStyle = clockStyleOf();
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
@@ -149,13 +157,21 @@ export function monthKey(date: CalendarDay): MonthKey {
   return date.slice(0, MONTH_KEY_LENGTH) as MonthKey;
 }
 
+function inDeviceOrder(day: number, month: string): string {
+  return DEVICE_DATE_ORDER === 'month_first'
+    ? `${month} ${String(day)}`
+    : `${String(day)} ${month}`;
+}
+
 export function dayAndMonth(date: CalendarDay): string {
   const parts = partsOf(date);
   if (parts === null) return date;
-  return `${String(parts.day)} ${MONTH_NAMES[parts.month - 1] ?? ''}`;
+  return inDeviceOrder(parts.day, MONTH_NAMES[parts.month - 1] ?? '');
 }
 
-export { dayAndShortMonth };
+export function dayAndShortMonth(date: string): string {
+  return dayAndShortMonthIn(date, DEVICE_DATE_ORDER);
+}
 
 const ORDINAL_SUFFIXES = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'] as const;
 
@@ -185,22 +201,23 @@ export function monthKeyAfter(key: MonthKey, months: number): MonthKey {
   return monthKey(windowDateOf(moved));
 }
 
-export function shortDate(date: CalendarDay): string {
-  const parts = partsOf(date);
-  const instant = utcMidnight(date);
-  if (parts === null || instant === null) return date;
-  return `${WEEKDAY_SHORT[instant.getUTCDay()] ?? ''} ${String(parts.day)}`;
+function withWeekday(weekday: string, date: string): string {
+  return DEVICE_DATE_ORDER === 'month_first' ? `${weekday}, ${date}` : `${weekday} ${date}`;
 }
 
 export function longDate(date: CalendarDay): string {
-  const parts = partsOf(date);
-  if (parts === null) return date;
-  return `${shortDate(date)} ${MONTH_NAMES[parts.month - 1] ?? ''}`;
+  const instant = utcMidnight(date);
+  if (instant === null) return date;
+  return withWeekday(WEEKDAY_SHORT[instant.getUTCDay()] ?? '', dayAndMonth(date));
 }
 
 export function weekdayName(date: CalendarDay): string {
   const instant = utcMidnight(date);
   return instant === null ? date : (WEEKDAY_LONG[instant.getUTCDay()] ?? date);
+}
+
+export function weekdayAndDate(date: CalendarDay): string {
+  return withWeekday(weekdayName(date), dayAndMonth(date));
 }
 
 export function nearDayName(date: CalendarDay, from: CalendarDay): string {

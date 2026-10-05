@@ -41,5 +41,5 @@ export const HELD_SENTENCE = {
   list_opens: null,
 
   too_late_to_crop: (reason: TooLateToCropReason): string =>
-    `It's too late this year. It needs ${String(reason.needs_days)} days from planting out, and I count ${String(reason.left_days)} before the first frost.`,
+    `It's too late this year. It needs ${String(reason.needs_days)} days from transplanting, and I count ${String(reason.left_days)} before the first frost.`,
 } satisfies HeldSentenceTable;

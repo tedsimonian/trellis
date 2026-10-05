@@ -1,5 +1,6 @@
 import {
   type CalendarDay,
+  type DateOrder,
   differenceInDays,
   type ForecastDay,
   type ForecastReading,
@@ -22,6 +23,7 @@ export interface InterruptInput {
   readonly forecast: ForecastReading;
   readonly at: Date;
   readonly units: UnitPreferences;
+  readonly dateOrder: DateOrder;
 }
 
 function frostJobsStillToCome(tasks: readonly Task[], today: CalendarDay): readonly Task[] {
@@ -83,7 +85,7 @@ export function composeFrostInterrupt(input: InterruptInput): Notification | nul
   return {
     channel: 'frost.interrupt',
     title,
-    body: bodyIfItFits(title, retell(named, input.units).headline),
+    body: bodyIfItFits(title, retell(named, input.units, input.dateOrder).headline),
     taskIds: open.filter((task) => frostNightOf(task) === night).map((task) => task.id),
     gardenSpaceId: named.garden_space_id,
   };

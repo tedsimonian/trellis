@@ -75,10 +75,44 @@ function shortDateParts(date: string): { readonly month: number; readonly day: n
   return { month: Number(month), day: Number(day) };
 }
 
-export function dayAndShortMonth(date: string): string {
+export type DateOrder = 'month_first' | 'day_first';
+
+export type ClockStyle = 'twelve_hour' | 'twenty_four_hour';
+
+const PROBE_MONTH = 12;
+const PROBE_DAY = 31;
+const PROBE_HOUR = 13;
+
+// Local time on purpose, so the probe reads back as the same day and hour in any zone without the `timeZone` option.
+const PROBE = new Date(2001, PROBE_MONTH - 1, PROBE_DAY, PROBE_HOUR);
+
+function probeWritten(locale: string | undefined, options: Intl.DateTimeFormatOptions): string {
+  // Hermes does not ship Intl on every platform, so a runtime without it reads as the US: month first and a 12-hour clock.
+  try {
+    return new Intl.DateTimeFormat(locale, options).format(PROBE);
+  } catch {
+    return '';
+  }
+}
+
+export function dateOrderOf(locale?: string): DateOrder {
+  const written = probeWritten(locale, { month: 'numeric', day: 'numeric' });
+  const day = written.indexOf(String(PROBE_DAY));
+  const month = written.indexOf(String(PROBE_MONTH));
+  return day !== -1 && month !== -1 && day < month ? 'day_first' : 'month_first';
+}
+
+export function clockStyleOf(locale?: string): ClockStyle {
+  const written = probeWritten(locale, { hour: 'numeric' });
+  return written.includes(String(PROBE_HOUR)) ? 'twenty_four_hour' : 'twelve_hour';
+}
+
+export function dayAndShortMonth(date: string, order: DateOrder): string {
   const parts = shortDateParts(date);
   if (parts === null) return date;
-  return `${String(parts.day)} ${MONTH_SHORT_NAMES[parts.month - 1] ?? ''}`;
+  const day = String(parts.day);
+  const month = MONTH_SHORT_NAMES[parts.month - 1] ?? '';
+  return order === 'month_first' ? `${month} ${day}` : `${day} ${month}`;
 }
 
 const YEAR_WIDTH = 4;
