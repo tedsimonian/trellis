@@ -45,6 +45,8 @@ export const NOTHING_SAID: AddContainerAnswers = {
   growing: [],
 };
 
+export const CONTAINERS_ASK = 3;
+
 const ABOUT_THE_CONTAINER = [
   'containerKind',
   'containerType',

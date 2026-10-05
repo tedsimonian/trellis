@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import {
+  CONTAINERS_ASK,
   mayBeLeftUnsaid,
   type AddContainerAnswers,
   type ContainerAskScreen,
@@ -40,9 +41,9 @@ function stepsOf(
   const at = Math.max(numbers.indexOf(question.question), 0);
   return {
     name: sentenceCase(QUESTION_LABEL[question.question - 1] ?? ''),
-    count: stepCount(at + 1, numbers.length),
-    segments: numbers.map((number, index) => ({
-      name: String(number),
+    count: stepCount(at + 1, CONTAINERS_ASK),
+    segments: Array.from({ length: CONTAINERS_ASK }, (_, index) => ({
+      name: String(index + 1),
       weight: 1,
       fill: index < at ? 1 : 0,
     })),
