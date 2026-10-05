@@ -78,7 +78,7 @@ export interface GardenInput {
 
 const EXPOSURE_WORDS = {
   outdoor: 'Outdoors',
-  greenhouse: 'In the greenhouse',
+  greenhouse: 'Greenhouse',
   indoor: 'Indoors',
 } as const;
 

@@ -3,7 +3,7 @@ import type { GardenCap } from '@trellis/domain';
 const CAP_NOUN: Readonly<Record<GardenCap, { readonly one: string; readonly many: string }>> = {
   spaces: { one: 'space', many: 'spaces' },
   containers: { one: 'container', many: 'containers' },
-  plantings: { one: 'planting', many: 'plantings' },
+  plantings: { one: 'plant', many: 'plants' },
 };
 
 function counted(cap: GardenCap, count: number): string {
@@ -12,24 +12,23 @@ function counted(cap: GardenCap, count: number): string {
 }
 
 export function capHeading(cap: GardenCap, ceiling: number): string {
-  return `${counted(cap, ceiling)} is what your plan holds`;
+  return `Your plan allows ${counted(cap, ceiling)}`;
 }
 
 export function roomHeading(cap: GardenCap, left: number): string {
-  return `${counted(cap, left)} is what your plan has room for`;
+  const noun = CAP_NOUN[cap];
+  return `You can add ${String(left)} more ${left === 1 ? noun.one : noun.many} on your plan`;
 }
 
 export const ADDING_A_SPACE_IS_PAID =
-  'Adding a space comes with the paid plan. Everything you already have carries on as it is.';
+  'Adding a space needs the paid plan. Everything you have stays as it is.';
 
 export const ADDING_A_CONTAINER_IS_PAID =
-  'Adding a container comes with the paid plan. Everything you already have carries on as it is.';
+  'Adding a container needs the paid plan. Everything you have stays as it is.';
 
 export const GROWING_MORE_IS_PAID =
-  'Growing more comes with the paid plan. Everything you already have carries on as it is.';
+  'Growing more needs the paid plan. Everything you have stays as it is.';
 
-export const CONTAINER_ROOM_NOTE =
-  'So I am offering no more than that. A bigger garden comes with the paid plan.';
+export const CONTAINER_ROOM_NOTE = "That's the most your plan allows. Upgrade for a bigger garden.";
 
-export const PLANTING_ROOM_NOTE =
-  'Untick one to swap it. A bigger garden comes with the paid plan.';
+export const PLANTING_ROOM_NOTE = 'Uncheck one to pick another. Upgrade for a bigger garden.';

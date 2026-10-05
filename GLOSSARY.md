@@ -25,8 +25,8 @@ depth, but nothing decides from it, so the kind and the depth still decide
 everything. Not a TypeScript type. `packages/domain/src/garden.ts`,
 `apps/app/src/garden/space.ts`
 
-**Bed** — On screen, two things: the kind a plot is shown as, and a whole
-garden space, as in "this bed". `apps/app/src/garden/onboarding-copy.ts`,
+**Bed** — On screen, only the kind a plot is shown as. A whole garden area is a
+**space**, never a bed. `apps/app/src/garden/onboarding-copy.ts`,
 `apps/app/src/garden/copy.ts`
 
 **Final position** — Where a plant finishes its life. Both kinds are one, so

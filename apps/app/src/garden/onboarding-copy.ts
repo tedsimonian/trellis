@@ -19,37 +19,35 @@ export function stepCount(step: number, total: number): string {
 
 export const WHERE_DO_YOU_LIVE = 'Where do you live?';
 
-export const WHY_LOCATION =
-  'Your location gives me your last frost date and what actually grows near you. That is the difference between advice and a guess.';
+export const WHY_LOCATION = 'Your location tells me your frost dates and what grows well near you.';
 
 export const LOCATION_PROMISE =
-  'I read it once, when you press the button. I never track where you go.';
+  'I check it once, when you tap the button. I never track where you go.';
 
 export const USE_MY_LOCATION = 'Use my location';
 
-export const TYPE_A_POSTCODE = 'Type a postcode instead';
+export const TYPE_A_POSTCODE = 'Type your town or ZIP code';
 
-export const FINDING_YOU = 'Finding you...';
+export const FINDING_YOU = 'Finding you…';
 
 export const WHICH_TOWN = 'Which town are you in?';
 
-export const WHICH_TOWN_BODY =
-  'A town or a postcode is enough. I only need it close enough to read your frost dates off.';
+export const WHICH_TOWN_BODY = 'Your town or ZIP code is enough to find your frost dates.';
 
-export const TOWN_FIELD_LABEL = 'Town or postcode';
+export const TOWN_FIELD_LABEL = 'Town or ZIP code';
 
-export const FIND_THIS_PLACE = 'Find this place';
+export const FIND_THIS_PLACE = 'Search';
 
-export const LOOKING = 'Looking...';
+export const LOOKING = 'Searching…';
 
-export const NO_SUCH_PLACE = "Couldn't find that place. Try the nearest town.";
+export const NO_SUCH_PLACE = "Couldn't find that place. Try a nearby town.";
 
-export const COULD_NOT_LOOK = "Couldn't reach the map. Check your connection and try again.";
+export const COULD_NOT_LOOK = "Couldn't search right now. Check your connection and try again.";
 
 export const PLACE_NOT_COVERED =
-  'Trellis does not cover this place yet. It plans for gardens in the northern hemisphere with a frost season.';
+  "Trellis doesn't cover this place yet. It plans for gardens in the northern hemisphere with a frost season.";
 
-export const COULD_NOT_PLACE_YOU = "Couldn't find where you are";
+export const COULD_NOT_PLACE_YOU = "Couldn't find your location";
 
 export const COULD_NOT_PLANT_YOUR_GARDEN = "Couldn't save your garden";
 
@@ -60,40 +58,40 @@ export const COULD_NOT_PLANT_THAT = "Couldn't add that plant";
 export const COULD_NOT_FINISH = 'Nothing is lost. Check your connection and try again.';
 
 export const LOCATION_REFUSED =
-  'No location, then. Tell me the town instead and you lose nothing: the frost dates come out the same either way.';
+  'No problem. Type your town instead. Your frost dates will be the same.';
 
-export const LOCATION_FAILED = "Couldn't get your location. Enter your town instead.";
+export const LOCATION_FAILED = "Couldn't get your location. Type your town instead.";
 
-export const NO_PLACE_HEADING = 'I do not know where you are yet';
+export const NO_PLACE_HEADING = 'I need your location first';
 
 export const NO_PLACE_SENTENCE =
-  'Your frost dates come from where you live, and I have not got a place to read them off. Tell me the town and nothing else changes.';
+  'Your frost dates depend on where you live. Add your town to continue.';
 
-export const TELL_ME_THE_TOWN = 'Tell me the town';
+export const TELL_ME_THE_TOWN = 'Add your town';
 
-export const NOT_ENOUGH_YET_HEADING = "I can't narrow this down yet";
+export const NOT_ENOUGH_YET_HEADING = 'I need one more answer';
 
 export const NOT_ENOUGH_YET_SENTENCE =
-  'I am missing something about the bed itself, so anything I offered would be a guess. Go back a step and I will ask again.';
+  'Go back a step and finish the questions about this space. Then I can suggest plants.';
 
 export const FOUND_YOU = 'Found you';
 
 export function frostDatesLine(lastFrost: string, firstFrost: string): string {
-  return `Your last frost is ${lastFrost} and your first is ${firstFrost}.`;
+  return `Last spring frost: ${lastFrost}. First fall frost: ${firstFrost}.`;
 }
 
 export function seasonLengthLine(days: number): string {
-  return `That is ${String(days)} days of growing season.`;
+  return `That gives you ${String(days)} growing days.`;
 }
 
-export const WRONG_CITY = 'Wrong city? Choose another';
+export const WRONG_CITY = 'Wrong place? Change it';
 
 export const NEXT = 'Next';
 export const DONE = 'Done';
 
-export const WHERE_IT_GROWS = 'Where it grows';
+export const WHERE_IT_GROWS = 'Where will it grow?';
 
-export const START_WITH_ONE = 'You can add more later. Start with one.';
+export const START_WITH_ONE = 'Pick one for now. You can add more spaces later.';
 
 export const OUTDOORS = 'Outdoors';
 export const INDOORS = 'Indoors';
@@ -103,22 +101,22 @@ export function questionCount(question: number, total: number): string {
   return `${String(question)} of ${String(total)}`;
 }
 
-export const WHAT_IT_GROWS_IN = 'What it grows in';
+export const WHAT_IT_GROWS_IN = 'What will it grow in?';
 
-export const WHAT_IT_SITS_IN = 'Anything the plant sits in, or ground it goes into.';
+export const WHAT_IT_SITS_IN = 'A pot, tub or tray, or a bed in the ground.';
 
-export const WHAT_IS_IT_MOST_LIKE = 'What is it most like?';
+export const WHAT_IS_IT_MOST_LIKE = 'What type is it?';
 
 export const WHAT_IS_IT_MADE_OF = 'What is it made of?';
 
 export const NO_NEED_TO_BE_SURE =
-  'If they are not all the same, say what most of them are. Say nothing if you would rather not.';
+  "If they're mixed, pick what most of them are. You can skip this.";
 
 export const HOW_MANY = 'How many';
 
 export const SOIL_DEPTH = 'Soil depth';
 
-export const SKIP_THIS_FOR_NOW = 'Skip this for now';
+export const SKIP_THIS_FOR_NOW = 'Skip';
 
 export const QUESTION_LABEL = [
   'what and how many',
@@ -131,46 +129,42 @@ export const QUESTION_LABEL = [
 
 export const IS_THERE_SOIL_IN_IT_ALREADY = 'Is there soil in it already?';
 
-export const IF_IT_NEEDS_FILLING =
-  'If it needs filling I will put that on your list before anything is sown.';
+export const IF_IT_NEEDS_FILLING = "If it needs filling, I'll add that as a task before you sow.";
 
 export const ALREADY_FILLED_LABEL = {
-  yes: 'Yes, it is ready to plant',
+  yes: "Yes, it's ready to plant",
   no: 'No, I need to fill it',
 } as const;
 
 export const IS_ANYTHING_GROWING_IN_IT = 'Is anything growing in it?';
 
-export const IF_SOMETHING_IS_GROWING =
-  'If something is, tell me what and I will plan around it rather than asking you to sow it.';
+export const IF_SOMETHING_IS_GROWING = "If so, tell me what, and I won't ask you to sow it.";
 
 export const ALREADY_GROWING_LABEL = {
   yes: 'Yes, something is in it',
-  no: 'No, it is empty',
+  no: "No, it's empty",
 } as const;
 
-export const WHAT_IS_GROWING_IN_IT = 'What is growing in it';
+export const WHAT_IS_GROWING_IN_IT = "What's growing in it?";
 
-export const NAME_WHAT_IS_ALREADY_THERE =
-  'Name each one that is already there. I will plan for them as they stand.';
+export const NAME_WHAT_IS_ALREADY_THERE = "Pick each plant that's already growing.";
 
-export const IT_IS_GROWING_HERE = 'It is growing here';
+export const IT_IS_GROWING_HERE = 'Growing here';
 
-export const ALREADY_NAMED = 'Already named';
+export const ALREADY_NAMED = 'Added';
 
-export const IT_IS_NOT_IN_HERE = 'It is not in here';
+export const IT_IS_NOT_IN_HERE = 'Not here';
 
-export const NEAR_ENOUGH_IS_FINE =
-  'Near enough is fine. Compare it to something you already know the size of.';
+export const NEAR_ENOUGH_IS_FINE = 'A rough guess is fine.';
 
 export const ANYTHING_TALL_BESIDE_IT = 'Is anything tall right next to it?';
 export const ANYTHING_TALL_BODY =
   'A fence, a wall or a hedge on the sunny side takes hours off the day.';
 
-export const ANYTHING_OVER_THE_TOP = 'Is anything over the top of it?';
+export const ANYTHING_OVER_THE_TOP = 'Is anything above it?';
 export const ANYTHING_OVER_BODY = 'Look straight up from where the plants will be.';
 
-export const CHANGE_SOMETHING = 'Change something';
+export const CHANGE_SOMETHING = 'Edit answers';
 
 export function containerPhrase(count: number, kind: string): string {
   return `${countWordCapitalised(count)} ${kind}`;
@@ -181,13 +175,13 @@ export const MY_GARDEN = 'My garden';
 export const WHERE_YOUR_PLANTS_WILL_GROW = 'Where your plants will grow';
 
 export const FILLED_IN_FROM_YOUR_PICKS =
-  'Filled in from the plants you picked. Tap what they grow in to change it or say more.';
+  'I picked these to suit your plants. Tap one to change it.';
 
 export const WHAT_THEY_GROW_IN = 'What they grow in';
 
-export const SAY_MORE_ABOUT_IT = 'Change it or say more';
+export const SAY_MORE_ABOUT_IT = 'Edit';
 
-export const DONE_WITH_IT = 'Done with this one';
+export const DONE_WITH_IT = 'Done';
 
 export function plantTotalHeading(name: string, total: number): string {
   return `${sentenceCase(name)} · ${String(total)} ${total === 1 ? 'plant' : 'plants'}`;
@@ -216,20 +210,20 @@ export const CONTAINER_ROW_LABEL = {
   kind: 'What it is',
   type: 'Most like',
   material: 'Made of',
-  depthBandId: 'Depth',
+  depthBandId: 'Soil depth',
   lengthBandId: 'Length',
   widthBandId: 'Width',
   alreadyFilled: 'Soil in it already',
 } as const;
 
-export const KEEP_WHAT_IS_THERE = 'Close and keep what is there';
+export const KEEP_WHAT_IS_THERE = 'Done';
 
-export const SOME_WILL_STRUGGLE_NOW = 'Some of these will struggle in that';
+export const SOME_WILL_STRUGGLE_NOW = "Some plants won't do well in this";
 
 export const SOME_WILL_STRUGGLE_BODY =
-  'Describe the container first. Change it above, or go back and change the plants.';
+  'Change the container above, or go back and pick different plants.';
 
-export const GO_BACK_TO_THE_PLANTS = 'Go back to the plants';
+export const GO_BACK_TO_THE_PLANTS = 'Change plants';
 
 const TIME_NOUN: Readonly<Record<TimeUnit, { readonly one: string; readonly many: string }>> = {
   minute: { one: 'minute', many: 'minutes' },
@@ -245,9 +239,9 @@ export function timePhrase(amount: number, unit: TimeUnit): string {
   return `${String(amount)} ${timeNoun(amount, unit)}`;
 }
 
-export const TIME_YOU_HAVE = 'Time you have';
+export const TIME_YOU_HAVE = 'Your time';
 
-export const TIME_BODY = 'I use this to set how many tasks you get each week.';
+export const TIME_BODY = 'I use this to decide how many tasks you get each week.';
 
 export const TIME_NOTE = 'Ten minutes a week is enough to grow something.';
 
@@ -266,18 +260,18 @@ export interface AroundTheTown {
   readonly after: string;
 }
 
-export function shortlistBody(month: string | null): AroundTheTown {
-  const starting = month === null ? '' : `, starting in ${month}`;
-  return { before: 'Suggested plants for ', after: `${starting}. Add the ones you want.` };
-}
+export const SHORTLIST_BODY: AroundTheTown = {
+  before: 'Plants for ',
+  after: '. Add the ones you want.',
+};
 
 export const ANY_TIME_SHORTLIST_BODY: Readonly<Record<'indoor' | 'greenhouse', AroundTheTown>> = {
   indoor: {
-    before: 'Suggested plants for ',
+    before: 'Plants for ',
     after: '. Indoors, you can start them any time. Add the ones you want.',
   },
   greenhouse: {
-    before: 'Suggested plants for ',
+    before: 'Plants for ',
     after: '. In a heated greenhouse, you can start them any time. Add the ones you want.',
   },
 };
@@ -294,7 +288,7 @@ export function planForSpringBody(month: string | null): AroundTheTown {
 
 export const SPAN_CAPTION = 'When it grows';
 export const SPAN_START_LEGEND = 'Last spring frost';
-export const SPAN_END_LEGEND = 'First autumn frost';
+export const SPAN_END_LEGEND = 'First fall frost';
 
 export function addPlantLabel(name: string): string {
   return `Add ${name}`;
@@ -310,11 +304,11 @@ export function plantLabel(count: number): string {
 
 export const START_GROWING = 'Start growing';
 
-export const PLANT_NOTHING_YET = 'Add at least one to carry on';
+export const PLANT_NOTHING_YET = 'Add at least one plant to continue';
 
-export const PLANT_NONE_OF_THESE = 'Add one this bed can hold';
+export const PLANT_NONE_OF_THESE = 'Pick a plant that fits this space';
 
-export const PLANTING_YOUR_GARDEN = 'Planting it...';
+export const PLANTING_YOUR_GARDEN = 'Saving…';
 
 export const SEE_EVERYTHING_ELSE = 'See all plants';
 
@@ -324,48 +318,49 @@ export function pickedAnd(count: number, action: string): string {
   return count === 0 ? action : `${String(count)} picked · ${action}`;
 }
 
-export const NOTHING_SUITS_YET = 'Nothing to suggest yet';
+export const NOTHING_SUITS_YET = 'No suggestions yet';
 
-export const NOTHING_SUITS_BODY = 'Based on this garden, I have nothing to recommend yet.';
+export const NOTHING_SUITS_BODY =
+  'Nothing fits this space yet. You can still pick from all plants.';
 
 export const NOTHING_LEFT_TO_SOW = 'Nothing left to sow this year.';
 
-export const NOT_ENOUGH_SUN_FOR_ANY = 'Not enough sun here';
+export const NOT_ENOUGH_SUN_FOR_ANY = 'Not much sun here';
 
 export const NOT_ENOUGH_SUN_FOR_ANY_BODY =
-  'Every plant I know wants more sun than you said this space gets. Every plant is still open to you.';
+  'Every plant I know needs more sun than this space gets. You can still pick any plant.';
 
 export const NOT_ENOUGH_LIGHT_FOR_ANY = 'Not enough light here';
 
 export const NOT_ENOUGH_LIGHT_FOR_ANY_BODY =
-  'Every plant I know needs a grow light to grow well indoors. Every plant is still open to you.';
+  'Every plant I know needs a grow light to grow well indoors. You can still pick any plant.';
 
 export function nothingLeftToSowBody(frost: string): string {
-  return `Sown today, nothing that suits this bed would be ready before your first frost around ${frost}. Every plant is still open to you.`;
+  return `It's late in the year. Nothing sown today would be ready before your first frost, around ${frost}. You can still pick any plant.`;
 }
 
-export const FITS_YOUR_SEASON = 'Fits your season';
-export const WILL_STRUGGLE_HERE = 'Will struggle here';
+export const FITS_YOUR_SEASON = 'Good fit';
+export const WILL_STRUGGLE_HERE = 'May struggle';
 
 export function groupHeading(label: string, count: number): string {
   return `${label} · ${String(count)}`;
 }
 
-export const CANNOT_PLAN_THIS_ONE = "I can't plan this one";
+export const CANNOT_PLAN_THIS_ONE = "I can't plan this plant";
 
 export const SEARCH_PLANTS = 'Search plants';
 
 export const FILTER_LABEL: Readonly<Record<CatalogueFilter, string>> = {
   everything: 'All',
-  fits_here: 'Fits here',
-  will_struggle: 'Will struggle',
-  cannot_grow_here: 'Cannot grow here',
+  fits_here: 'Good fit',
+  will_struggle: 'May struggle',
+  cannot_grow_here: "Won't grow here",
 };
 
 export const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
-  fits_here: 'Fits here',
-  will_struggle: 'Will struggle',
-  cannot_grow_here: 'Cannot grow here',
+  fits_here: 'Good fit',
+  will_struggle: 'May struggle',
+  cannot_grow_here: "Won't grow here",
 };
 
 export function verdictLine(status: CropStatus, problem: string | null): string {
@@ -376,7 +371,7 @@ export const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_t
   season_length: 'Time before frost',
   starting_route: 'How you start it',
   container_kind: 'Planter or bed',
-  rooting_depth: 'Depth for roots',
+  rooting_depth: 'Soil depth',
   growing_medium: 'Soil',
   sunlight: 'Sun',
   sowing_window: 'Time to sow',
@@ -397,30 +392,29 @@ export function conditionLabel(condition: GrowingCondition, exposure: Exposure):
 }
 
 export function nothingMatchedLine(search: string): string {
-  return `No plant here is called ${search.trim()}. Clear the search to see them all again.`;
+  return `No plants match "${search.trim()}".`;
 }
 
 const DAYS_IN_A_WEEK = 7;
 
 export function maturityClause(low: number, high: number, fromTransplant: boolean): string {
+  const after = fromTransplant ? 'transplanting' : 'sowing';
   if (low === high && low % DAYS_IN_A_WEEK === 0) {
-    const weeks = String(low / DAYS_IN_A_WEEK);
-    return fromTransplant
-      ? `${weeks} weeks from planting out to the first picking`
-      : `${weeks} weeks from sowing to the first picking`;
+    const weeks = low / DAYS_IN_A_WEEK;
+    return `Ready to pick ${String(weeks)} ${weeks === 1 ? 'week' : 'weeks'} after ${after}`;
   }
-  const figure = low === high ? String(low) : `${String(low)} to ${String(high)}`;
-  return fromTransplant ? `${figure} days after it goes out` : `Ready in ${figure} days`;
+  const figure = low === high ? String(low) : `${String(low)}–${String(high)}`;
+  return `Ready to pick ${figure} days after ${after}`;
 }
 
 export const DISTINGUISHING_CLAUSE = {
-  hardy: 'it will take a cold night without minding',
+  hardy: 'it can handle a cold night',
 
-  longest: 'it is the only one that needs the whole summer',
+  longest: "it's the only one that needs the whole summer",
 
-  sunniest: 'it wants the sunniest corner you have',
+  sunniest: 'it needs your sunniest spot',
 
-  succession: 'a second sowing still has time',
+  succession: "there's still time to sow a second batch",
 } as const;
 
 export function shortlistReason(
@@ -433,7 +427,7 @@ export function shortlistReason(
 }
 
 export function crowdedOutLine(taken: string): string {
-  return `Not on your shortlist only because the ${taken} already covers this kind of crop.`;
+  return `Not suggested because the ${taken} is a similar plant.`;
 }
 
 export function plantListReason(
@@ -446,39 +440,39 @@ export function plantListReason(
 }
 
 export function shortlistFullLine(size: number): string {
-  return `Left off because your week has room for ${String(size)}, and this one came after them.`;
+  return `Not suggested. Your time fits ${String(size)} plants, and those ${String(size)} suit you better.`;
 }
 
 export function runsPastSeasonLine(needs: number, has: number): string {
-  return `Runs past your season. It needs ${String(needs)} days of warmth and you have ${String(has)} before the first frost.`;
+  return `Season too short. It needs ${String(needs)} warm days, and you have ${String(has)} before the first frost.`;
 }
 
 export function tooLateThisYearLine(needs: number, left: number): string {
-  return `Too late to start this year. It needs ${String(needs)} days from sowing and you have ${String(left)} before the first frost.`;
+  return `Too late to start this year. It needs ${String(needs)} days from sowing, and you have ${String(left)} before the first frost.`;
 }
 
 export function noSowingLeftLine(shutDaysAgo: number): string {
-  return `Past its sowing window. It shut ${String(shutDaysAgo)} days ago and this crop has no second sowing.`;
+  return `Too late to sow. The last day was ${String(shutDaysAgo)} days ago.`;
 }
 
 export function tooShallowForItLine(needs: string, has: string): string {
-  return `Not deep enough. It wants ${needs} of soil and this one is ${has}.`;
+  return `Not deep enough. It needs ${needs} of soil, and this one has ${has}.`;
 }
 
 export function barelyTooShallowLine(needs: string): string {
-  return `Not deep enough. It wants ${needs} of soil, and this one is just short of that.`;
+  return `Not deep enough. It needs ${needs} of soil, and this one is just short of that.`;
 }
 
 export function notEnoughSunLine(needs: number, has: number): string {
-  return `Not enough sun. It wants ${String(needs)} hours of sun a day and this one is reckoned at ${String(has)}.`;
+  return `Not enough sun. It needs ${String(needs)} hours a day, and this spot gets about ${String(has)}.`;
 }
 
 export function wrongContainerLine(kind: string): string {
-  return `Wrong container. It cannot be grown in ${kind}.`;
+  return `Can't grow in ${kind}.`;
 }
 
 export function wrongFillLine(kind: string): string {
-  return `Wrong soil. It doesn't grow in what you said is in ${kind}.`;
+  return `Wrong soil. It won't grow in the soil you said is in ${kind}.`;
 }
 
 export function needsAGrowLightLine(): string {
@@ -486,23 +480,23 @@ export function needsAGrowLightLine(): string {
 }
 
 export function notIndoorsLine(): string {
-  return 'It needs to be outside. Nothing indoors gives it the light it wants.';
+  return "Needs to grow outside. It won't get enough light indoors.";
 }
 
 export function sownOutdoorsOnlyLine(): string {
-  return 'Sown outdoors only. The seed goes straight into the ground where it grows, and this space is under cover.';
+  return "Needs to be sown outdoors. It can't be started from seed in this space.";
 }
 
 export function neverReachesTheGroundLine(): string {
-  return 'No way to plant it out. It has to be started under cover and moved outside, and I have nothing I would stand behind on how to make that move.';
+  return "I can't plan this plant. It must start indoors and move outside, and I don't have reliable advice for that step.";
 }
 
 export function underCoverWindowShutLine(shutDaysAgo: number): string {
-  return `Its window under cover has shut. That is the only way to start it here, and it closed ${String(shutDaysAgo)} days ago.`;
+  return `Too late to start indoors. The last day was ${String(shutDaysAgo)} days ago.`;
 }
 
 export function noSowingToStandBehindLine(): string {
-  return 'No sowing time I would stand behind. Nothing I have read about this one is firm enough to plan a sowing from.';
+  return "I don't have reliable sowing dates for this plant.";
 }
 
 export const CONTAINER_CHOICE_LABEL = {
@@ -540,7 +534,7 @@ export const MATERIAL_LABEL: Readonly<Record<MaterialAnswer, string>> = {
   wood: 'Wood',
   fabric: 'Fabric',
   metal: 'Metal',
-  not_said: 'I would rather not say',
+  not_said: 'Not sure',
 };
 
 export const CONTAINER_PLURAL = {
@@ -573,7 +567,7 @@ export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   '4h_to_6h': `${String(SUN_BOUNDARY.few)} to ${String(SUN_BOUNDARY.most)} hours`,
   '6h_to_8h': `${String(SUN_BOUNDARY.most)} to ${String(SUN_BOUNDARY.all)} hours`,
   over_8h: `${String(SUN_BOUNDARY.all)} hours or more`,
-  not_sure: "I don't know",
+  not_sure: 'Not sure',
 };
 
 export const WHICH_WAY_THE_WINDOW_FACES = 'Which way does the window face?';
@@ -586,7 +580,7 @@ export const WINDOW_LABEL: Readonly<Record<WindowAnswer, string>> = {
   south: 'South',
   west: 'West',
   no_window: "There's no window",
-  not_sure: "I don't know",
+  not_sure: 'Not sure',
 };
 
 export const DO_YOU_HAVE_A_GROW_LIGHT = 'Do you have a grow light?';
@@ -600,10 +594,10 @@ export const GROW_LIGHT_LABEL: Readonly<Record<GrowLightAnswer, string>> = {
 };
 
 export const BESIDE_LABEL = {
-  open: 'Nothing, it is open on all sides',
+  open: "Nothing, it's open on all sides",
   one_side: 'Something on one side',
   two_or_more: 'Something on two or more sides',
-  not_sure: 'I am not sure',
+  not_sure: 'Not sure',
 } as const;
 
 export const ABOVE_LABEL = {
@@ -622,7 +616,7 @@ export const BEARING_WORD = {
 
 export const GREENHOUSE_STRUCTURE_QUESTION = 'What kind of greenhouse is it?';
 export const GREENHOUSE_STRUCTURE_BODY =
-  'How it is built decides how fast it warms up and how much of that heat it keeps overnight.';
+  'This changes how warm it gets by day and how much heat it keeps at night.';
 
 export const GREENHOUSE_HEATED_QUESTION = 'Is it heated?';
 export const GREENHOUSE_HEATED_BODY =
@@ -643,12 +637,12 @@ export const THERMOMETER_LABEL = {
 } as const;
 
 export const GREENHOUSE_STRUCTURE_LABEL = {
-  freestanding_glass: 'Glass, standing on its own',
-  freestanding_polycarbonate: 'Plastic sheet, standing on its own',
+  freestanding_glass: 'Glass, freestanding',
+  freestanding_polycarbonate: 'Plastic panels, freestanding',
   polytunnel: 'A polytunnel',
   lean_to: 'Built against a house wall',
   cold_frame: 'A cold frame with a lid',
-  window_greenhouse: 'A small box on a window',
+  window_greenhouse: 'A mini greenhouse on a windowsill',
 } as const;
 
 export const SHADED_FROM_OUTSIDE = 'Is anything shading it from outside?';
@@ -658,7 +652,7 @@ export const SHADED_FROM_OUTSIDE_BODY =
 export const SPACE_NOUN = 'space';
 
 export function askWhatYouCall(noun: string): string {
-  return `What do you call this ${noun}?`;
+  return `Name this ${noun}`;
 }
 
 export const WHAT_DO_YOU_CALL_THIS_SPACE = askWhatYouCall(SPACE_NOUN);
@@ -667,14 +661,14 @@ export const WHY_NOTIFICATIONS = "I'll tell you when frost is coming and when a 
 
 export const ADD_THIS_SPACE = 'Add this space';
 
-export const ADDING_THIS_SPACE = 'Adding it...';
+export const ADDING_THIS_SPACE = 'Adding…';
 
-export const PLANTING_IT = 'Planting it...';
+export const PLANTING_IT = 'Adding…';
 
 export function planMovedLine(moved: number, added: WireReplanAdded): string {
-  const jobs = moved === 1 ? '1 job' : `${String(moved)} jobs`;
+  const tasks = moved === 1 ? '1 task' : `${String(moved)} tasks`;
   const thing = added.count === 1 ? ADDED_NOUN[added.noun] : `${ADDED_NOUN[added.noun]}s`;
-  return `I have moved ${jobs} to fit your new ${thing} in. Your week is shared across the whole garden.`;
+  return `I moved ${tasks} to make room for your new ${thing}. Your weekly time covers your whole garden.`;
 }
 
 const ADDED_NOUN: Readonly<Record<WireReplanAdded['noun'], string>> = {
@@ -684,19 +678,19 @@ const ADDED_NOUN: Readonly<Record<WireReplanAdded['noun'], string>> = {
 
 export const THIS_ONE_STAYS = 'This one stays as you set it.';
 
-export function howShouldIStartIt(crop: string): string {
-  return `How should I start the ${crop}?`;
+export function howShouldIStartIt(plant: string): string {
+  return `How do you want to start the ${plant}?`;
 }
 
 export const HOW_TO_START_EACH_PLANT = 'How to start each plant';
 
-export const CHOSEN_FOR_YOU = 'I have chosen the way I would. Tap another to change it.';
+export const CHOSEN_FOR_YOU = 'I picked the way I recommend. Tap another to change it.';
 
 export const TAP_THE_WAY_YOU_WANT = 'Tap the way you want to start it.';
 
 export const STARTING_ROUTE_LABEL = {
-  where_it_grows: 'Grow from seed',
-  under_cover: 'Grow from seed in a tray',
+  where_it_grows: 'Sow seeds where it will grow',
+  under_cover: 'Start seeds indoors in a tray',
   bought_plants: 'Buy a young plant',
 } as const;
 
@@ -706,7 +700,7 @@ export const HOW_FAR_ALONG = 'How far along is it?';
 
 export const HOW_FAR_ALONG_EACH = 'How far along is each one?';
 
-export const TELL_ME_HOW_FAR_ALONG = 'I will plan from where each one is now.';
+export const TELL_ME_HOW_FAR_ALONG = "I'll plan from where each one is now.";
 
 export const ALONG_LABEL = {
   small: 'Small plant',
@@ -716,23 +710,23 @@ export const ALONG_LABEL = {
 } as const;
 
 export function thatStartsItSooner(inATray: boolean, on: string, instead: string): string {
-  const way = inATray ? 'A tray' : 'Sowing where it grows';
-  return `${way} starts it on ${on}, not ${instead}.`;
+  const way = inATray ? 'Starting in a tray' : 'Sowing where it will grow';
+  return `${way} lets you begin on ${on} instead of ${instead}.`;
 }
 
 export const BOTH_START_ON_THE_SAME_DAY =
-  'Sowing where it grows starts the same day as a tray, with less work.';
+  'Sowing where it will grow starts on the same day, with less work.';
 
 export const THE_ONLY_WAY_FROM_SEED = 'This is the only way to grow it from seed here.';
 
 export function noSowingLeftAfter(on: string): string {
-  return `It is too late to sow it this year. The last day was ${on}.`;
+  return `It's too late to sow it this year. The last day was ${on}.`;
 }
 
-export const NO_SOWING_LEFT_AT_ALL = 'It is too late to sow it here this year.';
+export const NO_SOWING_LEFT_AT_ALL = "It's too late to sow it here this year.";
 
 export const THE_GROUND_IS_NOT_WARM_ENOUGH_YET = 'The soil is too cold to sow it today.';
 
-export const NO_RECORD_FOR_THAT_CROP_HEADING = 'I have lost track of that crop';
+export const NO_RECORD_FOR_THAT_CROP_HEADING = 'Plant details missing';
 export const NO_RECORD_FOR_THAT_CROP_SENTENCE =
-  "I don't have a record for one of the plants on your list, so I can't say how to start it.";
+  "I can't find the details for one of your plants. Remove it, or try again after an app update.";

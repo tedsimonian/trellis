@@ -2,7 +2,12 @@ import { containerNoun, NAME_MAX_CHARS, type Container, type GardenSpace } from 
 
 import { askWhatYouCall, SPACE_NOUN } from './onboarding-copy';
 
-import { changeWhatYouCall, longerThanAName, NOTHING_TO_CALL_IT_YET, whatYouCall } from './copy';
+import {
+  CHANGE_WHAT_YOU_CALL,
+  longerThanAName,
+  NOTHING_TO_CALL_IT_YET,
+  WHAT_YOU_CALL,
+} from './copy';
 
 export interface NameTyped {
   readonly given: string | null;
@@ -35,8 +40,8 @@ export function spaceNameRow(space: GardenSpace): NameRow {
   return {
     target: { thing: 'space', spaceId: space.id },
     label: space.name,
-    caption: whatYouCall(SPACE_NOUN),
-    hint: changeWhatYouCall(SPACE_NOUN),
+    caption: WHAT_YOU_CALL,
+    hint: CHANGE_WHAT_YOU_CALL,
     question: askWhatYouCall(SPACE_NOUN),
   };
 }
@@ -57,8 +62,8 @@ function containerNameRow(space: GardenSpace, container: Container): NameRow {
   return {
     target: { thing: 'container', spaceId: space.id, containerId: container.id },
     label: container.label,
-    caption: whatYouCall(noun),
-    hint: changeWhatYouCall(noun),
+    caption: WHAT_YOU_CALL,
+    hint: CHANGE_WHAT_YOU_CALL,
     question: askWhatYouCall(noun),
   };
 }

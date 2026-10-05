@@ -16,13 +16,13 @@ export const NOTIFICATIONS = 'Notifications';
 export const DISPLAY = 'Display';
 export const ACCOUNT = 'Account';
 
-export const TIME_INVESTMENT = 'Time investment';
+export const TIME_INVESTMENT = 'Your time';
 
-export const MESSAGES = 'Messages';
+export const MESSAGES = 'Daily message and frost warnings';
 
 export const PHONE_NOTIFICATIONS = 'Phone notifications';
 
-export const DELIVERY_TIME = 'Delivery time';
+export const DELIVERY_TIME = 'Time';
 
 export const NOTIFICATION_KIND_LABEL: Readonly<Record<NotificationKind, string>> = {
   daily_message: 'Daily message',
@@ -33,35 +33,32 @@ export const THEME = 'Theme';
 export const MEASUREMENTS = 'Measurements';
 export const TEMPERATURE = 'Temperature';
 
-export const CLOSE_AND_KEEP_THE_THEME = 'Close and keep the theme';
-export const CLOSE_AND_KEEP_THE_MEASUREMENTS = 'Close and keep the measurements';
-export const CLOSE_AND_KEEP_THE_TEMPERATURE = 'Close and keep the temperature';
-
 export const ON = 'On';
 export const OFF = 'Off';
 
-export const NONE_DELIVERED = 'None delivered';
+export const NOTIFICATIONS_ARE_OFF = 'Notifications are off';
+
+export const TURNED_OFF_IN_PHONE_SETTINGS = 'Turned off in phone settings';
 
 export const NO_ADDRESS = 'no email on this account';
 
 export const NO_EMAIL = 'No email';
 
 export function zoneLine(zone: string): string {
-  return `Zone ${zone}`;
+  return `Hardiness zone ${zone}`;
 }
 
-const ON_THE_HOUR = '00';
+const HOURS_ON_THE_CLOCK_FACE = 12;
 
 export function hourLabel(hour: ClockHour): string {
-  return `${String(hour)}:${ON_THE_HOUR}`;
+  const onTheFace =
+    hour % HOURS_ON_THE_CLOCK_FACE === 0 ? HOURS_ON_THE_CLOCK_FACE : hour % HOURS_ON_THE_CLOCK_FACE;
+  return `${String(onTheFace)} ${hour < HOURS_ON_THE_CLOCK_FACE ? 'AM' : 'PM'}`;
 }
 
-export const NOT_WAIT_UNTIL_THE_MORNING =
-  'It is the one thing that will not wait until the morning.';
+export const WHEN_IT_ARRIVES = 'Time';
 
-export const WHEN_IT_ARRIVES = 'When it arrives';
-
-const I_STAY_QUIET_OVERNIGHT = 'I stay quiet overnight.';
+const NONE_AT_NIGHT = 'No notifications at night.';
 
 export function hourBoundLine(hours: readonly ClockHour[]): string {
   const first = hours.at(0);
@@ -69,10 +66,8 @@ export function hourBoundLine(hours: readonly ClockHour[]): string {
   if (first === undefined || last === undefined) {
     throw new Error('The daily message has no hours to offer, so there is no bound to state.');
   }
-  return `Anything from ${hourLabel(first)} to ${hourLabel(last)}. ${I_STAY_QUIET_OVERNIGHT}`;
+  return `Any time from ${hourLabel(first)} to ${hourLabel(last)}. ${NONE_AT_NIGHT}`;
 }
-
-export const CLOSE_AND_KEEP_THE_HOUR = 'Close and keep the hour';
 
 export const COULD_NOT_SAVE_NOTIFICATIONS = "Couldn't save. Try again.";
 
@@ -125,36 +120,36 @@ export function couldNotSaveCity(city: string): string {
   return `Couldn't save. New spaces still use ${city}.`;
 }
 
-export function bedsKeepAndNewBedsUse(beds: number, kept: string, taken: string): string {
+export function spacesKeepAndNewSpacesUse(spaces: number, kept: string, taken: string): string {
   const keeping =
-    beds === 1 ? `Your bed keeps ${kept}.` : `Your ${String(beds)} beds keep ${kept}.`;
-  return `${keeping} New beds will use ${taken}.`;
+    spaces === 1 ? `Your space keeps ${kept}.` : `Your ${String(spaces)} spaces keep ${kept}.`;
+  return `${keeping} New spaces will use ${taken}.`;
 }
 
-export function moveBedsQuestion(beds: number, city: string): string {
-  const yours = beds === 1 ? 'your bed' : `your ${String(beds)} beds`;
+export function moveSpacesQuestion(spaces: number, city: string): string {
+  const yours = spaces === 1 ? 'your space' : `your ${String(spaces)} spaces`;
   return `Move ${yours} to ${city} too?`;
 }
 
-export function moveBedsBody(beds: number): string {
-  const them = beds === 1 ? 'it' : 'them';
+export function moveSpacesBody(spaces: number): string {
+  const them = spaces === 1 ? 'it' : 'them';
   return `I'll plan ${them} again for the new place. Your plants and answers stay.`;
 }
 
-export function moveThem(beds: number, city: string): string {
-  return `Yes, move ${beds === 1 ? 'it' : 'them'} to ${city}`;
+export function moveThem(spaces: number, city: string): string {
+  return `Yes, move ${spaces === 1 ? 'it' : 'them'} to ${city}`;
 }
 
-export function keepThem(beds: number, city: string): string {
-  return `No, keep ${beds === 1 ? 'it' : 'them'} in ${city}`;
+export function keepThem(spaces: number, city: string): string {
+  return `No, keep ${spaces === 1 ? 'it' : 'them'} in ${city}`;
 }
 
-export const MOVING_YOUR_BEDS = 'Moving your beds';
+export const MOVING_YOUR_SPACES = 'Moving your spaces';
 
-export const COULD_NOT_MOVE_BEDS = "I couldn't move your beds";
+export const COULD_NOT_MOVE_SPACES = "Couldn't move your spaces";
 
 export function couldNotGetWeather(city: string): string {
-  return `I couldn't get the weather for ${city}, so nothing has moved. Try again when you have signal.`;
+  return `Couldn't get the weather for ${city}, so nothing moved. Check your connection and try again.`;
 }
 
 export function takeCity(city: string): string {
@@ -165,14 +160,14 @@ export function keepCity(city: string): string {
   return `Keep ${city}`;
 }
 
-export const A_LONGER_SEASON = 'That is a longer season than the one you have been gardening in.';
+export const A_LONGER_SEASON = 'That place has a longer growing season than your current one.';
 
 export const SIGN_OUT = 'Sign out';
 
 export const ANSWERS_STILL_ON_THIS_PHONE =
-  'Some of your answers have not reached your account yet. Sign out now and your diary loses them.';
+  "Some of your answers aren't saved to your account yet. If you sign out now, you'll lose them.";
 
-export const SIGNING_YOU_OUT = 'Signing you out';
+export const SIGNING_YOU_OUT = 'Signing out…';
 
 export const COULD_NOT_SIGN_YOU_OUT = "Couldn't sign out";
 

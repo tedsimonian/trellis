@@ -33,7 +33,6 @@ import {
   PLANNED_IT_ANYWAY,
   STOPPED_ASKING_FOR_TASKS,
   STOPPED_PLANNING_A_SOWING,
-  STOPPED_PLANNING_WORK,
   chapterCount,
   choseItAnyway,
   choseItAnywayNote,
@@ -151,7 +150,7 @@ function endingOf(
       place: space.name,
       firstOfYear: false,
     },
-    changed: STOPPED_PLANNING_WORK,
+    changed: STOPPED_ASKING_FOR_TASKS,
   };
 }
 

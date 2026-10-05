@@ -48,12 +48,12 @@ import {
   NOT_SAID_YET,
   NOTHING_IN_THEM_NOW,
   NOTHING_IN_THEM_YET,
+  PAUSING_AND_REMOVING_CONTAINERS,
   plantsGoTooLine,
   plantsInThemValue,
   PLANTS,
   QUANTITY,
   RESTING,
-  RESTING_AND_REMOVING,
   SIZE,
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
@@ -300,7 +300,7 @@ function whatIsInThem(space: GardenSpace, container: Container): ContainerGroup 
 
 function restingAndRemoving(space: GardenSpace, container: Container): ContainerGroup {
   return {
-    heading: RESTING_AND_REMOVING,
+    heading: PAUSING_AND_REMOVING_CONTAINERS,
     rows: [
       { kind: 'resting', label: RESTING, value: containerRestingRowValue(container) },
       {

@@ -20,13 +20,13 @@ import type { AccountCity } from '../you/city';
 import {
   A_LONGER_SEASON,
   BACK_TO_YOU,
-  bedsKeepAndNewBedsUse,
-  COULD_NOT_MOVE_BEDS,
+  spacesKeepAndNewSpacesUse,
+  COULD_NOT_MOVE_SPACES,
   keepCity,
   keepThem,
-  moveBedsBody,
-  moveBedsQuestion,
-  MOVING_YOUR_BEDS,
+  moveSpacesBody,
+  moveSpacesQuestion,
+  MOVING_YOUR_SPACES,
   moveThem,
   takeCity,
   zoneLine,
@@ -125,17 +125,17 @@ function MoveQuestion({
       <LeafIcon color={color('status.growth.base', scheme)} size={tokens.icon.size.xl} />
       <Text style={styles.place}>{found.location.label}</Text>
       <Card
-        body={moveBedsBody(beds)}
-        heading={moveBedsQuestion(beds, found.location.label)}
+        body={moveSpacesBody(beds)}
+        heading={moveSpacesQuestion(beds, found.location.label)}
         rule="growth"
       />
       <Band
         hue="rest"
         mark="clock"
-        sentence={bedsKeepAndNewBedsUse(beds, standing.location.label, found.location.label)}
+        sentence={spacesKeepAndNewSpacesUse(beds, standing.location.label, found.location.label)}
       />
       {phase.kind === 'failed' ? (
-        <FailureCard heading={COULD_NOT_MOVE_BEDS} sentence={phase.message} />
+        <FailureCard heading={COULD_NOT_MOVE_SPACES} sentence={phase.message} />
       ) : null}
     </View>
   );
@@ -168,7 +168,7 @@ function MoveFoot({ flow, standing, beds }: StepProps): React.JSX.Element | null
   return (
     <>
       <PrimaryButton
-        label={working ? MOVING_YOUR_BEDS : moveThem(beds, found.location.label)}
+        label={working ? MOVING_YOUR_SPACES : moveThem(beds, found.location.label)}
         onPress={flow.moveBeds}
         working={working}
       />
