@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
+  type CalendarDay,
   calendarDay,
   differenceInDays,
   forecastSchema,
@@ -22,7 +23,12 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { endOfTheGrowingSeason, nextSowWindow, replaySeason } from '@trellis/task-engine';
+import {
+  endOfTheGrowingSeason,
+  nextSowWindow,
+  replaySeason,
+  type SeededDay,
+} from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from './simulate.js';
@@ -152,5 +158,47 @@ await test('a vent card quotes the hottest outdoor high of its spell', () => {
       .map((day) => day.temperature_max_c);
     assert.equal(vent.slot_values['outdoor_max'], Math.max(...highs));
     assert.equal(vent.template_id.startsWith('greenhouse.vent.hot_spell'), highs.length > 1);
+  }
+});
+
+await test('a vent card stays up when the forecast later goes quiet mid-spell', () => {
+  const seasonFrom = (
+    weather: typeof recording,
+    from: CalendarDay,
+    carried: readonly SeededDay[],
+  ) =>
+    replaySeason({
+      spaces: [growing],
+      crops,
+      climate,
+      forecast: readForecast(weather),
+      from,
+      carried,
+    });
+  const first = seasonFrom(recording, FIRST_DAY, []);
+  const card = first.days
+    .flatMap((day) => day.released.map((candidate) => ({ ...candidate, on: day.date })))
+    .find(
+      (candidate) =>
+        candidate.family === 'greenhouse.vent' &&
+        differenceInDays(parseIsoDate(candidate.on), candidate.window_end) >= 3,
+    );
+  assert.ok(card);
+  const middle = formatIsoDate(addDays(parseIsoDate(card.on), 1));
+  const carried = first.days.filter((day) => day.date < middle);
+  for (const sunshine of [null, 0]) {
+    const quiet = forecastSchema.parse({
+      ...recording,
+      days: recording.days.map((day) =>
+        day.date === middle ? { ...day, sunshine_fraction: sunshine } : day,
+      ),
+    });
+    const after = seasonFrom(quiet, calendarDay(middle), carried);
+    assert.ok(!after.withdrawn.includes(card.id), `withdrawn with sunshine ${String(sunshine)}`);
+    const askedAgain = after.days
+      .filter((day) => day.date < formatIsoDate(card.window_end))
+      .flatMap((day) => day.released)
+      .filter((candidate) => candidate.family === 'greenhouse.vent');
+    assert.deepEqual(askedAgain, [], `asked again with sunshine ${String(sunshine)}`);
   }
 });

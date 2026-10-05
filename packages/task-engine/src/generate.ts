@@ -131,6 +131,7 @@ import { firstHeatRun, type HeatRun } from './heat-run.js';
 import { sowDirectFields, sowIndoorFields } from './sowing-confidence.js';
 import {
   DEFAULT_HARVEST_TEMPLATE,
+  familyOf,
   HARVEST_TEMPLATE_BY_CATEGORY,
   HEAT_TEMPLATE_BY_RESPONSE,
   heatReliefSteps,
@@ -2571,6 +2572,22 @@ function ventHold(context: GenerationContext, day: ForecastDay, ceiling: number)
   return null;
 }
 
+function anOpenVentSpellCarriesOn(
+  context: GenerationContext,
+  day: ForecastDay,
+  ceiling: number,
+): boolean {
+  return context.openTasks.some((task) => {
+    if (familyOf(task.template_id) !== 'greenhouse.vent') return false;
+    const last = lastUsableDate(task);
+    if (last < day.date) return false;
+    if (brightness(day) === 'unknown') return true;
+    return [...context.forecast.days.narrowedTo(day.date, last).inDateOrder()].some((one) =>
+      callsForVenting(one, ceiling),
+    );
+  });
+}
+
 function ruleGreenhouseVent(builder: Builder, items: readonly ResolvedPlanting[]): void {
   const { context } = builder;
   const profile = greenhouseProfileOf(context.space);
@@ -2606,7 +2623,7 @@ function pushOrHoldVent(
   if (speaker === undefined) return;
 
   const reason = ventHold(context, day, ceiling);
-  if (reason !== null) {
+  if (reason !== null && !anOpenVentSpellCarriesOn(context, day, ceiling)) {
     hold(builder, 'greenhouse.vent', speaker, reason);
     return;
   }
