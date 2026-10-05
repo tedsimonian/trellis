@@ -271,9 +271,15 @@ export function shortlistBody(month: string | null): AroundTheTown {
   return { before: 'Suggested plants for ', after: `${starting}. Add the ones you want.` };
 }
 
-export const ANY_TIME_SHORTLIST_BODY: AroundTheTown = {
-  before: 'Suggested plants for ',
-  after: '. Indoors, you can start them any time. Add the ones you want.',
+export const ANY_TIME_SHORTLIST_BODY: Readonly<Record<'indoor' | 'greenhouse', AroundTheTown>> = {
+  indoor: {
+    before: 'Suggested plants for ',
+    after: '. Indoors, you can start them any time. Add the ones you want.',
+  },
+  greenhouse: {
+    before: 'Suggested plants for ',
+    after: '. In a heated greenhouse, you can start them any time. Add the ones you want.',
+  },
 };
 
 export const PLAN_FOR_SPRING = 'Plan for spring';
@@ -617,6 +623,24 @@ export const BEARING_WORD = {
 export const GREENHOUSE_STRUCTURE_QUESTION = 'What kind of greenhouse is it?';
 export const GREENHOUSE_STRUCTURE_BODY =
   'How it is built decides how fast it warms up and how much of that heat it keeps overnight.';
+
+export const GREENHOUSE_HEATED_QUESTION = 'Is it heated?';
+export const GREENHOUSE_HEATED_BODY =
+  "If a heater keeps the frost out, I'll plan it like indoors, any time of year. If not, I'll give it about 2 more weeks at each end of the outdoor season.";
+
+export const GREENHOUSE_HEATED_LABEL = {
+  yes: "Yes, it's heated",
+  no: "No, it isn't heated",
+} as const;
+
+export const THERMOMETER_QUESTION = 'Is there a thermometer in it?';
+export const THERMOMETER_BODY =
+  "If you can read one, I'll tell you the temperatures your plants want. If not, I won't give you numbers you can't check.";
+
+export const THERMOMETER_LABEL = {
+  yes: 'Yes, there is',
+  no: "No, there isn't",
+} as const;
 
 export const GREENHOUSE_STRUCTURE_LABEL = {
   freestanding_glass: 'Glass, standing on its own',

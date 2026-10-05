@@ -235,7 +235,7 @@ interface SowDirectPlace {
   readonly headline: string;
   readonly method: readonly string[];
   readonly diaryHeadline: string;
-  readonly timing: { readonly minimumStated: string; readonly noMinimum: string } | null;
+  readonly timing: { readonly minimumStated: string | null; readonly noMinimum: string } | null;
   readonly sowing: SowingShape;
 }
 
@@ -289,8 +289,7 @@ const SOW_OUTDOORS_TIMING = {
 };
 
 const SOW_IN_THE_GREENHOUSE_TIMING = {
-  minimumStated:
-    "It's the right time to sow this in the greenhouse. The soil needs to be at least {soil_temp_min}.",
+  minimumStated: null,
   noMinimum: "It's the right time to sow this in the greenhouse.",
 };
 
@@ -401,9 +400,16 @@ function sowDirectTemplate(
 function sowDirectTemplates(place: SowDirectPlace): readonly TaskTemplate[] {
   const { id, timing } = place;
   if (timing === null) return [sowDirectTemplate(place, id, NO_SOIL_MINIMUM, NO_WEATHER_CLAUSE)];
+  const unread = sowDirectTemplate(
+    place,
+    `${id}_unread`,
+    NO_SOIL_MINIMUM,
+    weatherClause(timing.noMinimum),
+  );
+  if (timing.minimumStated === null) return [unread];
   return [
     sowDirectTemplate(place, id, SOIL_MINIMUM_STATED, weatherClause(timing.minimumStated)),
-    sowDirectTemplate(place, `${id}_unread`, NO_SOIL_MINIMUM, weatherClause(timing.noMinimum)),
+    unread,
   ];
 }
 
@@ -447,6 +453,65 @@ function sowIndoorTemplate(place: SowIndoorPlace): TaskTemplate {
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: clause === null ? {} : { connective_weather_clause: clause },
+  };
+}
+
+interface VentPlace {
+  readonly suffix: string;
+  readonly required: readonly string[];
+  readonly body: string;
+  readonly why: string;
+}
+
+interface VentSpan {
+  readonly id: string;
+  readonly when: string;
+  readonly note: string;
+}
+
+const VENT_SPANS: readonly VentSpan[] = [
+  {
+    id: 'greenhouse.vent.hot_day',
+    when: 'today',
+    note: 'A hot, bright day, reaching {outdoor_max} outside.',
+  },
+  {
+    id: 'greenhouse.vent.hot_spell',
+    when: 'over the next few days',
+    note: 'A hot, bright spell, reaching {outdoor_max} outside at its hottest.',
+  },
+];
+
+function ventTemplates(place: VentPlace): readonly TaskTemplate[] {
+  return VENT_SPANS.map((span) => ventTemplate(place, span));
+}
+
+function ventTemplate(place: VentPlace, span: VentSpan): TaskTemplate {
+  const when = (line: string): string => line.replace('{when}', span.when);
+  return {
+    id: `${span.id}${place.suffix}`,
+    family: 'greenhouse.vent',
+    work_group: 'greenhouse.vent',
+    required_slots: place.required,
+    measurement_slots: place.required.includes('crop_ceiling')
+      ? { outdoor_max: TEMPERATURE, crop_ceiling: TEMPERATURE }
+      : { outdoor_max: TEMPERATURE },
+    headline: 'Open the greenhouse while it stays hot',
+    card_body: when(place.body),
+    instructions: [
+      when("It'll reach {outdoor_max} outside {when}, with the sun out most of the day."),
+      place.why,
+      'Open the vents each morning while this hot spell lasts, before the sun is on the glass, and close them again before evening.',
+    ].join('\n'),
+    diary: {
+      headline: 'Opened the greenhouse vents',
+      note: span.note,
+    },
+    success_criterion:
+      'The air inside moves rather than sitting still, and the leaves are flat in the afternoon rather than curled or drooping.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
   };
 }
 
@@ -1163,68 +1228,18 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: true,
     fallback_clauses: {},
   },
-  {
-    id: 'greenhouse.condition.hold_band_unread',
-    family: 'greenhouse.condition',
-    work_group: 'greenhouse.condition.hold_band',
-    required_slots: [
-      'plant_name',
-      'day_temp_min',
-      'day_temp_max',
-      'night_temp_min',
-      'night_temp_max',
-      'damage_temp_min',
-    ],
-    measurement_slots: {
-      day_temp_min: TEMPERATURE,
-      day_temp_max: TEMPERATURE,
-      night_temp_min: TEMPERATURE,
-      night_temp_max: TEMPERATURE,
-      damage_temp_min: TEMPERATURE,
-    },
-    headline: 'Hold the greenhouse for the {plant_name}',
-    card_body:
-      '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night. Below {damage_temp_min} it stops setting fruit.',
-    instructions: [
-      'This crop wants {day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
-      'Below {damage_temp_min} it stops setting fruit, so that is the number to watch.',
-      'Open a vent if it climbs above {day_temp_max}, and close up before dusk.',
-      'We cannot see inside your greenhouse, so everything we say about it is worked from the outdoor forecast and kept on the cautious side.',
-    ].join('\n'),
-    diary: {
-      headline: 'Held the greenhouse for the {plant_name}',
-      note: '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
-    },
-    success_criterion:
-      'The plant carries on setting fruit rather than flowering and dropping it, and the leaves stay flat rather than curling in the afternoon.',
-    model_writable_slots: [],
-    safety_critical: true,
-    fallback_clauses: {},
-  },
-  {
-    id: 'greenhouse.vent.excursion_likely',
-    family: 'greenhouse.vent',
-    work_group: 'greenhouse.vent',
-    required_slots: ['plant_name', 'outdoor_max', 'crop_ceiling'],
-    measurement_slots: { outdoor_max: TEMPERATURE, crop_ceiling: TEMPERATURE },
-    headline: 'Open the greenhouse this morning',
-    card_body:
-      'It should reach {outdoor_max} outside today with a lot of sun. The {plant_name} starts to suffer above {crop_ceiling}.',
-    instructions: [
-      'It should reach {outdoor_max} outside today, with the sun out for most of the daylight.',
-      'A closed greenhouse can get a great deal hotter than that, and the {plant_name} starts to suffer above {crop_ceiling}.',
-      'Open the vents in the morning, before the sun is on the glass, and close them again before evening.',
-    ].join('\n'),
-    diary: {
-      headline: 'Opened the greenhouse vents',
-      note: 'A bright day reaching {outdoor_max} outside, with the {plant_name} suffering above {crop_ceiling}.',
-    },
-    success_criterion:
-      'The air inside moves rather than sitting still, and the leaves are flat in the afternoon rather than curled or drooping.',
-    model_writable_slots: [],
-    safety_critical: true,
-    fallback_clauses: {},
-  },
+  ...ventTemplates({
+    suffix: '',
+    required: ['plant_name', 'outdoor_max', 'crop_ceiling'],
+    body: "It'll reach {outdoor_max} outside {when}, with lots of sun. The {plant_name} suffers above {crop_ceiling}.",
+    why: 'A closed greenhouse gets much hotter than that, and the {plant_name} starts to suffer above {crop_ceiling}.',
+  }),
+  ...ventTemplates({
+    suffix: '_unread',
+    required: ['plant_name', 'outdoor_max'],
+    body: "It'll reach {outdoor_max} outside {when}, with lots of sun. A closed greenhouse gets much hotter.",
+    why: 'A closed greenhouse gets much hotter than that, and a hot greenhouse wilts the {plant_name} by the afternoon.',
+  }),
   {
     id: 'greenhouse.read.min_max',
     family: 'greenhouse.read',
@@ -1284,7 +1299,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, at the same depth they were growing, then water them in well.',
     instructions: [
       '{connective_weather_clause}',
-      'A greenhouse loses its heat to a clear sky overnight, so unless yours is heated the last frost inside it falls at very nearly the same time as the one outside. That is why this waits for the same date an open bed does.',
+      "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
       'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, at the same depth it was growing.',
       'Firm the mix around the roots.',
       'Water until water runs from the bottom.',
@@ -1393,7 +1408,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Into {container_label}, {spacing} apart and at the same depth they were growing, then water them in well.',
     instructions: [
       '{connective_weather_clause}',
-      'A greenhouse loses its heat to a clear sky overnight, so unless yours is heated the last frost inside it falls at very nearly the same time as the one outside. That is why this waits for the same date an open bed does.',
+      "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
       'Dig a hole a little wider than the pot and set the plant in at the same depth it was growing.',
       'Space the plants about {spacing} apart.',
       'Firm the soil around each one and water it in well.',
@@ -1453,6 +1468,55 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     diary: {
       headline: 'Transplanted the {plant_name}',
       note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'transplant.heated_greenhouse',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Plant them in {container_label}, {spacing} apart and as deep as they were growing before. Then water them well.',
+    instructions: [
+      "They're big enough to move to their spot now. Your greenhouse is heated, so there's no frost to wait for.",
+      'Make a hole a little wider than the root ball, and set each plant in as deep as it was growing before.',
+      'Space the plants about {spacing} apart.',
+      'Firm the soil around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Into {container_label} in the greenhouse, about {spacing} apart and as deep as they were growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'transplant.heated_greenhouse_planter',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
+    measurement_slots: {},
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
+    instructions: [
+      "They're big enough to move to their spot now. Your greenhouse is heated, so there's no frost to wait for.",
+      'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as it was growing before.',
+      'Firm the mix around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Into {container_label} in the greenhouse, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
@@ -1541,15 +1605,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Find seed for the {plant_name}',
     card_body:
-      'Enough for {plant_count} {plant_count:plant|plants}. The sowing task is already on your list, and indoors you can sow it any time.',
+      'Enough for {plant_count} {plant_count:plant|plants}. The sowing task is already on your list, and you can sow it any time.',
     instructions: [
       'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
-      "The sowing task is already waiting on it. Indoors there's no season to miss, so it'll wait for you.",
+      "The sowing task is already waiting on it. Where it grows there's no season to miss, so it'll wait for you.",
       "Mark it off once it's here, and this task closes.",
     ].join('\n'),
     diary: {
       headline: 'Got the {plant_name} seed in',
-      note: 'Enough for {plant_count} {plant_count:plant|plants}, to sow indoors.',
+      note: 'Enough for {plant_count} {plant_count:plant|plants}, to sow any time.',
     },
     success_criterion:
       'The seed is here, so the sowing already on your list is one you can do today.',
@@ -1665,16 +1729,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
-      "They're growing indoors, so they don't need days outside first. They can go in as soon as you have them.",
+      "They aren't going outside, so they don't need days outside first. They can go in as soon as you have them.",
     instructions: [
       'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
-      "They're growing indoors, so they don't need days outside to get used to the weather first.",
+      "They aren't going outside, so they don't need days outside to get used to the weather first.",
       "They can go into their spot as soon as they're here.",
       "Mark it off once they're here, and this task closes.",
     ].join('\n'),
     diary: {
       headline: 'Got the {plant_name} {plant_count:plant|plants} in',
-      note: '{plant_count} {plant_count:plant|plants}, ready to go straight into their spot indoors.',
+      note: '{plant_count} {plant_count:plant|plants}, ready to go straight into their spot.',
     },
     success_criterion: 'The {plant_name} is here, and nothing about it has to wait on the weather.',
     model_writable_slots: [],
@@ -1737,10 +1801,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { medium_volume: LITRES },
     headline: 'Find {medium_name} for the {plant_name}',
     card_body:
-      'About {medium_volume} to fill {container_label}. The sowing task is waiting on it, and indoors you can sow any time.',
+      'About {medium_volume} to fill {container_label}. The sowing task is waiting on it, and you can sow any time.',
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
-      "The sowing task is already waiting on it, and nothing goes into {container_label} before it's filled. Indoors there's no season to miss.",
+      "The sowing task is already waiting on it, and nothing goes into {container_label} before it's filled. Where it grows there's no season to miss.",
       'Garden soil out of the ground is not a substitute in a container. It packs down and leaves the roots no air, which is the failure this fill exists to prevent.',
     ].join('\n'),
     diary: {

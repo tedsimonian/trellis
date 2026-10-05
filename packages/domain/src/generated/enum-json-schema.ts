@@ -204,7 +204,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   greenhouse_heating: {
     description:
-      'What heating the greenhouse has. This is the single most safety-relevant greenhouse field: it decides whether the frost rule applies an offset at all.',
+      'What heating the greenhouse has. It decides which calendar the greenhouse keeps: decisions/0042.',
     type: 'string',
     enum: ['none', 'frost_free_heater', 'thermostatic_heater'],
   },

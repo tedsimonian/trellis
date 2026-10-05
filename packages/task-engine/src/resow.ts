@@ -3,7 +3,7 @@ import {
   parseIsoDate,
   type CalendarDay,
   type ClimateCell,
-  type Exposure,
+  type GrowingPlace,
   type Planting,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -28,7 +28,7 @@ export interface ResowingInput {
   readonly crop: CropRecord;
   readonly planting: Planting;
   readonly climate: ClimateCell;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
   readonly containers: SowingContainers;
   readonly on: CalendarDay;
 }
@@ -42,7 +42,7 @@ export function sowAgainOffered(input: ResowingInput): boolean {
     crop,
     input.climate,
     parseIsoDate(on),
-    input.exposure,
+    input.place,
     input.containers,
   );
   return outlook.kind === 'available' && outlook.opens === null;

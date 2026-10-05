@@ -124,7 +124,7 @@ export function plantGroups(
     const crop = crops.get(planting.crop_slug);
     const group = groupOf(planting, crop, {
       ordinal: ordinals.get(planting.id) ?? NOT_A_BATCH,
-      closedOn: sowingClosedOn(planting, crop, climate, space.exposure, space.containers, today),
+      closedOn: sowingClosedOn(planting, crop, climate, space, space.containers, today),
     });
     if (group !== null) groups.push(group);
   }

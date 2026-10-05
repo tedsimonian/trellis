@@ -1,8 +1,9 @@
 import {
   addDays,
+  calendarOf,
   differenceInDays,
-  facesTheOutdoorNight,
   formatIsoDate,
+  keepsAnOutdoorSeason,
   type TooLateToCropReason,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -22,7 +23,12 @@ function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
 }
 
 function firstFrostFor(context: GenerationContext, crop: CropRecord, year: number): Date {
-  return dateOfFirstAutumnFrost(context.climate, year, crop.suitability.frost_tolerance);
+  return dateOfFirstAutumnFrost(
+    context.climate,
+    calendarOf(context.space),
+    year,
+    crop.suitability.frost_tolerance,
+  );
 }
 
 export function lastPlantingOutThatCrops(
@@ -30,7 +36,7 @@ export function lastPlantingOutThatCrops(
   crop: CropRecord,
   year: number,
 ): Date | null {
-  if (!facesTheOutdoorNight(context.space.exposure)) return null;
+  if (!keepsAnOutdoorSeason(context.space)) return null;
   const needs = daysFromPlantingOutToHarvest(crop);
   return needs === null ? null : addDays(firstFrostFor(context, crop, year), -needs);
 }

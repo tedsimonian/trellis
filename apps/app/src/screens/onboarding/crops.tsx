@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { CalendarDay, ClimateCell, Exposure, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, ClimateCell, GrowingPlace, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -185,7 +185,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
         <PickList
           at={at}
           climate={props.climate}
-          exposure={props.shortlist.exposure}
+          place={props.shortlist.place}
           onToggle={props.onToggle}
           picks={props.picks}
           room={props.room}
@@ -257,7 +257,7 @@ function Narrowing({
     offered,
     climate,
     today,
-    shortlist.exposure,
+    shortlist.place,
     shortlist.forSpring,
   );
   return (
@@ -292,7 +292,7 @@ interface PickListProps {
   readonly climate: ClimateCell;
   readonly at: Date;
   readonly room?: ReadonlyMap<string, string> | undefined;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
 }
 
 function EscapeRoute({
@@ -340,11 +340,15 @@ function PlantingRoom({
   return <Card body={PLANTING_ROOM_NOTE} heading={roomHeading('plantings', roomLeft)} />;
 }
 
+function anyTimeBodyFor(place: GrowingPlace): AroundTheTown {
+  return ANY_TIME_SHORTLIST_BODY[place.exposure === 'greenhouse' ? 'greenhouse' : 'indoor'];
+}
+
 function shortlistSaid(
   offered: readonly ShortlistRow[],
   climate: ClimateCell,
   today: CalendarDay,
-  exposure: Exposure,
+  place: GrowingPlace,
   forSpring: boolean,
 ): { readonly title: string; readonly line: AroundTheTown } {
   const at = dayStartOf(today);
@@ -352,12 +356,12 @@ function shortlistSaid(
     offered.map((row) => row.crop),
     climate,
     at,
-    exposure,
+    place,
   );
   if (opens === 'any_time') {
     return {
       title: forSpring ? PLAN_FOR_SPRING : GOOD_TO_PLANT_NOW,
-      line: ANY_TIME_SHORTLIST_BODY,
+      line: anyTimeBodyFor(place),
     };
   }
   const month = opens === null ? null : monthName(windowDateOf(opens));
@@ -369,8 +373,8 @@ function shortlistSaid(
   };
 }
 
-function problemsOf(report: ConditionReport, exposure: Exposure): readonly Problem[] {
-  return conditionGroups(report.verdicts, exposure).problems;
+function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Problem[] {
+  return conditionGroups(report.verdicts, place).problems;
 }
 
 function Pick({
@@ -380,9 +384,9 @@ function Pick({
   climate,
   at,
   room,
-  exposure,
+  place,
 }: PickListProps & { readonly row: ShortlistRow }): React.JSX.Element {
-  const problems = problemsOf(row.report, exposure);
+  const problems = problemsOf(row.report, place);
   return (
     <CropRow
       chosen={picks.includes(row.crop.slug)}
@@ -393,7 +397,7 @@ function Pick({
       problems={problems}
       refusal={null}
       room={room?.get(row.crop.slug) ?? null}
-      span={seasonSpanFor(row.crop, climate, at, exposure)}
+      span={seasonSpanFor(row.crop, climate, at, place)}
       verdict={verdictLine(row.report.status, problems[0]?.label ?? null)}
     />
   );
@@ -497,7 +501,7 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
       <CatalogueRows
         at={dayStartOf(props.today)}
         climate={props.climate}
-        exposure={props.shortlist.exposure}
+        place={props.shortlist.place}
         onGrow={props.onGrow}
         onToggle={props.onToggle}
         picks={props.picks}
@@ -557,7 +561,7 @@ function CatalogueRows({
   rows,
   climate,
   at,
-  exposure,
+  place,
   picks,
   room,
   search,
@@ -567,7 +571,7 @@ function CatalogueRows({
   readonly rows: readonly CatalogueRow[];
   readonly climate: ClimateCell;
   readonly at: Date;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
   readonly picks: readonly string[];
   readonly room?: ReadonlyMap<string, string> | undefined;
   readonly search: string;
@@ -583,7 +587,7 @@ function CatalogueRows({
           at={at}
           chosen={picks.includes(row.crop.slug)}
           climate={climate}
-          exposure={exposure}
+          place={place}
           key={row.crop.slug}
           onGrow={onGrow}
           onToggle={onToggle}
@@ -609,7 +613,7 @@ function CataloguePick({
   chosen,
   climate,
   at,
-  exposure,
+  place,
   room,
   onGrow,
   onToggle,
@@ -618,13 +622,13 @@ function CataloguePick({
   readonly chosen: boolean;
   readonly climate: ClimateCell;
   readonly at: Date;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
   readonly room: string | null;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
   readonly onToggle: (slug: string) => void;
 }): React.JSX.Element {
   const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const problems = problemsOf(row.report, exposure);
+  const problems = problemsOf(row.report, place);
   return (
     <CropRow
       chosen={chosen}
@@ -636,7 +640,7 @@ function CataloguePick({
       problems={problems}
       refusal={chosen ? null : refusal}
       room={room}
-      span={seasonSpanFor(row.crop, climate, at, exposure)}
+      span={seasonSpanFor(row.crop, climate, at, place)}
       verdict={verdictLine(row.report.status, problems[0]?.label ?? null)}
     />
   );

@@ -145,6 +145,7 @@ await test('a tender plant ends after the last clear night when the unanswered n
         forecastFrom: calendarDay(forecastFrom),
         awaySince: awaySince === null ? null : calendarDay(awaySince),
       },
+      'outdoor',
       2027,
     );
 
@@ -177,6 +178,7 @@ await test('a row missing from the current forecast is silence, not a night the 
       forecastFrom: calendarDay('2027-10-15'),
       awaySince: null,
     },
+    'outdoor',
     2027,
   );
   assert.deepEqual(end, { night: RECORDED_FROST_NIGHT, lastClearNight: null });
@@ -192,6 +194,7 @@ await test('a dropped night the gardener opened the app through is still silence
         forecastFrom: calendarDay('2027-10-18'),
         awaySince: awaySince === null ? null : calendarDay(awaySince),
       },
+      'outdoor',
       2027,
     );
 
@@ -218,6 +221,7 @@ await test('a one-in-four frost night does not end a tender plant, but a past ni
         forecastFrom: calendarDay(forecastFrom),
         awaySince: null,
       },
+      'outdoor',
       2027,
     );
 
@@ -255,6 +259,7 @@ await test('an absence that began before the autumn still ends a tender plant pa
       forecastFrom: calendarDay('2027-11-05'),
       awaySince: calendarDay('2027-07-01'),
     },
+    'outdoor',
     2027,
   );
   assert.ok(end.night < '2027-11-05');
@@ -269,6 +274,7 @@ await test('a forecast that stops short ends a tender plant after the last answe
       forecastFrom: calendarDay('2027-09-25'),
       awaySince: null,
     },
+    'outdoor',
     2027,
   );
   assert.equal(end.lastClearNight, '2027-10-09');

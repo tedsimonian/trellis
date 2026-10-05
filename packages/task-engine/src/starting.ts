@@ -1,8 +1,9 @@
 import {
-  facesTheOutdoorNight,
   lastDayHasPassed,
+  standsInTheOutdoorForecast,
   type ClimateCell,
   type Exposure,
+  type GrowingPlace,
   type Planting,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -79,7 +80,7 @@ export interface StartingInput {
   readonly crop: CropRecord;
   readonly climate: ClimateCell;
   readonly at: Date;
-  readonly exposure: Exposure;
+  readonly place: GrowingPlace;
   readonly containers?: SowingContainers;
   readonly soilTemperatureC: number | null;
 }
@@ -225,16 +226,16 @@ function adviseOn(
 }
 
 export function startingRoutesFor(input: StartingInput): StartingRoutes {
-  const { crop, climate, at, exposure, containers, soilTemperatureC } = input;
-  const ways = sowingWaysFor(crop, climate, at, exposure, containers);
+  const { crop, climate, at, place, containers, soilTemperatureC } = input;
+  const ways = sowingWaysFor(crop, climate, at, place, containers);
   const offers: readonly RouteOffer[] = [
     seedOffer('under_cover', windowsOf(ways, true, at), null),
     seedOffer(
       'where_it_grows',
       windowsOf(ways, false, at),
-      warmEnoughForSeed(crop, facesTheOutdoorNight(exposure) ? soilTemperatureC : null),
+      warmEnoughForSeed(crop, standsInTheOutdoorForecast(place.exposure) ? soilTemperatureC : null),
     ),
-    boughtPlantsOffer(crop, exposure),
+    boughtPlantsOffer(crop, place.exposure),
   ];
   return { offers, ...adviseOn(at, offers) };
 }

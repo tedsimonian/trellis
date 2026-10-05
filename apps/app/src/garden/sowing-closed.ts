@@ -2,12 +2,12 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   type CalendarDay,
   type ClimateCell,
-  type Exposure,
   formatIsoDate,
+  type GrowingPlace,
   parseIsoDate,
   type Planting,
 } from '@trellis/domain';
-import { type SowingContainers, sowingOutlookFor } from '@trellis/task-engine';
+import { type SowingContainers, type SowingOutlook, sowingOutlookFor } from '@trellis/task-engine';
 
 import { PLANNED } from './stage';
 
@@ -21,12 +21,18 @@ export function sowingClosedOn(
   planting: Planting,
   crop: CropRecord | undefined,
   climate: ClimateCell,
-  exposure: Exposure,
+  place: GrowingPlace,
   containers: SowingContainers,
   today: CalendarDay,
 ): CalendarDay | null {
   if (crop === undefined || !isWaitingOnASowing(planting)) return null;
-  const outlook = sowingOutlookFor(crop, climate, parseIsoDate(today), exposure, containers);
+  return shutBeforeItWasChosen(
+    planting,
+    sowingOutlookFor(crop, climate, parseIsoDate(today), place, containers),
+  );
+}
+
+function shutBeforeItWasChosen(planting: Planting, outlook: SowingOutlook): CalendarDay | null {
   if (outlook.kind !== 'shut' || chosenAfterItShut(planting, outlook.on)) return null;
   return formatIsoDate(outlook.on);
 }

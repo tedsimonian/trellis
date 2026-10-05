@@ -4,6 +4,8 @@ export type OnboardingRoute =
   | 'Found'
   | 'Grow'
   | 'Greenhouse'
+  | 'Heated'
+  | 'Thermometer'
   | 'Containers'
   | 'Time'
   | 'Sun'
@@ -25,7 +27,7 @@ export interface StepPhase {
 const STEPS: Readonly<Record<FlowKind, readonly StepPhase[]>> = {
   'first-garden': [
     { name: 'Where you are', routes: ['Live', 'Town', 'Found'] },
-    { name: 'Your space', routes: ['Grow', 'Greenhouse'] },
+    { name: 'Your space', routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
     { name: 'Sunlight', indoorName: 'Light', routes: ['Sun'] },
     { name: 'Your time', routes: ['Time'] },
     { name: 'Your plants', routes: ['Shortlist', 'Plants', 'Route'] },
@@ -33,7 +35,7 @@ const STEPS: Readonly<Record<FlowKind, readonly StepPhase[]>> = {
     { name: 'Its name', routes: ['Name'] },
   ],
   'another-space': [
-    { name: 'Your space', routes: ['Grow', 'Greenhouse'] },
+    { name: 'Your space', routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
     { name: 'Your plants', routes: ['Shortlist', 'Plants', 'Route'] },
     { name: 'Your containers', routes: ['Containers', 'Sun'] },
     { name: 'Its name', routes: ['Name'] },
