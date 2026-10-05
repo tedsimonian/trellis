@@ -1,5 +1,4 @@
 import { type CalendarDay, lastUsableDate, type Task, taskWindowState } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
 
 import {
   addDays,
@@ -77,14 +76,9 @@ function detailFor(date: CalendarDay, task: Task, bounds: PickerBounds): string 
   return dayAndMonth(date);
 }
 
-export function completionPicker(task: Task, today: CalendarDay): CompletionPicker {
-  const yesterday = addDays(today, -1) ?? today;
-  const earliest = earliestOffered(task, today);
-  const boundedByTask = earliest === windowDateOf(task.window_start);
-  const bounds: PickerBounds = { yesterday, givenOn: boundedByTask ? earliest : null };
-  const span = daysBetween(earliest, yesterday) ?? 0;
+function pickerRows(task: Task, bounds: PickerBounds, span: number): readonly PickerRow[] {
+  const { yesterday } = bounds;
   const rows: PickerRow[] = [];
-
   for (let back = 0; back <= span; back += 1) {
     const date = addDays(yesterday, -back);
     if (date === null) break;
@@ -94,10 +88,19 @@ export function completionPicker(task: Task, today: CalendarDay): CompletionPick
       detail: detailFor(date, task, bounds),
     });
   }
+  return rows;
+}
+
+export function completionPicker(task: Task, today: CalendarDay): CompletionPicker {
+  const yesterday = addDays(today, -1) ?? today;
+  const earliest = earliestOffered(task, today);
+  const boundedByTask = earliest === windowDateOf(task.window_start);
+  const bounds: PickerBounds = { yesterday, givenOn: boundedByTask ? earliest : null };
+  const span = daysBetween(earliest, yesterday) ?? 0;
 
   return {
-    question: whichDayQuestion(familyOf(task.template_id)),
-    rows,
+    question: whichDayQuestion(task.template_id),
+    rows: pickerRows(task, bounds, span),
     boundary: backstopSentence(
       `${weekdayName(earliest)} the ${ordinalDay(earliest)}`,
       boundedByTask,

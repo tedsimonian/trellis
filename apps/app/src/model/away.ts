@@ -3,6 +3,7 @@ import type { CalendarDay } from '@trellis/domain';
 export interface AwayLoss {
   readonly crops: readonly string[];
   readonly on: CalendarDay | null;
+  readonly lastClearNight: CalendarDay | null;
 }
 
 export type Away =

@@ -1,15 +1,13 @@
 import {
   type CalendarDay,
   type ClimateCell,
-  formatIsoDate,
   HOURS_PER_DAY,
-  parseIsoDate,
   type Planting,
   type PlantingStatus,
   WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason } from '@trellis/task-engine';
+import { seasonEndedOn } from '@trellis/task-engine';
 
 import { addDays } from '../model/calendar';
 import type { WireSeededDay, WireSeededSeason } from '../generated/seeded-season';
@@ -49,8 +47,7 @@ function inTheGardenSince(planting: Planting): CalendarDay {
 function spanOf(planting: Planting, climate: ClimateCell): Span {
   const since = inTheGardenSince(planting);
   if (CARRIES_ON_BY_STATUS[planting.status]) return { since, until: null };
-  const year = parseIsoDate(since).getUTCFullYear();
-  const ends = formatIsoDate(endOfTheGrowingSeason(climate, year));
+  const ends = seasonEndedOn(climate, planting);
   return { since, until: ends > since ? ends : since };
 }
 

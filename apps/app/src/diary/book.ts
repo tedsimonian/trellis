@@ -8,7 +8,7 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
+import { endOfTheGrowingSeason, seasonEndedOn } from '@trellis/task-engine';
 
 import {
   crossesAYear,
@@ -36,6 +36,7 @@ import {
   chapterCount,
   choseItAnyway,
   choseItAnywayNote,
+  endedUnseenNote,
   nothingCameOf,
   nothingCameOfNote,
   saidEndingHeadline,
@@ -121,7 +122,13 @@ function entryFor(
 const ENDING_KEY = ':came-to-nothing';
 
 function seasonEndsOn(season: Season, planting: Planting): CalendarDay {
-  return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
+  return planting.last_clear_night ?? seasonEndedOn(season.climate, planting);
+}
+
+function endingNote(planting: Planting): string {
+  return planting.last_clear_night === undefined
+    ? nothingCameOfNote(planting.started_on ?? null)
+    : endedUnseenNote(planting.last_clear_night);
 }
 
 function endingOf(
@@ -138,7 +145,7 @@ function endingOf(
       id: `${planting.id}${ENDING_KEY}`,
       date: on,
       headline: nothingCameOf(crop.common_name.toLowerCase()),
-      note: nothingCameOfNote(planting.started_on ?? null),
+      note: endingNote(planting),
       freezing: [],
       place: space.name,
       firstOfYear: false,

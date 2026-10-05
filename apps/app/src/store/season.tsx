@@ -107,7 +107,7 @@ export interface SeasonHandle {
   readonly pick: (answers: readonly PickingAnswers[], today: CalendarDay) => void;
   readonly water: (waterings: readonly Watering[], today: CalendarDay) => void;
   readonly shade: (shadings: readonly Shading[], today: CalendarDay) => void;
-  readonly grow: (today: CalendarDay) => void;
+  readonly grow: (today: CalendarDay, awaySince: CalendarDay | null) => void;
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
   readonly remove: (removal: Removal, today: CalendarDay) => void;
   readonly end: (ending: Ending, today: CalendarDay) => void;
@@ -158,6 +158,7 @@ export interface SeasonHandle {
 export interface RefreshedForecast {
   readonly forecast: Forecast;
   readonly today: CalendarDay;
+  readonly awaySince: CalendarDay | null;
 }
 
 export interface MovedBeds extends MovedPlace {
@@ -519,8 +520,8 @@ export function SeasonProvider({
     );
   };
 
-  const grow = (today: CalendarDay): void => {
-    setWire((current) => (current === null ? current : withGrowth(current, today)));
+  const grow = (today: CalendarDay, awaySince: CalendarDay | null): void => {
+    setWire((current) => (current === null ? current : withGrowth(current, today, awaySince)));
   };
 
   const refreshForecast = (refreshed: RefreshedForecast): void => {
@@ -817,6 +818,7 @@ function withForecast(
     crops: new Map(Object.entries(current.crops)),
     forecast: refreshed.forecast,
     today: refreshed.today,
+    awaySince: refreshed.awaySince,
     answered,
   });
 }
