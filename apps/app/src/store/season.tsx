@@ -922,7 +922,7 @@ function withCorrected(
   today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
-  const corrected = withStageCorrected(current, correction);
+  const corrected = withStageCorrected(current, correction, answered);
   if (corrected === current || !forecastStillReaches(corrected, today)) return corrected;
   return correctedSeason({
     wire: corrected,

@@ -253,13 +253,18 @@ export interface RestingAnswer {
   readonly whileAway: CalendarDay | null;
 }
 
+export interface PublishedStage {
+  readonly stageKey: StageKey;
+  readonly on: CalendarDay;
+}
+
 export interface PublishedAnswers extends GardenAnswers {
   readonly resting: Readonly<Record<string, RestingAnswer>>;
   readonly containerResting: Readonly<Record<string, string | null>>;
   readonly restOffered: Readonly<Record<string, string>>;
   readonly stillTending: Readonly<Record<string, string>>;
   readonly sown: Readonly<Record<string, string>>;
-  readonly stages: Readonly<Record<string, StageKey>>;
+  readonly stages: Readonly<Record<string, PublishedStage>>;
   readonly marks: Readonly<Record<string, ReadinessMark>>;
   readonly jobsDone: Readonly<Record<string, string>>;
   readonly watered: Readonly<Record<string, string>>;
@@ -478,7 +483,12 @@ function stageOwed(
   known: PublishedAnswers,
 ): GardenEdit | null {
   if (planting.status !== 'active') return null;
-  if (known.stages[planting.id] === planting.current_stage_key) return null;
+  const published = known.stages[planting.id];
+  if (
+    published?.stageKey === planting.current_stage_key &&
+    published.on === planting.stage_entered_on
+  )
+    return null;
   return {
     kind: 'stage',
     spaceId: space.id,
@@ -811,7 +821,7 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   sown: (known, edit) => ({ ...known, sown: { ...known.sown, [edit.plantingId]: edit.on } }),
   stage: (known, edit) => ({
     ...known,
-    stages: { ...known.stages, [edit.plantingId]: edit.stageKey },
+    stages: { ...known.stages, [edit.plantingId]: { stageKey: edit.stageKey, on: edit.on } },
   }),
   mark: (known, edit) => ({
     ...known,

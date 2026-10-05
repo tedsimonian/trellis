@@ -6,10 +6,10 @@ export type PlantAction = PlantEnding | 'count' | 'stage' | 'move' | 'remove';
 
 export function plantActionsFor(
   status: PlantingStatus,
-  stagesAhead: number,
+  stagesToPick: number,
 ): readonly PlantAction[] {
   if (status === 'planned') return ['count', 'move', 'remove'];
   if (status !== 'active') return [];
-  const stage: readonly PlantAction[] = stagesAhead > 0 ? ['stage'] : [];
+  const stage: readonly PlantAction[] = stagesToPick > 0 ? ['stage'] : [];
   return ['died', 'pulled-out', 'finished', 'count', ...stage, 'move'];
 }

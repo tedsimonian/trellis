@@ -10,7 +10,7 @@ import type {
   UnitPreferences,
 } from '@trellis/domain';
 
-import { stagesAhead } from '../store/corrected';
+import { stagesAhead, stagesToPick } from '../store/corrected';
 import { containerRowFor } from './containers';
 import { stageWords } from './copy';
 import type { Garden } from './garden';
@@ -67,20 +67,24 @@ function tasksOn(tasks: readonly Task[], plantingId: string): readonly Task[] {
   return tasks.filter((task) => task.planting_id === plantingId);
 }
 
-export function stageChoicesFor(
-  crop: CropRecord,
-  planting: Planting,
-  shown: CalendarDay,
-): readonly StageChoice[] {
-  return stagesAhead(crop, planting, shown).flatMap((stageKey) => {
+function labelled(stages: readonly StageKey[]): readonly StageChoice[] {
+  return stages.flatMap((stageKey) => {
     const label = stageWords(stageKey);
     return label === null ? [] : [{ stageKey, label }];
   });
 }
 
+export function stageChoicesFor(
+  crop: CropRecord,
+  planting: Planting,
+  shown: CalendarDay,
+): readonly StageChoice[] {
+  return labelled(stagesAhead(crop, planting, shown));
+}
+
 function stagesOf(garden: Garden, planting: Planting, shown: CalendarDay): readonly StageChoice[] {
   const crop = garden.crops.get(planting.crop_slug);
-  return crop === undefined ? [] : stageChoicesFor(crop, planting, shown);
+  return crop === undefined ? [] : labelled(stagesToPick(crop, planting, shown));
 }
 
 export function plantDetail(
