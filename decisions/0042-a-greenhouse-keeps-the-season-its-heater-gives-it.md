@@ -50,6 +50,8 @@ card's window runs to the last day of that hot spell in the forecast, so one war
 
 ## What this leaves open
 
+- A released card built from a template this decision retired is cancelled by
+  `supabase/migrations/0080_a_retired_greenhouse_card_is_closed.sql`.
 - The server engine reads only released cards as open, so an answered vent card can be raised again
   on the next hot day of the same spell there. The phone keeps an answered card open until its
   window ends. The heat cards have the same gap.
