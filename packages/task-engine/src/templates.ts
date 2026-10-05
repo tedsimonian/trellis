@@ -1299,7 +1299,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, at the same depth they were growing, then water them in well.',
     instructions: [
       '{connective_weather_clause}',
-      'A greenhouse loses its heat to a clear sky overnight, so unless yours is heated the last frost inside it falls at very nearly the same time as the one outside. That is why this waits for the same date an open bed does.',
+      "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
       'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, at the same depth it was growing.',
       'Firm the mix around the roots.',
       'Water until water runs from the bottom.',
@@ -1408,7 +1408,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'Into {container_label}, {spacing} apart and at the same depth they were growing, then water them in well.',
     instructions: [
       '{connective_weather_clause}',
-      "An unheated greenhouse loses most of its heat to a clear sky overnight, so it only keeps the frost off for about 2 weeks longer than an open bed. That's why this waits until about 2 weeks before the last frost outside.",
+      "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
       'Dig a hole a little wider than the pot and set the plant in at the same depth it was growing.',
       'Space the plants about {spacing} apart.',
       'Firm the soil around each one and water it in well.',
