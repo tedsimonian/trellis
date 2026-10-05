@@ -67,6 +67,10 @@ function createStyles(scheme: ColorScheme) {
     block: {
       flex: 1,
     },
+    closedSowings: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
     deferralUnderAPair: { marginTop: tokens.space.xs },
     question: {
       ...textStyle('titleMedium'),
@@ -155,6 +159,7 @@ function StatementView({
   next,
   filed,
   restReason,
+  closedSowings,
   today,
 }: {
   readonly stage: Exclude<Stage, { readonly kind: 'working' }>;
@@ -162,18 +167,34 @@ function StatementView({
   readonly filed: CalendarDay | null;
   readonly today: CalendarDay;
   readonly restReason: string | null;
+  readonly closedSowings: string | null;
 }): React.JSX.Element {
   if (stage.kind === 'finished') {
     return (
       <Statement
-        detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
+        detail={withClosedSowings(
+          filed === null ? null : filedOnLine(nearDayName(filed, today)),
+          closedSowings,
+        )}
         next={next}
         sentence={finishedSentence(stage.heldBack)}
         today={today}
       />
     );
   }
-  return <Statement detail={restReason} next={next} sentence={REST_SENTENCE} today={today} />;
+  return (
+    <Statement
+      detail={withClosedSowings(restReason, closedSowings)}
+      next={next}
+      sentence={REST_SENTENCE}
+      today={today}
+    />
+  );
+}
+
+function withClosedSowings(detail: string | null, closedSowings: string | null): string | null {
+  const lines = [detail, closedSowings].filter((line): line is string => line !== null);
+  return lines.length === 0 ? null : lines.join(' ');
 }
 
 interface AnswerControls {
@@ -529,6 +550,7 @@ function StillDay({
       <View style={styles.stage}>
         {notice}
         <StatementView
+          closedSowings={screen.closedSowings}
           filed={filed}
           next={screen.next}
           restReason={screen.restReason}
@@ -589,6 +611,9 @@ function DayView({
         {stage.kind === 'working' ? (
           <ScrollView contentContainerStyle={styles.list}>
             {notice}
+            {screen.closedSowings === null ? null : (
+              <Text style={styles.closedSowings}>{screen.closedSowings}</Text>
+            )}
             <DayList
               at={screen.at}
               onChoose={setChosen}

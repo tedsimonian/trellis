@@ -34,6 +34,7 @@ export interface DayScreen {
   readonly countLine: string;
   readonly next: NextThing | null;
   readonly restReason: string | null;
+  readonly closedSowings: string | null;
   readonly notice: Notice | null;
   readonly ask: RestAsk | null;
 }
@@ -83,6 +84,7 @@ function emptyStack(date: CalendarDay): DayStack {
     heldBack: 0,
     next: null,
     restReason: null,
+    closedSowings: null,
   };
 }
 
@@ -100,6 +102,7 @@ export function dayScreen(input: DayInput): DayScreen {
     countLine: dayCountLine(openCount(stack, answers), stack.tasks.length),
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,
+    closedSowings: stack.closedSowings,
     notice: noticeFor({
       today: input.today,
       lastKnown: lastForecastDateBy(input.season, today),

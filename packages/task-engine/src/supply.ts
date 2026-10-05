@@ -3,6 +3,7 @@ import {
   type GardenSpace,
   type Planting,
   readinessMarkFor,
+  type SlotValue,
   SUPPLY_KIND_VALUES,
   type SupplyKind,
   type TaskCandidate,
@@ -41,8 +42,16 @@ export function wantsSupply(planting: Planting, supply: SupplyKind): boolean {
   );
 }
 
+function standsInForASowing(planting: Planting, supply: SupplyKind): boolean {
+  return supply === 'plant' && planting.status === 'planned' && planting.source === 'seed';
+}
+
 export function acquiringStarts(planting: Planting, supply: SupplyKind): boolean {
-  return supply === 'plant' && planting.status === 'planned' && beginningWants(planting, supply);
+  return (
+    supply === 'plant' &&
+    planting.status === 'planned' &&
+    (beginningWants(planting, supply) || standsInForASowing(planting, supply))
+  );
 }
 
 export function plantingAfterAcquiring(
@@ -51,22 +60,40 @@ export function plantingAfterAcquiring(
   on: CalendarDay,
 ): Planting {
   if (!acquiringStarts(planting, supply)) return planting;
-  return { ...planting, status: 'active', started_on: on, stage_entered_on: on };
+  const started: Planting = { ...planting, status: 'active', started_on: on, stage_entered_on: on };
+  return standsInForASowing(planting, supply)
+    ? { ...started, source: 'seedling', raised_under_cover: true }
+    : started;
+}
+
+const STANDS_IN_FOR_SLOT = 'stands_in_for';
+
+const STANDS_IN_FOR_SEPARATOR = ',';
+
+export function standsInForSlot(plantingIds: readonly string[]): Record<string, SlotValue> {
+  return { [STANDS_IN_FOR_SLOT]: plantingIds.join(STANDS_IN_FOR_SEPARATOR) };
+}
+
+function standsInFor(slots: Readonly<Record<string, SlotValue>>): readonly string[] | null {
+  const named = slots[STANDS_IN_FOR_SLOT];
+  return typeof named === 'string' ? named.split(STANDS_IN_FOR_SEPARATOR) : null;
 }
 
 export function plantingsCoveredBy(
   space: GardenSpace,
-  plantingId: string,
+  card: Pick<TaskCandidate, 'planting_id' | 'slot_values'>,
   supply: SupplyKind,
 ): readonly Planting[] {
-  const named = space.plantings.find((one) => one.id === plantingId);
+  const named = space.plantings.find((one) => one.id === card.planting_id);
   if (named === undefined) return [];
+  const standing = standsInFor(card.slot_values);
   const key = supplyGroupKey(named, supply);
   return space.plantings.filter(
     (one) =>
       one.status === 'planned' &&
-      beginningWants(one, supply) &&
-      supplyGroupKey(one, supply) === key,
+      (standing === null
+        ? supplyGroupKey(one, supply) === key && beginningWants(one, supply)
+        : standing.includes(one.id)),
   );
 }
 
@@ -78,29 +105,13 @@ const FAMILIES_FUNDED_BY_SUPPLY: Readonly<Record<SupplyKind, readonly TaskFamily
   support: ['support'],
 };
 
-interface Acquisition {
-  readonly supply: SupplyKind;
-  readonly plantingId: string;
-}
-
-function acquisitionIn(
-  candidate: Pick<TaskCandidate, 'rule_id' | 'planting_id'>,
-): Acquisition | null {
-  const supply = supplyAcquiredBy(candidate);
-  if (supply === null) return null;
-  if (candidate.planting_id === null) return null;
-  return { supply, plantingId: candidate.planting_id };
-}
-
 export function fundsJob(
   space: GardenSpace,
-  funder: Pick<TaskCandidate, 'rule_id' | 'planting_id'>,
+  funder: Pick<TaskCandidate, 'rule_id' | 'planting_id' | 'slot_values'>,
   job: Pick<TaskCandidate, 'planting_id' | 'family'>,
 ): boolean {
-  const acquisition = acquisitionIn(funder);
-  if (acquisition === null) return false;
-  if (!FAMILIES_FUNDED_BY_SUPPLY[acquisition.supply].includes(job.family)) return false;
-  return plantingsCoveredBy(space, acquisition.plantingId, acquisition.supply).some(
-    (one) => one.id === job.planting_id,
-  );
+  const supply = supplyAcquiredBy(funder);
+  if (supply === null || funder.planting_id === null) return false;
+  if (!FAMILIES_FUNDED_BY_SUPPLY[supply].includes(job.family)) return false;
+  return plantingsCoveredBy(space, funder, supply).some((one) => one.id === job.planting_id);
 }

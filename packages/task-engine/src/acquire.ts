@@ -66,6 +66,7 @@ export type SupplyNeed =
       readonly citedField: string;
       readonly plantCount: number;
       readonly hardeningDays: number | null;
+      readonly standsInFor: readonly string[] | null;
     }
   | {
       readonly supply: 'growing_medium';
@@ -149,7 +150,7 @@ function cropWideNeed(
   return earliest === null ? null : { ...earliest, plantCount };
 }
 
-function seedNeeds(
+export function seedNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
@@ -283,7 +284,7 @@ function lastPlantingOutOfTheSeason(context: GenerationContext, item: ResolvedPl
   return last === null || last.getTime() > end.getTime() ? end : last;
 }
 
-function plantNeedFor(
+export function plantNeedFor(
   context: GenerationContext,
   group: readonly ResolvedPlanting[],
 ): SupplyNeed | null {
@@ -312,6 +313,7 @@ function plantNeedOutdoors(
     citedField: 'sowing.hardening_off_days',
     plantCount,
     hardeningDays: run,
+    standsInFor: null,
   };
 }
 
@@ -329,6 +331,7 @@ function plantNeedIndoors(
     citedField: 'sowing.propagation_methods',
     plantCount,
     hardeningDays: null,
+    standsInFor: null,
   };
 }
 

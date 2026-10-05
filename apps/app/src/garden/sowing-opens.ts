@@ -3,12 +3,15 @@ import type {
   GardenSpace,
   HeldNote,
   SowingOpensReason,
+  SowingShutReason,
   TooLateToCropReason,
 } from '@trellis/domain';
 
 import { HELD_SENTENCE } from '../held/spoken';
 
 const SOWING_OPENS = 'sowing_opens';
+
+const SOWING_SHUT = 'sowing_shut';
 
 export interface WaitingToSow {
   readonly plantingId: string;
@@ -62,11 +65,20 @@ function cropOfPlanting(
   return crops.get(planting.crop_slug) ?? null;
 }
 
+function shutFactFor(notes: readonly HeldNote[], plantingId: string): SowingShutReason | null {
+  for (const note of notes) {
+    if (note.planting_id === plantingId && note.reason.kind === SOWING_SHUT) return note.reason;
+  }
+  return null;
+}
+
 function sentenceFor(notes: readonly HeldNote[], plantingId: string): string | null {
   const late = tooLateFactFor(notes, plantingId);
   if (late !== null) return HELD_SENTENCE.too_late_to_crop(late);
-  const fact = sowingFactFor(notes, plantingId);
-  return fact === null ? null : HELD_SENTENCE.sowing_opens(fact);
+  const opens = sowingFactFor(notes, plantingId);
+  if (opens !== null) return HELD_SENTENCE.sowing_opens(opens);
+  const shut = shutFactFor(notes, plantingId);
+  return shut === null ? null : HELD_SENTENCE.sowing_shut(shut);
 }
 
 export function waitingToSow(
