@@ -160,9 +160,9 @@ const HEAT_URGENCY_APPROACHING: Urgency = 4;
 
 const OBSERVATION_URGENCY: Urgency = 3;
 
-const NOTHING_SAID_ABOUT_THAT_NIGHT = 'nothing said whether that night would be frosty';
+const NOTHING_SAID_ABOUT_THAT_NIGHT = "the forecast didn't say if that night would be frosty";
 
-const NOTHING_SAID_ABOUT_TONIGHT = 'nothing said whether tonight would be frosty';
+const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
 
 export interface HeldCandidate {
   readonly family: TaskFamily;
@@ -1830,8 +1830,8 @@ function heaterHoldReason(
 
 function heaterHoldSaid(context: GenerationContext, profile: GreenhouseProfile): string {
   const point = profile.heater_set_point_c;
-  if (point === undefined) return 'the greenhouse is heated, which covers that night';
-  return `the greenhouse heater is set to hold ${stated(context, point, 'C')}, which covers that night`;
+  if (point === undefined) return 'your greenhouse is heated, which is warm enough';
+  return `your greenhouse heater keeps it at ${stated(context, point, 'C')}, which is warm enough`;
 }
 
 function heldForSilence(builder: Builder, item: ResolvedPlanting, day: ForecastDay): boolean {
@@ -2142,7 +2142,7 @@ function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun):
       speaker.item,
       `a run of ${String(run.days)} days at or above ${stated(context, heat.day_max_temp_c.min, 'C')} starts on ${run.startsOn}, which is ${String(daysAway)} days out and beyond the ${String(HEAT_RUN_LOOKAHEAD_DAYS)} day lookahead`,
       {
-        said: `a spell at or above ${stated(context, heat.day_max_temp_c.min, 'C')} is still too far off to put shade up for`,
+        said: 'the hot spell is too far off to put shade up yet',
       },
     );
     return;

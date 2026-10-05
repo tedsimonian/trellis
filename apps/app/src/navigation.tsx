@@ -45,7 +45,7 @@ import {
 } from './entitlement/copy';
 import { CURRENT_ALLOWANCES } from './entitlement/plan';
 import {
-  whatYouCall,
+  WHAT_YOU_CALL,
   ADD_A_PLANT,
   ADD_A_SPACE,
   BACK_FROM_ADD_MORE,
@@ -122,7 +122,6 @@ import { postContainer, postPlanting, readOwnSpaces } from './garden/post-planti
 import { publishContainer } from './garden/publish-container';
 import { publishPlantings } from './garden/publish-planting';
 import { nameRowFor, type NameTarget } from './garden/naming';
-import { SPACE_NOUN } from './garden/onboarding-copy';
 import { gardenOf } from './garden/garden';
 import { plantGroups } from './garden/group';
 import { useAddMore } from './garden/use-add-more';
@@ -969,7 +968,7 @@ function NamingRoute({
         backLabel={BACK_FROM_NAME}
         missing="space"
         onBack={back}
-        title={whatYouCall(SPACE_NOUN)}
+        title={WHAT_YOU_CALL}
       />
     );
   }

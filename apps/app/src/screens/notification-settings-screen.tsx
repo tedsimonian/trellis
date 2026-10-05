@@ -7,7 +7,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { FAILED_HEADING } from '../day/copy';
+import { CANCEL, FAILED_HEADING } from '../day/copy';
 import { openNotificationSettings } from '../notify/settings-link';
 import { useNotificationPermission } from '../notify/use-permission';
 import { notificationsAreOn } from '../notify/permission-watch';
@@ -21,15 +21,14 @@ import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../message/statements';
 import {
   BACK_TO_YOU,
-  CLOSE_AND_KEEP_THE_HOUR,
   COULD_NOT_SAVE_NOTIFICATIONS,
   DELIVERY_TIME,
   MESSAGES,
-  NONE_DELIVERED,
   NOTIFICATION_KIND_LABEL,
   OFF,
   ON,
   PHONE_NOTIFICATIONS,
+  TURNED_OFF_IN_PHONE_SETTINGS,
   WHEN_IT_ARRIVES,
   hourBoundLine,
   hourLabel,
@@ -125,7 +124,7 @@ function KindsGroup({
   readonly rows: readonly PickRowProps[];
 }): React.JSX.Element {
   if (notificationsOn) return <PickGroup rows={rows} />;
-  return <PickGroup label={NONE_DELIVERED} rows={rows} />;
+  return <PickGroup label={TURNED_OFF_IN_PHONE_SETTINGS} rows={rows} />;
 }
 
 export function NotificationSettingsScreen({
@@ -167,7 +166,7 @@ export function NotificationSettingsScreen({
         <PickSheet
           boundary={hourBoundLine(CHOOSABLE_HOURS)}
           chosen={reach.reach.hourLocal}
-          dismissLabel={CLOSE_AND_KEEP_THE_HOUR}
+          dismissLabel={CANCEL}
           heading={WHEN_IT_ARRIVES}
           labelOf={hourLabel}
           onDismiss={() => {

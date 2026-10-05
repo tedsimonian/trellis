@@ -14,7 +14,7 @@ import { BEARING_WORD } from './onboarding-copy';
 import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage';
 
-export const GARDEN_HEADING = 'The garden';
+export const GARDEN_HEADING = 'Garden';
 
 export const COULD_NOT_REACH_YOUR_GARDEN = "Can't load your garden";
 
@@ -38,7 +38,7 @@ export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
 
 export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
 
-export const TRYING_YOUR_GARDEN_AGAIN = 'Trying again...';
+export const TRYING_YOUR_GARDEN_AGAIN = 'Trying again…';
 
 export const AT_THE_INDEX = 'All spaces';
 
@@ -54,7 +54,7 @@ export const KEEP_PICKING = 'Keep picking';
 
 export const TASKS = 'Tasks';
 
-export const NOTHING_ASKING_FOR_THIS_PLANT = 'Nothing is asking for this one today.';
+export const NOTHING_ASKING_FOR_THIS_PLANT = 'Nothing to do for this plant today.';
 
 export const ADD_A_SPACE = 'Add a space';
 
@@ -64,46 +64,41 @@ export const SETTINGS = 'Settings';
 
 export const SETTINGS_FOR_THIS_SPACE = 'Settings for this space';
 
-export function whatYouCall(noun: string): string {
-  return `What you call this ${noun}`;
-}
+export const WHAT_YOU_CALL = 'Name';
 
-export function changeWhatYouCall(noun: string): string {
-  return `Change what you call this ${noun}`;
-}
+export const CHANGE_WHAT_YOU_CALL = 'Rename';
 
-export const CALL_IT_THAT = 'Call it that';
+export const CALL_IT_THAT = 'Save';
 
-export const THAT_IS_HOW_MANY = 'That is how many';
+export const THAT_IS_HOW_MANY = 'Save';
 
-export const NOTHING_TO_CALL_IT_YET = 'There is nothing to call it yet.';
+export const NOTHING_TO_CALL_IT_YET = 'Enter a name.';
 
 export function longerThanAName(cap: number): string {
-  return `That is longer than a name. Take it to ${String(cap)} characters or fewer.`;
+  return `Use ${String(cap)} characters or fewer.`;
 }
 
 export const EDIT_NOT_SAVED_HEADING = "Couldn't save your change";
 
 export const EDIT_NOT_SAVED_SENTENCE = "I'll keep trying. Your other changes are saved.";
 
-export const NO_NAME_HEADING = 'That is not in this bed any more';
+export const NO_NAME_HEADING = 'This was removed';
 
 export const NO_NAME_SENTENCE =
-  'It went while this screen was opening, so there is nothing here to name. The bed itself and everything else in it are untouched.';
+  'It was removed while this screen was opening. Nothing else changed.';
 
 export function nameCounter(used: number, cap: number): string {
   return `${String(used)} of ${String(cap)}`;
 }
 
-export const NO_WEEK_HEADING = 'I have not asked how much time you have';
+export const NO_WEEK_HEADING = 'Tell me how much time you have';
 
-export const NO_WEEK_SENTENCE =
-  'How much time your week holds is what decides how much I offer, and I will not guess at it. Everything you already have is untouched.';
+export const NO_WEEK_SENTENCE = 'I need this to decide how many tasks to give you.';
 
-export const NO_SPACE_HEADING = 'That space is not here any more';
+export const NO_SPACE_HEADING = 'This space was deleted';
 
 export const NO_SPACE_SENTENCE =
-  'It went while this screen was opening, so there is nothing here to change. The rest of your garden is untouched.';
+  'It was deleted while this screen was opening. The rest of your garden is fine.';
 
 export const ONE_FEWER = 'One fewer';
 export const ONE_MORE = 'One more';
@@ -125,9 +120,9 @@ export const BACK_FROM_PLANT = 'Back';
 export const BACK_FROM_SETUP = 'Back';
 
 export const NEEDS_YOU_TODAY = 'Needs you today';
-export const GROWING_QUIETLY = 'Growing quietly';
+export const GROWING_QUIETLY = 'No tasks today';
 
-export const NOTHING_DATED = 'Nothing dated';
+export const NOTHING_DATED = 'No tasks planned';
 
 export function gardenMeta(spaces: number, plants: number): string {
   return `${String(spaces)} ${spaces === 1 ? 'space' : 'spaces'} · ${plantCountLabel(plants)}`;
@@ -146,14 +141,15 @@ const CAPTION_JOINER = ' · ';
 
 export const TALLY_JOINER = ', ';
 
-const SUN_UNIT = 'h sun';
-
 export function spaceMeta(
   exposure: string,
   aspect: string | null,
   sunHours: number | undefined,
 ): string {
-  const sun = sunHours === undefined ? null : `${String(sunHours)} ${SUN_UNIT}`;
+  const sun =
+    sunHours === undefined
+      ? null
+      : `${String(sunHours)} ${sunHours === 1 ? 'hour' : 'hours'} of sun`;
   const parts = [exposure, aspect, sun];
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
@@ -170,7 +166,7 @@ export function plantStandsIn(spaceName: string, container: string | null): stri
   return container === null ? spaceName : [spaceName, container].join(CAPTION_JOINER);
 }
 
-export const SEE_WHAT_THIS_CONTAINER_IS = 'See what this container is';
+export const SEE_WHAT_THIS_CONTAINER_IS = 'Container details';
 
 export const COMING_UP = 'Coming up';
 
@@ -195,7 +191,7 @@ export const HOW_MANY_NOW = 'How many now';
 
 export const BACK_FROM_CHANGE_COUNT = 'Back';
 
-export const THAT_IS_HOW_MANY_NOW = 'That is how many I have';
+export const THAT_IS_HOW_MANY_NOW = 'Save';
 
 export const HOW_FAR_ALONG = 'How far along is it?';
 
@@ -221,11 +217,10 @@ export function stageWords(stage: StageKey): string | null {
 
 export function plantEndedSentence(status: PlantingStatus, on: string | null): string {
   const when = on === null ? '' : ` on ${dayAndShortMonth(on)}`;
-  if (status === 'failed')
-    return `It did not make it${when}. I have stopped asking for tasks for it.`;
+  if (status === 'failed') return `It didn't make it${when}. I've stopped giving you tasks for it.`;
   if (status === 'removed')
-    return `You pulled it out${when}. I have stopped asking for tasks for it.`;
-  return `It was finished${when}. I have stopped asking for tasks for it.`;
+    return `You pulled it out${when}. I've stopped giving you tasks for it.`;
+  return `It was finished${when}. I've stopped giving you tasks for it.`;
 }
 
 export const ADD_MORE = 'Add more';
@@ -234,25 +229,25 @@ export const HOW_MANY_MORE = 'How many more';
 
 export const BACK_FROM_ADD_MORE = 'Back';
 
-export const THAT_IS_HOW_MANY_MORE = 'That is how many more';
+export const THAT_IS_HOW_MANY_MORE = 'Add';
 
 const ROOM_BY_BASIS: Readonly<Record<CapacityBasis, (room: number) => string>> = {
   the_ground_at_its_spacing: (room) =>
-    `Room for ${String(room)} ${room === 1 ? 'plant' : 'plants'} here, at its own spacing.`,
+    `Room for ${String(room)} more ${room === 1 ? 'plant' : 'plants'} here.`,
   the_ground_at_a_borrowed_spacing: (room) =>
-    `Room for ${String(room)} ${room === 1 ? 'plant' : 'plants'} here, at the nearest spacing I have.`,
+    `Room for about ${String(room)} more ${room === 1 ? 'plant' : 'plants'} here.`,
   one_for_each_container: (room) =>
-    `Room for ${String(room)} ${room === 1 ? 'plant' : 'plants'} here, one in each.`,
+    `Room for ${String(room)} more ${room === 1 ? 'plant' : 'plants'} here, one in each.`,
 };
 
 const NO_ROOM_BY_BASIS: Readonly<Record<CapacityBasis, string>> = {
-  the_ground_at_its_spacing: 'No room left here at its own spacing.',
-  the_ground_at_a_borrowed_spacing: 'No room left here at the nearest spacing I have.',
-  one_for_each_container: 'No room left here, they are already shared.',
+  the_ground_at_its_spacing: 'No room left here.',
+  the_ground_at_a_borrowed_spacing: 'No room left here.',
+  one_for_each_container: 'No room left. Each one already has a plant.',
 };
 
 function thatWouldMakeLine(total: number): string {
-  return `That would make ${String(total)}.`;
+  return `That makes ${String(total)} in total.`;
 }
 
 const PLANT_HERE_ANYWAY = 'You can plant here anyway.';
@@ -286,19 +281,18 @@ export function noCountForTheDepthLine(cropName: string): string {
 
 export function indexSummary(asking: number, quiet: number): string | null {
   if (asking === 0) return null;
-  const spaces = asking === 1 ? 'space wants' : 'spaces want';
+  const spaces = asking === 1 ? 'space needs' : 'spaces need';
   const rest = quiet === 1 ? 'other one is fine' : `other ${String(quiet)} are fine`;
-  return `${String(asking)} ${spaces} something this week. The ${rest} and I will move them up when they are not.`;
+  return `${String(asking)} ${spaces} you this week. The ${rest}.`;
 }
 
 export const FIND_A_SPACE = 'Find a space';
 
-export const NOTHING_BY_THAT_NAME = 'Nothing here is called that';
-export const NOTHING_BY_THAT_NAME_SENTENCE =
-  'Every space you have is still here. Clear the field and they are all back.';
+export const NOTHING_BY_THAT_NAME = 'No spaces match';
+export const NOTHING_BY_THAT_NAME_SENTENCE = 'Clear the search to see all your spaces.';
 
 export function foundSummary(shown: number, all: number): string {
-  return `Showing ${String(shown)} of your ${String(all)} spaces.`;
+  return `Showing ${String(shown)} of ${String(all)} spaces`;
 }
 
 export const LATE = 'Late';
@@ -322,39 +316,34 @@ export const HIDE_WHAT_IT_NEEDS = 'Hide';
 
 export const HIDE_THE_REASON = 'Hide';
 
-export const NOTHING_CURATED = 'Not known for this crop.';
+export const NOTHING_CURATED = 'Not known for this plant.';
 
 export function putOnTheListLabel(outstanding: number): string | null {
   if (outstanding <= 0) return null;
-  const things = outstanding === 1 ? 'the one I need' : `the ${String(outstanding)} I need`;
-  return `Put ${things} on the list`;
+  return `Add ${String(outstanding)} to my tasks`;
 }
 
-export const MARK_THEM_OFF = 'You can mark them off as you get hold of them.';
+export const MARK_THEM_OFF = 'Tap Done on each task when you have it.';
 
-export const NOTHING_OUTSTANDING = 'Everything these plants need is already here.';
+export const NOTHING_OUTSTANDING = 'You have everything these plants need.';
 
 export const SEE_WHAT_YOU_NEED = 'See the list';
 
 export const SAY_WHAT_YOU_HAVE = 'Tell me what you have and what you need.';
 
-const TO_PLANT = 'to plant';
+const NOT_PLANTED_YET = 'not planted yet';
 
 function tallyPlanned(cropName: string): string {
-  return `${cropName} ${TO_PLANT}`;
+  return `${cropName}, ${NOT_PLANTED_YET}`;
 }
 
 const FINISHED = 'finished';
 
 const NO_HARVEST = 'no harvest';
 
-const PAST_ITS_SOWING_WINDOW = 'Past its sowing window';
+const TOO_LATE_TO_SOW = 'too late to sow';
 
-const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
-
-const SPENT = 'Spent';
-
-const SPENT_CLAUSE = SPENT.toLowerCase();
+const DONE_FOR_THE_SEASON = 'done for the season';
 
 const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
   planned: null,
@@ -362,8 +351,8 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
   growing: null,
   finished: FINISHED,
   failed: NO_HARVEST,
-  shut: PAST_ITS_SOWING_WINDOW_CLAUSE,
-  spent: SPENT_CLAUSE,
+  shut: TOO_LATE_TO_SOW,
+  spent: DONE_FOR_THE_SEASON,
 };
 
 export function plantRowLabel(cropName: string, state: GroupState): string {
@@ -378,10 +367,9 @@ export function batchRowLabel(label: string, sownOn: string | undefined, ordinal
   return `${label}, sown ${dayAndShortMonth(sownOn)}`;
 }
 
-export const NOTHING_PLANTED = 'Nothing is in it yet';
+export const NOTHING_PLANTED = 'Nothing planted yet';
 
-export const NOTHING_PLANTED_SENTENCE =
-  'The bed is here before anything is in it. The first thing you plant goes here.';
+export const NOTHING_PLANTED_SENTENCE = 'Add a plant to get started.';
 
 export function containerFloors(
   depth: Measurement | null,
@@ -405,11 +393,11 @@ export function orList(items: readonly string[]): string {
   return `${items.slice(0, -1).join(', ')} or ${String(items.at(-1))}`;
 }
 
-export const ENVIRONMENT = 'Environment';
-export const CONTENTS = 'Contents';
+export const ENVIRONMENT = 'Conditions';
+export const CONTENTS = "What's in it";
 
 export const SUN = 'Sun';
-export const CITY = 'City';
+export const CITY = 'Location';
 export const COVER = 'Where it grows';
 export const FACING = 'Facing';
 
@@ -438,14 +426,13 @@ export function coverRowLabel(exposure: Exposure): string {
 
 export const VENTS = 'Vents';
 
-export const FITTED = 'Fitted';
+export const FITTED = 'Yes';
 
-export const NOT_FITTED = 'Not fitted';
+export const NOT_FITTED = 'No';
 
-export const RESTING_AND_REMOVING = 'Pausing and removing';
+export const RESTING_AND_REMOVING = 'Pause or delete';
 
-export const THINGS_GROW_AND_FENCES_GO_UP =
-  'Things grow and fences go up. Tell me when they do and I will plan around it.';
+export const THINGS_GROW_AND_FENCES_GO_UP = 'Things change. Update these answers when they do.';
 
 export const RESTING = 'Paused';
 
@@ -531,17 +518,7 @@ export const FURTHER_ALONG = "It's further along";
 
 export const HIDE_THE_STAGES = 'Hide the stages';
 
-export type FreshPlace = 'bed' | 'planters' | 'space';
-
-const FRESH_PLACE: Readonly<Record<FreshPlace, string>> = {
-  bed: 'this bed',
-  planters: 'these planters',
-  space: 'this space',
-};
-
-export function everythingIsGone(place: FreshPlace): string {
-  return `Everything is gone, start ${FRESH_PLACE[place]} fresh`;
-}
+export const EVERYTHING_IS_GONE = 'Everything is gone, start this space fresh';
 
 export function resumeLead(spaceName: string): string {
   return `Before I resume ${spaceName}, tell me what's still growing.`;
@@ -577,14 +554,14 @@ export const PLANTS = 'Plants';
 
 const NONE = 'None';
 
-export const NOT_SAID_YET = 'Not said yet';
+export const NOT_SAID_YET = 'Not set';
 
-export const TAKE_THESE_OUT = 'Take these out';
+export const TAKE_THESE_OUT = 'Remove these';
 
 export function plantsGoTooLine(plants: number): string {
   if (plants === 0) return 'Nothing is growing in them';
   const noun = plants === 1 ? 'plant' : 'plants';
-  return `The ${String(plants)} ${noun} in them go too`;
+  return `Their ${String(plants)} ${noun} will be removed too`;
 }
 
 export function plantsInThemValue(plants: number): string {
@@ -608,7 +585,7 @@ export function deepClause(depth: Measurement, units: UnitPreferences): string {
   return `${formatMeasurement(depth, units)} deep`;
 }
 
-const SIZE_NOT_SAID_YET = 'size not said yet';
+const SIZE_NOT_SAID_YET = 'size not set';
 
 export function containerSizeClause(
   size: {
@@ -635,35 +612,33 @@ function acrossClause(
 export const BACK_FROM_MOVE = 'Back';
 
 export function whereIsItStandingLine(plantName: string): string {
-  return `Where is the ${plantName} standing now?`;
+  return `Where is the ${plantName} now?`;
 }
 
 export const MOVE_IT_AND_EVERYTHING_FOLLOWS =
-  'Tell me which one it is in and everything I plan for it follows it there: the watering, the counts, and how full each container is.';
+  "Pick the container it's in now. Its tasks will move with it.";
 
 export const NOTHING_HERE_LOOKS_RIGHT =
   "None of these seem to suit it. Pick the one it's really in.";
 
-export const YOU_CAN_MOVE_IT_AGAIN =
-  'Nothing is lost by moving it, and you can move it again the next time a card asks.';
+export const YOU_CAN_MOVE_IT_AGAIN = 'You can move it again later.';
 
 export function nowhereToPutHeading(count: number): string {
-  return count === 1 ? 'I have nowhere to put it' : 'I have nowhere to put them';
+  return count === 1 ? 'No room for it' : 'No room for them';
 }
 
 export function nowhereToPutSomeLine(names: readonly string[]): string {
   const them = names.length === 1 ? 'it' : 'them';
-  return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}, so I will leave ${them} out. Add a container that suits ${them} and you can plant ${them} here.`;
+  return `Nothing in this space suits ${orList(names.map((name) => `the ${name}`))}. Add a container that does, then add ${them}.`;
 }
 
 export function nowhereToPutAnyLine(names: readonly string[]): string {
-  const them = names.length === 1 ? 'it' : 'them';
-  return `Nothing in this bed will hold ${orList(names.map((name) => `the ${name}`))}. Add a container that suits ${them}, or add a plant this bed can hold.`;
+  return `Nothing in this space suits ${orList(names.map((name) => `the ${name}`))}. Add a container that does, or pick a plant that fits this space.`;
 }
 
 export const DELETE_SPACE_ROW = {
   label: 'Delete this space',
-  under: 'The plants and the jobs go with it',
+  under: 'Its plants and tasks are deleted too',
 } as const;
 
 export const START_OVER_ROW = {
@@ -673,4 +648,4 @@ export const START_OVER_ROW = {
 
 export const ASK_BEFORE_STARTING_OVER = 'Asks you to type a phrase first, then clears your garden';
 
-export const ASK_BEFORE_THIS_SPACE_GOES = 'Asks first, then takes this space out';
+export const ASK_BEFORE_THIS_SPACE_GOES = 'Asks before deleting';

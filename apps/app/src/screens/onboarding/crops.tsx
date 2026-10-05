@@ -49,7 +49,7 @@ import {
   nothingLeftToSowBody,
   nothingMatchedLine,
   planForSpringBody,
-  shortlistBody,
+  SHORTLIST_BODY,
   verdictLine,
   type AroundTheTown,
 } from '../../garden/onboarding-copy';
@@ -369,7 +369,7 @@ function shortlistSaid(
   const openNow = opens !== null && opens.getTime() <= at.getTime();
   return {
     title: openNow ? GOOD_TO_PLANT_NOW : goodToPlantFrom(month),
-    line: shortlistBody(month),
+    line: SHORTLIST_BODY,
   };
 }
 

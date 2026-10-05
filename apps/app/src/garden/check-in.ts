@@ -14,7 +14,7 @@ import type { PlantEnding } from '../model/what-goes';
 import type { StageCorrection } from '../store/corrected';
 import type { CheckInChanges } from '../store/checked-in';
 import type { Ending } from '../store/ended';
-import { everythingIsGone, resumeLead, type FreshPlace } from './copy';
+import { EVERYTHING_IS_GONE, resumeLead } from './copy';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
 import { stageChoicesFor, type StageChoice } from './plant';
@@ -53,12 +53,6 @@ function stillUnfinished(space: GardenSpace, planting: Planting): boolean {
   return container === undefined || !isContainerResting(container);
 }
 
-function freshPlace(space: GardenSpace): FreshPlace {
-  const kinds = new Set(space.containers.map((container) => container.kind));
-  if (kinds.size !== 1) return 'space';
-  return kinds.has('plot') ? 'bed' : 'planters';
-}
-
 function checkInSpace(season: Season, space: GardenSpace, today: CalendarDay): CheckInSpace | null {
   const groups = plantGroups(space, season.crops, season.climate, today);
   const rows = space.plantings
@@ -80,7 +74,7 @@ function checkInSpace(season: Season, space: GardenSpace, today: CalendarDay): C
   return {
     spaceId: space.id,
     spaceName: space.name,
-    fresh: everythingIsGone(freshPlace(space)),
+    fresh: EVERYTHING_IS_GONE,
     rows,
   };
 }

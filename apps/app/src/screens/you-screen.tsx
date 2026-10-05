@@ -4,7 +4,7 @@ import { TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { FAILED_HEADING } from '../day/copy';
+import { CANCEL, FAILED_HEADING } from '../day/copy';
 import { CITY } from '../garden/copy';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useNotificationPermission } from '../notify/use-permission';
@@ -22,16 +22,13 @@ import type { UnitPreferencesHandle } from '../account/use-unit-preferences';
 import type { AccountCity } from '../you/city';
 import {
   ACCOUNT,
-  CLOSE_AND_KEEP_THE_MEASUREMENTS,
-  CLOSE_AND_KEEP_THE_TEMPERATURE,
-  CLOSE_AND_KEEP_THE_THEME,
   COULD_NOT_SAVE_UNITS,
   DISPLAY,
   GARDEN,
   MEASUREMENTS,
   MESSAGES,
   NOTIFICATIONS,
-  NONE_DELIVERED,
+  NOTIFICATIONS_ARE_OFF,
   NO_EMAIL,
   TEMPERATURE,
   THEME,
@@ -97,7 +94,7 @@ function notificationRows(
     {
       label: MESSAGES,
       onOpen: onOpenNotifications,
-      ...(notificationsOn ? {} : { caption: NONE_DELIVERED }),
+      ...(notificationsOn ? {} : { caption: NOTIFICATIONS_ARE_OFF }),
     },
   ];
 }
@@ -190,7 +187,7 @@ function DisplayGroup({
       {choosing === 'theme' ? (
         <PickSheet
           chosen={theme.choice}
-          dismissLabel={CLOSE_AND_KEEP_THE_THEME}
+          dismissLabel={CANCEL}
           heading={THEME}
           labelOf={settingValueLabel}
           onDismiss={close}
@@ -204,7 +201,7 @@ function DisplayGroup({
       {choosing === 'length' ? (
         <PickSheet
           chosen={units.preferences.length}
-          dismissLabel={CLOSE_AND_KEEP_THE_MEASUREMENTS}
+          dismissLabel={CANCEL}
           heading={MEASUREMENTS}
           labelOf={settingValueLabel}
           onDismiss={close}
@@ -218,7 +215,7 @@ function DisplayGroup({
       {choosing === 'temperature' ? (
         <PickSheet
           chosen={units.preferences.temperature}
-          dismissLabel={CLOSE_AND_KEEP_THE_TEMPERATURE}
+          dismissLabel={CANCEL}
           heading={TEMPERATURE}
           labelOf={settingValueLabel}
           onDismiss={close}
