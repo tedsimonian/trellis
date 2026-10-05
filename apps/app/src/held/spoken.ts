@@ -9,7 +9,7 @@ import type {
 import { dayAndMonth } from '../model/calendar';
 
 export function notSownUntilLine(opensOn: string, lastDay: string): string {
-  return `I will not sow it until ${opensOn}, and I will take no sowing after ${lastDay}.`;
+  return `You can sow it from ${opensOn} to ${lastDay}.`;
 }
 
 function sowingShutLine(reason: SowingShutReason): string {
@@ -21,7 +21,7 @@ function sowingShutLine(reason: SowingShutReason): string {
 
 const RAIN_HORIZON_IS_TODAY = 1;
 
-const RAIN_COVERS_WATERING_TODAY = 'rain today covers the watering';
+const RAIN_COVERS_WATERING_TODAY = "today's rain is enough water";
 
 type HeldSentenceTable = Readonly<Record<HeldReasonKind, unknown>>;
 
@@ -34,7 +34,7 @@ export const HELD_SENTENCE = {
   rain_covers_watering: (reason: RainCoversWateringReason): string =>
     reason.forecast_days === RAIN_HORIZON_IS_TODAY
       ? RAIN_COVERS_WATERING_TODAY
-      : `rain in the next ${String(reason.forecast_days)} days covers the watering`,
+      : `rain in the next ${String(reason.forecast_days)} days will be enough water`,
 
   watered_recently: null,
 

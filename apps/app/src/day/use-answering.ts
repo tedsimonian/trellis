@@ -24,7 +24,6 @@ export interface Answering {
   readonly asking: boolean;
   readonly askingToSowAgain: boolean;
   readonly picker: CompletionPicker | null;
-  readonly windowClosed: boolean;
   readonly done: () => void;
   readonly finish: () => void;
   readonly sayFinished: () => void;
@@ -71,19 +70,6 @@ function sowAgainDraft(question: Task, sowAgain: boolean, today: CalendarDay): A
     ...(sowAgain && plantingId !== null
       ? { sowAgain: { spaceId: question.garden_space_id, plantingId } }
       : {}),
-  };
-}
-
-function stateOf(
-  subject: Task | null,
-  answeringAt: Date,
-  today: CalendarDay,
-  picking: boolean,
-): Pick<Answering, 'picker' | 'windowClosed'> {
-  if (subject === null) return { picker: null, windowClosed: false };
-  return {
-    picker: picking ? completionPicker(subject, today) : null,
-    windowClosed: asksWhen(subject, answeringAt),
   };
 }
 
@@ -183,7 +169,7 @@ export function useAnswering(
   };
 
   return {
-    ...stateOf(subject, answeringAt, today, picking),
+    picker: subject !== null && picking ? completionPicker(subject, today) : null,
     asking,
     askingToSowAgain,
     done: () => {

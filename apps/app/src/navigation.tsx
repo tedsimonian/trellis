@@ -409,6 +409,7 @@ function TaskDetailRoute({
   route,
 }: NativeStackScreenProps<TasksStackParamList, 'Task'>): React.JSX.Element {
   const { units } = useAccount();
+  const openRemoval = useOpenRemoval();
   return (
     <TaskDetailScreen
       onClose={() => {
@@ -417,6 +418,7 @@ function TaskDetailRoute({
       onMovePlant={(taskId) => {
         navigation.navigate('Move', { taskId });
       }}
+      onTakeOut={openRemoval}
       taskId={route.params.taskId}
       units={units.preferences}
     />

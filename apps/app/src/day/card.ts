@@ -1,11 +1,10 @@
 import type { ColorRole } from '@trellis/design-tokens';
-import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
+import { taskWindowState, type Task } from '@trellis/domain';
 
-import { weekdayName } from '../model/calendar';
 import { questionAbout } from './confirmation';
-import { NOTHING_WRITTEN_DOWN, deadlineKicker } from './copy';
+import { DID_YOU_DO_THIS } from './copy';
 import { weatherTag } from './weather';
-import { CLOSING_FROM_SPENT_SHARE, daysLeft, overdueSentence, spentShare } from './window';
+import { CLOSING_FROM_SPENT_SHARE, deadlinePhrase, overdueSentence, spentShare } from './window';
 
 type CardStatus = 'late' | 'frost' | 'heat' | 'closing' | 'routine' | 'unconfirmed';
 
@@ -75,16 +74,7 @@ export function statusKicker(task: Task, at: Date): StatusKicker {
   const status = cardStatus(task, at);
   const mark = STATUS_MARK[status];
   const role = STATUS_HUE[status];
-  if (status === 'unconfirmed') return { phrase: NOTHING_WRITTEN_DOWN, mark, role };
+  if (status === 'unconfirmed') return { phrase: DID_YOU_DO_THIS, mark, role };
   if (status === 'late') return { phrase: overdueSentence(task, at), mark, role };
-  const tag = weatherTag(task);
-  return {
-    phrase: deadlineKicker(
-      daysLeft(task, at),
-      weekdayName(lastUsableDate(task)),
-      tag === null ? null : tag.word,
-    ),
-    mark,
-    role,
-  };
+  return { phrase: deadlinePhrase(task, at), mark, role };
 }

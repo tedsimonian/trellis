@@ -4,33 +4,12 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { nearDayName } from '../model/calendar';
-import type { CompletionDay } from '../day/completion';
-import {
-  LAST_OF_IT,
-  LOOK_AT_THE_GARDEN,
-  NOT_TODAY,
-  PUT_IT_SOMEWHERE_ELSE,
-  REST_SENTENCE,
-  SOW_AGAIN,
-  donePrimaryLabel,
-  FINISHED_ANSWERS,
-  filedOnLine,
-  finishedSentence,
-} from '../day/copy';
+import { GO_TO_GARDEN, REST_SENTENCE, filedOnLine, finishedSentence } from '../day/copy';
 import type { NextThing } from '../day/day';
-import { asksIfFinished, takingOutAfter } from '../day/finished';
-import { offersTheLastOfIt } from '../day/last-of-it';
-import { moveOfferedBy } from '../day/moving';
 import type { Season } from '../model/season';
 import type { Removal } from '../model/what-goes';
 import { askOn, noticeOn, type DayRow, type DayScreen, type Stage } from '../day/state';
-import {
-  confirmationOf,
-  degreesInTheFoot,
-  degreesOnTheCard,
-  type Confirmation,
-  type ConfirmationDegree,
-} from '../day/confirmation';
+import { confirmationOf } from '../day/confirmation';
 import { useAnswering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
 import { useRestNotice } from '../garden/use-rest-notice';
@@ -47,7 +26,7 @@ import { AwayCheckInScreen } from './check-in-screen';
 import { textStyle, useThemed } from '../ui/theme';
 import type { SeasonSheet } from '../season/sheet';
 import { ContentBlock } from '../ui/block';
-import { ChoiceButton, OutlineButton, PrimaryButton, QuietButton } from '../ui/controls';
+import { ChoiceButton } from '../ui/controls';
 import { DateHeader } from '../day/date-header';
 import { DayCount } from '../day/day-count';
 import { AnsweredTaskRow, ClosedTaskRow } from '../day/day-rows';
@@ -56,26 +35,17 @@ import { SeasonSheetView } from '../season/season-sheet';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { Statement } from '../message/statements';
 import { NoticeStrip } from '../garden/notice-strip';
+import { AnswerBar } from '../day/answer-bar';
 import { TaskCard } from '../day/task-card';
-import { WhenQuestion } from '../day/when-question';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    answers: {
-      gap: tokens.touch.gap,
-    },
     block: {
       flex: 1,
     },
     closedSowings: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
-    },
-    deferralUnderAPair: { marginTop: tokens.space.xs },
-    question: {
-      ...textStyle('titleMedium'),
-      color: color('text.primary', scheme),
-      paddingBottom: tokens.space['2xs'],
     },
     footer: {
       gap: tokens.touch.gap,
@@ -107,52 +77,6 @@ function createStyles(scheme: ColorScheme) {
 }
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-function leadsNowhere(question: Confirmation | null, asksIfCropIsFinished: boolean): boolean {
-  return asksIfCropIsFinished || question !== null;
-}
-
-function StageCard({
-  task,
-  at,
-  units,
-  opens,
-  degrees,
-  onOpenTask,
-  onAnswerDegree,
-}: {
-  readonly task: Task;
-  readonly at: Date;
-  readonly units: UnitPreferences;
-  readonly opens: boolean;
-  readonly degrees: readonly ConfirmationDegree[];
-  readonly onOpenTask: (taskId: string) => void;
-  readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
-}): React.JSX.Element {
-  if (!opens) {
-    return (
-      <TaskCard
-        at={at}
-        degrees={degrees}
-        onAnswer={onAnswerDegree}
-        surface="day"
-        task={task}
-        units={units}
-      />
-    );
-  }
-  return (
-    <TaskCard
-      at={at}
-      onPress={() => {
-        onOpenTask(task.id);
-      }}
-      surface="day"
-      task={task}
-      units={units}
-    />
-  );
-}
 
 function StatementView({
   stage,
@@ -197,161 +121,6 @@ function withClosedSowings(detail: string | null, closedSowings: string | null):
   return lines.length === 0 ? null : lines.join(' ');
 }
 
-interface AnswerControls {
-  readonly asking: boolean;
-  readonly askingToSowAgain: boolean;
-  readonly asksAboutAJob: boolean;
-  readonly observationDegrees: readonly ConfirmationDegree[];
-  readonly asksIfCropIsFinished: boolean;
-  readonly offersLastOfIt: boolean;
-  readonly offersMove: boolean;
-  readonly windowClosed: boolean;
-  readonly onDone: () => void;
-  readonly onFinish: () => void;
-  readonly onMove: () => void;
-  readonly onFinished: () => void;
-  readonly onMoreToCome: () => void;
-  readonly onDefer: () => void;
-  readonly onAnswerWhen: (answer: CompletionDay) => void;
-  readonly onPickADay: () => void;
-  readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
-  readonly onAnswerSowAgain: (sowAgain: boolean) => void;
-}
-
-function WorkingFooter({
-  asking,
-  askingToSowAgain,
-  asksAboutAJob,
-  asksIfCropIsFinished,
-  observationDegrees,
-  onAnswerDegree,
-  onAnswerSowAgain,
-  onAnswerWhen,
-  onDefer,
-  onFinished,
-  onMoreToCome,
-  onPickADay,
-  ...work
-}: AnswerControls): React.JSX.Element | null {
-  if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
-  if (askingToSowAgain) return <SowAgainQuestion onAnswer={onAnswerSowAgain} />;
-  if (asksAboutAJob) return null;
-  if (observationDegrees.length > 0)
-    return (
-      <ObservationAnswers
-        degrees={observationDegrees}
-        onAnswer={onAnswerDegree}
-        onDefer={onDefer}
-      />
-    );
-  if (asksIfCropIsFinished)
-    return (
-      <FinishedAnswers onDefer={onDefer} onFinished={onFinished} onMoreToCome={onMoreToCome} />
-    );
-  return <WorkAnswers {...work} onDefer={onDefer} />;
-}
-
-function WorkAnswers({
-  offersLastOfIt,
-  offersMove,
-  windowClosed,
-  onDone,
-  onFinish,
-  onMove,
-  onDefer,
-}: {
-  readonly offersLastOfIt: boolean;
-  readonly offersMove: boolean;
-  readonly windowClosed: boolean;
-  readonly onDone: () => void;
-  readonly onFinish: () => void;
-  readonly onMove: () => void;
-  readonly onDefer: () => void;
-}): React.JSX.Element {
-  return (
-    <>
-      <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
-      {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={onFinish} /> : null}
-      {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}
-      <QuietButton label={NOT_TODAY} onPress={onDefer} />
-    </>
-  );
-}
-
-function SowAgainQuestion({
-  onAnswer,
-}: {
-  readonly onAnswer: (sowAgain: boolean) => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <>
-      <Text style={styles.question}>{SOW_AGAIN.question}</Text>
-      <PrimaryButton
-        label={SOW_AGAIN.yes}
-        onPress={() => {
-          onAnswer(true);
-        }}
-      />
-      <QuietButton
-        label={SOW_AGAIN.no}
-        onPress={() => {
-          onAnswer(false);
-        }}
-      />
-    </>
-  );
-}
-
-function ObservationAnswers({
-  degrees,
-  onAnswer,
-  onDefer,
-}: {
-  readonly degrees: readonly ConfirmationDegree[];
-  readonly onAnswer: (degree: ConfirmationDegree) => void;
-  readonly onDefer: () => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <>
-      {degrees.map((degree) => (
-        <ChoiceButton
-          key={degree.label}
-          label={degree.label}
-          onPress={() => {
-            onAnswer(degree);
-          }}
-        />
-      ))}
-      <View style={styles.deferralUnderAPair}>
-        <QuietButton label={NOT_TODAY} onPress={onDefer} />
-      </View>
-    </>
-  );
-}
-
-function FinishedAnswers({
-  onFinished,
-  onMoreToCome,
-  onDefer,
-}: {
-  readonly onFinished: () => void;
-  readonly onMoreToCome: () => void;
-  readonly onDefer: () => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <>
-      <PrimaryButton label={FINISHED_ANSWERS.finished} onPress={onFinished} />
-      <QuietButton label={FINISHED_ANSWERS.moreToCome} onPress={onMoreToCome} />
-      <View style={styles.deferralUnderAPair}>
-        <QuietButton label={NOT_TODAY} onPress={onDefer} />
-      </View>
-    </>
-  );
-}
-
 interface OpenTaskProps {
   readonly task: Task;
   readonly at: Date;
@@ -378,47 +147,26 @@ function OpenTask({
   const styles = useThemed(THEMES);
   const confirmation = confirmationOf(task, season, units, today);
   const answering = useAnswering(task, at, today, onFiled, confirmation);
-  const aboutBeingFinished = asksIfFinished(task);
 
   return (
     <View style={styles.open}>
-      <StageCard
+      <TaskCard
         at={at}
-        degrees={degreesOnTheCard(confirmation)}
-        onAnswerDegree={answering.answerDegree}
-        onOpenTask={onOpenTask}
-        opens={!leadsNowhere(confirmation, aboutBeingFinished)}
+        onPress={() => {
+          onOpenTask(task.id);
+        }}
+        surface="day"
         task={task}
         units={units}
       />
-      <View style={styles.answers}>
-        <WorkingFooter
-          asking={answering.asking}
-          askingToSowAgain={answering.askingToSowAgain}
-          asksAboutAJob={confirmation?.asks === 'job'}
-          asksIfCropIsFinished={aboutBeingFinished}
-          observationDegrees={degreesInTheFoot(confirmation)}
-          offersLastOfIt={offersTheLastOfIt(task, season)}
-          offersMove={moveOfferedBy(task, season) !== null}
-          onAnswerDegree={answering.answerDegree}
-          onAnswerSowAgain={answering.answerSowAgain}
-          onAnswerWhen={answering.answerWhen}
-          onDefer={answering.defer}
-          onDone={answering.done}
-          onFinish={answering.finish}
-          onFinished={() => {
-            answering.sayFinished();
-            const takingOut = takingOutAfter(task);
-            if (takingOut !== null) onTakeOut(takingOut);
-          }}
-          onMove={() => {
-            onMovePlant(task.id);
-          }}
-          onMoreToCome={answering.sayMoreToCome}
-          onPickADay={answering.pickADay}
-          windowClosed={answering.windowClosed}
-        />
-      </View>
+      <AnswerBar
+        answering={answering}
+        confirmation={confirmation}
+        onMovePlant={onMovePlant}
+        onTakeOut={onTakeOut}
+        season={season}
+        task={task}
+      />
       {answering.picker === null ? null : (
         <DayPickerSheet
           onDismiss={answering.dismissPicker}
@@ -560,7 +308,7 @@ function StillDay({
       </View>
       {stage.kind === 'rest' ? (
         <View style={styles.footer}>
-          <ChoiceButton label={LOOK_AT_THE_GARDEN} onPress={onOpenGarden} />
+          <ChoiceButton label={GO_TO_GARDEN} onPress={onOpenGarden} />
         </View>
       ) : null}
     </>

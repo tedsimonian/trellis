@@ -2621,7 +2621,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
           weather_dependent: false,
           window_start: '2026-08-18T00:00:00.000Z',
-          window_end: '2026-08-30T00:00:00.000Z',
+          window_end: '2026-08-31T00:00:00.000Z',
           window_clamped_to_band: false,
           justification: {
             crop_fields: [
@@ -3397,36 +3397,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-08-30'),
       released: [
-        {
-          planting_id: 'planting-radish-second',
-          family: 'acquire',
-          rule_id: 'acquire.seed',
-          template_id: 'acquire.seed.sowing_open',
-          slot_values: {
-            plant_name: 'radish',
-            plant_count: 40,
-            needed_by: '30 Aug',
-          },
-          weather_dependent: false,
-          window_start: '2026-08-30T00:00:00.000Z',
-          window_end: '2026-08-31T00:00:00.000Z',
-          window_clamped_to_band: true,
-          justification: {
-            crop_fields: [
-              'sowing.propagation_methods',
-              'sowing.sow_outdoor_weeks_relative_to_last_frost',
-            ],
-            crop_version: 4,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the radish is still planned rather than sown, and nobody has said the seed is already here',
-          },
-          id: 'space-minneapolis-app-seed:planting-radish-second:acquire.seed:2026-08-30',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
         {
           planting_id: 'planting-radish-second',
           family: 'sow.direct',

@@ -1,6 +1,6 @@
 export const SEASON_TITLE = 'This season';
 
-export const CLOSE_THE_SEASON = 'Close the season and go back to the day';
+export const CLOSE_THE_SEASON = 'Close';
 
 export const BACK_TO_THE_SEASON = 'Back to the season';
 
@@ -43,7 +43,7 @@ export function whenByWeekday(weekday: string): string {
 }
 
 export function whenInWeekOf(monday: string): string {
-  return `Wk of ${monday}`;
+  return `Week of ${monday}`;
 }
 
 export type MonthPart = 'Early' | 'Late';
