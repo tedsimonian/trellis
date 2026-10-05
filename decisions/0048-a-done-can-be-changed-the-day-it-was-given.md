@@ -14,10 +14,23 @@ To do that the phone keeps a copy of each plant the card can change, taken the m
 written and before anything acts on it: the card's own plant, the plants a supply card covers, and
 the plants hardening off beside it. It also keeps the id of the batch a succession sowing would
 add. The copy lives on the phone under its own key and only for the day the answer was given.
-Taking the answer back restores each copied plant except its container and count, which the
-gardener may have changed since, and removes the batch if that Done added it. A plant the gardener
-has said is over since then keeps its ending. Every answer still standing is then applied again,
-as it is whenever the log changes, so a later answer to the same plant today is not lost.
+When the gardener first changes one of those plants by hand that day, setting its stage or a supply
+mark, the phone also keeps the plant as it stood just before that edit.
+
+A change reverses only the answer's own effects. Taking the answer back puts a field back only
+where it still holds what it held after the Done; a field the gardener has changed by hand since
+keeps their value. The stage and the day it was entered count as one field. The container and the
+count are always kept, and a plant said to be over since then keeps its ending. The batch is
+removed if that Done added it. Every answer still standing is then applied again, as it is whenever
+the log changes, so a later answer to the same plant today is not lost.
+
+## How the account follows
+
+The account's plant rows follow the phone's plant, as for any answer. Three writes a Done travels
+through only ever move forward, so a step back has its own write: the plant goes back to planned,
+a job done is unset, and the day last watered goes back. A batch the phone no longer holds is taken
+out the way a removed plant is. The phone sends these only when it saw the value move forward and
+then back, so a second phone holding older values never pulls the account back.
 
 ## How the diary stays append-only
 
@@ -34,5 +47,8 @@ Changing an answer this phone did not give, or gave before the copy existed. Wit
 nothing to put back, so the entry offers no change.
 
 A new kind of answer, or a new column on `answers`. The change is a Not today or a Didn't do it row,
-sent the way `decisions/0045` sends every answer. The account's own plant rows and task status are
-left to the edits that already follow the phone's plant.
+sent the way `decisions/0045` sends every answer.
+
+Undoing a step back the phone did not see. A phone restarted between the change and the send has
+no record that the plant moved forward, so the account keeps the Done's effects until it is
+changed again.

@@ -19,6 +19,7 @@ import type { WireCandidate, WireSeededSeason } from '../generated/seeded-season
 const answerBeforeSchema = z.strictObject({
   answeredOn: calendarDaySchema,
   plantings: z.array(plantingSchema).readonly(),
+  after: z.array(plantingSchema).readonly(),
   sown: z.string().min(1).nullable(),
 });
 
@@ -94,29 +95,89 @@ export function answerBefore(
   return {
     answeredOn,
     plantings: plantingsTouched(wire, card, space),
+    after: [],
     sown: batchSownBy(card, space),
   };
+}
+
+function plantingIn(wire: WireSeededSeason, plantingId: string): Planting | undefined {
+  for (const space of wire.spaces) {
+    const found = space.plantings.find((planting) => planting.id === plantingId);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+export function withAfterPinned(
+  before: AnswerBefore,
+  wire: WireSeededSeason,
+  plantingIds: readonly string[],
+): AnswerBefore {
+  const pinned = new Set(before.after.map((planting) => planting.id));
+  const pinning = before.plantings.flatMap((planting) => {
+    if (pinned.has(planting.id) || !plantingIds.includes(planting.id)) return [];
+    const now = plantingIn(wire, planting.id);
+    return now === undefined ? [] : [now];
+  });
+  return pinning.length === 0 ? before : { ...before, after: [...before.after, ...pinning] };
 }
 
 function endedSince(planting: Planting, before: Planting): boolean {
   return planting.ended_said_on !== undefined && before.ended_said_on === undefined;
 }
 
-function restoredPlanting(planting: Planting, before: Planting | undefined): Planting {
+type PlantingField = keyof Planting;
+
+const FIELDS_TOGETHER: readonly (readonly PlantingField[])[] = [
+  ['current_stage_key', 'stage_entered_on'],
+];
+
+function fieldsOf(planting: Planting, before: Planting): readonly (readonly PlantingField[])[] {
+  const together = new Set(FIELDS_TOGETHER.flat());
+  const alone = [...new Set([...Object.keys(before), ...Object.keys(planting)])]
+    .map((key) => key as PlantingField)
+    .filter((key) => !together.has(key))
+    .map((key) => [key]);
+  return [...FIELDS_TOGETHER, ...alone];
+}
+
+function sameValue(one: unknown, other: unknown): boolean {
+  return one === other || JSON.stringify(one) === JSON.stringify(other);
+}
+
+function restoredPlanting(
+  planting: Planting,
+  before: Planting | undefined,
+  after: Planting | undefined,
+): Planting {
   if (before === undefined || endedSince(planting, before)) return planting;
-  return { ...before, container_id: planting.container_id, quantity: planting.quantity };
+  const doneLeft = after ?? planting;
+  const restored: Partial<Record<PlantingField, unknown>> = {};
+  for (const fields of fieldsOf(planting, before)) {
+    const stillDone = fields.every((field) => sameValue(planting[field], doneLeft[field]));
+    for (const field of fields) {
+      const value = stillDone ? before[field] : planting[field];
+      if (value !== undefined) restored[field] = value;
+    }
+  }
+  return {
+    ...(restored as Planting),
+    container_id: planting.container_id,
+    quantity: planting.quantity,
+  };
 }
 
 function takenBackSpace(
   space: GardenSpace,
   held: ReadonlyMap<string, Planting>,
+  after: ReadonlyMap<string, Planting>,
   sown: string | null,
 ): GardenSpace {
   const touched = space.plantings.some((planting) => held.has(planting.id) || planting.id === sown);
   if (!touched) return space;
   const plantings = space.plantings
     .filter((planting) => planting.id !== sown || held.has(planting.id))
-    .map((planting) => restoredPlanting(planting, held.get(planting.id)));
+    .map((planting) => restoredPlanting(planting, held.get(planting.id), after.get(planting.id)));
   return { ...space, plantings };
 }
 
@@ -125,6 +186,7 @@ export function withAnswerTakenBack(
   before: AnswerBefore,
 ): WireSeededSeason {
   const held = new Map(before.plantings.map((planting) => [planting.id, planting]));
-  const spaces = wire.spaces.map((space) => takenBackSpace(space, held, before.sown));
+  const after = new Map(before.after.map((planting) => [planting.id, planting]));
+  const spaces = wire.spaces.map((space) => takenBackSpace(space, held, after, before.sown));
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }

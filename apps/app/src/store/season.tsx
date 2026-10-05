@@ -80,6 +80,7 @@ import {
   answerBefore,
   answersBeforeFrom,
   answersBeforeOn,
+  withAfterPinned,
   withAnswerTakenBack,
   NOTHING_BEFORE,
   type AnswerBefore,
@@ -347,6 +348,7 @@ export function SeasonProvider({
   };
 
   const correctStage = (correction: StageCorrection, today: CalendarDay): void => {
+    pinAfter([correction.plantingId]);
     setWire((current) =>
       current === null ? current : withCorrected(current, correction, today, answered.current),
     );
@@ -365,6 +367,19 @@ export function SeasonProvider({
     );
   };
 
+  const pinAfter = (plantingIds: readonly string[]): void => {
+    const current = latest.current;
+    if (current === null || plantingIds.length === 0) return;
+    changeBefores((stored) => {
+      const pinned = Object.entries(stored).map(
+        ([taskId, before]) => [taskId, withAfterPinned(before, current, plantingIds)] as const,
+      );
+      return pinned.every(([taskId, before]) => stored[taskId] === before)
+        ? stored
+        : Object.fromEntries(pinned);
+    });
+  };
+
   const changeable = (today: CalendarDay): ReadonlySet<string> =>
     new Set(Object.keys(answersBeforeOn(befores, today)));
 
@@ -381,6 +396,7 @@ export function SeasonProvider({
   };
 
   const checkIn = (changes: CheckInChanges, today: CalendarDay): void => {
+    pinAfter(changes.corrections.map((correction) => correction.plantingId));
     setWire((current) =>
       current === null ? current : withCheckedIn(current, changes, today, answered.current),
     );
@@ -539,6 +555,7 @@ export function SeasonProvider({
     supply: SupplyKind,
     mark: ReadinessMark,
   ): void => {
+    pinAfter([plantingId]);
     setWire((current) =>
       current === null ? current : withSupplyMarked(current, spaceId, plantingId, supply, mark),
     );

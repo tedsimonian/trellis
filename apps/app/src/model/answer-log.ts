@@ -161,7 +161,8 @@ export function changedAnswers(log: AnswerLog): readonly ChangedAnswer[] {
   const latest = new Map<string, AnswerRecord>();
   for (const record of log) {
     const was = latest.get(record.taskId);
-    if (was?.answer === 'done') changed.push({ was, now: record });
+    const changes = record.answer === 'not-today' || record.answer === 'declined';
+    if (was?.answer === 'done' && changes) changed.push({ was, now: record });
     latest.set(record.taskId, record);
   }
   return changed;

@@ -8,8 +8,9 @@ import type { WireCandidate, WireSeededSeason } from '../generated/seeded-season
 import type { AnswerLog, AnswerRecord } from '../model/answer-log';
 import { revivedCard } from '../model/answered-cards';
 import type { Season } from '../model/season';
+import { withStageCorrected } from './corrected';
 import { observationsFrom, withObservations } from './observed';
-import { answerBefore, withAnswerTakenBack } from './taken-back';
+import { answerBefore, withAfterPinned, withAnswerTakenBack } from './taken-back';
 import { wateringsFrom, withWaterings } from './watered';
 
 const TODAY = calendarDay('2027-06-20');
@@ -150,4 +151,21 @@ void test('a plant counted again after the answer keeps its new count when the a
   const changed = plantIn(withAnswerTakenBack(recounted, before));
   assert.equal(changed.quantity, 3);
   assert.equal(changed.last_watered_on, undefined);
+});
+
+void test('a stage set back by hand after the answer stays when the answer changes', () => {
+  const before = beforeOf(wire, FLOWERING.id);
+  const flowering = answered(wire, [done(FLOWERING.id, '08:00')]);
+  const pinned = withAfterPinned(before, flowering, ['p1']);
+  const corrected = withStageCorrected(
+    flowering,
+    { spaceId: 's1', plantingId: 'p1', stageKey: 'seedling', on: TODAY },
+    new Set(),
+  );
+  assert.equal(plantIn(corrected).current_stage_key, 'seedling');
+
+  const log = [done(FLOWERING.id, '08:00'), notToday(FLOWERING.id, '10:00')];
+  const changed = plantIn(answered(withAnswerTakenBack(corrected, pinned), log));
+  assert.equal(changed.current_stage_key, 'seedling');
+  assert.equal(changed.stage_entered_on, TODAY);
 });

@@ -1,3 +1,4 @@
+import { calendarDay } from '@trellis/domain';
 import type {
   CalendarDay,
   Container,
@@ -62,6 +63,19 @@ export type GardenEdit =
       readonly on: CalendarDay;
     }
   | {
+      readonly kind: 'unsown';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly stageKey: StageKey;
+      readonly on: CalendarDay;
+    }
+  | {
+      readonly kind: 'gone';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly on: CalendarDay;
+    }
+  | {
       readonly kind: 'mark';
       readonly spaceId: string;
       readonly plantingId: string;
@@ -76,10 +90,22 @@ export type GardenEdit =
       readonly on: CalendarDay;
     }
   | {
+      readonly kind: 'jobUndone';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly templateId: string;
+    }
+  | {
       readonly kind: 'watered';
       readonly spaceId: string;
       readonly plantingId: string;
       readonly on: CalendarDay;
+    }
+  | {
+      readonly kind: 'wateredBack';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly on: CalendarDay | null;
     }
   | {
       readonly kind: 'hardened';
@@ -283,6 +309,13 @@ function jobDoneKey(plantingId: string, templateId: string): string {
   return `${plantingId}:${templateId}`;
 }
 
+function withoutKey<TValue>(
+  record: Readonly<Record<string, TValue>>,
+  key: string,
+): Readonly<Record<string, TValue>> {
+  return Object.fromEntries(Object.entries(record).filter(([held]) => held !== key));
+}
+
 export const NOTHING_PUBLISHED: PublishedAnswers = {
   names: {},
   places: {},
@@ -472,7 +505,17 @@ function sownOwed(
   planting: Planting,
   known: PublishedAnswers,
 ): GardenEdit | null {
-  if (planting.status === 'planned' || planting.started_on === undefined) return null;
+  if (planting.status === 'planned') {
+    if (known.sown[planting.id] === undefined) return null;
+    return {
+      kind: 'unsown',
+      spaceId: space.id,
+      plantingId: planting.id,
+      stageKey: planting.current_stage_key,
+      on: planting.stage_entered_on,
+    };
+  }
+  if (planting.started_on === undefined) return null;
   if (known.sown[planting.id] !== undefined) return null;
   return { kind: 'sown', spaceId: space.id, plantingId: planting.id, on: planting.started_on };
 }
@@ -545,13 +588,33 @@ function jobsDoneOwed(
   );
 }
 
+function jobsUndoneOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): readonly GardenEdit[] {
+  const done = new Set(planting.jobs_done.map((row) => row.template_id));
+  const prefix = `${planting.id}:`;
+  return Object.keys(known.jobsDone).flatMap((key) => {
+    if (!key.startsWith(prefix)) return [];
+    const templateId = key.slice(prefix.length);
+    if (templateId.includes(':') || done.has(templateId)) return [];
+    return [{ kind: 'jobUndone' as const, spaceId: space.id, plantingId: planting.id, templateId }];
+  });
+}
+
 function wateredOwed(
   space: GardenSpace,
   planting: Planting,
   known: PublishedAnswers,
 ): GardenEdit | null {
   const on = planting.last_watered_on;
-  if (on === undefined || known.watered[planting.id] === on) return null;
+  const held = known.watered[planting.id];
+  if (held === on) return null;
+  if (held !== undefined && (on === undefined || on < held)) {
+    return { kind: 'wateredBack', spaceId: space.id, plantingId: planting.id, on: on ?? null };
+  }
+  if (on === undefined) return null;
   return { kind: 'watered', spaceId: space.id, plantingId: planting.id, on };
 }
 
@@ -630,6 +693,7 @@ function plantOwes(
     movedOwed(space, planting, known),
     ...marksOwed(space, planting, known),
     ...jobsDoneOwed(space, planting, known),
+    ...jobsUndoneOwed(space, planting, known),
     wateredOwed(space, planting, known),
     hardeningOwed(space, planting, known),
     shadedOwed(space, planting, known),
@@ -781,13 +845,26 @@ function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEd
   ];
 }
 
+function goneOwed(spaces: readonly GardenSpace[], known: PublishedAnswers): readonly GardenEdit[] {
+  const standing = new Set(spaces.flatMap((space) => space.plantings.map((one) => one.id)));
+  return Object.keys(known.counts).flatMap((plantingId) => {
+    const on = known.sown[plantingId];
+    if (standing.has(plantingId) || on === undefined) return [];
+    const containerId = known.containers[plantingId];
+    const space = spaces.find((one) => one.containers.some((held) => held.id === containerId));
+    return space === undefined
+      ? []
+      : [{ kind: 'gone' as const, spaceId: space.id, plantingId, on: calendarDay(on) }];
+  });
+}
+
 export function editsOwed(
   spaces: readonly GardenSpace[],
   known: PublishedAnswers,
 ): readonly GardenEdit[] {
-  return spaces
-    .flatMap((space) => owedBy(space, known))
-    .flatMap((edit) => (edit === null ? [] : [edit]));
+  return [...spaces.flatMap((space) => owedBy(space, known)), ...goneOwed(spaces, known)].flatMap(
+    (edit) => (edit === null ? [] : [edit]),
+  );
 }
 
 type Recorded<K extends GardenEdit['kind']> = (
@@ -819,6 +896,13 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     covers: { ...known.covers, [edit.plantingId]: edit.raisedUnderCover },
   }),
   sown: (known, edit) => ({ ...known, sown: { ...known.sown, [edit.plantingId]: edit.on } }),
+  unsown: (known, edit) => ({ ...known, sown: withoutKey(known.sown, edit.plantingId) }),
+  gone: (known, edit) => ({
+    ...known,
+    counts: withoutKey(known.counts, edit.plantingId),
+    containers: withoutKey(known.containers, edit.plantingId),
+    sown: withoutKey(known.sown, edit.plantingId),
+  }),
   stage: (known, edit) => ({
     ...known,
     stages: { ...known.stages, [edit.plantingId]: { stageKey: edit.stageKey, on: edit.on } },
@@ -834,9 +918,20 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
       [jobDoneKey(edit.plantingId, edit.templateId)]: edit.on,
     },
   }),
+  jobUndone: (known, edit) => ({
+    ...known,
+    jobsDone: withoutKey(known.jobsDone, jobDoneKey(edit.plantingId, edit.templateId)),
+  }),
   watered: (known, edit) => ({
     ...known,
     watered: { ...known.watered, [edit.plantingId]: edit.on },
+  }),
+  wateredBack: (known, edit) => ({
+    ...known,
+    watered:
+      edit.on === null
+        ? withoutKey(known.watered, edit.plantingId)
+        : { ...known.watered, [edit.plantingId]: edit.on },
   }),
   emptyHanded: (known, edit) => ({
     ...known,
