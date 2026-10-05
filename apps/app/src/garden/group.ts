@@ -9,6 +9,7 @@ import {
   positiveInt,
 } from '@trellis/domain';
 
+import { cropLook, type CropLook } from './crop-icon';
 import { batchRowLabel, plantRowLabel } from './copy';
 import { sowingClosedOn } from './sowing-closed';
 import {
@@ -24,6 +25,7 @@ export interface PlantGroup {
   readonly plantingId: string;
   readonly containerId: string;
   readonly cropName: string;
+  readonly look: CropLook;
   readonly count: number;
   readonly state: GroupState;
   readonly label: string;
@@ -78,6 +80,7 @@ function groupOf(
     plantingId: planting.id,
     containerId: planting.container_id,
     cropName: crop.common_name,
+    look: cropLook(crop),
     count: planting.quantity,
     state,
     shownCount: state === COUNTED ? planting.quantity : null,

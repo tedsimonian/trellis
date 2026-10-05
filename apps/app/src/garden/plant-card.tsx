@@ -2,6 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Need } from './attention';
+import { CropIcon, type CropLook } from './crop-icon';
 import { plantCountLabel } from './copy';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { cardSurface, pressedCardSurface } from '../ui/card-surface';
@@ -10,6 +11,8 @@ import { Pressable } from '../ui/pressable';
 import { TrailingWord } from './trailing-word';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;
+
+const CROP_ICON_SIZE = tokens.icon.size.lg;
 
 const WHERE_LINES = 1;
 
@@ -63,6 +66,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 export function PlantCard({
   name,
+  look,
   count,
   where,
   need,
@@ -71,6 +75,7 @@ export function PlantCard({
   onPress,
 }: {
   readonly name: string;
+  readonly look: CropLook;
   readonly count: number | null;
   readonly where: string | null;
   readonly need: Need | null;
@@ -85,6 +90,7 @@ export function PlantCard({
     <>
       <View style={styles.head}>
         <View style={styles.nameLine}>
+          <CropIcon look={look} size={CROP_ICON_SIZE} />
           <Text style={styles.name}>{name}</Text>
           {count === null ? null : (
             <View style={[styles.badge, pressed && styles.badgePressed]}>

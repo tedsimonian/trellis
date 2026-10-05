@@ -20,6 +20,7 @@ import {
 } from './copy';
 import { indexFound, type IndexSearch } from './find';
 import { spaceOf, type Garden } from './garden';
+import type { CropLook } from './crop-icon';
 import { plantGroups } from './group';
 import { plantCount } from '../model/plant-count';
 import { spaceNameRow, type NameRow } from './naming';
@@ -31,6 +32,7 @@ import { nextDayByPlanting, nextDayBySpace } from './upcoming';
 
 export interface PlantRow {
   readonly plantingId: string;
+  readonly look: CropLook;
   readonly label: string;
   readonly count: number | null;
   readonly where: string | null;
@@ -102,6 +104,7 @@ function plantRows(
     const next = context.nextByPlanting.get(group.plantingId);
     return {
       plantingId: group.plantingId,
+      look: group.look,
       label: group.label,
       count: group.shownCount,
       where: null,
