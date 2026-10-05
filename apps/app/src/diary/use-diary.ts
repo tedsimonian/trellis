@@ -36,8 +36,6 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     refusedJob: null,
     replan: null,
     away: null,
-    offer: null,
-    comingBack: null,
   });
 
   return { chrome, rows, notice, today, retry: record.retry };

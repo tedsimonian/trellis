@@ -11,7 +11,13 @@ import {
 } from '@react-navigation/native-stack';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { type Container, type GardenSpace, type Planting, positiveInt } from '@trellis/domain';
+import {
+  type Container,
+  type GardenSpace,
+  isResting,
+  type Planting,
+  positiveInt,
+} from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -50,7 +56,9 @@ import {
   BACK_FROM_NAME,
   BACK_FROM_PLANT,
   BACK_FROM_CONTAINER_RESTING,
+  BACK_FROM_CHECK_IN,
   BACK_FROM_RESTING,
+  CHECK_IN_TITLE,
   BACK_FROM_SETTINGS,
   BACK_FROM_SETUP,
   BACK_FROM_SUN,
@@ -84,16 +92,13 @@ import {
   containerSizeAfter,
   type ContainerQuestion,
 } from './garden/containers';
-import { comingBackScreen, restingAfterComingBack } from './garden/coming-back';
-import type { ComingBack } from './model/coming-back';
 import { useRestNotice } from './garden/use-rest-notice';
-import type { RestOffer } from './model/rest-offer';
+import { useResume, useResumeCheckIn } from './garden/use-resume';
 import { moveScreen } from './garden/move';
 import {
   containerAfterRestAnswer,
   containerRestingScreen,
   restingScreen,
-  restOfferScreen,
   spaceAfterRestAnswer,
 } from './garden/resting';
 import { fittingAfterPress, spaceSettings } from './garden/space-settings';
@@ -138,6 +143,7 @@ import { useAnswerSync } from './record/answer-sync';
 import { AddMoreScreen } from './screens/add-more-screen';
 import { ChangeCountScreen } from './screens/change-count-screen';
 import { StageScreen } from './screens/stage-screen';
+import { ResumeCheckInScreen } from './screens/check-in-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen, type GardenWaysOut } from './screens/garden-screen';
@@ -183,8 +189,7 @@ const Tab = createBottomTabNavigator<TabParamList>();
 interface TasksStackParamList extends Record<string, object | undefined> {
   Tasks: undefined;
   Task: { taskId: string };
-  Rest: { offer: RestOffer };
-  ComingBack: { question: ComingBack };
+  Resume: { spaceId: string };
   Move: { taskId: string };
   Setup: { spaceId: string };
 }
@@ -374,6 +379,9 @@ function DayScreenRoute({
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const showing = useIsFocused();
   const openRemoval = useOpenRemoval();
+  const resume = useResume((spaceId) => {
+    navigation.navigate('Resume', { spaceId });
+  });
   return (
     <TasksScreen
       onOpenGarden={() => {
@@ -385,12 +393,7 @@ function DayScreenRoute({
       onMovePlant={(taskId) => {
         navigation.navigate('Move', { taskId });
       }}
-      onComingBack={(question) => {
-        navigation.navigate('ComingBack', { question });
-      }}
-      onOfferRest={(offer) => {
-        navigation.navigate('Rest', { offer });
-      }}
+      onResume={resume}
       onOpenTask={(taskId) => {
         navigation.navigate('Task', { taskId });
       }}
@@ -420,49 +423,48 @@ function TaskDetailRoute({
   );
 }
 
-function RestOfferRoute({
-  navigation,
-  route,
-}: NativeStackScreenProps<TasksStackParamList, 'Rest'>): React.JSX.Element {
-  const store = useSeasonStore();
-  const today = deviceDateOf(useClock());
-  const { offer } = route.params;
-  const back = (): void => {
-    navigation.goBack();
-  };
+function ResumeView({
+  spaceId,
+  onBack,
+}: {
+  readonly spaceId: string;
+  readonly onBack: () => void;
+}): React.JSX.Element {
+  const space = useHeldSpace(spaceId);
+  const asked = useResumeCheckIn(spaceId);
+  if (space === undefined || asked.checkIn === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_CHECK_IN}
+        missing="space"
+        onBack={onBack}
+        title={CHECK_IN_TITLE}
+      />
+    );
+  }
   return (
-    <RestingScreen
-      onAnswer={(answer) => {
-        if (answer === 'rest') store.rest(offer.spaceId, today, today);
-        else store.sayStillTending(offer.spaceId, today);
-        back();
+    <ResumeCheckInScreen
+      checkIn={asked.checkIn}
+      onBack={onBack}
+      onDone={() => {
+        asked.resume();
+        onBack();
       }}
-      onBack={back}
-      state={restOfferScreen(offer)}
-      title={offer.spaceName}
+      title={space.name}
     />
   );
 }
 
-function ComingBackRoute({
+function TasksResumeRoute({
   navigation,
   route,
-}: NativeStackScreenProps<TasksStackParamList, 'ComingBack'>): React.JSX.Element {
-  const store = useSeasonStore();
-  const today = deviceDateOf(useClock());
-  const { question } = route.params;
-  const back = (): void => {
-    navigation.goBack();
-  };
+}: NativeStackScreenProps<TasksStackParamList, 'Resume'>): React.JSX.Element {
   return (
-    <RestingScreen
-      onAnswer={(answer) => {
-        store.rest(question.spaceId, restingAfterComingBack(question, answer), today);
-        back();
+    <ResumeView
+      onBack={() => {
+        navigation.goBack();
       }}
-      onBack={back}
-      state={comingBackScreen(question)}
-      title={question.spaceName}
+      spaceId={route.params.spaceId}
     />
   );
 }
@@ -504,8 +506,7 @@ function TasksTab(): React.JSX.Element {
     <TasksStack.Navigator screenOptions={{ headerShown: false }}>
       <TasksStack.Screen component={DayScreenRoute} name="Tasks" />
       <TasksStack.Screen component={TaskDetailRoute} name="Task" />
-      <TasksStack.Screen component={RestOfferRoute} name="Rest" />
-      <TasksStack.Screen component={ComingBackRoute} name="ComingBack" />
+      <TasksStack.Screen component={TasksResumeRoute} name="Resume" />
       <TasksStack.Screen component={MovePlantRoute} name="Move" />
       <TasksStack.Screen component={SpaceSetupRoute} name="Setup" />
     </TasksStack.Navigator>
@@ -525,6 +526,7 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   Setup: { spaceId: string };
   Settings: { spaceId: string };
   Resting: { spaceId: string };
+  Resume: { spaceId: string };
   Containers: { spaceId: string };
   Container: { spaceId: string; containerId: string };
   ContainerResting: { spaceId: string; containerId: string };
@@ -563,13 +565,14 @@ function SpaceRoute({
   const { units } = useAccount();
   const { spaceId } = route.params;
   const space = useHeldSpace(spaceId);
+  const resume = useGardenResume(navigation);
   const back = (): void => {
     navigation.goBack();
   };
   if (space === undefined) return null;
   return (
     <GardenScreen
-      {...gardenWaysOut(navigation)}
+      {...gardenWaysOut(navigation, resume)}
       onLeave={back}
       openSpaceId={spaceId}
       units={units.preferences}
@@ -577,8 +580,20 @@ function SpaceRoute({
   );
 }
 
-function gardenWaysOut(navigation: NativeStackNavigationProp<GardenStackParamList>): GardenWaysOut {
+function useGardenResume(
+  navigation: NativeStackNavigationProp<GardenStackParamList>,
+): (spaceId: string) => void {
+  return useResume((spaceId) => {
+    navigation.navigate('Resume', { spaceId });
+  });
+}
+
+function gardenWaysOut(
+  navigation: NativeStackNavigationProp<GardenStackParamList>,
+  onResume: (spaceId: string) => void,
+): GardenWaysOut {
   return {
+    onResume,
     onAddContainer: (spaceId) => {
       navigation.navigate('AddContainer', { spaceId });
     },
@@ -615,9 +630,10 @@ function GardenScreenRoute({
   navigation,
 }: NativeStackScreenProps<GardenStackParamList, 'Garden'>): React.JSX.Element {
   const { units } = useAccount();
+  const resume = useGardenResume(navigation);
   return (
     <GardenScreen
-      {...gardenWaysOut(navigation)}
+      {...gardenWaysOut(navigation, resume)}
       onLeave={null}
       openSpaceId={null}
       units={units.preferences}
@@ -1039,6 +1055,20 @@ function SpaceSettingsRoute({
   );
 }
 
+function GardenResumeRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Resume'>): React.JSX.Element {
+  return (
+    <ResumeView
+      onBack={() => {
+        navigation.goBack();
+      }}
+      spaceId={route.params.spaceId}
+    />
+  );
+}
+
 function RestingRoute({
   navigation,
   route,
@@ -1050,6 +1080,9 @@ function RestingRoute({
   const back = (): void => {
     navigation.goBack();
   };
+  const resume = useResume((resumed) => {
+    navigation.replace('Resume', { spaceId: resumed });
+  }, back);
 
   if (space === undefined) {
     return (
@@ -1064,11 +1097,12 @@ function RestingRoute({
   return (
     <RestingScreen
       onAnswer={(answer) => {
-        store.rest(
-          spaceId,
-          spaceAfterRestAnswer(space, answer, today).resting_since ?? null,
-          today,
-        );
+        const resting = spaceAfterRestAnswer(space, answer, today).resting_since ?? null;
+        if (resting === null && isResting(space)) {
+          resume(spaceId);
+          return;
+        }
+        store.rest(spaceId, resting, today);
         back();
       }}
       onBack={back}
@@ -1476,6 +1510,7 @@ function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={AddPlantingRoute} name="AddPlanting" />
       <GardenStack.Screen component={SpaceSettingsRoute} name="Settings" />
       <GardenStack.Screen component={RestingRoute} name="Resting" />
+      <GardenStack.Screen component={GardenResumeRoute} name="Resume" />
       <GardenStack.Screen component={ContainerRestingRoute} name="ContainerResting" />
       <GardenStack.Screen component={SunRoute} name="Sun" />
       <GardenStack.Screen component={ContainerListRoute} name="Containers" />

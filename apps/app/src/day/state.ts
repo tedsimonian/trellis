@@ -1,6 +1,13 @@
 import type { CalendarDay, ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
-import { noticeFor, type Notice, type Reachability, type RestNotice } from '../model/notice';
+import {
+  noticeFor,
+  restAskFor,
+  type Notice,
+  type Reachability,
+  type RestAsk,
+  type RestNotice,
+} from '../model/notice';
 import { answersOn, type AnswerLog, type Answers } from '../model/answer-log';
 import type { Away } from '../model/away';
 import type { Answer } from '../model/job-answer';
@@ -28,6 +35,7 @@ export interface DayScreen {
   readonly next: NextThing | null;
   readonly restReason: string | null;
   readonly notice: Notice | null;
+  readonly ask: RestAsk | null;
 }
 
 export interface DayInput {
@@ -100,7 +108,15 @@ export function dayScreen(input: DayInput): DayScreen {
       refusedJob: input.refusedJob,
       replan: input.season.replan,
       away: input.away,
-      ...input.rest,
     }),
+    ask: restAskFor(input.rest),
   };
+}
+
+export function noticeOn(screen: DayScreen | null): Notice | null {
+  return screen === null ? null : screen.notice;
+}
+
+export function askOn(screen: DayScreen | null): RestAsk | null {
+  return screen === null ? null : screen.ask;
 }

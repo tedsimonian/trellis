@@ -31,6 +31,7 @@ export interface GardenWaysOut {
   readonly onAddSpace: () => void;
   readonly onAddPlanting: (spaceId: string) => void;
   readonly onAddContainer: (spaceId: string) => void;
+  readonly onResume: (spaceId: string) => void;
 }
 
 function createStyles(scheme: ColorScheme) {
@@ -49,12 +50,10 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 function OpenSpace({
   space,
-  garden,
   waysOut,
   onUp,
 }: {
   readonly space: SpaceView;
-  readonly garden: GardenHandle;
   readonly waysOut: GardenWaysOut;
   readonly onUp: () => void;
 }): React.JSX.Element {
@@ -65,6 +64,7 @@ function OpenSpace({
     onOpenSettings,
     onAddPlanting,
     onAddContainer,
+    onResume,
   } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -118,7 +118,7 @@ function OpenSpace({
               onOpenPlant(space.spaceId, plantingId);
             }}
             onStartAgain={() => {
-              garden.startAgain(space.spaceId);
+              onResume(space.spaceId);
             }}
             space={space}
           />
@@ -153,14 +153,7 @@ function Shown({
     );
   }
   if (screen.space === null) return <View style={styles.page} />;
-  return (
-    <OpenSpace
-      garden={garden}
-      onUp={onLeave ?? garden.openIndex}
-      space={screen.space}
-      waysOut={waysOut}
-    />
-  );
+  return <OpenSpace onUp={onLeave ?? garden.openIndex} space={screen.space} waysOut={waysOut} />;
 }
 
 export function GardenScreen({

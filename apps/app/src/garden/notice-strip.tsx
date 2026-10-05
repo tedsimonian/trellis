@@ -1,4 +1,6 @@
+import { tokens } from '@trellis/design-tokens';
 import type { CalendarDay } from '@trellis/domain';
+import { StyleSheet, View } from 'react-native';
 
 import { bandAppearance, type QuietNotice } from '../ui/band-appearance';
 import { nearDayName } from '../model/calendar';
@@ -15,24 +17,24 @@ import {
 } from '../day/copy';
 import { FailureCard } from '../message/statements';
 import type { Notice } from '../model/notice';
-import { nothingHasHappenedLine, restedWhileYouWereAwayLine } from './copy';
 import { planMovedLine } from './onboarding-copy';
 import { Band } from '../ui/band';
-import { Pressable } from '../ui/pressable';
 import { ChoiceButton } from '../ui/controls';
+
+const styles = StyleSheet.create({
+  stack: {
+    gap: tokens.space.xs,
+  },
+});
 
 export function NoticeStrip({
   notice,
   today,
   onRetry,
-  onOffer = null,
-  onComingBack = null,
 }: {
   readonly notice: Notice;
   readonly today: CalendarDay;
   readonly onRetry: () => void;
-  readonly onOffer?: (() => void) | null;
-  readonly onComingBack?: (() => void) | null;
 }): React.JSX.Element {
   if (notice.kind === 'refused') {
     return <FailureCard heading={REFUSED_HEADING} sentence={refusedSentence(notice.job)} />;
@@ -46,25 +48,35 @@ export function NoticeStrip({
     );
   }
 
-  const { hue, mark } = bandAppearance(notice);
-  const band = <Band hue={hue} mark={mark} sentence={quietLine(notice, today)} />;
-  const press = pressFor(notice, onOffer, onComingBack);
-  if (press === null) return band;
+  return <QuietBands notice={notice} today={today} />;
+}
+
+function QuietBands({
+  notice,
+  today,
+}: {
+  readonly notice: QuietNotice;
+  readonly today: CalendarDay;
+}): React.JSX.Element {
+  const weather = notice.kind === 'away' ? notice.weather : null;
+  if (weather === null) return <QuietBand notice={notice} today={today} />;
   return (
-    <Pressable accessibilityRole="button" onPress={press}>
-      {band}
-    </Pressable>
+    <View style={styles.stack}>
+      <QuietBand notice={notice} today={today} />
+      <QuietBand notice={weather} today={today} />
+    </View>
   );
 }
 
-function pressFor(
-  notice: QuietNotice,
-  onOffer: (() => void) | null,
-  onComingBack: (() => void) | null,
-): (() => void) | null {
-  if (notice.kind === 'offer') return onOffer;
-  if (notice.kind === 'comingBack') return onComingBack;
-  return null;
+function QuietBand({
+  notice,
+  today,
+}: {
+  readonly notice: QuietNotice;
+  readonly today: CalendarDay;
+}): React.JSX.Element {
+  const { hue, mark } = bandAppearance(notice);
+  return <Band hue={hue} mark={mark} sentence={quietLine(notice, today)} />;
 }
 
 type QuietWording<K extends QuietNotice['kind']> = (
@@ -74,8 +86,6 @@ type QuietWording<K extends QuietNotice['kind']> = (
 
 const QUIET_WORDING: { readonly [K in QuietNotice['kind']]: QuietWording<K> } = {
   away: (notice) => awayLine(notice.away),
-  comingBack: (notice) => restedWhileYouWereAwayLine(notice.comingBack.spaceName),
-  offer: (notice) => nothingHasHappenedLine(notice.offer.spaceName),
   neverKnown: () => neverKnownWeatherLine(),
   offline: (notice, today) => offlineLine(nearDayName(notice.lastKnown, today)),
   replanned: (notice) => planMovedLine(notice.movedJobs, notice.added),

@@ -51,6 +51,7 @@ import type { Removal } from '../model/what-goes';
 import { withoutRemoved } from './gone';
 import { withStageCorrected, type StageCorrection } from './corrected';
 import { withPlantingEnded, type Ending } from './ended';
+import { withCheckInApplied, withCheckInSpoken, type CheckInChanges } from './checked-in';
 import {
   correctedSeason,
   endedSeason,
@@ -111,6 +112,7 @@ export interface SeasonHandle {
   readonly remove: (removal: Removal, today: CalendarDay) => void;
   readonly end: (ending: Ending, today: CalendarDay) => void;
   readonly correctStage: (correction: StageCorrection, today: CalendarDay) => void;
+  readonly checkIn: (changes: CheckInChanges, today: CalendarDay) => void;
   readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
   readonly restContainer: (
     spaceId: string,
@@ -314,6 +316,12 @@ export function SeasonProvider({
   const correctStage = (correction: StageCorrection, today: CalendarDay): void => {
     setWire((current) =>
       current === null ? current : withCorrected(current, correction, today, answered.current),
+    );
+  };
+
+  const checkIn = (changes: CheckInChanges, today: CalendarDay): void => {
+    setWire((current) =>
+      current === null ? current : withCheckedIn(current, changes, today, answered.current),
     );
   };
 
@@ -569,6 +577,7 @@ export function SeasonProvider({
         remove,
         end,
         correctStage,
+        checkIn,
         grow,
         refreshForecast,
         sayPlanMoved,
@@ -875,6 +884,37 @@ function withCorrected(
     spaces: corrected.spaces,
     crops: new Map(Object.entries(corrected.crops)),
     forecast: corrected.forecast,
+    today,
+    answered,
+  });
+}
+
+function withCheckedIn(
+  current: WireSeededSeason,
+  changes: CheckInChanges,
+  today: CalendarDay,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const checked = withCheckInApplied(current, changes, answered);
+  return withCheckInSpoken(
+    replannedAfterCheckIn(current, checked, today, answered),
+    changes,
+    today,
+  );
+}
+
+function replannedAfterCheckIn(
+  current: WireSeededSeason,
+  checked: WireSeededSeason,
+  today: CalendarDay,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  if (checked === current || !forecastStillReaches(checked, today)) return checked;
+  return correctedSeason({
+    wire: checked,
+    spaces: checked.spaces,
+    crops: new Map(Object.entries(checked.crops)),
+    forecast: checked.forecast,
     today,
     answered,
   });

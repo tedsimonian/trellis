@@ -1,19 +1,16 @@
 import type { CalendarDay } from '@trellis/domain';
 
-export interface AwayEnding {
-  readonly crop: string;
-  readonly on: CalendarDay;
+export interface AwayLoss {
+  readonly crops: readonly string[];
+  readonly on: CalendarDay | null;
 }
 
 export type Away =
-  | { readonly kind: 'nothing_ended'; readonly place: AwayPlace; readonly days: number }
-  | {
-      readonly kind: 'something_ended';
-      readonly place: AwayPlace;
-      readonly days: number;
-      readonly ending: AwayEnding;
-    }
-  | { readonly kind: 'season_turned'; readonly place: AwayPlace; readonly since: CalendarDay };
+  | { readonly kind: 'nothing_ended'; readonly days: number }
+  | { readonly kind: 'something_ended'; readonly days: number; readonly lost: AwayLoss }
+  | { readonly kind: 'season_turned'; readonly since: CalendarDay };
 
-export type AwayPlace =
-  { readonly kind: 'space'; readonly name: string } | { readonly kind: 'garden' };
+export interface AwayCheckIn {
+  readonly days: number;
+  readonly lost: AwayLoss | null;
+}

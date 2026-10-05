@@ -12,7 +12,7 @@ export function useRestWhileAway(): void {
   const { season, restWhileAway } = useSeasonStore();
   const clock = useClock();
   const today = deviceDateOf(clock);
-  const record = useAway(today);
+  const record = useAway(today).record;
   const acted = useRef<Date | null>(null);
 
   useEffect(() => {
