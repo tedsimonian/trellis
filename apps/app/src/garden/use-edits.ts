@@ -102,6 +102,7 @@ async function runOnce(
   held: { current: Held },
   spaces: readonly GardenSpace[],
   takenBack: ReadonlySet<string>,
+  forgetUnsown: (plantingIds: readonly string[]) => void,
   cellKey: string,
 ): Promise<void> {
   const owed = editsOwed(spaces, held.current.known, takenBack);
@@ -109,6 +110,7 @@ async function runOnce(
   const { sent, refused } = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
   sayEditRefused(refused);
   held.current = { ...held.current, known: knownAfter(spaces, held.current.known, sent) };
+  forgetUnsown(sent.flatMap((edit) => (edit.kind === 'unsown' ? [edit.plantingId] : [])));
 }
 
 function owedAfterTick(
@@ -126,7 +128,11 @@ function owedAfterTick(
 }
 
 export function useGardenEdits(): void {
-  const { season, unsownByTakeBack } = useSeasonStore();
+  const { season, unsownByTakeBack, forgetUnsown } = useSeasonStore();
+  const forget = useRef(forgetUnsown);
+  useEffect(() => {
+    forget.current = forgetUnsown;
+  }, [forgetUnsown]);
   const clock = useClock();
   const held = useRef<Held>({ known: NOTHING_PUBLISHED, tried: NOTHING_PUBLISHED });
   const acted = useRef<Date | null>(null);
@@ -141,9 +147,12 @@ export function useGardenEdits(): void {
       held.current = { ...held.current, tried: held.current.known };
     }
     if (!owedAfterTick(held, spaces, unsownByTakeBack)) return;
+    const forgetSent = (ids: readonly string[]): void => {
+      forget.current(ids);
+    };
     queue.current = queue.current.then(
-      () => runOnce(held, spaces, unsownByTakeBack, cellKey),
-      () => runOnce(held, spaces, unsownByTakeBack, cellKey),
+      () => runOnce(held, spaces, unsownByTakeBack, forgetSent, cellKey),
+      () => runOnce(held, spaces, unsownByTakeBack, forgetSent, cellKey),
     );
   }, [season, unsownByTakeBack, clock]);
 }

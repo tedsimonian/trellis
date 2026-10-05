@@ -23,8 +23,9 @@
 --
 -- The plant goes back to `planned` on the stage and day the phone holds for it.
 -- Only an `active` plant moves. One already planned, or one that has since
--- ended, is answered without a write. A move adds a `planting_stage_events`
--- row, because 0083 keeps that table as the record of where the plant stood.
+-- ended, is answered without a write. A stage that moves adds a
+-- `planting_stage_events` row, because 0083 keeps that table as the record of
+-- where the plant stood.
 
 CREATE FUNCTION set_planting_unsown(
   p_planting uuid,
@@ -72,8 +73,10 @@ BEGIN
          stage_entered_at  = p_on
    WHERE id = p_planting;
 
-  INSERT INTO planting_stage_events (planting_id, from_stage, to_stage, actor, effective_at)
-       VALUES (p_planting, v_from, p_stage, 'user', p_on);
+  IF v_from IS DISTINCT FROM p_stage THEN
+    INSERT INTO planting_stage_events (planting_id, from_stage, to_stage, actor, effective_at)
+         VALUES (p_planting, v_from, p_stage, 'user', p_on);
+  END IF;
 END;
 $$;
 

@@ -80,6 +80,7 @@ import {
   answerBefore,
   answersBeforeFrom,
   answersBeforeOn,
+  plantingsUnsownBy,
   withAfterPinned,
   withAnswerTakenBack,
   NOTHING_BEFORE,
@@ -132,6 +133,7 @@ export interface SeasonHandle {
   readonly changeable: (today: CalendarDay) => ReadonlySet<string>;
   readonly takeBack: (taskId: string, answer: Answer, today: CalendarDay) => void;
   readonly unsownByTakeBack: ReadonlySet<string>;
+  readonly forgetUnsown: (plantingIds: readonly string[]) => void;
   readonly checkIn: (changes: CheckInChanges, today: CalendarDay) => void;
   readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
   readonly restContainer: (
@@ -391,15 +393,20 @@ export function SeasonProvider({
     changeBefores((stored) =>
       Object.fromEntries(Object.entries(stored).filter(([id]) => id !== taskId)),
     );
-    const planned = before.plantings.filter((planting) => planting.status === 'planned');
-    if (planned.length > 0) {
-      setUnsownByTakeBack(
-        (current) => new Set([...current, ...planned.map((planting) => planting.id)]),
-      );
+    const unsown = latest.current === null ? [] : plantingsUnsownBy(latest.current, before);
+    if (unsown.length > 0) {
+      setUnsownByTakeBack((current) => new Set([...current, ...unsown]));
     }
     const settled = answeredWith(answered.current, taskId, answerSettles(answer));
     setWire((current) =>
       current === null ? current : withTakenBack(current, before, today, settled),
+    );
+  };
+
+  const forgetUnsown = (plantingIds: readonly string[]): void => {
+    if (plantingIds.length === 0) return;
+    setUnsownByTakeBack(
+      (current) => new Set([...current].filter((id) => !plantingIds.includes(id))),
     );
   };
 
@@ -678,6 +685,7 @@ export function SeasonProvider({
         changeable,
         takeBack,
         unsownByTakeBack,
+        forgetUnsown,
         checkIn,
         grow,
         refreshForecast,

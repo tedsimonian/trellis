@@ -10,7 +10,12 @@ import { revivedCard } from '../model/answered-cards';
 import type { Season } from '../model/season';
 import { withStageCorrected } from './corrected';
 import { observationsFrom, withObservations } from './observed';
-import { answerBefore, withAfterPinned, withAnswerTakenBack } from './taken-back';
+import {
+  answerBefore,
+  plantingsUnsownBy,
+  withAfterPinned,
+  withAnswerTakenBack,
+} from './taken-back';
 import { wateringsFrom, withWaterings } from './watered';
 
 const TODAY = calendarDay('2027-06-20');
@@ -168,4 +173,16 @@ void test('a stage set back by hand after the answer stays when the answer chang
   const changed = plantIn(answered(withAnswerTakenBack(corrected, pinned), log));
   assert.equal(changed.current_stage_key, 'seedling');
   assert.equal(changed.stage_entered_on, TODAY);
+});
+
+void test('only a plant the changed answer moved back to planned counts as unsown by it', () => {
+  const planned = {
+    ...wire,
+    spaces: [{ ...wire.spaces[0], plantings: [{ ...planting, status: 'planned' }] }],
+  } as unknown as WireSeededSeason;
+  const before = beforeOf(planned, WATERING.id);
+  const otherBefore = beforeOf(wire, WATERING.id);
+
+  assert.deepEqual(plantingsUnsownBy(wire, before), ['p1']);
+  assert.deepEqual(plantingsUnsownBy(wire, otherBefore), []);
 });
