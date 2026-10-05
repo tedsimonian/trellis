@@ -43,8 +43,9 @@ spring frost and does not end anything.
 
 The plant records the day it ended, and the account keeps that day and the last clear night beside it, so a phone restored from the account names the same night. That day, not the weather, is what the away screen and the
 diary name for a plant that did not make it, so trimming old forecast days cannot move it. When the
-plant recorded a last clear night, they say it ended while the gardener was away, some time after
-that night, and name no frost date.
+plant recorded a last clear night, they say it ended some time after that night, and name no frost
+date. Only the away screen, which shows after a reported absence, says it ended while the gardener
+was away. The diary cannot see the open record, and the forecast may simply have run out.
 
 ## The last picking
 
