@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import { OUTBOX_KEY } from '../device/device-keys';
+import { ANSWER_READ_CURSOR_KEY, OUTBOX_KEY } from '../device/device-keys';
 import { useClock } from '../device/use-clock';
 import type { AnswerLog } from '../model/answer-log';
 import { wireCard, type AnsweredCards } from '../model/answered-cards';
@@ -27,6 +27,7 @@ import {
 } from './outbox';
 import { postAnswer } from './post-answer';
 import { readAccountAnswers } from './read-answers';
+import { cursorAfter, cursorFrom, readFromOf } from './read-cursor';
 import { drain } from './send';
 
 export interface AnswerSyncHandle {
@@ -125,6 +126,34 @@ function useStoredOutbox(): [Outbox | null, React.Dispatch<React.SetStateAction<
   return [outbox, setOutbox];
 }
 
+function useStoredCursor(): [string | null | undefined, (cursor: string | null) => void] {
+  const [cursor, setCursor] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    let subscribed = true;
+    void AsyncStorage.getItem(ANSWER_READ_CURSOR_KEY)
+      .then((raw) => {
+        if (subscribed) setCursor(cursorFrom(raw));
+      })
+      .catch(() => {
+        if (subscribed) setCursor(null);
+      });
+    return () => {
+      subscribed = false;
+    };
+  }, []);
+
+  const advance = useCallback((next: string | null) => {
+    setCursor(next);
+    if (next === null) return;
+    AsyncStorage.setItem(ANSWER_READ_CURSOR_KEY, next).catch(() => {
+      // Storage refused.
+    });
+  }, []);
+
+  return [cursor, advance];
+}
+
 export function AnswerSyncProvider({
   caughtUp,
   children,
@@ -136,6 +165,7 @@ export function AnswerSyncProvider({
   const { log, cards, arrive } = useRecord();
   const clock = useClock();
   const [outbox, setOutbox] = useStoredOutbox();
+  const [cursor, advanceCursor] = useStoredCursor();
   const draining = useRef(false);
   const latestLog = useRef(log);
   const [missed, setMissed] = useState(0);
@@ -177,11 +207,12 @@ export function AnswerSyncProvider({
 
   useEffect(() => {
     const synced = syncedFrom(season, log, outbox);
-    if (synced === null || read.current === clock || reading.current) return;
+    if (synced === null || cursor === undefined || read.current === clock || reading.current)
+      return;
     reading.current = true;
     const readFrom = caughtUp;
     const planned = candidatesById(synced.season);
-    void Promise.all([readAccountAnswers(), readAccountView(synced.season)])
+    void Promise.all([readAccountAnswers(readFromOf(cursor)), readAccountView(synced.season)])
       .then(([rows, account]) => {
         const ids = restoringIds(synced.season, account);
         if (rows === null || ids === null) return;
@@ -189,6 +220,7 @@ export function AnswerSyncProvider({
         const arrived = arrivalsFrom(rows, ids, (id) => planned.has(id));
         setOutbox((current) => withDeliveries(current ?? {}, arrived.sent));
         arrive(arrived.answers, arrived.cards);
+        advanceCursor(cursorAfter(cursor, rows));
       })
       .catch(() => {
         // Deliberately empty.
@@ -197,7 +229,7 @@ export function AnswerSyncProvider({
         reading.current = false;
         if (latestCaughtUp.current !== readFrom) setMissedRead((count) => count + 1);
       });
-  }, [season, log, outbox, clock, caughtUp, missedRead, arrive, setOutbox]);
+  }, [season, log, outbox, cursor, clock, caughtUp, missedRead, arrive, advanceCursor, setOutbox]);
 
   return (
     <AnswerSyncContext.Provider value={handleFor(log, outbox)}>
