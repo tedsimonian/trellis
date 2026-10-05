@@ -1,6 +1,12 @@
 import { addDays, type HeldReason, lastDayHasPassed, readinessMarkFor } from '@trellis/domain';
 
-import { acquisitionDates, canBeBoughtAsPlants, plantNeedFor, type SupplyNeed } from './acquire.js';
+import {
+  acquisitionDates,
+  canBeBoughtAsPlants,
+  plantNeedFor,
+  seedNeeds,
+  type SupplyNeed,
+} from './acquire.js';
 import { sowingShutNoteFor, sowingShutOn } from './closed-sowing.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
@@ -69,10 +75,14 @@ export function withFallbackPlants(
 ): readonly SupplyNeed[] {
   const fallbacks = fallbackPlantNeeds(context, items);
   const replaced = new Set(fallbacks.map((need) => need.item.planting.crop_slug));
+  const boughtFor = new Set(fallbacks.flatMap((need) => need.standsInFor ?? []));
   const kept = needs.filter(
-    (need) => need.supply !== 'plant' || !replaced.has(need.item.planting.crop_slug),
+    (need) =>
+      need.supply !== 'seed' &&
+      (need.supply !== 'plant' || !replaced.has(need.item.planting.crop_slug)),
   );
-  return [...kept, ...fallbacks];
+  const stillSown = items.filter((item) => !boughtFor.has(item.planting.id));
+  return [...seedNeeds(context, stillSown), ...kept, ...fallbacks];
 }
 
 function plantsStillInTime(context: GenerationContext, item: ResolvedPlanting): boolean {

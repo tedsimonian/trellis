@@ -214,3 +214,28 @@ for (const [shape, arrange] of [
     assert.ok(tomatoes.every((planting) => planting.source === 'seedling'));
   });
 }
+
+function aCourgetteUnderCover([space, ...rest]: Spaces): Spaces {
+  const [tomato] = space.plantings;
+  assert.ok(tomato);
+  return [
+    {
+      ...space,
+      plantings: [
+        {
+          ...tomato,
+          crop_slug: 'courgette',
+          cultivar: 'Black Beauty',
+          raised_under_cover: true,
+        },
+      ],
+    },
+    ...rest,
+  ];
+}
+
+await test('bought plants standing in for a courgette leave no card to find its seed', async () => {
+  const result = await weekFrom('2027-06-25', '2027-06-25', aCourgetteUnderCover);
+  assert.ok(templatesOf(result).some((id) => id.startsWith(BOUGHT_INSTEAD)));
+  assert.ok(!templatesOf(result).some((id) => id.startsWith('acquire.seed')));
+});

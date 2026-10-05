@@ -150,7 +150,7 @@ function cropWideNeed(
   return earliest === null ? null : { ...earliest, plantCount };
 }
 
-function seedNeeds(
+export function seedNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
