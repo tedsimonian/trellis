@@ -1,6 +1,6 @@
-import type { CalendarDay, Task, TaskFamily } from '@trellis/domain';
+import type { CalendarDay, Task } from '@trellis/domain';
 
-import { jobSubjectKey, type JobGround } from './subject.js';
+import { isTheSameJob, type JobGround } from './subject.js';
 import { TEMPLATES_BY_ID } from './templates.js';
 
 export type PhoneAnswerKind = 'done' | 'declined' | 'not-today' | 'not-yet';
@@ -35,24 +35,13 @@ function windowsMeet(card: AnsweredCard, task: Task): boolean {
   );
 }
 
-function familyOfTemplate(templateId: string): TaskFamily | null {
-  return TEMPLATES_BY_ID.get(templateId)?.family ?? null;
-}
-
-function aFamilyOfBoth(task: Task, card: AnsweredCard): TaskFamily | null {
-  const family = familyOfTemplate(task.template_id);
-  return familyOfTemplate(card.template_id) === family ? family : null;
-}
-
 // Decision 0050: which phone card a server task is.
 function isTheTasksCard(ground: JobGround, task: Task, card: AnsweredCard): boolean {
-  const family = aFamilyOfBoth(task, card);
   return (
-    family !== null &&
+    TEMPLATES_BY_ID.has(card.template_id) &&
     card.garden_space_id === task.garden_space_id &&
     windowsMeet(card, task) &&
-    jobSubjectKey(ground, card.planting_id, family) ===
-      jobSubjectKey(ground, task.planting_id, family)
+    isTheSameJob(ground, task, card)
   );
 }
 

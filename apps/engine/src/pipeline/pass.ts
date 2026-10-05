@@ -12,6 +12,7 @@ import {
 } from '@trellis/domain';
 import {
   confirmationOpportunityDays,
+  settledOnThePhone,
   settlingAnswer,
   synthesise,
   type PhoneAnswer,
@@ -222,7 +223,6 @@ export async function runSpacePass(
     proposed,
     judged: validatorJudged,
     validated,
-    settled,
   } = judgeTheDay(context, answers, state.skipped);
 
   const decided = await readDecidedCandidates(
@@ -284,6 +284,11 @@ export async function runSpacePass(
   await cancelAll(client, cancellations, at);
 
   const stillOpen = [...context.openTasks.filter(isStillOpen(cancellations)), ...released];
+  const settled = settledOnThePhone(
+    context.space,
+    stillOpen,
+    released.length === 0 ? answers : await readPhoneAnswers(client, [spaceId], stillOpen),
+  );
   const interrupt = await raiseFrostInterrupt(client, push, {
     tasks: stillOpen.filter((task) => !settled.has(task.id)),
     forecast: context.forecast,

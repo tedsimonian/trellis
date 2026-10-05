@@ -20,7 +20,7 @@ import {
   readForecast,
   type Task,
 } from '@trellis/domain';
-import { synthesise, type PhoneAnswer } from '@trellis/task-engine';
+import { settlingAnswer, synthesise, type PhoneAnswer } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { judgeTheDay } from './judge.js';
@@ -232,4 +232,32 @@ await test('a vent task answered on the phone on its first day is asked once for
 await test('a phone answer of not today leaves the vent task to the weather', () => {
   const { card, server } = theSpellReplayed((raised) => [answerTo(raised, 'not-today')]);
   assert.ok(server.cancelled.some((task) => task.id === card.id));
+});
+
+function aTaskOf(templateId: string): Task {
+  return { ...aVentSpellRaised().card, template_id: templateId, planting_id: 'tomato' };
+}
+
+function anAnswerOn(task: Task, templateId: string, answer: PhoneAnswer['answer']): PhoneAnswer {
+  return {
+    ...answerTo(task, answer),
+    card: { ...answerTo(task, answer).card, template_id: templateId },
+  };
+}
+
+await test('a phone answer settles only a task for the same job', () => {
+  const cover = aTaskOf('frost.protect.cover');
+  assert.equal(
+    settlingAnswer(space, cover, [anAnswerOn(cover, 'frost.protect.last_picking', 'declined')]),
+    null,
+  );
+  assert.notEqual(
+    settlingAnswer(space, cover, [anAnswerOn(cover, 'frost.protect.cover_greenhouse', 'done')]),
+    null,
+  );
+  const pottingMix = aTaskOf('acquire.growing_medium');
+  assert.equal(
+    settlingAnswer(space, pottingMix, [anAnswerOn(pottingMix, 'acquire.seed', 'done')]),
+    null,
+  );
 });

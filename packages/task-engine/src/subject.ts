@@ -56,7 +56,7 @@ export interface JobIdentity {
   readonly template_id: string;
 }
 
-export function isTheSameJob(space: GardenSpace, one: JobIdentity, other: JobIdentity): boolean {
+export function isTheSameJob(space: JobGround, one: JobIdentity, other: JobIdentity): boolean {
   if (workGroupOf(one.template_id) !== workGroupOf(other.template_id)) return false;
   const family = familyOf(one.template_id);
   return (

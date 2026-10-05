@@ -12,9 +12,9 @@ There is no table that maps one id to the other. The phone and the engine plan f
 templates, so an answered card and a server task are the same job when:
 
 - the card names the task's space;
-- the card's template is of the task's family;
-- `jobSubjectKey` gives both the same subject, so a frost card for one plant answers the frost
-  task for its container; and
+- `isTheSameJob` holds for the card and the task: the same work group, and the same subject, so a
+  frost card for one plant answers the frost task for its container but a card to pick the last
+  fruit answers no task to cover it; and
 - the card's window meets the task's window.
 
 The card's id is not compared. It ends in the day the phone raised the card, which need not be the

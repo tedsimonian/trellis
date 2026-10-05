@@ -15,7 +15,6 @@ export interface DayJudgment {
   readonly proposed: readonly Cancellation[];
   readonly judged: readonly JudgedCandidate[];
   readonly validated: readonly TaskCandidate[];
-  readonly settled: ReadonlySet<string>;
 }
 
 function tasksOfSoundCrops(
@@ -60,5 +59,5 @@ export function judgeTheDay(
     candidates,
     supersededTasks(proposed),
   );
-  return { candidates, proposed, judged, validated, settled };
+  return { candidates, proposed, judged, validated };
 }
