@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { ContainerGroup, ContainerList, ContainerRow } from '../garden/containers';
 import { ADD_A_PLANT, BACK_FROM_CONTAINERS } from '../garden/copy';
 import { textStyle, useThemed } from '../ui/theme';
-import { OutlineButton } from '../ui/controls';
+import { GlyphControl } from '../ui/app-bar';
+import { PlusIcon } from '../ui/icons';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -75,10 +76,10 @@ export function ContainerListScreen({
   return (
     <PushedScreen
       backLabel={BACK_FROM_CONTAINERS}
-      foot={<OutlineButton label={list.add} onPress={onAdd} />}
       listed
       onBack={onBack}
       title={title}
+      trailing={<GlyphControl glyph={PlusIcon} label={list.add} onPress={onAdd} />}
     >
       <View>
         <Text accessibilityRole="header" style={styles.heading}>
@@ -119,11 +120,11 @@ export function ContainerScreen({
   return (
     <PushedScreen
       backLabel={BACK_FROM_CONTAINERS}
-      foot={<OutlineButton label={ADD_A_PLANT} onPress={onAddPlant} />}
       listed
       onBack={onBack}
       subtitle={subtitle}
       title={title}
+      trailing={<GlyphControl glyph={PlusIcon} label={ADD_A_PLANT} onPress={onAddPlant} />}
     >
       <View>
         {groups.map((group, index) => (

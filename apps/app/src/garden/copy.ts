@@ -178,6 +178,8 @@ export const THIS_PLANT = 'This plant';
 
 export const CLOSE_THIS_MENU = 'Close this menu';
 
+export const ADD_TO_THIS_SPACE = 'Add to this space';
+
 export const PLANT_ACTION_LABEL: Readonly<Record<PlantAction, string>> = {
   died: 'It died',
   'pulled-out': 'I pulled it out',

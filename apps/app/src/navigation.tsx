@@ -235,7 +235,7 @@ function createStyles(scheme: ColorScheme) {
       width: tokens.border.meaningful,
     },
     label: {
-      ...textStyle('labelSmall'),
+      ...textStyle('legend'),
     },
     tab: {
       alignItems: 'center',

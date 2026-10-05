@@ -4,6 +4,7 @@ import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   GARDEN_HEADING,
   GROWING_QUIETLY,
+  ADD_A_SPACE,
   AT_THE_INDEX,
   NEEDS_YOU_TODAY,
   NOTHING_DATED,
@@ -13,13 +14,13 @@ import {
 import type { IndexSearch } from './find';
 import type { GardenIndex, SpaceRow } from './rows';
 import { textStyle, useThemed } from '../ui/theme';
-import { AppBar, UpPill } from '../ui/app-bar';
+import { AppBar, BarActions, GlyphControl, UpPill } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { GridIcon } from '../ui/icons';
+import { GridIcon, PlusIcon } from '../ui/icons';
 import { PROSE_MEASURE } from '../ui/prose';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { TextField } from '../ui/text-field';
-import { AddSpaceCard, SpaceCardView } from './space-card';
+import { SpaceCardView } from './space-card';
 
 const CARD_GAP = tokens.space.sm;
 
@@ -43,9 +44,6 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: 1,
       flexShrink: 1,
       height: tokens.border.hairline,
-    },
-    addSpace: {
-      paddingTop: CARD_GAP,
     },
     find: {
       paddingBottom: tokens.space.md,
@@ -159,7 +157,12 @@ export function SpaceIndex({
           meta={gardenMeta(spaces, plants)}
           title={GARDEN_HEADING}
           titleControl={null}
-          trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
+          trailing={
+            <BarActions>
+              <GlyphControl glyph={PlusIcon} label={ADD_A_SPACE} onPress={onAdd} />
+              <UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />
+            </BarActions>
+          }
         />
         <ScrollView contentContainerStyle={styles.pageContent}>
           <FindField onFind={onFind} search={search} />
@@ -167,9 +170,6 @@ export function SpaceIndex({
           <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
           <GroupView heading={RESTING} onOpen={onOpen} quiet rows={index.resting} />
           <NothingFound search={search} />
-          <View style={styles.addSpace}>
-            <AddSpaceCard onAdd={onAdd} />
-          </View>
           {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
         </ScrollView>
       </ContentBlock>

@@ -7,12 +7,19 @@ import { Pressable } from './pressable';
 
 export const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
 
+const ACTIONS_GAP = BACK_TARGET_INSET * 2;
+
 const UP_ICON_GAP = 6;
 
 const UP_ICON_SIZE = 13;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    actions: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: ACTIONS_GAP,
+    },
     back: {
       alignItems: 'center',
       height: tokens.touch.min,
@@ -184,6 +191,15 @@ export function GlyphControl({
       <Glyph color={color('text.primary', scheme)} size={tokens.icon.size.md} />
     </Pressable>
   );
+}
+
+export function BarActions({
+  children,
+}: {
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return <View style={styles.actions}>{children}</View>;
 }
 
 export function BackControl({

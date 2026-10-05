@@ -567,3 +567,52 @@ export function ChevronIcon({ size, color: stroke }: IconProps): React.JSX.Eleme
     </Svg>
   );
 }
+
+const SEARCH_LENS_CENTRE = 10.5;
+
+const SEARCH_LENS_RADIUS = 6;
+
+export function SearchIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Circle
+        cx={SEARCH_LENS_CENTRE}
+        cy={SEARCH_LENS_CENTRE}
+        fill="none"
+        r={SEARCH_LENS_RADIUS}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M15 15l5.4 5.4"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+const PIN_HOLE_RADIUS = 2.2;
+
+export function PinIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M12 21s6.2-5.6 6.2-10.6a6.2 6.2 0 00-12.4 0C5.8 15.4 12 21 12 21z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Circle
+        cx={SUN_CENTRE}
+        cy={10.4}
+        fill="none"
+        r={PIN_HOLE_RADIUS}
+        stroke={color}
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}

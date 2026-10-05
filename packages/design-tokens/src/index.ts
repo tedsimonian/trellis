@@ -288,7 +288,7 @@ export const tokens = {
         weight: '700',
         letterSpacing: 0,
         usage:
-          "The window bar's legend: how long is left, and the word for the window it stands under. Sentence case, where label is the same size in capitals.",
+          "The window bar's legend: how long is left, and the word for the window it stands under. Also the name under a tab's icon. Sentence case, where label is the same size in capitals.",
       },
       labelSmall: {
         family: 'text',

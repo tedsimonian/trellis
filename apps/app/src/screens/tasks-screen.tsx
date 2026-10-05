@@ -69,9 +69,9 @@ function createStyles(scheme: ColorScheme) {
       alignItems: 'center',
       flexGrow: 1,
       gap: tokens.space.md,
-      justifyContent: 'center',
+      paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.layout.screenGutter,
-      paddingVertical: tokens.space.md,
+      paddingTop: tokens.space.lg,
     },
   });
 }

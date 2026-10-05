@@ -1,7 +1,6 @@
-import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   CONTAINERS_ASK,
@@ -15,35 +14,41 @@ import {
   HOW_FAR_ALONG_EACH,
   NEXT,
   QUESTION_LABEL,
-  questionCount,
+  stepCount,
   SKIP_THIS_FOR_NOW,
   TELL_ME_HOW_FAR_ALONG,
 } from '../garden/onboarding-copy';
 import { alongChoicesFor } from '../garden/route';
 import { JUST_STARTED, type GrowingAnswer, type HowFarAlong } from '../model/answers';
 import { useHardwareBack } from '../ui/use-hardware-back';
-import { askedNumber } from '../garden/questions';
-import { textStyle, useThemed } from '../ui/theme';
+import type { StepProgress } from '../garden/flow';
+import { sentenceCase } from '../model/words';
 import { BandAnswers } from '../garden/band-answers';
 import { AnswerStack } from '../ui/answers';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { CountConfirm } from '../garden/count-answer';
-import { Card, Question as QuestionHeading } from '../garden/onboarding';
+import { Card, Question as QuestionHeading, StepBar } from '../garden/onboarding';
 import { GrowingBody } from './onboarding/crops';
 import { AlongChoices } from './onboarding/route';
 import type { Shortlist } from '../garden/shortlist';
 import { PushedScreen } from '../ui/pushed-screen';
 
-function createStyles(scheme: ColorScheme) {
-  return StyleSheet.create({
-    kicker: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
-    },
-  });
+function stepsOf(
+  questions: readonly ContainerAskScreen[],
+  question: ContainerAskScreen,
+): StepProgress {
+  const numbers = [...new Set(questions.map((one) => one.question))];
+  const at = Math.max(numbers.indexOf(question.question), 0);
+  return {
+    name: sentenceCase(QUESTION_LABEL[question.question - 1] ?? ''),
+    count: stepCount(at + 1, CONTAINERS_ASK),
+    segments: Array.from({ length: CONTAINERS_ASK }, (_, index) => ({
+      name: String(index + 1),
+      weight: 1,
+      fill: index < at ? 1 : 0,
+    })),
+  };
 }
-
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 function ContainerQuestion({
   question,
@@ -56,13 +61,10 @@ function ContainerQuestion({
   readonly onBack: () => void;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
     <PushedScreen backLabel={BACK_FROM_CONTAINERS} onBack={onBack} title={ADD_A_CONTAINER}>
       <View>
-        <Text style={styles.kicker}>
-          {`${questionCount(askedNumber(questions, question.question), CONTAINERS_ASK)} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
-        </Text>
+        <StepBar gutter={0} steps={stepsOf(questions, question)} />
         {children}
       </View>
     </PushedScreen>

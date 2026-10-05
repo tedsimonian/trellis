@@ -1,8 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
+import { SearchIcon } from './icons';
+
+const SEARCH_ICON_SIZE = tokens.icon.size.md;
+
+const SEARCH_FIELD_INSET = tokens.space.md + SEARCH_ICON_SIZE + tokens.space.xs;
 
 const COUNTER_ALIGN = 'right' as const;
 
@@ -13,6 +18,9 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.muted', scheme),
       marginTop: tokens.space['2xs'],
       textAlign: COUNTER_ALIGN,
+    },
+    box: {
+      justifyContent: 'center',
     },
     field: {
       ...textStyle('bodyLarge'),
@@ -27,6 +35,9 @@ function createStyles(scheme: ColorScheme) {
     },
     // A text field takes input focus in touch mode, so unlike a control there is no `:focus-visible`
     // to separate out and the ring draws on a tap as well.
+    fieldSearching: {
+      paddingLeft: SEARCH_FIELD_INSET,
+    },
     focused: {
       boxShadow: [
         {
@@ -47,6 +58,10 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       marginBottom: tokens.space.xs,
     },
+    searchIcon: {
+      left: tokens.space.md,
+      position: 'absolute',
+    },
     marked: {
       color: color('text.primary', scheme),
     },
@@ -54,6 +69,61 @@ function createStyles(scheme: ColorScheme) {
 }
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+function FieldLabel({
+  label,
+  labelLines,
+}: {
+  readonly label: string;
+  readonly labelLines: readonly { readonly text: string; readonly marked: boolean }[] | null;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <Text style={styles.label}>
+      {labelLines === null
+        ? label
+        : labelLines.map((line, index) => (
+            <Text key={line.text} style={line.marked ? styles.marked : null}>
+              {index === 0 ? '' : '\n'}
+              {line.text}
+            </Text>
+          ))}
+    </Text>
+  );
+}
+
+function SearchMark(): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  return (
+    <View pointerEvents="none" style={styles.searchIcon}>
+      <SearchIcon color={color('text.muted', scheme)} size={SEARCH_ICON_SIZE} />
+    </View>
+  );
+}
+
+function Entry({
+  input,
+  searching,
+}: {
+  readonly input: TextInputProps;
+  readonly searching: boolean;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const [focused, setFocused] = useState(false);
+  return (
+    <TextInput
+      {...input}
+      onBlur={() => {
+        setFocused(false);
+      }}
+      onFocus={() => {
+        setFocused(true);
+      }}
+      style={[styles.field, searching && styles.fieldSearching, focused && styles.focused]}
+    />
+  );
+}
 
 export function TextField({
   label,
@@ -65,6 +135,7 @@ export function TextField({
   returnKeyType = 'search',
   cap = null,
   counted = null,
+  searchPlaceholder = null,
 }: {
   readonly label: string;
   readonly labelled?: boolean;
@@ -75,42 +146,31 @@ export function TextField({
   readonly returnKeyType?: 'search' | 'done';
   readonly cap?: number | null;
   readonly counted?: string | null;
+  readonly searchPlaceholder?: string | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
-  const [focused, setFocused] = useState(false);
   return (
     <View>
-      {labelled ? (
-        <Text style={styles.label}>
-          {labelLines === null
-            ? label
-            : labelLines.map((line, index) => (
-                <Text key={line.text} style={line.marked ? styles.marked : null}>
-                  {index === 0 ? '' : '\n'}
-                  {line.text}
-                </Text>
-              ))}
-        </Text>
-      ) : null}
-      <TextInput
-        accessibilityLabel={label}
-        autoCapitalize="words"
-        autoCorrect={false}
-        maxLength={cap ?? undefined}
-        onBlur={() => {
-          setFocused(false);
-        }}
-        onChangeText={onChange}
-        onFocus={() => {
-          setFocused(true);
-        }}
-        onSubmitEditing={onSubmit}
-        placeholderTextColor={color('text.muted', scheme)}
-        returnKeyType={returnKeyType}
-        style={[styles.field, focused && styles.focused]}
-        value={value}
-      />
+      {labelled ? <FieldLabel label={label} labelLines={labelLines} /> : null}
+      <View style={styles.box}>
+        <Entry
+          input={{
+            accessibilityLabel: label,
+            autoCapitalize: 'words',
+            autoCorrect: false,
+            maxLength: cap ?? undefined,
+            onChangeText: onChange,
+            onSubmitEditing: onSubmit,
+            placeholder: searchPlaceholder ?? undefined,
+            placeholderTextColor: color('text.muted', scheme),
+            returnKeyType,
+            value,
+          }}
+          searching={searchPlaceholder !== null}
+        />
+        {searchPlaceholder === null ? null : <SearchMark />}
+      </View>
       {counted === null ? null : <Text style={styles.counter}>{counted}</Text>}
     </View>
   );

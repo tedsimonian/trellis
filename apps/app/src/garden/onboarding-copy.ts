@@ -97,10 +97,6 @@ export const OUTDOORS = 'Outdoors';
 export const INDOORS = 'Indoors';
 export const GREENHOUSE = 'Greenhouse';
 
-export function questionCount(question: number, total: number): string {
-  return `${String(question)} of ${String(total)}`;
-}
-
 export const WHAT_IT_GROWS_IN = 'What will it grow in?';
 
 export const WHAT_IT_SITS_IN = 'A pot, tub or tray, or a bed in the ground.';
@@ -349,6 +345,8 @@ export function groupHeading(label: string, count: number): string {
 export const CANNOT_PLAN_THIS_ONE = "I can't plan this plant";
 
 export const SEARCH_PLANTS = 'Search plants';
+
+export const SEARCH_PLANTS_PLACEHOLDER = 'Type a plant name';
 
 export const FILTER_LABEL: Readonly<Record<CatalogueFilter, string>> = {
   everything: 'All',

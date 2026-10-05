@@ -143,10 +143,16 @@ export function share(fraction: number): `${number}%` {
   return `${fraction * AS_PERCENT}%`;
 }
 
-function StepBar({ steps }: { readonly steps: StepProgress }): React.JSX.Element {
+export function StepBar({
+  steps,
+  gutter = WIZARD_GUTTER,
+}: {
+  readonly steps: StepProgress;
+  readonly gutter?: number;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View accessibilityRole="progressbar" style={styles.steps}>
+    <View accessibilityRole="progressbar" style={[styles.steps, { paddingHorizontal: gutter }]}>
       <View style={styles.stepsHead}>
         <Text style={styles.stepsPhase}>{steps.name}</Text>
         <Text style={styles.stepsCount}>{steps.count}</Text>
