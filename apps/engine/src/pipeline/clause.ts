@@ -5,6 +5,7 @@ import {
 } from '@trellis/agent';
 import type {
   CalendarDay,
+  DateOrder,
   Exposure,
   ForecastDay,
   ForecastReading,
@@ -37,6 +38,7 @@ export interface ClausePass {
   readonly today: CalendarDay;
   readonly exposure: Exposure;
   readonly units: UnitPreferences;
+  readonly dateOrder: DateOrder;
 }
 
 function datesFrom(first: CalendarDay, last: CalendarDay): readonly CalendarDay[] {
@@ -107,8 +109,13 @@ async function clauseFor(
 
   const outcome = await writer.write({
     template_id: writable.template.id,
-    headline: synthesise(candidate, candidate.window_start, pass.units).headline,
-    available_slots: renderedSlots(writable.template.id, candidate.slot_values, pass.units),
+    headline: synthesise(candidate, candidate.window_start, pass.units, pass.dateOrder).headline,
+    available_slots: renderedSlots(
+      writable.template.id,
+      candidate.slot_values,
+      pass.units,
+      pass.dateOrder,
+    ),
     offered_clauses: offered,
     max_chars: WEATHER_CLAUSE_MAX_CHARS,
   });

@@ -10,7 +10,7 @@
 # three sources say so and none of them says how much.
 
 slug: cosmos
-version: 4
+version: 5
 common_name: Cosmos
 scientific_name: Cosmos bipinnatus
 crop_family: asteraceae
@@ -385,7 +385,7 @@ harvest:
   harvest_method: cut_and_come_again
   harvest_window_days: { min: 60, max: 120 }
   ripeness_cues:
-    - The head is fully open, its ring of petals flat and its yellow centre showing
+    - The head is fully open, its ring of petals flat and its yellow center showing
     - Cut a long stem rather than a short one. The plant branches from below the cut and sends up more
   # Utah State ties the next flush to taking the old flowers off, and Illinois
   # ties continual bloom to the same act.
@@ -496,7 +496,7 @@ stages:
   - stage_key: flowering
     entry_condition:
       kind: user_observation
-      prompt: Are there buds on the tips of the stems, showing colour between the green points?
+      prompt: Are there buds on the tips of the stems, showing color between the green points?
     typical_duration_days: { min: 5, max: 14 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
@@ -507,7 +507,7 @@ stages:
   - stage_key: harvest
     entry_condition:
       kind: user_observation
-      prompt: Is at least one head fully open, with its yellow centre showing?
+      prompt: Is at least one head fully open, with its yellow center showing?
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
     task_cadence_days: 7

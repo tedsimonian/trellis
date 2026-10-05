@@ -1,6 +1,8 @@
 import type { AgentLayer, AgentRunRecord } from '@trellis/agent';
 import {
+  dateOrderOf,
   differenceInDays,
+  type DateOrder,
   type ForecastReading,
   type GardenSpace,
   type JudgedCandidate,
@@ -78,10 +80,11 @@ function renderFault(
   entry: JudgedCandidate,
   at: Date,
   units: UnitPreferences,
+  order: DateOrder,
 ): CropFault | null {
   if (entry.status !== 'approved') return null;
   try {
-    synthesise(entry.candidate, at, units);
+    synthesise(entry.candidate, at, units, order);
     return null;
   } catch (error) {
     return faultOf(space, entry.candidate, error);
@@ -93,11 +96,12 @@ function refuseUnrenderable(
   space: GardenSpace,
   at: Date,
   units: UnitPreferences,
+  order: DateOrder,
 ): RefusedRenders {
   const rewritten: JudgedCandidate[] = [];
   const skipped: CropFault[] = [];
   for (const entry of judged) {
-    const fault = renderFault(space, entry, at, units);
+    const fault = renderFault(space, entry, at, units, order);
     if (fault === null) rewritten.push(entry);
     else {
       rewritten.push({ ...entry, status: 'rejected', reason: fault.error });
@@ -223,6 +227,7 @@ export async function runSpacePass(
   const assembled = await assemblePass(client, spaceId, at);
   if (assembled === null) return NO_SUCH_SPACE;
   const { context, state, forecast } = assembled;
+  const dateOrder = dateOrderOf(state.profile.locale);
 
   const { candidates, held } = generateCandidates(context);
 
@@ -259,7 +264,7 @@ export async function runSpacePass(
   });
   await recordRuns(client, [review.run], state.profile.id, spaceId);
 
-  const refused = refuseUnrenderable(review.judged, context.space, at, context.units);
+  const refused = refuseUnrenderable(review.judged, context.space, at, context.units, dateOrder);
   const approvedCandidates = refused.judged
     .filter((entry) => entry.status === 'approved')
     .map((entry) => entry.candidate);
@@ -268,6 +273,7 @@ export async function runSpacePass(
     today: context.today,
     exposure: context.space.exposure,
     units: context.units,
+    dateOrder,
   });
   await recordRuns(client, clauses.runs, state.profile.id, spaceId);
 
@@ -284,6 +290,7 @@ export async function runSpacePass(
     context.space,
     at,
     context.units,
+    dateOrder,
   );
   const judged = guarded.judged;
 
@@ -293,6 +300,7 @@ export async function runSpacePass(
     approvedWithRows(judged, stored, at),
     at,
     context.units,
+    dateOrder,
   );
 
   const cancellations = cancellationsToFile(context.space, proposed, released);
@@ -304,6 +312,7 @@ export async function runSpacePass(
     forecast: context.forecast,
     at,
     units: context.units,
+    dateOrder,
     profileId: state.profile.id,
     timeZone: state.space.location.timezone,
   });
@@ -324,6 +333,7 @@ interface InterruptContext {
   readonly forecast: ForecastReading;
   readonly at: Date;
   readonly units: UnitPreferences;
+  readonly dateOrder: DateOrder;
   readonly profileId: string;
   readonly timeZone: string;
 }

@@ -5,7 +5,7 @@
 # the average (p50) last frost date.
 
 slug: cabbage
-version: 4
+version: 5
 common_name: Cabbage
 scientific_name: Brassica oleracea var. capitata
 crop_family: brassica
@@ -442,7 +442,7 @@ stages:
   - stage_key: harvest
     entry_condition:
       kind: user_observation
-      prompt: Is there a head at the centre of the plant that stays solid when you press on it?
+      prompt: Is there a head at the center of the plant that stays solid when you press on it?
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy
     task_cadence_days: 4
@@ -462,7 +462,7 @@ problems:
     name: Imported cabbageworm
     symptoms:
       - Ragged holes chewed out of the middle of the leaves
-      - A velvety green caterpillar lying along a leaf vein, the same colour as the leaf
+      - A velvety green caterpillar lying along a leaf vein, the same color as the leaf
       - Small dark green pellets of frass caught in the head
     stages_affected: [seedling, vegetative, harvest]
     conditions_that_favour_it: White butterflies flying over the bed from late spring onwards
@@ -470,7 +470,7 @@ problems:
   - kind: pest
     name: Cabbage aphid
     symptoms:
-      - Dense grey-green clusters packed into the growing point and under the leaves
+      - Dense gray-green clusters packed into the growing point and under the leaves
       - Leaves that curl and crinkle around the cluster
     stages_affected: [seedling, vegetative, harvest]
     conditions_that_favour_it: Warm dry spells, and plants pushed hard with nitrogen

@@ -5,7 +5,7 @@
 # it, which is the field most bedding-flower guides leave out entirely.
 
 slug: celosia
-version: 2
+version: 3
 common_name: Celosia
 scientific_name: Celosia argentea var. cristata
 # Amaranthaceae, beside beetroot, chard and spinach. It is the first member of
@@ -271,7 +271,7 @@ harvest:
   # Mississippi State: "For fresh use, harvest stems when the flowers are fully
   # developed", and drying is by hanging in a dark, well-ventilated place.
   ripeness_cues:
-    - The crested head has filled out and firmed up, with the colour even all over it
+    - The crested head has filled out and firmed up, with the color even all over it
     - Cut it fully developed rather than while it is still opening, because a cut celosia does not open any further
     - For drying, cut on a dry day and hang the stems upside down somewhere dark and airy
   confidence: medium
@@ -392,7 +392,7 @@ stages:
   - stage_key: flowering
     entry_condition:
       kind: user_observation
-      prompt: Has the first crested head started to colour up at the top of a stem?
+      prompt: Has the first crested head started to color up at the top of a stem?
     typical_duration_days: { min: 20, max: 25 }
     water_mm_per_week: 38.1
     frost_tolerance_at_stage: tender
@@ -403,7 +403,7 @@ stages:
   - stage_key: harvest
     entry_condition:
       kind: user_observation
-      prompt: Has a head filled out and firmed up, with the colour even all over it?
+      prompt: Has a head filled out and firmed up, with the color even all over it?
     water_mm_per_week: 38.1
     frost_tolerance_at_stage: tender
     task_cadence_days: 4
@@ -431,7 +431,7 @@ problems:
     name: Aphid
     symptoms:
       - Small soft insects packed along the growing tips and under the young leaves
-      - Sticky shine on the leaves below them, sometimes with black mould growing on it
+      - Sticky shine on the leaves below them, sometimes with black mold growing on it
     stages_affected: [vegetative, flowering, harvest]
     conditions_that_favour_it: Soft growth after a heavy feed, and warm still weather
     severity: moderate

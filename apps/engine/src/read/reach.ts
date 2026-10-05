@@ -1,12 +1,14 @@
 import { send } from '@trellis/db/postgrest';
 import {
   clockHourSchema,
+  dateOrderOf,
   notificationIsWanted,
   notificationKindSchema,
   temperatureUnitSchema,
   unitPreferencesOf,
   unitSystemSchema,
   type ClockHour,
+  type DateOrder,
   type NotificationAnswers,
   type NotificationKind,
   type UnitPreferences,
@@ -21,6 +23,7 @@ const answerRowSchema = z.object({ kind: notificationKindSchema, enabled: z.bool
 const digestRowSchema = z.object({
   id: z.uuid(),
   timezone: z.string().min(1),
+  locale: z.string().min(1),
   digest_hour_local: clockHourSchema,
   length_unit_system: unitSystemSchema.nullable(),
   temperature_unit: temperatureUnitSchema.nullable(),
@@ -41,6 +44,7 @@ export interface DigestSubscriber {
   readonly timeZone: string;
   readonly hourLocal: ClockHour;
   readonly units: UnitPreferences;
+  readonly dateOrder: DateOrder;
   readonly answers: NotificationAnswers;
 }
 
@@ -53,7 +57,7 @@ export async function readDigestSubscribers(
       client
         .from('profiles')
         .select(
-          'id,timezone,digest_hour_local,length_unit_system,temperature_unit,notification_preferences(kind,enabled)',
+          'id,timezone,locale,digest_hour_local,length_unit_system,temperature_unit,notification_preferences(kind,enabled)',
         )
         .order('id'),
     digestRowSchema,
@@ -64,6 +68,7 @@ export async function readDigestSubscribers(
       timeZone: row.timezone,
       hourLocal: row.digest_hour_local,
       units: unitPreferencesOf(row.length_unit_system, row.temperature_unit),
+      dateOrder: dateOrderOf(row.locale),
       answers: answersFrom(row.notification_preferences),
     }))
     .filter((subscriber) => notificationIsWanted('daily_message', subscriber.answers));

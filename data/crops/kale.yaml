@@ -5,7 +5,7 @@
 # ones extremely hardy, which is a different claim from surviving a light frost.
 
 slug: kale
-version: 4
+version: 5
 common_name: Kale
 scientific_name: Brassica oleracea var. acephala
 crop_family: brassica
@@ -323,7 +323,7 @@ harvest:
   # Utah State: "Harvest kale when the leaves reach full size."
   ripeness_cues:
     - The outer leaves have reached full size and the middle of the plant is still small and tight
-    - Strip the older outer leaves off at the base and leave the growing point alone, and the plant carries on
+    - Strip the older outer leaves off at the base and leave the growing point alone, and the plant keeps going
     - Take a few leaves from several plants rather than stripping one bare
   confidence: medium
   field_confidence:
@@ -435,7 +435,7 @@ problems:
   - kind: pest
     name: Cabbage aphid
     symptoms:
-      - Grey-green insects under a dusty white bloom, packed into the crinkles of a leaf
+      - Gray-green insects under a dusty white bloom, packed into the crinkles of a leaf
       - Colonies sitting deepest in the middle of the plant where the youngest leaves are
     stages_affected: [vegetative, harvest]
     conditions_that_favour_it: Warm dry spells, and beds that carried a brassica the year before

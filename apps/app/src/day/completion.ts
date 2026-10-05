@@ -5,6 +5,7 @@ import {
   dayAndMonth,
   daysBetween,
   ordinalDay,
+  weekdayAndDate,
   weekdayName,
   windowDateOf,
 } from '../model/calendar';
@@ -70,7 +71,7 @@ interface PickerBounds {
 }
 
 function detailFor(date: CalendarDay, task: Task, bounds: PickerBounds): string {
-  if (date === bounds.yesterday) return `${weekdayName(date)} ${dayAndMonth(date)}`;
+  if (date === bounds.yesterday) return weekdayAndDate(date);
   if (date === lastUsableDate(task)) return `${dayAndMonth(date)}${WINDOW_CLOSED}`;
   if (date === bounds.givenOn) return `${dayAndMonth(date)}${GAVE_YOU_THIS}`;
   return dayAndMonth(date);

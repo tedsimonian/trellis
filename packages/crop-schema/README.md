@@ -46,7 +46,9 @@ too, so a change to either moves the lint gate with it.
    record where the two disagree.
 2. Fill it against `cropRecordSchema` in `packages/crop-schema/src/schema.ts`.
    Every object in the record is strict, so a key the schema does not know is an
-   error.
+   error. Write `common_name` as a US gardener says it. Where another country
+   calls the crop something else, put that name under `regional_names`, keyed by
+   the country's two-letter code.
 3. Cite each field group. `suitability`, `medium`, `sowing`, `water`, `harvest`,
    `training` and `heat` each need three independent references and at least one
    from tier 1. A `field_confidence` entry may narrow the group's confidence and

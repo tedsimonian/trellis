@@ -19,7 +19,7 @@
 # the succession rule reads it and nasturtium is sown once.
 
 slug: nasturtium
-version: 4
+version: 5
 common_name: Nasturtium
 scientific_name: Tropaeolum majus
 # Tropaeolaceae is a family of its own and the enumeration does not carry it, so
@@ -435,7 +435,7 @@ harvest:
   # What a bloom ready to cut looks like. NC State lists the flower as Good Cut
   # with a Long Bloom Season, and Maryland says the young growth is what to use.
   ripeness_cues:
-    - The flower is fully open and the spur at the back of it is plump rather than shrivelled
+    - The flower is fully open and the spur at the back of it is plump rather than shriveled
     - The leaf beside it is young and firm, because an old leaf turns bitter
     - There are more buds coming behind it on the same stem, so picking this one costs nothing
   # Clemson: "As flowers fade, remove them before seeds are formed." Wisconsin:
@@ -549,7 +549,7 @@ stages:
   - stage_key: flowering
     entry_condition:
       kind: user_observation
-      prompt: Are there buds showing colour on stalks held above the leaves?
+      prompt: Are there buds showing color on stalks held above the leaves?
     typical_duration_days: { min: 7, max: 20 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender

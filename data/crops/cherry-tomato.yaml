@@ -10,7 +10,7 @@
 # (p90) last frost date.
 
 slug: cherry-tomato
-version: 5
+version: 6
 common_name: Cherry tomato
 scientific_name: Solanum lycopersicum var. cerasiforme
 gbif_usage_key: 2930137
@@ -408,7 +408,7 @@ harvest:
   # drop when ripe, which is the cue a first-time gardener misses because they
   # are looking at the plant rather than under it.
   ripeness_cues:
-    - The fruit has coloured all over, right up to the shoulders, and is still firm to hold
+    - The fruit has colored all over, right up to the shoulders, and is still firm to hold
     - A fully ripe one can come off on its own, so look under the plant as well as on it
   confidence: medium
   field_confidence:
@@ -778,7 +778,7 @@ problems:
     name: Fruit splitting
     symptoms:
       - Cracks running round the shoulders of the fruit, or out from where the stem joins it
-      - Fruit that splits open as it colours, most often in the days after heavy rain
+      - Fruit that splits open as it colors, most often in the days after heavy rain
     stages_affected: [fruiting, harvest]
     # Clemson HGIC 2217: "Tomatoes crack when environmental conditions (drought
     # followed by heavy rain or watering) encourage rapid growth during

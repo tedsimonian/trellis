@@ -5,8 +5,10 @@
 # and Utah State wants ten weeks of a plant before it goes there.
 
 slug: aubergine
-version: 3
-common_name: Aubergine
+version: 4
+common_name: Eggplant
+regional_names:
+  GB: Aubergine
 scientific_name: Solanum melongena
 crop_family: solanaceae
 crop_category: vegetable_fruit
@@ -269,7 +271,7 @@ harvest:
   ripeness_cues:
     - The skin is glossy rather than dull, and it springs back when you press it
     - The fruit is {{15.2 cm}} to {{20.3 cm}} long on the common long-fruited kinds
-    - Cut the stalk with secateurs rather than pulling, because the stem is woody and tears
+    - Cut the stalk with pruners rather than pulling, because the stem is woody and tears
   # Minnesota and Utah State both describe a fruit that goes dull and spongy, but
   # neither ties it to a number of days. See the conflict note.
   confidence: medium

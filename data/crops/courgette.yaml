@@ -17,8 +17,10 @@
 # record that carries both sexes and answers nothing at the flowering stage.
 
 slug: courgette
-version: 4
-common_name: Courgette
+version: 5
+common_name: Zucchini
+regional_names:
+  GB: Courgette
 scientific_name: Cucurbita pepo
 gbif_usage_key: 2874508
 crop_family: cucurbit
@@ -656,7 +658,7 @@ stages:
       # This is the female flower, and it is the answer to the worry the
       # `First flowers falling` problem below describes. Utah State: female
       # flowers have small fruits behind the flowers.
-      prompt: Is there a tiny courgette already formed behind one of the flowers?
+      prompt: Is there a tiny zucchini already formed behind one of the flowers?
     typical_duration_days: { min: 3, max: 5 }
     water_mm_per_week: 50.8
     frost_tolerance_at_stage: tender
@@ -700,10 +702,10 @@ problems:
       - No small fruit behind any flower that has opened so far
     stages_affected: [flowering]
     conditions_that_favour_it: >-
-      The start of flowering on every courgette plant, and nothing is wrong. For
+      The start of flowering on every zucchini plant, and nothing is wrong. For
       the first week or two the plant opens male flowers only: they carry the
       pollen and never set fruit, so they open and fall. The female flowers open
-      after that and each one has a tiny courgette already formed behind the
+      after that and each one has a tiny zucchini already formed behind the
       petals. Watch for that, and leave those flowers to the bees.
     severity: low
   - kind: pest
@@ -718,7 +720,7 @@ problems:
     name: Powdery mildew
     symptoms:
       - A white dusty coating on the upper side of the older leaves
-      - Leaves yellow and dry out from the centre of the plant outwards
+      - Leaves yellow and dry out from the center of the plant outwards
     stages_affected: [vegetative, flowering, fruiting, harvest]
     conditions_that_favour_it: Warm days, cool nights and crowded plants that dry slowly
     severity: moderate

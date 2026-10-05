@@ -5,7 +5,6 @@ import {
   calendarOf,
   type CalendarDay,
   type Container,
-  dayAndShortMonth,
   differenceInDays,
   endOfLastDay,
   type Exposure,
@@ -1072,7 +1071,7 @@ function hardeningCopy(
   plantingOut: Date,
 ): HardeningCopy {
   const plant_name = crop.common_name.toLowerCase();
-  const planting_out_date = dayAndShortMonth(formatIsoDate(plantingOut));
+  const planting_out_date = formatIsoDate(plantingOut);
   if (step.day === 1) {
     return {
       templateId: 'harden_off.first_day',
@@ -2368,7 +2367,7 @@ function acquisitionCopy(
 ): AcquisitionCopy {
   const terms: AcquisitionTerms = {
     plantName: need.item.crop.common_name.toLowerCase(),
-    neededBy: dayAndShortMonth(formatIsoDate(dates.inHandBy)),
+    neededBy: formatIsoDate(dates.inHandBy),
     whileTheJobStands: dates.whileTheJobStands,
     place,
   };
@@ -2812,7 +2811,7 @@ function finishedSlotValues(
   const slots: Record<string, SlotValue> = { plant_name: crop.common_name.toLowerCase() };
   if (triggers.emptyHanded !== null) slots['empty_handed_count'] = triggers.emptyHanded;
   if (triggers.pickingRanOutOn !== null) {
-    slots['picking_ran_out_on'] = dayAndShortMonth(triggers.pickingRanOutOn);
+    slots['picking_ran_out_on'] = triggers.pickingRanOutOn;
   }
   return slots;
 }
@@ -2892,7 +2891,7 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
         job,
         plant_name: crop.common_name.toLowerCase(),
         container_label: containerLabel(context, planting.container_id),
-        closed_on: dayAndShortMonth(lastUsableDate(missed)),
+        closed_on: lastUsableDate(missed),
       },
       weather_dependent: false,
       window_start: bounds.start,

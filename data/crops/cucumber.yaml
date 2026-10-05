@@ -17,7 +17,7 @@
 # numbers nobody stated.
 
 slug: cucumber
-version: 4
+version: 5
 common_name: Cucumber
 scientific_name: Cucumis sativus
 gbif_usage_key: 2874569
@@ -708,7 +708,7 @@ problems:
     name: Powdery mildew
     symptoms:
       - A white dusty coating on the upper side of the older leaves
-      - Leaves yellow and dry out from the centre of the plant outwards
+      - Leaves yellow and dry out from the center of the plant outwards
     stages_affected: [vegetative, flowering, fruiting, harvest]
     conditions_that_favour_it: Warm days, cool nights and crowded plants that dry slowly
     severity: moderate

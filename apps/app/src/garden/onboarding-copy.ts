@@ -637,7 +637,7 @@ export const THERMOMETER_LABEL = {
 export const GREENHOUSE_STRUCTURE_LABEL = {
   freestanding_glass: 'Glass, freestanding',
   freestanding_polycarbonate: 'Plastic panels, freestanding',
-  polytunnel: 'A polytunnel',
+  polytunnel: 'A hoop house',
   lean_to: 'Built against a house wall',
   cold_frame: 'A cold frame with a lid',
   window_greenhouse: 'A mini greenhouse on a windowsill',

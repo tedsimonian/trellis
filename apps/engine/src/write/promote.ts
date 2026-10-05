@@ -1,5 +1,11 @@
 import { send } from '@trellis/db/postgrest';
-import type { JudgedCandidate, Task, TaskCandidate, UnitPreferences } from '@trellis/domain';
+import type {
+  DateOrder,
+  JudgedCandidate,
+  Task,
+  TaskCandidate,
+  UnitPreferences,
+} from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 import { z } from 'zod';
 
@@ -80,10 +86,11 @@ export async function promoteTasks(
   approved: readonly ApprovedCandidate[],
   at: Date,
   units: UnitPreferences,
+  order: DateOrder,
 ): Promise<readonly Task[]> {
   const released: Task[] = [];
   for (const entry of approved) {
-    const task = synthesise(entry.candidate, at, units);
+    const task = synthesise(entry.candidate, at, units, order);
     released.push({ ...task, id: await promoteOne(client, entry.candidateRowId, task) });
   }
   return released;

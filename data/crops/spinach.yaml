@@ -5,7 +5,7 @@
 # frost date.
 
 slug: spinach
-version: 3
+version: 4
 common_name: Spinach
 scientific_name: Spinacia oleracea
 crop_family: amaranthaceae
@@ -348,7 +348,7 @@ harvest:
   # Utah State: leaves "may be picked any time before the flower stalk forms".
   ripeness_cues:
     - The outer leaves are big enough to be worth eating and the middle of the plant is still flat
-    - Nothing is rising out of the centre. A stalk pushing up means the picking is nearly over
+    - Nothing is rising out of the center. A stalk pushing up means the picking is nearly over
     - Take the outer leaves and leave the small ones in the middle to grow on
   # Utah State ties the flower stalk to bitter or off flavours, and Maryland says
   # to make a final harvest when the plants send up flower stalks.
@@ -488,7 +488,7 @@ stages:
   - stage_key: harvest
     entry_condition:
       kind: user_observation
-      prompt: Are the outer leaves big enough to pick, with nothing rising out of the centre of the plant?
+      prompt: Are the outer leaves big enough to pick, with nothing rising out of the center of the plant?
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy
     task_cadence_days: 4
@@ -516,7 +516,7 @@ problems:
     name: Downy mildew
     symptoms:
       - Pale yellow patches on the top of a leaf with no clear edge to them
-      - A grey or purple furry growth on the underside, directly behind each patch
+      - A gray or purple furry growth on the underside, directly behind each patch
     stages_affected: [seedling, vegetative, harvest]
     conditions_that_favour_it: Cool damp weather, crowded rows, and leaves that stay wet overnight
     severity: high

@@ -333,6 +333,7 @@ export const cropRecordSchema = z.strictObject({
   slug: z.string().regex(/^[a-z][a-z0-9-]*$/),
   version: z.number().int().positive(),
   common_name: z.string().min(1),
+  regional_names: z.record(z.string().regex(/^[A-Z]{2}$/), z.string().min(1)).optional(),
   scientific_name: z.string().min(1),
   /** GBIF owns this vocabulary, so there is no local list for the key to be checked against. */
   gbif_usage_key: z.number().int().positive().optional(),

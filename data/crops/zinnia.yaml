@@ -6,7 +6,7 @@
 # season early.
 
 slug: zinnia
-version: 4
+version: 5
 common_name: Zinnia
 scientific_name: Zinnia elegans
 crop_family: asteraceae
@@ -486,7 +486,7 @@ stages:
   - stage_key: flowering
     entry_condition:
       kind: user_observation
-      prompt: Is there a bud at the top of a stem showing colour between the green scales?
+      prompt: Is there a bud at the top of a stem showing color between the green scales?
     typical_duration_days: { min: 5, max: 14 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
@@ -524,7 +524,7 @@ problems:
   - kind: disease
     name: Alternaria leaf spot
     symptoms:
-      - Round reddish brown spots on the leaves, each with a pale grey centre
+      - Round reddish brown spots on the leaves, each with a pale gray center
       - Spots on the petals, and stems that darken and die back above them
     stages_affected: [vegetative, flowering, harvest]
     conditions_that_favour_it: A warm wet spell, and plants standing close enough that the leaves stay damp

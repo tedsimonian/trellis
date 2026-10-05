@@ -5,7 +5,7 @@
 # late (p90) frost date.
 
 slug: cantaloupe
-version: 4
+version: 5
 common_name: Cantaloupe
 scientific_name: Cucumis melo
 crop_family: cucurbit
@@ -298,7 +298,7 @@ harvest:
   harvest_window_days: { min: 14, max: 21 }
   ripeness_cues:
     - The stem slips away from the fruit at a light touch instead of having to be cut
-    - The background skin colour has turned from green to yellow under the netting
+    - The background skin color has turned from green to yellow under the netting
     - Pick each melon as it ripens, because they do not all come at once
   confidence: medium
   field_confidence:
@@ -462,7 +462,7 @@ problems:
     name: Cucumber beetle
     symptoms:
       - Small striped or spotted beetles feeding on the leaves and the vines
-      - Plants losing vigour, and whole vines wilting where the grubs have reached the roots
+      - Plants losing vigor, and whole vines wilting where the grubs have reached the roots
     stages_affected: [seedling, vegetative, flowering, fruiting, harvest]
     conditions_that_favour_it: Warm weather from the moment the seedlings appear, which is when the beetles find them
     severity: high

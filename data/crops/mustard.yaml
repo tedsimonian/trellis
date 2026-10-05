@@ -4,7 +4,7 @@
 # takes it from seed to a full-sized leaf in as little as forty days.
 
 slug: mustard
-version: 4
+version: 5
 common_name: Mustard
 scientific_name: Brassica juncea
 crop_family: brassica
@@ -410,7 +410,7 @@ problems:
     name: Aphid
     symptoms:
       - Small soft insects packed along the growing tips and under the young leaves
-      - Sticky shine on the leaves below them, sometimes with black mould growing on it
+      - Sticky shine on the leaves below them, sometimes with black mold growing on it
     stages_affected: [seedling, vegetative, harvest]
     conditions_that_favour_it: Soft growth after a heavy feed, and warm still weather
     severity: moderate

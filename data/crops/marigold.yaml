@@ -14,7 +14,7 @@
 # the gardener rather than the `harvest.pick` template written for fruit.
 
 slug: marigold
-version: 4
+version: 5
 common_name: French marigold
 scientific_name: Tagetes patula
 crop_family: asteraceae
@@ -439,7 +439,7 @@ harvest:
   # bloom from spring until frost", and Clemson and Wisconsin both tie the next
   # flush of flowers to taking the old blooms off before they seed.
   ripeness_cues:
-    - The head is fully open and its colour is even, with no brown creeping into the outer petals
+    - The head is fully open and its color is even, with no brown creeping into the outer petals
     - There are unopened buds behind it on the same plant, so cutting this one costs nothing
   # Clemson's annuals sheet: "As flowers fade, remove them before seeds are
   # formed." Wisconsin: deadhead old blooms "to encourage new blooms and reduce
@@ -593,7 +593,7 @@ stages:
   - stage_key: flowering
     entry_condition:
       kind: user_observation
-      prompt: Are there tight buds showing colour at the tips of the stems?
+      prompt: Are there tight buds showing color at the tips of the stems?
     typical_duration_days: { min: 3, max: 10 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
@@ -623,7 +623,7 @@ problems:
   - kind: pest
     name: Spider mite
     symptoms:
-      - Pale stippling across the upper side of the leaves, as though the colour has been sucked out
+      - Pale stippling across the upper side of the leaves, as though the color has been sucked out
       - Fine webbing between the leaves and the stem
     stages_affected: [vegetative, flowering, harvest]
     conditions_that_favour_it: A hot dry spell, especially on a plant under a wall or a fence where the air does not move
@@ -640,7 +640,7 @@ problems:
     name: Japanese beetle
     symptoms:
       - Metallic green and copper beetles sitting openly on the flowers
-      - Petals chewed away from the outside in, leaving the centre of the head bare
+      - Petals chewed away from the outside in, leaving the center of the head bare
     stages_affected: [flowering, harvest]
     conditions_that_favour_it: Midsummer, and a lawn nearby that the grubs came out of
     severity: moderate
@@ -655,7 +655,7 @@ problems:
   - kind: disease
     name: Aster yellows
     symptoms:
-      - Flowers come out deformed, often green where they should be coloured
+      - Flowers come out deformed, often green where they should be colored
       - The plant is stunted and its new growth is yellow and spindly
     stages_affected: [flowering, harvest]
     conditions_that_favour_it: A season with leafhoppers about, which is what carries it from plant to plant

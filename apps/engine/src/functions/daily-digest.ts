@@ -33,6 +33,7 @@ async function digestFor(
     at,
     timeZone: subscriber.timeZone,
     units: subscriber.units,
+    dateOrder: subscriber.dateOrder,
   });
   const outcome = await deliver(
     client,

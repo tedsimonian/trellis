@@ -135,12 +135,12 @@ const METRIC_LENGTH_BANDS: readonly {
 
 const VOLUME_WORDS: Readonly<Record<VolumeUnit, { readonly one: string; readonly many: string }>> =
   {
-    l: { one: 'litre', many: 'litres' },
+    l: { one: 'liter', many: 'liters' },
     gal: { one: 'gallon', many: 'gallons' },
   };
 
 const AREA_UNIT_NAME: Readonly<Record<UnitSystem, string>> = {
-  metric: 'square metre',
+  metric: 'square meter',
   imperial: 'square yard',
 };
 
