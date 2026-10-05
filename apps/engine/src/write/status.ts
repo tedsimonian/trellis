@@ -10,7 +10,11 @@ export interface StatusChange {
   readonly reason: StatusReason;
   readonly detail: string;
   readonly effectiveAt: Date;
-  readonly diary: StatusDiaryLines;
+  readonly diary: StatusDiaryLines | null;
+}
+
+function diaryParameters(diary: StatusDiaryLines | null): Record<string, string> {
+  return diary === null ? {} : { p_diary_headline: diary.headline, p_diary_note: diary.note };
 }
 
 export async function setTaskStatus(client: EngineClient, change: StatusChange): Promise<boolean> {
@@ -23,8 +27,7 @@ export async function setTaskStatus(client: EngineClient, change: StatusChange):
       p_reason: change.reason,
       p_detail: change.detail,
       p_effective: change.effectiveAt.toISOString(),
-      p_diary_headline: change.diary.headline,
-      p_diary_note: change.diary.note,
+      ...diaryParameters(change.diary),
     }),
   );
   return data === true;

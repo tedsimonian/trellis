@@ -3,6 +3,7 @@ import { inngest } from '../inngest.js';
 import { composeDigest } from '../notify/digest.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { createPushSender } from '../notify/push.js';
+import { readJobGrounds, readPhoneAnswers } from '../read/answers.js';
 import { readDigestSubscribers, subscribersDueAt, type DigestSubscriber } from '../read/reach.js';
 import { readOwnedSpaceIds } from '../read/space.js';
 import { readOpenTasksAcross } from '../read/tasks.js';
@@ -30,6 +31,8 @@ async function digestFor(
   const tasks = await readOpenTasksAcross(client, spaceIds);
   const message = composeDigest({
     tasks,
+    answers: await readPhoneAnswers(client, spaceIds, tasks),
+    grounds: await readJobGrounds(client, spaceIds),
     at,
     timeZone: subscriber.timeZone,
     units: subscriber.units,

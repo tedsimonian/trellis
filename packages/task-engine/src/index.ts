@@ -15,6 +15,7 @@ export * from './insisted.js';
 export * from './move.js';
 export * from './observe.js';
 export * from './once.js';
+export * from './phone-answer.js';
 export * from './plant-count.js';
 export * from './planting-out.js';
 export * from './templates.js';

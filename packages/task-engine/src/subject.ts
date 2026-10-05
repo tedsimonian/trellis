@@ -1,5 +1,6 @@
 import {
   JOB_SUBJECT_BY_FAMILY,
+  type Container,
   type GardenSpace,
   type JobSubject,
   type Planting,
@@ -11,27 +12,35 @@ import {
 import { familyOf, workGroupOf } from './templates.js';
 import { plantingIdsWateredBy } from './watering.js';
 
-export function cropInContainerKey(planting: Planting): string {
+export interface JobGround {
+  readonly id: string;
+  readonly containers: readonly Pick<Container, 'id' | 'kind'>[];
+  readonly plantings: readonly Pick<Planting, 'id' | 'container_id' | 'crop_slug'>[];
+}
+
+type PlantingOfAJob = JobGround['plantings'][number];
+
+export function cropInContainerKey(planting: Pick<Planting, 'container_id' | 'crop_slug'>): string {
   return `${planting.container_id}|${planting.crop_slug}`;
 }
 
-export function containerKey(planting: Planting): string {
+export function containerKey(planting: Pick<Planting, 'container_id'>): string {
   return planting.container_id;
 }
 
-const KEY_BY_SUBJECT: Readonly<Record<JobSubject, (planting: Planting) => string>> = {
+const KEY_BY_SUBJECT: Readonly<Record<JobSubject, (planting: PlantingOfAJob) => string>> = {
   the_planting: (planting) => planting.id,
   the_crop_in_the_container: cropInContainerKey,
   the_container: containerKey,
 };
 
-function watersAPlanter(space: GardenSpace, planting: Planting, family: TaskFamily): boolean {
+function watersAPlanter(space: JobGround, planting: PlantingOfAJob, family: TaskFamily): boolean {
   if (!watersThePlant(family)) return false;
   return space.containers.find((row) => row.id === planting.container_id)?.kind === 'container';
 }
 
 export function jobSubjectKey(
-  space: GardenSpace,
+  space: JobGround,
   plantingId: string | null,
   family: TaskFamily,
 ): string {
