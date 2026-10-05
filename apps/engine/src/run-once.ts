@@ -50,6 +50,7 @@ function report(at: Date, swept: SweepResult, pass: PassResult): string {
     {
       at: at.toISOString(),
       expired: swept.expired.map((task) => task.headline),
+      filed: swept.filed.map((task) => task.headline),
       cancelled: pass.cancelled.map((entry) => ({ task: entry.task.id, why: entry.detail })),
       judged: pass.judged.map((entry) => ({
         template: entry.candidate.template_id,

@@ -10,11 +10,11 @@ Serves two routes. `/api/inngest`, from `apps/engine/src/handler.ts`, is Inngest
 functions `apps/engine/src/index.ts` exports. `/api/identity`, from `apps/engine/src/identity/handler.ts`,
 answers a `DELETE` carrying a gardener's own session by deleting the sign-in identity behind it.
 
-| Function          | Fires on                   |                                                                                                                                     |
-| ----------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `dailyPass`       | `TZ=UTC 0 * * * *`         | A pass over every live space where it is hour 5 in that space's own timezone, after expiring the windows that closed with no answer |
-| `dailyDigest`     | `TZ=UTC 0 * * * *`         | The day's one message, to every gardener whose own chosen hour it is                                                                |
-| `forecastChanged` | `trellis/forecast.changed` | A pass over the one space the event names                                                                                           |
+| Function          | Fires on                   |                                                                                                                                                                   |
+| ----------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dailyPass`       | `TZ=UTC 0 * * * *`         | A pass over every live space where it is hour 5 in that space's own timezone, after filing the closed windows the phone answered and expiring the ones nobody did |
+| `dailyDigest`     | `TZ=UTC 0 * * * *`         | The day's one message, to every gardener whose own chosen hour it is                                                                                              |
+| `forecastChanged` | `trellis/forecast.changed` | A pass over the one space the event names                                                                                                                         |
 
 `dailyPass` and `forecastChanged` share `runSpacePass` in `apps/engine/src/pipeline/pass.ts`: assemble,
 generate and validate through `@trellis/task-engine`, review through `@trellis/agent`, refuse what will

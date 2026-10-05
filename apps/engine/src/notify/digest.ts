@@ -6,9 +6,9 @@ import {
   type TaskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
-import { retell } from '@trellis/task-engine';
+import { answeredOnThePhone, retell, type JobGround, type PhoneAnswer } from '@trellis/task-engine';
 
-import { weekdayIn } from '../timezone.js';
+import { calendarDayIn, weekdayIn } from '../timezone.js';
 import { NOTHING_TO_DO_TODAY, bodyIfItFits, moreTodayLine, nextTaskLine } from './copy.js';
 import type { Notification } from './message.js';
 import { firstBy } from './order.js';
@@ -21,6 +21,8 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface DigestInput {
   readonly tasks: readonly Task[];
+  readonly answers: readonly PhoneAnswer[];
+  readonly grounds: ReadonlyMap<string, JobGround>;
   readonly at: Date;
   readonly timeZone: string;
   readonly units: UnitPreferences;
@@ -92,14 +94,23 @@ function quietDigest(next: Task | null, timeZone: string): Notification {
   };
 }
 
+function stillAsked(input: DigestInput): readonly Task[] {
+  const today = calendarDayIn(input.timeZone, input.at);
+  return input.tasks.filter((task) => {
+    const ground = input.grounds.get(task.garden_space_id);
+    return ground === undefined || !answeredOnThePhone(ground, task, input.answers, today);
+  });
+}
+
 export function composeDigest(input: DigestInput): Notification {
+  const tasks = stillAsked(input);
   const named = firstBy(
-    input.tasks.filter((task) => isAskingNow(task, input.at)),
+    tasks.filter((task) => isAskingNow(task, input.at)),
     byNearerEnd,
   );
   if (named !== null) {
-    const openToday = input.tasks.filter((task) => isOpenToday(task, input.at)).length;
+    const openToday = tasks.filter((task) => isOpenToday(task, input.at)).length;
     return activeDigest(named, openToday - 1, input.units, input.dateOrder);
   }
-  return quietDigest(nextToOpen(input.tasks, input.at), input.timeZone);
+  return quietDigest(nextToOpen(tasks, input.at), input.timeZone);
 }

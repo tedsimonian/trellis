@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  addDays,
+  calendarDay,
+  defaultUnitPreferences,
+  type CalendarDay,
+  type Task,
+} from '@trellis/domain';
+import { retell, type JobGround, type PhoneAnswer } from '@trellis/task-engine';
+
+import { composeDigest } from './digest.js';
+
+const SPACE = 'space-greenhouse';
+const TODAY = calendarDay('2027-05-10');
+const YESTERDAY = calendarDay('2027-05-09');
+const AT = new Date('2027-05-10T13:00:00Z');
+const OPENED = new Date('2027-05-10T00:00:00Z');
+const TIME_ZONE = 'America/Chicago';
+const units = defaultUnitPreferences('US');
+
+const ground: JobGround = {
+  id: SPACE,
+  containers: [{ id: 'bench', kind: 'plot' }],
+  plantings: [
+    { id: 'tomato', container_id: 'bench', crop_slug: 'cherry-tomato' },
+    { id: 'basil', container_id: 'bench', crop_slug: 'basil' },
+  ],
+};
+
+function released(
+  task: Pick<Task, 'id' | 'planting_id' | 'template_id' | 'headline' | 'urgency'> & {
+    readonly days: number;
+  },
+): Task {
+  const { days, ...named } = task;
+  return {
+    ...named,
+    garden_space_id: SPACE,
+    subject_task_id: null,
+    candidate_id: task.id,
+    slot_values: {},
+    crop_version: 1,
+    card_body: 'Before dark.',
+    instructions: 'Before dark.',
+    success_criterion: 'It is done.',
+    diary_headline: null,
+    diary_note: null,
+    weather_dependent: true,
+    window_start: OPENED,
+    window_end: addDays(OPENED, days),
+    status: 'released',
+    created_at: new Date('2027-05-09T10:00:00Z'),
+  };
+}
+
+const frost = released({
+  id: 'frost',
+  planting_id: 'tomato',
+  template_id: 'frost.protect.cover',
+  headline: 'Cover the tomatoes tonight',
+  urgency: 5,
+  days: 1,
+});
+
+const water = released({
+  id: 'water',
+  planting_id: 'basil',
+  template_id: 'water.greenhouse.under_cover',
+  headline: 'Water the basil',
+  urgency: 3,
+  days: 2,
+});
+
+function frostAnswer(answer: PhoneAnswer['answer'], on: CalendarDay): PhoneAnswer {
+  return {
+    task_key: `phone-space:phone-basil:frost.protect:${YESTERDAY}`,
+    answer,
+    answered_on: on,
+    occurred_at: new Date(`${on}T15:00:00Z`),
+    card: {
+      garden_space_id: SPACE,
+      planting_id: 'basil',
+      template_id: 'frost.protect.cover',
+      window_start: new Date('2027-05-09T00:00:00Z'),
+      window_end: new Date('2027-05-11T00:00:00Z'),
+    },
+  };
+}
+
+function digestWith(answers: readonly PhoneAnswer[]) {
+  return composeDigest({
+    tasks: [frost, water],
+    answers,
+    grounds: new Map([[SPACE, ground]]),
+    at: AT,
+    timeZone: TIME_ZONE,
+    units,
+    dateOrder: 'month_first',
+  });
+}
+
+function headlineOf(task: Task): string {
+  return retell(task, units, 'month_first').headline;
+}
+
+await test('the daily message names the nearest task nobody has answered', () => {
+  assert.equal(digestWith([]).title, headlineOf(frost));
+});
+
+await test('a task answered on the phone is left out of the daily message', () => {
+  for (const answer of ['done', 'declined', 'not-yet'] as const) {
+    const message = digestWith([frostAnswer(answer, YESTERDAY)]);
+    assert.equal(message.title, headlineOf(water), `named after a ${answer} answer`);
+    assert.ok(!(message.body ?? '').includes('more today'), `counted after a ${answer} answer`);
+  }
+});
+
+await test('not today keeps a task out of that day’s message only', () => {
+  assert.equal(digestWith([frostAnswer('not-today', TODAY)]).title, headlineOf(water));
+  assert.equal(digestWith([frostAnswer('not-today', YESTERDAY)]).title, headlineOf(frost));
+});
+
+await test('a later not today stands over an earlier done', () => {
+  const done = { ...frostAnswer('done', YESTERDAY), occurred_at: new Date('2027-05-09T10:00:00Z') };
+  assert.equal(digestWith([done, frostAnswer('not-today', YESTERDAY)]).title, headlineOf(frost));
+});

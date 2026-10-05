@@ -14,6 +14,12 @@ export function supersededLines(headline: string): StatusDiaryLines {
   };
 }
 
+export const SAID_DONE = 'You said you did it.';
+
+export function saidNotDoneLines(headline: string): StatusDiaryLines {
+  return { headline: `Not done: ${headline}`, note: "You said you didn't do it." };
+}
+
 export function assumedNotDoneLines(headline: string): StatusDiaryLines {
   return {
     headline: `Marked not done: ${headline}`,

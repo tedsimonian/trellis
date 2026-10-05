@@ -12,20 +12,24 @@ import {
 } from '@trellis/domain';
 import {
   confirmationOpportunityDays,
-  generateCandidates,
+  settledOnThePhone,
+  settlingAnswer,
   synthesise,
-  validateCandidates,
+  type PhoneAnswer,
 } from '@trellis/task-engine';
 
 import {
+  SAID_DONE,
   assumedNotDoneLines,
   cancelledLines,
+  saidNotDoneLines,
   supersededLines,
   type StatusDiaryLines,
 } from '../copy.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
+import { readJobGrounds, readPhoneAnswers } from '../read/answers.js';
 import { candidateKey, readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
 import { readNotificationAnswers } from '../read/reach.js';
 import { WHOLE_RECORD, type CropFault } from '../read/space.js';
@@ -35,16 +39,12 @@ import type { EngineClient } from '../supabase.js';
 import { calendarDayIn } from '../timezone.js';
 import { promoteTasks, recordCandidates, type ApprovedCandidate } from '../write/promote.js';
 import { writeAgentRun } from '../write/runs.js';
-import { setTaskStatus } from '../write/status.js';
+import { setTaskStatus, type StatusChange } from '../write/status.js';
 import { assemblePass } from './assemble.js';
 import { writeClauses } from './clause.js';
 import { reviewCandidates } from './review.js';
-import {
-  cancellationsToFile,
-  revalidate,
-  supersededTasks,
-  type Cancellation,
-} from './revalidate.js';
+import { isStillOpen, judgeTheDay } from './judge.js';
+import { cancellationsToFile, type Cancellation } from './revalidate.js';
 import { forecastSummary, gardenSummary } from './summary.js';
 
 export interface PassResult {
@@ -109,18 +109,6 @@ function refuseUnrenderable(
     }
   }
   return { judged: rewritten, skipped };
-}
-
-function tasksOfSoundCrops(
-  space: GardenSpace,
-  openTasks: readonly Task[],
-  skipped: readonly CropFault[],
-): readonly Task[] {
-  const lost = new Set(skipped.map((fault) => fault.slug));
-  const unread = new Set(
-    space.plantings.filter((row) => lost.has(row.crop_slug)).map((row) => row.id),
-  );
-  return openTasks.filter((task) => task.planting_id === null || !unread.has(task.planting_id));
 }
 
 const NO_SUCH_SPACE = null;
@@ -229,24 +217,13 @@ export async function runSpacePass(
   const { context, state, forecast } = assembled;
   const dateOrder = dateOrderOf(state.profile.locale);
 
-  const { candidates, held } = generateCandidates(context);
-
-  const proposed = revalidate(
-    context.space,
-    tasksOfSoundCrops(context.space, context.openTasks, state.skipped),
+  const answers = await readPhoneAnswers(client, [spaceId], context.openTasks);
+  const {
     candidates,
-    held,
-    context.forecast,
-    at,
-    context.today,
-  );
-
-  const stillOpenTasks = context.openTasks.filter(isStillOpen(proposed));
-  const { judged: validatorJudged, validated } = validateCandidates(
-    { ...context, openTasks: stillOpenTasks },
-    candidates,
-    supersededTasks(proposed),
-  );
+    proposed,
+    judged: validatorJudged,
+    validated,
+  } = judgeTheDay(context, answers, state.skipped);
 
   const decided = await readDecidedCandidates(
     client,
@@ -307,8 +284,13 @@ export async function runSpacePass(
   await cancelAll(client, cancellations, at);
 
   const stillOpen = [...context.openTasks.filter(isStillOpen(cancellations)), ...released];
+  const settled = settledOnThePhone(
+    context.space,
+    stillOpen,
+    released.length === 0 ? answers : await readPhoneAnswers(client, [spaceId], stillOpen),
+  );
   const interrupt = await raiseFrostInterrupt(client, push, {
-    tasks: stillOpen,
+    tasks: stillOpen.filter((task) => !settled.has(task.id)),
     forecast: context.forecast,
     at,
     units: context.units,
@@ -338,11 +320,6 @@ interface InterruptContext {
   readonly timeZone: string;
 }
 
-function isStillOpen(cancelled: readonly Cancellation[]): (task: Task) => boolean {
-  const gone = new Set(cancelled.map((cancellation) => cancellation.task.id));
-  return (task) => !gone.has(task.id);
-}
-
 async function raiseFrostInterrupt(
   client: EngineClient,
   push: PushSender,
@@ -363,10 +340,61 @@ async function raiseFrostInterrupt(
 export interface SweepResult {
   readonly gardenSpaceId: string;
   readonly expired: readonly Task[];
+  readonly filed: readonly Task[];
 }
 
 function questionRanOut(task: Task, at: Date): boolean {
   return differenceInDays(task.window_end, at) > confirmationOpportunityDays(task);
+}
+
+function heardAt(task: Task, answer: PhoneAnswer, at: Date): Date {
+  const said = Math.min(answer.occurred_at.getTime(), at.getTime());
+  return new Date(Math.max(said, task.created_at.getTime()));
+}
+
+// Decision 0050: when and how a phone answer is filed.
+function filingOf(task: Task, answer: PhoneAnswer, at: Date): StatusChange {
+  if (answer.answer === 'done') {
+    return {
+      taskId: task.id,
+      status: 'completed',
+      reason: 'user_completed',
+      detail: SAID_DONE,
+      effectiveAt: heardAt(task, answer, at),
+      diary: null,
+    };
+  }
+  const lines = saidNotDoneLines(task.headline);
+  return {
+    taskId: task.id,
+    status: 'expired',
+    reason: 'user_declined',
+    detail: lines.note,
+    effectiveAt: heardAt(task, answer, at),
+    diary: lines,
+  };
+}
+
+function expiryOf(task: Task): StatusChange {
+  return {
+    taskId: task.id,
+    status: 'expired',
+    reason: 'window_elapsed_no_response',
+    detail: assumedNotDoneLines(task.headline).note,
+    effectiveAt: task.window_end,
+    diary: assumedNotDoneLines(task.headline),
+  };
+}
+
+async function answersToTheClosed(
+  client: EngineClient,
+  spaceId: string,
+  closed: readonly Task[],
+): Promise<(task: Task) => PhoneAnswer | null> {
+  if (closed.length === 0) return () => null;
+  const ground = (await readJobGrounds(client, [spaceId])).get(spaceId);
+  const answers = await readPhoneAnswers(client, [spaceId], closed);
+  return (task) => (ground === undefined ? null : settlingAnswer(ground, task, answers));
 }
 
 export async function runExpirySweep(
@@ -374,18 +402,19 @@ export async function runExpirySweep(
   spaceId: string,
   at: Date,
 ): Promise<SweepResult> {
-  const givenUp = (await readUnansweredTasks(client, spaceId, at)).filter((task) =>
-    questionRanOut(task, at),
-  );
-  for (const task of givenUp) {
-    await setTaskStatus(client, {
-      taskId: task.id,
-      status: 'expired',
-      reason: 'window_elapsed_no_response',
-      detail: assumedNotDoneLines(task.headline).note,
-      effectiveAt: task.window_end,
-      diary: assumedNotDoneLines(task.headline),
-    });
+  const closed = await readUnansweredTasks(client, spaceId, at);
+  const answerTo = await answersToTheClosed(client, spaceId, closed);
+  const expired: Task[] = [];
+  const filed: Task[] = [];
+  for (const task of closed) {
+    const answer = answerTo(task);
+    if (answer !== null) {
+      await setTaskStatus(client, filingOf(task, answer, at));
+      filed.push(task);
+    } else if (questionRanOut(task, at)) {
+      await setTaskStatus(client, expiryOf(task));
+      expired.push(task);
+    }
   }
-  return { gardenSpaceId: spaceId, expired: givenUp };
+  return { gardenSpaceId: spaceId, expired, filed };
 }

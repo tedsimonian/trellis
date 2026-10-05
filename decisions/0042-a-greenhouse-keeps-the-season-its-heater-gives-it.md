@@ -52,11 +52,6 @@ card's window runs to the last day of that hot spell in the forecast, so one war
 
 - A released card built from a template this decision retired is cancelled by
   `supabase/migrations/0080_a_retired_greenhouse_card_is_closed.sql`.
-- The server engine reads only released cards as open, so a vent card can be raised again on the
-  next hot day of the same spell there. The phone keeps an answered card open until its window
-  ends. The server cannot know a phone answer today: answers are keyed by the phone's own card id
-  and never reach a server task. The gap stays until phone answers are linked to server tasks. The
-  heat cards have the same gap.
 - The thermometer reading card repeats about every two days, because the app never records a
   reading. A gardener who says they have a thermometer now sees it.
 - Succession sowing is still timed outdoors only.

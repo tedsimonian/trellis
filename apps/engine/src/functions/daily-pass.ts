@@ -70,7 +70,7 @@ export const dailyPass = inngest.createFunction(
     for (const spaceId of due) {
       await step.run(`expire-${spaceId}`, async () => {
         const swept = await runExpirySweep(client, spaceId, at);
-        return { expired: swept.expired.length };
+        return { expired: swept.expired.length, filed: swept.filed.length };
       });
       passes.push(
         await step.run(`pass-${spaceId}`, async () => {
