@@ -20,7 +20,7 @@ import { logFailure } from '../crash/log';
 
 import type { ContainerSize } from '../model/season';
 import type { GardenEdit } from './edits';
-import { plantingIdentityFor } from '../model/identities';
+import { plantingIdentityFor, withPlantingIdentities } from '../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
 export type SetSpaceNameCall = (
@@ -259,16 +259,38 @@ async function sendName(
   return outcome;
 }
 
+// A plant moved to another space is named in the ledger of the space it left.
+async function plantingIdentityHeld(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  plantingId: string,
+): Promise<string | null> {
+  const here = plantingIdentityFor(minted, plantingId);
+  if (here !== null) return here;
+  for (const other of Object.values(await steps.readIdentities())) {
+    const there = plantingIdentityFor(other, plantingId);
+    if (there !== null) return there;
+  }
+  return null;
+}
+
 async function sendMove(
   steps: EditWriteSteps,
   minted: MintedGarden,
   edit: Extract<GardenEdit, { kind: 'moved' }>,
 ): Promise<SendOutcome> {
-  const planting = plantingIdentityFor(minted, edit.plantingId);
+  const planting = await plantingIdentityHeld(steps, minted, edit.plantingId);
   if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
   const container = minted.containers[edit.containerId];
   if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
-  return landed(await steps.setContainer(planting, container));
+  const outcome = landed(await steps.setContainer(planting, container));
+  if (outcome === 'sent' && plantingIdentityFor(minted, edit.plantingId) === null) {
+    await steps.remember(
+      edit.spaceId,
+      withPlantingIdentities(minted, { [edit.plantingId]: planting }),
+    );
+  }
+  return outcome;
 }
 
 async function sendPlace(
@@ -355,7 +377,7 @@ async function sendAboutAPlant(
   minted: MintedGarden,
   edit: PlantEdit,
 ): Promise<SendOutcome> {
-  const planting = plantingIdentityFor(minted, edit.plantingId);
+  const planting = await plantingIdentityHeld(steps, minted, edit.plantingId);
   if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
   return landed(await callFor(steps, planting, edit));
 }

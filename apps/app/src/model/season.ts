@@ -395,6 +395,37 @@ export function withPlantingMoved(
   }
 }
 
+export function withPlantingMovedToSpace(
+  wire: WireSeededSeason,
+  fromSpaceId: string,
+  plantingId: string,
+  toSpaceId: string,
+  containerId: string,
+): WireSeededSeason {
+  if (fromSpaceId === toSpaceId)
+    return withPlantingMoved(wire, fromSpaceId, plantingId, containerId);
+  const planting = wire.spaces
+    .find((held) => held.id === fromSpaceId)
+    ?.plantings.find((held) => held.id === plantingId);
+  const destination = wire.spaces.find((held) => held.id === toSpaceId);
+  if (planting === undefined) return wire;
+  if (destination?.containers.some((container) => container.id === containerId) !== true) {
+    return wire;
+  }
+  return {
+    ...wire,
+    spaces: wire.spaces.map((held) => {
+      if (held.id === fromSpaceId) {
+        return { ...held, plantings: held.plantings.filter((one) => one.id !== plantingId) };
+      }
+      if (held.id === toSpaceId) {
+        return { ...held, plantings: [...held.plantings, withContainer(planting, containerId)] };
+      }
+      return held;
+    }),
+  };
+}
+
 export function storedSeasonFrom(raw: unknown): WireSeededSeason {
   if (typeof raw !== 'object' || raw === null) throw new Error('A stored season is not an object.');
   return liftedSeason(raw as Readonly<Record<string, unknown>>);

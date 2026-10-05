@@ -50,6 +50,7 @@ import {
   ADD_A_SPACE,
   BACK_FROM_ADD_MORE,
   BACK_FROM_CHANGE_COUNT,
+  BACK_FROM_MOVE,
   BACK_FROM_STAGE,
   BACK_FROM_CONTAINER_ANSWER,
   BACK_FROM_CONTAINERS,
@@ -94,7 +95,7 @@ import {
 } from './garden/containers';
 import { useRestNotice } from './garden/use-rest-notice';
 import { useResume, useResumeCheckIn } from './garden/use-resume';
-import { moveScreen } from './garden/move';
+import { moveScreen, moveSpaceScreen, moveToScreen } from './garden/move';
 import {
   containerAfterRestAnswer,
   containerRestingScreen,
@@ -122,7 +123,7 @@ import { postContainer, postPlanting, readOwnSpaces } from './garden/post-planti
 import { publishContainer } from './garden/publish-container';
 import { publishPlantings } from './garden/publish-planting';
 import { nameRowFor, type NameTarget } from './garden/naming';
-import { gardenOf } from './garden/garden';
+import { gardenOf, spaceNamed } from './garden/garden';
 import { plantGroups } from './garden/group';
 import { useAddMore } from './garden/use-add-more';
 import { useChangeCount } from './garden/use-change-count';
@@ -147,7 +148,7 @@ import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen, type GardenWaysOut } from './screens/garden-screen';
 import { MissingAnswerScreen } from './screens/missing-answer-screen';
-import { MoveScreen } from './screens/move-screen';
+import { MoveScreen, MoveSpaceScreen } from './screens/move-screen';
 import { PlantScreen } from './screens/plant-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { ChangeCityScreen } from './screens/change-city-screen';
@@ -492,7 +493,12 @@ function MovePlantRoute({
   return (
     <MoveScreen
       onAnswer={(containerId) => {
-        store.movePlanting(subject.space.id, subject.planting.id, containerId, day.today);
+        store.movePlanting(
+          subject.space.id,
+          subject.planting.id,
+          { spaceId: subject.space.id, containerId },
+          day.today,
+        );
         back();
       }}
       onBack={back}
@@ -524,6 +530,7 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   AddMore: { spaceId: string; plantingId: string };
   ChangeCount: { spaceId: string; plantingId: string };
   Stage: { spaceId: string; plantingId: string };
+  MovePlant: { spaceId: string; plantingId: string; toSpaceId?: string };
   Setup: { spaceId: string };
   Settings: { spaceId: string };
   Resting: { spaceId: string };
@@ -659,6 +666,7 @@ function PlantRoute({
   const choose = (action: PlantAction): void => {
     if (action === 'count') navigation.navigate('ChangeCount', { spaceId, plantingId });
     else if (action === 'stage') navigation.navigate('Stage', { spaceId, plantingId });
+    else if (action === 'move') navigation.navigate('MovePlant', { spaceId, plantingId });
     else if (action === 'remove') openRemoval({ kind: 'planting', spaceId, plantingId });
     else openRemoval({ kind: 'planting', spaceId, plantingId, ending: action });
   };
@@ -768,6 +776,71 @@ function StageRoute({
         back();
       }}
       plant={opened.plant}
+    />
+  );
+}
+
+function MovePlantToSpaceRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'MovePlant'>): React.JSX.Element {
+  const { spaceId, plantingId, toSpaceId } = route.params;
+  const store = useSeasonStore();
+  const garden = gardenOf(useSeason());
+  const today = deviceDateOf(useClock());
+  const from = spaceNamed(garden, spaceId);
+  const planting = from?.plantings.find((held) => held.id === plantingId);
+  const crop = planting === undefined ? undefined : garden.crops.get(planting.crop_slug);
+  const destination = toSpaceId === undefined ? null : spaceNamed(garden, toSpaceId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+  if (from === null || planting === undefined || crop === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_MOVE}
+        missing={from === null ? 'space' : 'named'}
+        onBack={back}
+        title={TAB_LABELS.garden}
+      />
+    );
+  }
+  // Leaves the stack as it was before the move began, then opens the plant where it now stands.
+  const finish = (to: GardenSpace, containerId: string, screens: number): void => {
+    const stays = to.id === from.id;
+    if (!(stays && containerId === planting.container_id)) {
+      store.movePlanting(from.id, planting.id, { spaceId: to.id, containerId }, today);
+    }
+    navigation.pop(stays ? screens - 1 : screens);
+    if (!stays) navigation.push('Plant', { spaceId: to.id, plantingId });
+  };
+  if (destination !== null) {
+    return (
+      <MoveScreen
+        onAnswer={(containerId) => {
+          finish(destination, containerId, 3);
+        }}
+        onBack={back}
+        state={moveToScreen(destination, planting, crop)}
+        title={crop.common_name}
+      />
+    );
+  }
+  return (
+    <MoveSpaceScreen
+      onAnswer={(chosenId) => {
+        const chosen = spaceNamed(garden, chosenId);
+        if (chosen === null) return;
+        const only = chosen.containers.length === 1 ? chosen.containers[0] : undefined;
+        if (only === undefined) {
+          navigation.push('MovePlant', { spaceId, plantingId, toSpaceId: chosen.id });
+        } else {
+          finish(chosen, only.id, 2);
+        }
+      }}
+      onBack={back}
+      state={moveSpaceScreen(garden.spaces, from, crop.common_name.toLowerCase())}
+      title={crop.common_name}
     />
   );
 }
@@ -1505,6 +1578,7 @@ function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={AddMoreRoute} name="AddMore" />
       <GardenStack.Screen component={ChangeCountRoute} name="ChangeCount" />
       <GardenStack.Screen component={StageRoute} name="Stage" />
+      <GardenStack.Screen component={MovePlantToSpaceRoute} name="MovePlant" />
       <GardenStack.Screen component={SpaceSetupRoute} name="Setup" />
       <GardenStack.Screen component={NamingRoute} name="Name" />
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />

@@ -2,14 +2,14 @@ import type { PlantingStatus } from '@trellis/domain';
 
 import type { PlantEnding } from '../model/what-goes';
 
-export type PlantAction = PlantEnding | 'count' | 'stage' | 'remove';
+export type PlantAction = PlantEnding | 'count' | 'stage' | 'move' | 'remove';
 
 export function plantActionsFor(
   status: PlantingStatus,
   stagesAhead: number,
 ): readonly PlantAction[] {
-  if (status === 'planned') return ['count', 'remove'];
+  if (status === 'planned') return ['count', 'move', 'remove'];
   if (status !== 'active') return [];
   const stage: readonly PlantAction[] = stagesAhead > 0 ? ['stage'] : [];
-  return ['died', 'pulled-out', 'finished', 'count', ...stage];
+  return ['died', 'pulled-out', 'finished', 'count', ...stage, 'move'];
 }
