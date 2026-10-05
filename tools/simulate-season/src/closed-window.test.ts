@@ -25,13 +25,14 @@ async function weekFrom(
   first: string,
   last: string,
   arrange: (spaces: Spaces) => Spaces = (spaces) => spaces,
+  recordingFile = '44.98_-93.26_2027-03-01.json',
 ): Promise<ReturnType<typeof simulateSeason>> {
   const spaces = arrange(await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']));
   const [account] = spaces;
   assert.ok(account);
   const recording = forecastSchema.parse(
     JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+      await readFile(path.join(SEASON_FIXTURE_DIR, recordingFile), 'utf8'),
     ),
   );
   const { cell: climate } = await loadGuardedCell(account, calendarDay(first));
@@ -238,4 +239,35 @@ await test('bought plants standing in for a courgette leave no card to find its 
   const result = await weekFrom('2027-06-25', '2027-06-25', aCourgetteUnderCover);
   assert.ok(templatesOf(result).some((id) => id.startsWith(BOUGHT_INSTEAD)));
   assert.ok(!templatesOf(result).some((id) => id.startsWith('acquire.seed')));
+});
+
+function anAubergineUnderCoverInFlagstaff([space, ...rest]: Spaces): Spaces {
+  const [tomato] = space.plantings;
+  assert.ok(tomato);
+  return [
+    {
+      ...space,
+      location: {
+        ...space.location,
+        label: 'Flagstaff, AZ',
+        latitude: 35.14,
+        longitude: -111.67,
+        timezone: 'America/Phoenix',
+        admin1: 'Arizona',
+      },
+      plantings: [{ ...tomato, crop_slug: 'aubergine', cultivar: undefined }],
+    },
+    ...rest,
+  ];
+}
+
+await test('when bought plants could not crop either, the closed sowing names its next chance', async () => {
+  const result = await weekFrom(
+    '2027-05-13',
+    '2027-05-13',
+    anAubergineUnderCoverInFlagstaff,
+    '35.14_-111.67_2027-03-01.json',
+  );
+  assert.ok(!templatesOf(result).some((id) => id.startsWith(BOUGHT_INSTEAD)));
+  assert.deepEqual(shutNotesOf(result), [['2027-05-07', '2028-04-08']]);
 });

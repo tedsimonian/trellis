@@ -12,8 +12,15 @@ import { passDay, type GenerationContext, type ResolvedPlanting } from './contex
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { wantsSupply } from './supply.js';
 
-function fallsBackToPlants(context: GenerationContext, item: ResolvedPlanting): boolean {
+type CropsThisYear = (item: ResolvedPlanting) => boolean;
+
+function fallsBackToPlants(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  cropsThisYear: CropsThisYear,
+): boolean {
   return (
+    cropsThisYear(item) &&
     canBeBoughtAsPlants(item.crop, context.space.exposure) &&
     readinessMarkFor(item.planting, 'plant') !== 'have_it' &&
     sowingShutOn(context, item) !== null
@@ -48,9 +55,10 @@ function plantInsteadOfSeed(
 function fallbackGroups(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
+  cropsThisYear: CropsThisYear,
 ): readonly (readonly ResolvedPlanting[])[] {
   const byCrop = new Map<string, ResolvedPlanting[]>();
-  for (const item of items.filter((one) => fallsBackToPlants(context, one))) {
+  for (const item of items.filter((one) => fallsBackToPlants(context, one, cropsThisYear))) {
     const group = byCrop.get(item.planting.crop_slug) ?? [];
     group.push(item);
     byCrop.set(item.planting.crop_slug, group);
@@ -64,16 +72,18 @@ function fallbackGroups(
 function fallbackPlantNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
+  cropsThisYear: CropsThisYear,
 ): readonly (SupplyNeed & { supply: 'plant' })[] {
-  return fallbackGroups(context, items).flatMap((group) => plantInsteadOfSeed(context, group));
+  return fallbackGroups(context, items, cropsThisYear).flatMap((group) => plantInsteadOfSeed(context, group));
 }
 
 export function withFallbackPlants(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
   needs: readonly SupplyNeed[],
+  cropsThisYear: CropsThisYear,
 ): readonly SupplyNeed[] {
-  const fallbacks = fallbackPlantNeeds(context, items);
+  const fallbacks = fallbackPlantNeeds(context, items, cropsThisYear);
   const replaced = new Set(fallbacks.map((need) => need.item.planting.crop_slug));
   const boughtFor = new Set(fallbacks.flatMap((need) => need.standsInFor ?? []));
   const kept = needs.filter(
@@ -85,9 +95,13 @@ export function withFallbackPlants(
   return [...seedNeeds(context, stillSown), ...kept, ...fallbacks];
 }
 
-function plantsStillInTime(context: GenerationContext, item: ResolvedPlanting): boolean {
+function plantsStillInTime(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  cropsThisYear: CropsThisYear,
+): boolean {
   const day = passDay(context);
-  return fallbackPlantNeeds(context, [item]).some(
+  return fallbackPlantNeeds(context, [item], cropsThisYear).some(
     (need) => !lastDayHasPassed(acquisitionDates(need, day).inHandBy, day),
   );
 }
@@ -95,6 +109,7 @@ function plantsStillInTime(context: GenerationContext, item: ResolvedPlanting): 
 export function sowingShutNote(
   context: GenerationContext,
   item: ResolvedPlanting,
+  cropsThisYear: CropsThisYear,
 ): HeldReason | null {
-  return plantsStillInTime(context, item) ? null : sowingShutNoteFor(context, item);
+  return plantsStillInTime(context, item, cropsThisYear) ? null : sowingShutNoteFor(context, item);
 }

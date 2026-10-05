@@ -430,7 +430,7 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
   const window = directSowWindowFor(context, item, weeks);
   if (window === null) {
     hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks), {
-      note: sowingShutNote(context, item),
+      note: sowingShutNote(context, item, cropsThisYearIn(context)),
     });
     return;
   }
@@ -793,7 +793,7 @@ function sowIndoorHold(
         : `, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
     return {
       reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}${before}`,
-      note: sowingShutNote(context, item),
+      note: sowingShutNote(context, item, cropsThisYearIn(context)),
       said: null,
     };
   }
@@ -1202,6 +1202,10 @@ function latePlantsOf(context: GenerationContext, item: ResolvedPlanting): LateP
   const plantOut = plantsOutOn(context, crop, planting, springPlantOut);
   const reason = tooLateToCrop(context, crop, plantOut);
   return reason === null ? null : { reason, plantOut };
+}
+
+function cropsThisYearIn(context: GenerationContext): (item: ResolvedPlanting) => boolean {
+  return (item) => latePlantsOf(context, item) === null;
 }
 
 function unlessTooLate(
@@ -2451,11 +2455,12 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
 
 function ruleAcquire(builder: Builder, items: readonly ResolvedPlanting[]): void {
   const { context } = builder;
-  const cropsThisYear = (item: ResolvedPlanting): boolean => latePlantsOf(context, item) === null;
+  const cropsThisYear = cropsThisYearIn(context);
   const needs = withFallbackPlants(
     context,
     items,
     collectSupplyNeeds(context, items, cropsThisYear),
+    cropsThisYear,
   );
   for (const need of needs) {
     pushAcquire(builder, need);
