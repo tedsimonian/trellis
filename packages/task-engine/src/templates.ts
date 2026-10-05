@@ -1916,7 +1916,7 @@ const HEAT_RELIEF_STEPS: Readonly<Record<HeatRelief, string>> = {
   shade:
     'Put shade over the plants through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves instead of resting on them.',
   water_timing:
-    'Water early in the morning, before the heat arrives. Wet ground stays cooler than dry ground, and a plant short of water goes to seed much faster in a hot spell.',
+    'Water early in the morning, before the heat arrives. Wet ground stays cooler than dry ground, and a plant short of water suffers much faster in a hot spell.',
   harvest_early:
     "Pick what's ready now instead of leaving it out through the heat. What you pick today is worth eating. What you leave may not be.",
 };
