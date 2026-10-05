@@ -46,7 +46,7 @@ import {
   reversalsFrom,
   sameReversal,
   type Reversal,
-} from '../garden/reversals';
+} from '../model/reversals';
 import { answerSettles } from '../model/answer-log';
 import type { Answer } from '../model/job-answer';
 import { useSettledJobs } from './answers';

@@ -50,7 +50,7 @@ import {
 import { readMeasuredCell } from './measured-cell-store';
 import { readOwnSpaces } from './post-planting';
 import { publishEdits } from './publish-edit';
-import { reversalStands, type Reversal } from './reversals';
+import { reversalStands, type Reversal } from '../model/reversals';
 
 const STEPS = {
   readIdentities,

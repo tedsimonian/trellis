@@ -6,13 +6,6 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
-import type { GardenEdit } from './edits';
-
-export type Reversal = Extract<
-  GardenEdit,
-  { kind: 'unsown' | 'wateredBack' | 'jobUndone' | 'gone' }
->;
-
 const aboutAPlant = { spaceId: z.string().min(1), plantingId: z.string().min(1) };
 
 const reversalSchema = z.discriminatedUnion('kind', [
@@ -30,6 +23,8 @@ const reversalSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('jobUndone'), ...aboutAPlant, templateId: z.string().min(1) }),
   z.strictObject({ kind: z.literal('gone'), ...aboutAPlant, on: calendarDaySchema }),
 ]);
+
+export type Reversal = z.infer<typeof reversalSchema>;
 
 export const NO_REVERSALS: readonly Reversal[] = [];
 
