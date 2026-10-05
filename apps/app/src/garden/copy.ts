@@ -91,9 +91,9 @@ export function nameCounter(used: number, cap: number): string {
   return `${String(used)} of ${String(cap)}`;
 }
 
-export const NO_WEEK_HEADING = 'Tell me how much time you have';
+export const NO_WEEK_HEADING = 'Set Your time in You to plan this week';
 
-export const NO_WEEK_SENTENCE = 'I need this to decide how many tasks to give you.';
+export const NO_WEEK_SENTENCE = 'I need it to decide how many tasks to give you.';
 
 export const NO_SPACE_HEADING = 'This space was deleted';
 

@@ -18,7 +18,7 @@ export const ACCOUNT = 'Account';
 
 export const TIME_INVESTMENT = 'Your time';
 
-export const MESSAGES = 'Notifications';
+export const MESSAGES = 'Daily message and frost warnings';
 
 export const PHONE_NOTIFICATIONS = 'Phone notifications';
 
