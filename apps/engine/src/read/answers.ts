@@ -6,6 +6,7 @@ import { containerRowSchema, plantingRowSchema } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
 
 const answerRowSchema = z.object({
+  profile_id: z.uuid(),
   task_key: z.string().min(1),
   answer: z.enum(['done', 'declined', 'not-today', 'not-yet']),
   answered_on: calendarDaySchema,
@@ -18,13 +19,31 @@ const answerRowSchema = z.object({
 });
 
 const ANSWER_COLUMNS =
-  'task_key,answer,answered_on,occurred_at,' +
+  'profile_id,task_key,answer,answered_on,occurred_at,' +
   'garden_space_id:card->>garden_space_id,planting_id:card->>planting_id,' +
   'template_id:card->>template_id,window_start:card->>window_start,window_end:card->>window_end';
 
 function earliestStart(tasks: readonly Task[]): Date | null {
   const starts = tasks.map((task) => task.window_start.getTime());
   return starts.length === 0 ? null : new Date(Math.min(...starts));
+}
+
+const spaceOwnerSchema = z.object({ id: z.uuid(), profile_id: z.uuid() });
+
+async function readSpaceOwners(
+  client: EngineClient,
+  spaceIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const rows = await readRows(
+    'garden_spaces',
+    () =>
+      client
+        .from('garden_spaces')
+        .select('id,profile_id')
+        .in('id', [...spaceIds]),
+    spaceOwnerSchema,
+  );
+  return new Map(rows.map((row) => [row.id, row.profile_id]));
 }
 
 // Decision 0050: which answers can reach these tasks.
@@ -35,6 +54,7 @@ export async function readPhoneAnswers(
 ): Promise<readonly PhoneAnswer[]> {
   const from = earliestStart(tasks);
   if (spaceIds.length === 0 || from === null) return [];
+  const owners = await readSpaceOwners(client, spaceIds);
   const rows = await readRows(
     'answers',
     () =>
@@ -42,10 +62,12 @@ export async function readPhoneAnswers(
         .from('answers')
         .select(ANSWER_COLUMNS)
         .in('card->>garden_space_id', [...spaceIds])
+        .in('profile_id', [...new Set(owners.values())])
         .gt('card->>window_end', from.toISOString()),
     answerRowSchema,
   );
-  return rows.map((row) => ({
+  const ownAnswers = rows.filter((row) => owners.get(row.garden_space_id) === row.profile_id);
+  return ownAnswers.map((row) => ({
     task_key: row.task_key,
     answer: row.answer,
     answered_on: row.answered_on,

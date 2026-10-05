@@ -11,7 +11,7 @@ gap. The captain chose to link phone answers to server tasks.
 There is no table that maps one id to the other. The phone and the engine plan from the same
 templates, so an answered card and a server task are the same job when:
 
-- the card names the task's space;
+- the card names the task's space, and the answer was given by the gardener who owns it;
 - `isTheSameJob` holds for the card and the task: the same work group, and the same subject, so a
   frost card for one plant answers the frost task for its container but a card to pick the last
   fruit answers no task to cover it; and
