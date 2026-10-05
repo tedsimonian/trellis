@@ -424,6 +424,8 @@ export const SETUP = 'Setup';
 
 export const THERMOMETER = 'Thermometer';
 
+export const HEATER = 'Heater';
+
 const COVER_WORD = {
   outdoor: 'Outdoors',
   greenhouse: 'Greenhouse',

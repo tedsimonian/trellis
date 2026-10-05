@@ -46,7 +46,7 @@ const ROUTE_STANDS_HERE: Readonly<
     standsInAFinalPosition(context, item.planting),
   under_cover: (context, item) =>
     item.crop.sowing.propagation_methods.includes('sow_indoor_transplant') &&
-    reachesTheGround(item.crop, context.space.exposure),
+    reachesTheGround(item.crop, context.space),
 };
 
 function waitsOnASowing(planting: Planting): boolean {
@@ -68,7 +68,7 @@ function advisedSeedRoute(context: GenerationContext, item: ResolvedPlanting): S
     crop: item.crop,
     climate: context.climate,
     at: seasonStartFor(context, item.planting),
-    exposure: context.space.exposure,
+    place: context.space,
     containers: context.space.containers,
     soilTemperatureC: null,
   });
@@ -102,7 +102,7 @@ export function directSowWindowFor(
   weeks: CuratedRange,
 ): SowWindow | null {
   return (
-    nextSowWindow(item.crop, context.climate, passDay(context), weeks, context.space.exposure) ??
+    nextSowWindow(item.crop, context.climate, passDay(context), weeks, context.space) ??
     insistedSowWindow(context, item, weeks)
   );
 }
@@ -115,7 +115,7 @@ export function indoorSowWindowFor(
     item.crop,
     context.climate,
     seasonYearIn(context, item.crop),
-    context.space.exposure,
+    context.space,
   );
   if (stated === null) return null;
   return insistedIndoorSowWindow(context, item) ?? stated;
@@ -125,7 +125,7 @@ function directSowingShutOn(context: GenerationContext, item: ResolvedPlanting):
   const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined || directSowWindowFor(context, item, weeks) !== null) return null;
   const year = passDay(context).getUTCFullYear();
-  return lastOutdoorSowingWindow(item.crop, context.climate, year, weeks).closes;
+  return lastOutdoorSowingWindow(item.crop, context.climate, year, weeks, context.space).closes;
 }
 
 function indoorSowingShutOn(context: GenerationContext, item: ResolvedPlanting): Date | null {
@@ -133,7 +133,7 @@ function indoorSowingShutOn(context: GenerationContext, item: ResolvedPlanting):
     item.crop,
     context.climate,
     passDay(context).getUTCFullYear(),
-    context.space.exposure,
+    context.space,
   );
   const window = insistedIndoorSowWindow(context, item) ?? thisYear;
   if (window === null) return null;
@@ -154,7 +154,7 @@ function nextSowingChance(context: GenerationContext, item: ResolvedPlanting): D
     item.crop,
     context.climate,
     nextYear,
-    context.space.exposure,
+    context.space,
     context.space.containers,
   )
     .filter((way) => way.blocked === null && way.underCover === (route === 'under_cover'))

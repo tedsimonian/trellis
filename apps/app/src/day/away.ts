@@ -1,5 +1,6 @@
 import {
   calendarDaySchema,
+  calendarOf,
   type CalendarDay,
   facesTheOutdoorNight,
   type GardenSpace,
@@ -76,11 +77,16 @@ export function checkInOwed(record: AwayRecord | null): boolean {
   return owedCheckIn(record) !== null;
 }
 
-function plantsThatFailed(season: Season): readonly Planting[] {
+interface FailedPlanting {
+  readonly space: GardenSpace;
+  readonly planting: Planting;
+}
+
+function plantsThatFailed(season: Season): readonly FailedPlanting[] {
   return season.spaces.flatMap((space) =>
-    space.plantings.filter(
-      (planting) => planting.status === 'failed' && planting.ended_said_on === undefined,
-    ),
+    space.plantings
+      .filter((planting) => planting.status === 'failed' && planting.ended_said_on === undefined)
+      .map((planting) => ({ space, planting })),
   );
 }
 
@@ -90,21 +96,22 @@ interface LostPlant {
   readonly lastClearNight: CalendarDay | null;
 }
 
-function lostOn(season: Season, planting: Planting, absence: Absence): CalendarDay | null {
-  const on = seasonEndedOn(season.climate, planting);
+function lostOn(season: Season, failed: FailedPlanting, absence: Absence): CalendarDay | null {
+  const on = seasonEndedOn(season.climate, calendarOf(failed.space), failed.planting);
   return on > absence.from && on <= absence.on ? on : null;
 }
 
-function lostPlant(season: Season, planting: Planting, absence: Absence): readonly LostPlant[] {
+function lostPlant(season: Season, failed: FailedPlanting, absence: Absence): readonly LostPlant[] {
+  const { planting } = failed;
   const crop = season.crops.get(planting.crop_slug);
-  const on = lostOn(season, planting, absence);
+  const on = lostOn(season, failed, absence);
   if (crop === undefined || on === null) return [];
   const lastClearNight = planting.last_clear_night ?? null;
   return [{ name: crop.common_name.toLowerCase(), on, lastClearNight }];
 }
 
 function lostPlants(season: Season, absence: Absence): readonly LostPlant[] {
-  return plantsThatFailed(season).flatMap((planting) => lostPlant(season, planting, absence));
+  return plantsThatFailed(season).flatMap((failed) => lostPlant(season, failed, absence));
 }
 
 function onlyOne<TValue>(values: readonly TValue[]): TValue | null {

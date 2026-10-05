@@ -53,8 +53,8 @@ const FROST_WINDOW_SLACK_DAYS = 2;
 /** A lower bound: the bottom of the published 10 to 20 F rise a ventilated greenhouse runs in extreme heat. https://farm-energy.extension.org/greenhouse-ventilation/ */
 export const VENTED_GREENHOUSE_MINIMUM_RISE_C = 5.6;
 
-/** A lower bound: the top of that same published 10 to 20 F band, taken where no reading can correct it. https://farm-energy.extension.org/greenhouse-ventilation/ */
-export const UNREAD_GREENHOUSE_MINIMUM_RISE_C = 11.1;
+// How far unheated glass moves the frost dates at each end of the season: decisions/0042.
+export const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
 
 export const GREENHOUSE_SUNNY_DAY_FRACTION = unitInterval(0.5);
 
@@ -132,7 +132,7 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   pollinate: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   'light.adjust': { minHours: 3 * HOURS_PER_DAY, maxHours: 7 * HOURS_PER_DAY },
   'greenhouse.condition': { minHours: HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
-  'greenhouse.vent': { minHours: 6, maxHours: 12 },
+  'greenhouse.vent': { minHours: 6, maxHours: FORECAST_HORIZON_DAYS * HOURS_PER_DAY },
   'greenhouse.read': { minHours: 48, maxHours: 48 },
   harvest: { minHours: 3 * HOURS_PER_DAY, maxHours: 28 * HOURS_PER_DAY },
   'observe.confirm': { minHours: HOURS_PER_DAY, maxHours: 7 * HOURS_PER_DAY },

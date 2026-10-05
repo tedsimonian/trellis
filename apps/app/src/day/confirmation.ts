@@ -55,7 +55,7 @@ function offersToSowAgain(task: Task, season: Season, today: CalendarDay): boole
     crop: subject.crop,
     planting: subject.planting,
     climate: season.climate,
-    exposure: subject.space.exposure,
+    place: subject.space,
     containers: subject.space.containers,
     on: today,
   });

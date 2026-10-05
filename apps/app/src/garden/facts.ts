@@ -4,6 +4,7 @@ import type { ContainerFacts } from '@trellis/task-engine';
 
 import {
   answered,
+  greenhouseFrom,
   sunHoursFrom,
   type ContainerPlan,
   type OnboardingAnswers,
@@ -36,6 +37,7 @@ function spaceFactsFrom(
   if (given === null) return null;
   return {
     exposure: given.exposure,
+    greenhouse: greenhouseFrom(answers),
     containers,
     sunHours: answers.sunHours === null ? undefined : sunHoursFrom(answers.sunHours),
     light: indoorLightAnswered(answers),

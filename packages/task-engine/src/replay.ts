@@ -29,7 +29,7 @@ import {
   supersessionsHonoured,
 } from './weather-supersession.js';
 import { theDayCanBeJudged, unjustifiedWeatherTasks } from './withdrawal.js';
-import { endOfTheGrowingSeason } from './frost-anchor.js';
+import { latestSeasonEnd } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
 
@@ -104,13 +104,14 @@ function forecastFrom(forecast: ForecastReading, date: CalendarDay): ForecastOnA
 
 function planningDays(
   climate: ClimateCell,
+  spaces: readonly GardenSpace[],
   forecast: ForecastReading,
   from: CalendarDay,
 ): readonly CalendarDay[] {
   const lastRow = forecast.days.lastDateHeld();
   if (lastRow === undefined) return [];
   const start = parseIsoDate(from);
-  const seasonEnd = endOfTheGrowingSeason(climate, start.getUTCFullYear());
+  const seasonEnd = latestSeasonEnd(climate, spaces, start.getUTCFullYear());
   const forecastEnd = parseIsoDate(lastRow);
   const end = seasonEnd.getTime() > forecastEnd.getTime() ? seasonEnd : forecastEnd;
 
@@ -227,7 +228,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
 
 export function replaySeason(input: SeasonInput): ReplayedSeason {
   const replay = replayOf(input);
-  const days = planningDays(input.climate, input.forecast, input.from).map((date) =>
+  const days = planningDays(input.climate, input.spaces, input.forecast, input.from).map((date) =>
     replayedDay(replay, date),
   );
   return {

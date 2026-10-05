@@ -8,6 +8,7 @@ import {
   type ContainerMaterial,
   type ContainerType,
   type Exposure,
+  type GreenhouseProfile,
   type GreenhouseStructure,
   type GrowLight,
   type Location,
@@ -43,6 +44,12 @@ export const ALREADY_FILLED_ANSWERS = ['yes', 'no'] as const;
 export type AlreadyFilledAnswer = (typeof ALREADY_FILLED_ANSWERS)[number];
 
 export const IT_IS_ALREADY_FILLED: AlreadyFilledAnswer = 'yes';
+
+export const GREENHOUSE_HEATED_ANSWERS = ['yes', 'no'] as const;
+export type GreenhouseHeatedAnswer = (typeof GREENHOUSE_HEATED_ANSWERS)[number];
+
+export const THERMOMETER_ANSWERS = ['yes', 'no'] as const;
+export type ThermometerAnswer = (typeof THERMOMETER_ANSWERS)[number];
 
 export const ALREADY_GROWING_ANSWERS = ['yes', 'no'] as const;
 export type AlreadyGrowingAnswer = (typeof ALREADY_GROWING_ANSWERS)[number];
@@ -94,6 +101,8 @@ export interface OnboardingAnswers {
   readonly place: FoundPlace | null;
   readonly exposure: Exposure | null;
   readonly greenhouseStructure: GreenhouseStructure | null;
+  readonly greenhouseHeated: GreenhouseHeatedAnswer | null;
+  readonly greenhouseThermometer: ThermometerAnswer | null;
   readonly containerEdits: Readonly<Record<string, ContainerEdit>>;
   readonly sunHours: SunHoursAnswer | null;
   readonly window: WindowAnswer | null;
@@ -116,6 +125,8 @@ export const NO_ANSWERS: OnboardingAnswers = {
   place: null,
   exposure: null,
   greenhouseStructure: null,
+  greenhouseHeated: null,
+  greenhouseThermometer: null,
   containerEdits: {},
   sunHours: null,
   window: null,
@@ -164,6 +175,41 @@ export function shadeLevelFrom(beside: BesideAnswer, above: AboveAnswer | null):
   if (above === null) return fromBeside;
   const fromAbove = SHADE_ABOVE[above];
   return SHADE_ORDER.indexOf(fromAbove) > SHADE_ORDER.indexOf(fromBeside) ? fromAbove : fromBeside;
+}
+
+const HEATING_ANSWERED: Readonly<Record<GreenhouseHeatedAnswer, GreenhouseProfile['heating']>> = {
+  yes: 'frost_free_heater',
+  no: 'none',
+};
+
+const THERMOMETER_ANSWERED: Readonly<Record<ThermometerAnswer, GreenhouseProfile['thermometer']>> =
+  {
+    yes: 'min_max_thermometer',
+    no: 'none',
+  };
+
+export function greenhouseFrom(answers: OnboardingAnswers): GreenhouseProfile | undefined {
+  if (answers.exposure !== 'greenhouse') return undefined;
+  return answeredGreenhouse(
+    answers.greenhouseStructure,
+    answers.greenhouseHeated,
+    answers.greenhouseThermometer,
+  );
+}
+
+function answeredGreenhouse(
+  structure: GreenhouseProfile['structure'] | null,
+  heated: GreenhouseHeatedAnswer | null,
+  thermometer: ThermometerAnswer | null,
+): GreenhouseProfile | undefined {
+  if (structure === null || heated === null || thermometer === null) return undefined;
+  return {
+    structure,
+    heating: HEATING_ANSWERED[heated],
+    ventilation: 'manual_vents_only',
+    shading: 'none',
+    thermometer: THERMOMETER_ANSWERED[thermometer],
+  };
 }
 
 export type Bearing = Exclude<AspectAnswer, 'not_sure'>;
