@@ -23,6 +23,29 @@ const ANSWER_COLUMNS =
   'garden_space_id:card->>garden_space_id,planting_id:card->>planting_id,' +
   'template_id:card->>template_id,window_start:card->>window_start,window_end:card->>window_end';
 
+export type AnswerRow = z.infer<typeof answerRowSchema>;
+
+export function ownersAnswers(
+  rows: readonly AnswerRow[],
+  owners: ReadonlyMap<string, string>,
+): readonly PhoneAnswer[] {
+  return rows
+    .filter((row) => owners.get(row.garden_space_id) === row.profile_id)
+    .map((row) => ({
+      task_key: row.task_key,
+      answer: row.answer,
+      answered_on: row.answered_on,
+      occurred_at: new Date(row.occurred_at),
+      card: {
+        garden_space_id: row.garden_space_id,
+        planting_id: row.planting_id,
+        template_id: row.template_id,
+        window_start: new Date(row.window_start),
+        window_end: new Date(row.window_end),
+      },
+    }));
+}
+
 function earliestStart(tasks: readonly Task[]): Date | null {
   const starts = tasks.map((task) => task.window_start.getTime());
   return starts.length === 0 ? null : new Date(Math.min(...starts));
@@ -66,20 +89,7 @@ export async function readPhoneAnswers(
         .gt('card->>window_end', from.toISOString()),
     answerRowSchema,
   );
-  const ownAnswers = rows.filter((row) => owners.get(row.garden_space_id) === row.profile_id);
-  return ownAnswers.map((row) => ({
-    task_key: row.task_key,
-    answer: row.answer,
-    answered_on: row.answered_on,
-    occurred_at: new Date(row.occurred_at),
-    card: {
-      garden_space_id: row.garden_space_id,
-      planting_id: row.planting_id,
-      template_id: row.template_id,
-      window_start: new Date(row.window_start),
-      window_end: new Date(row.window_end),
-    },
-  }));
+  return ownersAnswers(rows, owners);
 }
 
 const groundContainerSchema = containerRowSchema
