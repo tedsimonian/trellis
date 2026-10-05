@@ -36,7 +36,7 @@ function neededThisYear(context: GenerationContext, neededOn: Date): Date {
 function plantInsteadOfSeed(
   context: GenerationContext,
   group: readonly ResolvedPlanting[],
-): SupplyNeed[] {
+): (SupplyNeed & { supply: 'plant' })[] {
   const need = plantNeedFor(context, group);
   if (need?.supply !== 'plant') return [];
   const usableUntil = lastDayToCrop(context, need);
@@ -64,7 +64,7 @@ function fallbackGroups(
 function fallbackPlantNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
-): readonly SupplyNeed[] {
+): readonly (SupplyNeed & { supply: 'plant' })[] {
   return fallbackGroups(context, items).flatMap((group) => plantInsteadOfSeed(context, group));
 }
 
