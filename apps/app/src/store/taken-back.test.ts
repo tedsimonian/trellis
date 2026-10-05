@@ -198,3 +198,9 @@ void test('an unsowing owed by a changed answer lapses once the plant is sown ag
   assert.ok(owed.every((reversal) => reversalStands(planned.spaces, reversal)));
   assert.ok(owed.every((reversal) => !reversalStands(wire.spaces, reversal)));
 });
+
+void test('a batch owed to come out lapses once its bed is gone', () => {
+  const gone = { kind: 'gone', spaceId: 's1', plantingId: 'p9', on: TODAY } as const;
+  assert.ok(reversalStands(wire.spaces, gone));
+  assert.ok(!reversalStands([], gone));
+});

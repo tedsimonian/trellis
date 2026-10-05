@@ -104,7 +104,9 @@ export function reversalsBetween(
 
 export function reversalStands(spaces: readonly GardenSpace[], reversal: Reversal): boolean {
   const planting = placedIn(spaces).get(reversal.plantingId)?.planting;
-  if (reversal.kind === 'gone') return planting === undefined;
+  if (reversal.kind === 'gone') {
+    return planting === undefined && spaces.some((space) => space.id === reversal.spaceId);
+  }
   if (planting === undefined) return false;
   if (reversal.kind === 'unsown') return planting.status === 'planned';
   if (reversal.kind === 'wateredBack') return (planting.last_watered_on ?? null) === reversal.on;
