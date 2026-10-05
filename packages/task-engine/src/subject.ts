@@ -3,10 +3,13 @@ import {
   type GardenSpace,
   type JobSubject,
   type Planting,
+  type SlotValue,
   type TaskFamily,
+  watersThePlant,
 } from '@trellis/domain';
 
 import { familyOf, workGroupOf } from './templates.js';
+import { plantingIdsWateredBy } from './watering.js';
 
 export function cropInContainerKey(planting: Planting): string {
   return `${planting.container_id}|${planting.crop_slug}`;
@@ -22,6 +25,11 @@ const KEY_BY_SUBJECT: Readonly<Record<JobSubject, (planting: Planting) => string
   the_container: containerKey,
 };
 
+function watersAPlanter(space: GardenSpace, planting: Planting, family: TaskFamily): boolean {
+  if (!watersThePlant(family)) return false;
+  return space.containers.find((row) => row.id === planting.container_id)?.kind === 'container';
+}
+
 export function jobSubjectKey(
   space: GardenSpace,
   plantingId: string | null,
@@ -30,6 +38,7 @@ export function jobSubjectKey(
   if (plantingId === null) return space.id;
   const named = space.plantings.find((one) => one.id === plantingId);
   if (named === undefined) return plantingId;
+  if (watersAPlanter(space, named, family)) return `${space.id}|planters`;
   return KEY_BY_SUBJECT[JOB_SUBJECT_BY_FAMILY[family]](named);
 }
 
@@ -45,6 +54,20 @@ export function isTheSameJob(space: GardenSpace, one: JobIdentity, other: JobIde
     jobSubjectKey(space, one.planting_id, family) ===
     jobSubjectKey(space, other.planting_id, family)
   );
+}
+
+type WateringJob = JobIdentity & { readonly slot_values: Readonly<Record<string, SlotValue>> };
+
+function wateredInAPlanter(space: GardenSpace, job: JobIdentity): boolean {
+  const named = space.plantings.find((one) => one.id === job.planting_id);
+  return named !== undefined && watersAPlanter(space, named, familyOf(job.template_id));
+}
+
+export function repeatsTheJob(space: GardenSpace, open: WateringJob, other: WateringJob): boolean {
+  if (!isTheSameJob(space, open, other)) return false;
+  if (!wateredInAPlanter(space, other)) return true;
+  const covered = new Set(plantingIdsWateredBy(open));
+  return plantingIdsWateredBy(other).every((id) => covered.has(id));
 }
 
 export function plantingsOfTheCropInTheContainer(

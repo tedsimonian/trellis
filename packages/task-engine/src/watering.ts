@@ -1,6 +1,7 @@
 import {
   type CalendarDay,
   type Planting,
+  type TaskCandidate,
   type TaskFamily,
   watersThePlant,
   withWatering,
@@ -22,4 +23,45 @@ export function lastWateredAcross(plantings: readonly Planting[]): CalendarDay |
     if (on !== undefined && (latest === null || on > latest)) latest = on;
   }
   return latest;
+}
+
+// The depth a planter's cadence is a proportion of: decisions/0044.
+const BED_DEPTH_CM = 30;
+
+const LITRE_CM3 = 1000;
+
+function depthFromVolume(container: {
+  readonly length_cm?: number | undefined;
+  readonly width_cm?: number | undefined;
+  readonly volume_l?: number | undefined;
+}): number | null {
+  const { length_cm, width_cm, volume_l } = container;
+  if (volume_l === undefined || length_cm === undefined || width_cm === undefined) return null;
+  return (volume_l * LITRE_CM3) / (length_cm * width_cm);
+}
+
+export function mixDepthCm(container: {
+  readonly depth_cm?: number | undefined;
+  readonly length_cm?: number | undefined;
+  readonly width_cm?: number | undefined;
+  readonly volume_l?: number | undefined;
+}): number | null {
+  return container.depth_cm ?? depthFromVolume(container);
+}
+
+export function planterCadenceDays(stageCadenceDays: number, depthCm: number | null): number {
+  const belowBed = stageCadenceDays - 1;
+  const byDepth =
+    depthCm === null ? belowBed : Math.round((stageCadenceDays * depthCm) / BED_DEPTH_CM);
+  return Math.max(1, Math.min(belowBed, byDepth));
+}
+
+export const PLANTING_IDS_SLOT = 'planting_ids';
+
+export function plantingIdsWateredBy(
+  candidate: Pick<TaskCandidate, 'planting_id' | 'slot_values'>,
+): readonly string[] {
+  const named = candidate.slot_values[PLANTING_IDS_SLOT];
+  if (typeof named === 'string') return named.split(',');
+  return candidate.planting_id === null ? [] : [candidate.planting_id];
 }

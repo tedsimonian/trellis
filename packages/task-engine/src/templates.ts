@@ -1363,6 +1363,83 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'water.outdoor.planters',
+    family: 'water.outdoor',
+    work_group: 'water.outdoor',
+    required_slots: ['plant_names', 'planting_ids'],
+    measurement_slots: {},
+    headline: 'Water your planters',
+    card_body:
+      'These planters are due: the {plant_names}. Water each one until water runs from the bottom.',
+    instructions: [
+      'Water each planter that holds the {plant_names}.',
+      'Water the potting mix slowly until water runs out of the bottom of each one.',
+      'Water the mix at the base of the plants, not the leaves.',
+      'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered your planters',
+      note: 'Until water ran from the bottom of each one: the {plant_names}.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and each planter feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.indoor.planters',
+    family: 'water.indoor',
+    work_group: 'water.indoor',
+    required_slots: ['plant_names', 'planting_ids'],
+    measurement_slots: {},
+    headline: 'Water your planters',
+    card_body:
+      'These planters are due: the {plant_names}. Water each one until water runs from the bottom.',
+    instructions: [
+      'Water each planter that holds the {plant_names}.',
+      'Water the potting mix slowly until water runs out of the bottom of each one.',
+      'Water the mix at the base of the plants, not the leaves.',
+      'Empty any saucer after a few minutes so the roots do not sit in water.',
+      'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered your planters',
+      note: 'Until water ran from the bottom of each one: the {plant_names}.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and each planter feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.greenhouse.planters',
+    family: 'water.greenhouse',
+    work_group: 'water.greenhouse',
+    required_slots: ['plant_names', 'planting_ids'],
+    measurement_slots: {},
+    headline: 'Water your planters',
+    card_body:
+      'These planters are due: the {plant_names}. Water each one until water runs from the bottom.',
+    instructions: [
+      'Water each planter that holds the {plant_names}.',
+      'Water the potting mix slowly until water runs out of the bottom of each one.',
+      'Water the mix at the base of the plants, not the leaves.',
+      "Rain outside can't reach these plants, so they rely on you.",
+      'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered your planters',
+      note: 'Until water ran from the bottom of each one: the {plant_names}.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and each planter feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'frost.protect.cover_greenhouse',
     family: 'frost.protect',
     work_group: 'frost.protect.cover',
