@@ -101,27 +101,32 @@ interface Held {
 async function runOnce(
   held: { current: Held },
   spaces: readonly GardenSpace[],
+  takenBack: ReadonlySet<string>,
   cellKey: string,
 ): Promise<void> {
-  const owed = editsOwed(spaces, held.current.known);
+  const owed = editsOwed(spaces, held.current.known, takenBack);
   if (owed.length === 0) return;
   const { sent, refused } = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
   sayEditRefused(refused);
   held.current = { ...held.current, known: knownAfter(spaces, held.current.known, sent) };
 }
 
-function owedAfterTick(held: { current: Held }, spaces: readonly GardenSpace[]): boolean {
-  const owed = editsOwed(spaces, held.current.tried);
+function owedAfterTick(
+  held: { current: Held },
+  spaces: readonly GardenSpace[],
+  takenBack: ReadonlySet<string>,
+): boolean {
+  const owed = editsOwed(spaces, held.current.tried, takenBack);
   held.current = {
     known: knownAfter(spaces, held.current.known, []),
     tried: knownAfter(spaces, held.current.tried, owed),
   };
-  if (editsOwed(spaces, held.current.known).length === 0) sayEditRefused([]);
+  if (editsOwed(spaces, held.current.known, takenBack).length === 0) sayEditRefused([]);
   return owed.length > 0;
 }
 
 export function useGardenEdits(): void {
-  const { season } = useSeasonStore();
+  const { season, unsownByTakeBack } = useSeasonStore();
   const clock = useClock();
   const held = useRef<Held>({ known: NOTHING_PUBLISHED, tried: NOTHING_PUBLISHED });
   const acted = useRef<Date | null>(null);
@@ -135,10 +140,10 @@ export function useGardenEdits(): void {
       acted.current = clock;
       held.current = { ...held.current, tried: held.current.known };
     }
-    if (!owedAfterTick(held, spaces)) return;
+    if (!owedAfterTick(held, spaces, unsownByTakeBack)) return;
     queue.current = queue.current.then(
-      () => runOnce(held, spaces, cellKey),
-      () => runOnce(held, spaces, cellKey),
+      () => runOnce(held, spaces, unsownByTakeBack, cellKey),
+      () => runOnce(held, spaces, unsownByTakeBack, cellKey),
     );
-  }, [season, clock]);
+  }, [season, unsownByTakeBack, clock]);
 }

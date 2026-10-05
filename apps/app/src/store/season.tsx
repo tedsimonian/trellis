@@ -131,6 +131,7 @@ export interface SeasonHandle {
   readonly keepBefore: (taskIds: readonly string[], answeredOn: CalendarDay) => void;
   readonly changeable: (today: CalendarDay) => ReadonlySet<string>;
   readonly takeBack: (taskId: string, answer: Answer, today: CalendarDay) => void;
+  readonly unsownByTakeBack: ReadonlySet<string>;
   readonly checkIn: (changes: CheckInChanges, today: CalendarDay) => void;
   readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
   readonly restContainer: (
@@ -240,6 +241,7 @@ export function SeasonProvider({
     latest.current = wire;
   }, [wire]);
   const [befores, changeBefores] = useAnswersBefore();
+  const [unsownByTakeBack, setUnsownByTakeBack] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let alive = true;
@@ -389,6 +391,12 @@ export function SeasonProvider({
     changeBefores((stored) =>
       Object.fromEntries(Object.entries(stored).filter(([id]) => id !== taskId)),
     );
+    const planned = before.plantings.filter((planting) => planting.status === 'planned');
+    if (planned.length > 0) {
+      setUnsownByTakeBack(
+        (current) => new Set([...current, ...planned.map((planting) => planting.id)]),
+      );
+    }
     const settled = answeredWith(answered.current, taskId, answerSettles(answer));
     setWire((current) =>
       current === null ? current : withTakenBack(current, before, today, settled),
@@ -669,6 +677,7 @@ export function SeasonProvider({
         keepBefore,
         changeable,
         takeBack,
+        unsownByTakeBack,
         checkIn,
         grow,
         refreshForecast,

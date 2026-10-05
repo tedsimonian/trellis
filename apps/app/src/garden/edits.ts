@@ -505,17 +505,7 @@ function sownOwed(
   planting: Planting,
   known: PublishedAnswers,
 ): GardenEdit | null {
-  if (planting.status === 'planned') {
-    if (known.sown[planting.id] === undefined) return null;
-    return {
-      kind: 'unsown',
-      spaceId: space.id,
-      plantingId: planting.id,
-      stageKey: planting.current_stage_key,
-      on: planting.stage_entered_on,
-    };
-  }
-  if (planting.started_on === undefined) return null;
+  if (planting.status === 'planned' || planting.started_on === undefined) return null;
   if (known.sown[planting.id] !== undefined) return null;
   return { kind: 'sown', spaceId: space.id, plantingId: planting.id, on: planting.started_on };
 }
@@ -858,13 +848,40 @@ function goneOwed(spaces: readonly GardenSpace[], known: PublishedAnswers): read
   });
 }
 
+function unsownOwed(
+  spaces: readonly GardenSpace[],
+  known: PublishedAnswers,
+  takenBack: ReadonlySet<string>,
+): readonly GardenEdit[] {
+  return spaces.flatMap((space) =>
+    space.plantings.flatMap((planting) =>
+      planting.status !== 'planned' ||
+      !takenBack.has(planting.id) ||
+      known.sown[planting.id] === undefined
+        ? []
+        : [
+            {
+              kind: 'unsown' as const,
+              spaceId: space.id,
+              plantingId: planting.id,
+              stageKey: planting.current_stage_key,
+              on: planting.stage_entered_on,
+            },
+          ],
+    ),
+  );
+}
+
 export function editsOwed(
   spaces: readonly GardenSpace[],
   known: PublishedAnswers,
+  takenBack: ReadonlySet<string>,
 ): readonly GardenEdit[] {
-  return [...spaces.flatMap((space) => owedBy(space, known)), ...goneOwed(spaces, known)].flatMap(
-    (edit) => (edit === null ? [] : [edit]),
-  );
+  return [
+    ...spaces.flatMap((space) => owedBy(space, known)),
+    ...unsownOwed(spaces, known, takenBack),
+    ...goneOwed(spaces, known),
+  ].flatMap((edit) => (edit === null ? [] : [edit]));
 }
 
 type Recorded<K extends GardenEdit['kind']> = (
@@ -896,7 +913,11 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     covers: { ...known.covers, [edit.plantingId]: edit.raisedUnderCover },
   }),
   sown: (known, edit) => ({ ...known, sown: { ...known.sown, [edit.plantingId]: edit.on } }),
-  unsown: (known, edit) => ({ ...known, sown: withoutKey(known.sown, edit.plantingId) }),
+  unsown: (known, edit) => ({
+    ...known,
+    sown: withoutKey(known.sown, edit.plantingId),
+    stages: { ...known.stages, [edit.plantingId]: { stageKey: edit.stageKey, on: edit.on } },
+  }),
   gone: (known, edit) => ({
     ...known,
     counts: withoutKey(known.counts, edit.plantingId),

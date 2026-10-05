@@ -23,7 +23,8 @@
 --
 -- The plant goes back to `planned` on the stage and day the phone holds for it.
 -- Only an `active` plant moves. One already planned, or one that has since
--- ended, is answered without a write.
+-- ended, is answered without a write. A move adds a `planting_stage_events`
+-- row, because 0083 keeps that table as the record of where the plant stood.
 
 CREATE FUNCTION set_planting_unsown(
   p_planting uuid,
@@ -36,6 +37,8 @@ SET search_path = public, auth, pg_temp
 AS $$
 DECLARE
   v_caller uuid := current_profile_id();
+  v_from   stage_key;
+  v_status planting_status;
 BEGIN
   IF v_caller IS NULL THEN
     RAISE EXCEPTION 'set_planting_unsown needs a signed-in caller';
@@ -43,15 +46,23 @@ BEGIN
   IF p_stage IS NULL OR p_on IS NULL THEN
     RAISE EXCEPTION 'a plant waits on a stage from a day, and this names none';
   END IF;
+  IF p_on::date > (now() + interval '1 day')::date THEN
+    RAISE EXCEPTION 'a plant cannot wait on a stage from after today';
+  END IF;
 
-  PERFORM 1
-     FROM plantings p
-     JOIN garden_spaces s ON s.id = p.garden_space_id
-    WHERE p.id = p_planting
-      AND s.profile_id = v_caller
-      AND s.archived_at IS NULL;
+  SELECT p.current_stage_key, p.status
+    INTO v_from, v_status
+    FROM plantings p
+    JOIN garden_spaces s ON s.id = p.garden_space_id
+   WHERE p.id = p_planting
+     AND s.profile_id = v_caller
+     AND s.archived_at IS NULL;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'this gardener has no planting with that identifier';
+  END IF;
+
+  IF v_status <> 'active' THEN
+    RETURN;
   END IF;
 
   UPDATE plantings
@@ -59,8 +70,10 @@ BEGIN
          started_at        = NULL,
          current_stage_key = p_stage,
          stage_entered_at  = p_on
-   WHERE id = p_planting
-     AND status = 'active';
+   WHERE id = p_planting;
+
+  INSERT INTO planting_stage_events (planting_id, from_stage, to_stage, actor, effective_at)
+       VALUES (p_planting, v_from, p_stage, 'user', p_on);
 END;
 $$;
 

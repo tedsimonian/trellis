@@ -30,7 +30,9 @@ The account's plant rows follow the phone's plant, as for any answer. Three writ
 through only ever move forward, so a step back has its own write: the plant goes back to planned,
 a job done is unset, and the day last watered goes back. A batch the phone no longer holds is taken
 out the way a removed plant is. The phone sends these only when it saw the value move forward and
-then back, so a second phone holding older values never pulls the account back.
+then back, so a second phone holding older values never pulls the account back. A plant goes back
+to planned on the account only when a changed answer put it back; a resowing still stays on the
+phone.
 
 ## How the diary stays append-only
 

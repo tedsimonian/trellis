@@ -36,12 +36,16 @@ function spaceWith(plantings: readonly Planting[]): readonly GardenSpace[] {
   ];
 }
 
+const NONE_TAKEN_BACK: ReadonlySet<string> = new Set();
+
 function owedAfterSending(
   was: readonly GardenSpace[],
   now: readonly GardenSpace[],
+  takenBack: ReadonlySet<string>,
 ): readonly GardenEdit[] {
-  const known = knownAfter(was, NOTHING_PUBLISHED, editsOwed(was, NOTHING_PUBLISHED));
-  return editsOwed(now, knownAfter(now, known, []));
+  const sent = editsOwed(was, NOTHING_PUBLISHED, NONE_TAKEN_BACK);
+  const known = knownAfter(was, NOTHING_PUBLISHED, sent);
+  return editsOwed(now, knownAfter(now, known, []), takenBack);
 }
 
 function kindsOf(edits: readonly GardenEdit[]): readonly string[] {
@@ -57,7 +61,7 @@ void test('a Done taken back sends the plant back to the account', () => {
     jobs_done: [],
   } as unknown as Planting;
 
-  const owed = owedAfterSending(spaceWith([growing, batch]), spaceWith([putBack]));
+  const owed = owedAfterSending(spaceWith([growing, batch]), spaceWith([putBack]), new Set(['p1']));
   assert.deepEqual(kindsOf(owed), ['gone', 'jobUndone', 'unsown', 'wateredBack']);
   assert.deepEqual(
     owed.find((edit) => edit.kind === 'wateredBack'),
@@ -71,6 +75,35 @@ void test('a Done taken back sends the plant back to the account', () => {
 
 void test('nothing is taken back from a garden that only moved forward', () => {
   const watered = { ...growing, last_watered_on: calendarDay('2027-06-21') } as Planting;
-  const owed = owedAfterSending(spaceWith([growing]), spaceWith([watered]));
+  const owed = owedAfterSending(spaceWith([growing]), spaceWith([watered]), NONE_TAKEN_BACK);
   assert.deepEqual(kindsOf(owed), ['watered']);
+});
+
+void test('a resowing does not put the plant back to planned on the account', () => {
+  const resown = {
+    ...growing,
+    status: 'planned',
+    started_on: undefined,
+    current_stage_key: 'sown',
+  } as unknown as Planting;
+  const owed = owedAfterSending(spaceWith([growing]), spaceWith([resown]), NONE_TAKEN_BACK);
+  assert.ok(!kindsOf(owed).includes('unsown'));
+});
+
+void test('a stage sent back by an unsowing is what a later sowing is compared against', () => {
+  const putBack = {
+    ...growing,
+    status: 'planned',
+    started_on: undefined,
+    current_stage_key: 'sown',
+    stage_entered_on: calendarDay('2027-06-01'),
+  } as unknown as Planting;
+  const was = spaceWith([growing]);
+  const back = spaceWith([putBack]);
+  const takenBack = new Set(['p1']);
+  const sent = knownAfter(was, NOTHING_PUBLISHED, editsOwed(was, NOTHING_PUBLISHED, takenBack));
+  const unsown = knownAfter(back, sent, editsOwed(back, sent, takenBack));
+
+  const owed = editsOwed(was, knownAfter(was, unsown, []), NONE_TAKEN_BACK);
+  assert.ok(kindsOf(owed).includes('stage'));
 });
