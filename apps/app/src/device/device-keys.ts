@@ -13,6 +13,10 @@ export const SETUP_DRAFT_KEY = 'trellis.setup-draft.v1';
 
 export const ANSWERED_CARDS_KEY = 'trellis.answered-cards.v1';
 
+export const ANSWER_BEFORE_KEY = 'trellis.answer-before.v1';
+
+export const ANSWER_REVERSALS_KEY = 'trellis.answer-reversals.v1';
+
 export const GARDEN_IDENTITIES_KEY = 'trellis.garden-identities.v2';
 
 export const OUTBOX_KEY = 'trellis.outbox.v1';
@@ -39,6 +43,8 @@ const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: ANSWER_LOG_KEY, owner: 'gardener' },
   { key: SETUP_DRAFT_KEY, owner: 'gardener' },
   { key: ANSWERED_CARDS_KEY, owner: 'gardener' },
+  { key: ANSWER_BEFORE_KEY, owner: 'gardener' },
+  { key: ANSWER_REVERSALS_KEY, owner: 'gardener' },
   { key: GARDEN_IDENTITIES_KEY, owner: 'gardener' },
   { key: OUTBOX_KEY, owner: 'gardener' },
   { key: ANSWER_READ_CURSOR_KEY, owner: 'gardener' },

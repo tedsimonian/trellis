@@ -62,6 +62,19 @@ export type GardenEdit =
       readonly on: CalendarDay;
     }
   | {
+      readonly kind: 'unsown';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly stageKey: StageKey;
+      readonly on: CalendarDay;
+    }
+  | {
+      readonly kind: 'gone';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly on: CalendarDay;
+    }
+  | {
       readonly kind: 'mark';
       readonly spaceId: string;
       readonly plantingId: string;
@@ -76,10 +89,22 @@ export type GardenEdit =
       readonly on: CalendarDay;
     }
   | {
+      readonly kind: 'jobUndone';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly templateId: string;
+    }
+  | {
       readonly kind: 'watered';
       readonly spaceId: string;
       readonly plantingId: string;
       readonly on: CalendarDay;
+    }
+  | {
+      readonly kind: 'wateredBack';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly on: CalendarDay | null;
     }
   | {
       readonly kind: 'hardened';
@@ -281,6 +306,13 @@ function markKey(plantingId: string, supply: SupplyKind): string {
 
 function jobDoneKey(plantingId: string, templateId: string): string {
   return `${plantingId}:${templateId}`;
+}
+
+function withoutKey<TValue>(
+  record: Readonly<Record<string, TValue>>,
+  key: string,
+): Readonly<Record<string, TValue>> {
+  return Object.fromEntries(Object.entries(record).filter(([held]) => held !== key));
 }
 
 export const NOTHING_PUBLISHED: PublishedAnswers = {
@@ -819,6 +851,17 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     covers: { ...known.covers, [edit.plantingId]: edit.raisedUnderCover },
   }),
   sown: (known, edit) => ({ ...known, sown: { ...known.sown, [edit.plantingId]: edit.on } }),
+  unsown: (known, edit) => ({
+    ...known,
+    sown: withoutKey(known.sown, edit.plantingId),
+    stages: { ...known.stages, [edit.plantingId]: { stageKey: edit.stageKey, on: edit.on } },
+  }),
+  gone: (known, edit) => ({
+    ...known,
+    counts: withoutKey(known.counts, edit.plantingId),
+    containers: withoutKey(known.containers, edit.plantingId),
+    sown: withoutKey(known.sown, edit.plantingId),
+  }),
   stage: (known, edit) => ({
     ...known,
     stages: { ...known.stages, [edit.plantingId]: { stageKey: edit.stageKey, on: edit.on } },
@@ -834,9 +877,20 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
       [jobDoneKey(edit.plantingId, edit.templateId)]: edit.on,
     },
   }),
+  jobUndone: (known, edit) => ({
+    ...known,
+    jobsDone: withoutKey(known.jobsDone, jobDoneKey(edit.plantingId, edit.templateId)),
+  }),
   watered: (known, edit) => ({
     ...known,
     watered: { ...known.watered, [edit.plantingId]: edit.on },
+  }),
+  wateredBack: (known, edit) => ({
+    ...known,
+    watered:
+      edit.on === null
+        ? withoutKey(known.watered, edit.plantingId)
+        : { ...known.watered, [edit.plantingId]: edit.on },
   }),
   emptyHanded: (known, edit) => ({
     ...known,

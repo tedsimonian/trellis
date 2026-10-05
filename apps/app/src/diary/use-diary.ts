@@ -1,13 +1,18 @@
 import type { CalendarDay, UnitPreferences } from '@trellis/domain';
 
 import { deviceDateOf } from '../model/calendar';
-import { lastForecastDateBy } from '../model/season';
+import { wireCard } from '../model/answered-cards';
+import { candidatesById, lastForecastDateBy } from '../model/season';
 import { noticeFor, type Notice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
 import { useRecord } from '../store/answers';
 import { useClock } from '../device/use-clock';
-import { useSeason } from '../store/season';
+import { useSeason, useSeasonStore } from '../store/season';
+import { useSnackbar } from '../ui/snackbar';
 import { bookChrome, bookRows, type DiaryChrome, type DiaryRow } from './book';
+import { ANSWER_CHANGED, type CHANGED_TO } from './copy';
+
+export type ChangedTo = keyof typeof CHANGED_TO;
 
 export interface DiaryHandle {
   readonly chrome: DiaryChrome;
@@ -15,6 +20,7 @@ export interface DiaryHandle {
   readonly notice: Notice | null;
   readonly today: CalendarDay;
   readonly retry: () => void;
+  readonly change: (taskId: string, to: ChangedTo) => void;
 }
 
 export function useDiary(units: UnitPreferences): DiaryHandle {
@@ -23,10 +29,27 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
   const today = deviceDateOf(clock);
   const reachability = useReachability();
   const record = useRecord();
+  const store = useSeasonStore();
+  const say = useSnackbar();
   const log = record.shown;
 
   const chrome = bookChrome(SEASON, today);
-  const rows = log === null ? null : bookRows(SEASON, { log, cards: record.cards }, today, units);
+  const changeable = store.changeable(today);
+  const rows =
+    log === null ? null : bookRows(SEASON, { log, cards: record.cards, changeable }, today, units);
+
+  const change = (taskId: string, to: ChangedTo): void => {
+    const card = candidatesById(SEASON).get(taskId);
+    const held = record.hold([{ answer: to, taskId, answeredOn: today }]);
+    say(ANSWER_CHANGED, {
+      write: () => {
+        if (card !== undefined) record.keepCards({ [taskId]: wireCard(card) });
+        store.takeBack(taskId, to, today);
+        held.write();
+      },
+      undo: held.undo,
+    });
+  };
 
   const notice = noticeFor({
     today,
@@ -38,5 +61,5 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     away: null,
   });
 
-  return { chrome, rows, notice, today, retry: record.retry };
+  return { chrome, rows, notice, today, retry: record.retry, change };
 }

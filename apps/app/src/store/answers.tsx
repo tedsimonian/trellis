@@ -29,6 +29,7 @@ export interface RecordHandle {
   readonly append: (draft: AnswerDraft) => void;
   readonly hold: (drafts: readonly AnswerDraft[]) => HeldWrite;
   readonly arrive: (answers: readonly AnswerRecord[], cards: AnsweredCards) => void;
+  readonly keepCards: (cards: AnsweredCards) => void;
   readonly saveFailed: boolean;
   readonly stored: boolean;
   readonly retry: () => void;
@@ -116,6 +117,9 @@ export function RecordProvider({
     arrive: (answers, arrived) => {
       cards.arrive(arrived);
       setLog((current) => (current === null ? current : withAnswersArrived(current, answers)));
+    },
+    keepCards: (kept) => {
+      cards.arrive(kept);
     },
     retry: () => {
       setSaveFailed(false);

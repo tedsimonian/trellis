@@ -1,11 +1,18 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { CalendarDay, UnitPreferences } from '@trellis/domain';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import type { DiaryChrome, DiaryRow, StripMonth } from '../diary/book';
-import { DIARY_TITLE, openMonthLabel, seasonProgressLine } from '../diary/copy';
-import { useDiary } from '../diary/use-diary';
+import {
+  CHANGE_YOUR_ANSWER,
+  CHANGED_TO,
+  DIARY_TITLE,
+  KEEP_THIS_ANSWER,
+  openMonthLabel,
+  seasonProgressLine,
+} from '../diary/copy';
+import { useDiary, type ChangedTo } from '../diary/use-diary';
 import type { Notice } from '../model/notice';
 import { textStyle, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
@@ -16,6 +23,7 @@ import {
   DiaryQuietLine,
   DiaryTodayMark,
 } from '../diary/diary-entry';
+import { ActionSheet } from '../ui/action-sheet';
 import { Pressable } from '../ui/pressable';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { DiarySkeleton } from '../diary/skeleton';
@@ -147,17 +155,25 @@ function MonthStrip({
 
 type DatedRow = Extract<DiaryRow, { readonly kind: 'entry' | 'failure' }>;
 
-function DatedLaneRow({ row }: { readonly row: DatedRow }): React.JSX.Element {
-  if (row.kind === 'failure') return <DiaryFailureRow entry={row.entry} />;
-  return <DiaryEntryRow entry={row.entry} />;
+function DatedLaneRow({
+  row,
+  onChange,
+}: {
+  readonly row: DatedRow;
+  readonly onChange: (taskId: string) => void;
+}): React.JSX.Element {
+  if (row.kind === 'failure') return <DiaryFailureRow entry={row.entry} onChange={onChange} />;
+  return <DiaryEntryRow entry={row.entry} onChange={onChange} />;
 }
 
 function LaneRow({
   row,
   onMeasured,
+  onChange,
 }: {
   readonly row: DiaryRow;
   readonly onMeasured: (key: string, y: number) => void;
+  readonly onChange: (taskId: string) => void;
 }): React.JSX.Element {
   if (row.kind === 'chapter') {
     return (
@@ -172,7 +188,27 @@ function LaneRow({
   }
   if (row.kind === 'today') return <DiaryTodayMark date={row.date} />;
   if (row.kind === 'quiet') return <DiaryQuietLine sentence={row.sentence} />;
-  return <DatedLaneRow row={row} />;
+  return <DatedLaneRow onChange={onChange} row={row} />;
+}
+
+const CHANGES: readonly ChangedTo[] = ['not-today', 'declined'];
+
+function ChangeSheet({
+  onPick,
+  onDismiss,
+}: {
+  readonly onPick: (to: ChangedTo) => void;
+  readonly onDismiss: () => void;
+}): React.JSX.Element {
+  return (
+    <ActionSheet
+      actions={CHANGES.map((action) => ({ action, label: CHANGED_TO[action] }))}
+      dismissLabel={KEEP_THIS_ANSWER}
+      heading={CHANGE_YOUR_ANSWER}
+      onDismiss={onDismiss}
+      onPick={onPick}
+    />
+  );
 }
 
 function keyOf(row: DiaryRow, index: number): string {
@@ -187,12 +223,14 @@ function BookView({
   notice,
   today,
   onRetry,
+  onChange,
 }: {
   readonly chrome: DiaryChrome;
   readonly rows: readonly DiaryRow[] | null;
   readonly notice: Notice | null;
   readonly today: CalendarDay;
   readonly onRetry: () => void;
+  readonly onChange: (taskId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -226,7 +264,12 @@ function BookView({
             <DiarySkeleton />
           ) : (
             rows.map((row, index) => (
-              <LaneRow key={keyOf(row, index)} onMeasured={measured} row={row} />
+              <LaneRow
+                key={keyOf(row, index)}
+                onChange={onChange}
+                onMeasured={measured}
+                row={row}
+              />
             ))
           )}
         </ScrollView>
@@ -237,13 +280,28 @@ function BookView({
 
 export function DiaryScreen({ units }: { readonly units: UnitPreferences }): React.JSX.Element {
   const diary = useDiary(units);
+  const [changing, setChanging] = useState<string | null>(null);
   return (
-    <BookView
-      chrome={diary.chrome}
-      notice={diary.notice}
-      onRetry={diary.retry}
-      rows={diary.rows}
-      today={diary.today}
-    />
+    <>
+      <BookView
+        chrome={diary.chrome}
+        notice={diary.notice}
+        onChange={setChanging}
+        onRetry={diary.retry}
+        rows={diary.rows}
+        today={diary.today}
+      />
+      {changing === null ? null : (
+        <ChangeSheet
+          onDismiss={() => {
+            setChanging(null);
+          }}
+          onPick={(to) => {
+            setChanging(null);
+            diary.change(changing, to);
+          }}
+        />
+      )}
+    </>
   );
 }

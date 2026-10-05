@@ -5,10 +5,11 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { dayOfMonth, longDate, shortWeekdayName } from '../model/calendar';
 import { FROST_WORD } from '../day/copy';
 import { markFreezing } from '../day/frost';
-import { CHANGED_LABEL, FIRST_OF_THE_YEAR, TODAY_LABEL } from './copy';
+import { CHANGE_ANSWER, CHANGED_LABEL, FIRST_OF_THE_YEAR, TODAY_LABEL } from './copy';
 import type { DiaryEntry, DiaryFailureEntry } from './book';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { FrostMarkedText, FrostTag } from '../day/frost-text';
+import { QuietButton } from '../ui/controls';
 import { LeafIcon } from '../ui/icons';
 import { PROSE_MEASURE } from '../ui/prose';
 
@@ -39,6 +40,10 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: 1,
       flexShrink: 1,
       height: tokens.border.hairline,
+    },
+    change: {
+      alignSelf: 'flex-start',
+      paddingTop: tokens.space['2xs'],
     },
     changed: {
       borderLeftColor: color('status.late.line', scheme),
@@ -164,10 +169,13 @@ export function DiaryChapter({
 function EntryRow({
   entry,
   changed,
+  onChange,
 }: {
   readonly entry: DiaryEntry;
   readonly changed: string | null;
+  readonly onChange: (taskId: string) => void;
 }): React.JSX.Element {
+  const taskToChange = entry.taskToChange;
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   return (
@@ -199,21 +207,39 @@ function EntryRow({
           </View>
         )}
         {entry.place === null ? null : <Text style={styles.place}>{entry.place}</Text>}
+        {taskToChange === null ? null : (
+          <View style={styles.change}>
+            <QuietButton
+              label={CHANGE_ANSWER}
+              onPress={() => {
+                onChange(taskToChange);
+              }}
+            />
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
-export function DiaryEntryRow({ entry }: { readonly entry: DiaryEntry }): React.JSX.Element {
-  return <EntryRow changed={null} entry={entry} />;
+export function DiaryEntryRow({
+  entry,
+  onChange,
+}: {
+  readonly entry: DiaryEntry;
+  readonly onChange: (taskId: string) => void;
+}): React.JSX.Element {
+  return <EntryRow changed={null} entry={entry} onChange={onChange} />;
 }
 
 export function DiaryFailureRow({
   entry,
+  onChange,
 }: {
   readonly entry: DiaryFailureEntry;
+  readonly onChange: (taskId: string) => void;
 }): React.JSX.Element {
-  return <EntryRow changed={entry.changed} entry={entry} />;
+  return <EntryRow changed={entry.changed} entry={entry} onChange={onChange} />;
 }
 
 export function DiaryTodayMark({ date }: { readonly date: CalendarDay }): React.JSX.Element {

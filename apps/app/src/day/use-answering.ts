@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { useRecord } from '../store/answers';
+import { useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
 import { ANSWER_SAID } from './copy';
 import {
@@ -81,10 +82,19 @@ export function useAnswering(
   confirmation?: Confirmation | null,
 ): Answering {
   const store = useRecord();
+  const season = useSeasonStore();
   const say = useSnackbar();
   const record = (drafts: readonly [AnswerDraft, ...AnswerDraft[]]): void => {
     const [first] = drafts;
-    say(ANSWER_SAID['sowAgain' in first ? 'sow-again' : first.answer], store.hold(drafts));
+    const held = store.hold(drafts);
+    const done = drafts.filter((draft) => draft.answer === 'done').map((draft) => draft.taskId);
+    say(ANSWER_SAID['sowAgain' in first ? 'sow-again' : first.answer], {
+      write: () => {
+        season.keepBefore(done, today);
+        held.write();
+      },
+      undo: held.undo,
+    });
   };
   const [asking, setAsking] = useState(false);
   const [askingToSowAgain, setAskingToSowAgain] = useState(false);

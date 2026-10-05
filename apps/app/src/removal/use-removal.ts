@@ -104,7 +104,9 @@ function accountEntries(
 ): number {
   const log = record.shown;
   if (removal.kind !== 'account' || log === null) return 0;
-  return entriesIn(bookRows(season, { log, cards: record.cards }, today, units));
+  return entriesIn(
+    bookRows(season, { log, cards: record.cards, changeable: new Set() }, today, units),
+  );
 }
 
 export function useRemoval(

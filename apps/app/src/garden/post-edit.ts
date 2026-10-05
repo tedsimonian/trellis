@@ -35,7 +35,11 @@ import type {
   SetPlantingShadeUpCall,
   SetPlantingSownCall,
   SetPlantingWateredCall,
+  SetPlantingWateredBackCall,
+  SetPlantingUnsownCall,
+  RemovePlantingCall,
   SetJobDoneCall,
+  SetJobUndoneCall,
   SetStillPickingCall,
   SetGreenhouseHeatingCall,
   SetGreenhouseThermometerCall,
@@ -130,6 +134,24 @@ export const postPlantingSown: SetPlantingSownCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_planting_sown', { p_planting: plantingId, p_on: startedAt })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+export const postPlantingUnsown: SetPlantingUnsownCall = async (
+  plantingId: string,
+  stageKey: StageKey,
+  enteredAt: string,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_unsown', { p_planting: plantingId, p_stage: stageKey, p_on: enteredAt })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+export const postPlantingGone: RemovePlantingCall = async (plantingId: string, endedAt: string) => {
+  const { error } = await supabase
+    .rpc('remove_planting', { p_planting: plantingId, p_on: endedAt })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };
@@ -234,6 +256,23 @@ export const postJobDone: SetJobDoneCall = async (
       p_template: templateId,
       p_done_on: doneOn,
     })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+export const postJobUndone: SetJobUndoneCall = async (plantingId: string, templateId: string) => {
+  const { error } = await supabase
+    .rpc('unset_job_done', { p_planting: plantingId, p_template: templateId })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+export const postPlantingWateredBack: SetPlantingWateredBackCall = async (
+  plantingId: string,
+  on: CalendarDay | null,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_watered_back', { p_planting: plantingId, p_on: on })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

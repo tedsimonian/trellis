@@ -120,6 +120,17 @@ export type SetPlantingSownCall = (
   startedAt: string,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+export type SetPlantingUnsownCall = (
+  plantingId: string,
+  stageKey: StageKey,
+  enteredAt: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+export type RemovePlantingCall = (
+  plantingId: string,
+  endedAt: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 export type AdvancePlantingStageCall = (
   plantingId: string,
   stageKey: StageKey,
@@ -156,6 +167,16 @@ export type SetJobDoneCall = (
   doneOn: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+export type SetJobUndoneCall = (
+  plantingId: string,
+  templateId: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+export type SetPlantingWateredBackCall = (
+  plantingId: string,
+  on: CalendarDay | null,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 export type SetPlantingWateredCall = (
   plantingId: string,
   on: CalendarDay,
@@ -189,11 +210,15 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setCount: SetPlantingCountCall;
   readonly setContainer: SetPlantingContainerCall;
   readonly setSown: SetPlantingSownCall;
+  readonly setUnsown: SetPlantingUnsownCall;
+  readonly removePlanting: RemovePlantingCall;
   readonly setStage: AdvancePlantingStageCall;
   readonly setCover: SetPlantingCoverCall;
   readonly setMark: SetSupplyMarkCall;
   readonly setJobDone: SetJobDoneCall;
+  readonly setJobUndone: SetJobUndoneCall;
   readonly setWatered: SetPlantingWateredCall;
+  readonly setWateredBack: SetPlantingWateredBackCall;
   readonly setHardened: SetHardeningProgressCall;
   readonly setShaded: SetPlantingShadeUpCall;
   readonly setEmptyHanded: SetEmptyHandedPickingsCall;
@@ -327,11 +352,15 @@ type PlantEdit = Extract<
     kind:
       | 'count'
       | 'sown'
+      | 'unsown'
+      | 'gone'
       | 'cover'
       | 'stage'
       | 'mark'
       | 'jobDone'
+      | 'jobUndone'
       | 'watered'
+      | 'wateredBack'
       | 'hardened'
       | 'shaded'
       | 'emptyHanded'
@@ -351,11 +380,15 @@ type Carried<K extends PlantEdit['kind']> = (
 const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
   count: (steps, planting, edit) => steps.setCount(planting, edit.count),
   sown: (steps, planting, edit) => steps.setSown(planting, instantFor(edit.on)),
+  unsown: (steps, planting, edit) => steps.setUnsown(planting, edit.stageKey, instantFor(edit.on)),
+  gone: (steps, planting, edit) => steps.removePlanting(planting, instantFor(edit.on)),
   cover: (steps, planting, edit) => steps.setCover(planting, edit.raisedUnderCover),
   stage: (steps, planting, edit) => steps.setStage(planting, edit.stageKey, instantFor(edit.on)),
   mark: (steps, planting, edit) => steps.setMark(planting, edit.supply, edit.mark),
   jobDone: (steps, planting, edit) => steps.setJobDone(planting, edit.templateId, edit.on),
+  jobUndone: (steps, planting, edit) => steps.setJobUndone(planting, edit.templateId),
   watered: (steps, planting, edit) => steps.setWatered(planting, edit.on),
+  wateredBack: (steps, planting, edit) => steps.setWateredBack(planting, edit.on),
   hardened: (steps, planting, edit) => steps.setHardened(planting, edit.days, edit.on),
   shaded: (steps, planting, edit) => steps.setShaded(planting, edit.until),
   emptyHanded: (steps, planting, edit) => steps.setEmptyHanded(planting, edit.run),
@@ -378,6 +411,7 @@ async function sendAboutAPlant(
   edit: PlantEdit,
 ): Promise<SendOutcome> {
   const planting = await plantingIdentityHeld(steps, minted, edit.plantingId);
+  if (planting === null && edit.kind === 'gone') return 'sent';
   if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
   return landed(await callFor(steps, planting, edit));
 }

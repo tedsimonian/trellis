@@ -1,7 +1,8 @@
 import type { PlantingStatus } from '@trellis/domain';
 
 import { dayAndShortMonth } from '../model/calendar';
-import { capitalised } from '../day/copy';
+import { ANSWERED_LABELS, capitalised } from '../day/copy';
+import type { Answer } from '../model/job-answer';
 import { growingLeft } from '../season/copy';
 
 export const DIARY_TITLE = 'Diary';
@@ -85,3 +86,23 @@ export function choseItAnywayNote(reason: string): string {
 }
 
 export const PLANNED_IT_ANYWAY = 'I planned it anyway.';
+
+export const CHANGE_ANSWER = 'Change answer';
+
+export const CHANGE_YOUR_ANSWER = 'Change your answer';
+
+export const KEEP_THIS_ANSWER = 'Keep this answer';
+
+export const ANSWER_CHANGED = 'Answer changed';
+
+export const CHANGED_TO: Readonly<Record<'not-today' | 'declined', string>> = {
+  'not-today': ANSWERED_LABELS['not-today'],
+  declined: ANSWERED_LABELS.declined,
+};
+
+const ASKED_AGAIN = " I'll ask again later.";
+
+export function answerChangedNote(headline: string, answer: Answer): string {
+  const after = answer === 'not-today' ? ASKED_AGAIN : '';
+  return `You changed "${headline}" from Done to ${ANSWERED_LABELS[answer]}.${after}`;
+}
