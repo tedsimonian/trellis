@@ -26,7 +26,7 @@ import {
   withFitting,
   withPlanMovedSaid,
   withPlantingCount,
-  withPlantingMoved,
+  withPlantingMovedToSpace,
   withRestedWhileAway,
   withRestOffered,
   withSpaceName,
@@ -150,7 +150,7 @@ export interface SeasonHandle {
   readonly movePlanting: (
     spaceId: string,
     plantingId: string,
-    containerId: string,
+    destination: { readonly spaceId: string; readonly containerId: string },
     today: CalendarDay,
   ) => void;
   readonly sayPlanMoved: (today: CalendarDay) => void;
@@ -464,7 +464,7 @@ export function SeasonProvider({
   const movePlanting = (
     spaceId: string,
     plantingId: string,
-    containerId: string,
+    destination: { readonly spaceId: string; readonly containerId: string },
     today: CalendarDay,
   ): void => {
     setWire((current) =>
@@ -472,7 +472,13 @@ export function SeasonProvider({
         ? current
         : rebuiltAround(
             current,
-            withPlantingMoved(current, spaceId, plantingId, containerId),
+            withPlantingMovedToSpace(
+              current,
+              spaceId,
+              plantingId,
+              destination.spaceId,
+              destination.containerId,
+            ),
             today,
             recontainedSeason,
           ),

@@ -6,6 +6,7 @@ import {
   nameablePlantings,
   nameableSpaces,
   namingFor,
+  owedPlantings,
   type AccountSpace,
   type SpaceOfPlantings,
 } from './account-naming';
@@ -71,6 +72,18 @@ void test('a plant does not hold its answers while the phone has no measured cel
   const held: readonly AccountSpace[] = [{ id: 'account-space', plantings: [] }];
   const nameable = nameablePlantings([phoneSpace], identities(minted.containers), held, null);
   assert.equal(nameable.has('phone-lettuce-1'), false);
+});
+
+void test('a plant moved to another space is not written to the account a second time', () => {
+  const windowsill: SpaceOfPlantings<ReturnType<typeof lettuce>> = {
+    id: 'phone-windowsill',
+    plantings: [{ id: 'phone-lettuce-1', container_id: 'phone-pot' }],
+  };
+  const ledgers: GardenIdentities = {
+    'phone-space': { ...minted, plantings: { 'phone-lettuce-1': 'row-1' } },
+    'phone-windowsill': { space: 'account-windowsill', containers: { 'phone-pot': 'account-pot' } },
+  };
+  assert.deepEqual(owedPlantings([windowsill], ledgers), []);
 });
 
 const bed = (id: string) => ({

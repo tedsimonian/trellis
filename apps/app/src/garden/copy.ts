@@ -186,6 +186,7 @@ export const PLANT_ACTION_LABEL: Readonly<Record<PlantAction, string>> = {
   finished: "It's finished",
   count: 'Change how many',
   stage: "It's further along",
+  move: 'Move it',
   remove: 'Remove it',
 };
 
@@ -626,6 +627,25 @@ export const NOTHING_HERE_LOOKS_RIGHT =
   "None of these seem to suit it. Pick the one it's really in.";
 
 export const YOU_CAN_MOVE_IT_AGAIN = 'You can move it again later.';
+
+export const NOTHING_THERE_LOOKS_RIGHT = 'None of these seem to suit it. You can still pick one.';
+
+export function whereShouldItGoLine(plantName: string): string {
+  return `Where should the ${plantName} go?`;
+}
+
+export const ITS_TASKS_FOLLOW_IT =
+  "I'll plan its tasks again for the place it goes to. Indoors, in a greenhouse or outdoors, the timing changes.";
+
+export const NO_OTHER_SPACE = 'You have no other space yet. Add one, then move it there.';
+
+export function whichContainerLine(spaceName: string): string {
+  return `Which container in ${spaceName}?`;
+}
+
+export function spaceChoiceLabel(spaceName: string, exposure: Exposure): string {
+  return [spaceName, COVER_WORD[exposure]].join(CAPTION_JOINER);
+}
 
 export function nowhereToPutHeading(count: number): string {
   return count === 1 ? 'No room for it' : 'No room for them';
