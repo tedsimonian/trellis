@@ -1,0 +1,630 @@
+# Parsley. Curated from tier 1 extension sources only.
+#
+# Parsley is `hardy`. Illinois, Maryland, Ontario and Arkansas all say so in
+# plain words, and Wisconsin, Colorado and Arkansas say a fall sowing stands
+# through the winter. It is a biennial grown as an annual: the leaf is the crop,
+# so the stage spine stops at harvest and nothing in the record waits for the
+# second year.
+
+slug: parsley
+version: 1
+common_name: Parsley
+scientific_name: Petroselinum crispum
+crop_family: apiaceae
+crop_category: herb
+# Illinois and Maryland both call it a hardy biennial that is treated like an
+# annual. The leaf is picked in the first season, so there is no perennial group.
+lifecycle: biennial
+# Easy to look after and slow to start. Two to four weeks of bare soil before
+# anything shows is the part a beginner reads as failure.
+difficulty: 2
+# Parsley flowers carry both halves. Nothing in the record acts on that yet,
+# because the leaf is picked long before the plant flowers in its second year,
+# but the field is answered rather than left for a later pass.
+flower_sexes: [perfect]
+
+# How it is drawn in the garden plot. Uncited: no extension source publishes
+# what a plant looks like from above.
+appearance:
+  # A rosette of leafy stems, picked from the outside in and never lifted.
+  archetype: herb
+  # Dark green leaves. Wisconsin calls them dark green, so this is a deeper step
+  # than basil's.
+  leaf: leaf3
+  # What a gardener picks is the leaf, so the harvested part and the foliage are
+  # one family of green, a shade darker than the foliage.
+  crop_part: '#3E7F34'
+
+suitability:
+  # NC State's plant toolbox gives full sun as 6 or more hours of direct sun
+  # and allows light shade. See the conflict note.
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  frost_tolerance: hardy
+  container_suitable: true
+  # NMSU gives a minimum container depth of 8 inches for parsley and Maryland
+  # gives 8 to 12 inches. The record takes the bottom of that range. 8 inches is
+  # 20.3 cm.
+  container_depth_min_cm: 20.3
+  container_kinds: [plot, container]
+  # Iowa State lists parsley among the best herbs for indoors and asks for added
+  # light where a window gives too little. Maryland: in winter grow lights "are
+  # necessary to supplement the light the plants receive." Illinois: it grows
+  # best indoors in high light and a cool place.
+  indoor_viable: yes_with_grow_light
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: Petroselinum crispum (Curly-leaved Parsley), Plant Toolbox
+      url: https://plants.ces.ncsu.edu/plants/petroselinum-crispum/common-name/curly-leaved-parsley
+      read_on: 2026-10-05
+      curator: ted
+      locator: Light, and the hardy biennial note
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Table 18-8 parsley row, and the herb container note
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Parsley
+      url: https://extension.illinois.edu/herbs/parsley
+      read_on: 2026-10-05
+      curator: ted
+      locator: Growing type, soil and shade, and indoor culture
+    - tier: 1
+      publisher: Ontario Ministry of Agriculture, Food and Rural Affairs
+      title: 'Specialty Cropportunities: Parsley'
+      url: https://omafra.gov.on.ca/CropOp/en/herbs/culinary/pars.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Crop profile, frost tolerance
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Types of Containers for Growing Vegetables
+      url: https://extension.umd.edu/resource/types-containers-growing-vegetables
+      read_on: 2026-10-05
+      curator: ted
+      locator: Medium containers, the larger herbs
+    - tier: 1
+      publisher: New Mexico State University
+      title: Vegetables & Varieties Ideal for Container Gardening
+      url: https://ican.nmsu.edu/documents/nmsu-ican-container-gardening---vegetables-and-varieties-chart-7-2020.pdf
+      read_on: 2026-10-05
+      curator: ted
+      locator: Parsley row, minimum container depth
+    - tier: 1
+      publisher: University of Arkansas Cooperative Extension Service
+      title: Parsley, a Versatile Herb
+      url: https://www.uaex.uada.edu/counties/white/news/horticulture/parsley.aspx
+      read_on: 2026-10-05
+      curator: ted
+      locator: Cold hardy and overwintering, and indoor pots
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Herbs in Containers and Indoors
+      url: https://extension.umd.edu/resource/growing-herbs-containers-and-indoors
+      read_on: 2026-10-05
+      curator: ted
+      locator: Indoor herb gardening, south or west window and grow lights
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Herbs Indoors
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-herbs-indoors
+      read_on: 2026-10-05
+      curator: ted
+      locator: Best Herbs for Indoors, and Providing More Light
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Parsley
+      url: https://hort.extension.wisc.edu/articles/parsley
+      read_on: 2026-10-05
+      curator: ted
+      locator: Growing indoors, and overwintering
+  conflicts:
+    - field: sun_requirement
+      resolution: widened_range
+      note: >-
+        NC State's plant toolbox says full sun or light shade, its container
+        handbook marks parsley as full sun and tolerating partial shade, and
+        Illinois says it will grow in a partially shaded area. The record
+        states full sun, which is the figure the 6 hours rests on, and treats the
+        shade tolerance as room for a gardener with less light rather than as a
+        second requirement.
+    - field: frost_tolerance
+      resolution: unresolved
+      note: >-
+        Illinois, Maryland, Ontario and Arkansas call parsley hardy or frost
+        tolerant, and Arkansas, Wisconsin and Colorado overwinter it. Colorado
+        and Purdue still say to put seed or transplants out after the danger of
+        frost is past. The record reads hardy and takes the stricter advice for
+        the outdoor sowing date. See the sowing group.
+    - field: container_depth_min_cm
+      resolution: widened_range
+      note: >-
+        NMSU gives a minimum depth of 8 inches and Maryland gives 8 to 12 inches.
+        NC State says most herbs grow in a pot 4 to 6 inches across, Arkansas
+        pots parsley in 4 to 6 inch pots for winter, and Purdue gives 5 inches,
+        which are widths for a short indoor stay and not a rooting depth. The
+        record takes the depth sources and the bottom of their range.
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        Sources disagree on whether a window is light enough. Iowa State and
+        Wisconsin ask for bright light or a good window, Illinois asks for high
+        light, and Maryland says lights are necessary in winter. The record
+        takes the stricter reading, because an indoor plan runs through the
+        winter, when a window gives the least light.
+
+medium:
+  # The fill, not the container. Which of the three a given planting gets is
+  # decided by the container it sits in rather than by the crop: see
+  # MEDIA_BY_CONTAINER_KIND in packages/domain/src/garden.ts.
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # Purdue: a pH of 5.3 to 7.3 is preferred. Ontario gives 6.1 to 6.5 for mineral
+  # soils, which sits inside it, so the record states Purdue's wider band.
+  ph: { min: 5.3, max: 7.3 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Purdue University Cooperative Extension Service
+      title: 'HO-202: Parsley Production Guide'
+      url: https://www.extension.purdue.edu/extmedia/HO/HO-202.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil, rich moist soil with good drainage and a pH of 5.3 to 7.3
+    - tier: 1
+      publisher: Ontario Ministry of Agriculture, Food and Rural Affairs
+      title: 'Specialty Cropportunities: Parsley'
+      url: https://omafra.gov.on.ca/CropOp/en/herbs/culinary/pars.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Crop profile, soil pH and soil type
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil pH for most vegetables, and container soil
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1251: Container Vegetable Gardening'
+      url: https://hgic.clemson.edu/factsheet/container-vegetable-gardening/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Media
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Parsley
+      url: https://extension.illinois.edu/herbs/parsley
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil, a moderately rich, moist, well-drained soil
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for parsley, so the
+        allow-list is a reading of two things that are published. Purdue,
+        Illinois and Ontario describe a rich, moist, well-drained soil for the
+        ground, and NC State and Clemson agree that field soil must not go into a
+        container: NC State says never to use yard soil in one and Clemson
+        HGIC 1251 says garden soil is usually too heavy. The reading is why the
+        group is medium rather than high.
+    - field: ph
+      resolution: unresolved
+      note: >-
+        Purdue gives 5.3 to 7.3 and Ontario gives 6.1 to 6.5 for mineral soils,
+        so the narrower band sits inside the wider one and the record states
+        the wider. NC State's 6.0 to 6.5 is a figure for most vegetables and not
+        for parsley.
+    - field: media
+      resolution: unresolved
+      note: >-
+        The record carries no soil texture. Ontario says all soil types and
+        Illinois says a moderately rich soil, which no closed vocabulary in this
+        repository can yet express. It is left out rather than approximated.
+
+sowing:
+  # Direct sowing only. NC State says parsley is easier from seedlings because
+  # the seed is slow, but also says to disturb the root as little as possible
+  # when planting out. No consulted source publishes a hardening-off period or a
+  # planting-out date for parsley raised indoors, so that route is left out
+  # rather than filled with a figure nobody gave.
+  propagation_methods: [direct_sow]
+  # Wisconsin says to make a few sequential plantings through mid-summer. That is
+  # one source and the record needs three before the product schedules anything
+  # from a number. The harvest is cut again and again from the same plants. See
+  # the conflict note.
+  succession_habit: single_sowing
+  # Colorado: "Plant parsley seeds in the spring after danger from frost is
+  # past." Purdue says as soon as the soil can be worked, which is earlier. The
+  # record takes the later and safer date.
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Arkansas: seed in late fall for winter harvest. Colorado: seed in the fall
+  # for an early spring harvest. Wisconsin: a fall sowing may be overwintered.
+  # Maryland: sow from mid-July for fall harvest and through mid-August for
+  # overwintered production.
+  late_sowing_habit: overwinters_from_autumn_sowing
+  # Ontario: soil above 5 C at planting. One source. See the conflict note.
+  soil_temp_germination_min_c: 5
+  # Illinois gives an eighth of an inch, Purdue, Colorado and Arkansas a quarter
+  # of an inch, and Maryland a third of an inch. An eighth is 3.2 mm and a third
+  # is 8.5 mm.
+  sow_depth_mm: { min: 3.2, max: 8.5 }
+  # Maryland: often 14 to 28 days under ideal conditions. Every other source says
+  # only that it is slow.
+  germination_days: { min: 14, max: 28 }
+  # Colorado: 70 to 90 days from sowing to harvest. Arkansas: 70 to 90 days.
+  # Ontario: 60 to 80 days when direct seeded.
+  days_to_maturity: { min: 60, max: 90 }
+  days_to_maturity_basis: sowing
+  # No sow_spacing_cm. Colorado sows seed 4 to 6 inches apart, Arkansas sows 10 to
+  # 15 seeds an inch and Maryland drills 1 to 2 inches apart, three answers no
+  # range can honestly cover. See the conflict note.
+  #
+  # What the plants stand at. Colorado and Arkansas thin to 4 to 6 inches,
+  # Maryland to 6, Illinois to 10 and NC State and Wisconsin to as much as 12.
+  # 4 inches is 10.2 cm and 12 inches is 30.5 cm.
+  spacing_in_row_cm: { min: 10.2, max: 30.5 }
+  # Colorado, Arkansas and Maryland all give 12 to 18 inches. 12 inches is 30.5 cm
+  # and 18 inches is 45.7 cm.
+  row_spacing_cm: { min: 30.5, max: 45.7 }
+  confidence: medium
+  field_confidence:
+    germination_days: low
+    soil_temp_germination_min_c: low
+  sources:
+    - tier: 1
+      publisher: Purdue University Cooperative Extension Service
+      title: 'HO-202: Parsley Production Guide'
+      url: https://www.extension.purdue.edu/extmedia/HO/HO-202.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Seeding, depth one-quarter inch and as soon as the soil can be worked
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: '1059 – Parsley, PlantTalk Colorado'
+      url: https://planttalk.colostate.edu/?p=361
+      read_on: 2026-10-05
+      curator: ted
+      locator: Sowing depth, spacing, 70 to 90 days, and fall sowing
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Parsley
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2026-02/Parsley.pdf
+      read_on: 2026-10-05
+      curator: ted
+      locator: Seeding and spacing, and the 14 to 28 days to germinate
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Growing Parsley
+      url: https://extension.illinois.edu/sites/default/files/growing_parsley.pdf
+      read_on: 2026-10-05
+      curator: ted
+      locator: Growing and harvesting, seeded about an eighth of an inch deep and 10 inches apart
+    - tier: 1
+      publisher: University of Arkansas Cooperative Extension Service
+      title: Parsley, a Versatile Herb
+      url: https://www.uaex.uada.edu/counties/white/news/horticulture/parsley.aspx
+      read_on: 2026-10-05
+      curator: ted
+      locator: Planting, depth, thinning, row spacing and the 70 to 90 days
+    - tier: 1
+      publisher: Ontario Ministry of Agriculture, Food and Rural Affairs
+      title: 'Specialty Cropportunities: Parsley'
+      url: https://omafra.gov.on.ca/CropOp/en/herbs/culinary/pars.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Crop profile, soil temperature, days to harvest and spacing
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Parsley
+      url: https://hort.extension.wisc.edu/articles/parsley
+      read_on: 2026-10-05
+      curator: ted
+      locator: Sowing, spacing, sequential plantings and overwintering
+    - tier: 1
+      publisher: NC State Extension
+      title: Petroselinum crispum (Curly-leaved Parsley), Plant Toolbox
+      url: https://plants.ces.ncsu.edu/plants/petroselinum-crispum/common-name/curly-leaved-parsley
+      read_on: 2026-10-05
+      curator: ted
+      locator: Cultivation notes, spacing and long germination
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Colorado says to sow after the danger of frost is past. Purdue says to
+        sow as soon as the soil can be worked, and Arkansas and Wisconsin say
+        only once the soil is warm or has warmed. No consulted source states an
+        offset in weeks. The record takes Colorado's reading, which is the
+        zero of the scale, and the plant is hardy enough that this errs on the
+        late side. That is why the group is medium.
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Wisconsin says to make a few sequential plantings through mid-summer.
+        That is one tier 1 source with no interval, and the record needs three
+        before the product schedules anything from a number. The others describe
+        one planting cut repeatedly, so the record reads single_sowing.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Illinois gives an eighth of an inch, Purdue, Colorado and Arkansas give a
+        quarter and Maryland gives a third. All are tier 1, so the range covers
+        them.
+    - field: germination_days
+      resolution: unresolved
+      note: >-
+        Maryland is the one source that gives a number, 14 to 28 days. Illinois,
+        Purdue, Wisconsin and NC State say only that parsley is slow, uneven and
+        worse in cold wet soil. The field is marked low for that reason.
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        Ontario gives a soil temperature above 5 C at planting. No other
+        consulted source publishes a soil temperature for parsley, so the field
+        is marked low. No optimum band is stated for the same reason.
+    - field: sow_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent. Colorado sows seed 4 to 6 inches apart, Arkansas
+        sows 10 to 15 seeds an inch and Maryland drills the row at 1 to 2 inches.
+        These do not describe one practice, and turning a seeding rate into a
+        distance is arithmetic no source published.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Colorado and Arkansas thin to 4 to 6 inches, Maryland's home page says
+        6, Illinois says 10 and NC State and Wisconsin say up to 12. The range
+        covers all of them, because capacity reads the wider figure, which is the
+        safe direction.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Colorado, Arkansas and Maryland's commercial guide give 12 to 18 inches.
+        Ontario gives 30 to 40 cm, which is inside that range. Purdue gives 18 to
+        22 inches for a raised bed of three or four rows, which is wider and for
+        a different layout, so it is not carried.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        No consulted source publishes one figure applied in every direction, so
+        the field is absent.
+    - field: sow_indoor_weeks_before_transplant
+      resolution: unresolved
+      note: >-
+        The field is absent. Colorado says to start seed indoors about 6 weeks
+        before planting out and Wisconsin says 8 to 10 weeks before the last
+        frost. No consulted source publishes a hardening-off period, and NC State
+        says to disturb the root as little as possible, so the record does not
+        offer a transplant route.
+
+water:
+  water_need: moderate
+  # No consulted source publishes a weekly rate for parsley. NC State gives an
+  # inch a week for vegetable gardens generally and Utah State gives 1 to 2
+  # inches for most vegetables. One inch is 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: low
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-10-05
+      curator: ted
+      locator: Watering, an inch a week
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-10-05
+      curator: ted
+      locator: Most vegetables need 1 to 2 inches a week
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Table 18-8, parsley row, moist
+    - tier: 1
+      publisher: Purdue University Cooperative Extension Service
+      title: 'HO-202: Parsley Production Guide'
+      url: https://www.extension.purdue.edu/extmedia/HO/HO-202.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Irrigation, treat parsley as a leafy green vegetable
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a weekly rate for parsley. Utah State's
+        water table has no parsley row. NC State's one inch and Utah State's 1 to
+        2 inches are figures for vegetables generally, and NC State's container
+        handbook and Purdue say only moist and treat it as a leafy green. The
+        range is borrowed from those general figures, so the group is low and
+        the figure says no more than that.
+
+harvest:
+  harvest_method: cut_and_come_again
+  # No consulted source publishes a productive period in days. See the conflict
+  # note.
+  harvest_window_days: { min: 60, max: 120 }
+  # NC State: harvest when plants reach about 8 inches and snip the outside
+  # stalks. Purdue: cut at least 1 to 1 1/4 inches above the crown if more than
+  # one cutting is wanted. 8 inches is 20.3 cm. 1 inch is 25.4 mm and 1 1/4
+  # inches is 31.8 mm.
+  ripeness_cues:
+    - The plant is about {{20.3 cm}} tall and has a full rosette of leafy stems. That is the first cut
+    - Cut the outside stems first and leave the center ones to keep growing
+    - Cut {{25.4 mm}} to {{31.8 mm}} above the crown, or the plant will not grow back for a second cutting
+  # Wisconsin: the leaf flavor is not as good in the second season.
+  overripe_cost: Leaves from a plant in its second year have less flavor, so pick through the first season
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: Purdue University Cooperative Extension Service
+      title: 'HO-202: Parsley Production Guide'
+      url: https://www.extension.purdue.edu/extmedia/HO/HO-202.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest height above the crown for multiple cuttings
+    - tier: 1
+      publisher: NC State Extension
+      title: Petroselinum crispum (Curly-leaved Parsley), Plant Toolbox
+      url: https://plants.ces.ncsu.edu/plants/petroselinum-crispum/common-name/curly-leaved-parsley
+      read_on: 2026-10-05
+      curator: ted
+      locator: Cultivation notes, harvest at about 8 inches and snip the outside stalks
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Parsley
+      url: https://hort.extension.wisc.edu/articles/parsley
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvesting, and the second season flavor
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Parsley
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2026-02/Parsley.pdf
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest and post-harvest, a few leaves at a time and cut above the crown
+    - tier: 1
+      publisher: University of Arkansas Cooperative Extension Service
+      title: Parsley, a Versatile Herb
+      url: https://www.uaex.uada.edu/counties/white/news/horticulture/parsley.aspx
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest, picked leaf by leaf once the plants are established
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a productive period in days. The
+        sources describe repeated cutting from about 70 to 90 days after sowing
+        until the cold or the second year ends it, which makes the real end date
+        a matter of the season rather than a crop constant. The number here is the
+        curator's estimate, so the field is marked low and generates no task.
+    - field: ripeness_cues
+      resolution: widened_range
+      note: >-
+        NC State gives about 8 inches for the first cut and Purdue gives the
+        cutting height above the crown. Ontario cuts 3 to 4 cm above the crown,
+        which Purdue's 1 to 1 1/4 inches covers. The cues carry Purdue's figure
+        because it is the one stated as a floor.
+
+# No growth habit and no pruning style. Nothing consulted describes pinching or
+# staking parsley, and the cutting is the harvest, so the group is left out
+# rather than filled with the nearest value.
+training: null
+
+# No heat group. Colorado says to avoid planting parsley in excessively hot
+# periods and Arkansas says growth is greatly reduced above 90 F, but neither is
+# any of the three responses `heat_stress_response` declares, and neither is a
+# threshold three sources agree on, so a figure here would be invented.
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 14, max: 28 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Can you see a row of small shoots, each with two narrow seed leaves?
+    typical_duration_days: { min: 10, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition: { kind: elapsed_days, days: 10 }
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 14 }
+    typical_duration_days: { min: 22, max: 31 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 5
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is the plant about {{20.3 cm}} tall, with a full rosette of leafy stems?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 5
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: disease
+    name: Septoria leaf spot
+    symptoms:
+      - Small brown or tan spots on the leaves that spread and join up
+      - Older leaves dying back while the newer ones stay green
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Wet leaves and damp weather, and plants set too close together
+    severity: moderate
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects on the stems and under the leaves
+      - Curled or stunted new growth
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Warm dry weather, and soft new growth
+    severity: moderate
+  - kind: pest
+    name: Black swallowtail caterpillar
+    symptoms:
+      - Light green caterpillars with black stripes and yellow dots eating the leaves
+      - Stems stripped bare, with dark droppings on the leaves below
+    stages_affected: [vegetative, harvest]
+    conditions_that_favour_it: Midsummer, when the butterflies lay their eggs on plants in the carrot family
+    severity: low
+
+regional_overrides: []
+last_reviewed: 2026-10-05

@@ -1,0 +1,578 @@
+# Chili pepper. Curated from tier 1 extension sources only.
+#
+# Every date-shaped field is an offset from the local last spring frost. Chili
+# is `very_tender`, so the generator anchors those offsets on the late (p90)
+# frost date. The record covers the hot Capsicum annuum types. Habanero and
+# Scotch Bonnet are Capsicum chinense and are not described here.
+
+slug: chili
+version: 1
+common_name: Chili pepper
+regional_names:
+  GB: Chilli
+scientific_name: Capsicum annuum Longum Group
+crop_family: solanaceae
+crop_category: vegetable_fruit
+lifecycle: annual
+# Slower to germinate than most crops and unforgiving of a cold night, but easy
+# once it is in warm ground.
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  archetype: fruiting
+  leaf: leaf4
+  # A ripe red chili, a brighter red than the bell pepper's.
+  crop_part: '#D62718'
+
+suitability:
+  # Iowa State: "at least six hours of direct sun each day".
+  sun_requirement: full_sun
+  # Iowa State and Maryland both say at least 6 hours. Maryland prefers 8 to 10
+  # and Utah State says 8, so six is the bottom of the published bands.
+  sun_hours_min: 6
+  # Illinois calls the chile frost tender and Iowa State says peppers need a
+  # long frost-free season. No consulted source ranks the tolerance more finely,
+  # so the band follows the sweet pepper beside it.
+  frost_tolerance: very_tender
+  container_suitable: true
+  # NC State Table 18-1: minimum container depth 12 to 16 inches for peppers.
+  # Twelve inches is 30.5 cm.
+  container_depth_min_cm: 30.5
+  # NC State Table 18-1, 2 gallon, which is 7.6 L. See the conflict note for
+  # Maryland's larger figure.
+  container_volume_min_l: 7.6
+  container_kinds: [plot, container]
+  # NMSU: grow lights 14 to 16 hours a day for chile plants indoors, with
+  # dwarf ornamental types suited to it. Mississippi State and Illinois say the
+  # same of ornamental peppers: a sunny window or a grow light.
+  indoor_viable: yes_with_grow_light
+  # No consulted source states a daylength response for chili. Pepper is
+  # treated as day neutral, as the sweet pepper record does.
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Peppers in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-peppers-home-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Planting, sun and light, and the frost-free planting date
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Peppers in a Home Garden
+      url: https://extension.umd.edu/resource/peppers/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Sun, and the 5-gallon container minimum
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-10-05
+      curator: ted
+      locator: Sun, warm-season crops, and minimum container size, peppers row
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Table 18-1, Minimum container size needed for vegetables, peppers row
+    - tier: 1
+      publisher: New Mexico State University Chile Pepper Institute
+      title: Growing Chile Pepper Plants Indoors
+      url: https://cpi.nmsu.edu/chile-info/for-kids-pages/growing-chile-pepper-plants-indoors.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Light, and the dwarf ornamental chile peppers that suit indoors
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: Ornamental peppers can add winter spice
+      url: https://extension.msstate.edu/news/southern-gardening/2023/ornamental-peppers-can-add-winter-spice
+      read_on: 2026-10-05
+      curator: ted
+      locator: Indoor growing, light from a sunny window or a grow light
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Spice Up Your Landscape with Ornamental Peppers
+      url: https://extension.illinois.edu/blogs/merry-gardener/2017-05-31-spice-your-landscape-ornamental-peppers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Growing indoors, 12 hours of strong light, and the frost tender note
+  conflicts:
+    - field: container_volume_min_l
+      resolution: unresolved
+      note: >-
+        NC State's table gives two gallons and Maryland's two pepper pages give
+        five. The record takes NC State's figure because the depth beside it
+        comes from the same row of the same table, and a depth and a volume read
+        from two documents would describe no container either of them meant.
+        Both are figures for peppers in general and none is for chili alone.
+    - field: indoor_viable
+      resolution: unresolved
+      note: >-
+        The indoor sources are about dwarf and ornamental chile types, which
+        stay under about a foot tall. NMSU asks for 14 to 16 hours of grow light,
+        Illinois for 12 hours of strong light and Mississippi State for a sunny
+        window or a light. The record takes the grow light reading, because an
+        indoor plan runs through the winter, when a window gives the least light.
+        A full-size cultivar indoors is not covered by any consulted source, which
+        is why the group is medium.
+    - field: daylength_sensitivity
+      resolution: unresolved
+      note: >-
+        No consulted source states how daylength affects chili flowering. The
+        value is a placeholder carried from the sweet pepper record and is not a
+        claim any source here makes.
+
+medium:
+  media: [garden_soil, raised_bed_mix, soilless_potting_mix]
+  # UNH says pH 6.5 to 7 and Clemson says 6.0 to 6.5. The range covers both.
+  ph: { min: 6.0, max: 7.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: What is the best way to start growing my own hot peppers?
+      url: https://extension.unh.edu/blog/what-best-way-start-growing-my-own-hot-peppers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil, fertile soils and the pH band
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Pepper
+      url: https://hgic.clemson.edu/factsheet/pepper/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil and pH
+    - tier: 1
+      publisher: New Mexico State University Chile Pepper Institute
+      title: Growing Chile Pepper Plants Indoors
+      url: https://cpi.nmsu.edu/chile-info/for-kids-pages/growing-chile-pepper-plants-indoors.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Soil and watering, containers with drainage holes
+  conflicts:
+    - field: ph
+      resolution: widened_range
+      note: >-
+        UNH gives 6.5 to 7 and Clemson gives 6.0 to 6.5, and both are tier 1.
+        The range covers both.
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a list of media for chili, so the
+        allow-list is a reading of the container and ground sources. NC State
+        says field soil must not go into a container, and Clemson describes a
+        well-drained loam for the ground.
+
+sowing:
+  # Raised indoors and planted out. Every consulted source starts the seed
+  # indoors, and SDSU and UNH plant out only once frost has passed.
+  propagation_methods: [sow_indoor_transplant]
+  succession_habit: single_sowing
+  # The crop is never sown outdoors, so there is no outdoor window for a late
+  # one to sit behind. This states a consequence of propagation_methods above.
+  late_sowing_habit: none
+  # Utah State and UMD give 8 to 10 weeks, SDSU and UNH 8, Iowa State and
+  # Clemson 6 to 8. The range covers all of them.
+  sow_indoor_weeks_before_transplant: { min: 6, max: 10 }
+  # UNH and SDSU: plant out after frost has passed and nights stay above 50 F
+  # and 45 F. Utah State: when soil is 60 F or after all frost danger has passed.
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # No consulted source states a minimum soil temperature for germination, so
+  # soil_temp_germination_min_c is absent.
+  #
+  # Utah State germinates the seed at 80 F, which is 26.7 C. UNH says 85 to 90 F,
+  # which is 29.4 to 32.2 C. The range covers both.
+  soil_temp_germination_optimal_c: { min: 26.7, max: 32.2 }
+  # Utah State: "Plant 4-6 pepper seeds ½ inch deep". A half inch is 12.7 mm.
+  sow_depth_mm: { min: 12.7, max: 12.7 }
+  # NMSU: chile seed takes 14 to 28 days to germinate.
+  germination_days: { min: 14, max: 28 }
+  # NC State: start hardening off at least two weeks before planting out.
+  hardening_off_days: { min: 14, max: 14 }
+  # Clemson and Maryland: 70 to 85 days from a transplant. SDSU gives 65 to 85
+  # and UNH at least 75. Maryland's 90 to 120 days is for habanero types, which
+  # this record leaves out.
+  days_to_maturity: { min: 70, max: 85 }
+  days_to_maturity_basis: transplant
+  # Clemson 12 inches, SDSU 12 to 18, Utah State and Iowa State 18, Maryland 12
+  # to 24. 12 inches is 30.5 cm and 24 inches is 61.0 cm.
+  spacing_in_row_cm: { min: 30.5, max: 61.0 }
+  # Utah State 18 to 24 inches, Iowa State 24 to 30, Maryland 30 to 36, Clemson
+  # 36. 18 inches is 45.7 cm and 36 inches is 91.4 cm.
+  row_spacing_cm: { min: 45.7, max: 91.4 }
+  confidence: medium
+  field_confidence:
+    hardening_off_days: medium
+    germination_days: medium
+    sow_depth_mm: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peppers in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: >-
+        Germination and planting, seed depth, germination temperature,
+        transplant age and spacing
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: What is the best way to start growing my own hot peppers?
+      url: https://extension.unh.edu/blog/what-best-way-start-growing-my-own-hot-peppers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Starting seed, germination temperature, planting out and days to maturity
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Pepper
+      url: https://hgic.clemson.edu/factsheet/pepper/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Seed starting, spacing, and days to maturity from transplants
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Peppers in a Home Garden
+      url: https://extension.umd.edu/resource/peppers/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Starting seed, spacing and days to maturity
+    - tier: 1
+      publisher: South Dakota State University Extension
+      title: 'Peppers: How to Grow It'
+      url: https://extension.sdstate.edu/how-grow-it-peppers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Starting seed, transplanting and spacing
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Peppers in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-peppers-home-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Starting seed and spacing
+    - tier: 1
+      publisher: New Mexico State University Chile Pepper Institute
+      title: Growing Chile Pepper Plants Indoors
+      url: https://cpi.nmsu.edu/chile-info/for-kids-pages/growing-chile-pepper-plants-indoors.html
+      read_on: 2026-10-05
+      curator: ted
+      locator: Growth timeline, 14 to 28 days to germinate
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-10-05
+      curator: ted
+      locator: Hardening off
+  conflicts:
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        The field is absent. No consulted source publishes a lowest soil
+        temperature for chili seed to germinate, and a figure borrowed from the
+        sweet pepper would not be a chili figure.
+    - field: soil_temp_germination_optimal_c
+      resolution: widened_range
+      note: >-
+        Utah State germinates the seed at 80 F and UNH keeps the mix at 85 to 90
+        F. Both are tier 1, so the range covers both.
+    - field: germination_days
+      resolution: unresolved
+      note: >-
+        NMSU is the only consulted source that gives a time to germinate, 14 to
+        28 days for chile pepper seed, and it states no temperature. One source
+        is not three for this figure, so the field is marked medium.
+    - field: sow_depth_mm
+      resolution: unresolved
+      note: >-
+        Utah State is the only consulted source that gives a seed depth. The
+        field is marked medium for that reason.
+    - field: sow_indoor_weeks_before_transplant
+      resolution: widened_range
+      note: >-
+        Utah State and Maryland give 8 to 10 weeks, SDSU and UNH give 8, and
+        Iowa State and Clemson give 6 to 8. The range covers all of them.
+    - field: hardening_off_days
+      resolution: higher_tier_won
+      note: >-
+        No consulted pepper source publishes a hardening-off period. NC State's
+        two weeks is a general instruction for transplants and a floor rather than
+        a range, so the record states it twice and marks the field medium.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Clemson and Maryland give 70 to 85 days from transplanting, SDSU gives 65
+        to 85 and UNH says many hot types need at least 75. The record takes the
+        figure the two sources that state a basis agree on. Maryland puts habanero
+        types at 90 to 120 days, and those are a different species.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Clemson gives 12 inches, SDSU 12 to 18, Utah State and Iowa State 18, and
+        Maryland 12 to 24. The range covers all of them.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State gives 18 to 24 inches, Iowa State 24 to 30, Maryland 30 to 36
+        and Clemson 36. The range covers all of them.
+    - field: block_spacing_cm
+      resolution: unresolved
+      note: >-
+        The field is absent. NC State's intensive table gives 9 to 12 inches for
+        peppers, and no other consulted source gives one equal distance for
+        peppers, so there is not enough to state it.
+
+water:
+  water_need: moderate
+  # Utah State's water table gives hot pepper one to two inches a week and marks
+  # the crop sensitive to irrigation stress. Iowa State and SDSU say an inch a
+  # week. One inch is 25.4 mm and two inches is 50.8 mm.
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-10-05
+      curator: ted
+      locator: Table 3, Minimum and maximum recommended weekly irrigation, hot pepper row
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Peppers in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-peppers-home-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Watering, an inch of water per week
+    - tier: 1
+      publisher: South Dakota State University Extension
+      title: 'Peppers: How to Grow It'
+      url: https://extension.sdstate.edu/how-grow-it-peppers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Water, an inch of water per week
+  conflicts: []
+
+harvest:
+  harvest_method: successive_pick
+  # See the conflict note. No consulted source publishes a window in days.
+  harvest_window_days: { min: 30, max: 60 }
+  ripeness_cues:
+    - The pod has reached the full size and color for its type
+    - Hot types are hottest when fully ripe, so pods left on the plant until they color are hotter
+    - Cut the pods rather than pulling, because the branches snap easily
+    - Wear gloves, because some chilies burn bare skin
+  confidence: medium
+  field_confidence:
+    harvest_window_days: low
+  sources:
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: What is the best way to start growing my own hot peppers?
+      url: https://extension.unh.edu/blog/what-best-way-start-growing-my-own-hot-peppers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest, hottest when fully ripe, and the glove warning
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Peppers in a Home Garden
+      url: https://extension.umd.edu/resource/peppers/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest, cut pods rather than pulling
+    - tier: 1
+      publisher: South Dakota State University Extension
+      title: 'Peppers: How to Grow It'
+      url: https://extension.sdstate.edu/how-grow-it-peppers
+      read_on: 2026-10-05
+      curator: ted
+      locator: Harvest, usable size and color, and cutting the fruit
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peppers in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Maturity, 35 to 45 days from flowering to full color
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        No consulted tier 1 source publishes a harvest window in days for chili.
+        The number here is the curator's reading of a plant that carries fruit
+        from midsummer until the first frost kills it, so it is marked low and no
+        harvest task will state it until a source is found.
+
+training: null
+
+heat:
+  # Utah State: nights below 55 F or days above 90 F cause flower drop. Iowa
+  # State: flowers abort when days climb above 85 F. 85 F is 29.4 C and 90 F is
+  # 32.2 C.
+  response: flower_drop
+  day_max_temp_c: { min: 29.4, max: 32.2 }
+  relief: [shade, water_timing]
+  stages_at_risk: [flowering, fruiting]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Peppers in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/peppers-in-the-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Problems, days above 90 F and flower drop
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Peppers in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-peppers-home-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Temperature, flowers abort above 85 F
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Peppers in a Home Garden
+      url: https://extension.umd.edu/resource/peppers/
+      read_on: 2026-10-05
+      curator: ted
+      locator: Heat slows or stops pod production
+    - tier: 1
+      publisher: Penn State Extension
+      title: Heat Proofing Your Vegetable Garden
+      url: https://extension.psu.edu/heat-proofing-your-vegetable-garden
+      read_on: 2026-10-05
+      curator: ted
+      locator: Shade cloth and watering before the heat arrives
+  conflicts:
+    - field: day_max_temp_c
+      resolution: widened_range
+      note: >-
+        Iowa State gives 85 F and Utah State gives 90 F. The range covers both.
+    - field: night_min_temp_c
+      resolution: unresolved
+      note: >-
+        The field is absent. The night figures Utah State and Iowa State give, 55
+        F and 60 F, are cold-night limits for flower drop and not hot-night ones.
+        Maryland's evening figure is above 75 F and is a single source.
+    - field: relief
+      resolution: unresolved
+      note: >-
+        Penn State gives shade cloth and early watering as general heat advice
+        for vegetables. It is not a pepper-specific page, so the relief list is a
+        general reading.
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 14, max: 28 }
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two narrow seed leaves opened above the soil?
+    typical_duration_days: { min: 14, max: 21 }
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have several proper leaves and a stem that stands on its own?
+    typical_duration_days: { min: 14, max: 21 }
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 21, max: 28 }
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small white flowers open where the branches fork?
+    typical_duration_days: { min: 7, max: 14 }
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small green pods set where the flowers were?
+    typical_duration_days: { min: 35, max: 45 }
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is a pod full size and showing its full color?
+    frost_tolerance_at_stage: very_tender
+    task_cadence_days: 3
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Green or black soft-bodied insects packed on the underside of the leaves
+      - Leaves crinkling and curling in on themselves
+    stages_affected: [seedling, vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm still weather and soft sappy growth after a heavy feed
+    severity: moderate
+  - kind: disorder
+    name: Blossom end rot
+    symptoms:
+      - A flat sunken brown patch on the bottom of the fruit, opposite the stem
+      - The patch appearing while the fruit is still growing rather than after it ripens
+    stages_affected: [fruiting, harvest]
+    conditions_that_favour_it: Watering that swings between dry and soaked, which stops the plant moving calcium into the fruit
+    severity: moderate
+  - kind: disorder
+    name: Sunscald
+    symptoms:
+      - A pale papery patch on the side of the fruit that faces the sun
+      - The patch showing up on plants that have lost leaves to something else
+    stages_affected: [fruiting, harvest]
+    conditions_that_favour_it: Hot dry weather on fruit left uncovered by leaves
+    severity: low
+
+regional_overrides: []
+last_reviewed: 2026-10-05
