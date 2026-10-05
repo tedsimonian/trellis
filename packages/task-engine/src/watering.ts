@@ -25,7 +25,7 @@ export function lastWateredAcross(plantings: readonly Planting[]): CalendarDay |
   return latest;
 }
 
-// How deep a planter has to be to be watered as often as a bed: decisions/0044.
+// The depth a planter's cadence is a proportion of: decisions/0044.
 const BED_DEPTH_CM = 30;
 
 const LITRE_CM3 = 1000;
@@ -50,8 +50,10 @@ export function mixDepthCm(container: {
 }
 
 export function planterCadenceDays(stageCadenceDays: number, depthCm: number | null): number {
-  if (depthCm === null || depthCm >= BED_DEPTH_CM) return stageCadenceDays;
-  return Math.max(1, Math.round((stageCadenceDays * depthCm) / BED_DEPTH_CM));
+  const belowBed = stageCadenceDays - 1;
+  const byDepth =
+    depthCm === null ? belowBed : Math.round((stageCadenceDays * depthCm) / BED_DEPTH_CM);
+  return Math.max(1, Math.min(belowBed, byDepth));
 }
 
 export const PLANTING_IDS_SLOT = 'planting_ids';

@@ -3,11 +3,13 @@ import {
   type GardenSpace,
   type JobSubject,
   type Planting,
+  type SlotValue,
   type TaskFamily,
   watersThePlant,
 } from '@trellis/domain';
 
 import { familyOf, workGroupOf } from './templates.js';
+import { plantingIdsWateredBy } from './watering.js';
 
 export function cropInContainerKey(planting: Planting): string {
   return `${planting.container_id}|${planting.crop_slug}`;
@@ -52,6 +54,20 @@ export function isTheSameJob(space: GardenSpace, one: JobIdentity, other: JobIde
     jobSubjectKey(space, one.planting_id, family) ===
     jobSubjectKey(space, other.planting_id, family)
   );
+}
+
+type WateringJob = JobIdentity & { readonly slot_values: Readonly<Record<string, SlotValue>> };
+
+function wateredInAPlanter(space: GardenSpace, job: JobIdentity): boolean {
+  const named = space.plantings.find((one) => one.id === job.planting_id);
+  return named !== undefined && watersAPlanter(space, named, familyOf(job.template_id));
+}
+
+export function repeatsTheJob(space: GardenSpace, open: WateringJob, other: WateringJob): boolean {
+  if (!isTheSameJob(space, open, other)) return false;
+  if (!wateredInAPlanter(space, other)) return true;
+  const covered = new Set(plantingIdsWateredBy(open));
+  return plantingIdsWateredBy(other).every((id) => covered.has(id));
 }
 
 export function plantingsOfTheCropInTheContainer(

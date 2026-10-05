@@ -18,18 +18,21 @@ container and is not asked.
 
 ## How often a planter is watered
 
-A planter holds less mix than a bed, and the water it holds goes with the depth of that mix. A
-planter's cadence is the stage's cadence times its depth over 30 cm, rounded to a whole day and
-never under 1 day. The 30 cm is the depth of the raised bed in the fixtures, the depth the stage
-cadences were written for. A planter 30 cm deep or more keeps the stage's cadence, so a 45 cm pot
-is watered as a bed is, and a 5 cm tray of a 3-day stage is watered every day.
+A planter holds less mix than a bed, and the water it holds goes with the depth of that mix. Every
+planter is watered more often than a bed of the same crop at the same stage. A planter's cadence
+is the stage's cadence times its depth over 30 cm, rounded to a whole day, at least one day
+under the stage's cadence, and never under 1 day. The 30 cm is the depth of the raised bed in the
+fixtures, the depth the stage cadences were written for. The cap holds the deep pots below a bed:
+a 45 cm pot of a 6-day stage is watered every 5 days, a 15 cm pot every 3, and a 5 cm tray every
+day. A 1-day stage stays at 1 day, because no planter is watered twice a day.
 
 The depth is the container's `depth_cm`. Without one, it is the volume over the footprint when the
-length and width are given. With neither, the planter keeps the stage's cadence, as invariant 10
-asks: absent is not a default. The rule is a straight proportion, not a measured curve. No source
-consulted gives watering days by pot depth, so the figure is reasoned from the mix holding water
-by depth, and `mixDepthCm` and `planterCadenceDays` in `packages/task-engine/src/watering.ts` are
-the one place to change it.
+length and width are given. With neither, the planter is watered one day sooner than the stage's
+cadence, the same as a planter at the cap. A planter of unknown depth is still a planter, so it is
+still watered more often than a bed; the depth is not guessed, as invariant 10 asks. The rule is a
+straight proportion, not a measured curve. No source consulted gives watering days by pot depth,
+so the figure is reasoned from the mix holding water by depth, and `mixDepthCm` and
+`planterCadenceDays` in `packages/task-engine/src/watering.ts` are the one place to change it.
 
 One card waters every planter that is due. A shallow planter on its own card each day would take
 a space's 3 daily cards from the other crops, as each crop in each planter was its own job. The
@@ -38,7 +41,9 @@ planters of a space are now one job for each of `water.outdoor`, `water.indoor` 
 one is due, a single card, `water.outdoor.planters` or its two siblings, names the plants and
 asks for each planter to be watered until water runs from the bottom. The card carries the ids of
 the plantings it covers in its `planting_ids` slot, and answering it marks each of them watered.
-A planter not yet due is not on the card and is not marked.
+A planter not yet due is not on the card and is not marked. An open card holds back a new one only
+when it already names every planting the new one would water, so a planter that falls due while
+another planter's card is open is asked that day.
 
 ## How many a planter holds
 
@@ -77,8 +82,8 @@ fills, as in "your pot 1: 1 of its 2 pots", and never tells the gardener to fill
 
 ## What this does not settle
 
-- Whether the container type changes the cadence. A terracotta pot or a fabric grow bag dries
-  faster than a plastic one of the same depth. Depth is the only input, and no consulted source
-  puts a figure on the type.
+- Whether the container type changes the cadence beyond the kind. A terracotta pot or a fabric
+  grow bag dries faster than a plastic one of the same depth. The kind and the depth are the only
+  inputs, and no consulted source puts a figure on the type.
 - A watering card for a mixed garden. The planters share one card, and the beds keep one card for
   each crop in each bed.

@@ -23,7 +23,7 @@ import {
 } from './weather-supersession.js';
 import { oneTimeJobIsDone } from './once.js';
 import { fundsJob } from './supply.js';
-import { isTheSameJob } from './subject.js';
+import { isTheSameJob, repeatsTheJob } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
@@ -275,7 +275,7 @@ function openCardsThisWouldRepeat(
   candidate: TaskCandidate,
 ): readonly Task[] {
   return openCardsThisPairsWith(context, candidate).filter(
-    (task) => !frostNightIsAfter(task, candidate),
+    (task) => !frostNightIsAfter(task, candidate) && repeatsTheJob(context.space, task, candidate),
   );
 }
 

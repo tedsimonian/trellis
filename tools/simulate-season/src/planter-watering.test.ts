@@ -6,7 +6,13 @@ import { test } from 'node:test';
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
+  type CalendarDay,
+  FORECAST_HORIZON_DAYS,
   forecastSchema,
+  formatIsoDate,
+  addDays,
+  parseIsoDate,
+  readForecast,
   type Container,
   TASK_VOLUME_CAPS,
   type GardenSpace,
@@ -18,7 +24,13 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { mixDepthCm, planterCadenceDays, plantingIdsWateredBy } from '@trellis/task-engine';
+import {
+  mixDepthCm,
+  planterCadenceDays,
+  plantingIdsWateredBy,
+  runDay,
+  type DayInput,
+} from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason, type Resolution } from './simulate.js';
@@ -99,12 +111,15 @@ await test('a 5 cm tray is watered more often than a 45 cm pot of the same crop 
   );
 });
 
-await test('a pot as deep as a bed keeps the stage cadence', () => {
-  assert.equal(planterCadenceDays(3, 45), 3);
-  assert.equal(planterCadenceDays(3, 30), 3);
-  assert.equal(planterCadenceDays(3, 15), 2);
-  assert.equal(planterCadenceDays(3, 5), 1);
-  assert.equal(planterCadenceDays(3, null), 3);
+await test('every planter is watered more often than a bed, and a shallower one more often still', () => {
+  assert.equal(planterCadenceDays(6, 45), 5);
+  assert.equal(planterCadenceDays(6, 30), 5);
+  assert.equal(planterCadenceDays(6, null), 5);
+  assert.equal(planterCadenceDays(6, 15), 3);
+  assert.equal(planterCadenceDays(6, 5), 1);
+  assert.equal(planterCadenceDays(3, 45), 2);
+  assert.equal(planterCadenceDays(2, null), 1);
+  assert.equal(planterCadenceDays(1, 45), 1);
 });
 
 await test('a depth the gardener did not give is read from the volume and footprint, or not at all', () => {
@@ -124,4 +139,50 @@ await test('every planter due is watered on one card, so the space cap still hol
   }
   assert.ok([...perDay.values()].every((count) => count === 1));
   assert.ok(trays.length > TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
+});
+
+function dayInput(
+  space: GardenSpace,
+  date: CalendarDay,
+  openTasks: DayInput['openTasks'],
+): DayInput {
+  const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
+  const reading = readForecast(recording);
+  return {
+    at: parseIsoDate(date),
+    today: date,
+    units: unitPreferencesFrom(fixture),
+    space,
+    crops,
+    climate,
+    forecast: { ...reading, days: reading.days.narrowedTo(date, last) },
+    forecastReach: 'reaches_today',
+    minutesAWeek: null,
+    openTasks,
+    answered: new Set(),
+    unanswered: [],
+    releasedThisWeek: 0,
+  };
+}
+
+await test('a planter that falls due while another planter card is open is asked that day', () => {
+  const trays = [planter('tray-one', 5), planter('tray-two', 5)];
+  const [one, two] = trays.map((tray) => growing(`tomato-in-${tray.id}`, tray.id, 'germinated'));
+  assert.ok(one && two);
+  const first = calendarDay(FIRST);
+  const second = calendarDay(formatIsoDate(addDays(parseIsoDate(FIRST), 1)));
+  const spaceOn = (twoWateredOn: CalendarDay): GardenSpace => ({
+    ...fixture,
+    containers: trays,
+    plantings: [one, { ...two, last_watered_on: twoWateredOn }],
+  });
+
+  const opened = runDay(dayInput(spaceOn(first), first, [])).tasks;
+  assert.deepEqual(
+    opened.flatMap((task) => plantingIdsWateredBy(task)),
+    [one.id],
+  );
+
+  const next = runDay(dayInput(spaceOn(calendarDay('2027-07-03')), second, opened)).released;
+  assert.ok(next.some((candidate) => plantingIdsWateredBy(candidate).includes(two.id)));
 });
