@@ -122,12 +122,16 @@ export function useRemoval(
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [held, setHeld] = useState<RemovalAsk | null>(null);
   const today = deviceDateOf(clock);
   const log = record.shown;
 
-  const entries = accountEntries(removal, season, record, today, units.preferences);
+  const entries = accountEntries(removal, shown, record, today, units.preferences);
   const ask =
-    log === null ? null : removalAsk({ season, log, today, removal, diaryEntries: entries });
+    held ??
+    (log === null
+      ? null
+      : removalAsk({ season: shown, log, today, removal, diaryEntries: entries }));
   const typed = useTypedName(ask === null ? null : ask.typedName);
   const armed = ask !== null && typed.armed;
 
@@ -139,6 +143,7 @@ export function useRemoval(
       clock,
       failure: asked.failure.sentence,
     };
+    setHeld(asked);
     store.holdRemoval(removal, today);
     say(REMOVED, {
       write: () => {
@@ -185,7 +190,7 @@ export function useRemoval(
     type: typed.type,
     typing,
     begin: () => {
-      if (working || ask === null) return;
+      if (working || held !== null || ask === null) return;
       if (ask.typedName === null) {
         void run();
         return;
