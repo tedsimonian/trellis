@@ -271,3 +271,27 @@ await test('when bought plants could not crop either, the closed sowing names it
   assert.ok(!templatesOf(result).some((id) => id.startsWith(BOUGHT_INSTEAD)));
   assert.deepEqual(shutNotesOf(result), [['2027-05-07', '2028-04-08']]);
 });
+
+function aCourgetteUnderCoverInFlagstaff(spaces: Spaces): Spaces {
+  return anAubergineUnderCoverInFlagstaff(spaces).map((space) => ({
+    ...space,
+    plantings: space.plantings.map((planting) => ({
+      ...planting,
+      crop_slug: 'courgette',
+      cultivar: 'Black Beauty',
+      raised_under_cover: true,
+    })),
+  }));
+}
+
+await test('a closed sowing that bought plants cannot rescue leaves no card to find its seed', async () => {
+  const result = await weekFrom(
+    '2027-07-06',
+    '2027-07-12',
+    aCourgetteUnderCoverInFlagstaff,
+    '35.14_-111.67_2027-03-01.json',
+  );
+  assert.ok(!templatesOf(result).some((id) => id.startsWith(BOUGHT_INSTEAD)));
+  assert.ok(!templatesOf(result).some((id) => id.startsWith('acquire.seed')));
+  assert.ok(shutNotesOf(result).length > 0);
+});

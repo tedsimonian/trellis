@@ -91,7 +91,10 @@ export function withFallbackPlants(
       need.supply !== 'seed' &&
       (need.supply !== 'plant' || !replaced.has(need.item.planting.crop_slug)),
   );
-  const stillSown = items.filter((item) => !boughtFor.has(item.planting.id));
+  const stillSown = items.filter(
+    (item) =>
+      !boughtFor.has(item.planting.id) && sowingShutNote(context, item, cropsThisYear) === null,
+  );
   return [...seedNeeds(context, stillSown), ...kept, ...fallbacks];
 }
 
