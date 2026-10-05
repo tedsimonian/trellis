@@ -9,7 +9,8 @@ The phone keeps the latest `received_at` it has read, on the device. A read asks
 received at or after that time, less ten minutes. A phone with no cursor, which is a new phone or
 one just signed in, reads everything, and that read is the restore.
 
-The cursor moves only after a read has been joined to the log, and never backwards. Sign-out clears
+The cursor moves only after a read has been joined to the log, and never backwards. It is stored
+on the device only once that log has been stored. Sign-out clears
 it with the rest of the gardener's keys. A change to what the cursor holds needs a new
 `ANSWER_READ_CURSOR_KEY` version; an unreadable cursor is read as none, which is a full read.
 

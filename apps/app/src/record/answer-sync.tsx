@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { ANSWER_READ_CURSOR_KEY, OUTBOX_KEY } from '../device/device-keys';
 import { useClock } from '../device/use-clock';
@@ -126,14 +126,20 @@ function useStoredOutbox(): [Outbox | null, React.Dispatch<React.SetStateAction<
   return [outbox, setOutbox];
 }
 
-function useStoredCursor(): [string | null | undefined, (cursor: string | null) => void] {
+function useStoredCursor(
+  logStored: boolean,
+): [string | null | undefined, (cursor: string | null) => void] {
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
+  const persisted = useRef<string | null>(null);
 
   useEffect(() => {
     let subscribed = true;
     void AsyncStorage.getItem(ANSWER_READ_CURSOR_KEY)
       .then((raw) => {
-        if (subscribed) setCursor(cursorFrom(raw));
+        if (!subscribed) return;
+        const read = cursorFrom(raw);
+        persisted.current = read;
+        setCursor(read);
       })
       .catch(() => {
         if (subscribed) setCursor(null);
@@ -143,15 +149,16 @@ function useStoredCursor(): [string | null | undefined, (cursor: string | null) 
     };
   }, []);
 
-  const advance = useCallback((next: string | null) => {
-    setCursor(next);
-    if (next === null) return;
-    AsyncStorage.setItem(ANSWER_READ_CURSOR_KEY, next).catch(() => {
+  useEffect(() => {
+    if (!logStored || cursor === undefined || cursor === null || cursor === persisted.current)
+      return;
+    persisted.current = cursor;
+    AsyncStorage.setItem(ANSWER_READ_CURSOR_KEY, cursor).catch(() => {
       // Storage refused.
     });
-  }, []);
+  }, [cursor, logStored]);
 
-  return [cursor, advance];
+  return [cursor, setCursor];
 }
 
 export function AnswerSyncProvider({
@@ -162,10 +169,10 @@ export function AnswerSyncProvider({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const { season } = useSeasonStore();
-  const { log, cards, arrive } = useRecord();
+  const { log, cards, arrive, stored } = useRecord();
   const clock = useClock();
   const [outbox, setOutbox] = useStoredOutbox();
-  const [cursor, advanceCursor] = useStoredCursor();
+  const [cursor, advanceCursor] = useStoredCursor(stored);
   const draining = useRef(false);
   const latestLog = useRef(log);
   const [missed, setMissed] = useState(0);

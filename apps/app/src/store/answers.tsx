@@ -30,6 +30,7 @@ export interface RecordHandle {
   readonly hold: (drafts: readonly AnswerDraft[]) => HeldWrite;
   readonly arrive: (answers: readonly AnswerRecord[], cards: AnsweredCards) => void;
   readonly saveFailed: boolean;
+  readonly stored: boolean;
   readonly retry: () => void;
 }
 
@@ -43,7 +44,7 @@ export function RecordProvider({
   const [log, setLog] = useState<AnswerLog | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [held, setHeld] = useState<readonly (readonly AnswerRecord[])[]>([]);
-  const stored = useRef<AnswerLog | null>(null);
+  const [stored, setStored] = useState<AnswerLog | null>(null);
   const cards = useAnsweredCards();
   const shown = useMemo(() => shownLog(log, held), [log, held]);
 
@@ -52,7 +53,7 @@ export function RecordProvider({
     void AsyncStorage.getItem(ANSWER_LOG_KEY).then((raw) => {
       if (!subscribed) return;
       const read = answersFrom(raw);
-      stored.current = read;
+      setStored(read);
       setLog(read);
     });
     return () => {
@@ -61,13 +62,13 @@ export function RecordProvider({
   }, []);
 
   useEffect(() => {
-    if (log === null || log === stored.current || saveFailed) return;
+    if (log === null || log === stored || saveFailed) return;
 
     let current = true;
     AsyncStorage.setItem(ANSWER_LOG_KEY, JSON.stringify(log)).then(
       () => {
         if (!current) return;
-        stored.current = log;
+        setStored(log);
         setSaveFailed(false);
       },
       () => {
@@ -78,7 +79,7 @@ export function RecordProvider({
     return () => {
       current = false;
     };
-  }, [log, saveFailed]);
+  }, [log, stored, saveFailed]);
 
   const write = (answers: readonly AnswerRecord[]): void => {
     for (const answer of answers) recordAnalytics({ name: 'job.answered', answer: answer.answer });
@@ -91,6 +92,7 @@ export function RecordProvider({
     shown,
     cards: cards.held,
     saveFailed,
+    stored: log !== null && log === stored,
     append: (draft) => {
       // Read before the update rather than inside it: React may run a state updater more than once,
       // and each run would stamp a different moment.
