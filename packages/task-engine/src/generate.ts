@@ -2425,7 +2425,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const bounds = windowWithinBand(
     'acquire',
     start,
-    Math.max(1, differenceInDays(start, inHandBy)),
+    differenceInDays(start, inHandBy) + 1,
     inHandBy,
   );
 

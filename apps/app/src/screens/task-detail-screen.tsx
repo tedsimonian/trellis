@@ -2,21 +2,15 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import {
-  COULD_NOT_DO_THIS_TODAY,
-  KNOW_IT_WORKED,
-  LAST_OF_IT,
-  PUT_IT_SOMEWHERE_ELSE,
-  TAB_LABELS,
-  THE_FIGURES,
-  WHY_NOW,
-} from '../day/copy';
+import { DETAILS, KNOW_IT_WORKED, TAB_LABELS, WHY_NOW } from '../day/copy';
+import { AnswerBar } from '../day/answer-bar';
+import { confirmationOf } from '../day/confirmation';
+import { StatusLine } from '../day/status-line';
 import { taskDetail, type TaskDetail } from '../day/detail';
-import { offersTheLastOfIt } from '../day/last-of-it';
-import { moveOfferedBy } from '../day/moving';
 import type { Season } from '../model/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
+import type { Removal } from '../model/what-goes';
 import { useDay } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
 import { useRestNotice } from '../garden/use-rest-notice';
@@ -24,11 +18,10 @@ import { textStyle, useThemed } from '../ui/theme';
 import { BACK } from '../ui/copy';
 import { BackControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { Disclosure, DisclosureButton, OutlineButton, PrimaryButton } from '../ui/controls';
+import { Disclosure } from '../ui/controls';
 import { DayPickerSheet } from '../day/day-picker';
 import { FiguresTable } from '../ui/figures-table';
 import { useFootPadding } from '../ui/screen-edges';
-import { WhenQuestion } from '../day/when-question';
 import { WindowBar } from '../day/window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
 import { theDayStillCarries } from '../day/still-carries';
@@ -43,9 +36,6 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
-    },
-    escape: {
-      marginTop: tokens.space.xs,
     },
     headline: {
       ...textStyle('titleLarge'),
@@ -70,7 +60,7 @@ function createStyles(scheme: ColorScheme) {
       marginBottom: tokens.space.xs,
       marginTop: tokens.space.md,
     },
-    primary: {
+    answers: {
       marginTop: tokens.space.lg,
     },
     reason: {
@@ -100,7 +90,7 @@ function Figures({ rows }: { readonly rows: TaskDetail['figures'] }): React.JSX.
   if (rows.length === 0) return null;
   return (
     <>
-      <Text style={styles.panelTitle}>{THE_FIGURES}</Text>
+      <Text style={styles.panelTitle}>{DETAILS}</Text>
       <FiguresTable columns="answerLed" rows={rows} />
     </>
   );
@@ -134,10 +124,15 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
 
   return (
     <>
+      <StatusLine
+        mark={detail.kicker.mark}
+        phrase={detail.kicker.phrase}
+        role={detail.kicker.role}
+      />
       <Text style={styles.headline}>{task.headline}</Text>
       {detail.bar === null ? null : (
         <View style={styles.window}>
-          <WindowBar bar={detail.bar} />
+          <WindowBar bar={detail.bar} statedAbove />
         </View>
       )}
       <Text style={styles.instruction}>{detail.instruction}</Text>
@@ -145,49 +140,6 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
       <Explanations technique={detail.technique} whyNow={detail.whyNow} />
       <Text style={styles.panelTitle}>{KNOW_IT_WORKED}</Text>
       <Text style={styles.success}>{task.success_criterion}</Text>
-    </>
-  );
-}
-
-function DetailFooter({
-  answering,
-  label,
-  offersLastOfIt,
-  offersMove,
-  onMove,
-}: {
-  readonly answering: Answering;
-  readonly label: string;
-  readonly offersLastOfIt: boolean;
-  readonly offersMove: boolean;
-  readonly onMove: () => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  if (answering.asking) {
-    return (
-      <View style={styles.primary}>
-        <WhenQuestion onAnswer={answering.answerWhen} onPickADay={answering.pickADay} />
-      </View>
-    );
-  }
-  return (
-    <>
-      <View style={styles.primary}>
-        <PrimaryButton label={label} onPress={answering.done} />
-      </View>
-      {offersLastOfIt ? (
-        <View style={styles.primary}>
-          <OutlineButton label={LAST_OF_IT} onPress={answering.finish} />
-        </View>
-      ) : null}
-      {offersMove ? (
-        <View style={styles.primary}>
-          <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} />
-        </View>
-      ) : null}
-      <View style={styles.escape}>
-        <DisclosureButton label={COULD_NOT_DO_THIS_TODAY} onPress={answering.defer} />
-      </View>
     </>
   );
 }
@@ -229,6 +181,7 @@ interface TaskInFullProps extends JobOnTheDay {
   readonly units: UnitPreferences;
   readonly onClose: () => void;
   readonly onMovePlant: (taskId: string) => void;
+  readonly onTakeOut: (removal: Removal) => void;
 }
 
 function TaskInFull({
@@ -239,9 +192,11 @@ function TaskInFull({
   units,
   onClose,
   onMovePlant,
+  onTakeOut,
 }: TaskInFullProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const answering = useAnswering(task, at, today, onClose);
+  const confirmation = confirmationOf(task, season, units, today);
+  const answering = useAnswering(task, at, today, onClose, confirmation);
 
   const footPadding = useFootPadding(tokens.space.lg);
   const detail = taskDetail(season, task, at, units);
@@ -254,15 +209,16 @@ function TaskInFull({
         </View>
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
           <DetailBody detail={detail} />
-          <DetailFooter
-            answering={answering}
-            label={detail.primaryLabel}
-            offersLastOfIt={offersTheLastOfIt(task, season)}
-            offersMove={moveOfferedBy(task, season) !== null}
-            onMove={() => {
-              onMovePlant(task.id);
-            }}
-          />
+          <View style={styles.answers}>
+            <AnswerBar
+              answering={answering}
+              confirmation={confirmation}
+              onMovePlant={onMovePlant}
+              onTakeOut={onTakeOut}
+              season={season}
+              task={task}
+            />
+          </View>
         </ScrollView>
       </ContentBlock>
       <PickerOver answering={answering} />
@@ -275,11 +231,13 @@ export function TaskDetailScreen({
   units,
   onClose,
   onMovePlant,
+  onTakeOut,
 }: {
   readonly taskId: string;
   readonly units: UnitPreferences;
   readonly onClose: () => void;
   readonly onMovePlant: (taskId: string) => void;
+  readonly onTakeOut: (removal: Removal) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const day = useDay(units, useRestNotice());
@@ -303,6 +261,7 @@ export function TaskDetailScreen({
       at={inFront.at}
       onClose={onClose}
       onMovePlant={onMovePlant}
+      onTakeOut={onTakeOut}
       season={day.season}
       task={inFront.task}
       today={day.today}

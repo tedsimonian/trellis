@@ -3,7 +3,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { FlatList, StyleSheet, Text } from 'react-native';
 
 import type { CompletionPicker, PickerRow } from './completion';
-import { CLOSE_WITHOUT_ANSWERING } from './copy';
+import { CANCEL } from './copy';
 import { textStyle, useThemed } from '../ui/theme';
 import { SheetHead, SheetSurface } from '../ui/sheet';
 import { Pressable } from '../ui/pressable';
@@ -75,7 +75,7 @@ export function DayPickerSheet({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <SheetSurface dismissLabel={CLOSE_WITHOUT_ANSWERING} onDismiss={onDismiss}>
+    <SheetSurface dismissLabel={CANCEL} onDismiss={onDismiss}>
       <SheetHead boundary={picker.boundary} heading={picker.question} />
       <FlatList
         data={picker.rows}

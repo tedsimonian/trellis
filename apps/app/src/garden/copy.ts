@@ -320,7 +320,7 @@ export const SHOW_WHAT_IT_NEEDS = 'What it needs';
 
 export const HIDE_WHAT_IT_NEEDS = 'Hide';
 
-export const HIDE_THE_REASON = 'Hide the reason';
+export const HIDE_THE_REASON = 'Hide';
 
 export const NOTHING_CURATED = 'Not known for this crop.';
 

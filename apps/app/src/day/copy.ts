@@ -14,9 +14,7 @@ import type { Answer } from '../model/job-answer';
 import { dayAndMonth, monthName } from '../model/calendar';
 import { andList, countWord } from '../model/words';
 
-const DAYS_PER_WEEK = 7;
-
-const WEEKS_FROM_DAYS = 14;
+const DATE_FROM_DAYS = 7;
 
 const RAIN_WORTH_NAMING_MM = 1;
 
@@ -28,25 +26,38 @@ const SKY_BRIGHT_FROM = GREENHOUSE_SUNNY_DAY_FRACTION;
 
 const SKY_OVERCAST_BELOW = 0.125;
 
-export function daysLeftSentence(days: number): string {
-  if (days <= 0) return TODAY_IS_THE_LAST_DAY;
-  if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
-  if (days >= WEEKS_FROM_DAYS) return `${String(Math.floor(days / DAYS_PER_WEEK))} weeks left`;
-  return `${String(days)} days left`;
-}
-
 const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
 const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
 
-export function deadlineKicker(days: number, day: string, weather: string | null): string {
-  if (weather !== null)
-    return days <= 0 ? `${weather}, last day for it` : `${weather}, up to ${day}`;
-  if (days <= 0) return TODAY_IS_THE_LAST_DAY;
-  if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
-  if (days >= WEEKS_FROM_DAYS) {
-    return `Any time within ${String(Math.floor(days / DAYS_PER_WEEK))} weeks`;
-  }
-  return `Any day up to ${day}`;
+export interface DeadlineDays {
+  readonly days: number;
+  readonly weekday: string;
+  readonly date: string;
+}
+
+function dayOrDate({ days, weekday, date }: DeadlineDays): string {
+  return days >= DATE_FROM_DAYS ? date : weekday;
+}
+
+function weatherKicker(deadline: DeadlineDays, weather: string): string {
+  if (deadline.days <= 0) return `${weather}. Last day to do this`;
+  return `${weather}. Do by ${dayOrDate(deadline)}`;
+}
+
+export function byDeadline(deadline: DeadlineDays): string {
+  return `By ${dayOrDate(deadline)}`;
+}
+
+function unweatheredKicker(deadline: DeadlineDays): string {
+  if (deadline.days >= DATE_FROM_DAYS) return byDeadline(deadline);
+  return `Any day until ${deadline.weekday}`;
+}
+
+const LAST_DAY_KICKERS = [TODAY_IS_THE_LAST_DAY, TOMORROW_IS_THE_LAST_DAY] as const;
+
+export function deadlineKicker(deadline: DeadlineDays, weather: string | null): string {
+  if (weather !== null) return weatherKicker(deadline, weather);
+  return LAST_DAY_KICKERS[Math.max(deadline.days, 0)] ?? unweatheredKicker(deadline);
 }
 
 export function daysPastSentence(days: number): string {
@@ -59,7 +70,7 @@ const YOU_CAN_STILL_DO_IT = 'You can still do it.';
 
 const LATE_AND_STILL_OPEN = `Late. ${YOU_CAN_STILL_DO_IT}`;
 
-const FROST_OPENING = 'Frost, a low around';
+const FROST_OPENING = 'Frost, low of';
 
 export interface WeatherLine {
   readonly sentence: string;
@@ -68,7 +79,7 @@ export interface WeatherLine {
 
 function windWord(speed: number | null): string | null {
   if (speed === null) return null;
-  return speed <= STILL_UP_TO_KMH ? 'still' : null;
+  return speed <= STILL_UP_TO_KMH ? 'calm' : null;
 }
 
 function skyWord(share: number | null): string | null {
@@ -103,20 +114,20 @@ export const SEASON_CONTROL_LABEL = 'Season';
 
 export function finishedSentence(heldBack: number): string {
   if (heldBack <= 0) return EVERYTHING_FOR_TODAY;
-  return `${EVERYTHING_FOR_TODAY} I have kept ${String(heldBack)} more back for tomorrow.`;
+  return `${EVERYTHING_FOR_TODAY} ${String(heldBack)} more ${tasksWord(heldBack)} ${heldBack === 1 ? 'is' : 'are'} saved for tomorrow.`;
 }
 
-const EVERYTHING_FOR_TODAY = 'That is everything for today.';
+const EVERYTHING_FOR_TODAY = "That's all for today.";
 
 const NOTHING_TODAY = 'Nothing today';
 
-export const REST_SENTENCE = 'Nothing needs you today.';
+export const REST_SENTENCE = 'Nothing to do today.';
 
 export function nextTaskClause(opensOn: string): string {
   return `your next task opens on ${opensOn}`;
 }
 
-export const NOTHING_CLOSING_CLAUSE = 'nothing has a window closing this week';
+export const NOTHING_CLOSING_CLAUSE = 'nothing is due this week';
 
 const REST_REASON_JOIN = ', and ';
 
@@ -129,14 +140,14 @@ function restSentenceOf(first: string, ...rest: readonly string[]): string {
   return `${capitalised([first, ...rest].join(REST_REASON_JOIN))}.`;
 }
 
-const NOTHING_LEFT_TODAY = 'Nothing left today';
+const ALL_DONE_FOR_TODAY = 'All done for today';
 
 function tasksWord(count: number): string {
   return count === 1 ? 'task' : 'tasks';
 }
 
 function allAnsweredLine(total: number): string {
-  return total === 1 ? NOTHING_LEFT_TODAY : `All ${String(total)} answered`;
+  return total === 1 ? ALL_DONE_FOR_TODAY : `All ${String(total)} done`;
 }
 
 export function dayCountLine(open: number, total: number): string {
@@ -160,25 +171,13 @@ export function nextThingLine(day: string, headline: string): string {
   return `${day} - ${headline}`;
 }
 
-export const LOOK_AT_THE_GARDEN = 'Look at the garden';
+export const GO_TO_GARDEN = 'Go to Garden';
 
-const DONE = 'Done';
+export const DONE = 'Done';
 
-const MARK_DONE = 'Mark done';
+export const LAST_OF_IT = 'That was the last pick';
 
-export function donePrimaryLabel(windowClosed: boolean): string {
-  return windowClosed ? MARK_DONE : DONE;
-}
-
-const I_HAVE = 'I have';
-
-export function jobPrimaryLabel(templateId: string): string {
-  return `${I_HAVE} ${completionWordsFor(templateId).claimed}`;
-}
-
-export const LAST_OF_IT = 'That was the last of it';
-
-export const PUT_IT_SOMEWHERE_ELSE = 'I put it somewhere else';
+export const PUT_IT_SOMEWHERE_ELSE = 'I moved it';
 
 export const NOT_TODAY = 'Not today';
 
@@ -196,24 +195,24 @@ export function whichDayQuestion(templateId: string): string {
   return `Which day did you ${completionWordsFor(templateId).asked}?`;
 }
 
-export const CLOSE_WITHOUT_ANSWERING = 'Close without answering';
+export const CANCEL = 'Cancel';
 
-export const WINDOW_CLOSED = ' - the day the window closed';
+export const WINDOW_CLOSED = ' (last day)';
 
-export const GAVE_YOU_THIS = ' - the day I gave you this';
+export const GAVE_YOU_THIS = ' (day you got this task)';
 
 export function backstopSentence(dayPhrase: string, boundedByTask: boolean): string {
-  const stem = `Anything back to ${dayPhrase}`;
-  return boundedByTask ? `${stem}, when I gave you the task.` : `${stem}.`;
+  const stem = `You can pick any day back to ${dayPhrase}`;
+  return boundedByTask ? `${stem}, when you got this task.` : `${stem}.`;
 }
 
 export function filedOnLine(day: string): string {
   return `Saved as done on ${day}.`;
 }
 
-export const THE_FIGURES = 'The figures';
+export const DETAILS = 'Details';
 
-export const KNOW_IT_WORKED = 'You will know it worked when';
+export const KNOW_IT_WORKED = "You'll know it worked when";
 
 export const HOW_DEEP = 'How deep';
 
@@ -226,8 +225,6 @@ export const READY_IN = 'Ready in';
 export const ONCE_THE_TRUE_LEAVES_OPEN = 'once the first true leaves open';
 
 export const WHY_NOW = 'Why now?';
-
-export const COULD_NOT_DO_THIS_TODAY = 'Not today';
 
 export function figureRange(low: string, high: string): string {
   return low === high ? low : `${low} to ${high}`;
@@ -242,36 +239,9 @@ export const FROST_FAMILY: TaskFamily = 'frost.protect';
 
 export const FROST_WORD = 'Frost';
 
-export const WINDOW_NAME_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
-  'sow.indoor': 'Sowing window',
-  'sow.direct': 'Sowing window',
-  'sow.succession': 'Sowing window',
-  pot_on: 'Potting-on window',
-  harden_off: 'Hardening-off window',
-  transplant: 'Planting-out window',
-  graft: 'Grafting window',
-  'water.outdoor': 'Watering window',
-  'water.indoor': 'Watering window',
-  'water.greenhouse': 'Watering window',
-  [FROST_FAMILY]: FROST_WORD,
-  'heat.protect': 'Heat',
-  thin: 'Thinning window',
-  support: 'Support window',
-  'prune.pinch': 'Pinching window',
-  pollinate: 'Flowering window',
-  'light.adjust': 'Light',
-  'greenhouse.condition': 'Warmth',
-  'greenhouse.vent': 'Venting',
-  'greenhouse.read': 'Thermometer',
-  harvest: 'Harvest window',
-  acquire: 'Lead time',
-  'observe.confirm': 'Checking window',
-  end_of_life: 'Clearing window',
-};
-
 export const WEATHER_TAGS: Readonly<Partial<Record<TaskFamily, string>>> = {
-  [FROST_FAMILY]: WINDOW_NAME_BY_FAMILY[FROST_FAMILY],
-  'heat.protect': WINDOW_NAME_BY_FAMILY['heat.protect'],
+  [FROST_FAMILY]: 'Frost coming',
+  'heat.protect': 'Heat coming',
 };
 
 export function awayLine(away: Away): string {
@@ -295,12 +265,12 @@ function awayForDays(days: number): string {
   return `${YOU_HAVE_BEEN_AWAY} ${String(days)} ${days === 1 ? 'day' : 'days'}.`;
 }
 
-const SEASON_IS_OVER = "That season is over, and it's all in your diary.";
+const SEASON_IS_OVER = "That season is over. It's all in your diary.";
 
 function lostToFrost(lost: AwayLoss): string {
   if (lost.lastClearNight !== null) return endedUnseen(lost.crops, lost.lastClearNight);
   const when = lost.on === null ? '' : ` on ${dayAndMonth(lost.on)}`;
-  return `The ${andList(lost.crops)} didn't make it through the frost${when}.`;
+  return `The ${andList(lost.crops)} died in the frost${when}.`;
 }
 
 function endedUnseen(crops: readonly string[], lastClearNight: CalendarDay): string {
@@ -312,11 +282,11 @@ export function staleWeatherLine(day: string): string {
 }
 
 export function offlineLine(day: string): string {
-  return `No signal here. This is what I knew on ${day}.`;
+  return `You're offline. Showing tasks from ${day}.`;
 }
 
 export function neverKnownWeatherLine(): string {
-  return 'I have never been able to check the weather here. Nothing on this day is read off a forecast.';
+  return "No forecast for your area yet. Today's tasks don't use the weather.";
 }
 
 export const DAY_MOVED_ON_HEADING = 'This task is from an earlier day';
@@ -334,11 +304,11 @@ export function refusedSentence(job: string): string {
   return `"${job}" is saved on this phone only. Stay signed in here to keep it in your diary.`;
 }
 
-export const NOTHING_WRITTEN_DOWN = 'Nothing written down';
+export const DID_YOU_DO_THIS = 'Did you do this?';
 
 export const CONFIRMATION_LABELS = {
   did: 'I did',
-  didNot: 'I did not',
+  didNot: "I didn't",
 } as const;
 
 export const OBSERVATION_LABELS = {
@@ -353,8 +323,8 @@ export const SOW_AGAIN = {
 } as const;
 
 export const FINISHED_ANSWERS = {
-  finished: 'It is finished',
-  moreToCome: 'There is more to come',
+  finished: "It's finished",
+  moreToCome: "There's more to come",
 } as const;
 
 export const TAB_LABELS = {

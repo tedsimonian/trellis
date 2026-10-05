@@ -37,14 +37,6 @@ const FILL_ROLE = {
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    ends: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-    },
-    endLabel: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
-    },
     // An absolutely positioned box given only one horizontal inset takes the width of its content.
     fill: {
       bottom: 0,
@@ -146,10 +138,6 @@ export function WindowBar({
 
   return (
     <View style={styles.wrapper}>
-      <View style={styles.ends}>
-        <Text style={styles.endLabel}>{bar.startLabel}</Text>
-        <Text style={styles.endLabel}>{bar.endLabel}</Text>
-      </View>
       <View style={styles.track}>
         <View style={[styles.fill, { backgroundColor: color(FILL_ROLE[bar.fill], scheme) }]} />
         <View style={[styles.hatch, { left: 0, width: spentWidth }]}>
@@ -174,10 +162,11 @@ export function WindowBar({
         )}
         <View style={[styles.notch, { left: spentWidth }]} />
       </View>
-      <View style={styles.slack}>
-        <Text style={[styles.legendEnd, { color: ink }]}>{statedAbove ? '' : bar.sentence}</Text>
-        <Text style={[styles.legendEnd, { color: ink }]}>{bar.name}</Text>
-      </View>
+      {statedAbove ? null : (
+        <View style={styles.slack}>
+          <Text style={[styles.legendEnd, { color: ink }]}>{bar.sentence}</Text>
+        </View>
+      )}
     </View>
   );
 }

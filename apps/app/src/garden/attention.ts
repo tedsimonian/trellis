@@ -1,9 +1,10 @@
 import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
 
-import { shortWeekdayName } from '../model/calendar';
+import { longDate, shortWeekdayName } from '../model/calendar';
 import { statusRole, type StatusRole } from '../day/card';
+import { byDeadline } from '../day/copy';
 import { weatherTag } from '../day/weather';
-import { whenByWeekday } from '../season/copy';
+import { daysLeft } from '../day/window';
 import { LATE } from './copy';
 
 export interface Need {
@@ -16,7 +17,15 @@ export function needOf(task: Task, at: Date): Need {
   if (taskWindowState(task, at) === 'overdue') return { role, word: LATE };
   const tag = weatherTag(task);
   if (tag !== null) return { role, word: tag.word };
-  return { role, word: whenByWeekday(shortWeekdayName(lastUsableDate(task))) };
+  const last = lastUsableDate(task);
+  return {
+    role,
+    word: byDeadline({
+      days: daysLeft(task, at),
+      weekday: shortWeekdayName(last),
+      date: longDate(last),
+    }),
+  };
 }
 
 const PRESSURE_ORDER: readonly StatusRole[] = ['cold', 'late', 'due', 'growth', 'rest'];

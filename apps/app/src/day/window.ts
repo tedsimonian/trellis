@@ -7,10 +7,8 @@ import {
   type UnitInterval,
   type WindowClosing,
 } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
-
-import { daysBetween, shortDate, windowDateOf } from '../model/calendar';
-import { WINDOW_NAME_BY_FAMILY, daysLeftSentence, daysPastSentence } from './copy';
+import { daysBetween, longDate, weekdayName, windowDateOf } from '../model/calendar';
+import { daysPastSentence, deadlineKicker } from './copy';
 import { weatherTag } from './weather';
 
 export type WindowFill = 'growth' | 'due' | 'cold';
@@ -22,13 +20,10 @@ const WHOLE_TRACK = unitInterval(1);
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface WindowBar {
-  readonly startLabel: string;
-  readonly endLabel: string;
   readonly spent: UnitInterval;
   readonly fill: WindowFill;
   readonly closingHatch: UnitInterval | null;
   readonly sentence: string;
-  readonly name: string;
 }
 
 function closingHatchShare(task: Task): UnitInterval {
@@ -53,17 +48,23 @@ export function daysLeft(task: WindowClosing, at: Date): number {
   return daysBetween(windowDateOf(at), lastUsableDate(task)) ?? 0;
 }
 
+export function deadlinePhrase(task: Task, at: Date): string {
+  const last = lastUsableDate(task);
+  const tag = weatherTag(task);
+  return deadlineKicker(
+    { days: daysLeft(task, at), weekday: weekdayName(last), date: longDate(last) },
+    tag === null ? null : tag.word,
+  );
+}
+
 export function windowBar(task: Task, at: Date): WindowBar | null {
   if (taskWindowState(task, at) === 'overdue') return null;
   const spent = spentShare(task, at);
   return {
-    startLabel: shortDate(windowDateOf(task.window_start)),
-    endLabel: shortDate(lastUsableDate(task)),
     spent,
     fill: windowFill(task, spent),
     closingHatch: weatherTag(task) === null ? null : closingHatchShare(task),
-    sentence: daysLeftSentence(daysLeft(task, at)),
-    name: WINDOW_NAME_BY_FAMILY[familyOf(task.template_id)],
+    sentence: deadlinePhrase(task, at),
   };
 }
 

@@ -19,9 +19,10 @@ import {
   THIN_TO,
   daysRange,
   figureRange,
-  jobPrimaryLabel,
 } from './copy';
 import { spaceIn, type Season } from '../model/season';
+import { statusKicker, type StatusKicker } from './card';
+import { isConfirmation } from './confirmation';
 import { windowBar, type WindowBar } from './window';
 
 interface Range {
@@ -139,12 +140,12 @@ function instructionFrom(task: Task, whyNow: string | null): string {
 
 export interface TaskDetail {
   readonly task: Task;
+  readonly kicker: StatusKicker;
   readonly bar: WindowBar | null;
   readonly instruction: string;
   readonly figures: readonly TableFigure[];
   readonly technique: TaskTechnique | null;
   readonly whyNow: string | null;
-  readonly primaryLabel: string;
 }
 
 function cropFor(season: Season, candidate: TaskCandidate): CropRecord | null {
@@ -162,6 +163,10 @@ function candidateFor(season: Season, task: Task): TaskCandidate | null {
   return null;
 }
 
+function barFor(task: Task, at: Date): WindowBar | null {
+  return isConfirmation(task) ? null : windowBar(task, at);
+}
+
 export function taskDetail(
   season: Season,
   task: Task,
@@ -174,7 +179,8 @@ export function taskDetail(
   const family = familyOf(task.template_id);
   return {
     task,
-    bar: windowBar(task, at),
+    kicker: statusKicker(task, at),
+    bar: barFor(task, at),
     instruction: instructionFrom(task, whyNow),
     figures:
       candidate === null || crop === null
@@ -182,6 +188,5 @@ export function taskDetail(
         : figuresFrom(candidate.justification.crop_fields, crop, family, units),
     technique: techniqueFor(task.template_id),
     whyNow,
-    primaryLabel: jobPrimaryLabel(task.template_id),
   };
 }

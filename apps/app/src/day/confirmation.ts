@@ -47,16 +47,6 @@ export function isConfirmation(task: Task): boolean {
   return questionAbout(task) !== null;
 }
 
-const NO_DEGREES: readonly ConfirmationDegree[] = [];
-
-export function degreesOnTheCard(question: Confirmation | null): readonly ConfirmationDegree[] {
-  return question?.asks === 'job' ? question.degrees : NO_DEGREES;
-}
-
-export function degreesInTheFoot(question: Confirmation | null): readonly ConfirmationDegree[] {
-  return question?.asks === 'plant' ? question.degrees : NO_DEGREES;
-}
-
 function offersToSowAgain(task: Task, season: Season, today: CalendarDay): boolean {
   if (stageObservedBy(task.template_id) !== 'germinated') return false;
   const subject = plantSubjectOf(task, season);
