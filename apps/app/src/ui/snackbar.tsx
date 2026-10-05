@@ -128,7 +128,7 @@ export function SnackbarProvider({
   const showing = useRef<Said | null>(null);
   const count = useRef(0);
   const screenReader = useScreenReader();
-  const waitsForTheGardener = said !== null && said.held !== null && screenReader;
+  const waitsForTheGardener = (said?.held ?? null) !== null && screenReader;
 
   const close = useMemo(
     () =>
