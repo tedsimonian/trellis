@@ -1923,6 +1923,7 @@ interface FrostCard {
   readonly ruleId: string;
   readonly templateId: string;
   readonly named: Record<string, SlotValue>;
+  readonly variant: string;
 }
 
 const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
@@ -1937,6 +1938,7 @@ function lastPickingCards(picking: readonly ResolvedPlanting[]): readonly FrostC
       ruleId: LAST_PICKING_TEMPLATE,
       templateId: LAST_PICKING_TEMPLATE,
       named: { plant_names: namePhrase([...names]) },
+      variant: ':last_picking',
     },
   ];
 }
@@ -1952,6 +1954,7 @@ function coverCards(
       ruleId: 'frost.protect.cover',
       templateId: frostTemplateFor(context),
       named: { plant_name: speaker.crop.common_name.toLowerCase() },
+      variant: '',
     },
   ];
 }
@@ -2045,31 +2048,35 @@ function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): vo
   const { context } = builder;
   const { crop, planting } = card.item;
   const { day, band, bounds } = night;
-  push(builder, {
-    planting_id: planting.id,
-    family: 'frost.protect',
-    rule_id: card.ruleId,
-    template_id: card.templateId,
-    slot_values: {
-      ...card.named,
-      container_label: containerLabel(context, planting.container_id),
-      frost_night: frostNightPhrase(night.nightsAway, parseIsoDate(day.date)),
-      frost_probability_percent: Math.round(day.frost_probability * 100),
-      temperature_min: day.temperature_min_c,
+  push(
+    builder,
+    {
+      planting_id: planting.id,
+      family: 'frost.protect',
+      rule_id: card.ruleId,
+      template_id: card.templateId,
+      slot_values: {
+        ...card.named,
+        container_label: containerLabel(context, planting.container_id),
+        frost_night: frostNightPhrase(night.nightsAway, parseIsoDate(day.date)),
+        frost_probability_percent: Math.round(day.frost_probability * 100),
+        temperature_min: day.temperature_min_c,
+      },
+      urgency: FROST_URGENCY_BY_BAND[band],
+      weather_dependent: true,
+      window_start: bounds.start,
+      window_end: bounds.end,
+      window_clamped_to_band: bounds.clamped,
+      justification: {
+        crop_fields: [`stages.${planting.current_stage_key}.frost_tolerance_at_stage`],
+        crop_version: crop.version,
+        weather_rows: [weatherRowKey(context, day.date)],
+        observations: [],
+        precondition: `frost probability on ${day.date} stays at or above the ${band} band`,
+      },
     },
-    urgency: FROST_URGENCY_BY_BAND[band],
-    weather_dependent: true,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    window_clamped_to_band: bounds.clamped,
-    justification: {
-      crop_fields: [`stages.${planting.current_stage_key}.frost_tolerance_at_stage`],
-      crop_version: crop.version,
-      weather_rows: [weatherRowKey(context, day.date)],
-      observations: [],
-      precondition: `frost probability on ${day.date} stays at or above the ${band} band`,
-    },
-  });
+    card.variant,
+  );
 }
 
 function heatAtRisk(context: GenerationContext, item: ResolvedPlanting): CropHeat | null {

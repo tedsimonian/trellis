@@ -236,8 +236,14 @@ await test('a one-in-four frost night still covers a tender plant beside its las
   const onThatNight = season.resolutions.filter(
     (entry) => entry.family === 'frost.protect' && lastUsableDate(entry.task) === '2027-10-18',
   );
-  assert.ok(onThatNight.some((entry) => entry.task.template_id === 'frost.protect.last_picking'));
-  assert.ok(onThatNight.some((entry) => entry.task.template_id === 'frost.protect.cover'));
+  const picking = onThatNight.filter(
+    (entry) => entry.task.template_id === 'frost.protect.last_picking',
+  );
+  const cover = onThatNight.filter((entry) => entry.task.template_id === 'frost.protect.cover');
+  assert.ok(picking.length > 0);
+  assert.ok(cover.length > 0);
+  const coverIds = new Set(cover.map((entry) => entry.task.id));
+  assert.ok(picking.every((entry) => !coverIds.has(entry.task.id)));
 });
 
 await test('an absence that began before the autumn still ends a tender plant past the average', async () => {
@@ -252,4 +258,20 @@ await test('an absence that began before the autumn still ends a tender plant pa
     2027,
   );
   assert.ok(end.night < '2027-11-05');
+});
+
+await test('a forecast that stops short ends a tender plant after the last answered night even when the gardener was not away', async () => {
+  const { climate, days } = await minneapolisAutumn();
+  const end = firstAutumnFrostNight(
+    {
+      climate,
+      weather: forecastDays(without(days, '2027-10-10', '2027-12-31')),
+      forecastFrom: calendarDay('2027-09-25'),
+      awaySince: null,
+    },
+    2027,
+  );
+  assert.equal(end.lastClearNight, '2027-10-09');
+  assert.ok(end.night > '2027-10-09');
+  assert.ok(end.night < RECORDED_FROST_NIGHT);
 });

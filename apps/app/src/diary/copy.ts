@@ -61,7 +61,7 @@ export function saidEndingNote(status: PlantingStatus, placeName: string): strin
 }
 
 export function endedUnseenNote(lastClearNight: string): string {
-  return `It ended while you were away, some time after ${dayAndShortMonth(lastClearNight)}. That's the last clear night I knew of.`;
+  return `It ended some time after ${dayAndShortMonth(lastClearNight)}. That's the last clear night I knew of.`;
 }
 
 export const STOPPED_PLANNING_WORK = 'We stopped planning work for it.';
