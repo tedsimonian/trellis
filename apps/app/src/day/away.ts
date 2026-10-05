@@ -11,15 +11,13 @@ export interface Absence {
   readonly on: CalendarDay;
 }
 
-interface OwedCheckIn extends Absence {
-  readonly latestFrom: CalendarDay;
-}
-
 export interface AwayRecord {
   readonly openedOn: CalendarDay;
   readonly reported: Absence | null;
-  readonly checkIn: OwedCheckIn | null;
+  readonly checkIn: (Absence & { readonly latestFrom: CalendarDay }) | null;
 }
+
+type OwedCheckIn = NonNullable<AwayRecord['checkIn']>;
 
 const absenceSchema = z.object({ from: calendarDaySchema, on: calendarDaySchema });
 
