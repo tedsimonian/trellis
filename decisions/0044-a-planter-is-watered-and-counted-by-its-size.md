@@ -44,7 +44,8 @@ the plantings it covers in its `planting_ids` slot, and answering it marks each 
 A planter not yet due is not on the card and is not marked. An open card holds back a new one only
 when it already names every planting the new one would water, so a planter that falls due while
 another planter's card is open is asked that day. A planter already named by an open card is left
-off the new one, so no planter is asked twice.
+off the new one, so no planter is asked twice. When every planter due is already on an open card,
+only the first is proposed, and that open card holds it back.
 
 ## How many a planter holds
 

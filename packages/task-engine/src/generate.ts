@@ -3056,7 +3056,7 @@ function onAnOpenCard(context: GenerationContext, planter: PlanterWatering): boo
 function plantersToAsk(builder: Builder, family: WateringFamily): readonly PlanterWatering[] {
   const due = builder.planters.filter((one) => one.family === family);
   const fresh = due.filter((one) => !onAnOpenCard(builder.context, one));
-  return fresh.length === 0 ? due : fresh;
+  return fresh.length === 0 ? due.slice(0, 1) : fresh;
 }
 
 function ruleWaterPlanters(builder: Builder): void {

@@ -183,7 +183,14 @@ await test('a planter that falls due while another planter card is open is asked
     [one.id],
   );
 
-  const next = runDay(dayInput(spaceOn(calendarDay('2027-07-03')), second, opened)).released;
-  assert.ok(next.some((candidate) => plantingIdsWateredBy(candidate).includes(two.id)));
-  assert.ok(!next.some((candidate) => plantingIdsWateredBy(candidate).includes(one.id)));
+  const secondSpace = spaceOn(calendarDay('2027-07-03'));
+  const next = runDay(dayInput(secondSpace, second, opened));
+  assert.ok(next.released.some((candidate) => plantingIdsWateredBy(candidate).includes(two.id)));
+  assert.ok(!next.released.some((candidate) => plantingIdsWateredBy(candidate).includes(one.id)));
+
+  const again = runDay(dayInput(secondSpace, second, [...opened, ...next.tasks]));
+  assert.deepEqual(
+    again.released.filter((candidate) => plantingIdsWateredBy(candidate).length > 0),
+    [],
+  );
 });
