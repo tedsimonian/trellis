@@ -36,6 +36,7 @@ import {
   plantingAfterOneTimeJob,
   plantingAfterShading,
   plantingAfterWatering,
+  plantingIdsWateredBy,
   plantingsCoveredBy,
   plantingsHardeningOff,
   runDay,
@@ -171,7 +172,17 @@ function afterWatering(
   entry: Resolution,
   date: CalendarDay,
 ): readonly GardenSpace[] {
-  return onThePlantNamed(spaces, entry, (one) => plantingAfterWatering(one, entry.family, date));
+  const wateredIds = plantingIdsWateredBy(entry.task);
+  return spaces.map((space) =>
+    space.id === entry.task.garden_space_id
+      ? {
+          ...space,
+          plantings: space.plantings.map((one) =>
+            wateredIds.includes(one.id) ? plantingAfterWatering(one, entry.family, date) : one,
+          ),
+        }
+      : space,
+  );
 }
 
 function afterShading(spaces: readonly GardenSpace[], entry: Resolution): readonly GardenSpace[] {

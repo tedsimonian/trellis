@@ -105,7 +105,12 @@ import { sowingOutlookFor } from './sowing-outlook.js';
 import { acquireRuleId, standsInForSlot } from './supply.js';
 import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
-import { lastWateredAcross } from './watering.js';
+import {
+  lastWateredAcross,
+  mixDepthCm,
+  PLANTING_IDS_SLOT,
+  planterCadenceDays,
+} from './watering.js';
 import {
   hardeningChain,
   hardeningSchedule,
@@ -188,7 +193,16 @@ interface Builder {
   readonly context: GenerationContext;
   readonly candidates: TaskCandidate[];
   readonly held: HeldCandidate[];
+  readonly planters: PlanterWatering[];
 }
+
+interface PlanterWatering {
+  readonly item: ResolvedPlanting;
+  readonly family: WateringFamily;
+  readonly facts: WaterFacts;
+}
+
+type WateringFamily = 'water.outdoor' | 'water.indoor' | 'water.greenhouse';
 
 function stated(context: GenerationContext, value: number, unit: MeasurementUnit): string {
   return formatMeasurement({ value, unit }, context.units);
@@ -1404,13 +1418,20 @@ function wateringHorizon(context: GenerationContext, cadence: number): ForecastS
   return context.forecast.days.spanning(context.today, last);
 }
 
+function cadenceFor(context: GenerationContext, planting: Planting, stageCadence: number): number {
+  const container = containerOf(context, planting);
+  if (container?.kind !== 'container') return stageCadence;
+  return planterCadenceDays(stageCadence, mixDepthCm(container));
+}
+
 function waterFacts(
   context: GenerationContext,
   crop: CropRecord,
   stage: CropStage,
+  planting: Planting,
 ): WaterFacts | null {
-  const cadence = stage.task_cadence_days;
-  if (cadence === undefined) return null;
+  if (stage.task_cadence_days === undefined) return null;
+  const cadence = cadenceFor(context, planting, stage.task_cadence_days);
   const horizon = wateringHorizon(context, cadence);
   const needMm = stage.water_mm_per_week ?? crop.water.water_mm_per_week.min;
   return {
@@ -1426,7 +1447,7 @@ function waterFactsWanted(
   planting: Planting,
 ): WaterFacts | null {
   const stage = stageWanting(crop, planting, 'water');
-  return stage === null ? null : waterFacts(context, crop, stage);
+  return stage === null ? null : waterFacts(context, crop, stage, planting);
 }
 
 function daysSinceWatering(
@@ -1502,7 +1523,7 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
     hold(builder, 'water.outdoor', item, held.reason, { note: held.note, said: held.said });
     return;
   }
-  pushWaterOutdoor(builder, item, facts);
+  giveWater(builder, item, 'water.outdoor', facts);
 }
 
 function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: WaterFacts): void {
@@ -1546,6 +1567,19 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
   });
 }
 
+function giveWater(
+  builder: Builder,
+  item: ResolvedPlanting,
+  family: WateringFamily,
+  facts: WaterFacts,
+): void {
+  if (growsInAPlanter(builder.context, item.planting)) {
+    builder.planters.push({ item, family, facts });
+    return;
+  }
+  SINGLE_PUSH[family](builder, item, facts);
+}
+
 function isWateredByHand(
   context: GenerationContext,
   crop: CropRecord,
@@ -1567,7 +1601,7 @@ function ruleWaterIndoor(builder: Builder, item: ResolvedPlanting): void {
     hold(builder, 'water.indoor', item, held.reason, { note: held.note, said: held.said });
     return;
   }
-  pushWaterIndoor(builder, item, facts);
+  giveWater(builder, item, 'water.indoor', facts);
 }
 
 function pushWaterIndoor(builder: Builder, item: ResolvedPlanting, facts: WaterFacts): void {
@@ -2566,7 +2600,7 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
   const stage = stageWanting(crop, planting, 'water');
   if (stage === null) return;
 
-  const facts = waterFacts(context, crop, stage);
+  const facts = waterFacts(context, crop, stage, planting);
   if (facts === null) return;
 
   const held = wateredRecentlyHold(context, crop, planting, facts);
@@ -2574,7 +2608,7 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
     hold(builder, 'water.greenhouse', item, held.reason, { note: held.note });
     return;
   }
-  pushWaterGreenhouse(builder, item, facts);
+  giveWater(builder, item, 'water.greenhouse', facts);
 }
 
 function pushWaterGreenhouse(builder: Builder, item: ResolvedPlanting, facts: WaterFacts): void {
@@ -2958,7 +2992,73 @@ function pushObservation(builder: Builder, request: ObservationRequest): void {
   );
 }
 
+const PLANTER_ROUND_TEMPLATES: Readonly<Record<WateringFamily, string>> = {
+  'water.outdoor': 'water.outdoor.planters',
+  'water.indoor': 'water.indoor.planters',
+  'water.greenhouse': 'water.greenhouse.planters',
+};
+
+const SINGLE_PUSH: Readonly<
+  Record<WateringFamily, (builder: Builder, item: ResolvedPlanting, facts: WaterFacts) => void>
+> = {
+  'water.outdoor': pushWaterOutdoor,
+  'water.indoor': pushWaterIndoor,
+  'water.greenhouse': pushWaterGreenhouse,
+};
+
+function pushPlanterRound(
+  builder: Builder,
+  family: WateringFamily,
+  due: readonly PlanterWatering[],
+): void {
+  const { context } = builder;
+  const [first] = due;
+  if (first === undefined) return;
+  const bounds = windowFor(family, passDay(context), 1);
+  const templateId = PLANTER_ROUND_TEMPLATES[family];
+  const names = new Set(due.map(({ item }) => item.crop.common_name.toLowerCase()));
+  const horizons = due.flatMap(({ facts }) => facts.horizon.datesHeld);
+  push(builder, {
+    planting_id: first.item.planting.id,
+    family,
+    rule_id: templateId,
+    template_id: templateId,
+    slot_values: {
+      plant_names: namePhrase([...names]),
+      [PLANTING_IDS_SLOT]: due.map(({ item }) => item.planting.id).join(','),
+    },
+    weather_dependent: family === 'water.outdoor',
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: ['stages.task_cadence_days', 'container.depth_cm'],
+      crop_version: first.item.crop.version,
+      weather_rows:
+        family === 'water.outdoor'
+          ? [...new Set(horizons)].map((date) => weatherRowKey(context, date))
+          : [],
+      observations: [],
+      precondition: `${String(due.length)} planters are due, each on a cadence its own depth sets`,
+    },
+  });
+}
+
+function ruleWaterPlanters(builder: Builder): void {
+  for (const family of Object.keys(PLANTER_ROUND_TEMPLATES) as WateringFamily[]) {
+    const due = builder.planters.filter((one) => one.family === family);
+    const [first] = due;
+    if (first === undefined) continue;
+    const places = new Set(due.map(({ item }) => cropInContainerKey(item.planting)));
+    if (places.size === 1) {
+      SINGLE_PUSH[family](builder, first.item, first.facts);
+    } else {
+      pushPlanterRound(builder, family, due);
+    }
+  }
+}
+
 const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] = [
+  ruleWaterPlanters,
   ruleGreenhouseVent,
   ruleAcquire,
   ruleObserveStage,
@@ -2970,7 +3070,7 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
 
 export function generateCandidates(context: GenerationContext): GenerationResult {
   if (isResting(context.space)) return { candidates: [], held: [] };
-  const builder: Builder = { context, candidates: [], held: [] };
+  const builder: Builder = { context, candidates: [], held: [], planters: [] };
   const items = resolvePlantings(context);
   for (const rule of CONTAINER_RULES) rule(builder, items);
   for (const item of items) {

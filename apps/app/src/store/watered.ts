@@ -1,6 +1,6 @@
 import type { CalendarDay, GardenSpace, TaskCandidate, TaskFamily } from '@trellis/domain';
 import { watersThePlant } from '@trellis/domain';
-import { plantingAfterWatering } from '@trellis/task-engine';
+import { plantingAfterWatering, plantingIdsWateredBy } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
@@ -8,17 +8,18 @@ import { completions, type AnswerLog } from '../model/answer-log';
 
 export interface Watering {
   readonly spaceId: string;
-  readonly plantingId: string;
+  readonly plantingIds: readonly string[];
   readonly family: TaskFamily;
   readonly on: CalendarDay;
 }
 
 function wateringBehind(candidate: TaskCandidate | undefined, on: CalendarDay): Watering | null {
   if (candidate === undefined) return null;
-  const { garden_space_id: spaceId, planting_id: plantingId, family } = candidate;
-  if (plantingId === null) return null;
+  const { garden_space_id: spaceId, family } = candidate;
   if (!watersThePlant(family)) return null;
-  return { spaceId, plantingId, family, on };
+  const plantingIds = plantingIdsWateredBy(candidate);
+  if (plantingIds.length === 0) return null;
+  return { spaceId, plantingIds, family, on };
 }
 
 export function wateringsFrom(season: Season, log: AnswerLog): readonly Watering[] {
@@ -34,7 +35,7 @@ export function wateringsFrom(season: Season, log: AnswerLog): readonly Watering
 function wateredSpace(space: GardenSpace, watering: Watering): GardenSpace {
   if (space.id !== watering.spaceId) return space;
   const plantings = space.plantings.map((planting) =>
-    planting.id === watering.plantingId
+    watering.plantingIds.includes(planting.id)
       ? plantingAfterWatering(planting, watering.family, watering.on)
       : planting,
   );

@@ -4,6 +4,7 @@ import {
   type JobSubject,
   type Planting,
   type TaskFamily,
+  watersThePlant,
 } from '@trellis/domain';
 
 import { familyOf, workGroupOf } from './templates.js';
@@ -22,6 +23,11 @@ const KEY_BY_SUBJECT: Readonly<Record<JobSubject, (planting: Planting) => string
   the_container: containerKey,
 };
 
+function watersAPlanter(space: GardenSpace, planting: Planting, family: TaskFamily): boolean {
+  if (!watersThePlant(family)) return false;
+  return space.containers.find((row) => row.id === planting.container_id)?.kind === 'container';
+}
+
 export function jobSubjectKey(
   space: GardenSpace,
   plantingId: string | null,
@@ -30,6 +36,7 @@ export function jobSubjectKey(
   if (plantingId === null) return space.id;
   const named = space.plantings.find((one) => one.id === plantingId);
   if (named === undefined) return plantingId;
+  if (watersAPlanter(space, named, family)) return `${space.id}|planters`;
   return KEY_BY_SUBJECT[JOB_SUBJECT_BY_FAMILY[family]](named);
 }
 
