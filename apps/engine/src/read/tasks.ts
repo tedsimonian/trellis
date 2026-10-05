@@ -1,4 +1,5 @@
 import { WEEKLY_RELEASE_WINDOW_DAYS, addDays, diaryLines, type Task } from '@trellis/domain';
+import { TEMPLATES_BY_ID } from '@trellis/task-engine';
 
 import { taskRowSchema, type TaskRow } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
@@ -33,6 +34,11 @@ function taskFrom(row: TaskRow): Task {
   };
 }
 
+// Decision 0002: a stored task this build has no template for is a stale row, not a card.
+function tasksFrom(rows: readonly TaskRow[]): readonly Task[] {
+  return rows.filter((row) => TEMPLATES_BY_ID.has(row.template_id)).map(taskFrom);
+}
+
 export async function readOpenTasks(
   client: EngineClient,
   spaceId: string,
@@ -48,7 +54,7 @@ export async function readOpenTasks(
         .order('created_at'),
     taskRowSchema,
   );
-  return rows.map(taskFrom);
+  return tasksFrom(rows);
 }
 
 export async function readUnansweredTasks(
@@ -68,7 +74,7 @@ export async function readUnansweredTasks(
         .order('window_end'),
     taskRowSchema,
   );
-  return rows.map(taskFrom);
+  return tasksFrom(rows);
 }
 
 const idOnlySchema = taskRowSchema.pick({ id: true });
@@ -129,5 +135,5 @@ export async function readOpenTasksAcross(
         .order('created_at'),
     taskRowSchema,
   );
-  return rows.map(taskFrom);
+  return tasksFrom(rows);
 }
