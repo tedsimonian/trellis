@@ -2689,7 +2689,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             peak_temperature: 28.6,
             onset_temperature: 26.7,
             relief_steps:
-              'Put shade over the bed through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves rather than resting on them.\nWater early in the morning, before the heat arrives. Ground that is already wet stays cooler than dry ground, and a plant short of water goes over far faster in a hot spell.\nTake what is ready now rather than leaving it out through the run. What you pick today is worth eating and what you leave may not be.',
+              "Put shade over the plants through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves instead of resting on them.\nWater early in the morning, before the heat arrives. Wet ground stays cooler than dry ground, and a plant short of water suffers much faster in a hot spell.\nPick what's ready now instead of leaving it out through the heat. What you pick today is worth eating. What you leave may not be.",
           },
           urgency: 4,
           weather_dependent: true,
@@ -2723,7 +2723,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             peak_temperature: 28.6,
             onset_temperature: 26.7,
             relief_steps:
-              'Put shade over the bed through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves rather than resting on them.\nWater early in the morning, before the heat arrives. Ground that is already wet stays cooler than dry ground, and a plant short of water goes over far faster in a hot spell.\nTake what is ready now rather than leaving it out through the run. What you pick today is worth eating and what you leave may not be.',
+              "Put shade over the plants through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves instead of resting on them.\nWater early in the morning, before the heat arrives. Wet ground stays cooler than dry ground, and a plant short of water suffers much faster in a hot spell.\nPick what's ready now instead of leaving it out through the heat. What you pick today is worth eating. What you leave may not be.",
           },
           urgency: 5,
           weather_dependent: true,
