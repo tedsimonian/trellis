@@ -70,8 +70,7 @@ export const WORDS_BY_ENDING: Readonly<
 
 export const ENDING_HEADING = 'What happens';
 
-export const ENDING_CLOSING =
-  'I stop asking for tasks for it and write it in your diary. This cannot be undone.';
+export const ENDING_CLOSING = 'I stop asking for tasks for it and write it in your diary.';
 
 export function typeToBeSure(phrase: string): string {
   return `Type these words to be sure: ${phrase}`;

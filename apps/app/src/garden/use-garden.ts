@@ -26,7 +26,7 @@ export function useGarden(units: UnitPreferences, openSpaceId: string | null): G
   const today = deviceDateOf(clock);
   const trackWidth = useContainerWidth();
 
-  const log = useRecord().log;
+  const log = useRecord().shown;
   const [atIndex, setAtIndex] = useState(false);
   const [finding, setFinding] = useState('');
 

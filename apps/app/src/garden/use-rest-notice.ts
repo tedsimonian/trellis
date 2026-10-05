@@ -9,7 +9,7 @@ import { gardenRestOffer } from './offer-to-rest';
 export function useRestNotice(): RestNotice {
   const season = useSeason();
   const clock = useClock();
-  const log = useRecord().log;
+  const log = useRecord().shown;
   const today = deviceDateOf(clock);
   return {
     offer:

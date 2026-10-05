@@ -9,7 +9,7 @@ import { seasonSheet, type SeasonSheet } from './sheet';
 export function useSeasonSheet(units: UnitPreferences): SeasonSheet | null {
   const season = useSeason();
   const clock = useClock();
-  const log = useRecord().log;
+  const log = useRecord().shown;
   if (log === null) return null;
   const today = deviceDateOf(clock);
   return seasonSheet({ season, date: today, at: instantOn(today, clock), units, log });
