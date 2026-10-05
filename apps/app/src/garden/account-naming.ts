@@ -4,7 +4,6 @@ import type { Planting } from '@trellis/domain';
 import {
   mintedFor,
   placeFor,
-  plantingIdentityFor,
   NO_ACCOUNT_NAMES,
   type AccountNames,
   type GardenIdentities,
@@ -50,13 +49,20 @@ export function owedPlantings<P extends PlantingToName>(
   spaces: readonly SpaceOfPlantings<P>[],
   identities: GardenIdentities,
 ): readonly OwedPlanting<P>[] {
+  const named = namedPlantings(identities);
   return spaces.flatMap((space) => {
     const minted = mintedFor(identities, space.id);
     if (minted === null) return [];
     return space.plantings
-      .filter((planting) => plantingIdentityFor(minted, planting.id) === null)
+      .filter((planting) => !named.has(planting.id))
       .map((planting) => ({ spaceId: space.id, minted, planting }));
   });
+}
+
+function namedPlantings(identities: GardenIdentities): ReadonlySet<string> {
+  return new Set(
+    Object.values(identities).flatMap((minted) => Object.keys(minted.plantings ?? {})),
+  );
 }
 
 export function claimedPlantings(identities: GardenIdentities): ReadonlySet<string> {
