@@ -21,7 +21,7 @@ export function withCheckInApplied(
     wire,
   );
   return changes.corrections.reduce(
-    (held, correction) => withStageCorrected(held, correction),
+    (held, correction) => withStageCorrected(held, correction, answered),
     ended,
   );
 }
