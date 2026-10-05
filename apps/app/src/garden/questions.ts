@@ -308,9 +308,3 @@ export function countWithin(count: number, containersLeft: number | null): numbe
 export function countIsCapped(count: number, containersLeft: number | null): boolean {
   return containersLeft !== null && count >= containersLeft;
 }
-
-export function askedNumber(questions: readonly Question[], question: number): number {
-  const asked: number[] = [];
-  for (const one of questions) if (!asked.includes(one.question)) asked.push(one.question);
-  return asked.indexOf(question) + 1;
-}

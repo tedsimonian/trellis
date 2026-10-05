@@ -1,8 +1,13 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
+  ADD_A_CONTAINER,
+  ADD_A_PLANT,
+  ADD_TO_THIS_SPACE,
+  CLOSE_THIS_MENU,
   EDIT_NOT_SAVED_HEADING,
   EDIT_NOT_SAVED_SENTENCE,
   SETTINGS_FOR_THIS_SPACE,
@@ -13,11 +18,12 @@ import type { NameTarget } from '../garden/naming';
 import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { useThemed } from '../ui/theme';
-import { AppBar, GlyphControl, UpPill } from '../ui/app-bar';
+import { ActionSheet } from '../ui/action-sheet';
+import { AppBar, BarActions, GlyphControl, UpPill } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { SpaceIndex } from '../garden/space-index';
 import { SpaceViewBody } from '../garden/space-view';
-import { BackIcon, EditIcon, GearIcon } from '../ui/icons';
+import { BackIcon, EditIcon, GearIcon, PlusIcon } from '../ui/icons';
 import { StandingFailure } from '../message/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { useHardwareBack } from '../ui/use-hardware-back';
@@ -48,6 +54,48 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+type Addition = 'plant' | 'container';
+
+function AddControl({
+  waysOut,
+  spaceId,
+}: {
+  readonly waysOut: GardenWaysOut;
+  readonly spaceId: string;
+}): React.JSX.Element {
+  const [choosing, setChoosing] = useState(false);
+  const add = (which: Addition): void => {
+    setChoosing(false);
+    if (which === 'plant') waysOut.onAddPlanting(spaceId);
+    else waysOut.onAddContainer(spaceId);
+  };
+  return (
+    <>
+      <GlyphControl
+        glyph={PlusIcon}
+        label={ADD_TO_THIS_SPACE}
+        onPress={() => {
+          setChoosing(true);
+        }}
+      />
+      {choosing ? (
+        <ActionSheet
+          actions={[
+            { action: 'plant', label: ADD_A_PLANT },
+            { action: 'container', label: ADD_A_CONTAINER },
+          ]}
+          dismissLabel={CLOSE_THIS_MENU}
+          heading={ADD_TO_THIS_SPACE}
+          onDismiss={() => {
+            setChoosing(false);
+          }}
+          onPick={add}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function OpenSpace({
   space,
   waysOut,
@@ -57,15 +105,7 @@ function OpenSpace({
   readonly waysOut: GardenWaysOut;
   readonly onUp: () => void;
 }): React.JSX.Element {
-  const {
-    onOpenContainer,
-    onOpenPlant,
-    onOpenName,
-    onOpenSettings,
-    onAddPlanting,
-    onAddContainer,
-    onResume,
-  } = waysOut;
+  const { onOpenContainer, onOpenPlant, onOpenName, onOpenSettings, onResume } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   const refused = useEditRefused();
@@ -86,13 +126,16 @@ function OpenSpace({
             />
           }
           trailing={
-            <GlyphControl
-              glyph={GearIcon}
-              label={SETTINGS_FOR_THIS_SPACE}
-              onPress={() => {
-                onOpenSettings(space.spaceId);
-              }}
-            />
+            <BarActions>
+              <AddControl spaceId={space.spaceId} waysOut={waysOut} />
+              <GlyphControl
+                glyph={GearIcon}
+                label={SETTINGS_FOR_THIS_SPACE}
+                onPress={() => {
+                  onOpenSettings(space.spaceId);
+                }}
+              />
+            </BarActions>
           }
         />
         <ScrollView>
@@ -105,12 +148,6 @@ function OpenSpace({
             </View>
           ) : null}
           <SpaceViewBody
-            onAddContainer={() => {
-              onAddContainer(space.spaceId);
-            }}
-            onAddPlanting={() => {
-              onAddPlanting(space.spaceId);
-            }}
             onOpenContainer={(containerId) => {
               onOpenContainer(space.spaceId, containerId);
             }}

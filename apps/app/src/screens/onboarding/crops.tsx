@@ -41,6 +41,7 @@ import {
   PLAN_FOR_SPRING,
   NO_ROOM_ANYWHERE,
   SEARCH_PLANTS,
+  SEARCH_PLANTS_PLACEHOLDER,
   TELL_ME_THE_TOWN,
   SEE_EVERYTHING_ELSE,
   WILL_STRUGGLE_HERE,
@@ -535,6 +536,7 @@ function CatalogueChrome({
         onSubmit={() => {
           Keyboard.dismiss();
         }}
+        searchPlaceholder={SEARCH_PLANTS_PLACEHOLDER}
         value={search}
       />
       <ScrollView

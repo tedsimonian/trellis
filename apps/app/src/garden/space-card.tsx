@@ -2,10 +2,8 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Need } from './attention';
-import { ADD_A_SPACE } from './copy';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, useThemed } from '../ui/theme';
 import { cardSurface, pressedCardSurface } from '../ui/card-surface';
-import { PlusIcon } from '../ui/icons';
 import { Pressable } from '../ui/pressable';
 import { QUIET_NAME_WEIGHT, TrailingWord } from './trailing-word';
 
@@ -15,21 +13,6 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     card: cardSurface(scheme),
     cardPressed: pressedCardSurface(scheme),
-    addCard: {
-      alignItems: 'center',
-      backgroundColor: color('bg.canvas', scheme),
-      borderColor: color('border.strong', scheme),
-      borderStyle: 'dashed',
-      borderWidth: tokens.border.meaningful,
-      flexDirection: 'row',
-      gap: tokens.space.xs,
-      justifyContent: 'center',
-      minHeight: tokens.touch.control,
-    },
-    addLabel: {
-      ...textStyle('titleSmall'),
-      color: color('text.secondary', scheme),
-    },
     name: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
@@ -89,21 +72,6 @@ export function SpaceCardView({
           {meta}
         </Text>
       )}
-    </Pressable>
-  );
-}
-
-export function AddSpaceCard({ onAdd }: { readonly onAdd: () => void }): React.JSX.Element {
-  const scheme = useScheme();
-  const styles = useThemed(THEMES);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onAdd}
-      style={({ pressed }) => [styles.card, styles.addCard, pressed && styles.cardPressed]}
-    >
-      <PlusIcon color={color('text.secondary', scheme)} size={tokens.icon.size.sm} />
-      <Text style={styles.addLabel}>{ADD_A_SPACE}</Text>
     </Pressable>
   );
 }

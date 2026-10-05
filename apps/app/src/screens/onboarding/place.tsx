@@ -27,8 +27,9 @@ import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { zoneLine } from '../../you/copy';
-import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
-import { SunIcon } from '../../ui/icons';
+import { PrimaryButton, QuietButton } from '../../ui/controls';
+import { PinIcon, SunIcon } from '../../ui/icons';
+import { Pressable } from '../../ui/pressable';
 import { Card, MissingAnswer, Question } from '../../garden/onboarding';
 import { StepFoot } from './step-foot';
 import { TextField } from '../../ui/text-field';
@@ -54,6 +55,26 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.muted', scheme),
       marginTop: tokens.space.sm,
+    },
+    results: {
+      marginTop: tokens.space.sm,
+    },
+    townLabel: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
+      flexShrink: 1,
+    },
+    townRow: {
+      alignItems: 'center',
+      borderBottomColor: color('border.hairline', scheme),
+      borderBottomWidth: tokens.border.hairline,
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+      minHeight: tokens.touch.control,
+      paddingVertical: tokens.space.xs,
+    },
+    townRowPressed: {
+      backgroundColor: color('bg.sunken', scheme),
     },
     wrong: {
       marginTop: tokens.space.md,
@@ -102,6 +123,27 @@ export function LiveFoot({
   );
 }
 
+function TownRow({
+  label,
+  onPress,
+}: {
+  readonly label: string;
+  readonly onPress: () => void;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.townRow, pressed && styles.townRowPressed]}
+    >
+      <PinIcon color={color('text.muted', scheme)} size={tokens.icon.size.md} />
+      <Text style={styles.townLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function TownScreen({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { town, matches } = flow.state;
@@ -116,8 +158,10 @@ export function TownScreen({ flow }: { readonly flow: PlaceQuestionHandle }): Re
           value={town}
         />
         <Aside flow={flow} />
+      </View>
+      <View style={styles.results}>
         {matches.map((place) => (
-          <ChoiceButton
+          <TownRow
             key={`${place.label}-${String(place.latitude)}-${String(place.longitude)}`}
             label={place.label}
             onPress={() => {
