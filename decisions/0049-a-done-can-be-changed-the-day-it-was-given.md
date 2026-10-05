@@ -1,4 +1,4 @@
-# 0048 — A Done can be changed the day it was given
+# 0049 — A Done can be changed the day it was given
 
 After the few-second Undo, an answer could not be taken back. A written Done has already moved the
 plant on: its stage, the day it was last watered, the jobs it has had done. A gardener who tapped

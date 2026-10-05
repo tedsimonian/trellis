@@ -1,7 +1,7 @@
 -- A changed answer steps the plant back on the account too.
 --
 -- A gardener can change a Done they gave today to Not today or Didn't do it:
--- decision 0048. The phone puts the plant back as it was before the Done, and
+-- decision 0049. The phone puts the plant back as it was before the Done, and
 -- the account has to follow it. Three of the writes a Done travels through only
 -- ever move forward, and are right to for the reason each gives:
 -- `set_planting_sown` in 0023, `set_job_done` in 0030 and

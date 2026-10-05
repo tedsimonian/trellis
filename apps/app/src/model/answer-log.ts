@@ -155,7 +155,7 @@ export interface ChangedAnswer {
   readonly now: AnswerRecord;
 }
 
-// Decision 0048: why a "Done" followed by a later answer to the same card is a changed answer.
+// Decision 0049: why a "Done" followed by a later answer to the same card is a changed answer.
 export function changedAnswers(log: AnswerLog): readonly ChangedAnswer[] {
   const changed: ChangedAnswer[] = [];
   const latest = new Map<string, AnswerRecord>();
