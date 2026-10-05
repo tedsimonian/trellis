@@ -18,7 +18,6 @@ import {
   type FrostAnsweredDay,
   type FrostBand,
   type FrostTolerance,
-  fromDayOfYear,
   frostWasAnswered,
   type GardenSpace,
   type GreenhouseProfile,
@@ -26,7 +25,6 @@ import {
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
   HEAT_RUN_LOOKAHEAD_DAYS,
   type HeldReason,
-  isFinalPosition,
   isResting,
   lastDayHasPassed,
   lastUsableDate,
@@ -65,6 +63,7 @@ import {
   type SupplyNeed,
 } from './acquire.js';
 import { plantsPerContainerFor } from './capacity.js';
+import { sowingShutNote, withFallbackPlants } from './fallback-plants.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
 import { consistencyFaultPhraseAtStage, namePhrase, ripenessDetail } from './crop-copy.js';
@@ -75,23 +74,25 @@ import {
   type ResolvedPlanting,
 } from './context.js';
 import { observationsDue, type ObservationRequest } from './observe.js';
-import { hardensOffIn, plantOutFields, reachesTheGround } from './planting-out.js';
+import { hardensOffIn, plantOutFields } from './planting-out.js';
 import { wasRaisedUnderCover } from './stage.js';
 import {
   hardeningOffOpens,
-  indoorSowWindow,
   type IndoorSowWindow,
   lastOutdoorSowingWindow,
   lastSowingThatMatures,
-  nextSowWindow,
   plantOutDate,
   readyToMoveIndoorsOn,
-  seasonYearIn,
   type SowWindow,
 } from './dates.js';
 import { askIfFinished, carriesOverBetweenSeasons, type FinishedTriggers } from './finished.js';
-import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { tooLateToCrop, tooLateWords } from './late-planting.js';
+import {
+  directSowWindowFor,
+  indoorSowWindowFor,
+  sowingRouteFor,
+  standsInAFinalPosition,
+} from './closed-sowing.js';
 import {
   dateOfFirstAutumnFrost,
   isAnAutumnNight,
@@ -99,14 +100,7 @@ import {
   PROTECTIVE_FROST_BANDS,
 } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
-import {
-  insistedRouteFor,
-  SEED_ROUTES,
-  seedRouteOf,
-  startingRoutesFor,
-  type SeedRoute,
-} from './starting.js';
-import { acquireRuleId } from './supply.js';
+import { acquireRuleId, standsInForSlot } from './supply.js';
 import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
 import { lastWateredAcross } from './watering.js';
@@ -383,11 +377,6 @@ function containerOf(context: GenerationContext, planting: Planting): Container 
   return context.space.containers.find((row) => row.id === planting.container_id);
 }
 
-function standsInAFinalPosition(context: GenerationContext, planting: Planting): boolean {
-  const container = containerOf(context, planting);
-  return container !== undefined && isFinalPosition(container.kind);
-}
-
 function growsInAPlanter(context: GenerationContext, planting: Planting): boolean {
   return containerOf(context, planting)?.kind === 'container';
 }
@@ -424,52 +413,6 @@ function hardensOffHere(context: GenerationContext): boolean {
   return hardensOffIn(context.space.exposure);
 }
 
-const ROUTE_STANDS_HERE: Readonly<
-  Record<SeedRoute, (context: GenerationContext, item: ResolvedPlanting) => boolean>
-> = {
-  where_it_grows: (context, item) =>
-    item.crop.sowing.propagation_methods.includes('direct_sow') &&
-    standsInAFinalPosition(context, item.planting),
-  under_cover: (context, item) =>
-    item.crop.sowing.propagation_methods.includes('sow_indoor_transplant') &&
-    reachesTheGround(item.crop, context.space.exposure),
-};
-
-function sowingRouteFor(context: GenerationContext, item: ResolvedPlanting): SeedRoute | null {
-  const { planting } = item;
-  if (planting.status !== 'planned' || planting.source !== 'seed') return null;
-  const standing = SEED_ROUTES.filter((route) => ROUTE_STANDS_HERE[route](context, item));
-  const wanted = seedRouteOf(planting) ?? onlyRoute(standing) ?? advisedSeedRoute(context, item);
-  return standing.find((route) => route === wanted) ?? null;
-}
-
-function onlyRoute(routes: readonly SeedRoute[]): SeedRoute | null {
-  return routes.length === ONE_ROUTE ? (routes[0] ?? null) : null;
-}
-
-function advisedSeedRoute(context: GenerationContext, item: ResolvedPlanting): SeedRoute | null {
-  const routes = startingRoutesFor({
-    crop: item.crop,
-    climate: context.climate,
-    at: seasonStartFor(context, item.planting),
-    exposure: context.space.exposure,
-    containers: context.space.containers,
-    soilTemperatureC: null,
-  });
-  const advised = routes.recommended ?? insistedRouteFor(routes);
-  return SEED_ROUTES.find((route) => route === advised) ?? null;
-}
-
-function seasonStartFor(context: GenerationContext, planting: Planting): Date {
-  const newYear = fromDayOfYear(passDay(context).getUTCFullYear(), FIRST_DAY_OF_THE_YEAR);
-  const planned = parseIsoDate(planting.stage_entered_on);
-  return planned.getTime() > newYear.getTime() ? planned : newYear;
-}
-
-const FIRST_DAY_OF_THE_YEAR = 1;
-
-const ONE_ROUTE = 1;
-
 const FREEZING_C = 0;
 
 function wantsDirectSowing(context: GenerationContext, item: ResolvedPlanting): boolean {
@@ -486,21 +429,12 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
 
   const window = directSowWindowFor(context, item, weeks);
   if (window === null) {
-    hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks));
+    hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks), {
+      note: sowingShutNote(context, item),
+    });
     return;
   }
   sowDirectIn(builder, item, window);
-}
-
-function directSowWindowFor(
-  context: GenerationContext,
-  item: ResolvedPlanting,
-  weeks: CuratedRange,
-): SowWindow | null {
-  return (
-    nextSowWindow(item.crop, context.climate, passDay(context), weeks, context.space.exposure) ??
-    insistedSowWindow(context, item, weeks)
-  );
 }
 
 function forecastWhereItGrows(context: GenerationContext): ForecastDay | undefined {
@@ -849,8 +783,8 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
 
 function sowIndoorHold(
   context: GenerationContext,
+  item: ResolvedPlanting,
   window: IndoorSowWindow,
-  lastSowingOn: CalendarDay | null,
 ): HoldDecision | null {
   if (lastDayHasPassed(window.closes, passDay(context))) {
     const before =
@@ -859,14 +793,14 @@ function sowIndoorHold(
         : `, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
     return {
       reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}${before}`,
-      note: null,
+      note: sowingShutNote(context, item),
       said: null,
     };
   }
   if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
     return {
       reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
-      note: sowingOpensNote(window.opens, lastSowingOn),
+      note: sowingOpensNote(window.opens, lastSowingDayFor(context, item.crop)),
       said: null,
     };
   }
@@ -875,32 +809,17 @@ function sowIndoorHold(
 
 function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop } = item;
   if (sowingRouteFor(context, item) !== 'under_cover') return;
 
   const window = indoorSowWindowFor(context, item);
   if (window === null) return;
 
-  const held = sowIndoorHold(context, window, lastSowingDayFor(context, crop));
+  const held = sowIndoorHold(context, item, window);
   if (held !== null) {
     hold(builder, 'sow.indoor', item, held.reason, { note: held.note });
     return;
   }
   pushSowIndoor(builder, item, window);
-}
-
-function indoorSowWindowFor(
-  context: GenerationContext,
-  item: ResolvedPlanting,
-): IndoorSowWindow | null {
-  const stated = indoorSowWindow(
-    item.crop,
-    context.climate,
-    seasonYearIn(context, item.crop),
-    context.space.exposure,
-  );
-  if (stated === null) return null;
-  return insistedIndoorSowWindow(context, item) ?? stated;
 }
 
 function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorSowWindow): void {
@@ -2414,26 +2333,33 @@ function growingMediumCopy(
   };
 }
 
+function plantTemplateFor(need: NeedFor<'plant'>, whileTheJobStands: boolean): string {
+  const stem = need.standsInFor === null ? 'acquire.plant' : 'acquire.plant.sowing_closed';
+  return whileTheJobStands ? `${stem}.run_open` : stem;
+}
+
 function boughtPlantCopy(
   need: NeedFor<'plant'>,
   whileTheJobStands: boolean,
   neededBy: string,
 ): Omit<AcquisitionCopy, 'precondition'> {
   const plant_name = need.item.crop.common_name.toLowerCase();
+  const standing = need.standsInFor === null ? {} : standsInForSlot(need.standsInFor);
   if (need.hardeningDays === null) {
     return {
       templateId: 'acquire.plant.indoors',
-      slots: { plant_name, plant_count: need.plantCount },
+      slots: { plant_name, plant_count: need.plantCount, ...standing },
       cropFields: ['sowing.propagation_methods'],
     };
   }
   return {
-    templateId: whileTheJobStands ? 'acquire.plant.run_open' : 'acquire.plant',
+    templateId: plantTemplateFor(need, whileTheJobStands),
     slots: {
       plant_name,
       plant_count: need.plantCount,
       needed_by: neededBy,
       hardening_days: need.hardeningDays,
+      ...standing,
     },
     cropFields: ['sowing.propagation_methods', need.citedField],
   };
@@ -2526,7 +2452,12 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
 function ruleAcquire(builder: Builder, items: readonly ResolvedPlanting[]): void {
   const { context } = builder;
   const cropsThisYear = (item: ResolvedPlanting): boolean => latePlantsOf(context, item) === null;
-  for (const need of collectSupplyNeeds(context, items, cropsThisYear)) {
+  const needs = withFallbackPlants(
+    context,
+    items,
+    collectSupplyNeeds(context, items, cropsThisYear),
+  );
+  for (const need of needs) {
     pushAcquire(builder, need);
   }
 }

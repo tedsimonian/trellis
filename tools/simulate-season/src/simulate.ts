@@ -278,20 +278,19 @@ function afterGettingIt(
   date: CalendarDay,
 ): readonly GardenSpace[] {
   const supply = supplyAcquiredBy({ rule_id: entry.ruleId ?? '' });
-  const plantingId = entry.task.planting_id;
-  if (supply === null || plantingId === null) return spaces;
+  if (supply === null || entry.task.planting_id === null) return spaces;
   return spaces.map((space) =>
-    space.id === entry.task.garden_space_id ? stocked(space, plantingId, supply, date) : space,
+    space.id === entry.task.garden_space_id ? stocked(space, entry.task, supply, date) : space,
   );
 }
 
 function stocked(
   space: GardenSpace,
-  plantingId: string,
+  task: Task,
   supply: SupplyKind,
   date: CalendarDay,
 ): GardenSpace {
-  const covered = new Set(plantingsCoveredBy(space, plantingId, supply).map((one) => one.id));
+  const covered = new Set(plantingsCoveredBy(space, task, supply).map((one) => one.id));
   return {
     ...space,
     plantings: space.plantings.map((planting) =>

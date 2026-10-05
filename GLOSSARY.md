@@ -84,7 +84,8 @@ the task the daily message names. Five is the only level allowed to interrupt.
 `data/enums/urgency.yaml`
 
 **Held** — Work the engine chose not to ask for, with a reason worth telling.
-Only three reasons can be said, and a hold with any other reason is dropped.
+Only the reasons `HELD_REASON_KINDS` names can be said, and a hold with any
+other reason is dropped.
 Elsewhere held means possessed, or suppressed, or not shown today.
 `packages/domain/src/held.ts`
 

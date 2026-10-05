@@ -39,7 +39,7 @@ function stockingBehind(
   if (supply === null) return null;
   const space = season.spaces.find((one) => one.id === candidate.garden_space_id);
   if (space === undefined) return null;
-  const covered = plantingsCoveredBy(space, candidate.planting_id, supply)
+  const covered = plantingsCoveredBy(space, candidate, supply)
     .filter((planting) => stillToSay(planting, supply))
     .map((planting) => planting.id);
   return covered.length === 0 ? null : { spaceId: space.id, supply, plantingIds: covered, on };

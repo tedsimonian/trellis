@@ -182,6 +182,26 @@ function nextTaskClauseFor(held: readonly HeldNote[], next: NextThing | null): s
   return soonest === null ? null : nextTaskClause(dayAndMonth(soonest));
 }
 
+function cropNameOf(season: Season, plantingId: string): string | null {
+  const planting = season.spaces
+    .flatMap((space) => space.plantings)
+    .find((one) => one.id === plantingId);
+  return planting === undefined
+    ? null
+    : (season.crops.get(planting.crop_slug)?.common_name ?? null);
+}
+
+function closedSowingLine(season: Season, note: HeldNote): string[] {
+  if (note.reason.kind !== 'sowing_shut') return [];
+  const name = cropNameOf(season, note.planting_id);
+  return name === null ? [] : [`${name}: ${HELD_SENTENCE.sowing_shut(note.reason)}`];
+}
+
+function closedSowingsFor(season: Season, held: readonly HeldNote[]): string | null {
+  const lines = held.flatMap((note) => closedSowingLine(season, note));
+  return lines.length === 0 ? null : lines.join(' ');
+}
+
 function restReasonFor(
   season: Season,
   date: CalendarDay,
@@ -203,6 +223,7 @@ export interface DayStack {
   readonly heldBack: number;
   readonly next: NextThing | null;
   readonly restReason: string | null;
+  readonly closedSowings: string | null;
 }
 
 export function buildDay(
@@ -229,5 +250,6 @@ export function buildDay(
     ),
     next,
     restReason: restReasonFor(season, date, day.held, next),
+    closedSowings: closedSowingsFor(season, day.held),
   };
 }
