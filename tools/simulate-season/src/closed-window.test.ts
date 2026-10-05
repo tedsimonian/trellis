@@ -273,15 +273,19 @@ await test('when bought plants could not crop either, the closed sowing names it
 });
 
 function aCourgetteUnderCoverInFlagstaff(spaces: Spaces): Spaces {
-  return anAubergineUnderCoverInFlagstaff(spaces).map((space) => ({
-    ...space,
-    plantings: space.plantings.map((planting) => ({
-      ...planting,
-      crop_slug: 'courgette',
-      cultivar: 'Black Beauty',
-      raised_under_cover: true,
-    })),
-  }));
+  const [space, ...rest] = anAubergineUnderCoverInFlagstaff(spaces);
+  return [
+    {
+      ...space,
+      plantings: space.plantings.map((planting) => ({
+        ...planting,
+        crop_slug: 'courgette',
+        cultivar: 'Black Beauty',
+        raised_under_cover: true,
+      })),
+    },
+    ...rest,
+  ];
 }
 
 await test('a closed sowing that bought plants cannot rescue leaves no card to find its seed', async () => {
