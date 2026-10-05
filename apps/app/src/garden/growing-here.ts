@@ -10,6 +10,7 @@ export function growingHere(
 ): readonly PlantRow[] {
   return groups.map((group) => ({
     plantingId: group.plantingId,
+    look: group.look,
     label: group.label,
     count: group.shownCount,
     where: containerNameUnder(space, group.containerId),

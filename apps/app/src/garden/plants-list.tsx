@@ -52,6 +52,7 @@ export function PlantCards({
           count={plant.count}
           hint={SEE_HOW_THIS_PLANT_IS_DOING}
           key={plant.plantingId}
+          look={plant.look}
           name={plant.label}
           need={plant.need}
           next={plant.next}

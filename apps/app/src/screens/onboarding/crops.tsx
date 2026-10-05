@@ -56,6 +56,7 @@ import {
 } from '../../garden/onboarding-copy';
 import { catalogueCounts, narrowedCatalogue } from '../../garden/catalogue';
 import { plantListGroups, shortlistRows } from '../../garden/chosen';
+import { cropLook } from '../../garden/crop-icon';
 import { CropRow, type Refusal } from '../../garden/crop-row';
 import {
   conditionGroups,
@@ -391,6 +392,7 @@ function Pick({
   return (
     <CropRow
       chosen={picks.includes(row.crop.slug)}
+      look={cropLook(row.crop)}
       name={row.crop.common_name}
       onToggle={() => {
         onToggle(row.crop.slug);
@@ -634,6 +636,7 @@ function CataloguePick({
   return (
     <CropRow
       chosen={chosen}
+      look={cropLook(row.crop)}
       name={row.crop.common_name}
       onToggle={() => {
         if (chosen) onToggle(row.crop.slug);

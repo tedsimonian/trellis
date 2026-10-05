@@ -10,6 +10,7 @@ import { Pressable } from '../ui/pressable';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { CONDITION_SHAPE_SIZE, CONDITION_SHAPE_TO_WORD_GAP } from './condition-appearance';
 import type { Problem } from './conditions';
+import { CropIcon, type CropLook } from './crop-icon';
 import { share } from './onboarding';
 import {
   addPlantLabel,
@@ -22,6 +23,8 @@ import {
 import type { SeasonSpan } from './span';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;
+
+const CROP_ICON_SIZE = tokens.icon.size.lg;
 
 const OPEN_TURN = '90deg';
 
@@ -162,6 +165,7 @@ export interface Refusal {
 
 export interface CropRowProps {
   readonly name: string;
+  readonly look: CropLook;
   readonly verdict: string;
   readonly chosen: boolean;
   readonly onToggle: () => void;
@@ -191,11 +195,13 @@ function Words({
 
 function Summary({
   name,
+  look,
   verdict,
   open,
   onOpen,
 }: {
   readonly name: string;
+  readonly look: CropLook;
   readonly verdict: string;
   readonly open: boolean;
   readonly onOpen: (() => void) | null;
@@ -205,6 +211,7 @@ function Summary({
   if (onOpen === null) {
     return (
       <View style={styles.summary}>
+        <CropIcon look={look} size={CROP_ICON_SIZE} />
         <Words name={name} verdict={verdict} />
       </View>
     );
@@ -217,6 +224,7 @@ function Summary({
       onPress={onOpen}
       style={styles.summary}
     >
+      <CropIcon look={look} size={CROP_ICON_SIZE} />
       <Words name={name} verdict={verdict} />
       <View style={open ? styles.turned : null}>
         <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
@@ -284,13 +292,13 @@ function Toggle({
 }
 
 export function CropRow(props: CropRowProps): React.JSX.Element {
-  const { name, verdict, chosen, onToggle, problems, span, room, refusal } = props;
+  const { name, look, verdict, chosen, onToggle, problems, span, room, refusal } = props;
   const styles = useThemed(THEMES);
   const { open, onOpen } = useOpening(props);
   return (
     <View style={[styles.row, chosen && styles.rowChosen]}>
       <View style={styles.head}>
-        <Summary name={name} onOpen={onOpen} open={open} verdict={verdict} />
+        <Summary look={look} name={name} onOpen={onOpen} open={open} verdict={verdict} />
         <Toggle chosen={chosen} name={name} onToggle={onToggle} />
       </View>
       {open ? <Details problems={problems} refusal={refusal} room={room} span={span} /> : null}
