@@ -1,0 +1,65 @@
+import { containersNamed, type ContainerKind, type Exposure } from '@trellis/domain';
+
+import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
+import { plantCountLabel } from './copy';
+import { EXPOSURE_LABEL, gardenSoFar } from './onboarding-copy';
+
+export const MOST_TILES = 4;
+
+const MOST_PLANTS_A_TILE = 3;
+
+export interface SketchTile {
+  readonly key: string;
+  readonly kind: ContainerKind;
+  readonly count: number;
+  readonly plants: readonly string[];
+}
+
+export interface GardenSketch {
+  readonly town: string | null;
+  readonly zone: string | null;
+  readonly frame: Exposure | null;
+  readonly tiles: readonly SketchTile[];
+  readonly hiddenTiles: number;
+  readonly loosePlants: readonly string[];
+  readonly summary: string;
+}
+
+const KINDS: readonly ContainerKind[] = ['plot', 'container'];
+
+function containerParts(plans: readonly ContainerPlan[]): readonly string[] {
+  return KINDS.map((kind) =>
+    plans.filter((plan) => plan.kind === kind).reduce((sum, plan) => sum + plan.count, 0),
+  ).flatMap((count, at) => (count > 0 ? [containersNamed(KINDS[at] ?? 'plot', count)] : []));
+}
+
+function summaryOf(answers: OnboardingAnswers, plans: readonly ContainerPlan[]): string {
+  return gardenSoFar([
+    ...(answers.place === null ? [] : [answers.place.location.label]),
+    ...(answers.exposure === null ? [] : [EXPOSURE_LABEL[answers.exposure].toLowerCase()]),
+    ...containerParts(plans),
+    ...(answers.picks.length === 0 ? [] : [plantCountLabel(answers.picks.length)]),
+  ]);
+}
+
+export function sketchOf(
+  answers: OnboardingAnswers,
+  plans: readonly ContainerPlan[],
+): GardenSketch {
+  const tiles = plans.map((plan) => ({
+    key: plan.key,
+    kind: plan.kind,
+    count: plan.count,
+    plants: plan.slugs.slice(0, MOST_PLANTS_A_TILE),
+  }));
+  const housed = new Set(plans.flatMap((plan) => plan.slugs));
+  return {
+    town: answers.place?.location.label ?? null,
+    zone: answers.place?.climate.hardiness_zone ?? null,
+    frame: answers.exposure,
+    tiles: tiles.slice(0, MOST_TILES),
+    hiddenTiles: Math.max(tiles.length - MOST_TILES, 0),
+    loosePlants: answers.picks.filter((slug) => !housed.has(slug)).slice(0, MOST_PLANTS_A_TILE),
+    summary: summaryOf(answers, plans),
+  };
+}
