@@ -171,7 +171,7 @@ function FlowScreen({
         </>
       }
       listed={listed}
-      preview={<GardenPreview flow={flow} />}
+      preview={<GardenPreview flow={flow} slim={listed} />}
       steps={stepProgress(cursor, answers, kind)}
     >
       {body}

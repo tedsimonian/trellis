@@ -28,9 +28,12 @@ export interface GardenSketch {
 const KINDS: readonly ContainerKind[] = ['plot', 'container'];
 
 function containerParts(plans: readonly ContainerPlan[]): readonly string[] {
-  return KINDS.map((kind) =>
-    plans.filter((plan) => plan.kind === kind).reduce((sum, plan) => sum + plan.count, 0),
-  ).flatMap((count, at) => (count > 0 ? [containersNamed(KINDS[at] ?? 'plot', count)] : []));
+  return KINDS.flatMap((kind) => {
+    const count = plans
+      .filter((plan) => plan.kind === kind)
+      .reduce((sum, plan) => sum + plan.count, 0);
+    return count > 0 ? [containersNamed(kind, count)] : [];
+  });
 }
 
 function summaryOf(answers: OnboardingAnswers, plans: readonly ContainerPlan[]): string {

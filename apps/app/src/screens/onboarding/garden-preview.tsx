@@ -1,10 +1,16 @@
 import type { Exposure } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { CropIcon, cropLook, type CropLook } from '../../garden/crop-icon';
-import { sketchOf, type GardenSketch, type SketchTile } from '../../garden/garden-sketch';
+import {
+  MOST_TILES,
+  sketchOf,
+  type GardenSketch,
+  type SketchTile,
+} from '../../garden/garden-sketch';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { WIZARD_GUTTER } from '../../garden/onboarding';
@@ -14,6 +20,7 @@ const SCENE_HEIGHT = 58;
 const VESSEL_WIDTH = 46;
 const VESSEL_HEIGHT = 16;
 const PLANT_SIZE = 20;
+const STRIP_PLANT_SIZE = 16;
 const STROKE = 1.2;
 
 function createStyles(scheme: ColorScheme) {
@@ -60,6 +67,16 @@ function createStyles(scheme: ColorScheme) {
     inner: {
       gap: tokens.space['2xs'],
     },
+    strip: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.xs,
+    },
+    stripText: {
+      ...textStyle('label'),
+      color: color('text.muted', scheme),
+      flexShrink: 1,
+    },
     wrap: {
       paddingBottom: tokens.space.xs,
       paddingHorizontal: WIZARD_GUTTER,
@@ -74,12 +91,18 @@ function lookOf(slug: string): CropLook {
   return record === undefined ? { slug, part: tokens.color.earth.leaf2 } : cropLook(record);
 }
 
-function Plants({ slugs }: { readonly slugs: readonly string[] }): React.JSX.Element {
+function Plants({
+  slugs,
+  size = PLANT_SIZE,
+}: {
+  readonly slugs: readonly string[];
+  readonly size?: number;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.plants}>
       {slugs.map((slug) => (
-        <CropIcon key={slug} look={lookOf(slug)} size={PLANT_SIZE} />
+        <CropIcon key={slug} look={lookOf(slug)} size={size} />
       ))}
     </View>
   );
@@ -173,10 +196,75 @@ function captionOf(sketch: GardenSketch): string | null {
   return sketch.zone === null ? sketch.town : `${sketch.town} · ${sketch.zone}`;
 }
 
-export function GardenPreview({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+function useKeyboardShown(): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const showing = Keyboard.addListener('keyboardDidShow', () => {
+      setShown(true);
+    });
+    const hiding = Keyboard.addListener('keyboardDidHide', () => {
+      setShown(false);
+    });
+    return () => {
+      showing.remove();
+      hiding.remove();
+    };
+  }, []);
+  return shown;
+}
+
+function stripPlantsOf(sketch: GardenSketch): readonly string[] {
+  const housed = sketch.tiles.flatMap((tile) => tile.plants);
+  return [...new Set([...housed, ...sketch.loosePlants])].slice(0, MOST_TILES);
+}
+
+function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const sketch = sketchOf(flow.state.answers, flow.plans);
+  return (
+    <View style={styles.strip}>
+      <Plants size={STRIP_PLANT_SIZE} slugs={stripPlantsOf(sketch)} />
+      <Text numberOfLines={1} style={styles.stripText}>
+        {sketch.summary}
+      </Text>
+    </View>
+  );
+}
+
+function Scene({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element {
+  const styles = useThemed(THEMES);
   const caption = captionOf(sketch);
+  return (
+    <>
+      {caption === null ? null : (
+        <Text numberOfLines={1} style={styles.caption}>
+          {caption}
+        </Text>
+      )}
+      <View style={styles.scene}>
+        <Frame frame={sketch.frame} />
+        {sketch.tiles.map((tile) => (
+          <Tile key={tile.key} tile={tile} />
+        ))}
+        {sketch.tiles.length === 0 ? <Plants slugs={sketch.loosePlants} /> : null}
+        {sketch.hiddenTiles > 0 ? (
+          <Text style={styles.more}>{`+${String(sketch.hiddenTiles)}`}</Text>
+        ) : null}
+      </View>
+    </>
+  );
+}
+
+export function GardenPreview({
+  flow,
+  slim,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly slim: boolean;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  const keyboardShown = useKeyboardShown();
+  if (keyboardShown) return null;
+  const sketch = sketchOf(flow.state.answers, flow.plans);
   return (
     <View
       accessibilityLabel={sketch.summary}
@@ -185,21 +273,7 @@ export function GardenPreview({ flow }: { readonly flow: OnboardingHandle }): Re
       style={styles.wrap}
     >
       <View importantForAccessibility="no-hide-descendants" style={styles.inner}>
-        {caption === null ? null : (
-          <Text numberOfLines={1} style={styles.caption}>
-            {caption}
-          </Text>
-        )}
-        <View style={styles.scene}>
-          <Frame frame={sketch.frame} />
-          {sketch.tiles.map((tile) => (
-            <Tile key={tile.key} tile={tile} />
-          ))}
-          {sketch.tiles.length === 0 ? <Plants slugs={sketch.loosePlants} /> : null}
-          {sketch.hiddenTiles > 0 ? (
-            <Text style={styles.more}>{`+${String(sketch.hiddenTiles)}`}</Text>
-          ) : null}
-        </View>
+        {slim ? <Strip sketch={sketch} /> : <Scene sketch={sketch} />}
       </View>
     </View>
   );
