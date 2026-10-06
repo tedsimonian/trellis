@@ -19,6 +19,7 @@ import { OnboardingFrame } from '../garden/onboarding';
 import { StandingScreen } from './way-out';
 import { FoundScreen, LiveFoot, LiveScreen, TownFoot, TownScreen } from './onboarding/place';
 import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
+import { GardenPreview } from './onboarding/garden-preview';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
@@ -170,6 +171,7 @@ function FlowScreen({
         </>
       }
       listed={listed}
+      preview={<GardenPreview flow={flow} slim={listed} />}
       steps={stepProgress(cursor, answers, kind)}
     >
       {body}

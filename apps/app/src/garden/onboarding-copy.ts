@@ -728,3 +728,9 @@ export const THE_GROUND_IS_NOT_WARM_ENOUGH_YET = 'The soil is too cold to sow it
 export const NO_RECORD_FOR_THAT_CROP_HEADING = 'Plant details missing';
 export const NO_RECORD_FOR_THAT_CROP_SENTENCE =
   "I can't find the details for one of your plants. Remove it, or try again after an app update.";
+
+const NOTHING_YET = 'nothing yet';
+
+export function gardenSoFar(parts: readonly string[]): string {
+  return `Your garden so far: ${parts.length === 0 ? NOTHING_YET : parts.join(', ')}`;
+}

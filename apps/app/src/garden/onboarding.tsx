@@ -177,11 +177,13 @@ export function OnboardingFrame({
   foot,
   children,
   listed = false,
+  preview = null,
 }: {
   readonly steps: StepProgress;
   readonly foot: React.ReactNode;
   readonly children: React.ReactNode;
   readonly listed?: boolean;
+  readonly preview?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
 
@@ -191,6 +193,7 @@ export function OnboardingFrame({
       <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
         <ContentBlock gutter={WIZARD_GUTTER} style={styles.block}>
           <StepBar steps={steps} />
+          {preview}
           <ScrollView
             contentContainerStyle={listed ? styles.stageList : styles.stage}
             style={styles.scroll}
