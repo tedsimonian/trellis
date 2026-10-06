@@ -22,7 +22,7 @@ import { useScheme } from '../../ui/theme';
 import { ClockIcon } from '../../ui/icons';
 import { BandAnswers } from '../../garden/band-answers';
 import { Note, Question } from '../../garden/onboarding';
-import { TimeInvestmentControl } from '../../you/time-investment-control';
+import { ExactAmount } from '../../you/time-investment-control';
 
 const styles = StyleSheet.create({
   control: {
@@ -47,7 +47,7 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
       <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
       <Question above="glyph" body={TIME_BODY} title={TIME_YOU_HAVE} />
       <View style={styles.control}>
-        <TimeInvestmentControl
+        <ExactAmount
           investment={standing}
           onChange={(timeInvestment) => {
             flow.answer({ timeInvestment });
