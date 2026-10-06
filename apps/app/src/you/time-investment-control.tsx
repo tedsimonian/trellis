@@ -24,7 +24,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function ExactAmount({
+export function ExactAmount({
   investment,
   onChange,
 }: {
