@@ -1,11 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import {
-  lastUsableDate,
-  type CalendarDay,
-  type Planting,
-  type PlantingSource,
-  type PlantingStatus,
-  type TaskFamily,
+import type {
+  CalendarDay,
+  Planting,
+  PlantingSource,
+  PlantingStatus,
+  TaskCandidate,
+  TaskFamily,
 } from '@trellis/domain';
 
 import { doneJobsFor, readyAbout } from '../model/planting-jobs';
@@ -31,6 +31,34 @@ const STARTS_AT_ANCHOR: Readonly<Record<string, PlantingSource>> = {
 
 const OVER: readonly PlantingStatus[] = ['failed', 'removed', 'harvested'];
 
+interface FoodComingInput {
+  readonly season: Season;
+  readonly log: AnswerLog;
+  readonly today: CalendarDay;
+  readonly at: Date;
+}
+
+function openCardsFor(
+  input: FoodComingInput,
+  planting: Planting,
+  wanted: (candidate: TaskCandidate) => boolean,
+): readonly TaskCandidate[] {
+  const answered = settledTasks(input.log);
+  return input.season.days.flatMap((day) =>
+    day.released.filter(
+      (candidate) =>
+        candidate.planting_id === planting.id &&
+        wanted(candidate) &&
+        !answered.has(candidate.id) &&
+        candidate.window_end > input.at,
+    ),
+  );
+}
+
+function isHarvestCard(candidate: TaskCandidate): boolean {
+  return candidate.family === 'harvest' || candidate.template_id === 'observe.confirm.harvest';
+}
+
 function earliest(days: readonly CalendarDay[]): CalendarDay | null {
   return days.reduce<CalendarDay | null>(
     (first, day) => (first === null || day < first ? day : first),
@@ -39,68 +67,57 @@ function earliest(days: readonly CalendarDay[]): CalendarDay | null {
 }
 
 function anchorOf(
-  season: Season,
-  log: AnswerLog,
-  today: CalendarDay,
+  input: FoodComingInput,
   planting: Planting,
   crop: CropRecord,
   families: readonly TaskFamily[],
 ): CalendarDay | null {
-  const done = doneJobsFor(season, log, planting.id).filter((job) => families.includes(job.family));
+  const done = doneJobsFor(input.season, input.log, planting.id).filter((job) =>
+    families.includes(job.family),
+  );
   const doneOn = earliest(done.map((job) => job.on));
   if (doneOn !== null) return doneOn;
   const basis = crop.sowing.days_to_maturity_basis;
   if (planting.started_on !== undefined && planting.source === STARTS_AT_ANCHOR[basis]) {
     return planting.started_on;
   }
-  const answered = settledTasks(log);
-  const planned = season.days.flatMap((day) =>
-    day.released
-      .filter(
-        (candidate) =>
-          candidate.planting_id === planting.id &&
-          families.includes(candidate.family) &&
-          !answered.has(candidate.id) &&
-          lastUsableDate(candidate) >= today,
-      )
-      .map((candidate) => windowDateOf(candidate.window_start)),
-  );
-  return earliest(planned);
+  const planned = openCardsFor(input, planting, (candidate) => families.includes(candidate.family));
+  return earliest(planned.map((candidate) => windowDateOf(candidate.window_start)));
 }
 
-function firstPickStillToCome(season: Season, log: AnswerLog, planting: Planting): boolean {
+function firstPickStillToCome(input: FoodComingInput, planting: Planting): boolean {
   if (OVER.includes(planting.status)) return false;
-  return !doneJobsFor(season, log, planting.id).some(
+  return !doneJobsFor(input.season, input.log, planting.id).some(
     (job) => job.family === 'harvest' || job.templateId === 'observe.confirm.harvest',
   );
 }
 
+function readyFrom(input: FoodComingInput, planting: Planting): CalendarDay | null {
+  const open = openCardsFor(input, planting, isHarvestCard).some(
+    (candidate) => candidate.window_start <= input.at,
+  );
+  return open ? input.today : readyAbout(input.season, planting.id, input.today);
+}
+
 function firstPickOf(
-  season: Season,
-  log: AnswerLog,
-  today: CalendarDay,
+  input: FoodComingInput,
   planting: Planting,
   crop: CropRecord,
 ): CalendarDay | null {
   const families = ANCHOR_FAMILIES[crop.sowing.days_to_maturity_basis];
-  if (families === undefined || !firstPickStillToCome(season, log, planting)) return null;
-  const anchor = anchorOf(season, log, today, planting, crop, families);
-  if (anchor === null) return readyAbout(season, planting.id, today);
+  if (families === undefined || !firstPickStillToCome(input, planting)) return null;
+  const anchor = anchorOf(input, planting, crop, families);
+  if (anchor === null) return readyFrom(input, planting);
   const firstPick = addDays(anchor, crop.sowing.days_to_maturity.min);
   const lastPick =
     firstPick === null ? null : addDays(firstPick, crop.harvest.harvest_window_days.max);
-  return lastPick === null || lastPick < today ? null : firstPick;
+  return lastPick === null || lastPick < input.today ? null : firstPick;
 }
 
-function pickOf(
-  season: Season,
-  log: AnswerLog,
-  today: CalendarDay,
-  planting: Planting,
-): FoodComing | null {
-  const crop = season.crops.get(planting.crop_slug);
+function pickOf(input: FoodComingInput, planting: Planting): FoodComing | null {
+  const crop = input.season.crops.get(planting.crop_slug);
   if (crop === undefined) return null;
-  const on = firstPickOf(season, log, today, planting, crop);
+  const on = firstPickOf(input, planting, crop);
   return on === null ? null : { id: planting.crop_slug, crop: crop.common_name, on };
 }
 
@@ -113,14 +130,10 @@ function soonestPerCrop(picks: readonly FoodComing[]): readonly FoodComing[] {
   return [...byCrop.values()];
 }
 
-export function foodComing(
-  season: Season,
-  log: AnswerLog,
-  today: CalendarDay,
-): readonly FoodComing[] {
-  const picks = season.spaces
+export function foodComing(input: FoodComingInput): readonly FoodComing[] {
+  const picks = input.season.spaces
     .flatMap((space) => space.plantings)
-    .flatMap((planting) => pickOf(season, log, today, planting) ?? []);
+    .flatMap((planting) => pickOf(input, planting) ?? []);
   return [...soonestPerCrop(picks)].sort(
     (left, right) => left.on.localeCompare(right.on) || left.crop.localeCompare(right.crop),
   );

@@ -263,7 +263,12 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
   return {
     title: SEASON_TITLE,
     meta: seasonMeta(daysLeft, left),
-    food: foodComing(input.season, input.log, input.date).map((item) => ({
+    food: foodComing({
+      season: input.season,
+      log: input.log,
+      today: input.date,
+      at: input.at,
+    }).map((item) => ({
       id: item.id,
       crop: item.crop,
       when: firstPickOn(item.on, input.date, dayAndShortMonth(item.on)),
