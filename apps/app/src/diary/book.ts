@@ -58,10 +58,9 @@ import {
   sowingTimeRanOutNote,
   type ChapterPlacing,
 } from './copy';
+import { firstKindOf, firstsAmong, type Moment } from './firsts';
 
 const CHANGED_RULES: ReadonlyMap<string, string> = new Map();
-
-const FIRSTS_OF_THE_YEAR: ReadonlySet<string> = new Set();
 
 export interface DiaryEntry {
   readonly id: string;
@@ -132,10 +131,31 @@ function entryFor(
       note: lines.note,
       freezing: freezingFigures(task, units),
       place: placeOf(season, candidate),
-      firstOfYear: FIRSTS_OF_THE_YEAR.has(completion.taskId),
+      firstOfYear: false,
       taskToChange,
     },
     changed: CHANGED_RULES.get(completion.taskId) ?? null,
+    moment: momentOf(completion, candidate, season),
+  };
+}
+
+function cropOf(season: Season, plantingId: string | null): string | null {
+  if (plantingId === null) return null;
+  for (const space of season.spaces) {
+    const planting = space.plantings.find((found) => found.id === plantingId);
+    if (planting !== undefined) return planting.crop_slug;
+  }
+  return null;
+}
+
+function momentOf(completion: Completion, candidate: TaskCandidate, season: Season): Moment | null {
+  const kind = firstKindOf(candidate);
+  const crop = cropOf(season, candidate.planting_id);
+  if (kind === null || crop === null) return null;
+  return {
+    id: answerKey(completion),
+    kind,
+    group: `${yearOf(completion.effectiveOn)}:${crop}`,
   };
 }
 
@@ -298,6 +318,22 @@ function closingsOf(season: Season, today: CalendarDay): readonly BookEntry[] {
 interface BookEntry {
   readonly entry: DiaryEntry;
   readonly changed: string | null;
+  readonly moment?: Moment | null;
+}
+
+function withFirsts(
+  books: readonly BookEntry[],
+  standing: ReadonlySet<string>,
+): readonly BookEntry[] {
+  const moments = books.flatMap(({ moment }) =>
+    moment !== undefined && moment !== null && standing.has(moment.id) ? [moment] : [],
+  );
+  const firsts = firstsAmong(moments);
+  return books.map((book) =>
+    book.moment !== undefined && book.moment !== null && firsts.has(book.moment.id)
+      ? { ...book, entry: { ...book.entry, firstOfYear: true } }
+      : book,
+  );
 }
 
 function rowFor(book: BookEntry): DiaryRow {
@@ -385,9 +421,10 @@ function entriesOf(
     ...closingsOf(season, today),
     ...chosenAnywaysOf(season, units),
   ];
-  return [...answered, ...unasked].sort((left, right) =>
+  const dated = [...answered, ...unasked].sort((left, right) =>
     left.entry.date.localeCompare(right.entry.date),
   );
+  return withFirsts(dated, new Set(completions(written.log).map(answerKey)));
 }
 
 function chapterKeys(
