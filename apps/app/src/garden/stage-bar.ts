@@ -1,36 +1,44 @@
-import type { Planting } from '@trellis/domain';
+import type { Planting, StageKey } from '@trellis/domain';
 
 import { STAGE_BAR_STEPS, STAGE_BAR_STEPS_BOUGHT } from './copy';
-import { drawnStateOf, type DrawnState } from './stage';
+import { drawnStateOf } from './stage';
 
 export interface StageBar {
   readonly steps: readonly string[];
   readonly reached: number;
 }
 
-const REACHED: Readonly<Partial<Record<DrawnState, number>>> = {
-  sown: 1,
-  seedling: 2,
-  growing: 3,
-  ready: 4,
+type Phase = 'started' | 'up' | 'growing' | 'ready';
+
+const PHASE_BY_KEY: Readonly<Record<StageKey, Phase | null>> = {
+  sown: 'started',
+  germinated: 'up',
+  seedling: 'up',
+  establishment: 'up',
+  vegetative: 'growing',
+  flowering: 'growing',
+  fruiting: 'growing',
+  bud_break: 'growing',
+  harvest: 'ready',
+  senescence: null,
+  dormant: null,
 };
 
-const PICKED = STAGE_BAR_STEPS.length;
+const FROM_SEED: Readonly<Record<Phase, number>> = { started: 1, up: 2, growing: 3, ready: 4 };
 
-function reachedBy(planting: Planting): number | null {
-  if (planting.status === 'harvested') return PICKED;
-  return REACHED[drawnStateOf(planting)] ?? null;
-}
+const BOUGHT: Readonly<Record<Phase, number>> = { started: 1, up: 1, growing: 2, ready: 3 };
 
 export function stageBarFor(planting: Planting): StageBar | null {
-  const reached = reachedBy(planting);
-  if (reached === null) return null;
-  return {
-    steps: planting.source === 'seedling' ? STAGE_BAR_STEPS_BOUGHT : STAGE_BAR_STEPS,
-    reached,
-  };
+  const steps = planting.source === 'seedling' ? STAGE_BAR_STEPS_BOUGHT : STAGE_BAR_STEPS;
+  if (planting.status === 'harvested') return { steps, reached: steps.length };
+  const state = drawnStateOf(planting);
+  if (state === 'planned' || state === 'spent') return null;
+  const phase = PHASE_BY_KEY[planting.current_stage_key];
+  if (phase === null) return null;
+  const reached = planting.source === 'seedling' ? BOUGHT[phase] : FROM_SEED[phase];
+  return { steps, reached };
 }
 
 export function isReadyToPick(bar: StageBar): boolean {
-  return bar.reached === PICKED - 1;
+  return bar.reached === bar.steps.length - 1;
 }

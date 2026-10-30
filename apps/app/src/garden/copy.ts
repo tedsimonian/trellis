@@ -372,13 +372,7 @@ export function plantRowLabel(cropName: string, state: GroupState): string {
 
 export const STAGE_BAR_STEPS: readonly string[] = ['Sown', 'Up', 'Growing', 'Ready', 'Picked'];
 
-export const STAGE_BAR_STEPS_BOUGHT: readonly string[] = [
-  'Planted',
-  'Up',
-  'Growing',
-  'Ready',
-  'Picked',
-];
+export const STAGE_BAR_STEPS_BOUGHT: readonly string[] = ['Planted', 'Growing', 'Ready', 'Picked'];
 
 export function stageBarLabel(step: string, of: number, total: number): string {
   return `${step}, step ${String(of)} of ${String(total)}`;
