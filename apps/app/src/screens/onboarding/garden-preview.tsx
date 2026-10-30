@@ -191,11 +191,6 @@ function Frame({ frame }: { readonly frame: GardenSketch['frame'] }): React.JSX.
   );
 }
 
-function captionOf(sketch: GardenSketch): string | null {
-  if (sketch.town === null) return null;
-  return sketch.zone === null ? sketch.town : `${sketch.town} · ${sketch.zone}`;
-}
-
 function useKeyboardShown(): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -223,7 +218,7 @@ function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
   return (
     <View style={styles.strip}>
       <Plants size={STRIP_PLANT_SIZE} slugs={stripPlantsOf(sketch)} />
-      <Text numberOfLines={1} style={styles.stripText}>
+      <Text numberOfLines={2} style={styles.stripText}>
         {sketch.summary}
       </Text>
     </View>
@@ -232,12 +227,11 @@ function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
 
 function Scene({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const caption = captionOf(sketch);
   return (
     <>
-      {caption === null ? null : (
+      {sketch.town === null ? null : (
         <Text numberOfLines={1} style={styles.caption}>
-          {caption}
+          {sketch.town}
         </Text>
       )}
       <View style={styles.scene}>

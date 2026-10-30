@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { deviceDateOf } from '../model/calendar';
 import { CITY } from '../garden/copy';
-import { recordLine } from '../garden/give-back';
+import { recordLines, type RecordLines } from '../garden/give-back';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
 import { useHardwareBack } from '../ui/use-hardware-back';
@@ -29,7 +29,6 @@ import {
   MOVING_YOUR_SPACES,
   moveThem,
   takeCity,
-  zoneLine,
 } from '../you/copy';
 import type { ChangeCityStep } from '../you/change-city';
 import type { ChangeCityHandle } from '../you/use-change-city';
@@ -75,11 +74,15 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function foundRecordLine(city: AccountCity, standing: AccountCity, today: CalendarDay): string {
+function foundRecordLines(
+  city: AccountCity,
+  standing: AccountCity,
+  today: CalendarDay,
+): RecordLines {
   const { climate } = city;
   const longer =
     climate.growing_season_days > standing.climate.growing_season_days ? ` ${A_LONGER_SEASON}` : '';
-  return `${recordLine(climate, today)}${longer}`;
+  return recordLines(climate, today, longer);
 }
 
 function GiveBack({
@@ -97,11 +100,7 @@ function GiveBack({
     <View style={styles.body}>
       <LeafIcon color={color('status.growth.base', scheme)} size={tokens.icon.size.xl} />
       <Text style={styles.place}>{found.location.label}</Text>
-      <Card
-        body={foundRecordLine(found, standing, today)}
-        heading={zoneLine(found.climate.hardiness_zone)}
-        rule="growth"
-      />
+      <Card {...foundRecordLines(found, standing, today)} rule="growth" />
     </View>
   );
 }

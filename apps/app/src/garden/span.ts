@@ -7,6 +7,7 @@ import {
   differenceInDays,
   type GrowingPlace,
   keepsAnOutdoorSeason,
+  MONTH_SHORT_NAMES,
   type UnitInterval,
 } from '@trellis/domain';
 import {
@@ -17,7 +18,13 @@ import {
   seasonYearFor,
 } from '@trellis/task-engine';
 
+export interface MonthMark {
+  readonly name: string;
+  readonly at: UnitInterval;
+}
+
 export interface SeasonSpan {
+  readonly months: readonly MonthMark[];
   readonly start: UnitInterval;
   readonly length: UnitInterval;
   readonly overruns: boolean;
@@ -82,6 +89,26 @@ export function shortlistOpensOn(
   return days.length === 0 ? null : new Date(earliest);
 }
 
+const MARK_ROOM = 0.1;
+
+function monthName(date: Date): string {
+  return MONTH_SHORT_NAMES[date.getUTCMonth()] ?? '';
+}
+
+export function monthMarks(opens: Date, season: number): readonly MonthMark[] {
+  const marks: MonthMark[] = [];
+  for (let month = opens.getUTCMonth() + 1; ; month += 1) {
+    const first = new Date(Date.UTC(opens.getUTCFullYear(), month, 1));
+    const at = differenceInDays(opens, first) / season;
+    if (at > 1 - MARK_ROOM) break;
+    marks.push({ name: monthName(first), at: clampToUnitInterval(at) });
+  }
+  const next = marks[0];
+  return next === undefined || next.at >= MARK_ROOM
+    ? [{ name: monthName(opens), at: clampToUnitInterval(0) }, ...marks]
+    : marks;
+}
+
 export function seasonSpanFor(
   crop: CropRecord,
   climate: ClimateCell,
@@ -98,6 +125,7 @@ export function seasonSpanFor(
   const start = clampToUnitInterval(differenceInDays(opens, goesIn) / season);
   const finish = differenceInDays(opens, ready) / season;
   return {
+    months: monthMarks(opens, season),
     start,
     length: clampToUnitInterval(Math.min(1 - start, finish - start)),
     overruns: finish > 1,

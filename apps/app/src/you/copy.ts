@@ -45,10 +45,6 @@ export const NO_ADDRESS = 'no email on this account';
 
 export const NO_EMAIL = 'No email';
 
-export function zoneLine(zone: string): string {
-  return `Hardiness zone ${zone}`;
-}
-
 const HOURS_ON_THE_CLOCK_FACE = 12;
 
 export function hourLabel(hour: ClockHour): string {

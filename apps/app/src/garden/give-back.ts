@@ -4,12 +4,18 @@ import { dateOfDayOfYear, dayAndMonth } from '../model/calendar';
 
 import { frostDatesLine, seasonLengthLine } from './onboarding-copy';
 
-export function recordLine(climate: ClimateCell, today: CalendarDay): string {
+export interface RecordLines {
+  readonly heading: string;
+  readonly body: string | null;
+}
+
+export function recordLines(climate: ClimateCell, today: CalendarDay, more = ''): RecordLines {
   const lastFrost = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
   const firstFrost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
-  const dates =
-    lastFrost === null || firstFrost === null
-      ? ''
-      : `${frostDatesLine(dayAndMonth(lastFrost), dayAndMonth(firstFrost))} `;
-  return `${dates}${seasonLengthLine(climate.growing_season_days)}`;
+  const season = `${seasonLengthLine(climate.growing_season_days)}${more}`;
+  if (lastFrost === null || firstFrost === null) return { heading: season, body: null };
+  return {
+    heading: frostDatesLine(dayAndMonth(lastFrost), dayAndMonth(firstFrost)),
+    body: season,
+  };
 }
