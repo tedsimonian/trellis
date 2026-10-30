@@ -16,13 +16,7 @@ import { useDiary, type ChangedTo } from '../diary/use-diary';
 import type { Notice } from '../model/notice';
 import { textStyle, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
-import {
-  DiaryChapter,
-  DiaryEntryRow,
-  DiaryFailureRow,
-  DiaryQuietLine,
-  DiaryTodayMark,
-} from '../diary/diary-entry';
+import { DiaryChapter, DiaryDayRow, DiaryQuietLine, DiaryTodayMark } from '../diary/diary-entry';
 import { ActionSheet } from '../ui/action-sheet';
 import { Pressable } from '../ui/pressable';
 import { useTabBottomInset } from '../ui/screen-edges';
@@ -153,26 +147,15 @@ function MonthStrip({
   );
 }
 
-type DatedRow = Extract<DiaryRow, { readonly kind: 'entry' | 'failure' }>;
-
-function DatedLaneRow({
-  row,
-  onChange,
-}: {
-  readonly row: DatedRow;
-  readonly onChange: (taskId: string) => void;
-}): React.JSX.Element {
-  if (row.kind === 'failure') return <DiaryFailureRow entry={row.entry} onChange={onChange} />;
-  return <DiaryEntryRow entry={row.entry} onChange={onChange} />;
-}
-
 function LaneRow({
   row,
   onMeasured,
+  onTodayMeasured,
   onChange,
 }: {
   readonly row: DiaryRow;
   readonly onMeasured: (key: string, y: number) => void;
+  readonly onTodayMeasured: (y: number) => void;
   readonly onChange: (taskId: string) => void;
 }): React.JSX.Element {
   if (row.kind === 'chapter') {
@@ -186,9 +169,26 @@ function LaneRow({
       />
     );
   }
-  if (row.kind === 'today') return <DiaryTodayMark date={row.date} />;
+  if (row.kind === 'today') {
+    return (
+      <DiaryTodayMark
+        date={row.date}
+        onLayout={(event: LayoutChangeEvent) => {
+          onTodayMeasured(event.nativeEvent.layout.y);
+        }}
+      />
+    );
+  }
   if (row.kind === 'quiet') return <DiaryQuietLine sentence={row.sentence} />;
-  return <DatedLaneRow onChange={onChange} row={row} />;
+  return (
+    <DiaryDayRow
+      date={row.date}
+      items={row.items}
+      onChange={onChange}
+      place={row.place}
+      showDate={row.showDate}
+    />
+  );
 }
 
 const CHANGES: readonly ChangedTo[] = ['not-today', 'declined'];
@@ -214,7 +214,7 @@ function ChangeSheet({
 function keyOf(row: DiaryRow, index: number): string {
   if (row.kind === 'chapter') return `chapter-${row.key}`;
   if (row.kind === 'today') return 'today';
-  return row.kind === 'quiet' ? `quiet-${index}` : `entry-${row.entry.id}`;
+  return row.kind === 'quiet' ? `quiet-${index}` : `day-${row.key}`;
 }
 
 function BookView({
@@ -244,6 +244,12 @@ function BookView({
   const measured = (key: string, y: number): void => {
     headings.current.set(key, y);
   };
+  const opened = useRef(false);
+  const openedAtToday = (y: number): void => {
+    if (opened.current) return;
+    opened.current = true;
+    lane.current?.scrollTo({ y, animated: false });
+  };
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
@@ -268,6 +274,7 @@ function BookView({
                 key={keyOf(row, index)}
                 onChange={onChange}
                 onMeasured={measured}
+                onTodayMeasured={openedAtToday}
                 row={row}
               />
             ))

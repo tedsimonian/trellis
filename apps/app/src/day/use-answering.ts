@@ -4,7 +4,8 @@ import { useState } from 'react';
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { useRecord } from '../store/answers';
-import { useSeasonStore } from '../store/season';
+import { cardsOf } from '../model/season';
+import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
 import { ANSWER_SAID } from './copy';
 import {
@@ -83,6 +84,7 @@ export function useAnswering(
 ): Answering {
   const store = useRecord();
   const season = useSeasonStore();
+  const plan = useSeason();
   const say = useSnackbar();
   const record = (drafts: readonly [AnswerDraft, ...AnswerDraft[]]): void => {
     const [first] = drafts;
@@ -90,6 +92,7 @@ export function useAnswering(
     const done = drafts.filter((draft) => draft.answer === 'done').map((draft) => draft.taskId);
     say(ANSWER_SAID['sowAgain' in first ? 'sow-again' : first.answer], {
       write: () => {
+        store.keepCards(cardsOf(plan, done));
         season.keepBefore(done, today);
         held.write();
       },
