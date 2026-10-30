@@ -184,7 +184,7 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Thermometer: ({ answers }) => answers.greenhouseThermometer !== null,
   // What a gardener must say about a container before setup can finish: decisions/0033.
   Containers: ({ plans }) => plans.length > 0,
-  Time: () => true,
+  Time: ({ answers }) => answers.timeInvestment !== null,
   Sun: sunAnswered,
   Plants: () => true,
   Shortlist: ({ answers, kind }) => kind === 'another-space' || answers.picks.length > 0,

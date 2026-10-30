@@ -5,6 +5,7 @@ import {
   WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   WITHHOLDING_COST_BY_FAMILY,
+  countsTowardTheWeeklyBudget,
   weeklyReleaseCap,
   type JudgedCandidate,
   type SlotValue,
@@ -75,7 +76,10 @@ function reject(
     () => rejectForHeatProvenance(candidate, crop),
     () => rejectForSettled(context, candidate),
     () => rejectForDuplicate(context, candidate, accepted),
-    () => (unwithholdable.has(candidate) ? null : rejectForVolume(context, accepted)),
+    () =>
+      unwithholdable.has(candidate)
+        ? null
+        : rejectForVolume(context, candidate, accepted, unwithholdable),
   ]);
 }
 
@@ -288,13 +292,26 @@ function correctsACardThePassCannotJudge(
   );
 }
 
+function countsAgainstTheWeek(
+  candidate: TaskCandidate,
+  unwithholdable: ReadonlySet<TaskCandidate>,
+): boolean {
+  return !unwithholdable.has(candidate) && countsTowardTheWeeklyBudget(candidate.family);
+}
+
 function weeklyBudgetReason(
   context: GenerationContext,
+  candidate: TaskCandidate,
   accepted: readonly TaskCandidate[],
+  unwithholdable: ReadonlySet<TaskCandidate>,
 ): string | null {
   if (context.minutesAWeek === null) return null;
+  if (!countsAgainstTheWeek(candidate, unwithholdable)) return null;
   const cap = weeklyReleaseCap(context.minutesAWeek);
-  if (context.releasedThisWeek + accepted.length < cap) return null;
+  const acceptedAgainstTheBudget = accepted.filter((one) =>
+    countsAgainstTheWeek(one, unwithholdable),
+  ).length;
+  if (context.releasedThisWeek + acceptedAgainstTheBudget < cap) return null;
   return (
     `this gardener asked for ${String(cap)} jobs a week and has already had ` +
     `${String(context.releasedThisWeek)} in the last ${String(WEEKLY_RELEASE_WINDOW_DAYS)} days`
@@ -328,9 +345,11 @@ function unwithholdableIn(
 
 function rejectForVolume(
   context: GenerationContext,
+  candidate: TaskCandidate,
   accepted: readonly TaskCandidate[],
+  unwithholdable: ReadonlySet<TaskCandidate>,
 ): string | null {
-  const weekly = weeklyBudgetReason(context, accepted);
+  const weekly = weeklyBudgetReason(context, candidate, accepted, unwithholdable);
   if (weekly !== null) return weekly;
   if (accepted.length >= TASK_VOLUME_CAPS.maxCandidatesPerPass) {
     return `the pass cap of ${String(TASK_VOLUME_CAPS.maxCandidatesPerPass)} candidates is already met`;

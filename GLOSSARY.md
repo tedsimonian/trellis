@@ -122,7 +122,8 @@ running. Never say it alone. `packages/domain/src/identity.ts`,
 `apps/app/src/device/build-identity.ts`
 
 **Time investment** — What the gardener said they can give, as an amount, a unit
-and a period. Onboarding asks only the exact amount. Settings offers the five
+and a period. Onboarding pre-fills none: the gardener picks a band, then can
+adjust the exact amount. Settings offers the five
 `weekly_time_budget` bands as plain choices, with the exact amount behind a
 link, and the app also reads one back off a phone that stored one. `packages/domain/src/time-investment.ts`
 

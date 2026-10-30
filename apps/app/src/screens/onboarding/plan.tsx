@@ -1,11 +1,9 @@
 import { color, tokens } from '@trellis/design-tokens';
 import {
-  TIME_INVESTMENT_UNTIL_ASKED,
-  sameInvestment,
-  type TimeInvestment,
+  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  WEEKLY_TIME_BUDGET_VALUES,
   type UnitPreferences,
 } from '@trellis/domain';
-import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { TIME_BODY, TIME_NOTE, TIME_YOU_HAVE } from '../../garden/onboarding-copy';
@@ -22,7 +20,9 @@ import { useScheme } from '../../ui/theme';
 import { ClockIcon } from '../../ui/icons';
 import { BandAnswers } from '../../garden/band-answers';
 import { Note, Question } from '../../garden/onboarding';
+import { TIME_CHOICE_LABEL } from '../../you/copy';
 import { ExactAmount } from '../../you/time-investment-control';
+import { ChoiceList } from '../../ui/answers';
 
 const styles = StyleSheet.create({
   control: {
@@ -30,31 +30,37 @@ const styles = StyleSheet.create({
   },
 });
 
-function standingInvestment(flow: OnboardingHandle): TimeInvestment {
-  return flow.state.answers.timeInvestment ?? TIME_INVESTMENT_UNTIL_ASKED;
-}
+const TIME_CHOICES = WEEKLY_TIME_BUDGET_VALUES.map((band) => ({
+  value: band,
+  label: TIME_CHOICE_LABEL[band],
+}));
 
 export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const scheme = useScheme();
-  const standing = standingInvestment(flow);
-  const { answer } = flow;
-  const asked = flow.state.answers.timeInvestment !== null;
-  useEffect(() => {
-    if (!asked) answer({ timeInvestment: standing });
-  }, [answer, asked, standing]);
+  const { timeInvestment } = flow.state.answers;
   return (
     <>
       <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
       <Question above="glyph" body={TIME_BODY} title={TIME_YOU_HAVE} />
       <View style={styles.control}>
-        <ExactAmount
-          investment={standing}
-          onChange={(timeInvestment) => {
-            flow.answer({ timeInvestment });
-          }}
-        />
+        {timeInvestment === null ? (
+          <ChoiceList
+            onPick={(band) => {
+              flow.answer({ timeInvestment: TIME_INVESTMENT_BY_WEEKLY_BAND[band] });
+            }}
+            options={TIME_CHOICES}
+            standing={null}
+          />
+        ) : (
+          <ExactAmount
+            investment={timeInvestment}
+            onChange={(next) => {
+              flow.answer({ timeInvestment: next });
+            }}
+          />
+        )}
       </View>
-      {sameInvestment(standing, TIME_INVESTMENT_UNTIL_ASKED) ? <Note>{TIME_NOTE}</Note> : null}
+      {timeInvestment === null ? <Note>{TIME_NOTE}</Note> : null}
     </>
   );
 }

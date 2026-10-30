@@ -22,6 +22,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ForecastReach } from './context.js';
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
+import { releasedAgainstTheWeek } from './supply.js';
 import type { SeasonWeather } from './frost-anchor.js';
 import {
   frostNightHasGone,
@@ -87,7 +88,7 @@ function openIn(
 
 function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
   const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return tasks.filter((task) => task.created_at.getTime() > from).length;
+  return releasedAgainstTheWeek(tasks.filter((task) => task.created_at.getTime() > from));
 }
 
 interface ForecastOnADay {
