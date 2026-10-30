@@ -9,6 +9,8 @@ import type {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
+import type { HeldSince } from './held.js';
+
 export type ForecastReach = 'reaches_today' | 'stops_short_of_today';
 
 export interface GenerationContext {
@@ -27,6 +29,7 @@ export interface GenerationContext {
   readonly unanswered: readonly Task[];
   readonly releasedToday: number;
   readonly releasedThisWeek: number;
+  readonly heldSince?: HeldSince;
 }
 
 export function passDay(context: GenerationContext): Date {

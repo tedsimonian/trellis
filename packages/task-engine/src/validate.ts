@@ -2,7 +2,6 @@ import {
   ENUM_DEFINITIONS,
   MIN_BAND_CLAMPED_WINDOW_HOURS,
   TASK_VOLUME_CAPS,
-  WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   WITHHOLDING_COST_BY_FAMILY,
   countsTowardTheWeeklyBudget,
@@ -24,6 +23,7 @@ import {
   supersessionReplacements,
 } from './weather-supersession.js';
 import { oneTimeJobIsDone } from './once.js';
+import { hasBeenHeldLongEnough, weeklyBudgetRefusal } from './held.js';
 import { fundsJob } from './supply.js';
 import { isTheSameJob, repeatsTheJob } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
@@ -317,10 +317,11 @@ function weeklyBudgetReason(
     countsAgainstTheWeek(one, unwithholdable),
   ).length;
   if (context.releasedThisWeek + acceptedAgainstTheBudget < cap) return null;
-  return (
-    `this gardener asked for ${String(cap)} jobs a week and has already had ` +
-    `${String(context.releasedThisWeek)} in the last ${String(WEEKLY_RELEASE_WINDOW_DAYS)} days`
-  );
+  return weeklyBudgetRefusal(cap, context.releasedThisWeek);
+}
+
+function hasWaitedTooLong(context: GenerationContext, candidate: TaskCandidate): boolean {
+  return hasBeenHeldLongEnough(context.heldSince, candidate, candidate.family, context.today);
 }
 
 function costsMoreThanADay(candidate: TaskCandidate): boolean {
@@ -336,6 +337,7 @@ function unwithholdableIn(
   const unwithholdable = new Set([
     ...candidates.filter((one) => costsMoreThanADay(one)),
     ...candidates.filter((one) => correctsACardThePassCannotJudge(context, one)),
+    ...candidates.filter((one) => hasWaitedTooLong(context, one)),
     ...replacements,
   ]);
   const funded = [...unwithholdable];
@@ -386,7 +388,11 @@ function orderForRelease(
   context: GenerationContext,
   candidates: readonly TaskCandidate[],
 ): readonly TaskCandidate[] {
-  const byUrgency = [...candidates].sort((left, right) => right.urgency - left.urgency);
+  const byUrgency = [...candidates].sort(
+    (left, right) =>
+      Number(hasWaitedTooLong(context, right)) - Number(hasWaitedTooLong(context, left)) ||
+      right.urgency - left.urgency,
+  );
   const ordered: TaskCandidate[] = [];
   const emitted = new Set<TaskCandidate>();
   for (const candidate of byUrgency) {

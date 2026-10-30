@@ -10,6 +10,7 @@ import {
   plantingAfterCompletedTask,
   plantingAfterHardeningDay,
   plantingAfterHarvest,
+  plantingIdsWateredBy,
   plantingsHardeningOff,
   type HarvestAnswer,
 } from '@trellis/task-engine';
@@ -30,11 +31,16 @@ function workBehind(
   candidate: TaskCandidate | undefined,
   on: CalendarDay,
   answer: HarvestAnswer,
-): WorkDone | null {
-  if (candidate === undefined) return null;
-  const { garden_space_id: spaceId, planting_id: plantingId, family } = candidate;
-  if (plantingId === null) return null;
-  return { spaceId, plantingId, family, on, answer };
+): readonly WorkDone[] {
+  if (candidate === undefined) return [];
+  const { garden_space_id: spaceId, family } = candidate;
+  const plantingIds =
+    family === 'harvest' ? plantingIdsWateredBy(candidate) : plantingIdOf(candidate);
+  return plantingIds.map((plantingId) => ({ spaceId, plantingId, family, on, answer }));
+}
+
+function plantingIdOf(candidate: TaskCandidate): readonly string[] {
+  return candidate.planting_id === null ? [] : [candidate.planting_id];
 }
 
 export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[] {
@@ -43,8 +49,7 @@ export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[
   for (const completion of completions(log)) {
     const answer: HarvestAnswer =
       completion.lastOfIt === true ? 'that_was_the_last_of_it' : 'the_usual';
-    const work = workBehind(byId.get(completion.taskId), completion.effectiveOn, answer);
-    if (work !== null) done.push(work);
+    done.push(...workBehind(byId.get(completion.taskId), completion.effectiveOn, answer));
   }
   return done;
 }

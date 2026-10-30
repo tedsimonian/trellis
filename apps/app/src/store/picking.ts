@@ -1,10 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { CalendarDay, GardenSpace, Planting } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, Planting, TaskCandidate } from '@trellis/domain';
 import {
   familyOf,
   plantingAfterFinished,
   plantingAfterMorePickingToCome,
   plantingAfterPickings,
+  plantingIdsWateredBy,
 } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
@@ -53,25 +54,40 @@ function carried(running: Running, says: PickingSays, on: CalendarDay): void {
   if (says === 'finished') running.finished = true;
 }
 
+function runningFor(
+  byPlanting: Map<string, Running>,
+  candidate: TaskCandidate,
+  plantingId: string,
+): Running {
+  const running = byPlanting.get(plantingId) ?? {
+    spaceId: candidate.garden_space_id,
+    plantingId,
+    emptyHandedRun: 0,
+    moreToComeOn: null,
+    finished: false,
+  };
+  byPlanting.set(plantingId, running);
+  return running;
+}
+
+function sayingsOf(
+  candidate: TaskCandidate,
+  record: ReturnType<typeof standingAnswers>[number],
+): PickingSays | null {
+  const lastOfIt = record.answer === 'done' && record.lastOfIt === true;
+  return saysWhat(candidate.template_id, record.answer, lastOfIt);
+}
+
 export function pickingAnswersFrom(season: Season, log: AnswerLog): readonly PickingAnswers[] {
   const byId = candidatesById(season);
   const byPlanting = new Map<string, Running>();
   for (const record of standingAnswers(log)) {
     const candidate = byId.get(record.taskId);
-    const plantingId = candidate?.planting_id ?? null;
-    if (candidate === undefined || plantingId === null) continue;
-    const lastOfIt = record.answer === 'done' && record.lastOfIt === true;
-    const says = saysWhat(candidate.template_id, record.answer, lastOfIt);
-    if (says === null) continue;
-    const running = byPlanting.get(plantingId) ?? {
-      spaceId: candidate.garden_space_id,
-      plantingId,
-      emptyHandedRun: 0,
-      moreToComeOn: null,
-      finished: false,
-    };
-    carried(running, says, record.answeredOn);
-    byPlanting.set(plantingId, running);
+    const says = candidate === undefined ? null : sayingsOf(candidate, record);
+    if (candidate === undefined || says === null) continue;
+    for (const plantingId of plantingIdsWateredBy(candidate)) {
+      carried(runningFor(byPlanting, candidate, plantingId), says, record.answeredOn);
+    }
   }
   return [...byPlanting.values()];
 }

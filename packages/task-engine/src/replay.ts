@@ -22,6 +22,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ForecastReach } from './context.js';
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
+import { heldAfter, heldEventsOf, NOTHING_HELD, type HeldSince } from './held.js';
 import { releasedAgainstTheWeek } from './supply.js';
 import type { SeasonWeather } from './frost-anchor.js';
 import {
@@ -168,6 +169,7 @@ interface Replay {
   readonly answered: ReadonlySet<string>;
   readonly withdrawn: Set<string>;
   readonly takenBack: string[];
+  held: HeldSince;
 }
 
 function minutesAWeekFor(input: SeasonInput): number | null {
@@ -198,6 +200,7 @@ function replayOf(input: SeasonInput): Replay {
     answered: new Set(input.answered ?? []),
     withdrawn: new Set(carried.flatMap((day) => day.withdrawn.map((candidate) => candidate.id))),
     takenBack: [],
+    held: NOTHING_HELD,
   };
 }
 
@@ -223,7 +226,9 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       answered: replay.answered,
       unanswered: [],
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
+      heldSince: replay.held,
     });
+    replay.held = heldAfter(replay.held, heldEventsOf(outcome.judged), date);
     for (const task of [...outcome.superseded, ...outcome.withdrawn]) {
       withdrawn.add(task.id);
       replay.takenBack.push(task.id);
@@ -270,6 +275,7 @@ export interface DayInput {
   readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
   readonly releasedThisWeek: number;
+  readonly heldSince?: HeldSince;
   readonly draw?: DrawTask;
 }
 

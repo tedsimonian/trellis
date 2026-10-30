@@ -1,0 +1,268 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  addDays,
+  calendarDay,
+  type CalendarDay,
+  FORECAST_HORIZON_DAYS,
+  forecastSchema,
+  formatIsoDate,
+  type GardenSpace,
+  minutesAWeekForBand,
+  parseIsoDate,
+  type Planting,
+  readForecast,
+  type Task,
+  weeklyReleaseCap,
+} from '@trellis/domain';
+import {
+  loadGuardedCell,
+  loadSpaceFiles,
+  loadValidatedCrops,
+  unitPreferencesFrom,
+} from '@trellis/garden-loader';
+import {
+  heldAfter,
+  heldEventsOf,
+  NOTHING_HELD,
+  plantingIdsWateredBy,
+  runDay,
+  weeklyBudgetRefusal,
+  type HeldSince,
+} from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import { simulateSeason } from './simulate.js';
+
+const recording = forecastSchema.parse(
+  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
+);
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
+const CAP = weeklyReleaseCap(TEN_MINUTES ?? 0);
+const DAY = calendarDay('2027-07-20');
+
+async function dayOn(
+  space: GardenSpace,
+  date: CalendarDay,
+  options: { openTasks?: readonly Task[]; releasedThisWeek?: number; heldSince?: HeldSince } = {},
+) {
+  const { cell: climate } = await loadGuardedCell(space, date);
+  const reading = readForecast(recording);
+  const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
+  return runDay({
+    at: parseIsoDate(date),
+    today: date,
+    units: unitPreferencesFrom(space),
+    space,
+    crops,
+    climate,
+    forecast: { ...reading, days: reading.days.narrowedTo(date, last) },
+    forecastReach: 'reaches_today',
+    minutesAWeek: TEN_MINUTES,
+    openTasks: options.openTasks ?? [],
+    answered: new Set(),
+    unanswered: [],
+    releasedThisWeek: options.releasedThisWeek ?? 0,
+    ...(options.heldSince === undefined ? {} : { heldSince: options.heldSince }),
+  });
+}
+
+async function bedWith(slugs: readonly string[]): Promise<GardenSpace> {
+  const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+  assert.ok(fixture);
+  const [tomato] = fixture.plantings;
+  assert.ok(tomato);
+  const plantings: Planting[] = slugs.map((slug) => ({
+    ...tomato,
+    id: `planting-${slug}`,
+    crop_slug: slug,
+    status: 'active',
+    current_stage_key: 'harvest',
+    stage_entered_on: calendarDay('2027-07-01'),
+    last_watered_on: DAY,
+  }));
+  return { ...fixture, plantings };
+}
+
+function harvests(day: Awaited<ReturnType<typeof dayOn>>) {
+  return day.released.filter((one) => one.family === 'harvest');
+}
+
+await test('everything ready in a space is one harvest card', async () => {
+  const space = await bedWith(['cherry-tomato', 'lettuce', 'kale']);
+  const day = await dayOn(space, DAY);
+  const [card, ...rest] = harvests(day);
+  assert.ok(card);
+  assert.deepEqual(rest, []);
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), [
+    'planting-cherry-tomato',
+    'planting-kale',
+    'planting-lettuce',
+  ]);
+  assert.match(String(card.slot_values['plant_names']), /tomato/);
+  assert.match(String(card.slot_values['plant_names']), /lettuce/);
+  assert.match(String(card.slot_values['plant_names']), /kale/);
+});
+
+await test('one crop ready keeps its own harvest card', async () => {
+  const day = await dayOn(await bedWith(['lettuce']), DAY);
+  const [card] = harvests(day);
+  assert.ok(card);
+  assert.equal(card.template_id, 'harvest.pick');
+  assert.deepEqual(plantingIdsWateredBy(card), ['planting-lettuce']);
+});
+
+await test('a crop already on an open harvest card is not asked again, one that is new is', async () => {
+  const first = await dayOn(await bedWith(['cherry-tomato', 'lettuce']), DAY);
+  const second = await dayOn(
+    await bedWith(['cherry-tomato', 'lettuce', 'kale']),
+    calendarDay('2027-07-21'),
+    { openTasks: first.tasks },
+  );
+  const [card, ...rest] = harvests(second);
+  assert.ok(card);
+  assert.deepEqual(rest, []);
+  assert.deepEqual(plantingIdsWateredBy(card), ['planting-kale']);
+  const third = await dayOn(
+    await bedWith(['cherry-tomato', 'lettuce']),
+    calendarDay('2027-07-21'),
+    { openTasks: first.tasks },
+  );
+  assert.deepEqual(harvests(third), []);
+});
+
+await test('a harvest round counts as one job against the week', async () => {
+  const space = await bedWith(['cherry-tomato', 'lettuce', 'kale']);
+  const day = await dayOn(space, DAY, { releasedThisWeek: CAP - 1 });
+  assert.equal(harvests(day).length, 1);
+});
+
+function held(since: CalendarDay): HeldSince {
+  return new Map([['planting-cherry-tomato|harvest', since]]);
+}
+
+function daysBefore(days: number): CalendarDay {
+  return calendarDay(formatIsoDate(addDays(parseIsoDate(DAY), -days)));
+}
+
+await test('a job held back a week jumps the weekly budget, one held less does not', async () => {
+  const space = await bedWith(['cherry-tomato', 'lettuce']);
+  const full = { releasedThisWeek: CAP };
+  assert.deepEqual(harvests(await dayOn(space, DAY, full)), []);
+  const recent = await dayOn(space, DAY, {
+    ...full,
+    heldSince: held(daysBefore(6)),
+  });
+  assert.deepEqual(harvests(recent), []);
+  const aWeek = await dayOn(space, DAY, {
+    ...full,
+    heldSince: held(daysBefore(7)),
+  });
+  assert.equal(harvests(aWeek).length, 1);
+});
+
+await test('a refusal for the weekly budget starts the clock and a release stops it', async () => {
+  const space = await bedWith(['cherry-tomato']);
+  const refused = await dayOn(space, DAY, { releasedThisWeek: CAP });
+  const events = heldEventsOf(refused.judged);
+  assert.ok(refused.judged.every((one) => one.status === 'rejected'));
+  const started = heldAfter(NOTHING_HELD, events, DAY);
+  assert.equal(started.get('planting-cherry-tomato|harvest'), DAY);
+  const later = heldAfter(started, events, calendarDay('2027-07-23'));
+  assert.equal(later.get('planting-cherry-tomato|harvest'), DAY);
+  const released = await dayOn(space, calendarDay('2027-07-27'), { heldSince: started });
+  const stopped = heldAfter(started, heldEventsOf(released.judged), calendarDay('2027-07-27'));
+  assert.equal(stopped.size, 0);
+});
+
+await test('only a weekly budget refusal starts the clock', () => {
+  const [one] = [
+    {
+      candidate: {
+        id: 'a',
+        garden_space_id: 's',
+        planting_id: 'p',
+        subject_task_id: null,
+        family: 'harvest' as const,
+        rule_id: 'harvest.pick',
+        template_id: 'harvest.pick',
+        slot_values: {},
+        urgency: 3 as const,
+        weather_dependent: false,
+        window_start: new Date(),
+        window_end: new Date(),
+        justification: {
+          crop_fields: [],
+          crop_version: 1,
+          weather_rows: [],
+          observations: [],
+          precondition: '',
+        },
+      },
+      status: 'rejected' as const,
+      reason: weeklyBudgetRefusal(2, 2),
+    },
+  ];
+  assert.ok(one);
+  assert.equal(heldAfter(NOTHING_HELD, heldEventsOf([one]), DAY).size, 1);
+  assert.equal(
+    heldAfter(NOTHING_HELD, heldEventsOf([{ ...one, reason: 'the pass cap is met' }]), DAY).size,
+    0,
+  );
+});
+
+async function seasonAt10Minutes(fixture: string, from: CalendarDay) {
+  const spaces = await loadSpaceFiles([fixture]);
+  const [account] = spaces;
+  assert.ok(account);
+  const { cell: climate } = await loadGuardedCell(account, from);
+  return simulateSeason({
+    spaces,
+    crops,
+    climate,
+    recording,
+    units: unitPreferencesFrom(account),
+    timeBudget: 'ten_minutes',
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from,
+    to: calendarDay('2027-09-30'),
+  });
+}
+
+await test('at ten minutes a week the tomato is still told to harvest, one card a day', async () => {
+  const { resolutions } = await seasonAt10Minutes(
+    'fixtures/minneapolis-nine-crop-bed.yaml',
+    calendarDay('2027-04-20'),
+  );
+  const pickedTomato = resolutions.filter(
+    (entry) =>
+      entry.family === 'harvest' &&
+      plantingIdsWateredBy(entry.task).includes('planting-cherry-tomato'),
+  );
+  assert.ok(pickedTomato.length > 0);
+  const perDay = new Map<string, number>();
+  for (const entry of resolutions.filter((one) => one.family === 'harvest')) {
+    const key = `${entry.task.garden_space_id}|${formatIsoDate(entry.task.created_at)}`;
+    perDay.set(key, (perDay.get(key) ?? 0) + 1);
+  }
+  assert.ok([...perDay.values()].every((count) => count === 1));
+});
+
+await test('at ten minutes a week a greenhouse tomato is still planted out', async () => {
+  const { resolutions } = await seasonAt10Minutes(
+    'fixtures/minneapolis-nine-crop-greenhouse.yaml',
+    calendarDay('2027-03-01'),
+  );
+  assert.ok(
+    resolutions.some(
+      (entry) =>
+        entry.family === 'transplant' && entry.task.planting_id === 'planting-cherry-tomato',
+    ),
+  );
+});

@@ -11,6 +11,7 @@ export * from './frost-night.js';
 export * from './weather-supersession.js';
 export * from './weather-clauses.js';
 export * from './hardening.js';
+export * from './held.js';
 export * from './insisted.js';
 export * from './move.js';
 export * from './observe.js';
