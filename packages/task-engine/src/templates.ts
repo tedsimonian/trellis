@@ -1744,7 +1744,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
-      note: '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside still to come before planting.',
+      note: 'With {hardening_days} {hardening_days:day|days} outside still to come before planting.',
     },
     success_criterion:
       'You have the {plant_name} with time to spare, so getting used to the outdoors can start without a rush.',
@@ -1769,7 +1769,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
-      note: '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside still to come before planting.',
+      note: 'With {hardening_days} {hardening_days:day|days} outside still to come before planting.',
     },
     success_criterion:
       'You have the {plant_name} in time for the {hardening_days} {hardening_days:day|days} outside to finish before the season ends.',
@@ -1794,7 +1794,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
-      note: '{plant_count} {plant_count:plant|plants}, bought because it was too late to sow seed.',
+      note: 'Bought because it was too late to sow seed.',
     },
     success_criterion:
       'You have the {plant_name} in time for the {hardening_days} {hardening_days:day|days} outside to finish before the season ends.',
@@ -1819,7 +1819,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
-      note: '{plant_count} {plant_count:plant|plants}, bought because it was too late to sow seed.',
+      note: 'Bought because it was too late to sow seed.',
     },
     success_criterion:
       'You have the {plant_name} in time for the {hardening_days} {hardening_days:day|days} outside to finish before the season ends.',
@@ -1844,7 +1844,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
-      note: '{plant_count} {plant_count:plant|plants}, ready to go straight into their spot.',
+      note: 'Ready to go straight into their spot.',
     },
     success_criterion: 'The {plant_name} is here, and nothing about it has to wait on the weather.',
     model_writable_slots: [],
