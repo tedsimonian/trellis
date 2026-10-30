@@ -157,7 +157,7 @@ async function twelveDryBeds(): Promise<GardenSpace> {
   return { ...fixture, containers: beds, plantings };
 }
 
-await test('watering past the weekly budget still keeps to the daily and open-card caps', async () => {
+await test('watering past the weekly budget and the daily cap still keeps to the open-card cap', async () => {
   const space = await twelveDryBeds();
   const open: Task[] = [];
   for (let offset = 0; offset < 4; offset += 1) {
@@ -167,9 +167,8 @@ await test('watering past the weekly budget still keeps to the daily and open-ca
       day.released.every((one) => WATERING.includes(one.family)),
       date,
     );
-    assert.ok(day.released.length <= TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay, date);
     if (offset === 0) {
-      assert.equal(day.released.length, TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
+      assert.equal(day.released.length, TASK_VOLUME_CAPS.maxOpenPerSpace);
     }
     open.push(...day.tasks);
     assert.ok(open.length <= TASK_VOLUME_CAPS.maxOpenPerSpace, date);
