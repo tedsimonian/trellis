@@ -9,6 +9,7 @@ import {
   type PositiveInt,
   type ReadinessMark,
   type ShadeLevel,
+  type SpacePurpose,
   type SupplyKind,
   type TimeInvestment,
 } from '@trellis/domain';
@@ -33,6 +34,7 @@ import {
   withSpaceName,
   withSpaceResting,
   withSpaceSun,
+  withSpacePurpose,
   withStillTending,
   withSupplyMarked,
   type ContainerSize,
@@ -155,6 +157,7 @@ export interface SeasonHandle {
   readonly sayRestOffered: (spaceId: string, today: CalendarDay) => void;
   readonly sayStillTending: (spaceId: string, today: CalendarDay) => void;
   readonly setSun: (spaceId: string, hours: number | undefined, shade: ShadeLevel) => void;
+  readonly setPurpose: (spaceId: string, purpose: SpacePurpose) => void;
   readonly setFitting: (spaceId: string, fitted: GardenFitting, today: CalendarDay) => void;
   readonly setContainerSize: (
     spaceId: string,
@@ -486,6 +489,12 @@ export function SeasonProvider({
     );
   };
 
+  const setPurpose = (spaceId: string, purpose: SpacePurpose): void => {
+    setWire((current) =>
+      current === null ? current : withSpacePurpose(current, spaceId, purpose),
+    );
+  };
+
   const setFitting = (spaceId: string, fitted: GardenFitting, today: CalendarDay): void => {
     setWire((current) =>
       current === null
@@ -686,6 +695,7 @@ export function SeasonProvider({
         sayRestOffered,
         sayStillTending,
         setSun,
+        setPurpose,
         setFitting,
         setContainerSize,
         setContainerCount,

@@ -67,6 +67,7 @@ import {
   CHECK_IN_TITLE,
   BACK_FROM_SETTINGS,
   BACK_FROM_SETUP,
+  BACK_FROM_GOAL,
   BACK_FROM_SUN,
   ADD_A_CONTAINER,
   CONTAINERS,
@@ -116,7 +117,9 @@ import {
   type SunQuestion,
   type SunRun,
 } from './garden/sun';
-import { IT_IS_ALREADY_FILLED, type GrowingAnswer } from './model/answers';
+import { goalScreen } from './garden/goal';
+import { WHAT_TO_GROW } from './garden/onboarding-copy';
+import { IT_IS_ALREADY_FILLED, type GrowingAnswer, type PurposeAnswer } from './model/answers';
 import type { Question } from './garden/questions';
 import {
   readAccountNames,
@@ -556,6 +559,7 @@ interface GardenStackParamList extends Record<string, object | undefined> {
     naming?: boolean;
   };
   Sun: { spaceId: string; ask: SunQuestion } & SunRun;
+  Goal: { spaceId: string };
 }
 
 const GardenStack = createNativeStackNavigator<GardenStackParamList>();
@@ -1119,6 +1123,9 @@ function SpaceSettingsRoute({
         onSun: () => {
           navigation.navigate('Sun', { spaceId, ask: 'sunHours' });
         },
+        onGoal: () => {
+          navigation.navigate('Goal', { spaceId });
+        },
         onContainers: () => {
           navigation.navigate('Containers', { spaceId });
         },
@@ -1233,6 +1240,42 @@ function SunRoute({
       ask={screen}
       backLabel={BACK_FROM_SUN}
       onAnswer={answered}
+      onBack={back}
+      title={space.name}
+    />
+  );
+}
+
+function GoalRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Goal'>): React.JSX.Element {
+  const store = useSeasonStore();
+  const { spaceId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+  const screen = space === undefined ? null : goalScreen(space);
+
+  if (space === undefined || screen === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_GOAL}
+        missing="space"
+        onBack={back}
+        title={WHAT_TO_GROW}
+      />
+    );
+  }
+  return (
+    <AskScreen
+      ask={screen}
+      backLabel={BACK_FROM_GOAL}
+      onAnswer={(value) => {
+        store.setPurpose(spaceId, value as PurposeAnswer);
+        back();
+      }}
       onBack={back}
       title={space.name}
     />
@@ -1601,6 +1644,7 @@ function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={GardenResumeRoute} name="Resume" />
       <GardenStack.Screen component={ContainerRestingRoute} name="ContainerResting" />
       <GardenStack.Screen component={SunRoute} name="Sun" />
+      <GardenStack.Screen component={GoalRoute} name="Goal" />
       <GardenStack.Screen component={ContainerListRoute} name="Containers" />
       <GardenStack.Screen component={ContainerRoute} name="Container" />
       <GardenStack.Screen component={ContainerAnswerRoute} name="ContainerAnswer" />

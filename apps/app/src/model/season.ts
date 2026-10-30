@@ -18,6 +18,7 @@ import {
   type ReadinessMark,
   redrawn,
   type ShadeLevel,
+  type SpacePurpose,
   type SupplyKind,
   type TaskCandidate,
   type TimeInvestment,
@@ -331,6 +332,14 @@ export function withStillTending(
   on: CalendarDay,
 ): WireSeededSeason {
   return withSpaceAnswer(wire, spaceId, { still_tending_said_on: on });
+}
+
+export function withSpacePurpose(
+  wire: WireSeededSeason,
+  spaceId: string,
+  purpose: SpacePurpose,
+): WireSeededSeason {
+  return withSpaceAnswer(wire, spaceId, { purpose });
 }
 
 export function withSpaceSun(

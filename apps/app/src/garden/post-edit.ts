@@ -10,6 +10,7 @@ import type {
   PlantingStatus,
   ReadinessMark,
   ShadeLevel,
+  SpacePurpose,
   StageKey,
   SupplyKind,
 } from '@trellis/domain';
@@ -45,6 +46,7 @@ import type {
   SetGreenhouseThermometerCall,
   SetGreenhouseVentilationCall,
   SetSpaceGrowLightCall,
+  SetSpacePurposeCall,
   SetSpaceNameCall,
   SetSpacePlaceCall,
   RecordRestWhileAwayCall,
@@ -365,6 +367,16 @@ export const postSpaceGrowLight: SetSpaceGrowLightCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_space_grow_light', { p_space: spaceId, p_grow_light: growLight })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+export const postSpacePurpose: SetSpacePurposeCall = async (
+  spaceId: string,
+  purpose: SpacePurpose,
+) => {
+  const { error } = await supabase
+    .rpc('set_space_purpose', { p_space: spaceId, p_purpose: purpose })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };
