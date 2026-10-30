@@ -1,14 +1,15 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  CalendarDay,
-  Planting,
-  PlantingSource,
-  PlantingStatus,
-  TaskFamily,
+import {
+  lastUsableDate,
+  type CalendarDay,
+  type Planting,
+  type PlantingSource,
+  type PlantingStatus,
+  type TaskFamily,
 } from '@trellis/domain';
 
 import { doneJobsFor, readyAbout } from '../model/planting-jobs';
-import type { AnswerLog } from '../model/answer-log';
+import { settledTasks, type AnswerLog } from '../model/answer-log';
 import { addDays, windowDateOf } from '../model/calendar';
 import type { Season } from '../model/season';
 
@@ -40,6 +41,7 @@ function earliest(days: readonly CalendarDay[]): CalendarDay | null {
 function anchorOf(
   season: Season,
   log: AnswerLog,
+  today: CalendarDay,
   planting: Planting,
   crop: CropRecord,
   families: readonly TaskFamily[],
@@ -51,10 +53,15 @@ function anchorOf(
   if (planting.started_on !== undefined && planting.source === STARTS_AT_ANCHOR[basis]) {
     return planting.started_on;
   }
+  const answered = settledTasks(log);
   const planned = season.days.flatMap((day) =>
     day.released
       .filter(
-        (candidate) => candidate.planting_id === planting.id && families.includes(candidate.family),
+        (candidate) =>
+          candidate.planting_id === planting.id &&
+          families.includes(candidate.family) &&
+          !answered.has(candidate.id) &&
+          lastUsableDate(candidate) >= today,
       )
       .map((candidate) => windowDateOf(candidate.window_start)),
   );
@@ -77,7 +84,7 @@ function firstPickOf(
 ): CalendarDay | null {
   const families = ANCHOR_FAMILIES[crop.sowing.days_to_maturity_basis];
   if (families === undefined || !firstPickStillToCome(season, log, planting)) return null;
-  const anchor = anchorOf(season, log, planting, crop, families);
+  const anchor = anchorOf(season, log, today, planting, crop, families);
   if (anchor === null) return readyAbout(season, planting.id, today);
   const firstPick = addDays(anchor, crop.sowing.days_to_maturity.min);
   const lastPick =

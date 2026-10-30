@@ -56,3 +56,11 @@ void test('a crop leaves the list once its harvest window has passed', () => {
     undefined,
   );
 });
+
+void test('a planned sowing whose window closed unsown brings no food', () => {
+  const food = foodComing(seasonFromWire(SEEDED_SEASON), [], calendarDay('2026-09-20'));
+  assert.equal(
+    food.find((item) => item.id === 'radish'),
+    undefined,
+  );
+});
