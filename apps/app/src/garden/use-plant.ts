@@ -10,6 +10,7 @@ import { useSeason } from '../store/season';
 import { jobKey } from '../model/job-key';
 import { gardenOf, spaceNamed, type Garden } from './garden';
 import { plantDetail, type PlantDetail } from './plant';
+import { doneJobsFor, readyAbout } from './timeline';
 import { comingUpFor } from './upcoming';
 
 export interface PlantHandle {
@@ -60,6 +61,8 @@ function detailOf(
       new Set(asking.map(jobKey)),
       context.units,
     ),
+    done: doneJobsFor(context.season, context.log, plantingId),
+    readyAbout: readyAbout(context.season, plantingId, context.shown),
   });
 }
 

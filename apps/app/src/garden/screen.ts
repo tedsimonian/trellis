@@ -35,6 +35,7 @@ export interface PlantRow {
   readonly label: string;
   readonly count: number | null;
   readonly where: string | null;
+  readonly stage: string | null;
   readonly need: Need | null;
   readonly next: string | null;
 }
@@ -107,6 +108,7 @@ function plantRows(
       label: group.label,
       count: group.shownCount,
       where: null,
+      stage: group.stageWord,
       need,
       next: need !== null || next === undefined ? null : nextOn(dayAndShortMonth(next)),
     };

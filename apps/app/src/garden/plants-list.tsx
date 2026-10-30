@@ -63,6 +63,7 @@ export function PlantCards({
                   onOpenPlant(plant.plantingId);
                 }
           }
+          stage={plant.stage}
           where={plant.where}
         />
       ))}

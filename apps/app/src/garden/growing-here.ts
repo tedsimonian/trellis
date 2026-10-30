@@ -14,6 +14,7 @@ export function growingHere(
     label: group.label,
     count: group.shownCount,
     where: containerNameUnder(space, group.containerId),
+    stage: group.stageWord,
     need: null,
     next: null,
   }));

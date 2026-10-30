@@ -10,7 +10,7 @@ import {
 } from '@trellis/domain';
 
 import { cropLook, type CropLook } from './crop-icon';
-import { batchRowLabel, plantRowLabel } from './copy';
+import { batchRowLabel, plantRowLabel, rowStageWord } from './copy';
 import { sowingClosedOn } from './sowing-closed';
 import {
   drawnStateOf,
@@ -29,6 +29,7 @@ export interface PlantGroup {
   readonly count: number;
   readonly state: GroupState;
   readonly label: string;
+  readonly stageWord: string | null;
   readonly shownCount: number | null;
 }
 
@@ -83,6 +84,7 @@ function groupOf(
     look: cropLook(crop),
     count: planting.quantity,
     state,
+    stageWord: rowStageWord(planting.current_stage_key, state),
     shownCount: state === COUNTED ? planting.quantity : null,
     label:
       where.ordinal === NOT_A_BATCH

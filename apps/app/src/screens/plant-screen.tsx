@@ -16,6 +16,8 @@ import {
   plantEndedSentence,
   PLANTS,
   plantStandsIn,
+  SO_FAR,
+  STILL_TO_COME,
   SEE_WHAT_THIS_CONTAINER_IS,
   TASKS,
   THIS_PLANT,
@@ -23,6 +25,7 @@ import {
 import { dayAndShortMonth } from '../model/calendar';
 import type { PlantDetail } from '../garden/plant';
 import type { PlantAction } from '../garden/plant-actions';
+import type { TimelineRow } from '../garden/timeline';
 import { textStyle, useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
 import { GlyphControl } from '../ui/app-bar';
@@ -111,6 +114,34 @@ function ComingUpView({ plant }: { readonly plant: PlantDetail }): React.JSX.Ele
         />
       )}
     </View>
+  );
+}
+
+function TimelineView({ plant }: { readonly plant: PlantDetail }): React.JSX.Element {
+  const { past, ahead } = plant.timeline;
+  return (
+    <>
+      <TimelineGroup label={SO_FAR} rows={past} />
+      <TimelineGroup label={STILL_TO_COME} rows={ahead} />
+    </>
+  );
+}
+
+function dated(row: TimelineRow): { readonly value?: string } {
+  if (row.on === null) return {};
+  return { value: `${row.about ? 'About ' : ''}${dayAndShortMonth(row.on)}` };
+}
+
+function TimelineGroup({
+  label,
+  rows,
+}: {
+  readonly label: string;
+  readonly rows: readonly TimelineRow[];
+}): React.JSX.Element | null {
+  if (rows.length === 0) return null;
+  return (
+    <PickGroup label={label} rows={rows.map((row) => ({ label: row.label, ...dated(row) }))} />
   );
 }
 
@@ -244,6 +275,7 @@ function PlantBody({
   return (
     <View style={styles.body}>
       <StandsView plant={plant} />
+      <TimelineView plant={plant} />
       {ended ? <EndedView plant={plant} /> : <StandingView at={at} plant={plant} units={units} />}
       <PlantsView onAddMore={ended ? null : onAddMore} plant={plant} />
       <ContainerView onOpenContainer={onOpenContainer} plant={plant} />

@@ -217,6 +217,10 @@ export function plantEndedSentence(status: PlantingStatus, on: string | null): s
   return `It was finished${when}. I've stopped giving you tasks for it.`;
 }
 
+export const SO_FAR = 'So far';
+
+export const STILL_TO_COME = 'Still to come';
+
 export const ADD_MORE = 'Add more';
 
 export const HOW_MANY_MORE = 'How many more';
@@ -361,7 +365,25 @@ export function plantRowLabel(cropName: string, state: GroupState): string {
   const ending = INSTEAD_OF_A_COUNT[state];
   if (ending !== null) return `${cropName}, ${ending}`;
   if (state === 'planned') return tallyPlanned(cropName);
-  return state === 'sown' ? `${cropName} sown` : cropName;
+  return cropName;
+}
+
+const STAGE_ON_ROW: Readonly<Record<StageKey, string | null>> = {
+  sown: 'Sown',
+  germinated: 'Up',
+  seedling: 'Up',
+  vegetative: 'Growing',
+  flowering: 'Flowering',
+  fruiting: 'Setting fruit',
+  harvest: 'Ready to pick',
+  senescence: null,
+  establishment: 'Settling in',
+  dormant: null,
+  bud_break: 'Growing',
+};
+
+export function rowStageWord(stage: StageKey, state: GroupState): string | null {
+  return state === 'sown' || state === 'growing' ? STAGE_ON_ROW[stage] : null;
 }
 
 export function batchRowLabel(label: string, sownOn: string | undefined, ordinal: number): string {
