@@ -439,6 +439,7 @@ function spacingSlots(
     const filled = Math.min(Math.ceil(planting.quantity / each), container.quantity);
     return {
       plants_per_container: each,
+      planters_sown: filled,
       ...(container.quantity > 1 ? { container_label: partOfPlanters(container, filled) } : {}),
     };
   }

@@ -194,8 +194,13 @@ function byName(a: { readonly crop: CropRecord }, b: { readonly crop: CropRecord
 
 const CLAUSE_RULES: readonly {
   readonly clause: string;
-  readonly holds: (crop: CropRecord, sunniest: number) => boolean;
+  readonly holds: (crop: CropRecord, sunniest: number, facts: SpaceFacts) => boolean;
 }[] = [
+  {
+    clause: DISTINGUISHING_CLAUSE.hardy,
+    holds: (crop, _sunniest, facts) =>
+      facts.exposure === 'outdoor' && crop.suitability.frost_tolerance === 'hardy',
+  },
   {
     clause: DISTINGUISHING_CLAUSE.succession,
     holds: (crop) => crop.sowing.succession_habit === 'interval',
@@ -230,7 +235,7 @@ function reasonsFor(
   const spokenFor = new Set<string>();
   return offered.map(({ crop, report }) => {
     const rule = CLAUSE_RULES.find(
-      (candidate) => !spokenFor.has(candidate.clause) && candidate.holds(crop, sunniest),
+      (candidate) => !spokenFor.has(candidate.clause) && candidate.holds(crop, sunniest, facts),
     );
     if (rule !== undefined) spokenFor.add(rule.clause);
     return {

@@ -260,10 +260,10 @@ const SOWN_IN_ROWS: SowingShape = {
 };
 
 const SOWN_IN_A_PLANTER: SowingShape = {
-  required: ['plants_per_container'],
+  required: ['plants_per_container', 'planters_sown'],
   measured: {},
   cardBody:
-    'Sow seeds in {container_label}, about {sow_depth} deep. Later, thin to {plants_per_container} {plants_per_container:seedling|seedlings}.',
+    'Sow seeds in {container_label}, about {sow_depth} deep. Later, thin to {plants_per_container} {plants_per_container:seedling|seedlings}{planters_sown:| in each}.',
   successCriterion:
     'Seedlings come up in the planter. Bare soil usually means the seed went in too deep.',
 };
@@ -277,7 +277,7 @@ const SOW_IN_A_BED: readonly string[] = [
 const SOW_IN_A_PLANTER: readonly string[] = [
   'Press the seeds about {sow_depth} deep into damp potting mix.',
   'Cover them and keep the mix damp.',
-  'When the seedlings have their first true leaves, thin to the strongest {plants_per_container} {plants_per_container:seedling|seedlings}.',
+  'When the seedlings have their first true leaves, thin to the strongest {plants_per_container} {plants_per_container:seedling|seedlings}{planters_sown:| in each}.',
 ];
 
 const SOW_UNDER_GLASS: readonly string[] = [

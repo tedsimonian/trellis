@@ -42,7 +42,7 @@ const days = Array.from({ length: 120 }, (_, index) =>
   calendarDay(formatIsoDate(addDays(parseIsoDate(FIRST_DAY), index))),
 );
 
-function sowingCardIn(label: string, seeds: number): string {
+function sowingTaskIn(label: string, seeds: number): { card_body: string; instructions: string } {
   const planters: Container = {
     ...sideBed,
     kind: 'container',
@@ -84,9 +84,13 @@ function sowingCardIn(label: string, seeds: number): string {
       releasedThisWeek: 0,
     });
     const sowing = outcome.tasks.find((task) => task.template_id.startsWith('sow.direct'));
-    if (sowing !== undefined) return sowing.card_body;
+    if (sowing !== undefined) return sowing;
   }
   assert.fail('the radish is never sown');
+}
+
+function sowingCardIn(label: string, seeds: number): string {
+  return sowingTaskIn(label, seeds).card_body;
 }
 
 void test('a planter with its default name is called one of your pots', () => {
@@ -100,4 +104,13 @@ void test('a planter the gardener named keeps its name', () => {
     sowingCardIn('Balcony pots', 2),
     /^Sow seeds in each of 2 pots in your Balcony pots, /,
   );
+});
+
+void test('seeds sown across several planters are thinned in each one', () => {
+  const several = sowingTaskIn('Pot', 6);
+  assert.match(several.card_body, /thin to 2 seedlings in each\.$/);
+  assert.match(several.instructions, /thin to the strongest 2 seedlings in each\./);
+  const one = sowingTaskIn('Pot', 1);
+  assert.match(one.card_body, /thin to 1 seedling\.$/);
+  assert.doesNotMatch(one.instructions, /in each/);
 });
