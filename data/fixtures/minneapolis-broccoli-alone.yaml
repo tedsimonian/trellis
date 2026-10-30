@@ -1,0 +1,43 @@
+# One broccoli in one bed, still planned in February.
+#
+# Broccoli sows indoors in February, outdoors from three weeks before the last
+# frost, and again later, so while the indoor sowing is open the seed card's
+# last day to sow is the end of the last outdoor one, not the indoor one.
+
+id: space-minneapolis-broccoli-alone
+name: Broccoli bed
+exposure: outdoor
+placement: backyard
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 7
+shade_level: light
+grow_light: none
+
+containers:
+  - id: broccoli-bed
+    kind: plot
+    label: the broccoli bed
+    depth_cm: 30
+    volume_l: 340
+    growing_medium: raised_bed_mix
+    quantity: 1
+
+plantings:
+  - id: planting-broccoli
+    container_id: broccoli-bed
+    crop_slug: broccoli
+    cultivar: Calabrese
+    quantity: 4
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1

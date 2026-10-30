@@ -143,7 +143,10 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
 function sowingOpensFor(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
   const starts = sowingStarts(context, item);
   const open = starts.find((start) => !lastDayHasPassed(start.lastChance, passDay(context)));
-  return open ?? starts[starts.length - 1] ?? null;
+  const chosen = open ?? starts[starts.length - 1];
+  if (chosen === undefined) return null;
+  const lastChance = new Date(Math.max(...starts.map((start) => start.lastChance.getTime())));
+  return { ...chosen, lastChance };
 }
 
 interface CropWideNeed {
