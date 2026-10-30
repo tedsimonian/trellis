@@ -297,11 +297,7 @@ export function firstOutdoorSowingWindow(
   weeks: CuratedRange,
   place: GrowingPlace,
 ): SowWindow {
-  const calendar = calendarOf(place);
-  return (
-    outdoorSowWindows(crop, climate, calendar, year, weeks)[0] ??
-    frostAnchoredWindow(crop, climate, calendar, year, weeks)
-  );
+  return frostAnchoredWindow(crop, climate, calendarOf(place), year, weeks);
 }
 
 export function plantOutDate(context: GenerationContext, item: ResolvedPlanting): Date | null {

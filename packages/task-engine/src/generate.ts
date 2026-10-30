@@ -760,8 +760,8 @@ function successionWindowHold(context: GenerationContext, facts: SuccessionFacts
   if (lastDayHasPassed(facts.closes, passDay(context))) {
     return `sowing this crop again stopped for the season on ${chainEnd(facts)}`;
   }
-  if (passDay(context).getTime() < facts.opens.getTime()) {
-    return `this year's outdoor sowing window for this crop opens on ${formatIsoDate(facts.opens)}`;
+  if (facts.sownOn.getTime() < facts.opens.getTime()) {
+    return `the last sowing went in before this year's outdoor sowing window opened on ${formatIsoDate(facts.opens)}`;
   }
   return null;
 }

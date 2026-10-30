@@ -71,8 +71,8 @@ function successionCardsFrom(first: string, dayCount: number): readonly string[]
   return cards;
 }
 
-void test('no another-batch sowing card is offered across New Year before the spring window opens', () => {
-  assert.deepEqual(successionCardsFrom('2027-12-20', 90), []);
+void test('no another-batch sowing card anchors on a sowing from last year, before or after the spring window opens', () => {
+  assert.deepEqual(successionCardsFrom('2027-12-20', 240), []);
 });
 
 void test('the next batch is offered once it falls due inside the open window', () => {
