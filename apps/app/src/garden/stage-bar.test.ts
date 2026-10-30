@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { Planting } from '@trellis/domain';
 
 import { isReadyToPick, stageBarFor } from './stage-bar';
+import { shapeOf } from './stage-shape';
 
 const planting = (status: Planting['status'], stage: Planting['current_stage_key']): Planting =>
   ({ status, current_stage_key: stage, source: 'seed' }) as unknown as Planting;
@@ -48,13 +49,58 @@ void test('a planned, failed or removed planting has no bar', () => {
 });
 
 void test('a bought seedling has four steps and starts at Planted', () => {
-  assert.deepEqual(stageBarFor(bought('active', 'seedling')), {
-    steps: ['Planted', 'Growing', 'Ready', 'Picked'],
-    reached: 1,
-  });
+  const bar = stageBarFor(bought('active', 'seedling'));
+  assert.deepEqual(bar?.steps, ['Planted', 'Growing', 'Ready', 'Picked']);
+  assert.equal(bar.reached, 1);
   assert.equal(stageBarFor(bought('active', 'vegetative'))?.reached, 2);
   const ready = stageBarFor(bought('active', 'harvest'));
   assert.ok(ready !== null && ready.reached === 3 && isReadyToPick(ready));
   assert.equal(stageBarFor(bought('harvested', 'harvest'))?.reached, 4);
   assert.equal(stageBarFor(planting('active', 'seedling'))?.steps[0], 'Sown');
+});
+
+void test('each step has one of the five shapes, and a bought seedling skips the seed', () => {
+  assert.deepEqual(stageBarFor(planting('active', 'sown'))?.shapes, [
+    'seed',
+    'sprout',
+    'leafy',
+    'fruit',
+    'picked',
+  ]);
+  assert.deepEqual(stageBarFor(bought('active', 'sown'))?.shapes, [
+    'sprout',
+    'leafy',
+    'fruit',
+    'picked',
+  ]);
+});
+
+void test('the lit step shows the same shape the strip draws, and a fruiting plant is still leafy', () => {
+  const stages: readonly Planting['current_stage_key'][] = [
+    'sown',
+    'germinated',
+    'seedling',
+    'establishment',
+    'vegetative',
+    'flowering',
+    'fruiting',
+    'bud_break',
+    'harvest',
+  ];
+  for (const make of [planting, bought]) {
+    for (const stage of stages) {
+      const plant = make('active', stage);
+      const bar = stageBarFor(plant);
+      assert.equal(bar?.shapes[bar.reached - 1], shapeOf(plant), stage);
+    }
+  }
+  assert.equal(shapeOf(planting('active', 'fruiting')), 'leafy');
+  assert.equal(shapeOf(bought('active', 'fruiting')), 'leafy');
+  assert.equal(shapeOf(planting('active', 'harvest')), 'fruit');
+});
+
+void test('a bought plant is never drawn as a seed', () => {
+  assert.equal(shapeOf(bought('active', 'sown')), 'sprout');
+  assert.equal(shapeOf(bought('planned', 'sown')), 'sprout');
+  assert.ok(!(stageBarFor(bought('active', 'sown'))?.shapes ?? []).includes('seed'));
 });

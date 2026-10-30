@@ -39,7 +39,11 @@ function gardenOf(plantings: readonly Planting[], resting = false): Garden {
   const crops = new Map(
     ['radish', 'lettuce'].map((slug) => [
       slug,
-      { slug, common_name: slug === 'radish' ? 'Radish' : 'Lettuce' } as unknown as CropRecord,
+      {
+        slug,
+        common_name: slug === 'radish' ? 'Radish' : 'Lettuce',
+        appearance: { crop_part: '#B02A3A' },
+      } as unknown as CropRecord,
     ]),
   );
   return { spaces: [space], crops, climate: {} as unknown as ClimateCell };
@@ -57,6 +61,22 @@ void test('each planter shows its plant at the stage the gardener last confirmed
     [
       ['p1', 'Radish', 'Ready', 2],
       ['p2', 'Lettuce', 'Up', 1],
+    ],
+  );
+});
+
+void test('each pot is drawn in the shape of its stage, tinted by its crop', () => {
+  const pots = gardenStrip(
+    gardenOf([
+      planting('p1', 'c1', { current_stage_key: 'sown' }),
+      planting('p2', 'c2', { current_stage_key: 'harvest' }),
+    ]),
+  );
+  assert.deepEqual(
+    pots.map((pot) => [pot.shape, pot.tint]),
+    [
+      ['seed', '#B02A3A'],
+      ['fruit', '#B02A3A'],
     ],
   );
 });

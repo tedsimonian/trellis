@@ -4,7 +4,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/pressable';
 import { textStyle, useThemed } from '../ui/theme';
 import { stripPotLabel } from './copy';
-import { Plants, VESSEL_WIDTH, Vessel } from './pot';
+import { VESSEL_WIDTH, Vessel } from './pot';
+import { StageDrawing } from './stage-drawing';
 import type { StripPot } from './strip';
 
 const POT_WIDTH = 72;
@@ -68,7 +69,7 @@ function PotView({
       style={({ pressed }) => [styles.pot, pressed && styles.potPressed]}
     >
       <View style={[styles.ground, pot.planned && styles.planned]}>
-        <Plants size={PLANT_SIZE} slugs={[pot.slug]} />
+        <StageDrawing shape={pot.shape} size={PLANT_SIZE} tint={pot.tint} />
         <Vessel count={pot.count} kind={pot.kind} />
       </View>
       <Text numberOfLines={2} style={styles.name}>
