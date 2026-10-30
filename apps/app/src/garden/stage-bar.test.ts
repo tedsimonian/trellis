@@ -75,7 +75,7 @@ void test('each step has one of the five shapes, and a bought seedling skips the
   ]);
 });
 
-void test('the lit step shows the same shape the strip draws, and a fruiting plant shows fruit', () => {
+void test('the lit step shows the same shape the strip draws, and a fruiting plant is still leafy', () => {
   const stages: readonly Planting['current_stage_key'][] = [
     'sown',
     'germinated',
@@ -94,7 +94,9 @@ void test('the lit step shows the same shape the strip draws, and a fruiting pla
       assert.equal(bar?.shapes[bar.reached - 1], shapeOf(plant), stage);
     }
   }
-  assert.equal(shapeOf(planting('active', 'fruiting')), 'fruit');
+  assert.equal(shapeOf(planting('active', 'fruiting')), 'leafy');
+  assert.equal(shapeOf(bought('active', 'fruiting')), 'leafy');
+  assert.equal(shapeOf(planting('active', 'harvest')), 'fruit');
 });
 
 void test('a bought plant is never drawn as a seed', () => {
