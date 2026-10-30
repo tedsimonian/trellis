@@ -29,7 +29,6 @@ export type WorkGroup =
   | 'thin.seedlings'
   | 'pot_on'
   | 'support.stake'
-  | 'support.tie'
   | 'prune.pinch.side_shoots'
   | 'prune.pinch.growing_tip'
   | 'pollinate.by_insects'
@@ -969,20 +968,22 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'support.tie',
     family: 'support',
-    work_group: 'support.tie',
+    work_group: 'support.stake',
     required_slots: ['plant_name'],
     measurement_slots: {},
-    headline: 'Tie the {plant_name} to a cane or cage',
-    card_body: 'Tie the main stem loosely.',
+    headline: 'Cage or tie the {plant_name}',
+    card_body:
+      'Put a cage around the {plant_name}, or tie it to a support that is already in place.',
     instructions: [
-      'Use a cane or a cage. A new stake pushed in now can damage the roots.',
-      "Tie the main stem to it loosely, in a figure eight, so the tie doesn't cut in as the stem thickens.",
+      'Put a cage around the {plant_name}, or tie it to a support that is already in place.',
+      "Don't push in a new stake now. It can damage the roots.",
+      "Tie the main stem loosely, in a figure eight, so the tie doesn't cut in as the stem thickens.",
     ].join('\n'),
     diary: {
-      headline: 'Tied the {plant_name} to a cane or cage',
-      note: 'With the main stem tied loosely.',
+      headline: 'Caged or tied the {plant_name}',
+      note: 'Caged, or tied loosely to a support already in place.',
     },
-    success_criterion: 'The plant stands upright in wind rather than hanging off the tie.',
+    success_criterion: 'The plant stands upright in wind rather than hanging off its support.',
     technique: STAKING,
     model_writable_slots: [],
     safety_critical: false,

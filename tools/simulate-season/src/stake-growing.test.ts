@@ -10,6 +10,7 @@ import {
   parseIsoDate,
   readForecast,
   type StageKey,
+  type Task,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -22,7 +23,10 @@ import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const TODAY = calendarDay('2027-07-10');
 
-async function supportCardsFor(stage: StageKey): Promise<readonly string[]> {
+async function supportCardsFor(
+  stage: StageKey,
+  openTasks: readonly Task[] = [],
+): Promise<readonly Task[]> {
   const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
   assert.ok(loaded);
   const space = {
@@ -55,20 +59,27 @@ async function supportCardsFor(stage: StageKey): Promise<readonly string[]> {
     forecast: { ...recording, days: recording.days.narrowedTo(TODAY, TODAY) },
     forecastReach: 'stops_short_of_today',
     minutesAWeek: null,
-    openTasks: [],
+    openTasks,
     answered: new Set(),
     unanswered: [],
     releasedThisWeek: 0,
   });
-  return outcome.tasks
-    .filter((task) => task.template_id.startsWith('support.'))
-    .map((task) => task.template_id);
+  return outcome.tasks.filter((task) => task.template_id.startsWith('support.'));
+}
+
+async function supportJobsFor(stage: StageKey): Promise<readonly string[]> {
+  return (await supportCardsFor(stage)).map((task) => task.template_id);
 }
 
 await test('a tomato set up already fruiting is asked to tie, not to stake', async () => {
-  assert.deepEqual(await supportCardsFor('fruiting'), ['support.tie']);
+  assert.deepEqual(await supportJobsFor('fruiting'), ['support.tie']);
 });
 
 await test('a tomato growing leaves is still asked to stake', async () => {
-  assert.deepEqual(await supportCardsFor('vegetative'), ['support.stake']);
+  assert.deepEqual(await supportJobsFor('vegetative'), ['support.stake']);
+});
+
+await test('an open stake card is not joined by a tie card once the tomato flowers', async () => {
+  const staking = await supportCardsFor('vegetative');
+  assert.deepEqual(await supportCardsFor('flowering', staking), []);
 });
