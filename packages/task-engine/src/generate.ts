@@ -114,6 +114,7 @@ import {
   planterCadenceDays,
   plantingIdsWateredBy,
 } from './watering.js';
+import { silencingField } from './confidence.js';
 import {
   hardeningChain,
   hardeningSchedule,
@@ -148,6 +149,8 @@ const HOURS_PER_DAY = 24;
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 
 const DAYS_PER_WEEK = 7;
+
+const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
 
 const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {
   high: 5,
@@ -1439,6 +1442,7 @@ function wateringCopy(
 
 interface WaterFacts {
   readonly cadence: number;
+  readonly figureFields: readonly string[];
   readonly needOverCadence: number;
   readonly horizon: ForecastSpan;
 }
@@ -1463,9 +1467,17 @@ function waterFacts(
   if (stage.task_cadence_days === undefined) return null;
   const cadence = cadenceFor(context, planting, stage.task_cadence_days);
   const horizon = wateringHorizon(context, cadence);
-  const needMm = stage.water_mm_per_week ?? crop.water.water_mm_per_week.min;
+  const figureFields = [
+    'water.water_mm_per_week',
+    `stages.${planting.current_stage_key}.water_mm_per_week`,
+  ];
+  const generalBand = silencingField(crop, figureFields) !== null;
+  const needMm = generalBand
+    ? GENERAL_VEGETABLE_WATER_MM_PER_WEEK
+    : (stage.water_mm_per_week ?? crop.water.water_mm_per_week.min);
   return {
     cadence,
+    figureFields: generalBand ? [] : figureFields,
     needOverCadence: (needMm * cadence) / DAYS_PER_WEEK,
     horizon,
   };
@@ -1585,8 +1597,7 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
     window_end: bounds.end,
     justification: {
       crop_fields: [
-        'water.water_mm_per_week',
-        `stages.${planting.current_stage_key}.water_mm_per_week`,
+        ...facts.figureFields,
         ...(copy.faultNames === null ? [] : ['water.consistency_faults']),
       ],
       crop_version: crop.version,
@@ -2700,10 +2711,7 @@ function pushWaterGreenhouse(builder: Builder, item: ResolvedPlanting, facts: Wa
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
-      crop_fields: [
-        'water.water_mm_per_week',
-        `stages.${planting.current_stage_key}.water_mm_per_week`,
-      ],
+      crop_fields: [...facts.figureFields],
       crop_version: crop.version,
       weather_rows: [],
       observations: [],
