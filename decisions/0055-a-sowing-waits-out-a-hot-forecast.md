@@ -1,4 +1,4 @@
-# 0054 — A sowing waits out a hot forecast
+# 0055 — A sowing waits out a hot forecast
 
 Picked on the scenario audit, decision D-C. Phoenix was sown with beans at 41°C and radishes at
 36°C.
