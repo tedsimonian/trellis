@@ -20,6 +20,7 @@ import {
   DISTINGUISHING_CLAUSE,
   crowdedOutLine,
   maturityClause,
+  notChosenLine,
   plantListReason,
   shortlistFullLine,
   shortlistReason,
@@ -41,6 +42,22 @@ const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
 function eligibleFor(purpose: SpacePurpose, crop: CropRecord): boolean {
   if (purpose === 'both' || purpose === 'trying_it') return true;
   return GROWN_FOR[crop.crop_category] === (purpose === 'food' ? 'eating' : 'looking');
+}
+
+function flowerPlacesIn(size: number): number {
+  return size >= 6 ? 2 : 1;
+}
+
+function offeredFrom(
+  wanted: readonly CatalogueRow[],
+  purpose: SpacePurpose,
+  size: number,
+): readonly CatalogueRow[] {
+  if (purpose !== 'both') return wanted.slice(0, size);
+  const flowers = wanted.filter((row) => GROWN_FOR[row.crop.crop_category] === 'looking');
+  const food = wanted.filter((row) => GROWN_FOR[row.crop.crop_category] === 'eating');
+  const flowerPlaces = Math.min(flowers.length, flowerPlacesIn(size));
+  return [...food.slice(0, size - flowerPlaces), ...flowers].slice(0, size);
 }
 
 const SHORTLIST_SIZE_CURVE: Curve = {
@@ -153,15 +170,7 @@ function orderFor(purpose: SpacePurpose): (a: CatalogueRow, b: CatalogueRow) => 
   const bySpeed = (a: CropRecord, b: CropRecord): number =>
     a.sowing.days_to_maturity.max - b.sowing.days_to_maturity.max;
   const bySlug = (a: CropRecord, b: CropRecord): number => a.slug.localeCompare(b.slug);
-  const foodFirst = (a: CropRecord, b: CropRecord): number =>
-    Number(GROWN_FOR[a.crop_category] === 'looking') -
-    Number(GROWN_FOR[b.crop_category] === 'looking');
-  const keys = {
-    trying_it: [byEase, bySpeed, bySlug],
-    food: [bySpeed, byEase, bySlug],
-    flowers: [bySpeed, byEase, bySlug],
-    both: [foodFirst, bySpeed, byEase, bySlug],
-  }[purpose];
+  const keys = purpose === 'trying_it' ? [byEase, bySpeed, bySlug] : [bySpeed, byEase, bySlug];
   return (a, b) => {
     for (const key of keys) {
       const order = key(a.crop, b.crop);
@@ -274,7 +283,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   }
 
   const wanted = fitting.filter((row) => eligibleFor(purpose, row.crop)).sort(orderFor(purpose));
-  const offeredRows = wanted.slice(0, size);
+  const offeredRows = offeredFrom(wanted, purpose, size);
   const offeredCrops = offeredRows.map((row) => row.crop);
   const reasons = reasonsFor(offeredRows, facts);
   const offered = reasons.map((row) => ({
@@ -288,7 +297,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const fits = fitting
     .map(({ crop, report }) => ({
       crop,
-      reason: onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, facts),
+      reason: onTheShortlist.get(crop.slug) ?? leftOffReason(crop, purpose, offeredCrops, size, facts),
       report,
       struggle: null,
     }))
@@ -362,11 +371,15 @@ function emptyBecause(
 
 function leftOffReason(
   crop: CropRecord,
+  purpose: SpacePurpose,
   offered: readonly CropRecord[],
   size: number,
   facts: SpaceFacts,
 ): string {
-  const leftOff = leftOffClause(crop, offered, size);
+  const leftOff =
+    (purpose === 'food' || purpose === 'flowers') && !eligibleFor(purpose, crop)
+      ? notChosenLine(purpose)
+      : leftOffClause(crop, offered, size);
   return plantListReason(maturityOf(crop), leftOff, sowingWindowFor(crop, facts));
 }
 

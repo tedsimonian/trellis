@@ -42,6 +42,7 @@ const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
   Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Heated: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Thermometer: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
+  Goal: (answers) => (answers.exposure === 'indoor' ? 0 : 1),
   Plants: () => 0,
   Town: () => 0,
 };

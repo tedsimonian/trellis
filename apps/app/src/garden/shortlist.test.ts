@@ -12,6 +12,7 @@ import {
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { answersAfter, NO_ANSWERS, type PurposeAnswer } from '../model/answers';
 import { shortlistFrom } from './facts';
+import type { Shortlist } from './shortlist';
 
 const TODAY = calendarDay('2027-04-20');
 const FOR_EATING: readonly CropCategory[] = [
@@ -50,11 +51,12 @@ const MINNEAPOLIS_CLIMATE: ClimateCell = {
   computed_at: '2026-08-07T00:00:00.000Z',
 };
 
-function offeredFor(purpose: PurposeAnswer | null): readonly CropCategory[] {
+function shortlistOf(purpose: PurposeAnswer | null, indoors = false): Shortlist {
   const answers = answersAfter(NO_ANSWERS, {
     place: { location: MINNEAPOLIS, climate: MINNEAPOLIS_CLIMATE },
-    exposure: 'outdoor',
-    sunHours: 'over_8h',
+    ...(indoors
+      ? { exposure: 'indoor', window: 'south', growLight: 'yes' }
+      : { exposure: 'outdoor', sunHours: 'over_8h' }),
     purpose,
   });
   const shortlist = shortlistFrom(
@@ -64,7 +66,11 @@ function offeredFor(purpose: PurposeAnswer | null): readonly CropCategory[] {
     new Date(`${TODAY}T12:00:00Z`),
   );
   assert.ok(shortlist);
-  return shortlist.offered.map((row) => row.crop.crop_category);
+  return shortlist;
+}
+
+function offeredFor(purpose: PurposeAnswer | null, indoors = false): readonly CropCategory[] {
+  return shortlistOf(purpose, indoors).offered.map((row) => row.crop.crop_category);
 }
 
 void test('a food garden is offered food only', () => {
@@ -79,10 +85,24 @@ void test('a flower garden is offered flowers only', () => {
   assert.ok(offered.every((category) => !FOR_EATING.includes(category)));
 });
 
-void test('both puts food ahead of every flower', () => {
+void test('both offers food first and keeps places for flowers', () => {
   const offered = offeredFor('both');
+  const flowers = offered.filter((category) => !FOR_EATING.includes(category));
   const firstFlower = offered.findIndex((category) => !FOR_EATING.includes(category));
   const lastFood = offered.findLastIndex((category) => FOR_EATING.includes(category));
   assert.ok(lastFood >= 0);
-  assert.ok(firstFlower === -1 || firstFlower > lastFood);
+  assert.equal(flowers.length, offered.length >= 6 ? 2 : 1);
+  assert.ok(firstFlower > lastFood);
+});
+
+void test('a crop left off for the goal says the goal is why', () => {
+  const calendula = shortlistOf('food').fits.find((row) => row.crop.slug === 'calendula');
+  assert.ok(calendula);
+  assert.match(calendula.reason, /Not suggested: you chose food\./);
+});
+
+void test('an indoor space is treated as food whatever was answered', () => {
+  const offered = offeredFor('flowers', true);
+  assert.ok(offered.length > 0);
+  assert.ok(offered.every((category) => FOR_EATING.includes(category)));
 });

@@ -463,6 +463,10 @@ export function plantListReason(
   return sownWhen === null ? reason : `${reason} ${sownWhen}`;
 }
 
+export function notChosenLine(chosen: 'food' | 'flowers'): string {
+  return `Not suggested: you chose ${chosen}.`;
+}
+
 export function shortlistFullLine(size: number): string {
   return `Not suggested. Your time fits ${String(size)} plants, and those ${String(size)} suit you better.`;
 }

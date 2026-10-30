@@ -49,6 +49,10 @@ export const PURPOSE_ANSWERS = [
 ] as const satisfies readonly SpacePurpose[];
 export type PurposeAnswer = (typeof PURPOSE_ANSWERS)[number];
 
+export function purposeOf(answers: OnboardingAnswers): PurposeAnswer | null {
+  return answers.exposure === 'indoor' ? 'food' : answers.purpose;
+}
+
 export const ALREADY_FILLED_ANSWERS = ['yes', 'no'] as const;
 export type AlreadyFilledAnswer = (typeof ALREADY_FILLED_ANSWERS)[number];
 
