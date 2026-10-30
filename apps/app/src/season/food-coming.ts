@@ -63,7 +63,9 @@ function anchorOf(
 
 function firstPickStillToCome(season: Season, log: AnswerLog, planting: Planting): boolean {
   if (OVER.includes(planting.status)) return false;
-  return !doneJobsFor(season, log, planting.id).some((job) => job.family === 'harvest');
+  return !doneJobsFor(season, log, planting.id).some(
+    (job) => job.family === 'harvest' || job.templateId === 'observe.confirm.harvest',
+  );
 }
 
 function firstPickOf(
@@ -76,9 +78,11 @@ function firstPickOf(
   const families = ANCHOR_FAMILIES[crop.sowing.days_to_maturity_basis];
   if (families === undefined || !firstPickStillToCome(season, log, planting)) return null;
   const anchor = anchorOf(season, log, planting, crop, families);
-  return anchor === null
-    ? readyAbout(season, planting.id, today)
-    : addDays(anchor, crop.sowing.days_to_maturity.min);
+  if (anchor === null) return readyAbout(season, planting.id, today);
+  const firstPick = addDays(anchor, crop.sowing.days_to_maturity.min);
+  const lastPick =
+    firstPick === null ? null : addDays(firstPick, crop.harvest.harvest_window_days.max);
+  return lastPick === null || lastPick < today ? null : firstPick;
 }
 
 function pickOf(
