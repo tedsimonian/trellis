@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useAccount } from '../account/account';
 import { deviceDateOf } from '../model/calendar';
 import type { Season } from '../model/season';
-import { bookRows } from '../diary/book';
+import { bookRows, type DiaryRow } from '../diary/book';
 import { logFailure } from '../crash/log';
 import { useRecord, type RecordHandle } from '../store/answers';
 import { useClock } from '../device/use-clock';
@@ -42,8 +42,8 @@ function useTypedName(asked: TypedName | null): {
   return { value, type: setValue, armed: typedNameMatches(asked, value) };
 }
 
-function entriesIn(rows: readonly { readonly kind: string }[]): number {
-  return rows.filter((row) => row.kind === 'entry' || row.kind === 'failure').length;
+function entriesIn(rows: readonly DiaryRow[]): number {
+  return rows.reduce((total, row) => total + (row.kind === 'day' ? row.items.length : 0), 0);
 }
 
 function settle(store: SeasonHandle, removal: Removal, today: CalendarDay): void {

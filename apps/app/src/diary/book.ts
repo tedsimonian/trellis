@@ -75,8 +75,9 @@ export interface DiaryEntry {
   readonly taskToChange: string | null;
 }
 
-export interface DiaryFailureEntry extends DiaryEntry {
-  readonly changed: string;
+export interface DiaryItem {
+  readonly entry: DiaryEntry;
+  readonly changed: string | null;
 }
 
 export type DiaryRow =
@@ -86,8 +87,14 @@ export type DiaryRow =
       readonly name: string;
       readonly count: string;
     }
-  | { readonly kind: 'entry'; readonly entry: DiaryEntry }
-  | { readonly kind: 'failure'; readonly entry: DiaryFailureEntry }
+  | {
+      readonly kind: 'day';
+      readonly key: string;
+      readonly date: CalendarDay;
+      readonly showDate: boolean;
+      readonly place: string | null;
+      readonly items: readonly DiaryItem[];
+    }
   | { readonly kind: 'today'; readonly date: CalendarDay }
   | { readonly kind: 'quiet'; readonly sentence: string };
 
@@ -345,10 +352,23 @@ function withFirsts(
   });
 }
 
-function rowFor(book: BookEntry): DiaryRow {
-  const changed = book.changed;
-  if (changed === null) return { kind: 'entry', entry: book.entry };
-  return { kind: 'failure', entry: { ...book.entry, changed } };
+function groupsOf(books: readonly BookEntry[]): readonly DiaryRow[] {
+  const dates = new Map<CalendarDay, Map<string | null, BookEntry[]>>();
+  for (const book of books) {
+    const places = dates.get(book.entry.date) ?? new Map<string | null, BookEntry[]>();
+    places.set(book.entry.place, [...(places.get(book.entry.place) ?? []), book]);
+    dates.set(book.entry.date, places);
+  }
+  return [...dates].flatMap(([date, places]) =>
+    [...places].map(([place, group], index): DiaryRow => ({
+      kind: 'day',
+      key: `${date}:${place ?? ''}`,
+      date,
+      showDate: index === 0,
+      place,
+      items: group.map(({ entry, changed }) => ({ entry, changed })),
+    })),
+  );
 }
 
 export interface Written {
@@ -478,16 +498,16 @@ function chapterRows(
   const inMonth = inMonthOf(books, key);
   const rows: DiaryRow[] = [chapterRow(key, books, today)];
   if (key !== monthKey(today)) {
-    rows.push(...inMonth.map(rowFor));
+    rows.push(...groupsOf(inMonth));
     return rows;
   }
-  rows.push(...inMonth.filter((book) => book.entry.date < today).map(rowFor));
+  rows.push(...groupsOf(inMonth.filter((book) => book.entry.date < today)));
   rows.push({ kind: 'today', date: today });
   const filedToday = inMonth.filter((book) => book.entry.date >= today);
   if (filedToday.length === 0) {
     rows.push({ kind: 'quiet', sentence: bookEmpty ? NOTHING_FILED : NOTHING_WRITTEN });
   }
-  rows.push(...filedToday.map(rowFor));
+  rows.push(...groupsOf(filedToday));
   return rows;
 }
 
