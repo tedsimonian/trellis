@@ -34,12 +34,12 @@ function createStyles(scheme: ColorScheme) {
       opacity: 0.55,
     },
     name: {
-      ...textStyle('label'),
+      ...textStyle('legend'),
       color: color('text.primary', scheme),
       textAlign: 'center',
     },
     stage: {
-      ...textStyle('label'),
+      ...textStyle('legend'),
       color: color('text.muted', scheme),
       textAlign: 'center',
     },
@@ -71,12 +71,10 @@ function PotView({
         <Plants size={PLANT_SIZE} slugs={[pot.slug]} />
         <Vessel count={pot.count} kind={pot.kind} />
       </View>
-      <Text numberOfLines={1} style={styles.name}>
+      <Text numberOfLines={2} style={styles.name}>
         {pot.cropName}
       </Text>
-      <Text numberOfLines={1} style={styles.stage}>
-        {pot.stage}
-      </Text>
+      <Text style={styles.stage}>{pot.stage}</Text>
     </Pressable>
   );
 }
