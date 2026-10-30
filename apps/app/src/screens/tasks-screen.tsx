@@ -14,6 +14,7 @@ import { useAnswering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
 import { useRestNotice } from '../garden/use-rest-notice';
 import { gardenOf } from '../garden/garden';
+import { planYearCall, type PlanYearCall } from '../garden/plan-this-year';
 import { setupCall, type SetupCall } from '../garden/setup';
 import { SetupCard } from '../garden/setup-card';
 import { useSeasonSheet } from '../season/use-sheet';
@@ -214,30 +215,46 @@ function DayList({
   );
 }
 
+interface SetupCards {
+  readonly setup: SetupCall | null;
+  readonly planYear: PlanYearCall | null;
+  readonly onOpenSetup: (spaceId: string) => void;
+  readonly onPlanYear: (spaceId: string) => void;
+}
+
 interface DayViewProps {
   readonly screen: DayScreen;
   readonly day: DayHandle;
   readonly sheet: SeasonSheet | null;
   readonly units: UnitPreferences;
-  readonly setup: SetupCall | null;
+  readonly cards: SetupCards;
   readonly onOpenGarden: () => void;
-  readonly onOpenSetup: (spaceId: string) => void;
   readonly onOpenTask: (taskId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
   readonly askAnswers: RestAskAnswers;
   readonly onMovePlant: (taskId: string) => void;
 }
 
+function SetupCardsView({
+  setup,
+  planYear,
+  onOpenSetup,
+  onPlanYear,
+}: SetupCards): React.JSX.Element {
+  return (
+    <>
+      {setup === null ? null : <SetupCard onOpenSetup={onOpenSetup} setup={setup} />}
+      {planYear === null ? null : <SetupCard onOpenSetup={onPlanYear} setup={planYear} />}
+    </>
+  );
+}
+
 function DayNotice({
   screen,
   day,
   askAnswers,
-  setup,
-  onOpenSetup,
-}: Pick<
-  DayViewProps,
-  'screen' | 'day' | 'askAnswers' | 'setup' | 'onOpenSetup'
->): React.JSX.Element {
+  cards,
+}: Pick<DayViewProps, 'screen' | 'day' | 'askAnswers' | 'cards'>): React.JSX.Element {
   const ask = screen.ask;
   return (
     <>
@@ -255,7 +272,7 @@ function DayNotice({
           }}
         />
       )}
-      {setup === null ? null : <SetupCard onOpenSetup={onOpenSetup} setup={setup} />}
+      <SetupCardsView {...cards} />
     </>
   );
 }
@@ -320,9 +337,8 @@ function DayView({
   day,
   sheet,
   units,
-  setup,
+  cards,
   onOpenGarden,
-  onOpenSetup,
   onOpenTask,
   onTakeOut,
   askAnswers,
@@ -334,15 +350,7 @@ function DayView({
   const [chosen, setChosen] = useState<string | null>(null);
   const [filed, setFiled] = useState<CalendarDay | null>(null);
   const stage = screen.stage;
-  const notice = (
-    <DayNotice
-      askAnswers={askAnswers}
-      day={day}
-      onOpenSetup={onOpenSetup}
-      screen={screen}
-      setup={setup}
-    />
-  );
+  const notice = <DayNotice askAnswers={askAnswers} cards={cards} day={day} screen={screen} />;
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -422,8 +430,13 @@ function TasksDay({
       askAnswers={askAnswers}
       day={day}
       key={screen.date}
+      cards={{
+        setup: setupCall(gardenOf(day.season), units),
+        planYear: planYearCall(gardenOf(day.season), day.today),
+        onOpenSetup: waysOut.onOpenSetup,
+        onPlanYear: waysOut.onPlanYear,
+      }}
       screen={screen}
-      setup={setupCall(gardenOf(day.season), units)}
       sheet={sheet}
       units={units}
     />
@@ -434,6 +447,7 @@ export function TasksScreen(props: {
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
   readonly onOpenSetup: (spaceId: string) => void;
+  readonly onPlanYear: (spaceId: string) => void;
   readonly onOpenTask: (taskId: string) => void;
   readonly onResume: (spaceId: string) => void;
   readonly onMovePlant: (taskId: string) => void;

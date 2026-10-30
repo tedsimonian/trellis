@@ -18,6 +18,7 @@ import {
   FROST_TOLERANCE_VALUES,
   type FrostAnsweredDay,
   type FrostBand,
+  type FreezeKilledTolerance,
   type FrostTolerance,
   frostWasAnswered,
   type GardenSpace,
@@ -2017,6 +2018,27 @@ export function endsAtTheAutumnFrost(
   if (!KILLED_BY_THE_FIRST_AUTUMN_FROST.includes(frostToleranceAtStage(crop, planting)))
     return false;
   return facesTheAutumn(space, crop, planting);
+}
+
+const KILLED_BY_A_HARD_FREEZE: readonly FrostTolerance[] = ['half_hardy', 'hardy', 'very_hardy'];
+
+function killedByAHardFreeze(tolerance: FrostTolerance): tolerance is FreezeKilledTolerance {
+  return KILLED_BY_A_HARD_FREEZE.includes(tolerance);
+}
+
+function annualFacingTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
+  if (planting.status !== 'active') return false;
+  return !carriesOverBetweenSeasons(crop) && facesTheAutumn(space, crop, planting);
+}
+
+export function hardFreezeToleranceOf(
+  space: GardenSpace,
+  crop: CropRecord,
+  planting: Planting,
+): FreezeKilledTolerance | null {
+  const tolerance = frostToleranceAtStage(crop, planting);
+  if (!killedByAHardFreeze(tolerance)) return null;
+  return annualFacingTheAutumn(space, crop, planting) ? tolerance : null;
 }
 
 const SETS_FRUIT: StageKey = 'fruiting';

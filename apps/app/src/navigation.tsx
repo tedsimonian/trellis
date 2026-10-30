@@ -3,7 +3,12 @@ import {
   type BottomTabBarProps,
   type BottomTabNavigationProp,
 } from '@react-navigation/bottom-tabs';
-import { NavigationContainer, useIsFocused, useNavigation } from '@react-navigation/native';
+import {
+  NavigationContainer,
+  type NavigatorScreenParams,
+  useIsFocused,
+  useNavigation,
+} from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   type NativeStackNavigationProp,
@@ -182,7 +187,9 @@ const TABS = {
   You: { label: TAB_LABELS.you, Icon: YouIcon },
 } as const;
 
-type TabParamList = Record<keyof typeof TABS, undefined>;
+type TabParamList = Record<Exclude<keyof typeof TABS, 'Garden'>, undefined> & {
+  Garden: NavigatorScreenParams<GardenStackParamList> | undefined;
+};
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -389,6 +396,9 @@ function DayScreenRoute({
       }}
       onOpenSetup={(spaceId) => {
         navigation.navigate('Setup', { spaceId });
+      }}
+      onPlanYear={(spaceId) => {
+        tabs.navigate('Garden', { screen: 'AddPlanting', params: { spaceId }, initial: false });
       }}
       onMovePlant={(taskId) => {
         navigation.navigate('Move', { taskId });

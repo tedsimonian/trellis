@@ -2,6 +2,7 @@ import { clockHour, unitInterval, type ClockHour, type UnitInterval } from './br
 import type {
   FrostBand,
   FrostProbabilityResolution,
+  FrostTolerance,
   TaskFamily,
   Urgency,
 } from './generated/enums.js';
@@ -35,6 +36,18 @@ export const FROST_BAND_THRESHOLDS: Readonly<
     high: unitInterval(1),
   },
 };
+
+export type FreezeKilledTolerance = Extract<FrostTolerance, 'half_hardy' | 'hardy' | 'very_hardy'>;
+
+// The forecast low that ends an annual of each hardiness: decisions/0054.
+export const KILLING_LOW_C: Readonly<Record<FreezeKilledTolerance, number>> = {
+  half_hardy: -2,
+  hardy: -4,
+  very_hardy: -8,
+};
+
+// How long after the average first frost a hardy annual is ended when no weather shows its freeze: decisions/0054.
+export const DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE = 21;
 
 export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none'>, number>> = {
   high: 2,

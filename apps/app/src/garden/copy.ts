@@ -325,6 +325,14 @@ export const SEE_WHAT_YOU_NEED = 'See the list';
 
 export const SAY_WHAT_YOU_HAVE = 'Tell me what you have and what you need.';
 
+export const PLAN_THIS_YEAR = 'Plan this year';
+
+export const CHOOSE_PLANTS = 'Choose plants';
+
+export function chooseWhatToGrowIn(spaceName: string): string {
+  return `Choose what to grow in ${spaceName}.`;
+}
+
 const NOT_PLANTED_YET = 'not planted yet';
 
 function tallyPlanned(cropName: string): string {
