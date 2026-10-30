@@ -10,8 +10,9 @@ import {
 } from '@trellis/domain';
 
 import { cropLook, type CropLook } from './crop-icon';
-import { batchRowLabel, plantRowLabel, rowStageWord } from './copy';
+import { batchRowLabel, plantRowLabel } from './copy';
 import { sowingClosedOn } from './sowing-closed';
+import { stageBarFor, type StageBar } from './stage-bar';
 import {
   drawnStateOf,
   isInTheGround,
@@ -29,7 +30,7 @@ export interface PlantGroup {
   readonly count: number;
   readonly state: GroupState;
   readonly label: string;
-  readonly stageWord: string | null;
+  readonly bar: StageBar | null;
   readonly shownCount: number | null;
 }
 
@@ -69,6 +70,10 @@ function groupStateOf(planting: Planting, closedOn: string | null): GroupState {
   return ENDING_BY_STATUS[planting.status] ?? STATE_BY_GROWTH[drawn];
 }
 
+function labelInBatch(label: string, planting: Planting, ordinal: number): string {
+  return ordinal === NOT_A_BATCH ? label : batchRowLabel(label, planting.started_on, ordinal);
+}
+
 function groupOf(
   planting: Planting,
   crop: CropRecord | undefined,
@@ -77,7 +82,6 @@ function groupOf(
   if (crop === undefined) return null;
   const state = groupStateOf(planting, where.closedOn);
   const label = plantRowLabel(crop.common_name, state);
-  const sownOn = where.ordinal === NOT_A_BATCH ? undefined : planting.started_on;
   return {
     plantingId: planting.id,
     containerId: planting.container_id,
@@ -85,9 +89,9 @@ function groupOf(
     look: cropLook(crop),
     count: planting.quantity,
     state,
-    stageWord: rowStageWord(planting.current_stage_key, state, sownOn !== undefined),
+    bar: stageBarFor(planting),
     shownCount: state === COUNTED ? planting.quantity : null,
-    label: where.ordinal === NOT_A_BATCH ? label : batchRowLabel(label, sownOn, where.ordinal),
+    label: labelInBatch(label, planting, where.ordinal),
   };
 }
 

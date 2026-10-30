@@ -28,13 +28,6 @@ export function nextDayBySpace(
   return nextDayBy(season, after, (candidate) => candidate.garden_space_id);
 }
 
-export function nextDayByPlanting(
-  season: Season,
-  after: CalendarDay,
-): ReadonlyMap<string, CalendarDay> {
-  return nextDayBy(season, after, (candidate) => candidate.planting_id);
-}
-
 const COMING_UP_ROWS = 5;
 
 interface Upcoming {

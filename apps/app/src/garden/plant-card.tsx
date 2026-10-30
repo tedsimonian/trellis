@@ -8,6 +8,8 @@ import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { cardSurface, pressedCardSurface } from '../ui/card-surface';
 import { ChevronIcon } from '../ui/icons';
 import { Pressable } from '../ui/pressable';
+import { StageBarView } from './stage-bar-view';
+import type { StageBar } from './stage-bar';
 import { TrailingWord } from './trailing-word';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;
@@ -55,10 +57,6 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
       gap: tokens.space.xs,
     },
-    stage: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-    },
     where: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
@@ -89,20 +87,20 @@ export function PlantCard({
   name,
   look,
   count,
-  stage,
+  bar,
   where,
   need,
-  next,
+  ready,
   hint,
   onPress,
 }: {
   readonly name: string;
   readonly look: CropLook;
   readonly count: number | null;
-  readonly stage: string | null;
+  readonly bar: StageBar | null;
   readonly where: string | null;
   readonly need: Need | null;
-  readonly next: string | null;
+  readonly ready: string | null;
   readonly hint: string;
   readonly onPress: (() => void) | null;
 }): React.JSX.Element {
@@ -123,12 +121,12 @@ export function PlantCard({
             </View>
           )}
         </View>
-        <TrailingWord need={need} next={next} />
+        <TrailingWord need={need} next={ready} />
         {onPress === null ? null : (
           <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
         )}
       </View>
-      <Line style={styles.stage} text={stage} />
+      <StageBarView bar={bar} />
       <Line lines={WHERE_LINES} style={styles.where} text={where} />
     </>
   );

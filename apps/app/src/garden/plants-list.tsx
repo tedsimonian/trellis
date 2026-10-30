@@ -52,10 +52,11 @@ export function PlantCards({
           count={plant.count}
           hint={SEE_HOW_THIS_PLANT_IS_DOING}
           key={plant.plantingId}
+          bar={plant.bar}
           look={plant.look}
           name={plant.label}
           need={plant.need}
-          next={plant.next}
+          ready={plant.ready}
           onPress={
             onOpenPlant === null
               ? null
@@ -63,7 +64,6 @@ export function PlantCards({
                   onOpenPlant(plant.plantingId);
                 }
           }
-          stage={plant.stage}
           where={plant.where}
         />
       ))}

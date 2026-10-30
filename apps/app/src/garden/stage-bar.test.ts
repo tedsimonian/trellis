@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import type { Planting } from '@trellis/domain';
+
+import { isReadyToPick, stageBarFor } from './stage-bar';
+
+const planting = (status: Planting['status'], stage: Planting['current_stage_key']): Planting =>
+  ({ status, current_stage_key: stage, source: 'seed' }) as unknown as Planting;
+
+const bought = (status: Planting['status'], stage: Planting['current_stage_key']): Planting =>
+  ({ status, current_stage_key: stage, source: 'seedling' }) as unknown as Planting;
+
+const REACHED: readonly (readonly [Planting['current_stage_key'], number])[] = [
+  ['sown', 1],
+  ['germinated', 2],
+  ['vegetative', 3],
+  ['flowering', 3],
+  ['fruiting', 3],
+  ['harvest', 4],
+];
+
+void test('the bar fills one step for each stage the plant has reached', () => {
+  const seen = REACHED.map(([stage]) => stageBarFor(planting('active', stage))?.reached);
+  assert.deepEqual(
+    seen,
+    REACHED.map(([, reached]) => reached),
+  );
+});
+
+void test('a plant still setting fruit is not ready to pick', () => {
+  const fruiting = stageBarFor(planting('active', 'fruiting'));
+  assert.ok(fruiting !== null && !isReadyToPick(fruiting));
+  const boughtFruiting = stageBarFor(bought('active', 'fruiting'));
+  assert.ok(boughtFruiting !== null && !isReadyToPick(boughtFruiting));
+});
+
+void test('only a picked planting reaches the last step', () => {
+  assert.equal(stageBarFor(planting('harvested', 'harvest'))?.reached, 5);
+  const ready = stageBarFor(planting('active', 'harvest'));
+  assert.ok(ready !== null && isReadyToPick(ready));
+});
+
+void test('a planned, failed or removed planting has no bar', () => {
+  assert.equal(stageBarFor(planting('planned', 'sown')), null);
+  assert.equal(stageBarFor(planting('failed', 'seedling')), null);
+  assert.equal(stageBarFor(planting('removed', 'vegetative')), null);
+});
+
+void test('a bought seedling has four steps and starts at Planted', () => {
+  assert.deepEqual(stageBarFor(bought('active', 'seedling')), {
+    steps: ['Planted', 'Growing', 'Ready', 'Picked'],
+    reached: 1,
+  });
+  assert.equal(stageBarFor(bought('active', 'vegetative'))?.reached, 2);
+  const ready = stageBarFor(bought('active', 'harvest'));
+  assert.ok(ready !== null && ready.reached === 3 && isReadyToPick(ready));
+  assert.equal(stageBarFor(bought('harvested', 'harvest'))?.reached, 4);
+  assert.equal(stageBarFor(planting('active', 'seedling'))?.steps[0], 'Sown');
+});
