@@ -290,7 +290,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
   crops: {
     basil: {
       slug: 'basil',
-      version: 7,
+      version: 8,
       common_name: 'Basil',
       scientific_name: 'Ocimum basilicum',
       gbif_usage_key: 2927096,
@@ -478,6 +478,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           min: 0,
           max: 0,
         },
+        soil_temp_germination_min_c: 15.6,
         soil_temp_germination_optimal_c: {
           min: 23.9,
           max: 29.4,
@@ -510,6 +511,15 @@ export const SEEDED_SEASON: WireSeededSeason = {
         confidence: 'medium',
         field_confidence: {},
         sources: [
+          {
+            tier: 1,
+            publisher: 'Penn State Extension',
+            title: 'Basil, A Summer Favorite',
+            url: 'https://extension.psu.edu/basil-a-summer-favorite',
+            read_on: '2026-10-31',
+            curator: 'ted',
+            locator: 'Planting, soil warmed to at least 60°F',
+          },
           {
             tier: 1,
             publisher: 'Utah State University Extension',
@@ -2873,7 +2883,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-08-21T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.vegetative.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [
               'cell:44.98,-93.26:2026-08-20',
               'cell:44.98,-93.26:2026-08-21',
@@ -2985,7 +2995,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-08-23T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.vegetative.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [
               'cell:44.98,-93.26:2026-08-22',
               'cell:44.98,-93.26:2026-08-23',
@@ -3090,7 +3100,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-08-25T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.vegetative.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: ['cell:44.98,-93.26:2026-08-24'],
             observations: [],
             precondition: 'less than 3/4 in of rain in the next 3 days',
@@ -3125,7 +3135,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-08-28T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -3285,7 +3295,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-08-31T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -3451,7 +3461,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-03T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -3531,7 +3541,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-02T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -3555,7 +3565,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-08T00:00:00.000Z',
           justification: {
             crop_fields: ['training.pinch_style'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the plant is still growing and has not been cut back this week',
@@ -3628,7 +3638,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-06T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -3892,7 +3902,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-09T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -4103,7 +4113,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-12T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -4213,7 +4223,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-11T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -4343,7 +4353,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-15T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -4504,7 +4514,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-14T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -4608,7 +4618,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-18T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -4742,7 +4752,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-17T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -4846,7 +4856,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-21T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -5060,7 +5070,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-21T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -5111,7 +5121,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-24T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -5241,7 +5251,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-23T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -5345,7 +5355,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-27T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -5455,7 +5465,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-26T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -5559,7 +5569,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-30T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -5720,7 +5730,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-29T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -5850,7 +5860,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-03T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -5984,7 +5994,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-02T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -6088,7 +6098,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-06T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -6198,7 +6208,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-05T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -6328,7 +6338,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-09T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -6566,7 +6576,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-09T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -6617,7 +6627,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-12T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',
@@ -6697,7 +6707,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-11T00:00:00.000Z',
           justification: {
             crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'less than 1 1/2 in of rain in the next 7 days',
@@ -6721,7 +6731,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-17T00:00:00.000Z',
           justification: {
             crop_fields: ['training.pinch_style'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the plant is still growing and has not been cut back this week',
@@ -6794,7 +6804,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-15T00:00:00.000Z',
           justification: {
             crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 7,
+            crop_version: 8,
             weather_rows: [],
             observations: [],
             precondition: 'the crop is at a usable size',

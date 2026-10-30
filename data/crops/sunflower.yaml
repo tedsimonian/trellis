@@ -10,7 +10,7 @@
 # more of them rather than to keep cutting one plant.
 
 slug: sunflower
-version: 5
+version: 6
 common_name: Sunflower
 scientific_name: Helianthus annuus
 crop_family: asteraceae
@@ -182,6 +182,9 @@ sowing:
   # Minnesota: "Plant seeds one inch deep." Missouri: "Plant seeds no deeper
   # than 1 inch." Iowa State direct seeds "1-2 inches deep". One inch is 25.4 mm
   # and two inches is 50.8 mm.
+  # Oregon State: when direct sowing, wait until "soil temperatures have
+  # reached at least 50°F". 50 F is 10.0 C.
+  soil_temp_germination_min_c: 10
   sow_depth_mm: { min: 25.4, max: 50.8 }
   # Minnesota and Missouri both give 7 to 10 days, Iowa State gives 1 to 2
   # weeks. The range covers all three.
@@ -206,6 +209,13 @@ sowing:
   field_confidence:
     sow_outdoor_weeks_relative_to_last_frost: low
   sources:
+    - tier: 1
+      publisher: Oregon State University Extension
+      title: Grow your own sunflowers
+      url: https://extension.oregonstate.edu/catalog/em-9866-grow-your-own-sunflowers
+      read_on: 2026-10-31
+      curator: ted
+      locator: Planting, direct sowing at soil of at least 50°F
     - tier: 1
       publisher: University of Missouri Extension
       title: Growing Sunflowers

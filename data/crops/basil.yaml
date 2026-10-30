@@ -6,7 +6,7 @@
 # date than the average last frost, and the difference is the whole plant.
 
 slug: basil
-version: 7
+version: 8
 common_name: Basil
 scientific_name: Ocimum basilicum
 gbif_usage_key: 2927096
@@ -204,6 +204,9 @@ sowing:
   sow_indoor_weeks_before_transplant: { min: 4, max: 6 }
   transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
   # Utah State: 75 to 85 F.
+  # Penn State: transplant or seed "after the soil has warmed to at least
+  # 60°F". 60 F is 15.6 C.
+  soil_temp_germination_min_c: 15.6
   soil_temp_germination_optimal_c: { min: 23.9, max: 29.4 }
   # Utah State says an eighth of an inch, Clemson says a quarter.
   sow_depth_mm: { min: 3.2, max: 6.4 }
@@ -223,6 +226,13 @@ sowing:
   row_spacing_cm: { min: 45.7, max: 91.4 }
   confidence: medium
   sources:
+    - tier: 1
+      publisher: Penn State Extension
+      title: Basil, A Summer Favorite
+      url: https://extension.psu.edu/basil-a-summer-favorite
+      read_on: 2026-10-31
+      curator: ted
+      locator: Planting, soil warmed to at least 60°F
     - tier: 1
       publisher: Utah State University Extension
       title: Basil in the Garden
