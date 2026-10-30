@@ -9,6 +9,7 @@ import { LENGTH, SUN, WIDTH } from './copy';
 
 import {
   ABOVE_LABEL,
+  ACROSS_THE_TOP,
   ALREADY_FILLED_LABEL,
   ALREADY_GROWING_LABEL,
   ANYTHING_OVER_BODY,
@@ -21,6 +22,7 @@ import {
   DO_YOU_HAVE_A_GROW_LIGHT,
   GROW_LIGHT_LABEL,
   HOURS_OF_SUN_ON_A_SUNNY_DAY,
+  HOW_BIG_IS_IT,
   HOW_MANY,
   IF_IT_NEEDS_FILLING,
   IF_SOMETHING_IS_GROWING,
@@ -60,6 +62,7 @@ export type QuestionId =
   | 'count'
   | 'lengthBandId'
   | 'widthBandId'
+  | 'planterSize'
   | 'depthBandId'
   | 'alreadyFilled'
   | 'alreadyGrowing'
@@ -79,6 +82,7 @@ export type Dimension = 'length' | 'width' | 'depth';
 export type Answered =
   | { readonly kind: 'choice'; readonly options: readonly ChoiceOption[] }
   | { readonly kind: 'band'; readonly dimension: Dimension }
+  | { readonly kind: 'planter' }
   | { readonly kind: 'count' };
 
 export interface Question {
@@ -238,7 +242,18 @@ function sizeQuestions(kind: ContainerKind): readonly Question[] {
     body: NEAR_ENOUGH_IS_FINE,
     answered: { kind: 'band', dimension: 'depth' },
   };
-  if (!isPlot(kind)) return [depth];
+  if (!isPlot(kind)) {
+    return [
+      {
+        id: 'planterSize',
+        question: 2,
+        title: HOW_BIG_IS_IT,
+        body: ACROSS_THE_TOP,
+        answered: { kind: 'planter' },
+      },
+      depth,
+    ];
+  }
   return [
     {
       id: 'lengthBandId',

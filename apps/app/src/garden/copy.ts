@@ -2,6 +2,7 @@ import {
   formatMeasurement,
   type Exposure,
   type Measurement,
+  type PlanterSize,
   type PlantingStatus,
   type StageKey,
   type UnitPreferences,
@@ -10,7 +11,7 @@ import type { CapacityBasis } from '@trellis/task-engine';
 
 import { dayAndShortMonth } from '../model/calendar';
 import { bearingFromDegrees } from '../model/answers';
-import { BEARING_WORD } from './onboarding-copy';
+import { BEARING_WORD, PLANTER_SIZE_NAME } from './onboarding-copy';
 import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage';
 
@@ -597,10 +598,16 @@ export function containerSizeClause(
     readonly depth: Measurement | null;
     readonly length: Measurement | null;
     readonly width: Measurement | null;
+    readonly planter: PlanterSize | null;
   },
   units: UnitPreferences,
 ): string {
-  const said = [acrossClause(size.length, size.width, units), soilDepthClause(size.depth, units)];
+  const said = [
+    size.planter === null
+      ? acrossClause(size.length, size.width, units)
+      : PLANTER_SIZE_NAME[size.planter].toLowerCase(),
+    soilDepthClause(size.depth, units),
+  ];
   const clauses = said.filter((clause) => clause !== null);
   return clauses.length === 0 ? SIZE_NOT_SAID_YET : clauses.join(', ');
 }

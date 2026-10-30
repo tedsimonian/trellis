@@ -3,7 +3,7 @@ import {
   type ContainerLengthBand,
   type UnitSystem,
 } from './generated/enums.js';
-import { bedVolumeLitres, type Container } from './garden.js';
+import { bedVolumeLitres, isPlot, type Container } from './garden.js';
 import {
   formatMeasurement,
   toMillimetres,
@@ -219,7 +219,8 @@ export function figuresFrom(container: Container): ContainerFigures {
   const depthCm = statedFigure(container, 'depth');
   const lengthCm = statedFigure(container, 'length');
   const widthCm = statedFigure(container, 'width');
-  return { depthCm, lengthCm, widthCm, volumeL: volumeOf(lengthCm, widthCm, depthCm) };
+  const volumeL = isPlot(container.kind) ? volumeOf(lengthCm, widthCm, depthCm) : null;
+  return { depthCm, lengthCm, widthCm, volumeL };
 }
 
 function sideFigures(figures: ContainerFigures): Partial<Container> {
@@ -237,4 +238,37 @@ export function redrawn(container: Container): Container {
     ...sideFigures(figures),
     ...(figures.volumeL === null ? {} : { volume_l: figures.volumeL }),
   };
+}
+
+export const PLANTER_SIZES = ['small', 'medium', 'large'] as const;
+
+export type PlanterSize = (typeof PLANTER_SIZES)[number];
+
+export const USUAL_PLANTER_SIZE: PlanterSize = 'medium';
+
+const PLANTER_ACROSS_CM: Readonly<Record<PlanterSize, number>> = {
+  small: 25,
+  medium: 40,
+  large: 60,
+};
+
+export function planterAcrossCm(size: PlanterSize): number {
+  return PLANTER_ACROSS_CM[size];
+}
+
+export function planterSizeOf(container: Container): PlanterSize | null {
+  if (isPlot(container.kind)) return null;
+  const { length_cm, width_cm } = container;
+  return (
+    PLANTER_SIZES.find(
+      (size) => PLANTER_ACROSS_CM[size] === length_cm && PLANTER_ACROSS_CM[size] === width_cm,
+    ) ?? null
+  );
+}
+
+export function planterSides(size: PlanterSize): {
+  readonly length_cm: number;
+  readonly width_cm: number;
+} {
+  return { length_cm: PLANTER_ACROSS_CM[size], width_cm: PLANTER_ACROSS_CM[size] };
 }

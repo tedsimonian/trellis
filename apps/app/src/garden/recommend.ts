@@ -1,8 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   CONTAINER_TYPES_BY_KIND,
+  isPlot,
+  USUAL_PLANTER_SIZE,
   type ContainerKind,
   type Exposure,
+  type PlanterSize,
   type UnitPreferences,
   type UnitSystem,
 } from '@trellis/domain';
@@ -98,6 +101,10 @@ function withinRoom(
   });
 }
 
+function planterSizeFor(kind: ContainerKind, said: PlanterSize | null): PlanterSize | null {
+  return isPlot(kind) ? null : (said ?? USUAL_PLANTER_SIZE);
+}
+
 function editedFor(
   plan: ContainerPlan,
   answers: OnboardingAnswers,
@@ -109,7 +116,7 @@ function editedFor(
     edited.type !== null && CONTAINER_TYPES_BY_KIND[kind].includes(edited.type)
       ? edited.type
       : null;
-  return { ...edited, kind, type };
+  return { ...edited, kind, type, planterSize: planterSizeFor(kind, edited.planterSize) };
 }
 
 function recommendedFor(group: Group, exposure: Exposure): ContainerPlan {
@@ -119,6 +126,7 @@ function recommendedFor(group: Group, exposure: Exposure): ContainerPlan {
     kind: kindFor(group.slugs, exposure),
     type: null,
     material: null,
+    planterSize: null,
     depthBandId: group.key === NO_DEPTH_STATED ? null : group.key,
     lengthBandId: null,
     widthBandId: null,

@@ -5,6 +5,8 @@ import {
   type ContainerKind,
   type ContainerType,
   type GardenSpace,
+  planterSides,
+  type PlanterSize,
   type UnitPreferences,
 } from '@trellis/domain';
 
@@ -24,6 +26,7 @@ export interface AddContainerAnswers {
   readonly containerType: ContainerType | null;
   readonly material: MaterialAnswer | null;
   readonly count: number | null;
+  readonly planterSize: PlanterSize | null;
   readonly lengthBandId: string | null;
   readonly widthBandId: string | null;
   readonly depthBandId: string | null;
@@ -37,6 +40,7 @@ export const NOTHING_SAID: AddContainerAnswers = {
   containerType: null,
   material: null,
   count: null,
+  planterSize: null,
   lengthBandId: null,
   widthBandId: null,
   depthBandId: null,
@@ -52,6 +56,7 @@ const ABOUT_THE_CONTAINER = [
   'containerType',
   'material',
   'count',
+  'planterSize',
   'lengthBandId',
   'widthBandId',
   'depthBandId',
@@ -127,7 +132,15 @@ export function containerFrom(
     ...filledAnswered(containerKind, answers.alreadyFilled),
     ...depth,
     ...sidesOf(containerKind, answers, depthCm, units),
+    ...planterOf(containerKind, answers.planterSize),
   });
+}
+
+function planterOf(
+  kind: ContainerKind,
+  size: PlanterSize | null,
+): Readonly<Record<string, number>> {
+  return isPlot(kind) || size === null ? {} : planterSides(size);
 }
 
 function typeOf(type: ContainerType | null): { readonly type?: ContainerType } {
