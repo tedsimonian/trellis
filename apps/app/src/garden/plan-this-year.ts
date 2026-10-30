@@ -44,10 +44,7 @@ function endedInAnEarlierYear(planting: Planting, year: number): boolean {
 }
 
 function plannedFor(planting: Planting, year: number): boolean {
-  return (
-    (planting.status === 'active' || planting.status === 'planned') &&
-    seasonYearOf(planting) === year
-  );
+  return seasonYearOf(planting) === year;
 }
 
 function inPlanningSeason(space: GardenSpace, climate: ClimateCell, today: CalendarDay): boolean {
