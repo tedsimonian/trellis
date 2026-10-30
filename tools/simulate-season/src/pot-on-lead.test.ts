@@ -7,6 +7,7 @@ import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
+  type CalendarDay,
   defaultUnitPreferences,
   forecastSchema,
   formatIsoDate,
@@ -40,13 +41,13 @@ const seedling: GardenSpace = {
       source: 'seedling',
       status: 'active',
       current_stage_key: 'seedling',
-      stage_entered_on: '2027-03-01',
+      stage_entered_on: FIRST_DAY,
       raised_under_cover: true,
     },
   ],
 };
 
-function potOnOn(day: string): 'released' | 'held' | 'absent' {
+function potOnOn(day: CalendarDay): 'released' | 'held' | 'absent' {
   const outcome = runDay({
     at: parseIsoDate(day),
     today: day,
@@ -67,7 +68,7 @@ function potOnOn(day: string): 'released' | 'held' | 'absent' {
 }
 
 const days = Array.from({ length: 100 }, (_, index) =>
-  formatIsoDate(addDays(parseIsoDate('2027-03-01'), index)),
+  calendarDay(formatIsoDate(addDays(parseIsoDate('2027-03-01'), index))),
 );
 
 void test('a seedling is potted on early but not in the two weeks before planting out', () => {
