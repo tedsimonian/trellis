@@ -146,6 +146,7 @@ import {
   HARVEST_TEMPLATE_BY_CATEGORY,
   HEAT_TEMPLATE_BY_RESPONSE,
   heatReliefSteps,
+  lastDayTemplateOf,
 } from './templates.js';
 
 const HOURS_PER_DAY = 24;
@@ -2840,6 +2841,12 @@ function acquireIsHeld(
   return true;
 }
 
+function acquireTemplateFor(templateId: string, bounds: BandedWindow, inHandBy: Date): string {
+  const lastDay = lastDayTemplateOf(templateId);
+  if (lastDay === null) return templateId;
+  return bounds.end.getTime() < endOfLastDay(inHandBy).getTime() ? templateId : lastDay;
+}
+
 function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const { context } = builder;
   const dates = acquisitionDates(need, passDay(context));
@@ -2871,7 +2878,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
       planting_id: need.item.planting.id,
       family: 'acquire',
       rule_id: acquireRuleId(need.supply),
-      template_id: copy.templateId,
+      template_id: acquireTemplateFor(copy.templateId, bounds, inHandBy),
       slot_values: copy.slots,
       weather_dependent: false,
       window_start: bounds.start,

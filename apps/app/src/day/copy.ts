@@ -76,6 +76,16 @@ export function deadlineKicker(
   return LAST_DAY_KICKERS[Math.max(deadline.days, 0)] ?? unweatheredKicker(deadline);
 }
 
+export const WINDOW_OPENS_TODAY = 'Today';
+
+export function windowFromLabel(day: string): string {
+  return `From ${day}`;
+}
+
+export function windowLastDayLabel(day: string): string {
+  return `Last day ${day}`;
+}
+
 export function daysPastSentence(days: number): string {
   if (days <= 0) return LATE_AND_STILL_OPEN;
   const late = days === 1 ? '1 day late' : `${String(days)} days late`;

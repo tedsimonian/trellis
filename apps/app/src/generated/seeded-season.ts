@@ -2642,7 +2642,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           planting_id: 'planting-radish-second',
           family: 'acquire',
           rule_id: 'acquire.seed',
-          template_id: 'acquire.seed.sowing_open',
+          template_id: 'acquire.seed.sowing_open.last_day',
           slot_values: {
             plant_name: 'radish',
             plant_count: 40,

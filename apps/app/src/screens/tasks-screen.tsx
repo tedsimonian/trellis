@@ -16,6 +16,7 @@ import type { Season } from '../model/season';
 import type { Removal } from '../model/what-goes';
 import { askOn, noticeOn, type DayScreen, type Stage } from '../day/state';
 import type { DayRow } from '../day/listing';
+import { batchLine } from '../day/batch';
 import { confirmationOf } from '../day/confirmation';
 import { useAnswering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
@@ -147,6 +148,7 @@ function OpenTask({
     <View style={styles.open}>
       <TaskCard
         at={at}
+        batch={batchLine(task, season)}
         onPress={() => {
           onOpenTask(task.id);
         }}
@@ -212,6 +214,7 @@ function DayList({
         return (
           <ClosedTaskRow
             at={opened.at}
+            batch={batchLine(task, opened.season)}
             key={task.id}
             onOpen={() => {
               onChoose(task.id);

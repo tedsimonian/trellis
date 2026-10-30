@@ -6,6 +6,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
+import { batchLine } from '../day/batch';
 import { statusRole, type StatusRole } from '../day/card';
 import {
   crossesAYear,
@@ -56,6 +57,7 @@ export interface SeasonSheetRow {
   readonly task: Task;
   readonly sentence: string;
   readonly place: string | null;
+  readonly batch: string | null;
   readonly when: string;
   readonly status: StatusRole | null;
   readonly today: boolean;
@@ -162,13 +164,18 @@ function dimmed(job: Job, date: CalendarDay): boolean {
   return (daysBetween(job.due, date) ?? 0) > UNDIMMED_PAST_DAYS;
 }
 
-function rowOf(job: Job, date: CalendarDay, at: Date, place: string | null): SeasonSheetRow {
+interface RowPlacing {
+  readonly place: string | null;
+  readonly batch: string | null;
+}
+
+function rowOf(job: Job, date: CalendarDay, at: Date, placing: RowPlacing): SeasonSheetRow {
   const when = whenLabel(job, date, at);
   return {
     id: job.key,
     task: job.governing,
     sentence: job.governing.headline,
-    place,
+    ...placing,
     when,
     status: job.done ? null : statusRole(job.governing, at),
     today: when === WHEN_TODAY,
@@ -270,7 +277,10 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
   const naming = input.season.spaces.length >= SPACES_WORTH_NAMING;
   const dated = jobs.map((job) => ({
     due: job.due,
-    row: rowOf(job, input.date, input.at, naming ? placeOf(input.season, job.governing) : null),
+    row: rowOf(job, input.date, input.at, {
+      place: naming ? placeOf(input.season, job.governing) : null,
+      batch: batchLine(job.governing, input.season),
+    }),
   }));
   const { daysLeft } = seasonPosition(input.season, input.date);
   const thisMonth = monthKey(input.date);

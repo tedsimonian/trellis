@@ -64,6 +64,10 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.space.md,
       paddingVertical: tokens.space.sm,
     },
+    batch: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
     closedPressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
@@ -88,10 +92,12 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export function ClosedTaskRow({
   task,
   at,
+  batch = null,
   onOpen,
 }: {
   readonly task: Task;
   readonly at: Date;
+  readonly batch?: string | null;
   readonly onOpen: () => void;
 }): React.JSX.Element {
   const scheme = useScheme();
@@ -107,6 +113,7 @@ export function ClosedTaskRow({
       <View style={styles.closedText}>
         <StatusLine mark={kicker.mark} phrase={kicker.phrase} role={kicker.role} />
         <Text style={styles.headline}>{task.headline}</Text>
+        {batch === null ? null : <Text style={styles.batch}>{batch}</Text>}
       </View>
       <View style={POINTS_DOWN}>
         <ChevronIcon color={color('text.muted', scheme)} size={ROW_GLYPH_SIZE} />

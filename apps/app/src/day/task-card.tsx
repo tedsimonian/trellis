@@ -43,6 +43,11 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleLarge'),
       color: color('text.primary', scheme),
     },
+    batch: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      marginTop: tokens.space['2xs'],
+    },
     headlineOnTheDay: {
       ...textStyle('displayStage'),
       color: color('text.primary', scheme),
@@ -73,10 +78,6 @@ function createStyles(scheme: ColorScheme) {
 }
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-function kickerStates(task: Task, at: Date, onTheDay: boolean, sentence: string): boolean {
-  return onTheDay && statusKicker(task, at).phrase === sentence;
-}
 
 function LateLine({
   task,
@@ -111,7 +112,7 @@ function CardFoot({
   if (bar !== null) {
     return (
       <View style={styles.window}>
-        <WindowBar bar={bar} statedAbove={kickerStates(task, at, onTheDay, bar.sentence)} />
+        <WindowBar bar={bar} />
       </View>
     );
   }
@@ -153,18 +154,21 @@ function CardContent({
   units,
   onTheDay,
   done,
+  batch,
 }: {
   readonly task: Task;
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly onTheDay: boolean;
   readonly done: boolean;
+  readonly batch: string | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <>
       <CardKicker at={at} onTheDay={onTheDay} task={task} />
       <Text style={onTheDay ? styles.headlineOnTheDay : styles.headline}>{task.headline}</Text>
+      {batch === null ? null : <Text style={styles.batch}>{batch}</Text>}
       <FrostMarkedText
         runs={markFreezing(task.card_body, freezingFigures(task, units))}
         style={styles.body}
@@ -181,6 +185,7 @@ export function TaskCard({
   surface = 'elsewhere',
   onPress,
   done = false,
+  batch = null,
 }: {
   readonly task: Task;
   readonly at: Date;
@@ -188,11 +193,19 @@ export function TaskCard({
   readonly surface?: TaskCardSurface;
   readonly onPress?: () => void;
   readonly done?: boolean;
+  readonly batch?: string | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const box = useCardBox(task, statusRole(task, at), done);
   const content = (
-    <CardContent at={at} done={done} onTheDay={surface === 'day'} task={task} units={units} />
+    <CardContent
+      at={at}
+      batch={batch}
+      done={done}
+      onTheDay={surface === 'day'}
+      task={task}
+      units={units}
+    />
   );
 
   if (onPress === undefined) return <View style={box}>{content}</View>;
