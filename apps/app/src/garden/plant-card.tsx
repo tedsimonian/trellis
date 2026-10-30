@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import type { Need } from './attention';
 import { CropIcon, type CropLook } from './crop-icon';
@@ -55,6 +55,10 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
       gap: tokens.space.xs,
     },
+    stage: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
     where: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
@@ -64,10 +68,28 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+function Line({
+  text,
+  style,
+  lines,
+}: {
+  readonly text: string | null;
+  readonly style: TextStyle;
+  readonly lines?: number;
+}): React.JSX.Element | null {
+  if (text === null) return null;
+  return (
+    <Text numberOfLines={lines} style={style}>
+      {text}
+    </Text>
+  );
+}
+
 export function PlantCard({
   name,
   look,
   count,
+  stage,
   where,
   need,
   next,
@@ -77,6 +99,7 @@ export function PlantCard({
   readonly name: string;
   readonly look: CropLook;
   readonly count: number | null;
+  readonly stage: string | null;
   readonly where: string | null;
   readonly need: Need | null;
   readonly next: string | null;
@@ -105,11 +128,8 @@ export function PlantCard({
           <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
         )}
       </View>
-      {where === null ? null : (
-        <Text numberOfLines={WHERE_LINES} style={styles.where}>
-          {where}
-        </Text>
-      )}
+      <Line style={styles.stage} text={stage} />
+      <Line lines={WHERE_LINES} style={styles.where} text={where} />
     </>
   );
 

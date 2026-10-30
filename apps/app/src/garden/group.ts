@@ -10,7 +10,7 @@ import {
 } from '@trellis/domain';
 
 import { cropLook, type CropLook } from './crop-icon';
-import { batchRowLabel, plantRowLabel } from './copy';
+import { batchRowLabel, plantRowLabel, rowStageWord } from './copy';
 import { sowingClosedOn } from './sowing-closed';
 import {
   drawnStateOf,
@@ -29,6 +29,7 @@ export interface PlantGroup {
   readonly count: number;
   readonly state: GroupState;
   readonly label: string;
+  readonly stageWord: string | null;
   readonly shownCount: number | null;
 }
 
@@ -76,6 +77,7 @@ function groupOf(
   if (crop === undefined) return null;
   const state = groupStateOf(planting, where.closedOn);
   const label = plantRowLabel(crop.common_name, state);
+  const sownOn = where.ordinal === NOT_A_BATCH ? undefined : planting.started_on;
   return {
     plantingId: planting.id,
     containerId: planting.container_id,
@@ -83,11 +85,9 @@ function groupOf(
     look: cropLook(crop),
     count: planting.quantity,
     state,
+    stageWord: rowStageWord(planting.current_stage_key, state, sownOn !== undefined),
     shownCount: state === COUNTED ? planting.quantity : null,
-    label:
-      where.ordinal === NOT_A_BATCH
-        ? label
-        : batchRowLabel(label, planting.started_on, where.ordinal),
+    label: where.ordinal === NOT_A_BATCH ? label : batchRowLabel(label, sownOn, where.ordinal),
   };
 }
 

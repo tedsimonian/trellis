@@ -18,6 +18,7 @@ import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
 import { plantActionsFor, type PlantAction } from './plant-actions';
 import { waitingToSow, type WaitingToSow } from './sowing-opens';
+import { plantTimeline, type DoneJob, type Timeline } from './timeline';
 
 export interface PlantContainer {
   readonly containerId: string;
@@ -50,6 +51,7 @@ export interface PlantDetail {
   readonly comingUp: readonly ComingUp[];
   readonly tasks: readonly Task[];
   readonly waiting: WaitingToSow | null;
+  readonly timeline: Timeline;
 }
 
 function containerOf(
@@ -87,6 +89,29 @@ function stagesOf(garden: Garden, planting: Planting, shown: CalendarDay): reado
   return crop === undefined ? [] : labelled(stagesToPick(crop, planting, shown));
 }
 
+function timelineOf(
+  planting: Planting,
+  crop: CropRecord | undefined,
+  context: {
+    readonly shown: CalendarDay;
+    readonly done: readonly DoneJob[];
+    readonly readyAbout: CalendarDay | null;
+  },
+): Timeline {
+  return plantTimeline({
+    source: planting.source,
+    startedOn: planting.started_on ?? null,
+    done: context.done,
+    stagesAhead: crop === undefined ? [] : stagesAhead(crop, planting, context.shown),
+    readyAbout: context.readyAbout,
+    ended: isOver(planting.status),
+  });
+}
+
+function isOver(status: PlantingStatus): boolean {
+  return status === 'failed' || status === 'removed' || status === 'harvested';
+}
+
 export function plantDetail(
   space: GardenSpace,
   garden: Garden,
@@ -97,6 +122,8 @@ export function plantDetail(
     readonly held: readonly HeldNote[];
     readonly units: UnitPreferences;
     readonly comingUp: readonly ComingUp[];
+    readonly done: readonly DoneJob[];
+    readonly readyAbout: CalendarDay | null;
   },
 ): PlantDetail | null {
   const groups = plantGroups(space, garden.crops, garden.climate, context.shown);
@@ -104,6 +131,7 @@ export function plantDetail(
   const planting = space.plantings.find((held) => held.id === plantingId);
   if (group === null || planting === undefined) return null;
   const stages = stagesOf(garden, planting, context.shown);
+  const crop = garden.crops.get(planting.crop_slug);
   return {
     spaceId: space.id,
     plantingId,
@@ -119,5 +147,6 @@ export function plantDetail(
     comingUp: context.comingUp,
     tasks: tasksOn(tasks, plantingId),
     waiting: waitingToSow(space, garden.crops, context.held, plantingId),
+    timeline: timelineOf(planting, crop, context),
   };
 }
