@@ -112,9 +112,10 @@ export function countWordCapitalised(count: number): string {
 
 export const SEASON_CONTROL_LABEL = 'Season';
 
-export function finishedSentence(total: number, allDone: boolean): string {
-  if (!allDone) return EVERYTHING_FOR_TODAY;
-  return total === 1 ? 'All done.' : `All ${String(total)} done.`;
+export function finishedSentence(total: number, allDone: boolean, more: number): string {
+  if (allDone) return total === 1 ? 'All done.' : `All ${String(total)} done.`;
+  if (more > 0) return total === 1 ? 'Answered.' : `All ${String(total)} answered.`;
+  return EVERYTHING_FOR_TODAY;
 }
 
 export const MORE_FOR_TODAY = 'More for today';
