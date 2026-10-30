@@ -207,6 +207,7 @@ interface PlanterWatering {
   readonly item: ResolvedPlanting;
   readonly family: WateringFamily;
   readonly facts: WaterFacts;
+  readonly resting?: true;
 }
 
 type WateringFamily = 'water.outdoor' | 'water.indoor' | 'water.greenhouse';
@@ -1638,6 +1639,19 @@ function giveWater(
   SINGLE_PUSH[family](builder, item, facts);
 }
 
+function holdWatering(
+  builder: Builder,
+  family: WateringFamily,
+  item: ResolvedPlanting,
+  facts: WaterFacts,
+  held: HoldDecision,
+): void {
+  hold(builder, family, item, held.reason, { note: held.note, said: held.said });
+  if (growsInAPlanter(builder.context, item.planting)) {
+    builder.planters.push({ item, family, facts, resting: true });
+  }
+}
+
 function isWateredByHand(
   context: GenerationContext,
   crop: CropRecord,
@@ -1656,7 +1670,7 @@ function ruleWaterIndoor(builder: Builder, item: ResolvedPlanting): void {
 
   const held = wateredRecentlyHold(context, crop, planting, facts);
   if (held !== null) {
-    hold(builder, 'water.indoor', item, held.reason, { note: held.note, said: held.said });
+    holdWatering(builder, 'water.indoor', item, facts, held);
     return;
   }
   giveWater(builder, item, 'water.indoor', facts);
@@ -2058,14 +2072,20 @@ function lastPickingCards(picking: readonly ResolvedPlanting[]): readonly FrostC
 function coverCards(
   context: GenerationContext,
   speaker: ResolvedPlanting | null,
+  covered: readonly ResolvedPlanting[],
 ): readonly FrostCard[] {
   if (speaker === null) return [];
+  const names = new Set(
+    covered
+      .filter((item) => needsFrostCover(context, item))
+      .map(({ crop }) => crop.common_name.toLowerCase()),
+  );
   return [
     {
       item: speaker,
       ruleId: 'frost.protect.cover',
       templateId: frostTemplateFor(context),
-      named: { plant_name: speaker.crop.common_name.toLowerCase() },
+      named: { plant_name: namePhrase([...names]) },
       variant: '',
     },
   ];
@@ -2079,7 +2099,10 @@ function frostCardsFor(
   const picking = pickedBeforeTheFrost(context, frost.group, night.day.date);
   const covered =
     night.band === 'high' ? frost.group.filter((item) => !picking.includes(item)) : frost.group;
-  return [...lastPickingCards(picking), ...coverCards(context, frostSpeakerIn(context, covered))];
+  return [
+    ...lastPickingCards(picking),
+    ...coverCards(context, frostSpeakerIn(context, covered), covered),
+  ];
 }
 
 function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
@@ -2646,6 +2669,23 @@ function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, labe
   return `the ${label} had to be here by ${by}, which has already passed`;
 }
 
+function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
+  if (need.supply !== 'plant') return false;
+  const cold = coldNightHold(builder.context, need.item.crop, need.item.planting);
+  if (cold === null) return false;
+  hold(builder, 'acquire', need.item, cold);
+  return true;
+}
+
+function acquireIsHeldBack(
+  builder: Builder,
+  need: SupplyNeed,
+  dates: AcquisitionDates,
+  label: string,
+): boolean {
+  return acquireIsHeld(builder, need, dates, label) || heldByColdNights(builder, need);
+}
+
 function acquireIsHeld(
   builder: Builder,
   need: SupplyNeed,
@@ -2678,7 +2718,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
     });
     return;
   }
-  if (acquireIsHeld(builder, need, dates, label)) return;
+  if (acquireIsHeldBack(builder, need, dates, label)) return;
 
   const day = passDay(context);
   const start = day.getTime() > opens.getTime() ? day : opens;
@@ -2740,7 +2780,7 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
 
   const held = wateredRecentlyHold(context, crop, planting, facts);
   if (held !== null) {
-    hold(builder, 'water.greenhouse', item, held.reason, { note: held.note });
+    holdWatering(builder, 'water.greenhouse', item, facts, held);
     return;
   }
   giveWater(builder, item, 'water.greenhouse', facts);
@@ -3140,9 +3180,34 @@ function onAnOpenCard(context: GenerationContext, planter: PlanterWatering): boo
 }
 
 function plantersToAsk(builder: Builder, family: WateringFamily): readonly PlanterWatering[] {
-  const due = builder.planters.filter((one) => one.family === family);
+  const due = builder.planters.filter((one) => one.family === family && one.resting !== true);
   const fresh = due.filter((one) => !onAnOpenCard(builder.context, one));
-  return fresh.length === 0 ? due.slice(0, 1) : fresh;
+  const asked = fresh.length === 0 ? due.slice(0, 1) : fresh;
+  return withPlantsSharingThePlanter(builder, family, asked);
+}
+
+function withPlantsSharingThePlanter(
+  builder: Builder,
+  family: WateringFamily,
+  due: readonly PlanterWatering[],
+): readonly PlanterWatering[] {
+  if (family === 'water.outdoor' || due.length === 0) return due;
+  const containers = new Set(due.map(({ item }) => containerKey(item.planting)));
+  const asked = new Set(due.map(({ item }) => item.planting.id));
+  const sharing = builder.planters.filter(
+    (one) =>
+      one.resting === true &&
+      one.family === family &&
+      containers.has(containerKey(one.item.planting)) &&
+      !asked.has(one.item.planting.id),
+  );
+  if (sharing.length === 0) return due;
+  const pulledIn = new Set(sharing.map(({ item }) => item.planting.id));
+  const kept = builder.held.filter(
+    (one) => one.family !== family || !pulledIn.has(one.planting_id),
+  );
+  builder.held.splice(0, builder.held.length, ...kept);
+  return [...due, ...sharing];
 }
 
 function ruleWaterPlanters(builder: Builder): void {
@@ -3175,7 +3240,13 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
 
 export function generateCandidates(context: GenerationContext): GenerationResult {
   if (isResting(context.space)) return { candidates: [], held: [] };
-  const builder: Builder = { context, candidates: [], held: [], planters: [], planterSlot: null };
+  const builder: Builder = {
+    context,
+    candidates: [],
+    held: [],
+    planters: [],
+    planterSlot: null,
+  };
   const items = resolvePlantings(context);
   for (const rule of CONTAINER_RULES) rule(builder, items);
   for (const item of items) {
