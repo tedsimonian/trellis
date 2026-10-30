@@ -79,3 +79,11 @@ void test('a card to sow the next batch names no earlier sowing', () => {
 void test('a harvest round across the bed names no sowing', () => {
   assert.equal(batchLine(taskFor('a', 'harvest.round'), TWO_SOWINGS), null);
 });
+
+void test('a hardening-off card moves every batch of the crop and names none', () => {
+  assert.equal(batchLine(taskFor('b', 'harden_off.first_day'), TWO_SOWINGS), null);
+});
+
+void test('a question about a missed job names no sowing', () => {
+  assert.equal(batchLine(taskFor('a', 'observe.confirm.missed_job'), TWO_SOWINGS), null);
+});

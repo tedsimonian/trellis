@@ -33,7 +33,6 @@ function labelOf(held: Held, crops: Season['crops']): string | null {
 const ONE_SOWING_FAMILIES: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
   'sow.direct',
   'sow.indoor',
-  'harden_off',
   'transplant',
   'graft',
   'pot_on',
@@ -42,7 +41,6 @@ const ONE_SOWING_FAMILIES: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
   'prune.pinch',
   'pollinate',
   'harvest',
-  'observe.confirm',
   'end_of_life',
 ]);
 
