@@ -1,6 +1,5 @@
 import { parseArgs } from 'node:util';
 
-import { createAgentLayer } from '@trellis/agent';
 import {
   projectRefIn,
   refuseAProjectThatIsGone,
@@ -58,7 +57,6 @@ function report(at: Date, swept: SweepResult, pass: PassResult): string {
         reason: entry.reason,
       })),
       released: pass.released.map((task) => ({ id: task.id, headline: task.headline })),
-      degradedReason: pass.degradedReason,
       interrupt: pass.interrupt,
     },
     null,
@@ -80,11 +78,10 @@ export async function run(argv: readonly string[]): Promise<number> {
   const env = loadEngineEnv();
   await refuseAGoneProject(env.SUPABASE_URL);
   const client = createEngineClient();
-  const agent = await createAgentLayer({ now: () => at });
   const push = createPushSender(env.EXPO_ACCESS_TOKEN);
 
   const swept = await runExpirySweep(client, spaceId, at);
-  const pass = await runSpacePass(client, agent, push, spaceId, at);
+  const pass = await runSpacePass(client, push, spaceId, at);
   if (pass === null) throw new Error(`${spaceId} names no live garden space in this project.`);
 
   console.log(report(at, swept, pass));

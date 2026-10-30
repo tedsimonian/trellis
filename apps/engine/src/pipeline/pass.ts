@@ -1,4 +1,3 @@
-import type { AgentLayer, AgentRunRecord } from '@trellis/agent';
 import {
   dateOrderOf,
   differenceInDays,
@@ -33,26 +32,19 @@ import { readJobGrounds, readPhoneAnswers } from '../read/answers.js';
 import { candidateKey, readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
 import { readNotificationAnswers } from '../read/reach.js';
 import { WHOLE_RECORD, type CropFault } from '../read/space.js';
-import { readDiaryWindow, readRecentTasks } from '../read/recent.js';
 import { readUnansweredTasks } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
-import { calendarDayIn } from '../timezone.js';
 import { promoteTasks, recordCandidates, type ApprovedCandidate } from '../write/promote.js';
-import { writeAgentRun } from '../write/runs.js';
 import { setTaskStatus, type StatusChange } from '../write/status.js';
 import { assemblePass } from './assemble.js';
-import { writeClauses } from './clause.js';
-import { reviewCandidates } from './review.js';
 import { isStillOpen, judgeTheDay } from './judge.js';
 import { cancellationsToFile, type Cancellation } from './revalidate.js';
-import { forecastSummary, gardenSummary } from './summary.js';
 
 export interface PassResult {
   readonly gardenSpaceId: string;
   readonly cancelled: readonly Cancellation[];
   readonly judged: readonly JudgedCandidate[];
   readonly released: readonly Task[];
-  readonly degradedReason: string | null;
   readonly interrupt: DeliveryOutcome | null;
   readonly skipped: readonly CropFault[];
 }
@@ -113,6 +105,8 @@ function refuseUnrenderable(
 
 const NO_SUCH_SPACE = null;
 
+const APPROVED_WITHOUT_REVIEW = 'approved by the validator; no model reviews tasks';
+
 function linesFor(cancellation: Cancellation): StatusDiaryLines {
   const { task, said, statusReason } = cancellation;
   return statusReason === 'superseded_by_new_task'
@@ -142,17 +136,6 @@ async function cancelAll(
   at: Date,
 ): Promise<void> {
   for (const cancellation of cancellations) await cancelOne(client, cancellation, at);
-}
-
-async function recordRuns(
-  client: EngineClient,
-  runs: readonly (AgentRunRecord | null)[],
-  profileId: string,
-  spaceId: string,
-): Promise<void> {
-  for (const run of runs) {
-    if (run !== null) await writeAgentRun(client, run, profileId, spaceId);
-  }
 }
 
 function approvedWithRows(
@@ -195,26 +178,15 @@ function judgedAlready(
   return judged;
 }
 
-function withClauses(
-  judged: readonly JudgedCandidate[],
-  clauseById: ReadonlyMap<string, TaskCandidate>,
-): readonly JudgedCandidate[] {
-  return judged.map((entry) => {
-    const written = clauseById.get(entry.candidate.id);
-    return written === undefined ? entry : { ...entry, candidate: written };
-  });
-}
-
 export async function runSpacePass(
   client: EngineClient,
-  agent: AgentLayer,
   push: PushSender,
   spaceId: string,
   at: Date,
 ): Promise<PassResult | null> {
   const assembled = await assemblePass(client, spaceId, at);
   if (assembled === null) return NO_SUCH_SPACE;
-  const { context, state, forecast } = assembled;
+  const { context, state } = assembled;
   const dateOrder = dateOrderOf(state.profile.locale);
 
   const answers = await readPhoneAnswers(client, [spaceId], context.openTasks);
@@ -231,39 +203,18 @@ export async function runSpacePass(
   );
   const unjudged = validated.filter((candidate) => !decided.has(candidateKey(candidate, at)));
 
-  const review = await reviewCandidates(agent.reviewer, unjudged, {
-    garden_space_id: spaceId,
-    today: calendarDayIn(state.space.location.timezone, at),
-    garden_summary: gardenSummary(state.space),
-    forecast_summary: forecastSummary(forecast, context.units),
-    diary: await readDiaryWindow(client, spaceId, at, state.space.location.timezone),
-    recent_tasks: await readRecentTasks(client, spaceId, at, state.space.location.timezone),
-  });
-  await recordRuns(client, [review.run], state.profile.id, spaceId);
+  const approved = unjudged.map((candidate): JudgedCandidate => ({
+    candidate,
+    status: 'approved',
+    reason: APPROVED_WITHOUT_REVIEW,
+  }));
+  const refused = refuseUnrenderable(approved, context.space, at, context.units, dateOrder);
 
-  const refused = refuseUnrenderable(review.judged, context.space, at, context.units, dateOrder);
-  const approvedCandidates = refused.judged
-    .filter((entry) => entry.status === 'approved')
-    .map((entry) => entry.candidate);
-  const clauses = await writeClauses(agent.clauseWriter, approvedCandidates, {
-    forecast: context.forecast,
-    today: context.today,
-    exposure: context.space.exposure,
-    units: context.units,
-    dateOrder,
-  });
-  await recordRuns(client, clauses.runs, state.profile.id, spaceId);
-
-  const clauseById = new Map(clauses.candidates.map((candidate) => [candidate.id, candidate]));
   const rejected = validatorJudged.filter(
     (entry) => entry.status === 'rejected' && !decided.has(candidateKey(entry.candidate, at)),
   );
   const guarded = refuseUnrenderable(
-    [
-      ...rejected,
-      ...withClauses(refused.judged, clauseById),
-      ...judgedAlready(candidates, decided, at),
-    ],
+    [...rejected, ...refused.judged, ...judgedAlready(candidates, decided, at)],
     context.space,
     at,
     context.units,
@@ -304,7 +255,6 @@ export async function runSpacePass(
     cancelled: cancellations,
     judged,
     released,
-    degradedReason: review.degradedReason,
     interrupt,
     skipped: [...state.skipped, ...refused.skipped, ...guarded.skipped],
   };

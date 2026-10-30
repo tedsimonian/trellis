@@ -95,11 +95,11 @@ a held write is an answer or removal not yet sent, waiting out its Undo.
 limit, and a subscription limit. `packages/domain/src/time-investment.ts`,
 `packages/domain/src/constants.ts`, `packages/domain/src/entitlements.ts`
 
-**Degraded** — The engine ran with no model reachable and used the validator
-alone. Urgent work still goes out. Not the phone failing to reach the engine.
-`apps/engine/src/pipeline/review.ts`
+**Degraded** — The model layer ran with no model reachable. The engine no longer
+calls a model (`decisions/0052`), so every task passes on the validator alone. Not
+the phone failing to reach the engine. `packages/agent/src/review.ts`
 
-**Pass** — One run of the engine over one space. The model step inside it is
+**Pass** — One run of the engine over one space. A model step inside it was
 also called a pass, and so is a body of future work in the crop data.
 `apps/engine/src/pipeline/pass.ts`
 

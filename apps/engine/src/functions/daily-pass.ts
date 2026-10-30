@@ -1,5 +1,3 @@
-import { createAgentLayer } from '@trellis/agent';
-
 import { loadEngineEnv } from '../env.js';
 import { createPushSender } from '../notify/push.js';
 
@@ -87,7 +85,6 @@ function passSummary(spaceId: string, result: SpacePass | null) {
       spaceId,
       released: 0,
       cancelled: 0,
-      degraded: null,
       interrupt: null,
       skipped: [] as readonly CropFault[],
     };
@@ -96,7 +93,6 @@ function passSummary(spaceId: string, result: SpacePass | null) {
     spaceId,
     released: result.released.length,
     cancelled: result.cancelled.length,
-    degraded: result.degradedReason,
     interrupt: result.interrupt?.kind ?? null,
     skipped: result.skipped,
   };
@@ -115,7 +111,6 @@ export const dailyPass = inngest.createFunction(
     );
     if (due.length === 0) return { at: at.toISOString(), spaces: 0 };
 
-    const agent = await createAgentLayer({ now: () => at });
     const push = createPushSender(loadEngineEnv().EXPO_ACCESS_TOKEN);
     const passes: ReturnType<typeof passSummary>[] = [];
     const failed: SpaceFailure[] = [];
@@ -127,7 +122,7 @@ export const dailyPass = inngest.createFunction(
         });
         passes.push(
           await step.run(`pass-${spaceId}`, async () => {
-            return passSummary(spaceId, await runSpacePass(client, agent, push, spaceId, at));
+            return passSummary(spaceId, await runSpacePass(client, push, spaceId, at));
           }),
         );
       });

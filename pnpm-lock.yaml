@@ -183,9 +183,6 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.112.2
         version: 2.112.2(@opentelemetry/api@1.9.1)
-      '@trellis/agent':
-        specifier: workspace:*
-        version: link:../../packages/agent
       '@trellis/climate':
         specifier: workspace:*
         version: link:../../packages/climate

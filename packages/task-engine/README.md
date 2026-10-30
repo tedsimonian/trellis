@@ -22,6 +22,9 @@ Their judgments live one to a file: `frost-anchor.ts` anchors a sowing window to
 `capacity.ts` decides whether a crop fits a container, `watering.ts` and `hardening.ts` and the
 rest each own one task's state. `templates.ts` holds the wording, `synthesise.ts` fills its slots.
 
+`establishedWeatherClauses`, `jobWeather` and `renderedSlots` are what the model layer's weather
+clause step reads, kept for when it comes back (`decisions/0052`).
+
 There is no command. `pnpm simulate:season` drives it over a recorded season.
 
 ## Contributing
