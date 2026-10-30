@@ -1,4 +1,4 @@
-# 0054 — Indoors a seedling is not potted on
+# 0055 — Indoors a seedling is not potted on
 
 Amends `decisions/0039` and `decisions/0044`. Picked on the product audit, gap 12.
 

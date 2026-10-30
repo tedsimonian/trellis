@@ -48,31 +48,25 @@ const planter: Container = {
   quantity: positiveInt(1),
 };
 
-function indoorKaleAt(
-  stage: 'germinated' | 'seedling',
-  planters: Container = planter,
-  plants = 5,
-): GardenSpace {
-  return {
-    ...alone,
-    exposure: 'indoor',
-    containers: [planters],
-    plantings: [
-      {
-        ...tomato,
-        crop_slug: 'kale',
-        container_id: planters.id,
-        quantity: positiveInt(plants),
-        source: 'seed',
-        status: 'active',
-        current_stage_key: stage,
-        stage_entered_on: FIRST_DAY,
-        started_on: FIRST_DAY,
-        raised_under_cover: true,
-      },
-    ],
-  };
-}
+const indoorKale: GardenSpace = {
+  ...alone,
+  exposure: 'indoor',
+  containers: [planter],
+  plantings: [
+    {
+      ...tomato,
+      crop_slug: 'kale',
+      container_id: planter.id,
+      quantity: positiveInt(5),
+      source: 'seed',
+      status: 'active',
+      current_stage_key: 'germinated',
+      stage_entered_on: FIRST_DAY,
+      started_on: FIRST_DAY,
+      raised_under_cover: true,
+    },
+  ],
+};
 
 function releasedOn(space: GardenSpace, offset: number): readonly Task[] {
   const today = calendarDay(formatIsoDate(addDays(parseIsoDate(FIRST_DAY), offset)));
@@ -94,8 +88,6 @@ function releasedOn(space: GardenSpace, offset: number): readonly Task[] {
 }
 
 void test('indoor kale is not potted on before it moves to its planter', () => {
-  const tasks = Array.from({ length: 60 }, (_, offset) =>
-    releasedOn(indoorKaleAt('germinated'), offset),
-  ).flat();
+  const tasks = Array.from({ length: 60 }, (_, offset) => releasedOn(indoorKale, offset)).flat();
   assert.equal(tasks.filter((task) => task.template_id.startsWith('pot_on')).length, 0);
 });
