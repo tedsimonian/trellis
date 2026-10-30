@@ -48,17 +48,21 @@ const planter: Container = {
   quantity: positiveInt(1),
 };
 
-function indoorKaleAt(stage: 'germinated' | 'seedling'): GardenSpace {
+function indoorKaleAt(
+  stage: 'germinated' | 'seedling',
+  planters: Container = planter,
+  plants = 5,
+): GardenSpace {
   return {
     ...alone,
     exposure: 'indoor',
-    containers: [planter],
+    containers: [planters],
     plantings: [
       {
         ...tomato,
         crop_slug: 'kale',
-        container_id: planter.id,
-        quantity: positiveInt(5),
+        container_id: planters.id,
+        quantity: positiveInt(plants),
         source: 'seed',
         status: 'active',
         current_stage_key: stage,
@@ -68,6 +72,13 @@ function indoorKaleAt(stage: 'germinated' | 'seedling'): GardenSpace {
       },
     ],
   };
+}
+
+function moveInto(space: GardenSpace): Task {
+  const tasks = Array.from({ length: 60 }, (_, offset) => releasedOn(space, offset)).flat();
+  const move = tasks.find((task) => task.template_id.startsWith('transplant.'));
+  assert.ok(move, 'the kale is moved into its planter');
+  return move;
 }
 
 function releasedOn(space: GardenSpace, offset: number): readonly Task[] {
@@ -97,10 +108,13 @@ void test('indoor kale is not potted on before it moves to its planter', () => {
 });
 
 void test('the move into a single planter does not say "in each"', () => {
-  const tasks = Array.from({ length: 60 }, (_, offset) =>
-    releasedOn(indoorKaleAt('seedling'), offset),
-  ).flat();
-  const move = tasks.find((task) => task.template_id.startsWith('transplant.'));
-  assert.ok(move, 'the kale is moved into its planter');
-  assert.doesNotMatch(move.card_body, /in each/);
+  assert.doesNotMatch(moveInto(indoorKaleAt('seedling')).card_body, /in each/);
+});
+
+void test('the move into several full planters says how many go in each', () => {
+  const pots: Container = { ...planter, label: 'Pot', quantity: positiveInt(3) };
+  assert.match(
+    moveInto(indoorKaleAt('seedling', pots, 6)).card_body,
+    /^Into each of 3 pots, 2 plants,/,
+  );
 });

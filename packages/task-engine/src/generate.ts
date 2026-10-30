@@ -440,7 +440,7 @@ function spacingSlots(
     const filled = Math.ceil(planting.quantity / each);
     return {
       plants_per_container: each,
-      ...(filled < container.quantity
+      ...(filled > 1 || filled < container.quantity
         ? { container_label: partOfPlanters(container, filled) }
         : {}),
     };
