@@ -1,11 +1,5 @@
-import {
-  WEEKLY_RELEASE_WINDOW_DAYS,
-  addDays,
-  countsTowardTheWeeklyBudget,
-  diaryLines,
-  type Task,
-} from '@trellis/domain';
-import { TEMPLATES_BY_ID } from '@trellis/task-engine';
+import { WEEKLY_RELEASE_WINDOW_DAYS, addDays, diaryLines, type Task } from '@trellis/domain';
+import { TEMPLATES_BY_ID, countsTowardTheWeek } from '@trellis/task-engine';
 
 import { taskRowSchema, type TaskRow } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
@@ -123,10 +117,7 @@ export async function countReleasedThisWeek(
         .gt('created_at', from.toISOString()),
     templateOnlySchema,
   );
-  return rows.filter((row) => {
-    const family = TEMPLATES_BY_ID.get(row.template_id)?.family;
-    return family === undefined || countsTowardTheWeeklyBudget(family);
-  }).length;
+  return rows.filter(countsTowardTheWeek).length;
 }
 
 export async function readOpenTasksAcross(

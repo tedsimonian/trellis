@@ -22,6 +22,7 @@ import {
   type Task,
   type TaskFamily,
   type WeeklyTimeBudget,
+  weeklyReleaseCap,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -29,7 +30,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { countsTowardTheWeek, runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from './simulate.js';
@@ -183,4 +184,30 @@ await test('a seed card that pays for a sowing does not use up the week', async 
   const families = day.released.map((one) => one.family);
   assert.ok(families.includes('sow.indoor'));
   assert.equal(families.filter((family) => family === 'acquire').length, 2);
+});
+
+await test('seed cards released one day leave the next days of the week for other jobs', async () => {
+  const spaces = await loadSpaceFiles(['fixtures/minneapolis-nine-crop-bed.yaml']);
+  const [account] = spaces;
+  assert.ok(account);
+  const first = calendarDay('2027-03-01');
+  const last = calendarDay('2027-03-07');
+  const { cell: climate } = await loadGuardedCell(account, first);
+  const { resolutions } = simulateSeason({
+    spaces,
+    crops,
+    climate,
+    recording,
+    units: unitPreferencesFrom(account),
+    timeBudget: 'ten_minutes',
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from: first,
+    to: last,
+  });
+  const cap = weeklyReleaseCap(TEN_MINUTES ?? 0);
+  const onDayOne = resolutions.filter((entry) => entry.releasedOn === first);
+  assert.ok(onDayOne.filter((entry) => entry.family === 'acquire').length >= cap);
+  const later = resolutions.filter((entry) => entry.releasedOn > first);
+  assert.equal(later.filter((entry) => countsTowardTheWeek(entry.task)).length, cap);
 });

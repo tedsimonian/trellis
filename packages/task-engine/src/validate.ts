@@ -5,7 +5,6 @@ import {
   WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   WITHHOLDING_COST_BY_FAMILY,
-  countsTowardTheWeeklyBudget,
   weeklyReleaseCap,
   type JudgedCandidate,
   type SlotValue,
@@ -23,7 +22,7 @@ import {
   supersessionReplacements,
 } from './weather-supersession.js';
 import { oneTimeJobIsDone } from './once.js';
-import { fundsJob } from './supply.js';
+import { countsTowardTheWeek, fundsJob } from './supply.js';
 import { isTheSameJob, repeatsTheJob } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
@@ -296,7 +295,7 @@ function countsAgainstTheWeek(
   candidate: TaskCandidate,
   unwithholdable: ReadonlySet<TaskCandidate>,
 ): boolean {
-  return !unwithholdable.has(candidate) && countsTowardTheWeeklyBudget(candidate.family);
+  return !unwithholdable.has(candidate) && countsTowardTheWeek(candidate);
 }
 
 function weeklyBudgetReason(

@@ -8,7 +8,10 @@ import {
   type SupplyKind,
   type TaskCandidate,
   type TaskFamily,
+  countsTowardTheWeeklyBudget,
 } from '@trellis/domain';
+
+import { TEMPLATES_BY_ID } from './templates.js';
 
 const ACQUIRE_RULE_STEM = 'acquire';
 
@@ -104,6 +107,14 @@ const FAMILIES_FUNDED_BY_SUPPLY: Readonly<Record<SupplyKind, readonly TaskFamily
   container: ['sow.direct', 'sow.indoor', 'sow.succession', 'pot_on', 'transplant'],
   support: ['support'],
 };
+
+export function countsTowardTheWeek(card: Pick<TaskCandidate, 'template_id'>): boolean {
+  const template = TEMPLATES_BY_ID.get(card.template_id);
+  if (template === undefined) return true;
+  const supply = SUPPLY_BY_RULE_ID[template.work_group];
+  const families = supply === undefined ? [] : FAMILIES_FUNDED_BY_SUPPLY[supply];
+  return [template.family, ...families].every(countsTowardTheWeeklyBudget);
+}
 
 export function fundsJob(
   space: GardenSpace,
