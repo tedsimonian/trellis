@@ -5,6 +5,7 @@ import {
   WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   WITHHOLDING_COST_BY_FAMILY,
+  countsTowardTheWeeklyBudget,
   weeklyReleaseCap,
   type JudgedCandidate,
   type SlotValue,
@@ -294,7 +295,10 @@ function weeklyBudgetReason(
 ): string | null {
   if (context.minutesAWeek === null) return null;
   const cap = weeklyReleaseCap(context.minutesAWeek);
-  if (context.releasedThisWeek + accepted.length < cap) return null;
+  const acceptedAgainstTheBudget = accepted.filter((one) =>
+    countsTowardTheWeeklyBudget(one.family),
+  ).length;
+  if (context.releasedThisWeek + acceptedAgainstTheBudget < cap) return null;
   return (
     `this gardener asked for ${String(cap)} jobs a week and has already had ` +
     `${String(context.releasedThisWeek)} in the last ${String(WEEKLY_RELEASE_WINDOW_DAYS)} days`

@@ -2,6 +2,7 @@ import {
   addDays,
   type CalendarDay,
   type ClimateCell,
+  countsTowardTheWeeklyBudget,
   defaultUnitPreferences,
   FORECAST_HORIZON_DAYS,
   type ForecastReading,
@@ -22,6 +23,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ForecastReach } from './context.js';
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
+import { familyOf } from './templates.js';
 import type { SeasonWeather } from './frost-anchor.js';
 import {
   frostNightHasGone,
@@ -87,7 +89,10 @@ function openIn(
 
 function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
   const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return tasks.filter((task) => task.created_at.getTime() > from).length;
+  return tasks.filter(
+    (task) =>
+      task.created_at.getTime() > from && countsTowardTheWeeklyBudget(familyOf(task.template_id)),
+  ).length;
 }
 
 interface ForecastOnADay {

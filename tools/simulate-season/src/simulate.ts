@@ -12,6 +12,7 @@ import {
   lastUsableDate,
   minutesAWeekForBand,
   parseIsoDate,
+  countsTowardTheWeeklyBudget,
   positiveInt,
   type PositiveInt,
   readForecast,
@@ -134,7 +135,9 @@ function openIn(resolutions: readonly Resolution[], spaceId: string, at: Date): 
 
 function releasedInTheWeekBefore(resolutions: readonly Resolution[], at: Date): number {
   const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return resolutions.filter((entry) => entry.task.created_at.getTime() > from).length;
+  return resolutions.filter(
+    (entry) => entry.task.created_at.getTime() > from && countsTowardTheWeeklyBudget(entry.family),
+  ).length;
 }
 
 function doesItToday(run: SeasonRun, entry: Resolution, at: Date): boolean {
