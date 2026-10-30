@@ -10704,7 +10704,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'harvest',
         entry_condition: {
           kind: 'elapsed_days',
-          days: 42,
+          days: 21,
         },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'half_hardy',

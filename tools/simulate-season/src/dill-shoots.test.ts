@@ -4,7 +4,13 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, parseIsoDate, readForecast } from '@trellis/domain';
+import {
+  calendarDay,
+  differenceInDays,
+  forecastSchema,
+  parseIsoDate,
+  readForecast,
+} from '@trellis/domain';
 import {
   loadGuardedCell,
   loadSpaceFiles,
@@ -14,13 +20,14 @@ import {
 import { runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
+import { simulateSeason } from './simulate.js';
+
 const SOWN_ON = calendarDay('2027-05-01');
 
-async function questionsOn(day: string): Promise<readonly string[]> {
+async function dillSown() {
   const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
   assert.ok(loaded);
-  const today = calendarDay(day);
-  const space = {
+  return {
     ...loaded,
     plantings: loaded.plantings.map((planting) => ({
       ...planting,
@@ -31,6 +38,11 @@ async function questionsOn(day: string): Promise<readonly string[]> {
       started_on: SOWN_ON,
     })),
   };
+}
+
+async function questionsOn(day: string): Promise<readonly string[]> {
+  const space = await dillSown();
+  const today = calendarDay(day);
   const recording = readForecast(
     forecastSchema.parse(
       JSON.parse(
@@ -65,4 +77,32 @@ await test('sown dill is not asked about shoots before its shortest germination'
 
 await test('sown dill is asked whether shoots are up once germination can have finished', async () => {
   assert.deepEqual(await questionsOn('2027-05-10'), ['observe.confirm.germinated']);
+});
+
+async function firstHarvestDaysAfterSowing(): Promise<number> {
+  const space = await dillSown();
+  const recording = forecastSchema.parse(
+    JSON.parse(
+      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+    ),
+  );
+  const season = simulateSeason({
+    spaces: [space],
+    crops: indexCropsBySlug(await loadValidatedCrops()),
+    climate: (await loadGuardedCell(space, SOWN_ON)).cell,
+    recording,
+    units: unitPreferencesFrom(space),
+    timeBudget: null,
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from: SOWN_ON,
+  });
+  const firstHarvest = season.resolutions.find((entry) => entry.family === 'harvest');
+  assert.ok(firstHarvest);
+  return differenceInDays(parseIsoDate(SOWN_ON), parseIsoDate(firstHarvest.releasedOn));
+}
+
+await test('dill answered as soon as it is asked is first harvested 6 to 8 weeks after sowing', async () => {
+  const days = await firstHarvestDaysAfterSowing();
+  assert.ok(days >= 42 && days <= 56, `first harvest ${String(days)} days after sowing`);
 });
