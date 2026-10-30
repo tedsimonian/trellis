@@ -294,3 +294,42 @@ await test('answered tasks do not count toward the open task cap', () => {
   }
   assert.ok(releasedOn(date, allAnswered) > releasedOn(date, new Set()));
 });
+
+await test('tasks answered on the phone do not count toward the server open task cap', () => {
+  const seed = aTaskOf('acquire.seed');
+  const fillerOn = (date: CalendarDay): readonly Task[] =>
+    Array.from({ length: TASK_VOLUME_CAPS.maxOpenPerSpace }, (_, index) => ({
+      ...seed,
+      id: `filler-${String(index)}`,
+      window_start: parseIsoDate(date),
+      window_end: addDays(parseIsoDate(date), 30),
+    }));
+  const waterOn = (date: CalendarDay) => {
+    const filler = fillerOn(date);
+    return judgeTheDay(
+      {
+        at: parseIsoDate(date),
+        today: date,
+        units,
+        space,
+        crops,
+        climate,
+        forecast: readForecast(recording),
+        forecastReach: 'reaches_today',
+        minutesAWeek: null,
+        openTasks: filler,
+        answered: new Set(),
+        unanswered: [],
+        releasedToday: 0,
+        releasedThisWeek: 0,
+      },
+      filler.map((task) => anAnswerOn(task, 'acquire.seed', 'done')),
+      [],
+    ).judged.find((judged) => judged.candidate.template_id.startsWith('water.'));
+  };
+  let date = FIRST_DAY;
+  while (waterOn(date) === undefined && date < '2027-10-01') {
+    date = nextDay(date);
+  }
+  assert.equal(waterOn(date)?.status, 'validated');
+});

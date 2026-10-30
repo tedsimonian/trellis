@@ -55,7 +55,11 @@ export function judgeTheDay(
   );
 
   const { judged, validated } = validateCandidates(
-    { ...context, openTasks: context.openTasks.filter(isStillOpen(proposed)) },
+    {
+      ...context,
+      answered: settled,
+      openTasks: context.openTasks.filter(isStillOpen(proposed)),
+    },
     candidates,
     supersededTasks(proposed),
   );
