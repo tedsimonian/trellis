@@ -515,7 +515,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   basil: {
     slug: 'basil',
-    version: 7,
+    version: 8,
     common_name: 'Basil',
     scientific_name: 'Ocimum basilicum',
     gbif_usage_key: 2927096,
@@ -703,6 +703,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      soil_temp_germination_min_c: 15.6,
       soil_temp_germination_optimal_c: {
         min: 23.9,
         max: 29.4,
@@ -735,6 +736,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       confidence: 'medium',
       field_confidence: {},
       sources: [
+        {
+          tier: 1,
+          publisher: 'Penn State Extension',
+          title: 'Basil, A Summer Favorite',
+          url: 'https://extension.psu.edu/basil-a-summer-favorite',
+          read_on: '2026-10-31',
+          curator: 'ted',
+          locator: 'Planting, soil warmed to at least 60°F',
+        },
         {
           tier: 1,
           publisher: 'Utah State University Extension',
@@ -18170,7 +18180,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   sunflower: {
     slug: 'sunflower',
-    version: 5,
+    version: 6,
     common_name: 'Sunflower',
     scientific_name: 'Helianthus annuus',
     crop_family: 'asteraceae',
@@ -18321,6 +18331,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      soil_temp_germination_min_c: 10,
       sow_depth_mm: {
         min: 25.4,
         max: 50.8,
@@ -18347,6 +18358,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         sow_outdoor_weeks_relative_to_last_frost: 'low',
       },
       sources: [
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension',
+          title: 'Grow your own sunflowers',
+          url: 'https://extension.oregonstate.edu/catalog/em-9866-grow-your-own-sunflowers',
+          read_on: '2026-10-31',
+          curator: 'ted',
+          locator: 'Planting, direct sowing at soil of at least 50°F',
+        },
         {
           tier: 1,
           publisher: 'University of Missouri Extension',
