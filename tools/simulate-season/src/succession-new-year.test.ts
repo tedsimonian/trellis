@@ -11,6 +11,7 @@ import {
   forecastSchema,
   formatIsoDate,
   parseIsoDate,
+  positiveInt,
   readForecast,
   type GardenSpace,
 } from '@trellis/domain';
@@ -29,11 +30,11 @@ const space: GardenSpace = {
       ...firstPlanting,
       crop_slug: 'bush-bean',
       cultivar: undefined,
-      quantity: 12,
+      quantity: positiveInt(12),
       current_stage_key: 'vegetative',
-      stage_entered_on: '2027-06-15',
-      started_on: '2027-06-01',
-      last_watered_on: '2027-06-10',
+      stage_entered_on: calendarDay('2027-06-15'),
+      started_on: calendarDay('2027-06-01'),
+      last_watered_on: calendarDay('2027-06-10'),
     },
   ],
 };
@@ -75,5 +76,5 @@ void test('no another-batch sowing card is offered across New Year before the sp
 });
 
 void test('the next batch is offered once it falls due inside the open window', () => {
-  assert.notDeepEqual(successionCardsFrom('2027-06-15', 45), []);
+  assert.notDeepEqual(successionCardsFrom(calendarDay('2027-06-15'), 45), []);
 });
