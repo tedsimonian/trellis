@@ -118,3 +118,8 @@ void test('the move into several full planters says how many go in each', () => 
     /^Into each of 3 pots, 2 plants,/,
   );
 });
+
+void test('the move never names more planters than the gardener has', () => {
+  const pots: Container = { ...planter, label: 'Pot', quantity: positiveInt(3) };
+  assert.match(moveInto(indoorKaleAt('seedling', pots, 30)).card_body, /^Into each of 3 pots, /);
+});

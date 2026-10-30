@@ -437,7 +437,7 @@ function spacingSlots(
     ).length;
     const room = plantsPerContainerFor({ container, crop, sharing });
     const each = Math.min(Math.ceil(planting.quantity / container.quantity), room);
-    const filled = Math.ceil(planting.quantity / each);
+    const filled = Math.min(Math.ceil(planting.quantity / each), container.quantity);
     return {
       plants_per_container: each,
       ...(filled > 1 || filled < container.quantity
