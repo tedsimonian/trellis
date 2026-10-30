@@ -41,11 +41,17 @@ const ONE_SOWING_FAMILIES: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
   'prune.pinch',
   'pollinate',
   'harvest',
+  'observe.confirm',
   'end_of_life',
 ]);
 
+const GROUP_TEMPLATES: ReadonlySet<string> = new Set([
+  HARVEST_ROUND_TEMPLATE,
+  'observe.confirm.missed_job',
+]);
+
 function namesOneSowing(task: Task): boolean {
-  if (task.template_id === HARVEST_ROUND_TEMPLATE) return false;
+  if (GROUP_TEMPLATES.has(task.template_id)) return false;
   return ONE_SOWING_FAMILIES.has(familyOf(task.template_id));
 }
 

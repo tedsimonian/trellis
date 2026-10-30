@@ -87,3 +87,10 @@ void test('a hardening-off card moves every batch of the crop and names none', (
 void test('a question about a missed job names no sowing', () => {
   assert.equal(batchLine(taskFor('a', 'observe.confirm.missed_job'), TWO_SOWINGS), null);
 });
+
+void test('a stage check asks about one sowing and names it', () => {
+  assert.equal(
+    batchLine(taskFor('b', 'observe.confirm.germinated'), TWO_SOWINGS),
+    'Radish, sown Apr 27',
+  );
+});
