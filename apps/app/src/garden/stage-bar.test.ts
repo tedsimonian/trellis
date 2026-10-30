@@ -48,13 +48,28 @@ void test('a planned, failed or removed planting has no bar', () => {
 });
 
 void test('a bought seedling has four steps and starts at Planted', () => {
-  assert.deepEqual(stageBarFor(bought('active', 'seedling')), {
-    steps: ['Planted', 'Growing', 'Ready', 'Picked'],
-    reached: 1,
-  });
+  const bar = stageBarFor(bought('active', 'seedling'));
+  assert.deepEqual(bar?.steps, ['Planted', 'Growing', 'Ready', 'Picked']);
+  assert.equal(bar.reached, 1);
   assert.equal(stageBarFor(bought('active', 'vegetative'))?.reached, 2);
   const ready = stageBarFor(bought('active', 'harvest'));
   assert.ok(ready !== null && ready.reached === 3 && isReadyToPick(ready));
   assert.equal(stageBarFor(bought('harvested', 'harvest'))?.reached, 4);
   assert.equal(stageBarFor(planting('active', 'seedling'))?.steps[0], 'Sown');
+});
+
+void test('each step has one of the five shapes, and a bought seedling skips the seed', () => {
+  assert.deepEqual(stageBarFor(planting('active', 'sown'))?.shapes, [
+    'seed',
+    'sprout',
+    'leafy',
+    'fruit',
+    'picked',
+  ]);
+  assert.deepEqual(stageBarFor(bought('active', 'sown'))?.shapes, [
+    'sprout',
+    'leafy',
+    'fruit',
+    'picked',
+  ]);
 });

@@ -4,8 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { stageBarLabel } from './copy';
 import type { StageBar } from './stage-bar';
 import { textStyle, useThemed } from '../ui/theme';
+import { StageDrawing } from './stage-drawing';
 
 const SEGMENT_HEIGHT = 6;
+
+const DRAWING_SIZE = 28;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -26,6 +29,14 @@ function createStyles(scheme: ColorScheme) {
     segmentReached: {
       backgroundColor: color('status.growth.base', scheme),
     },
+    drawings: {
+      flexDirection: 'row',
+      gap: tokens.space['2xs'],
+    },
+    drawing: {
+      alignItems: 'center',
+      flex: 1,
+    },
     labels: {
       flexDirection: 'row',
       gap: tokens.space['2xs'],
@@ -44,7 +55,13 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-export function StageBarView({ bar }: { readonly bar: StageBar | null }): React.JSX.Element | null {
+export function StageBarView({
+  bar,
+  tint,
+}: {
+  readonly bar: StageBar | null;
+  readonly tint: string;
+}): React.JSX.Element | null {
   const styles = useThemed(THEMES);
   if (bar === null) return null;
   const total = bar.steps.length;
@@ -56,6 +73,18 @@ export function StageBarView({ bar }: { readonly bar: StageBar | null }): React.
       accessibilityLabel={stageBarLabel(current, bar.reached, total)}
       importantForAccessibility="yes"
     >
+      <View style={styles.drawings}>
+        {bar.steps.map((step, at) => (
+          <View key={step} style={styles.drawing}>
+            <StageDrawing
+              faded={at >= bar.reached}
+              shape={bar.shapes[at] ?? 'seed'}
+              size={DRAWING_SIZE}
+              tint={tint}
+            />
+          </View>
+        ))}
+      </View>
       <View style={styles.bar}>
         {bar.steps.map((step, at) => (
           <View key={step} style={[styles.segment, at < bar.reached && styles.segmentReached]} />

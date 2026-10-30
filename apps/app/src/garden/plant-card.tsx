@@ -126,7 +126,7 @@ export function PlantCard({
           <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
         )}
       </View>
-      <StageBarView bar={bar} />
+      <StageBarView bar={bar} tint={look.part} />
       <Line lines={WHERE_LINES} style={styles.where} text={where} />
     </>
   );

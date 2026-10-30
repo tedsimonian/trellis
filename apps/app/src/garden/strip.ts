@@ -5,6 +5,7 @@ import { isContainerResting, isResting } from '@trellis/domain';
 import type { Garden } from './garden';
 import { stripStageWord } from './copy';
 import { drawnStateOf, isInTheGround, PLANNED } from './stage';
+import { shapeOf, type StageShape } from './stage-shape';
 
 export interface StripPot {
   readonly key: string;
@@ -12,9 +13,10 @@ export interface StripPot {
   readonly plantingId: string;
   readonly kind: ContainerKind;
   readonly count: number;
-  readonly slug: string;
   readonly cropName: string;
   readonly stage: string;
+  readonly shape: StageShape;
+  readonly tint: string;
   readonly planned: boolean;
 }
 
@@ -31,16 +33,18 @@ function potFrom(
   lead: Planting,
   crop: CropRecord,
 ): StripPot {
-  const planned = drawnStateOf(lead) === PLANNED;
+  const state = drawnStateOf(lead);
+  const planned = state === PLANNED;
   return {
     key: `${space.id}:${container.id}`,
     spaceId: space.id,
     plantingId: lead.id,
     kind: container.kind,
     count: container.quantity,
-    slug: crop.slug,
     cropName: crop.common_name,
     stage: stripStageWord(planned ? null : lead.current_stage_key),
+    shape: shapeOf(state),
+    tint: crop.appearance.crop_part,
     planned,
   };
 }
