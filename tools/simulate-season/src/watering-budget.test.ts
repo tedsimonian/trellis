@@ -30,7 +30,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { countsTowardTheWeek, runDay } from '@trellis/task-engine';
+import { countsTowardTheWeek, releasedAgainstTheWeek, runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from './simulate.js';
@@ -208,6 +208,38 @@ await test('seed cards released one day leave the next days of the week for othe
   const cap = weeklyReleaseCap(TEN_MINUTES ?? 0);
   const onDayOne = resolutions.filter((entry) => entry.releasedOn === first);
   assert.ok(onDayOne.filter((entry) => entry.family === 'acquire').length >= cap);
-  const later = resolutions.filter((entry) => entry.releasedOn > first);
-  assert.equal(later.filter((entry) => countsTowardTheWeek(entry.task)).length, cap);
+  assert.equal(releasedAgainstTheWeek(onDayOne.map((entry) => entry.task)), 0);
+  assert.equal(releasedAgainstTheWeek(resolutions.map((entry) => entry.task)), cap);
+});
+
+async function broccoliAlone(): Promise<GardenSpace> {
+  const [space] = await loadSpaceFiles(['fixtures/minneapolis-nine-crop-bed.yaml']);
+  assert.ok(space);
+  return { ...space, plantings: space.plantings.filter((one) => one.id === 'planting-broccoli') };
+}
+
+await test('a seed card for a sowing still weeks away waits for the weekly budget', async () => {
+  const space = await broccoliAlone();
+  const cap = weeklyReleaseCap(TEN_MINUTES ?? 0);
+  const early = await dayOn(space, calendarDay('2027-03-10'), [], cap);
+  assert.deepEqual(early.released, []);
+  assert.ok(
+    early.judged.some(
+      (one) =>
+        one.candidate.family === 'acquire' && one.reason?.startsWith('this gardener asked for'),
+    ),
+  );
+  const sowingDay = await dayOn(space, calendarDay('2027-03-27'), [], cap);
+  assert.deepEqual(sowingDay.released.map((one) => one.family).sort(), ['acquire', 'sow.direct']);
+});
+
+await test('a compost card counts toward the week unless it pays for the sowing of its own plant', () => {
+  const compost = { template_id: 'acquire.growing_medium', planting_id: 'tomato' };
+  const transplant = { template_id: 'transplant.plant_out', planting_id: 'tomato' };
+  const sowing = { template_id: 'sow.direct.open_window', planting_id: 'tomato' };
+  const otherSowing = { template_id: 'sow.direct.open_window', planting_id: 'basil' };
+  assert.equal(countsTowardTheWeek(compost, [compost, transplant]), true);
+  assert.equal(countsTowardTheWeek(compost, [compost, otherSowing]), true);
+  assert.equal(countsTowardTheWeek(compost, [compost]), true);
+  assert.equal(countsTowardTheWeek(compost, [compost, sowing]), false);
 });

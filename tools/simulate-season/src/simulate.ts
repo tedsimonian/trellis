@@ -44,7 +44,7 @@ import {
   spaceAfterSuccessionSowing,
   stageObservedBy,
   supplyAcquiredBy,
-  countsTowardTheWeek,
+  releasedAgainstTheWeek,
   type DayOutcome,
   type ForecastReach,
   type HeldCandidate,
@@ -135,9 +135,9 @@ function openIn(resolutions: readonly Resolution[], spaceId: string, at: Date): 
 
 function releasedInTheWeekBefore(resolutions: readonly Resolution[], at: Date): number {
   const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return resolutions.filter(
-    (entry) => entry.task.created_at.getTime() > from && countsTowardTheWeek(entry.task),
-  ).length;
+  return releasedAgainstTheWeek(
+    resolutions.map((entry) => entry.task).filter((task) => task.created_at.getTime() > from),
+  );
 }
 
 function doesItToday(run: SeasonRun, entry: Resolution, at: Date): boolean {

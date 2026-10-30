@@ -9,6 +9,7 @@ import {
   type TaskCandidate,
   type TaskFamily,
   countsTowardTheWeeklyBudget,
+  formatIsoDate,
 } from '@trellis/domain';
 
 import { TEMPLATES_BY_ID } from './templates.js';
@@ -108,12 +109,38 @@ const FAMILIES_FUNDED_BY_SUPPLY: Readonly<Record<SupplyKind, readonly TaskFamily
   support: ['support'],
 };
 
-export function countsTowardTheWeek(card: Pick<TaskCandidate, 'template_id'>): boolean {
-  const template = TEMPLATES_BY_ID.get(card.template_id);
-  if (template === undefined) return true;
-  const supply = SUPPLY_BY_RULE_ID[template.work_group];
-  const families = supply === undefined ? [] : FAMILIES_FUNDED_BY_SUPPLY[supply];
-  return [template.family, ...families].every(countsTowardTheWeeklyBudget);
+type WeekCard = Pick<TaskCandidate, 'template_id' | 'planting_id'>;
+
+export function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+  const group = TEMPLATES_BY_ID.get(card.template_id)?.work_group;
+  const supply = group === undefined ? undefined : SUPPLY_BY_RULE_ID[group];
+  if (supply === undefined || card.planting_id === null) return false;
+  return releasedWith.some((job) => {
+    const family = TEMPLATES_BY_ID.get(job.template_id)?.family;
+    return (
+      job.planting_id === card.planting_id &&
+      family !== undefined &&
+      FAMILIES_FUNDED_BY_SUPPLY[supply].includes(family) &&
+      !countsTowardTheWeeklyBudget(family)
+    );
+  });
+}
+
+export function countsTowardTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+  const family = TEMPLATES_BY_ID.get(card.template_id)?.family;
+  if (family === undefined) return true;
+  return countsTowardTheWeeklyBudget(family) && !paysForAnExemptJob(card, releasedWith);
+}
+
+export function releasedAgainstTheWeek(
+  cards: readonly (WeekCard & { readonly created_at: Date })[],
+): number {
+  return cards.filter((card) =>
+    countsTowardTheWeek(
+      card,
+      cards.filter((other) => formatIsoDate(other.created_at) === formatIsoDate(card.created_at)),
+    ),
+  ).length;
 }
 
 export function fundsJob(
