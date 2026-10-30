@@ -87,10 +87,7 @@ function groupOf(
     state,
     stageWord: rowStageWord(planting.current_stage_key, state, sownOn !== undefined),
     shownCount: state === COUNTED ? planting.quantity : null,
-    label:
-      where.ordinal === NOT_A_BATCH
-        ? label
-        : batchRowLabel(label, sownOn, where.ordinal),
+    label: where.ordinal === NOT_A_BATCH ? label : batchRowLabel(label, sownOn, where.ordinal),
   };
 }
 
