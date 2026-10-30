@@ -7,6 +7,7 @@ import {
   type UnitInterval,
   type WindowClosing,
 } from '@trellis/domain';
+import { familyOf } from '@trellis/task-engine';
 import { daysBetween, longDate, weekdayName, windowDateOf } from '../model/calendar';
 import { daysPastSentence, deadlineKicker } from './copy';
 import { weatherTag } from './weather';
@@ -54,6 +55,7 @@ export function deadlinePhrase(task: Task, at: Date): string {
   return deadlineKicker(
     { days: daysLeft(task, at), weekday: weekdayName(last), date: longDate(last) },
     tag === null ? null : tag.word,
+    familyOf(task.template_id),
   );
 }
 

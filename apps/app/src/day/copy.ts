@@ -55,8 +55,22 @@ function unweatheredKicker(deadline: DeadlineDays): string {
 
 const LAST_DAY_KICKERS = [TODAY_IS_THE_LAST_DAY, TOMORROW_IS_THE_LAST_DAY] as const;
 
-export function deadlineKicker(deadline: DeadlineDays, weather: string | null): string {
+const ROUTINE_CARE_FAMILIES: readonly TaskFamily[] = [
+  'water.outdoor',
+  'water.indoor',
+  'water.greenhouse',
+  'harden_off',
+];
+
+export function deadlineKicker(
+  deadline: DeadlineDays,
+  weather: string | null,
+  family: TaskFamily,
+): string {
   if (weather !== null) return weatherKicker(deadline, weather);
+  if (ROUTINE_CARE_FAMILIES.includes(family) && deadline.days <= LAST_DAY_KICKERS.length - 1) {
+    return 'Today';
+  }
   return LAST_DAY_KICKERS[Math.max(deadline.days, 0)] ?? unweatheredKicker(deadline);
 }
 
