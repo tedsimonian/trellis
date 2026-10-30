@@ -79,7 +79,7 @@ export const NOT_ENOUGH_YET_SENTENCE =
 export const FOUND_YOU = 'Found you';
 
 export function frostDatesLine(lastFrost: string, firstFrost: string): string {
-  return `Last spring frost: ${lastFrost}. First fall frost: ${firstFrost}.`;
+  return `Last spring frost: about ${lastFrost}. First fall frost: about ${firstFrost}.`;
 }
 
 export function seasonLengthLine(days: number): string {
@@ -386,7 +386,7 @@ export const FILTER_LABEL: Readonly<Record<CatalogueFilter, string>> = {
 };
 
 export const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
-  fits_here: 'Good fit',
+  fits_here: '',
   will_struggle: 'May struggle',
   cannot_grow_here: "Won't grow here",
 };
@@ -399,7 +399,7 @@ export function verdictLine(
   lacksSowingDates = false,
 ): string {
   const label = lacksSowingDates ? CANNOT_PLAN_YET : STATUS_LABEL[status];
-  return problem === null ? label : `${label} · ${problem}`;
+  return problem === null || label === '' ? label : `${label} · ${problem}`;
 }
 
 export const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_type'>, string>> = {
@@ -665,7 +665,7 @@ export function askWhatYouCall(noun: string): string {
 
 export const WHAT_DO_YOU_CALL_THIS_SPACE = askWhatYouCall(SPACE_NOUN);
 
-export const WHY_NOTIFICATIONS = "I'll tell you when frost is coming and when a task is due.";
+export const NAME_SHOWS_IN_YOUR_GARDEN = 'You will see this name in your garden.';
 
 export const ADD_THIS_SPACE = 'Add this space';
 
@@ -739,10 +739,10 @@ export const NO_RECORD_FOR_THAT_CROP_HEADING = 'Plant details missing';
 export const NO_RECORD_FOR_THAT_CROP_SENTENCE =
   "I can't find the details for one of your plants. Remove it, or try again after an app update.";
 
-const NOTHING_YET = 'nothing yet';
+const NOTHING_YET = 'Nothing yet';
 
 export function gardenSoFar(parts: readonly string[]): string {
-  return `Your garden so far: ${parts.length === 0 ? NOTHING_YET : parts.join(', ')}`;
+  return parts.length === 0 ? NOTHING_YET : parts.join(' · ');
 }
 
 export const PLANTER_SIZE_NAME: Readonly<Record<PlanterSize, string>> = {

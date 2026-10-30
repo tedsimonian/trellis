@@ -28,6 +28,8 @@ const CROP_ICON_SIZE = tokens.icon.size.lg;
 
 const OPEN_TURN = '90deg';
 
+const MONTH_LABEL_HEIGHT = 16;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     row: {
@@ -99,6 +101,15 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('status.growth.base', scheme),
       borderRadius: tokens.radius.pill,
     },
+    months: {
+      height: MONTH_LABEL_HEIGHT,
+      marginTop: tokens.space['2xs'],
+    },
+    month: {
+      ...textStyle('legend'),
+      color: color('text.muted', scheme),
+      position: 'absolute',
+    },
     spanLegend: {
       alignItems: 'center',
       flexDirection: 'row',
@@ -137,6 +148,13 @@ function SeasonSpanBar({ span }: { readonly span: SeasonSpan }): React.JSX.Eleme
       <View style={styles.spanTrack}>
         <View style={{ width: share(span.start) }} />
         <View style={[styles.span, { width: share(span.length) }]} />
+      </View>
+      <View style={styles.months}>
+        {span.months.map((mark) => (
+          <Text key={mark.name} style={[styles.month, { left: share(mark.at) }]}>
+            {mark.name}
+          </Text>
+        ))}
       </View>
       <View style={styles.spanLegend}>
         <Text style={styles.spanLegendEnd}>{SPAN_START_LEGEND}</Text>

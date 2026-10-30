@@ -21,12 +21,11 @@ import {
   WHY_LOCATION,
   WRONG_CITY,
 } from '../../garden/onboarding-copy';
-import { recordLine } from '../../garden/give-back';
+import { recordLines } from '../../garden/give-back';
 import type { PlaceQuestionHandle } from '../../garden/place-question';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
-import { zoneLine } from '../../you/copy';
 import { PrimaryButton, QuietButton } from '../../ui/controls';
 import { PinIcon, SunIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
@@ -214,11 +213,7 @@ export function FoundScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
     <>
       <Text style={styles.kicker}>{FOUND_YOU}</Text>
       <Text style={styles.place}>{place.location.label}</Text>
-      <Card
-        body={recordLine(climate, today)}
-        heading={zoneLine(climate.hardiness_zone)}
-        rule="growth"
-      />
+      <Card {...recordLines(climate, today)} rule="growth" />
       <View style={styles.wrong}>
         <QuietButton label={WRONG_CITY} onPress={flow.typeATown} />
       </View>

@@ -17,7 +17,6 @@ export interface SketchTile {
 
 export interface GardenSketch {
   readonly town: string | null;
-  readonly zone: string | null;
   readonly frame: Exposure | null;
   readonly tiles: readonly SketchTile[];
   readonly hiddenTiles: number;
@@ -39,7 +38,7 @@ function containerParts(plans: readonly ContainerPlan[]): readonly string[] {
 function summaryOf(answers: OnboardingAnswers, plans: readonly ContainerPlan[]): string {
   return gardenSoFar([
     ...(answers.place === null ? [] : [answers.place.location.label]),
-    ...(answers.exposure === null ? [] : [EXPOSURE_LABEL[answers.exposure].toLowerCase()]),
+    ...(answers.exposure === null ? [] : [EXPOSURE_LABEL[answers.exposure]]),
     ...containerParts(plans),
     ...(answers.picks.length === 0 ? [] : [plantCountLabel(answers.picks.length)]),
   ]);
@@ -58,7 +57,6 @@ export function sketchOf(
   const housed = new Set(plans.flatMap((plan) => plan.slugs));
   return {
     town: answers.place?.location.label ?? null,
-    zone: answers.place?.climate.hardiness_zone ?? null,
     frame: answers.exposure,
     tiles: tiles.slice(0, MOST_TILES),
     hiddenTiles: Math.max(tiles.length - MOST_TILES, 0),
