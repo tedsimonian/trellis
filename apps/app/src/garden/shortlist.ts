@@ -94,6 +94,8 @@ export interface Shortlist {
     | 'not_enough_light'
     | 'no_flowers_fit'
     | 'no_food_fits'
+    | 'too_late_for_flowers'
+    | 'too_late_for_food'
     | null;
   readonly fits: readonly ShortlistRow[];
   readonly struggles: readonly ShortlistRow[];
@@ -370,8 +372,14 @@ function emptyBecause(
   purpose: SpacePurpose,
 ): Shortlist['offeredNothingBecause'] {
   if (offered.length > 0) return null;
-  if (fitting.length > 0 && purpose === 'flowers') return 'no_flowers_fit';
-  if (fitting.length > 0 && purpose === 'food') return 'no_food_fits';
+  if (fitting.length > 0 && (purpose === 'flowers' || purpose === 'food')) {
+    const tooLate = everyOneIs(
+      struggles.filter((row) => eligibleFor(purpose, row.crop)),
+      (row) => isOutOfYear(row.struggle),
+    );
+    if (purpose === 'flowers') return tooLate ? 'too_late_for_flowers' : 'no_flowers_fit';
+    return tooLate ? 'too_late_for_food' : 'no_food_fits';
+  }
   const short = SHORT_OF.find(([, kinds, counted]) =>
     everyOneIs(struggles.filter(counted), isShortOf(kinds)),
   );

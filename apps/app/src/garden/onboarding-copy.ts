@@ -336,7 +336,15 @@ export const NO_FOOD_FITS = 'No food crops fit this space';
 
 export const NO_FOOD_FITS_BODY = 'Flowers do.';
 
-export const SWITCH_TO_BOTH = 'Switch to Both';
+export const TOO_LATE_FOR_FLOWERS = 'Too late to sow flowers this year';
+
+export const TOO_LATE_FOR_FLOWERS_BODY = 'Food crops still fit.';
+
+export const TOO_LATE_FOR_FOOD = 'Too late to sow food crops this year';
+
+export const TOO_LATE_FOR_FOOD_BODY = 'Flowers still fit.';
+
+export const CHANGE_YOUR_ANSWER = 'Go back to change your answer.';
 
 export const NOT_ENOUGH_SUN_FOR_ANY = 'Not much sun here';
 

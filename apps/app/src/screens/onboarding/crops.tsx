@@ -33,6 +33,11 @@ import {
   NO_FLOWERS_FIT_BODY,
   NO_FOOD_FITS,
   NO_FOOD_FITS_BODY,
+  TOO_LATE_FOR_FLOWERS,
+  TOO_LATE_FOR_FLOWERS_BODY,
+  TOO_LATE_FOR_FOOD,
+  TOO_LATE_FOR_FOOD_BODY,
+  CHANGE_YOUR_ANSWER,
   NOT_ENOUGH_LIGHT_FOR_ANY,
   NOT_ENOUGH_LIGHT_FOR_ANY_BODY,
   NOT_ENOUGH_SUN_FOR_ANY,
@@ -48,7 +53,6 @@ import {
   SEARCH_PLANTS_PLACEHOLDER,
   TELL_ME_THE_TOWN,
   SEE_EVERYTHING_ELSE,
-  SWITCH_TO_BOTH,
   WILL_STRUGGLE_HERE,
   CHANGE_SOMETHING,
   groupHeading,
@@ -157,7 +161,6 @@ export interface NarrowingProps {
   readonly roomLeft: number | null;
   readonly onToggle: (slug: string) => void;
   readonly onSeeEverything: () => void;
-  readonly onGrowBoth?: (() => void) | undefined;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
   readonly growing?: React.ReactNode;
   readonly room?: ReadonlyMap<string, string>;
@@ -185,7 +188,6 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
       <View style={styles.suggestion}>
         <Narrowing
           climate={props.climate}
-          onGrowBoth={props.onGrowBoth}
           shortlist={props.shortlist}
           today={props.today}
           town={props.town}
@@ -221,9 +223,6 @@ function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): Narrowing
     roomLeft: flow.room.plantings,
     onToggle: flow.toggle,
     onSeeEverything: flow.seeEverything,
-    onGrowBoth: () => {
-      flow.answer({ purpose: 'both' });
-    },
     onGrow: flow.grow,
   };
 }
@@ -233,33 +232,28 @@ const SHORT_OF_LIGHT_SAID = {
   not_enough_light: { title: NOT_ENOUGH_LIGHT_FOR_ANY, body: NOT_ENOUGH_LIGHT_FOR_ANY_BODY },
 } as const;
 
-const OTHER_KIND_SAID = {
+const OTHER_KIND_SAID: Partial<
+  Record<NonNullable<Shortlist['offeredNothingBecause']>, { title: string; body: string }>
+> = {
   no_flowers_fit: { title: NO_FLOWERS_FIT, body: NO_FLOWERS_FIT_BODY },
   no_food_fits: { title: NO_FOOD_FITS, body: NO_FOOD_FITS_BODY },
-} as const;
+  too_late_for_flowers: { title: TOO_LATE_FOR_FLOWERS, body: TOO_LATE_FOR_FLOWERS_BODY },
+  too_late_for_food: { title: TOO_LATE_FOR_FOOD, body: TOO_LATE_FOR_FOOD_BODY },
+};
 
 function EmptyNarrowing({
   shortlist,
   climate,
   today,
-  onGrowBoth,
 }: {
   readonly shortlist: Shortlist;
   readonly climate: ClimateCell;
   readonly today: CalendarDay;
-  readonly onGrowBoth: (() => void) | undefined;
 }): React.JSX.Element {
   const because = shortlist.offeredNothingBecause;
-  if (because === 'no_flowers_fit' || because === 'no_food_fits') {
-    const said = OTHER_KIND_SAID[because];
-    return (
-      <>
-        <Question body={said.body} title={said.title} />
-        {onGrowBoth === undefined ? null : (
-          <QuietButton label={SWITCH_TO_BOTH} onPress={onGrowBoth} />
-        )}
-      </>
-    );
+  const said = because === null ? undefined : OTHER_KIND_SAID[because];
+  if (said !== undefined) {
+    return <Question body={`${said.body} ${CHANGE_YOUR_ANSWER}`} title={said.title} />;
   }
   if (because === 'not_enough_sun' || because === 'not_enough_light') {
     const said = SHORT_OF_LIGHT_SAID[because];
@@ -273,25 +267,16 @@ function Narrowing({
   climate,
   today,
   town,
-  onGrowBoth,
 }: {
   readonly shortlist: Shortlist;
   readonly climate: ClimateCell;
   readonly today: CalendarDay;
   readonly town: string;
-  readonly onGrowBoth: (() => void) | undefined;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { offered } = shortlist;
   if (offered.length === 0) {
-    return (
-      <EmptyNarrowing
-        climate={climate}
-        onGrowBoth={onGrowBoth}
-        shortlist={shortlist}
-        today={today}
-      />
-    );
+    return <EmptyNarrowing climate={climate} shortlist={shortlist} today={today} />;
   }
   const { title, line } = shortlistSaid(
     offered,

@@ -58,7 +58,7 @@ const MINNEAPOLIS_CLIMATE: ClimateCell = {
 
 const FULL_SUN: Partial<OnboardingAnswers> = { exposure: 'outdoor', sunHours: 'over_8h' };
 
-function shortlistOf(purpose: PurposeAnswer | null, space = FULL_SUN): Shortlist {
+function shortlistOf(purpose: PurposeAnswer | null, space = FULL_SUN, today = TODAY): Shortlist {
   const answers = answersAfter(NO_ANSWERS, {
     place: { location: MINNEAPOLIS, climate: MINNEAPOLIS_CLIMATE },
     ...space,
@@ -68,7 +68,7 @@ function shortlistOf(purpose: PurposeAnswer | null, space = FULL_SUN): Shortlist
     answers,
     units,
     Object.values(CROP_CATALOGUE),
-    new Date(`${TODAY}T12:00:00Z`),
+    new Date(`${today}T12:00:00Z`),
   );
   assert.ok(shortlist);
   return shortlist;
@@ -117,4 +117,30 @@ void test('a flower garden with only part sun is told food fits instead', () => 
   assert.equal(shortlist.offered.length, 0);
   assert.ok(shortlist.fits.length > 0);
   assert.equal(shortlist.offeredNothingBecause, 'no_flowers_fit');
+});
+
+void test('a flower garden set up in late August is still offered flowers', () => {
+  const shortlist = shortlistOf('flowers', FULL_SUN, calendarDay('2027-08-25'));
+  assert.ok(shortlist.offered.length > 0);
+  assert.equal(shortlist.offeredNothingBecause, null);
+});
+
+void test('a flower garden whose flowers are past sowing is told the calendar, not the space', () => {
+  const answers = answersAfter(NO_ANSWERS, {
+    place: { location: MINNEAPOLIS, climate: MINNEAPOLIS_CLIMATE },
+    ...FULL_SUN,
+    purpose: 'flowers',
+  });
+  const shortlist = shortlistFrom(
+    answers,
+    units,
+    Object.values(CROP_CATALOGUE).filter((crop) =>
+      ['celosia', 'radish', 'lettuce'].includes(crop.slug),
+    ),
+    new Date('2027-05-20T12:00:00Z'),
+  );
+  assert.ok(shortlist);
+  assert.equal(shortlist.offered.length, 0);
+  assert.ok(shortlist.fits.length > 0);
+  assert.equal(shortlist.offeredNothingBecause, 'too_late_for_flowers');
 });
