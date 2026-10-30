@@ -2040,6 +2040,8 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
 ];
 
 const RAIN_CLAUSE_LINE = '{connective_weather_clause}\n';
+const DRY_DAY_LINE =
+  'A planter dries out faster than a bed, so check it again on the next dry day.';
 
 function coveredWateringTemplate(template: TaskTemplate): TaskTemplate {
   const measurementSlots = Object.fromEntries(
@@ -2050,7 +2052,9 @@ function coveredWateringTemplate(template: TaskTemplate): TaskTemplate {
     id: `${template.id}.covered`,
     required_slots: template.required_slots.filter((slot) => slot !== 'rain_depth'),
     measurement_slots: measurementSlots,
-    instructions: template.instructions.replace(RAIN_CLAUSE_LINE, ''),
+    instructions: template.instructions
+      .replace(RAIN_CLAUSE_LINE, '')
+      .replace(DRY_DAY_LINE, 'Check it again in a day or two.'),
     model_writable_slots: [],
     fallback_clauses: {},
   };

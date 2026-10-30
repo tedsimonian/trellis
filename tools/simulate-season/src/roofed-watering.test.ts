@@ -67,6 +67,6 @@ await test('a watering card under a roof names no rain', () => {
   assert.ok(waterings.length > 0);
   for (const { task } of waterings) {
     assert.match(task.template_id, /\.covered$/);
-    assert.doesNotMatch(`${task.card_body} ${task.instructions}`, /rain/i);
+    assert.doesNotMatch(`${task.card_body} ${task.instructions}`, /rain|dry day/i);
   }
 });

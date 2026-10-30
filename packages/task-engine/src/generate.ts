@@ -1634,7 +1634,9 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
       crop_version: crop.version,
       weather_rows: horizon.datesHeld.map((date) => weatherRowKey(context, date)),
       observations: [],
-      precondition: `less than ${stated(context, needOverCadence, 'mm')} of rain in the next ${String(cadence)} days`,
+      precondition: rainReaches(context)
+        ? `less than ${stated(context, needOverCadence, 'mm')} of rain in the next ${String(cadence)} days`
+        : `this planting is under a roof, and this stage wants water every ${String(cadence)} days`,
     },
   });
 }
