@@ -2169,23 +2169,44 @@ function heatAtRisk(context: GenerationContext, item: ResolvedPlanting): CropHea
 interface HeatSpeaker {
   readonly item: ResolvedPlanting;
   readonly heat: CropHeat;
+  readonly run: HeatRun;
 }
 
-function heatSpeakerIn(
+function heatSpeakerOf(
   context: GenerationContext,
-  group: readonly ResolvedPlanting[],
+  crop: readonly ResolvedPlanting[],
 ): HeatSpeaker | null {
-  for (const item of group) {
+  for (const item of crop) {
     const heat = heatAtRisk(context, item);
-    if (heat !== null) return { item, heat };
+    if (heat === null) continue;
+    const run = firstHeatRun(context.forecast.days, heat);
+    return run === null ? null : { item, heat, run };
   }
   return null;
 }
 
+function heatSpeakersIn(
+  context: GenerationContext,
+  group: readonly ResolvedPlanting[],
+): readonly HeatSpeaker[] {
+  return groupedBy(group, cropInContainerKey)
+    .map((crop) => heatSpeakerOf(context, crop))
+    .filter((speaker) => speaker !== null);
+}
+
 function ruleHeatProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  for (const group of groupedBy(items, cropInContainerKey)) {
-    const speaker = heatSpeakerIn(builder.context, group);
-    if (speaker !== null) heatRunOver(builder, speaker, group);
+  for (const group of groupedBy(items, containerKey)) {
+    const speakers = heatSpeakersIn(builder.context, group);
+    const [first, ...rest] = speakers;
+    if (first === undefined) continue;
+    const spell = rest.reduce(
+      (earliest, one) => (one.run.startsOn < earliest.run.startsOn ? one : earliest),
+      first,
+    );
+    const covered = speakers.filter(
+      (one) => one.run.startsOn >= spell.run.startsOn && one.run.startsOn <= spell.run.endsOn,
+    );
+    heatSpellOver(builder, { spell, covered, group });
   }
 }
 
@@ -2202,53 +2223,78 @@ function shadeAlreadyUp(
   };
 }
 
-function heatRunOver(
-  builder: Builder,
-  speaker: HeatSpeaker,
-  group: readonly ResolvedPlanting[],
-): void {
-  const run = firstHeatRun(builder.context.forecast.days, speaker.heat);
-  if (run === null) return;
-
-  const standing = shadeAlreadyUp(builder.context, group);
-  if (standing !== null) {
-    hold(builder, 'heat.protect', speaker.item, standing.reason, { said: standing.said });
-    return;
-  }
-  offerHeatProtect(builder, speaker, run);
+interface HeatSpell {
+  readonly spell: HeatSpeaker;
+  readonly covered: readonly HeatSpeaker[];
+  readonly group: readonly ResolvedPlanting[];
 }
 
-function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun): void {
+function heatSpellOver(builder: Builder, heat: HeatSpell): void {
+  const { spell, group } = heat;
+  const standing = shadeAlreadyUp(builder.context, group);
+  if (standing !== null) {
+    hold(builder, 'heat.protect', spell.item, standing.reason, { said: standing.said });
+    return;
+  }
+  offerHeatProtect(builder, heat);
+}
+
+function offerHeatProtect(builder: Builder, heat: HeatSpell): void {
   const { context } = builder;
-  const { heat } = speaker;
+  const { spell } = heat;
+  const { run } = spell;
   const daysAway = daysAhead(context, run.startsOn);
   if (daysAway > HEAT_RUN_LOOKAHEAD_DAYS) {
     hold(
       builder,
       'heat.protect',
-      speaker.item,
-      `a run of ${String(run.days)} days at or above ${stated(context, heat.day_max_temp_c.min, 'C')} starts on ${run.startsOn}, which is ${String(daysAway)} days out and beyond the ${String(HEAT_RUN_LOOKAHEAD_DAYS)} day lookahead`,
+      spell.item,
+      `a run of ${String(run.days)} days at or above ${stated(context, spell.heat.day_max_temp_c.min, 'C')} starts on ${run.startsOn}, which is ${String(daysAway)} days out and beyond the ${String(HEAT_RUN_LOOKAHEAD_DAYS)} day lookahead`,
       {
         said: 'the hot spell is too far off to put shade up yet',
       },
     );
     return;
   }
-  pushHeatProtect(builder, speaker.item, heat, run);
+  pushHeatProtect(builder, heat);
 }
 
 function shadeDays(context: GenerationContext, run: HeatRun): number {
   return Math.max(1, daysAhead(context, run.lastHotDay) + 1);
 }
 
-function pushHeatProtect(
-  builder: Builder,
-  item: ResolvedPlanting,
-  heat: CropHeat,
-  run: HeatRun,
-): void {
+const MIXED_HEAT_TEMPLATE = 'heat.protect.mixed';
+
+function heatSlotValues(context: GenerationContext, heat: HeatSpell): Record<string, SlotValue> {
+  const { spell, covered } = heat;
+  const { run } = spell;
+  const names = new Set(covered.map(({ item }) => item.crop.common_name.toLowerCase()));
+  const relief = new Set(covered.flatMap(({ heat: one }) => one.relief));
+  return {
+    ...(names.size === 1
+      ? { plant_name: [...names].join('') }
+      : { plant_names: namePhrase([...names]) }),
+    container_label: containerLabel(context, spell.item.planting.container_id),
+    run_days: run.days,
+    peak_temperature: run.peakTemperatureC,
+    onset_temperature: spell.heat.day_max_temp_c.min,
+    relief_steps: heatReliefSteps([...relief]),
+  };
+}
+
+function heatTemplateFor(heat: HeatSpell): string {
+  const responses = new Set(heat.covered.map(({ heat: one }) => one.response));
+  if (heat.covered.length === 1 && responses.size === 1) {
+    return HEAT_TEMPLATE_BY_RESPONSE[heat.spell.heat.response];
+  }
+  return MIXED_HEAT_TEMPLATE;
+}
+
+function pushHeatProtect(builder: Builder, heat: HeatSpell): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { spell } = heat;
+  const { run } = spell;
+  const { crop, planting } = spell.item;
   const daysAway = daysAhead(context, run.startsOn);
   const bounds = windowFor('heat.protect', passDay(context), shadeDays(context, run));
 
@@ -2256,15 +2302,8 @@ function pushHeatProtect(
     planting_id: planting.id,
     family: 'heat.protect',
     rule_id: 'heat.protect.run',
-    template_id: HEAT_TEMPLATE_BY_RESPONSE[heat.response],
-    slot_values: {
-      plant_name: crop.common_name.toLowerCase(),
-      container_label: containerLabel(context, planting.container_id),
-      run_days: run.days,
-      peak_temperature: run.peakTemperatureC,
-      onset_temperature: heat.day_max_temp_c.min,
-      relief_steps: heatReliefSteps(heat.relief),
-    },
+    template_id: heatTemplateFor(heat),
+    slot_values: heatSlotValues(context, heat),
     urgency:
       daysAway <= HEAT_INTERRUPT_LEAD_DAYS ? HEAT_URGENCY_IMMINENT : HEAT_URGENCY_APPROACHING,
     weather_dependent: true,
@@ -2275,7 +2314,7 @@ function pushHeatProtect(
       crop_version: crop.version,
       weather_rows: runDays(context, run).map((date) => weatherRowKey(context, date)),
       observations: [],
-      precondition: `the forecast still holds ${String(run.days)} days at or above ${stated(context, heat.day_max_temp_c.min, 'C')} from ${run.startsOn}`,
+      precondition: `the forecast still holds ${String(run.days)} days at or above ${stated(context, spell.heat.day_max_temp_c.min, 'C')} from ${run.startsOn}`,
     },
   });
 }
