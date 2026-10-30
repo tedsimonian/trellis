@@ -59,3 +59,11 @@ void test('a shopping card does not name a sowing', () => {
 void test('a card for the whole garden names no sowing', () => {
   assert.equal(batchLine(taskFor(null, 'water.outdoor'), TWO_SOWINGS), null);
 });
+
+void test('a watering card covers every sowing in the bed and names none', () => {
+  assert.equal(batchLine(taskFor('b', 'water.outdoor.dry_spell'), TWO_SOWINGS), null);
+});
+
+void test('a frost card covers the whole bed and names no sowing', () => {
+  assert.equal(batchLine(taskFor('a', 'frost.protect.cover'), TWO_SOWINGS), null);
+});
