@@ -10652,6 +10652,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'task_completed',
           family: 'sow.direct',
         },
+        typical_duration_days: {
+          min: 7,
+          max: 21,
+        },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'half_hardy',
         task_cadence_days: 4,
@@ -10665,6 +10669,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'user_observation',
           prompt: 'Can you see seedlings standing up above the soil?',
         },
+        typical_duration_days: {
+          min: 7,
+          max: 14,
+        },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'half_hardy',
         task_cadence_days: 4,
@@ -10677,6 +10685,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         entry_condition: {
           kind: 'user_observation',
           prompt: 'Are the seedlings growing new feathery leaves?',
+        },
+        typical_duration_days: {
+          min: 7,
+          max: 21,
         },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'half_hardy',
@@ -10702,7 +10714,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'harvest',
         entry_condition: {
           kind: 'elapsed_days',
-          days: 42,
+          days: 21,
         },
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'half_hardy',

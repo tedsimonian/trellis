@@ -601,6 +601,24 @@ function checkStageDurationSum(record: CropRecord, push: Push): void {
   }
 }
 
+function lacksDurationBeforeLook(stage: CropStage, next: CropStage): boolean {
+  return (
+    stage.typical_duration_days === undefined && next.entry_condition.kind === 'user_observation'
+  );
+}
+
+function checkDurationBeforeObservation(record: CropRecord, push: Push): void {
+  record.stages.forEach((stage, index) => {
+    const next = record.stages[index + 1];
+    if (next === undefined || !lacksDurationBeforeLook(stage, next)) return;
+    push(
+      'stage-duration-before-observation',
+      `stages.${stage.stage_key}.typical_duration_days`,
+      `The ${stage.stage_key} stage is followed by ${next.stage_key}, which waits on the gardener's look, so it needs a duration or the question is never asked.`,
+    );
+  });
+}
+
 function checkContainers(record: CropRecord, push: Push): void {
   const { suitability } = record;
 
@@ -1244,6 +1262,7 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkStageSpine,
   checkStageFrostTolerance,
   checkStageDurationSum,
+  checkDurationBeforeObservation,
   checkMeasurementPlaceholders,
   checkObservationPrompts,
   checkContainers,
