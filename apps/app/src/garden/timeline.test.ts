@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { calendarDay } from '@trellis/domain';
 
-import { batchRowLabel, plantRowLabel, rowStageWord } from './copy';
+import { batchRowLabel, plantRowLabel } from './copy';
 import { plantTimeline, type DoneJob } from './timeline';
 
 const SOWN = calendarDay('2027-04-17');
@@ -17,20 +17,9 @@ const cameUp: DoneJob = {
   on: UP,
 };
 
-void test('the stage word names where the plant is, and only for a plant in the ground', () => {
-  assert.equal(rowStageWord('germinated', 'growing', false), 'Up');
-  assert.equal(rowStageWord('flowering', 'growing', false), 'Flowering');
-  assert.equal(rowStageWord('harvest', 'growing', false), 'Ready to pick');
-  assert.equal(rowStageWord('sown', 'sown', false), 'Sown');
-  assert.equal(rowStageWord('sown', 'planned', false), null);
-  assert.equal(rowStageWord('harvest', 'finished', false), null);
-});
-
 void test('a sown row says sown once', () => {
   assert.equal(plantRowLabel('Radish', 'sown'), 'Radish');
   assert.match(batchRowLabel('Radish', '2027-05-25', 2), /^Radish, sown (May 25|25 May)$/);
-  assert.equal(rowStageWord('sown', 'sown', true), null);
-  assert.equal(rowStageWord('germinated', 'growing', true), 'Up');
 });
 
 void test('the timeline puts answered jobs in the past and later stages ahead', () => {

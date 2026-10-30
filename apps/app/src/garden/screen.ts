@@ -13,8 +13,9 @@ import { needsByPlanting, type Need } from './attention';
 import {
   NOTHING_GROWING_NOW,
   NOTHING_GROWING_YET,
-  nextOn,
   plantCountLabel,
+  READY_NOW,
+  readyOnDay,
   spaceMeta,
 } from './copy';
 import { indexFound, type IndexSearch } from './find';
@@ -28,7 +29,9 @@ import { restingBand, type RestingBand } from './resting';
 import { setupCallFor, type SetupCall } from './setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { spaceRung, type SpaceRung } from './scale';
-import { nextDayByPlanting, nextDayBySpace } from './upcoming';
+import { isReadyToPick, type StageBar } from './stage-bar';
+import { readyAbout } from './timeline';
+import { nextDayBySpace } from './upcoming';
 
 export interface PlantRow {
   readonly plantingId: string;
@@ -36,9 +39,9 @@ export interface PlantRow {
   readonly label: string;
   readonly count: number | null;
   readonly where: string | null;
-  readonly stage: string | null;
+  readonly bar: StageBar | null;
   readonly need: Need | null;
-  readonly next: string | null;
+  readonly ready: string | null;
 }
 
 export interface ContainerSection {
@@ -97,24 +100,34 @@ function plantRows(
   context: {
     readonly at: Date;
     readonly shown: CalendarDay;
-    readonly nextByPlanting: ReadonlyMap<string, CalendarDay>;
+    readonly season: Season;
   },
 ): readonly PlantRow[] {
   const needs = needsByPlanting(tasks, context.at);
   return plantGroups(space, garden.crops, garden.climate, context.shown).map((group) => {
     const need = needs.get(group.plantingId) ?? null;
-    const next = context.nextByPlanting.get(group.plantingId);
     return {
       plantingId: group.plantingId,
       look: group.look,
       label: group.label,
       count: group.shownCount,
       where: null,
-      stage: group.stageWord,
+      bar: group.bar,
       need,
-      next: need !== null || next === undefined ? null : nextOn(dayAndShortMonth(next)),
+      ready: need === null ? readyWord(group.bar, group.plantingId, context) : null,
     };
   });
+}
+
+function readyWord(
+  bar: StageBar | null,
+  plantingId: string,
+  context: { readonly shown: CalendarDay; readonly season: Season },
+): string | null {
+  if (bar === null) return null;
+  if (isReadyToPick(bar)) return READY_NOW;
+  const on = readyAbout(context.season, plantingId, context.shown);
+  return on === null ? null : readyOnDay(dayAndShortMonth(on));
 }
 
 function captionFor(held: number, count: number): string {
@@ -148,7 +161,7 @@ function spaceView(
     readonly at: Date;
     readonly shown: CalendarDay;
     readonly units: UnitPreferences;
-    readonly nextByPlanting: ReadonlyMap<string, CalendarDay>;
+    readonly season: Season;
   },
 ): SpaceView {
   const tally = plantTally(space, garden.crops);
@@ -209,7 +222,7 @@ export function gardenScreen(input: GardenInput): GardenScreen {
       at,
       shown,
       units: input.units,
-      nextByPlanting: nextDayByPlanting(input.season, shown),
+      season: input.season,
     }),
   };
 }

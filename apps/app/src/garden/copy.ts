@@ -370,27 +370,24 @@ export function plantRowLabel(cropName: string, state: GroupState): string {
   return cropName;
 }
 
-const STAGE_ON_ROW: Readonly<Record<StageKey, string | null>> = {
-  sown: 'Sown',
-  germinated: 'Up',
-  seedling: 'Up',
-  vegetative: 'Growing',
-  flowering: 'Flowering',
-  fruiting: 'Setting fruit',
-  harvest: 'Ready to pick',
-  senescence: null,
-  establishment: 'Settling in',
-  dormant: null,
-  bud_break: 'Growing',
-};
+export const STAGE_BAR_STEPS: readonly string[] = ['Sown', 'Up', 'Growing', 'Ready', 'Picked'];
 
-export function rowStageWord(
-  stage: StageKey,
-  state: GroupState,
-  labelSaysSown: boolean,
-): string | null {
-  if (labelSaysSown && stage === 'sown') return null;
-  return state === 'sown' || state === 'growing' ? STAGE_ON_ROW[stage] : null;
+export const STAGE_BAR_STEPS_BOUGHT: readonly string[] = [
+  'Planted',
+  'Up',
+  'Growing',
+  'Ready',
+  'Picked',
+];
+
+export function stageBarLabel(step: string, of: number, total: number): string {
+  return `${step}, step ${String(of)} of ${String(total)}`;
+}
+
+export const READY_NOW = 'Ready now';
+
+export function readyOnDay(day: string): string {
+  return `Ready about ${day}`;
 }
 
 export function batchRowLabel(label: string, sownOn: string | undefined, ordinal: number): string {
