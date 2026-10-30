@@ -1595,6 +1595,10 @@ function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
   giveWater(builder, item, 'water.outdoor', facts);
 }
 
+function rainSlot(context: GenerationContext, horizon: ForecastSpan): { rain_depth?: number } {
+  return rainReaches(context) ? { rain_depth: Number(horizon.rainfallMm.toFixed(1)) } : {};
+}
+
 function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: WaterFacts): void {
   const { context } = builder;
   const { crop, planting } = item;
@@ -1616,7 +1620,7 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
             water_depth: Number(needOverCadence.toFixed(1)),
             water_per_area: Number(needOverCadence.toFixed(1)),
           }),
-      ...(rainReaches(context) ? { rain_depth: Number(horizon.rainfallMm.toFixed(1)) } : {}),
+      ...rainSlot(context, horizon),
       ...(copy.faultNames === null ? {} : { fault_names: copy.faultNames }),
     },
     weather_dependent: true,
