@@ -40,8 +40,9 @@ export type CapabilityTier = (typeof CAPABILITY_TIER_VALUES)[number];
 export const capabilityTierSchema = z.enum(CAPABILITY_TIER_VALUES);
 
 /**
- * How well supported a field group is. This enumeration has teeth: `low` blocks task generation
- * outright. It is the mechanism behind the rule that silence is always safe and invention never is.
+ * How well supported a field group is. This enumeration has teeth: no task ever cites a `low`
+ * field. Watering a `low` crop falls back to the general vegetable band instead. It is the
+ * mechanism behind the rule that silence is always safe and invention never is.
  */
 export const CONFIDENCE_VALUES = ['high', 'medium', 'low'] as const;
 
@@ -1329,7 +1330,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'confidence',
     ordered: true,
     summary:
-      'How well supported a field group is. This enumeration has teeth: `low` blocks task generation outright. It is the mechanism behind the rule that silence is always safe and invention never is.',
+      'How well supported a field group is. This enumeration has teeth: no task ever cites a `low` field. Watering a `low` crop falls back to the general vegetable band instead. It is the mechanism behind the rule that silence is always safe and invention never is.',
     values: [
       {
         value: 'high',
