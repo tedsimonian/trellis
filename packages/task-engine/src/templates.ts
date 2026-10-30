@@ -2087,7 +2087,7 @@ const LAST_DAY_BODIES: Readonly<Record<string, string>> = {
   'acquire.plant.run_open':
     'This is the last day that leaves {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
   'acquire.plant.sowing_closed.run_open':
-    "It's too late to sow seed, but a young plant still fits. This is the last day {hardening_days} {hardening_days:day|days} outside still fit.",
+    "It's too late to sow seed, but a young plant still fits. Buy {plant_count:it|them} today to leave {hardening_days} {hardening_days:day|days} to get used to outdoors.",
 };
 
 export function lastDayTemplateOf(templateId: string): string | null {
