@@ -294,12 +294,19 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const offeredRows = offeredFrom(wanted, purpose, size);
   const offeredCrops = offeredRows.map((row) => row.crop);
   const reasons = reasonsFor(offeredRows, facts);
-  const offered = reasons.map((row) => ({
+  const asked = reasons.map((row) => ({
     crop: row.crop,
     reason: row.reason,
     report: row.report,
     struggle: null,
   }));
+  const { offered, offeredNothingBecause } = offeredOrHerbs(
+    asked,
+    fitting,
+    struggles,
+    purpose,
+    size,
+  );
 
   const onTheShortlist = new Map(reasons.map((row) => [row.crop.slug, row.reason]));
   const fits = fitting
@@ -320,8 +327,30 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     size,
     place: facts,
     forSpring: seasonIsOver(offered, facts),
-    offeredNothingBecause: emptyBecause(offered, fitting, struggles, purpose),
+    offeredNothingBecause,
   };
+}
+
+// Why a windowsill still gets herbs it may struggle with: decisions/0053
+function offeredOrHerbs(
+  asked: readonly ShortlistRow[],
+  fitting: readonly CatalogueRow[],
+  struggles: readonly ShortlistRow[],
+  purpose: SpacePurpose,
+  size: number,
+): Pick<Shortlist, 'offered' | 'offeredNothingBecause'> {
+  const emptyFor = emptyBecause(asked, fitting, struggles, purpose);
+  if (emptyFor !== 'not_enough_light') return { offered: asked, offeredNothingBecause: emptyFor };
+  const herbs = struggles
+    .filter(
+      (row) =>
+        row.crop.crop_category === 'herb' &&
+        row.struggle?.kind === 'needs_a_grow_light' &&
+        eligibleFor(purpose, row.crop),
+    )
+    .sort(byName)
+    .slice(0, size);
+  return { offered: herbs, offeredNothingBecause: herbs.length > 0 ? null : emptyFor };
 }
 
 function seasonIsOver(offered: readonly ShortlistRow[], facts: SpaceFacts): boolean {

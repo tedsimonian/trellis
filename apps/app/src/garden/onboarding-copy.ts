@@ -356,6 +356,11 @@ export const NOT_ENOUGH_LIGHT_FOR_ANY = 'Not enough light here';
 export const NOT_ENOUGH_LIGHT_FOR_ANY_BODY =
   'Every plant I know needs a grow light to grow well indoors. You can still pick any plant.';
 
+export const HERBS_FOR_A_WINDOW = 'Herbs may struggle here';
+
+export const HERBS_FOR_A_WINDOW_BODY =
+  'A window gives them less light than a grow light. They may struggle, but you can still pick them.';
+
 export function nothingLeftToSowBody(frost: string): string {
   return `It's late in the year. Nothing sown today would be ready before your first frost, around ${frost}. You can still pick any plant.`;
 }
@@ -510,7 +515,7 @@ export function wrongFillLine(kind: string): string {
 }
 
 export function needsAGrowLightLine(): string {
-  return "Needs a grow light. Window light alone isn't enough for it indoors.";
+  return 'Needs a grow light. A window alone may not give it enough light.';
 }
 
 export function notIndoorsLine(): string {
