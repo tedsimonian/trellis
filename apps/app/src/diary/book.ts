@@ -38,9 +38,11 @@ import {
 import { revivedCard, type AnsweredCards } from '../model/answered-cards';
 import {
   ANSWER_CHANGED,
+  FIRST_OF_THE_YEAR,
   NOTHING_FILED,
   NOTHING_WRITTEN,
   PLANNED_IT_ANYWAY,
+  SECOND_SOWING,
   STOPPED_ASKING_FOR_TASKS,
   STOPPED_PLANNING_A_SOWING,
   WILL_BUY_A_YOUNG_PLANT,
@@ -58,7 +60,7 @@ import {
   sowingTimeRanOutNote,
   type ChapterPlacing,
 } from './copy';
-import { firstKindOf, firstsAmong, type Moment } from './firsts';
+import { firstKindOf, firstsAmong, type Milestone, type Moment } from './firsts';
 
 const CHANGED_RULES: ReadonlyMap<string, string> = new Map();
 
@@ -69,7 +71,7 @@ export interface DiaryEntry {
   readonly note: string;
   readonly freezing: readonly string[];
   readonly place: string | null;
-  readonly firstOfYear: boolean;
+  readonly badge: string | null;
   readonly taskToChange: string | null;
 }
 
@@ -123,6 +125,7 @@ function entryFor(
   const task = drawn(candidate, candidate.window_start, units);
   const lines = diaryLines(task);
   if (lines === null) return null;
+  const moment = momentOf(completion, candidate, season);
   return {
     entry: {
       id: answerKey(completion),
@@ -131,11 +134,11 @@ function entryFor(
       note: lines.note,
       freezing: freezingFigures(task, units),
       place: placeOf(season, candidate),
-      firstOfYear: false,
+      badge: null,
       taskToChange,
     },
     changed: CHANGED_RULES.get(completion.taskId) ?? null,
-    moment: momentOf(completion, candidate, season),
+    ...(moment === null ? {} : { moment }),
   };
 }
 
@@ -188,7 +191,7 @@ function endingOf(
       note: endingNote(planting),
       freezing: [],
       place: space.name,
-      firstOfYear: false,
+      badge: null,
       taskToChange: null,
     },
     changed: STOPPED_ASKING_FOR_TASKS,
@@ -222,7 +225,7 @@ function saidEndingOf(planting: Planting, space: GardenSpace, season: Season): B
       note: saidEndingNote(planting.status, space.name),
       freezing: [],
       place: space.name,
-      firstOfYear: false,
+      badge: null,
       taskToChange: null,
     },
     changed: STOPPED_ASKING_FOR_TASKS,
@@ -256,7 +259,7 @@ function closingOf(
       note: sowingTimeRanOutNote(on),
       freezing: [],
       place: space.name,
-      firstOfYear: false,
+      badge: null,
       taskToChange: null,
     },
     changed: STOPPED_PLANNING_A_SOWING,
@@ -292,7 +295,7 @@ function chosenAnywayOf(
       ...chosenAnywayWords(planting, crop.common_name.toLowerCase(), struggle),
       freezing: [],
       place: space.name,
-      firstOfYear: false,
+      badge: null,
       taskToChange: null,
     },
     changed: PLANNED_IT_ANYWAY,
@@ -318,22 +321,28 @@ function closingsOf(season: Season, today: CalendarDay): readonly BookEntry[] {
 interface BookEntry {
   readonly entry: DiaryEntry;
   readonly changed: string | null;
-  readonly moment?: Moment | null;
+  readonly moment?: Moment;
 }
+
+const BADGES: Readonly<Record<Milestone, string>> = {
+  first: FIRST_OF_THE_YEAR,
+  'second-sowing': SECOND_SOWING,
+};
 
 function withFirsts(
   books: readonly BookEntry[],
   standing: ReadonlySet<string>,
 ): readonly BookEntry[] {
   const moments = books.flatMap(({ moment }) =>
-    moment !== undefined && moment !== null && standing.has(moment.id) ? [moment] : [],
+    moment !== undefined && standing.has(moment.id) ? [moment] : [],
   );
   const firsts = firstsAmong(moments);
-  return books.map((book) =>
-    book.moment !== undefined && book.moment !== null && firsts.has(book.moment.id)
-      ? { ...book, entry: { ...book.entry, firstOfYear: true } }
-      : book,
-  );
+  return books.map((book) => {
+    const milestone = book.moment === undefined ? undefined : firsts.get(book.moment.id);
+    return milestone === undefined
+      ? book
+      : { ...book, entry: { ...book.entry, badge: BADGES[milestone] } };
+  });
 }
 
 function rowFor(book: BookEntry): DiaryRow {
@@ -381,7 +390,7 @@ function correctionFor(change: ChangedAnswer, answered: Answered): BookEntry | n
       headline: ANSWER_CHANGED,
       note: answerChangedNote(was.entry.headline, change.now.answer),
       freezing: [],
-      firstOfYear: false,
+      badge: null,
     },
     changed: null,
   };
@@ -390,11 +399,11 @@ function correctionFor(change: ChangedAnswer, answered: Answered): BookEntry | n
 function answeredEntriesOf(
   season: Season,
   written: Written,
+  standing: ReadonlySet<string>,
   today: CalendarDay,
   units: UnitPreferences,
 ): readonly BookEntry[] {
   const answered = { candidates: answeredCandidates(season, written.cards), season, units };
-  const standing = new Set(completions(written.log).map(answerKey));
   const changes = new Map(changedAnswers(written.log).map((change) => [change.now, change]));
   return written.log.flatMap((record) => {
     const change = changes.get(record);
@@ -414,7 +423,8 @@ function entriesOf(
   today: CalendarDay,
   units: UnitPreferences,
 ): readonly BookEntry[] {
-  const answered = answeredEntriesOf(season, written, today, units);
+  const standing = new Set(completions(written.log).map(answerKey));
+  const answered = answeredEntriesOf(season, written, standing, today, units);
   const unasked = [
     ...endingsOf(season, today),
     ...saidEndingsOf(season),
@@ -424,7 +434,7 @@ function entriesOf(
   const dated = [...answered, ...unasked].sort((left, right) =>
     left.entry.date.localeCompare(right.entry.date),
   );
-  return withFirsts(dated, new Set(completions(written.log).map(answerKey)));
+  return withFirsts(dated, standing);
 }
 
 function chapterKeys(

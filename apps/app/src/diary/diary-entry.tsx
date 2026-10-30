@@ -5,7 +5,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { dayOfMonth, longDate, shortWeekdayName } from '../model/calendar';
 import { FROST_WORD } from '../day/copy';
 import { markFreezing } from '../day/frost';
-import { CHANGE_ANSWER, CHANGED_LABEL, FIRST_OF_THE_YEAR, TODAY_LABEL } from './copy';
+import { CHANGE_ANSWER, CHANGED_LABEL, TODAY_LABEL } from './copy';
 import type { DiaryEntry, DiaryFailureEntry } from './book';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { FrostMarkedText, FrostTag } from '../day/frost-text';
@@ -185,12 +185,12 @@ function EntryRow({
         <Text style={styles.marginWeekday}>{shortWeekdayName(entry.date)}</Text>
       </View>
       <View style={styles.entryBody}>
-        {entry.firstOfYear ? (
+        {entry.badge === null ? null : (
           <View style={styles.first}>
             <LeafIcon color={color('status.growth.ink', scheme)} size={BADGE_GLYPH_SIZE} />
-            <Text style={styles.firstLabel}>{FIRST_OF_THE_YEAR}</Text>
+            <Text style={styles.firstLabel}>{entry.badge}</Text>
           </View>
-        ) : null}
+        )}
         <Text style={[styles.entryHeadline, changed !== null && styles.entryHeadlineFailed]}>
           {entry.headline}
         </Text>

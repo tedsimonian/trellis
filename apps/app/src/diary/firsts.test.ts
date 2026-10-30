@@ -31,12 +31,24 @@ void test('counts every kind of sowing, plant out, thinning and pick', () => {
 
 void test('marks the first of each kind for a crop', () => {
   const firsts = firstsAmong([moment('a', 'pick'), moment('b', 'pick'), moment('c', 'thinning')]);
-  assert.deepEqual([...firsts].sort(), ['a', 'c']);
+  assert.deepEqual(
+    [...firsts],
+    [
+      ['a', 'first'],
+      ['c', 'first'],
+    ],
+  );
 });
 
-void test('marks the first and second sowing, not the third', () => {
+void test('marks the first and second sowing apart, not the third', () => {
   const firsts = firstsAmong([moment('a', 'sowing'), moment('b', 'sowing'), moment('c', 'sowing')]);
-  assert.deepEqual([...firsts].sort(), ['a', 'b']);
+  assert.deepEqual(
+    [...firsts],
+    [
+      ['a', 'first'],
+      ['b', 'second-sowing'],
+    ],
+  );
 });
 
 void test('starts again for another crop or another year', () => {
@@ -45,5 +57,5 @@ void test('starts again for another crop or another year', () => {
     moment('b', 'pick', '2026:lettuce'),
     moment('c', 'pick', '2027:radish'),
   ]);
-  assert.deepEqual([...firsts].sort(), ['a', 'b', 'c']);
+  assert.deepEqual([...firsts.keys()], ['a', 'b', 'c']);
 });
