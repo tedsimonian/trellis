@@ -10,6 +10,7 @@ import {
   type ReadinessMark,
   type ShadeLevel,
   type SupplyKind,
+  type TimeInvestment,
 } from '@trellis/domain';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -76,6 +77,7 @@ import {
   restagedSeason,
   restedSeason,
   restockedSeason,
+  retimedSeason,
   reshadedSeason,
   rewateredSeason,
   reworkedSeason,
@@ -93,6 +95,7 @@ import {
   type AnswerBefore,
   type AnswersBefore,
 } from './taken-back';
+import { withInvestment } from './retimed';
 import { withStockings, type Stocking } from './stocked';
 import { forecastStillReaches, withSowings, type Sown } from './sown';
 import { withShadings, type Shading } from './shaded';
@@ -180,6 +183,7 @@ export interface SeasonHandle {
   ) => void;
   readonly sayPlanMoved: (today: CalendarDay) => void;
   readonly moveBeds: (moved: MovedBeds) => void;
+  readonly setTimeInvestment: (investment: TimeInvestment, today: CalendarDay) => void;
   readonly saveFailed: boolean;
 }
 
@@ -655,6 +659,14 @@ export function SeasonProvider({
     );
   };
 
+  const setTimeInvestment = (investment: TimeInvestment, today: CalendarDay): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(current, withInvestment(current, investment), today, retimedSeason),
+    );
+  };
+
   const season = wire === null ? null : seasonFromWire(wire);
   const shownWire = useMemo(() => withHeldRemovals(wire, held, settled), [wire, held, settled]);
   const shown = shownWire === null || shownWire === wire ? season : seasonFromWire(shownWire);
@@ -708,6 +720,7 @@ export function SeasonProvider({
         refreshForecast,
         sayPlanMoved,
         moveBeds,
+        setTimeInvestment,
         saveFailed,
       }}
     >
