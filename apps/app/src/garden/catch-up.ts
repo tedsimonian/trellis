@@ -178,7 +178,8 @@ async function runCatchUp(steps: CatchUpSteps, garden: MeasuredGarden): Promise<
     return NOTHING;
   }
   const held = await heldNow(steps);
-  const filed = await catchUpSpaces(steps, garden, outstanding, identities, held);
+  const sent = held.length === 0 ? garden : { ...garden, timeInvestment: null };
+  const filed = await catchUpSpaces(steps, sent, outstanding, identities, held);
   await catchUpPlantings(steps, garden.spaces, { held, crops: garden.crops });
   return filed;
 }

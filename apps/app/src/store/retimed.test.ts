@@ -5,7 +5,7 @@ import { calendarDay, positiveInt, type TimeInvestment } from '@trellis/domain';
 
 import { SEEDED_SEASON } from '../generated/seeded-season';
 import { retimedSeason } from './replan';
-import { withInvestment } from './retimed';
+import { accountTimeToAdopt, withInvestment } from './retimed';
 
 const TODAY = calendarDay('2026-08-18');
 const TEN_MINUTES: TimeInvestment = { amount: positiveInt(10), unit: 'minute', period: 'week' };
@@ -49,4 +49,36 @@ void test('going back to the first time investment gives the first plan again', 
     answered: new Set<string>(),
   });
   assert.deepEqual(back.days, less.days);
+});
+
+void test('at launch the season takes the time an account with a garden holds', async () => {
+  const phone = plannedAt(TEN_MINUTES);
+  const adopted = await accountTimeToAdopt({
+    holdsGarden: () => Promise.resolve(true),
+    readTime: () => Promise.resolve(THREE_HOURS),
+  });
+  assert.deepEqual(adopted, THREE_HOURS);
+  const retimed = retimedSeason({
+    wire: withInvestment(phone, THREE_HOURS),
+    spaces: phone.spaces,
+    crops: new Map(Object.entries(phone.crops)),
+    forecast: phone.forecast,
+    today: TODAY,
+    answered: new Set<string>(),
+  });
+  assert.deepEqual(retimed.timeInvestment, THREE_HOURS);
+  assert.deepEqual(retimed.days, plannedAt(THREE_HOURS).days);
+});
+
+void test('at launch an account with no garden yet leaves the setup time alone', async () => {
+  let read = false;
+  const adopted = await accountTimeToAdopt({
+    holdsGarden: () => Promise.resolve(false),
+    readTime: () => {
+      read = true;
+      return Promise.resolve(TEN_MINUTES);
+    },
+  });
+  assert.equal(adopted, null);
+  assert.equal(read, false);
 });
