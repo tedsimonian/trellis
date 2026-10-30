@@ -6,12 +6,13 @@ import {
   type ContainerKind,
   type ContainerType,
   type Exposure,
+  type PlanterSize,
   type UnitPreferences,
 } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { bandOptionsFor } from '../../garden/band-choices';
+import { bandOptionsFor, planterSizeOptions } from '../../garden/band-choices';
 import { LENGTH, NOT_SAID_YET, ONE_FEWER, ONE_MORE, WIDTH } from '../../garden/copy';
 import {
   ALREADY_FILLED_LABEL,
@@ -23,6 +24,7 @@ import {
   DONE_WITH_IT,
   FILLED_IN_FROM_YOUR_PICKS,
   GO_BACK_TO_THE_PLANTS,
+  HOW_BIG_IS_IT,
   IS_THERE_SOIL_IN_IT_ALREADY,
   KEEP_WHAT_IS_THERE,
   MATERIAL_LABEL,
@@ -67,6 +69,7 @@ import {
 } from '../../model/answers';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
 import { useClock } from '../../device/use-clock';
+import { ChoiceList } from '../../ui/answers';
 import { QuietButton } from '../../ui/controls';
 import { CountedField } from '../../ui/counted-field';
 import { PickGroup, type PickRowProps } from '../../ui/pick-row';
@@ -87,6 +90,9 @@ const styles = StyleSheet.create({
   name: {
     marginTop: tokens.space.md,
   },
+  size: {
+    paddingVertical: tokens.space.sm,
+  },
   struggles: {
     gap: tokens.space.sm,
     marginTop: tokens.space.lg,
@@ -99,6 +105,7 @@ const FIELD_HEADING: Readonly<Record<PlanField, string>> = {
   kind: WHAT_IT_GROWS_IN,
   type: WHAT_IS_IT_MOST_LIKE,
   material: WHAT_IS_IT_MADE_OF,
+  planterSize: HOW_BIG_IS_IT,
   depthBandId: SOIL_DEPTH,
   lengthBandId: LENGTH,
   widthBandId: WIDTH,
@@ -109,6 +116,7 @@ const EDIT_BY_FIELD: Readonly<Record<PlanField, (value: string) => ContainerEdit
   kind: (value) => ({ kind: value as ContainerKind }),
   type: (value) => ({ type: value as ContainerType }),
   material: (value) => ({ material: value as MaterialAnswer }),
+  planterSize: (value) => ({ planterSize: value as PlanterSize }),
   depthBandId: (value) => ({ depthBandId: value }),
   lengthBandId: (value) => ({ lengthBandId: value }),
   widthBandId: (value) => ({ widthBandId: value }),
@@ -132,6 +140,7 @@ const OPTIONS_BY_FIELD: Readonly<Record<PlanField, Options>> = {
   material: () => MATERIAL_ANSWERS.map((value) => ({ value, label: MATERIAL_LABEL[value] })),
   alreadyFilled: () =>
     ALREADY_FILLED_ANSWERS.map((value) => ({ value, label: ALREADY_FILLED_LABEL[value] })),
+  planterSize: (_exposure, units) => planterSizeOptions(units),
   depthBandId: (_exposure, units) => bandOptionsFor('depth', units),
   lengthBandId: (_exposure, units) => bandOptionsFor('length', units),
   widthBandId: (_exposure, units) => bandOptionsFor('width', units),
@@ -158,8 +167,8 @@ function valueOf(plan: ContainerPlan, field: PlanField, options: readonly Choice
 const PLOT_FIELDS: readonly PlanField[] = ['lengthBandId', 'widthBandId', 'alreadyFilled'];
 
 function fieldsOf(plan: ContainerPlan): readonly PlanField[] {
-  const shared: readonly PlanField[] = ['kind', 'type', 'depthBandId'];
-  return isPlot(plan.kind) ? [...shared, ...PLOT_FIELDS] : [...shared, 'material'];
+  if (isPlot(plan.kind)) return ['kind', 'type', 'depthBandId', ...PLOT_FIELDS];
+  return ['kind', 'type', 'depthBandId', 'material'];
 }
 
 interface Editing {
@@ -247,6 +256,7 @@ function PlanCard({
         }));
   return (
     <Card heading={containerSentenceFor(plan, units)}>
+      <PlanterSizeChoice flow={flow} plan={plan} units={units} />
       {open ? (
         <>
           <View style={styles.count}>
@@ -271,6 +281,30 @@ function PlanCard({
       ) : null}
       <QuietButton label={open ? DONE_WITH_IT : SAY_MORE_ABOUT_IT} onPress={onToggle} />
     </Card>
+  );
+}
+
+function PlanterSizeChoice({
+  flow,
+  plan,
+  units,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly plan: ContainerPlan;
+  readonly units: UnitPreferences;
+}): React.JSX.Element | null {
+  if (isPlot(plan.kind)) return null;
+  return (
+    <View style={styles.size}>
+      <Note>{HOW_BIG_IS_IT}</Note>
+      <ChoiceList
+        onPick={(size) => {
+          flow.editContainer(plan.key, { planterSize: size });
+        }}
+        options={planterSizeOptions(units)}
+        standing={plan.planterSize}
+      />
+    </View>
   );
 }
 

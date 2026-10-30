@@ -12,6 +12,7 @@ import {
   type GreenhouseStructure,
   type GrowLight,
   type Location,
+  type PlanterSize,
   type ShadeLevel,
   type TimeInvestment,
   type UnitPreferences,
@@ -87,6 +88,7 @@ export interface ContainerPlan {
   readonly kind: ContainerKind;
   readonly type: ContainerType | null;
   readonly material: MaterialAnswer | null;
+  readonly planterSize: PlanterSize | null;
   readonly depthBandId: string | null;
   readonly lengthBandId: string | null;
   readonly widthBandId: string | null;

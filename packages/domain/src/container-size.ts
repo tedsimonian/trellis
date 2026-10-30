@@ -1,9 +1,10 @@
 import {
   type ContainerDepthBand,
   type ContainerLengthBand,
+  type ContainerType,
   type UnitSystem,
 } from './generated/enums.js';
-import { bedVolumeLitres, type Container } from './garden.js';
+import { bedVolumeLitres, isPlot, type Container } from './garden.js';
 import {
   formatMeasurement,
   toMillimetres,
@@ -219,7 +220,8 @@ export function figuresFrom(container: Container): ContainerFigures {
   const depthCm = statedFigure(container, 'depth');
   const lengthCm = statedFigure(container, 'length');
   const widthCm = statedFigure(container, 'width');
-  return { depthCm, lengthCm, widthCm, volumeL: volumeOf(lengthCm, widthCm, depthCm) };
+  const volumeL = isPlot(container.kind) ? volumeOf(lengthCm, widthCm, depthCm) : null;
+  return { depthCm, lengthCm, widthCm, volumeL };
 }
 
 function sideFigures(figures: ContainerFigures): Partial<Container> {
@@ -237,4 +239,53 @@ export function redrawn(container: Container): Container {
     ...sideFigures(figures),
     ...(figures.volumeL === null ? {} : { volume_l: figures.volumeL }),
   };
+}
+
+export const PLANTER_SIZES = ['small', 'medium', 'large'] as const;
+
+export type PlanterSize = (typeof PLANTER_SIZES)[number];
+
+export const USUAL_PLANTER_SIZE: PlanterSize = 'medium';
+
+const PLANTER_ACROSS_CM: Readonly<Record<PlanterSize, number>> = {
+  small: 25,
+  medium: 40,
+  large: 60,
+};
+
+export function planterAcrossCm(size: PlanterSize): number {
+  return PLANTER_ACROSS_CM[size];
+}
+
+export function planterSizeOf(container: Container): PlanterSize | null {
+  if (isPlot(container.kind)) return null;
+  const { length_cm, width_cm } = container;
+  return (
+    PLANTER_SIZES.find((size) => {
+      const sides = planterSides(size, container.type);
+      return sides.length_cm === length_cm && sides.width_cm === width_cm;
+    }) ?? null
+  );
+}
+
+const SIDE_TENTHS = 10;
+
+function sideOfSquareAsBigAsCircle(acrossCm: number): number {
+  return Math.round(((acrossCm * Math.sqrt(Math.PI)) / 2) * SIDE_TENTHS) / SIDE_TENTHS;
+}
+
+function sideCm(size: PlanterSize, type: ContainerType | null | undefined): number {
+  const across = PLANTER_ACROSS_CM[size];
+  return type === 'tray' ? across : sideOfSquareAsBigAsCircle(across);
+}
+
+export function planterSides(
+  size: PlanterSize,
+  type: ContainerType | null | undefined,
+): {
+  readonly length_cm: number;
+  readonly width_cm: number;
+} {
+  const side = sideCm(size, type);
+  return { length_cm: side, width_cm: side };
 }

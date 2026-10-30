@@ -29,7 +29,7 @@ import {
   withResting,
   withSupplyMark,
 } from '@trellis/domain';
-import { TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
+import { plantCountFor, TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
 
 import { logFailure } from '../crash/log';
 import { dayOfYear } from './calendar';
@@ -182,7 +182,7 @@ export function withContainerSize(
   containerId: string,
   size: ContainerSize,
 ): WireSeededSeason {
-  return withContainerAnswer(wire, spaceId, containerId, {
+  const sized = withContainerAnswer(wire, spaceId, containerId, {
     ...depthAnswered(size.depthCm),
     ...(size.depthBand === null ? {} : { depth_band: size.depthBand }),
     ...(size.lengthCm === null ? {} : { length_cm: size.lengthCm }),
@@ -191,6 +191,36 @@ export function withContainerSize(
     ...(size.widthBand === null ? {} : { width_band: size.widthBand }),
     ...(size.volumeL === null ? {} : { volume_l: size.volumeL }),
   });
+  const before = wire.spaces
+    .find((one) => one.id === spaceId)
+    ?.containers.find((one) => one.id === containerId);
+  if (before === undefined) return sized;
+  return withSpaceRemade(sized, spaceId, (space) =>
+    recounted(space, before, containerId, wire.crops),
+  );
+}
+
+function recounted(
+  space: GardenSpace,
+  before: Container,
+  containerId: string,
+  crops: Readonly<Record<string, CropRecord>>,
+): GardenSpace {
+  const after = space.containers.find((one) => one.id === containerId);
+  if (after === undefined) return space;
+  const sharing = space.plantings.filter(
+    (planting) => planting.container_id === containerId,
+  ).length;
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) => {
+      if (planting.container_id !== containerId || planting.status !== 'planned') return planting;
+      const crop = crops[planting.crop_slug];
+      const room = plantCountFor({ container: after, crop, sharing });
+      if (room === plantCountFor({ container: before, crop, sharing })) return planting;
+      return { ...planting, quantity: room };
+    }),
+  };
 }
 
 export function withContainerQuantity(

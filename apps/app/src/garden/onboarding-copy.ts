@@ -1,4 +1,12 @@
-import type { ContainerType, Exposure, TimeUnit } from '@trellis/domain';
+import {
+  formatMeasurement,
+  planterAcrossCm,
+  type ContainerType,
+  type Exposure,
+  type PlanterSize,
+  type TimeUnit,
+  type UnitPreferences,
+} from '@trellis/domain';
 
 import { countWordCapitalised } from '../day/copy';
 import { andList, sentenceCase } from '../model/words';
@@ -109,6 +117,8 @@ export const NO_NEED_TO_BE_SURE =
   "If they're mixed, pick what most of them are. You can skip this.";
 
 export const HOW_MANY = 'How many';
+export const HOW_BIG_IS_IT = 'How big is it?';
+export const ACROSS_THE_TOP = 'Across the top. A rough guess is fine.';
 
 export const SOIL_DEPTH = 'Soil depth';
 
@@ -206,6 +216,7 @@ export const CONTAINER_ROW_LABEL = {
   kind: 'What it is',
   type: 'Most like',
   material: 'Made of',
+  planterSize: 'How big',
   depthBandId: 'Soil depth',
   lengthBandId: 'Length',
   widthBandId: 'Width',
@@ -733,4 +744,17 @@ const NOTHING_YET = 'nothing yet';
 
 export function gardenSoFar(parts: readonly string[]): string {
   return `Your garden so far: ${parts.length === 0 ? NOTHING_YET : parts.join(', ')}`;
+}
+
+export const PLANTER_SIZE_NAME: Readonly<Record<PlanterSize, string>> = {
+  small: 'Small',
+  medium: 'Medium',
+  large: 'Large',
+};
+
+export function planterSizeLabel(size: PlanterSize, units: UnitPreferences): string {
+  return `${PLANTER_SIZE_NAME[size]}, about ${formatMeasurement(
+    { value: planterAcrossCm(size), unit: 'cm' },
+    units,
+  )} across`;
 }

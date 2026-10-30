@@ -1,7 +1,14 @@
-import type { UnitPreferences } from '@trellis/domain';
+import { PLANTER_SIZES, type PlanterSize, type UnitPreferences } from '@trellis/domain';
 
 import { bandLabel, depthBands, lengthBands } from './bands';
-import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from './onboarding-copy';
+import {
+  BAND_JOINER,
+  DEEPER_THAN,
+  LONGER_THAN,
+  planterSizeLabel,
+  UNDER,
+  WIDER_THAN,
+} from './onboarding-copy';
 import type { ChoiceOption, Dimension, Question } from './questions';
 
 const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;
@@ -19,11 +26,18 @@ export function bandOptionsFor(
   }));
 }
 
+export function planterSizeOptions(
+  units: UnitPreferences,
+): readonly { readonly value: PlanterSize; readonly label: string }[] {
+  return PLANTER_SIZES.map((size) => ({ value: size, label: planterSizeLabel(size, units) }));
+}
+
 export function bandChoicesFor(
   question: Question,
   units: UnitPreferences,
 ): readonly ChoiceOption[] {
   if (question.answered.kind === 'choice') return question.answered.options;
   if (question.answered.kind === 'count') return NOTHING_TO_LIST;
+  if (question.answered.kind === 'planter') return planterSizeOptions(units);
   return bandOptionsFor(question.answered.dimension, units);
 }

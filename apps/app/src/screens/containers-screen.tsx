@@ -27,7 +27,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export interface ContainerActs {
   readonly onCount: () => void;
   readonly onLabel: () => void;
-  readonly onSize: (dimension: 'length' | 'width' | 'depth') => void;
+  readonly onSize: (dimension: 'length' | 'width' | 'depth' | 'planterSize') => void;
   readonly onFilled: () => void;
   readonly onResting: () => void;
   readonly onRemove: () => void;

@@ -18,6 +18,7 @@ import {
   gardenSpaceSchema,
   type GrowLight,
   parseIsoDate,
+  planterSides,
   type Planting,
   positiveInt,
   type PositiveInt,
@@ -126,6 +127,11 @@ function sidesOf(plan: ContainerPlan, units: UnitPreferences): BedSides | null {
     widthBand: wide.id,
     widthCm: figureOf(wide),
   };
+}
+
+function planterFigures(plan: ContainerPlan): Readonly<Record<string, number>> {
+  if (isPlot(plan.kind) || plan.planterSize === null) return {};
+  return planterSides(plan.planterSize, plan.type);
 }
 
 function depthOf(plan: ContainerPlan, units: UnitPreferences): Depth | null {
@@ -355,6 +361,7 @@ function containerFrom(
     label: containerName(plan, derived),
     ...depthFigures(depth),
     ...bedFigures(sidesOf(plan, units), depth),
+    ...planterFigures(plan),
     quantity: positiveInt(plan.count),
   };
 }

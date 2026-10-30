@@ -2,12 +2,16 @@ import {
   CONTAINER_KIND_NAMES,
   formatMeasurement,
   isPlot,
+  planterSizeOf,
+  planterSides,
   type Container,
   type GardenSpace,
+  type PlanterSize,
   type Planting,
 } from '@trellis/domain';
 import type { Measurement, UnitPreferences } from '@trellis/domain';
 
+import { planterSizeOptions } from './band-choices';
 import {
   bandById,
   bandLabel,
@@ -23,7 +27,7 @@ import {
   type SizeDimension,
 } from './bands';
 import type { AlreadyFilledAnswer } from '../model/answers';
-import { questionsFor, type Question } from './questions';
+import { questionsFor, type Answered, type Question } from './questions';
 import {
   ALREADY_FILLED_LABEL,
   BAND_JOINER,
@@ -32,6 +36,7 @@ import {
   DEEPER_THAN,
   LONGER_THAN,
   MATERIAL_LABEL,
+  planterSizeLabel,
   UNDER,
   WIDER_THAN,
 } from './onboarding-copy';
@@ -73,7 +78,7 @@ export type ContainerRow =
   | { readonly kind: 'name'; readonly label: string; readonly caption: string }
   | {
       readonly kind: 'size';
-      readonly dimension: 'length' | 'width' | 'depth';
+      readonly dimension: 'length' | 'width' | 'depth' | 'planterSize';
       readonly label: string;
       readonly value: string;
     }
@@ -136,11 +141,14 @@ function sizeFiguresOf(
   readonly depth: Measurement | null;
   readonly length: Measurement | null;
   readonly width: Measurement | null;
+  readonly planter: PlanterSize | null;
 } {
+  const plot = isPlot(container.kind);
   return {
     depth: sizeFigureOf(container, 'depth', units),
-    length: sizeFigureOf(container, 'length', units),
-    width: sizeFigureOf(container, 'width', units),
+    length: plot ? sizeFigureOf(container, 'length', units) : null,
+    width: plot ? sizeFigureOf(container, 'width', units) : null,
+    planter: planterSizeOf(container),
   };
 }
 
@@ -231,13 +239,27 @@ function isAsked(container: Container, dimension: SizeDimension): boolean {
   return dimension === 'depth' || isPlot(container.kind);
 }
 
+function planterRows(container: Container, units: UnitPreferences): readonly ContainerRow[] {
+  if (isPlot(container.kind)) return [];
+  const size = planterSizeOf(container);
+  return [
+    {
+      kind: 'size',
+      dimension: 'planterSize',
+      label: CONTAINER_ROW_LABEL.planterSize,
+      value: size === null ? NOT_SAID_YET : planterSizeLabel(size, units),
+    },
+  ];
+}
+
 function howBigItIs(container: Container, units: UnitPreferences): ContainerGroup {
   return {
     heading: SIZE,
     rows: [
+      ...planterRows(container, units),
       ...SIZE_ROWS.flatMap((row) => {
         const answer = sizeAnswerFor(container, row.dimension);
-        if (answer === null && !isAsked(container, row.dimension)) return [];
+        if (!isAsked(container, row.dimension)) return [];
         return [
           {
             kind: 'size' as const,
@@ -349,7 +371,8 @@ export interface ContainerAsk {
   readonly answered: AskAnswers;
 }
 
-export type ContainerQuestion = 'count' | 'length' | 'width' | 'depth' | 'alreadyFilled';
+export type ContainerQuestion =
+  'count' | 'length' | 'width' | 'depth' | 'planterSize' | 'alreadyFilled';
 
 const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;
 
@@ -366,30 +389,50 @@ export function containerAsk(
 ): ContainerAsk | null {
   const asked = questionFor(container.kind, question);
   if (asked === undefined) return null;
-  if (asked.answered.kind === 'count') {
-    return {
-      title: asked.title,
-      body: asked.body,
-      answered: {
-        kind: 'count',
-        counting: container.kind,
-        standing: container.quantity,
-        confirm: THAT_IS_HOW_MANY,
-      },
-    };
-  }
-  if (asked.answered.kind === 'choice') {
-    return {
-      title: asked.title,
-      body: asked.body,
-      answered: {
-        kind: 'list',
-        options: asked.answered.options,
-        standing: standingFill(container),
-      },
-    };
-  }
-  return sizeAsk(container, asked, asked.answered.dimension, units);
+  return ASK_BY_ANSWER[asked.answered.kind](container, asked, units);
+}
+
+type AskOf = (container: Container, asked: Question, units: UnitPreferences) => ContainerAsk | null;
+
+const ASK_BY_ANSWER: Readonly<Record<Answered['kind'], AskOf>> = {
+  count: countAsk,
+  planter: planterAsk,
+  choice: choiceAsk,
+  band: sizeAsk,
+};
+
+function countAsk(container: Container, asked: Question): ContainerAsk {
+  return {
+    title: asked.title,
+    body: asked.body,
+    answered: {
+      kind: 'count',
+      counting: container.kind,
+      standing: container.quantity,
+      confirm: THAT_IS_HOW_MANY,
+    },
+  };
+}
+
+function choiceAsk(container: Container, asked: Question): ContainerAsk | null {
+  if (asked.answered.kind !== 'choice') return null;
+  return {
+    title: asked.title,
+    body: asked.body,
+    answered: { kind: 'list', options: asked.answered.options, standing: standingFill(container) },
+  };
+}
+
+function planterAsk(container: Container, asked: Question, units: UnitPreferences): ContainerAsk {
+  return {
+    title: asked.title,
+    body: asked.body,
+    answered: {
+      kind: 'list',
+      options: planterSizeOptions(units),
+      standing: planterSizeOf(container),
+    },
+  };
 }
 
 function standingFill(container: Container): string | null {
@@ -409,9 +452,10 @@ function bandIdOf(answer: SizeAnswer | null): string | null {
 function sizeAsk(
   container: Container,
   asked: Question,
-  dimension: SizeDimension,
   units: UnitPreferences,
 ): ContainerAsk | null {
+  if (asked.answered.kind !== 'band') return null;
+  const { dimension } = asked.answered;
   if (!isAsked(container, dimension)) return null;
   const table = bandsFor(dimension, units.length);
   const standing = bandIdOf(sizeAnswerFor(container, dimension));
@@ -431,15 +475,13 @@ function sizeAsk(
 
 export function containerSizeAfter(
   container: Container,
-  question: SizeDimension,
+  question: SizeDimension | 'planterSize',
   bandId: string,
   units: UnitPreferences,
 ): ContainerSize {
   const held = sizeOfContainer(container);
-  if (question === 'depth') {
-    const band = bandById(depthBands(units.length), bandId);
-    return withVolume({ ...held, depthCm: figureOf(band), depthBand: band.id });
-  }
+  if (question === 'planterSize') return planterSizeAfter(container, held, bandId as PlanterSize);
+  if (question === 'depth') return depthAfter(container, held, bandId, units);
   const band = bandById(lengthBands(units.length), bandId);
   const cm = figureOf(band);
   return withVolume(
@@ -447,6 +489,26 @@ export function containerSizeAfter(
       ? { ...held, lengthCm: cm, lengthBand: band.id }
       : { ...held, widthCm: cm, widthBand: band.id },
   );
+}
+
+function planterSizeAfter(
+  container: Container,
+  held: ContainerSize,
+  size: PlanterSize,
+): ContainerSize {
+  const { length_cm, width_cm } = planterSides(size, container.type);
+  return { ...held, lengthCm: length_cm, lengthBand: null, widthCm: width_cm, widthBand: null };
+}
+
+function depthAfter(
+  container: Container,
+  held: ContainerSize,
+  bandId: string,
+  units: UnitPreferences,
+): ContainerSize {
+  const band = bandById(depthBands(units.length), bandId);
+  const deeper = { ...held, depthCm: figureOf(band), depthBand: band.id };
+  return isPlot(container.kind) ? withVolume(deeper) : deeper;
 }
 
 function withVolume(size: ContainerSize): ContainerSize {
