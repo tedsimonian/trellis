@@ -519,7 +519,7 @@ function ventTemplate(place: VentPlace, span: VentSpan): TaskTemplate {
   };
 }
 
-export const TEMPLATES: readonly TaskTemplate[] = [
+const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
   ...SOW_DIRECT_PLACES.flatMap(sowDirectTemplates),
   sowIndoorTemplate({
     id: 'sow.indoor.open_window',
@@ -2016,6 +2016,51 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   },
   ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
   ...Object.keys(FINISHED_BODIES).map(finishedTemplate),
+];
+
+type LineSwap = readonly [from: string, to: string];
+
+const RAIN_CLAUSE_SWAP: LineSwap = ['{connective_weather_clause}\n', ''];
+
+const COVERED_WATERING_SWAPS: Readonly<Record<string, readonly LineSwap[]>> = {
+  'water.outdoor.dry_spell': [RAIN_CLAUSE_SWAP],
+  'water.outdoor.keep_it_even': [RAIN_CLAUSE_SWAP],
+  'water.outdoor.planter_dry_spell': [
+    RAIN_CLAUSE_SWAP,
+    [
+      'A planter dries out faster than a bed, so check it again on the next dry day.',
+      'Check it again in a day or two.',
+    ],
+  ],
+  'water.outdoor.planter_keep_it_even': [RAIN_CLAUSE_SWAP],
+};
+
+function swapLine(templateId: string, text: string, [from, to]: LineSwap): string {
+  if (!text.includes(from)) {
+    throw new Error(`Template ${templateId} no longer holds the line its covered copy replaces.`);
+  }
+  return text.replace(from, to);
+}
+
+function coveredWateringTemplate(template: TaskTemplate, swaps: readonly LineSwap[]): TaskTemplate {
+  return {
+    ...template,
+    id: `${template.id}.covered`,
+    instructions: swaps.reduce(
+      (text, swap) => swapLine(template.id, text, swap),
+      template.instructions,
+    ),
+    model_writable_slots: [],
+    fallback_clauses: {},
+  };
+}
+
+export const TEMPLATES: readonly TaskTemplate[] = [
+  ...AUTHORED_TEMPLATES,
+  ...AUTHORED_TEMPLATES.flatMap((template) => {
+    const swaps = COVERED_WATERING_SWAPS[template.id];
+    return swaps === undefined ? [] : [coveredWateringTemplate(template, swaps)];
+  }),
 ];
 
 /** From Penn State Extension and the University of Minnesota, which publish no shade density. */
