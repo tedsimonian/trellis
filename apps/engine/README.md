@@ -17,7 +17,7 @@ answers a `DELETE` carrying a gardener's own session by deleting the sign-in ide
 | `forecastChanged` | `trellis/forecast.changed` | A pass over the one space the event names                                                                                                                         |
 
 `dailyPass` and `forecastChanged` share `runSpacePass` in `apps/engine/src/pipeline/pass.ts`: assemble,
-generate and validate through `@trellis/task-engine`, review through `@trellis/agent`, refuse what will
+generate and validate through `@trellis/task-engine`, approve what validates, refuse what will
 not render into card text, promote what survives, retire what no longer holds, and warn on a frost night.
 
 A crop record the schema refuses, or whose prose will not render, costs that crop and nothing more: the

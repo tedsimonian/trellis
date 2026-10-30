@@ -36,4 +36,4 @@ other.
 ## L3
 
 - `@trellis/app` (apps/app) → `@trellis/app-mark`, `@trellis/climate`, `@trellis/config`, `@trellis/crop-schema`, `@trellis/db`, `@trellis/design-tokens`, `@trellis/domain`, `@trellis/task-engine`, `@trellis/weather`
-- `@trellis/engine` (apps/engine) → `@trellis/agent`, `@trellis/climate`, `@trellis/config`, `@trellis/crop-schema`, `@trellis/db`, `@trellis/domain`, `@trellis/task-engine`, `@trellis/weather`
+- `@trellis/engine` (apps/engine) → `@trellis/climate`, `@trellis/config`, `@trellis/crop-schema`, `@trellis/db`, `@trellis/domain`, `@trellis/task-engine`, `@trellis/weather`

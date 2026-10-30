@@ -2,7 +2,7 @@
 
 The only part of this product that calls a language model. It holds the two jobs a
 model may do, the registry that decides which model does each one, and the probe
-suite that decides which models qualify at all. The engine is what calls it.
+suite that decides which models qualify at all. The engine does not call it today (`decisions/0052`).
 
 ## What it does
 
@@ -26,6 +26,8 @@ A call site names a purpose and never a model. A purpose resolves through four f
 is registered, holds the tier, has room for the prompt and clears the judgement bar,
 and records why it passed over each one it skipped. When none does, nothing is
 called and the outcome is a degraded run the caller decides what to do with.
+`promotesWhileDegraded` says which urgencies a caller may release on the validator alone.
+The engine does not call this package (`decisions/0052`).
 
 ## Contributing
 

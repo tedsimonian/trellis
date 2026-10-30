@@ -16,8 +16,8 @@ purposes:
     # 120, so those two come to about 1,180 together.
     #
     # What this garden has already been asked to do is estimated rather than
-    # bounded, and the word is deliberate. `readRecentTasks` in
-    # `apps/engine/src/read/recent.ts` selects every `tasks` row for the space
+    # bounded, and the word is deliberate. `readRecentTasks`, since
+    # removed from the engine (`decisions/0052`), selected every `tasks` row for the space
     # in the 14 days `REVIEW_HISTORY_DAYS` reads back, at any status, with no
     # limit clause at all. `maxOpenPerSpace: 8` does not bound it and never
     # did: it caps what is open in one space at one instant, not what was
