@@ -312,7 +312,7 @@ await test('plants sharing a greenhouse container are watered together on every 
   }
 });
 
-await test('a tender plant for an unheated greenhouse is bought ahead of the warm nights', () => {
+await test('a tender plant for an unheated greenhouse is bought no earlier than the warm nights allow', () => {
   const [first] = growing.plantings;
   assert.ok(first);
   const bought: GardenSpace = {
@@ -329,14 +329,16 @@ await test('a tender plant for an unheated greenhouse is bought ahead of the war
       },
     ],
   };
-  const buy = released(bought).find((candidate) =>
+  const buys = released(bought).filter((candidate) =>
     candidate.template_id.startsWith('acquire.plant'),
   );
   const plantOut = released(growing).find((candidate) => candidate.family === 'transplant');
-  assert.ok(buy && plantOut);
-  assert.ok(lowestNightAhead(buy.on) < 10, buy.on);
-  assert.ok(
-    differenceInDays(parseIsoDate(buy.on), parseIsoDate(plantOut.on)) >= IN_HAND_LEAD_DAYS,
-    `bought on ${buy.on}, planted out on ${plantOut.on}`,
-  );
+  assert.ok(buys.length > 0 && plantOut);
+  for (const buy of buys) {
+    assert.ok(lowestNightAhead(buy.on) >= 10, buy.on);
+    assert.ok(
+      differenceInDays(parseIsoDate(buy.on), parseIsoDate(plantOut.on)) <= IN_HAND_LEAD_DAYS,
+      `bought on ${buy.on}, planted out on ${plantOut.on}`,
+    );
+  }
 });

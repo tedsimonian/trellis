@@ -63,7 +63,6 @@ import {
   ACQUISITION_LEAD_DAYS,
   acquisitionDates,
   collectSupplyNeeds,
-  IN_HAND_LEAD_DAYS,
   type AcquisitionDates,
   type SupplyNeed,
 } from './acquire.js';
@@ -1352,31 +1351,15 @@ function coldNightHold(
   planting: Planting,
 ): string | null {
   if (!isUnheated(context.space) || !isColdTender(crop, planting)) return null;
-  const cold = firstColdNightInTheWeekFrom(context, passDay(context));
-  if (cold === undefined) return null;
-  return `the forecast low on ${cold.date} is ${stated(context, cold.temperature_min_c, 'C')}, and an unheated greenhouse stays that cold at night, which is too cold for a tender plant to go out`;
-}
-
-function firstColdNightInTheWeekFrom(
-  context: GenerationContext,
-  from: Date,
-): ForecastDay | undefined {
   const week = context.forecast.days.narrowedTo(
-    formatIsoDate(from),
-    formatIsoDate(addDays(from, DAYS_PER_WEEK - 1)),
+    context.today,
+    formatIsoDate(addDays(passDay(context), DAYS_PER_WEEK - 1)),
   );
-  return [...week.inDateOrder()].find(
+  const cold = [...week.inDateOrder()].find(
     (day) => day.temperature_min_c < COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
   );
-}
-
-function warmNightsBeginOn(context: GenerationContext): Date | null {
-  const last = context.forecast.days.lastDateHeld();
-  if (last === undefined) return null;
-  for (let day = passDay(context); formatIsoDate(day) <= last; day = addDays(day, 1)) {
-    if (firstColdNightInTheWeekFrom(context, day) === undefined) return day;
-  }
-  return null;
+  if (cold === undefined) return null;
+  return `the forecast low on ${cold.date} is ${stated(context, cold.temperature_min_c, 'C')}, and an unheated greenhouse stays that cold at night, which is too cold for a tender plant to go out`;
 }
 
 function notYetGrownHold(crop: CropRecord, planting: Planting): string | null {
@@ -2687,9 +2670,6 @@ function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
   if (need.supply !== 'plant') return false;
   const cold = coldNightHold(builder.context, need.item.crop, need.item.planting);
   if (cold === null) return false;
-  const warm = warmNightsBeginOn(builder.context);
-  const buyFrom = warm === null ? null : addDays(warm, -IN_HAND_LEAD_DAYS);
-  if (buyFrom !== null && passDay(builder.context).getTime() >= buyFrom.getTime()) return false;
   hold(builder, 'acquire', need.item, cold);
   return true;
 }
