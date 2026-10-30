@@ -39,6 +39,7 @@ import {
   type StageAction,
   containerBaseName,
   containerInASentence,
+  hasAPlainName,
   type StageKey,
   standsInTheOutdoorForecast,
   type Task,
@@ -445,8 +446,11 @@ function spacingSlots(
 
 function partOfPlanters(container: Container, filled: number): string {
   const base = containerBaseName(container);
-  const part = filled === 1 ? `one ${base}` : `${String(filled)} ${base}s`;
-  return `${part} of ${containerInASentence(container)}`;
+  if (hasAPlainName(container)) {
+    return filled === 1 ? `one of your ${base}s` : `each of ${String(filled)} ${base}s`;
+  }
+  const part = filled === 1 ? `one ${base}` : `each of ${String(filled)} ${base}s`;
+  return `${part} in ${containerInASentence(container)}`;
 }
 
 function hardensOffHere(context: GenerationContext): boolean {

@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  addDays,
+  calendarDay,
+  defaultUnitPreferences,
+  forecastSchema,
+  formatIsoDate,
+  parseIsoDate,
+  positiveInt,
+  readForecast,
+  type Container,
+  type GardenSpace,
+  type Planting,
+} from '@trellis/domain';
+import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { runDay } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+const FIRST_DAY = calendarDay('2027-03-01');
+
+const [bed] = await loadSpaceFiles(['fixtures/minneapolis-succession-bed.yaml']);
+assert.ok(bed);
+const [firstContainer] = bed.containers;
+const [firstPlanting] = bed.plantings;
+assert.ok(firstContainer && firstPlanting);
+const sideBed: Container = firstContainer;
+const radish: Planting = firstPlanting;
+const recording = forecastSchema.parse(
+  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
+);
+const forecast = readForecast(recording);
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const { cell: climate } = await loadGuardedCell(bed, FIRST_DAY);
+const units = defaultUnitPreferences(bed.location.country);
+
+const days = Array.from({ length: 120 }, (_, index) =>
+  calendarDay(formatIsoDate(addDays(parseIsoDate(FIRST_DAY), index))),
+);
+
+function sowingCardIn(label: string, seeds: number): string {
+  const planters: Container = {
+    ...sideBed,
+    kind: 'container',
+    type: 'pot',
+    label,
+    depth_cm: 20,
+    volume_l: 10,
+    quantity: positiveInt(3),
+  };
+  const space: GardenSpace = {
+    ...bed,
+    containers: [planters],
+    plantings: [
+      {
+        ...radish,
+        container_id: planters.id,
+        quantity: positiveInt(seeds),
+        status: 'planned',
+        current_stage_key: 'sown',
+        stage_entered_on: FIRST_DAY,
+        raised_under_cover: false,
+      },
+    ],
+  };
+  for (const today of days) {
+    const outcome = runDay({
+      at: parseIsoDate(today),
+      today,
+      units,
+      space,
+      crops,
+      climate,
+      forecast,
+      forecastReach: 'reaches_today',
+      minutesAWeek: null,
+      openTasks: [],
+      answered: new Set(),
+      unanswered: [],
+      releasedThisWeek: 0,
+    });
+    const sowing = outcome.tasks.find((task) => task.template_id.startsWith('sow.direct'));
+    if (sowing !== undefined) return sowing.card_body;
+  }
+  assert.fail('the radish is never sown');
+}
+
+void test('a planter with its default name is called one of your pots', () => {
+  assert.match(sowingCardIn('Pot 1', 1), /^Sow a few seeds in one of your pots, /);
+  assert.match(sowingCardIn('Pot', 2), /^Sow a few seeds in each of 2 pots, /);
+});
+
+void test('a planter the gardener named keeps its name', () => {
+  assert.match(
+    sowingCardIn('Balcony pots', 1),
+    /^Sow a few seeds in one pot in your Balcony pots, /,
+  );
+  assert.match(
+    sowingCardIn('Balcony pots', 2),
+    /^Sow a few seeds in each of 2 pots in your Balcony pots, /,
+  );
+});

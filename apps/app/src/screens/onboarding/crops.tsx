@@ -60,6 +60,7 @@ import { cropLook } from '../../garden/crop-icon';
 import { CropRow, type Refusal } from '../../garden/crop-row';
 import {
   conditionGroups,
+  lacksOnlySowingDates,
   refusingCondition,
   type ConditionReport,
   type Problem,
@@ -380,10 +381,7 @@ function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Prob
 }
 
 function verdictFor(report: ConditionReport, problems: readonly Problem[]): string {
-  const lacksSowingDates = report.verdicts.some(
-    (verdict) => verdict.struggle?.kind === 'no_sowing_to_stand_behind',
-  );
-  return verdictLine(report.status, problems[0]?.label ?? null, lacksSowingDates);
+  return verdictLine(report.status, problems[0]?.label ?? null, lacksOnlySowingDates(report));
 }
 
 function Pick({
