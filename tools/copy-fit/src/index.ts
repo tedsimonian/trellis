@@ -36,6 +36,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   plant_name: 18,
   plant_names: 30,
   plants_per_container: 3,
+  planters_sown: 3,
   planting_out_date: 6,
   ripeness_cue: CARD_BODY_MAX_CHARS,
   run_days: 3,

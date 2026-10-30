@@ -183,3 +183,20 @@ void test('a windowsill with a grow light is offered plants that fit', () => {
   assert.ok(shortlist.offered.length > 0);
   assert.ok(shortlist.offered.every((row) => row.struggle === null));
 });
+
+void test('no offered plant is described as needing the whole summer', () => {
+  for (const space of [FULL_SUN, { exposure: 'indoor', growLight: 'yes' } as const]) {
+    for (const row of shortlistOf('food', space).offered) {
+      assert.doesNotMatch(row.reason, /whole summer/);
+    }
+  }
+});
+
+void test('only an outdoor plant is described as handling a cold night', () => {
+  assert.ok(
+    shortlistOf('food').offered.some((row) => row.reason.includes('it can handle a cold night')),
+  );
+  for (const row of shortlistOf('food', { exposure: 'indoor', growLight: 'yes' }).offered) {
+    assert.doesNotMatch(row.reason, /cold night/);
+  }
+});

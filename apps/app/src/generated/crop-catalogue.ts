@@ -915,7 +915,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 120,
       },
       ripeness_cues: [
-        'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+        'The plant has six to eight leaves on it',
         'Cut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut',
       ],
       overripe_cost:
@@ -14527,7 +14527,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 120,
       },
       ripeness_cues: [
-        'The plant is about {{20.3 cm}} tall and has a full rosette of leafy stems. That is the first cut',
+        'The plant is about {{20.3 cm}} tall and has a full rosette of leafy stems',
         'Cut the outside stems first and leave the center ones to keep growing',
         'Cut {{25.4 mm}} to {{31.8 mm}} above the crown, or the plant will not grow back for a second cutting',
       ],

@@ -194,15 +194,12 @@ function byName(a: { readonly crop: CropRecord }, b: { readonly crop: CropRecord
 
 const CLAUSE_RULES: readonly {
   readonly clause: string;
-  readonly holds: (crop: CropRecord, longest: number, sunniest: number) => boolean;
+  readonly holds: (crop: CropRecord, sunniest: number, facts: SpaceFacts) => boolean;
 }[] = [
   {
     clause: DISTINGUISHING_CLAUSE.hardy,
-    holds: (crop) => crop.suitability.frost_tolerance === 'hardy',
-  },
-  {
-    clause: DISTINGUISHING_CLAUSE.longest,
-    holds: (crop, longest) => crop.sowing.days_to_maturity.max === longest,
+    holds: (crop, _sunniest, facts) =>
+      facts.exposure === 'outdoor' && crop.suitability.frost_tolerance === 'hardy',
   },
   {
     clause: DISTINGUISHING_CLAUSE.succession,
@@ -210,7 +207,7 @@ const CLAUSE_RULES: readonly {
   },
   {
     clause: DISTINGUISHING_CLAUSE.sunniest,
-    holds: (crop, _longest, sunniest) =>
+    holds: (crop, sunniest) =>
       crop.suitability.sun_requirement === 'full_sun' &&
       crop.suitability.sun_hours_min === sunniest,
   },
@@ -234,15 +231,11 @@ function reasonsFor(
   offered: readonly CatalogueRow[],
   facts: SpaceFacts,
 ): readonly ShortlistReason[] {
-  const longest = Math.max(...offered.map((row) => row.crop.sowing.days_to_maturity.max));
   const sunniest = Math.max(...offered.map((row) => row.crop.suitability.sun_hours_min));
   const spokenFor = new Set<string>();
   return offered.map(({ crop, report }) => {
     const rule = CLAUSE_RULES.find(
-      (candidate) =>
-        !spokenFor.has(candidate.clause) &&
-        (candidate.clause !== DISTINGUISHING_CLAUSE.longest || offered.length > 1) &&
-        candidate.holds(crop, longest, sunniest),
+      (candidate) => !spokenFor.has(candidate.clause) && candidate.holds(crop, sunniest, facts),
     );
     if (rule !== undefined) spokenFor.add(rule.clause);
     return {

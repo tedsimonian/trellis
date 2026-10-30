@@ -437,12 +437,11 @@ function spacingSlots(
     ).length;
     const room = plantsPerContainerFor({ container, crop, sharing });
     const each = Math.min(Math.ceil(planting.quantity / container.quantity), room);
-    const filled = Math.ceil(planting.quantity / each);
+    const filled = Math.min(Math.ceil(planting.quantity / each), container.quantity);
     return {
       plants_per_container: each,
-      ...(filled < container.quantity
-        ? { container_label: partOfPlanters(container, filled) }
-        : {}),
+      planters_sown: filled,
+      ...(container.quantity > 1 ? { container_label: partOfPlanters(container, filled) } : {}),
     };
   }
   return spacing === undefined ? {} : { spacing: spacing.max };
@@ -1607,7 +1606,6 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
             water_depth: Number(needOverCadence.toFixed(1)),
             water_per_area: Number(needOverCadence.toFixed(1)),
           }),
-      rain_depth: Number(horizon.rainfallMm.toFixed(1)),
       ...(copy.faultNames === null ? {} : { fault_names: copy.faultNames }),
     },
     weather_dependent: true,
@@ -1705,6 +1703,7 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
     template_id: growsInAPlanter(context, planting) ? 'thin.seedlings_planter' : 'thin.seedlings',
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
       ...spacingSlots(context, item, spacing),
     },
     weather_dependent: false,
@@ -1748,7 +1747,10 @@ function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
     family: 'pot_on',
     rule_id: 'pot_on.into_a_bigger_pot',
     template_id: 'pot_on.into_a_bigger_pot',
-    slot_values: { plant_name: crop.common_name.toLowerCase() },
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      plant_count: planting.quantity,
+    },
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
@@ -1784,6 +1786,7 @@ function ruleSupport(builder: Builder, item: ResolvedPlanting): void {
     template_id: job,
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
       support_kind: crop.suitability.support_required,
     },
     weather_dependent: false,

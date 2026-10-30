@@ -445,8 +445,6 @@ export function maturityClause(low: number, high: number, fromTransplant: boolea
 export const DISTINGUISHING_CLAUSE = {
   hardy: 'it can handle a cold night',
 
-  longest: "it's the only one that needs the whole summer",
-
   sunniest: 'it needs bright light',
 
   succession: "there's still time to sow a second batch",
