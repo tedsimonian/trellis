@@ -77,8 +77,9 @@ A crop can have more than one. Not a task window, which is one card's deadline.
 `packages/task-engine/src/dates.ts`
 
 **Confidence** — How well sourced a crop's field is. Low confidence stops the
-task being generated at all, because silence is safer than invention.
-`data/enums/confidence.yaml`
+task being generated at all, because silence is safer than invention. Watering
+is the exception: it falls back to the general vegetable band.
+`data/enums/confidence.yaml`, `packages/task-engine/src/generate.ts`
 
 **Urgency** — What it costs to miss a task, one to five. Three is the floor for
 the task the daily message names. Five is the only level allowed to interrupt.
