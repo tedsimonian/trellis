@@ -5,7 +5,7 @@ import {
   diaryLines,
   type Task,
 } from '@trellis/domain';
-import { TEMPLATES_BY_ID, familyOf } from '@trellis/task-engine';
+import { TEMPLATES_BY_ID } from '@trellis/task-engine';
 
 import { taskRowSchema, type TaskRow } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
@@ -123,7 +123,10 @@ export async function countReleasedThisWeek(
         .gt('created_at', from.toISOString()),
     templateOnlySchema,
   );
-  return rows.filter((row) => countsTowardTheWeeklyBudget(familyOf(row.template_id))).length;
+  return rows.filter((row) => {
+    const family = TEMPLATES_BY_ID.get(row.template_id)?.family;
+    return family === undefined || countsTowardTheWeeklyBudget(family);
+  }).length;
 }
 
 export async function readOpenTasksAcross(

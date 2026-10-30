@@ -147,7 +147,11 @@ export const TASK_VOLUME_CAPS = {
   maxCandidatesPerPass: 4,
 } as const;
 
-export type WithholdingCost = 'a_day' | 'the_plant' | 'the_plant_but_the_week_costs_more';
+export type WithholdingCost =
+  | 'a_day'
+  | 'a_day_but_the_week_costs_the_plant'
+  | 'the_plant'
+  | 'the_plant_but_the_week_costs_more';
 
 export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, WithholdingCost>> = {
   'sow.indoor': 'the_plant',
@@ -155,9 +159,9 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
   harden_off: 'the_plant',
   'frost.protect': 'the_plant_but_the_week_costs_more',
   'heat.protect': 'the_plant_but_the_week_costs_more',
-  'water.outdoor': 'the_plant',
-  'water.indoor': 'the_plant',
-  'water.greenhouse': 'the_plant',
+  'water.outdoor': 'a_day_but_the_week_costs_the_plant',
+  'water.indoor': 'a_day_but_the_week_costs_the_plant',
+  'water.greenhouse': 'a_day_but_the_week_costs_the_plant',
   thin: 'a_day',
   support: 'a_day',
   'prune.pinch': 'a_day',
@@ -172,22 +176,12 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
   'greenhouse.condition': 'a_day',
   'greenhouse.vent': 'a_day',
   'greenhouse.read': 'a_day',
-  'observe.confirm': 'the_plant',
+  'observe.confirm': 'a_day_but_the_week_costs_the_plant',
   end_of_life: 'a_day',
 };
 
-const FAMILIES_OUTSIDE_THE_WEEKLY_BUDGET: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
-  'frost.protect',
-  'heat.protect',
-  'harden_off',
-  'water.outdoor',
-  'water.indoor',
-  'water.greenhouse',
-  'observe.confirm',
-]);
-
 export function countsTowardTheWeeklyBudget(family: TaskFamily): boolean {
-  return !FAMILIES_OUTSIDE_THE_WEEKLY_BUDGET.has(family);
+  return WITHHOLDING_COST_BY_FAMILY[family] === 'a_day';
 }
 
 export type JobSubject = 'the_planting' | 'the_crop_in_the_container' | 'the_container';

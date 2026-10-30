@@ -76,7 +76,10 @@ function reject(
     () => rejectForHeatProvenance(candidate, crop),
     () => rejectForSettled(context, candidate),
     () => rejectForDuplicate(context, candidate, accepted),
-    () => (unwithholdable.has(candidate) ? null : rejectForVolume(context, accepted)),
+    () =>
+      unwithholdable.has(candidate)
+        ? null
+        : rejectForVolume(context, candidate, accepted, unwithholdable),
   ]);
 }
 
@@ -289,14 +292,24 @@ function correctsACardThePassCannotJudge(
   );
 }
 
+function countsAgainstTheWeek(
+  candidate: TaskCandidate,
+  unwithholdable: ReadonlySet<TaskCandidate>,
+): boolean {
+  return !unwithholdable.has(candidate) && countsTowardTheWeeklyBudget(candidate.family);
+}
+
 function weeklyBudgetReason(
   context: GenerationContext,
+  candidate: TaskCandidate,
   accepted: readonly TaskCandidate[],
+  unwithholdable: ReadonlySet<TaskCandidate>,
 ): string | null {
   if (context.minutesAWeek === null) return null;
+  if (!countsAgainstTheWeek(candidate, unwithholdable)) return null;
   const cap = weeklyReleaseCap(context.minutesAWeek);
   const acceptedAgainstTheBudget = accepted.filter((one) =>
-    countsTowardTheWeeklyBudget(one.family),
+    countsAgainstTheWeek(one, unwithholdable),
   ).length;
   if (context.releasedThisWeek + acceptedAgainstTheBudget < cap) return null;
   return (
@@ -332,9 +345,11 @@ function unwithholdableIn(
 
 function rejectForVolume(
   context: GenerationContext,
+  candidate: TaskCandidate,
   accepted: readonly TaskCandidate[],
+  unwithholdable: ReadonlySet<TaskCandidate>,
 ): string | null {
-  const weekly = weeklyBudgetReason(context, accepted);
+  const weekly = weeklyBudgetReason(context, candidate, accepted, unwithholdable);
   if (weekly !== null) return weekly;
   if (accepted.length >= TASK_VOLUME_CAPS.maxCandidatesPerPass) {
     return `the pass cap of ${String(TASK_VOLUME_CAPS.maxCandidatesPerPass)} candidates is already met`;
