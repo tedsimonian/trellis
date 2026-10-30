@@ -11,9 +11,10 @@ import {
 import { seasonEndedOn } from '@trellis/task-engine';
 import { z } from 'zod';
 
-import { daysBetween } from '../model/calendar';
+import { dayBounds, daysBetween } from '../model/calendar';
+import { settledTasks, type AnswerLog } from '../model/answer-log';
 import type { Season } from '../model/season';
-import type { Away, AwayCheckIn, AwayLoss } from '../model/away';
+import type { Away, AwayCheckIn, AwayLoss, AwayWhile } from '../model/away';
 
 export interface Absence {
   readonly from: CalendarDay;
@@ -148,21 +149,57 @@ function reportedOn(record: AwayRecord | null, today: CalendarDay): Absence | nu
   return reported !== null && reported.on === today ? reported : null;
 }
 
-function awayOf(season: Season, reported: Absence, days: number): Away {
+function grewIn(season: Season, absence: Absence): readonly string[] {
+  const names = season.spaces.flatMap((space) =>
+    space.plantings
+      .filter((planting) => planting.status === 'active')
+      .filter((planting) => (planting.started_on ?? absence.from) <= absence.from)
+      .flatMap((planting) => season.crops.get(planting.crop_slug)?.common_name.toLowerCase() ?? []),
+  );
+  return [...new Set(names)];
+}
+
+function passedIn(season: Season, log: AnswerLog, absence: Absence): number {
+  const from = dayBounds(absence.from)?.from.getTime();
+  const to = dayBounds(absence.on)?.from.getTime();
+  if (from === undefined || to === undefined) return 0;
+  const settled = settledTasks(log);
+  const ids = new Set<string>();
+  for (const day of season.days) {
+    if (day.date > absence.on) continue;
+    const withdrawn = new Set(day.withdrawn.map((candidate) => candidate.id));
+    for (const candidate of day.released) {
+      const end = candidate.window_end.getTime();
+      if (end > from && end <= to && !settled.has(candidate.id) && !withdrawn.has(candidate.id)) {
+        ids.add(candidate.id);
+      }
+    }
+  }
+  return ids.size;
+}
+
+function awayOf(season: Season, log: AnswerLog, reported: Absence, days: number): Away {
   if (seasonHasTurned(season, days)) return { kind: 'season_turned', since: reported.from };
+  const during: AwayWhile = {
+    grew: grewIn(season, reported),
+    passed: passedIn(season, log, reported),
+  };
   const lost = lostIn(season, reported);
-  return lost === null ? { kind: 'nothing_ended', days } : { kind: 'something_ended', days, lost };
+  return lost === null
+    ? { kind: 'nothing_ended', days, while: during }
+    : { kind: 'something_ended', days, lost, while: during };
 }
 
 export function awayFor(
   season: Season,
   record: AwayRecord | null,
   today: CalendarDay,
+  log: AnswerLog,
 ): Away | null {
   const reported = reportedOn(record, today);
   if (reported === null) return null;
   const days = daysBetween(reported.from, today) ?? 0;
-  return days < AWAY_FROM_DAYS ? null : awayOf(season, reported, days);
+  return days < AWAY_FROM_DAYS ? null : awayOf(season, log, reported, days);
 }
 
 export function awayCheckIn(season: Season, record: AwayRecord | null): AwayCheckIn | null {
