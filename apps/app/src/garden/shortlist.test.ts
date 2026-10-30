@@ -144,3 +144,22 @@ void test('a flower garden whose flowers are past sowing is told the calendar, n
   assert.ok(shortlist.fits.length > 0);
   assert.equal(shortlist.offeredNothingBecause, 'too_late_for_flowers');
 });
+
+void test('a windowsill with no grow light is offered herbs that may struggle', () => {
+  const shortlist = shortlistOf('food', { exposure: 'indoor', growLight: 'no' });
+  assert.equal(shortlist.offeredNothingBecause, null);
+  assert.deepEqual(
+    shortlist.offered.map((row) => row.crop.slug),
+    ['basil', 'cilantro', 'dill', 'parsley'],
+  );
+  for (const row of shortlist.offered) {
+    assert.equal(row.struggle?.kind, 'needs_a_grow_light');
+    assert.equal(row.report.status, 'will_struggle');
+  }
+});
+
+void test('a windowsill with a grow light is offered plants that fit', () => {
+  const shortlist = shortlistOf('food', { exposure: 'indoor', growLight: 'yes' });
+  assert.ok(shortlist.offered.length > 0);
+  assert.ok(shortlist.offered.every((row) => row.struggle === null));
+});

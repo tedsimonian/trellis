@@ -38,6 +38,8 @@ import {
   TOO_LATE_FOR_FOOD,
   TOO_LATE_FOR_FOOD_BODY,
   CHANGE_YOUR_ANSWER,
+  HERBS_FOR_A_WINDOW,
+  HERBS_FOR_A_WINDOW_BODY,
   NOT_ENOUGH_LIGHT_FOR_ANY,
   NOT_ENOUGH_LIGHT_FOR_ANY_BODY,
   NOT_ENOUGH_SUN_FOR_ANY,
@@ -277,6 +279,9 @@ function Narrowing({
   const { offered } = shortlist;
   if (offered.length === 0) {
     return <EmptyNarrowing climate={climate} shortlist={shortlist} today={today} />;
+  }
+  if (offered.every((row) => row.struggle !== null)) {
+    return <Question body={HERBS_FOR_A_WINDOW_BODY} title={HERBS_FOR_A_WINDOW} />;
   }
   const { title, line } = shortlistSaid(
     offered,
