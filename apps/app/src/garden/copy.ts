@@ -10,8 +10,7 @@ import {
 import type { CapacityBasis } from '@trellis/task-engine';
 
 import { dayAndShortMonth } from '../model/calendar';
-import { bearingFromDegrees } from '../model/answers';
-import { BEARING_WORD, PLANTER_SIZE_NAME } from './onboarding-copy';
+import { PLANTER_SIZE_NAME } from './onboarding-copy';
 import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage';
 
@@ -133,25 +132,16 @@ export function cropsNotNamed(crops: number): string {
   return `${String(crops)} more`;
 }
 
-export function spaceAspect(degrees: number | undefined): string | null {
-  const bearing = bearingFromDegrees(degrees);
-  return bearing === null ? null : BEARING_WORD[bearing];
-}
-
 const CAPTION_JOINER = ' · ';
 
 export const TALLY_JOINER = ', ';
 
-export function spaceMeta(
-  exposure: string,
-  aspect: string | null,
-  sunHours: number | undefined,
-): string {
+export function spaceMeta(exposure: string, sunHours: number | undefined): string {
   const sun =
     sunHours === undefined
       ? null
       : `${String(sunHours)} ${sunHours === 1 ? 'hour' : 'hours'} of sun`;
-  const parts = [exposure, aspect, sun];
+  const parts = [exposure, sun];
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
 
@@ -403,13 +393,8 @@ export const CONTENTS = "What's in it";
 export const SUN = 'Sun';
 export const CITY = 'Location';
 export const COVER = 'Where it grows';
-export const FACING = 'Facing';
-
-export const NOT_SURE = 'Not sure';
 
 export const GROW_LIGHT = 'Grow light';
-
-export const NO_WINDOW = 'No window';
 
 export const CONTAINERS = 'Containers';
 export const SETUP = 'Setup';

@@ -35,7 +35,6 @@ import {
   CONTAINER_TYPE_LABEL,
   DEEPER_THAN,
   LONGER_THAN,
-  MATERIAL_LABEL,
   planterSizeLabel,
   UNDER,
   WIDER_THAN,
@@ -195,18 +194,6 @@ function fillValue(filled: boolean | undefined): string {
   return ALREADY_FILLED_LABEL[FILLED_ANSWER_OF[filled ? 'true' : 'false']];
 }
 
-function materialRows(container: Container): readonly ContainerRow[] {
-  if (isPlot(container.kind)) return [];
-  const material = container.material;
-  return [
-    {
-      kind: 'stated',
-      label: CONTAINER_ROW_LABEL.material,
-      value: material === undefined ? NOT_SAID_YET : MATERIAL_LABEL[material],
-    },
-  ];
-}
-
 function whatItIs(container: Container): ContainerGroup {
   const { type } = container;
   return {
@@ -222,7 +209,6 @@ function whatItIs(container: Container): ContainerGroup {
         label: CONTAINER_ROW_LABEL.type,
         value: type === undefined ? NOT_SAID_YET : CONTAINER_TYPE_LABEL[type],
       },
-      ...materialRows(container),
       { kind: 'count', label: QUANTITY, value: String(container.quantity) },
       { kind: 'name', label: NAME, caption: container.label },
     ],

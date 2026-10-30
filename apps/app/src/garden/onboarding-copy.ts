@@ -12,13 +12,7 @@ import { countWordCapitalised } from '../day/copy';
 import { andList, sentenceCase } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
-import {
-  SUN_BOUNDARY,
-  type GrowLightAnswer,
-  type MaterialAnswer,
-  type SunHoursAnswer,
-  type WindowAnswer,
-} from '../model/answers';
+import { SUN_BOUNDARY, type GrowLightAnswer, type SunHoursAnswer } from '../model/answers';
 import type { CatalogueFilter, CropStatus, GrowingCondition } from './verdicts';
 
 export function stepCount(step: number, total: number): string {
@@ -110,11 +104,6 @@ export const WHAT_IT_GROWS_IN = 'What will it grow in?';
 export const WHAT_IT_SITS_IN = 'A pot, tub or tray, or a bed in the ground.';
 
 export const WHAT_IS_IT_MOST_LIKE = 'What type is it?';
-
-export const WHAT_IS_IT_MADE_OF = 'What is it made of?';
-
-export const NO_NEED_TO_BE_SURE =
-  "If they're mixed, pick what most of them are. You can skip this.";
 
 export const HOW_MANY = 'How many';
 export const HOW_BIG_IS_IT = 'How big is it?';
@@ -215,7 +204,6 @@ export function containerSentence(count: number, noun: string, said: readonly st
 export const CONTAINER_ROW_LABEL = {
   kind: 'What it is',
   type: 'Most like',
-  material: 'Made of',
   planterSize: 'How big',
   depthBandId: 'Soil depth',
   lengthBandId: 'Length',
@@ -544,15 +532,6 @@ export function usuallyThisDeep(type: string, from: string, to: string): string 
   return `${type} is usually ${from} ${BAND_JOINER} ${to} deep.`;
 }
 
-export const MATERIAL_LABEL: Readonly<Record<MaterialAnswer, string>> = {
-  terracotta: 'Terracotta or clay',
-  plastic: 'Plastic',
-  wood: 'Wood',
-  fabric: 'Fabric',
-  metal: 'Metal',
-  not_said: 'Not sure',
-};
-
 export const CONTAINER_PLURAL = {
   container: 'planters',
   plot: 'beds',
@@ -586,19 +565,6 @@ export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   not_sure: 'Not sure',
 };
 
-export const WHICH_WAY_THE_WINDOW_FACES = 'Which way does the window face?';
-
-export const THE_WINDOW_IT_SITS_BY = 'The window the plants will sit by. A guess is fine.';
-
-export const WINDOW_LABEL: Readonly<Record<WindowAnswer, string>> = {
-  north: 'North',
-  east: 'East',
-  south: 'South',
-  west: 'West',
-  no_window: "There's no window",
-  not_sure: 'Not sure',
-};
-
 export const DO_YOU_HAVE_A_GROW_LIGHT = 'Do you have a grow light?';
 
 export const WHAT_A_GROW_LIGHT_IS =
@@ -621,13 +587,6 @@ export const ABOVE_LABEL = {
   tree: 'Under a tree',
   roof: 'Under a roof or balcony',
   one_end: 'Partly, at one end',
-} as const;
-
-export const BEARING_WORD = {
-  north: 'north',
-  east: 'east',
-  south: 'south',
-  west: 'west',
 } as const;
 
 export const GREENHOUSE_STRUCTURE_QUESTION = 'What kind of greenhouse is it?';

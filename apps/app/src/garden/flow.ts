@@ -34,10 +34,7 @@ export function firstCursor(kind: FlowKind): Cursor {
 
 type Screens = (answers: OnboardingAnswers) => number;
 
-export const INDOOR_LIGHT_ANSWERS = ['window', 'growLight'] as const;
-
 const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
-  Sun: (answers) => (answers.exposure === 'indoor' ? INDOOR_LIGHT_ANSWERS.length : 1),
   Route: (answers) => (answers.routes.length > 0 ? 1 : 0),
   Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Heated: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
@@ -166,10 +163,8 @@ interface Asked {
   readonly question: number;
 }
 
-function sunAnswered({ answers, question }: Asked): boolean {
-  if (answers.exposure !== 'indoor') return answers.sunHours !== null;
-  const asked = INDOOR_LIGHT_ANSWERS[question];
-  return asked !== undefined && answers[asked] !== null;
+function sunAnswered({ answers }: Asked): boolean {
+  return answers.exposure === 'indoor' ? answers.growLight !== null : answers.sunHours !== null;
 }
 
 type Answered = (asked: Asked) => boolean;

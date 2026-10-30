@@ -16,11 +16,9 @@ import {
   ALREADY_FILLED_ANSWERS,
   GREENHOUSE_HEATED_ANSWERS,
   HOW_FAR_ALONG_ANSWERS,
-  MATERIAL_ANSWERS,
   GROW_LIGHT_ANSWERS,
   SUN_HOURS_ANSWERS,
   THERMOMETER_ANSWERS,
-  WINDOW_ANSWERS,
   type OnboardingAnswers,
 } from '../model/answers';
 import { lineOf } from '../model/steps';
@@ -29,7 +27,6 @@ import type { Cursor } from './flow';
 const containerEditSchema = z.strictObject({
   kind: containerKindSchema.exactOptional(),
   type: containerTypeSchema.nullable().exactOptional(),
-  material: z.enum(MATERIAL_ANSWERS).nullable().exactOptional(),
   planterSize: z.enum(PLANTER_SIZES).nullable().exactOptional(),
   depthBandId: z.string().min(1).nullable().exactOptional(),
   lengthBandId: z.string().min(1).nullable().exactOptional(),
@@ -59,7 +56,6 @@ const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
     greenhouseThermometer: z.enum(THERMOMETER_ANSWERS).nullable().default(null),
     containerEdits: z.record(z.string(), containerEditSchema),
     sunHours: z.enum(SUN_HOURS_ANSWERS).nullable(),
-    window: z.enum(WINDOW_ANSWERS).nullable().default(null),
     growLight: z.enum(GROW_LIGHT_ANSWERS).nullable().default(null),
     name: z.string().nullable(),
     timeInvestment: z

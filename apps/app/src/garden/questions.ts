@@ -28,21 +28,15 @@ import {
   IF_SOMETHING_IS_GROWING,
   IS_ANYTHING_GROWING_IN_IT,
   IS_THERE_SOIL_IN_IT_ALREADY,
-  MATERIAL_LABEL,
   NEAR_ENOUGH_IS_FINE,
-  NO_NEED_TO_BE_SURE,
   SHADED_FROM_OUTSIDE,
   SHADED_FROM_OUTSIDE_BODY,
   SOIL_DEPTH,
   SUN_HOURS_LABEL,
-  THE_WINDOW_IT_SITS_BY,
   WHAT_A_GROW_LIGHT_IS,
-  WHAT_IS_IT_MADE_OF,
   WHAT_IS_IT_MOST_LIKE,
   WHAT_IT_GROWS_IN,
   WHAT_IT_SITS_IN,
-  WHICH_WAY_THE_WINDOW_FACES,
-  WINDOW_LABEL,
 } from './onboarding-copy';
 import {
   ABOVE_ANSWERS,
@@ -50,15 +44,12 @@ import {
   ALREADY_GROWING_ANSWERS,
   BESIDE_ANSWERS,
   GROW_LIGHT_ANSWERS,
-  MATERIAL_ANSWERS,
   SUN_HOURS_ANSWERS,
-  WINDOW_ANSWERS,
 } from '../model/answers';
 
 export type QuestionId =
   | 'containerKind'
   | 'containerType'
-  | 'material'
   | 'count'
   | 'lengthBandId'
   | 'widthBandId'
@@ -67,7 +58,6 @@ export type QuestionId =
   | 'alreadyFilled'
   | 'alreadyGrowing'
   | 'sunHours'
-  | 'window'
   | 'growLight'
   | 'beside'
   | 'above';
@@ -149,17 +139,6 @@ export const SUN_QUESTION: Question = {
   answered: { kind: 'choice', options: SUN_OPTIONS },
 };
 
-export const WINDOW_QUESTION: Question = {
-  id: 'window',
-  question: 3,
-  title: WHICH_WAY_THE_WINDOW_FACES,
-  body: THE_WINDOW_IT_SITS_BY,
-  answered: {
-    kind: 'choice',
-    options: WINDOW_ANSWERS.map((value) => ({ value, label: WINDOW_LABEL[value] })),
-  },
-};
-
 export const GROW_LIGHT_QUESTION: Question = {
   id: 'growLight',
   question: 3,
@@ -212,19 +191,6 @@ export function typeQuestion(kind: ContainerKind): Question {
     },
   };
 }
-
-const MATERIAL_OPTIONS: readonly ChoiceOption[] = MATERIAL_ANSWERS.map((value) => ({
-  value,
-  label: MATERIAL_LABEL[value],
-}));
-
-const MATERIAL_QUESTION: Question = {
-  id: 'material',
-  question: 1,
-  title: WHAT_IS_IT_MADE_OF,
-  body: NO_NEED_TO_BE_SURE,
-  answered: { kind: 'choice', options: MATERIAL_OPTIONS },
-};
 
 const COUNT_QUESTION: Question = {
   id: 'count',
@@ -289,9 +255,6 @@ export function questionsFor(
   containerKind: ContainerKind | null,
 ): readonly Question[] {
   if (containerKind === null) return [containerQuestion(exposure), COUNT_QUESTION];
-  const detail: readonly Question[] = isPlot(containerKind)
-    ? [COUNT_QUESTION]
-    : [MATERIAL_QUESTION, COUNT_QUESTION];
   const closing: readonly Question[] = isUnderCover(exposure)
     ? [besideQuestion(exposure)]
     : [
@@ -306,7 +269,7 @@ export function questionsFor(
       ];
   return [
     containerQuestion(exposure),
-    ...detail,
+    COUNT_QUESTION,
     ...sizeQuestions(containerKind),
     SUN_QUESTION,
     ...closing,
