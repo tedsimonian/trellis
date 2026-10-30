@@ -1447,6 +1447,10 @@ const OUTDOOR_WATERING_TEMPLATES = {
   planter: { even: 'water.outdoor.planter_keep_it_even', dry: 'water.outdoor.planter_dry_spell' },
 } as const;
 
+function rainReaches(context: GenerationContext): boolean {
+  return context.space.shade_level !== 'heavy';
+}
+
 function wateringCopy(
   context: GenerationContext,
   crop: CropRecord,
@@ -1455,7 +1459,11 @@ function wateringCopy(
   const faultNames = consistencyFaultPhraseAtStage(crop, planting.current_stage_key);
   const templates =
     OUTDOOR_WATERING_TEMPLATES[growsInAPlanter(context, planting) ? 'planter' : 'bed'];
-  return { templateId: faultNames === null ? templates.dry : templates.even, faultNames };
+  const templateId = faultNames === null ? templates.dry : templates.even;
+  return {
+    templateId: rainReaches(context) ? templateId : `${templateId}.covered`,
+    faultNames,
+  };
 }
 
 interface WaterFacts {
@@ -1467,7 +1475,8 @@ interface WaterFacts {
 
 function wateringHorizon(context: GenerationContext, cadence: number): ForecastSpan {
   const last = formatIsoDate(addDays(passDay(context), cadence - 1));
-  return context.forecast.days.spanning(context.today, last);
+  const span = context.forecast.days.spanning(context.today, last);
+  return rainReaches(context) ? span : { ...span, rainfallMm: 0 };
 }
 
 function cadenceFor(context: GenerationContext, planting: Planting, stageCadence: number): number {
@@ -1607,7 +1616,7 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
             water_depth: Number(needOverCadence.toFixed(1)),
             water_per_area: Number(needOverCadence.toFixed(1)),
           }),
-      rain_depth: Number(horizon.rainfallMm.toFixed(1)),
+      ...(rainReaches(context) ? { rain_depth: Number(horizon.rainfallMm.toFixed(1)) } : {}),
       ...(copy.faultNames === null ? {} : { fault_names: copy.faultNames }),
     },
     weather_dependent: true,

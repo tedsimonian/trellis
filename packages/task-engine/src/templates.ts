@@ -521,7 +521,7 @@ function ventTemplate(place: VentPlace, span: VentSpan): TaskTemplate {
   };
 }
 
-export const TEMPLATES: readonly TaskTemplate[] = [
+const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
   ...SOW_DIRECT_PLACES.flatMap(sowDirectTemplates),
   sowIndoorTemplate({
     id: 'sow.indoor.open_window',
@@ -2037,6 +2037,37 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   },
   ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
   ...Object.keys(FINISHED_BODIES).map(finishedTemplate),
+];
+
+const RAIN_CLAUSE_LINE = '{connective_weather_clause}\n';
+
+function coveredWateringTemplate(template: TaskTemplate): TaskTemplate {
+  const measurementSlots = Object.fromEntries(
+    Object.entries(template.measurement_slots).filter(([slot]) => slot !== 'rain_depth'),
+  );
+  return {
+    ...template,
+    id: `${template.id}.covered`,
+    required_slots: template.required_slots.filter((slot) => slot !== 'rain_depth'),
+    measurement_slots: measurementSlots,
+    instructions: template.instructions.replace(RAIN_CLAUSE_LINE, ''),
+    model_writable_slots: [],
+    fallback_clauses: {},
+  };
+}
+
+const COVERED_WATERING_SOURCES = [
+  'water.outdoor.dry_spell',
+  'water.outdoor.keep_it_even',
+  'water.outdoor.planter_dry_spell',
+  'water.outdoor.planter_keep_it_even',
+] as const;
+
+export const TEMPLATES: readonly TaskTemplate[] = [
+  ...AUTHORED_TEMPLATES,
+  ...AUTHORED_TEMPLATES.filter((template) =>
+    (COVERED_WATERING_SOURCES as readonly string[]).includes(template.id),
+  ).map(coveredWateringTemplate),
 ];
 
 /** From Penn State Extension and the University of Minnesota, which publish no shade density. */
