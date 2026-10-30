@@ -78,3 +78,8 @@ void test('a crop with a harvest card open today is ready today', () => {
   const basil = foodOn('2026-08-25').find((item) => item.id === 'basil');
   assert.equal(basil?.on, '2026-08-25');
 });
+
+void test('a crop stays ready once a harvest card has opened, though that card closed unanswered', () => {
+  const tomato = foodOn('2026-08-25').find((item) => item.id === 'cherry-tomato');
+  assert.equal(tomato?.on, '2026-08-25');
+});

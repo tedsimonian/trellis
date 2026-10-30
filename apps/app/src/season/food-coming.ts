@@ -92,11 +92,22 @@ function firstPickStillToCome(input: FoodComingInput, planting: Planting): boole
   );
 }
 
-function readyFrom(input: FoodComingInput, planting: Planting): CalendarDay | null {
-  const open = openCardsFor(input, planting, isHarvestCard).some(
-    (candidate) => candidate.window_start <= input.at,
+function harvestHasBegun(input: FoodComingInput, planting: Planting): boolean {
+  return input.season.days.some((day) =>
+    day.released.some(
+      (candidate) =>
+        candidate.planting_id === planting.id &&
+        isHarvestCard(candidate) &&
+        candidate.window_start <= input.at,
+    ),
   );
-  return open ? input.today : readyAbout(input.season, planting.id, input.today);
+}
+
+function readyFrom(input: FoodComingInput, planting: Planting): CalendarDay | null {
+  const next = readyAbout(input.season, planting.id, input.today);
+  if (!harvestHasBegun(input, planting)) return next;
+  const open = openCardsFor(input, planting, isHarvestCard).length > 0;
+  return open || next !== null ? input.today : null;
 }
 
 function firstPickOf(
