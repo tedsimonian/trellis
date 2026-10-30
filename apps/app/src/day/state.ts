@@ -92,7 +92,11 @@ export function dayScreen(input: DayInput): DayScreen {
     at,
     weather: weatherOf(input.season, today),
     stage,
-    countLine: dayCountLine(openCount(listing.rows), listing.rows.length),
+    countLine: dayCountLine(
+      openCount(listing.rows),
+      listing.rows.length,
+      stage.kind === 'list' && stage.allDone,
+    ),
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,
     closedSowings: stack.closedSowings,

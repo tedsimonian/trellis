@@ -149,13 +149,14 @@ function tasksWord(count: number): string {
   return count === 1 ? 'task' : 'tasks';
 }
 
-function allAnsweredLine(total: number): string {
-  return total === 1 ? ALL_DONE_FOR_TODAY : `All ${String(total)} done`;
+function allAnsweredLine(total: number, allDone: boolean): string {
+  if (allDone) return total === 1 ? ALL_DONE_FOR_TODAY : `All ${String(total)} done`;
+  return total === 1 ? 'Answered' : `All ${String(total)} answered`;
 }
 
-export function dayCountLine(open: number, total: number): string {
+export function dayCountLine(open: number, total: number, allDone: boolean): string {
   if (total <= 0) return NOTHING_TODAY;
-  if (open <= 0) return allAnsweredLine(total);
+  if (open <= 0) return allAnsweredLine(total, allDone);
   return open >= total
     ? `${String(total)} ${tasksWord(total)} today`
     : `${String(open)} of ${String(total)} left`;
