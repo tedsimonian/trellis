@@ -246,7 +246,8 @@ export async function readSpaceState(
         .order('id'),
     containerRowSchema,
   );
-  const plantings = await readRows(
+  const liveContainers = new Set(containers.map((row) => row.id));
+  const heldPlantings = await readRows(
     'plantings',
     () =>
       client
@@ -258,6 +259,7 @@ export async function readSpaceState(
         .order('id'),
     plantingRowSchema,
   );
+  const plantings = heldPlantings.filter((row) => liveContainers.has(row.container_id));
 
   const crops = await readCrops(client, [...new Set(plantings.map((row) => row.crop_id))]);
   const grown = recordsOf(crops);
