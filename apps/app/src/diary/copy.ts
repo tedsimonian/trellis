@@ -35,6 +35,8 @@ export const CHANGED_LABEL = 'What changed';
 
 export const FIRST_OF_THE_YEAR = 'First of the year';
 
+export const SECOND_SOWING = 'Second sowing';
+
 export function nothingCameOf(cropName: string): string {
   return `The ${cropName} didn't produce anything`;
 }

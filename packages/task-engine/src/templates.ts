@@ -170,6 +170,33 @@ const STAGE_OBSERVATION_HEADLINES: Readonly<Record<StageObservation, string>> = 
   'observe.confirm.harvest': 'Check whether the {plant_name} is ready',
 };
 
+const STAGE_OBSERVATION_DIARY: Readonly<Record<StageObservation, DiaryPair>> = {
+  'observe.confirm.germinated': {
+    headline: 'The {plant_name} came up',
+    note: 'First shoots in {container_label}.',
+  },
+  'observe.confirm.seedling': {
+    headline: 'The {plant_name} seedlings are growing',
+    note: 'Seen in {container_label}.',
+  },
+  'observe.confirm.vegetative': {
+    headline: 'The {plant_name} is growing new leaves',
+    note: 'Seen in {container_label}.',
+  },
+  'observe.confirm.flowering': {
+    headline: 'The {plant_name} flowered',
+    note: 'First flowers in {container_label}.',
+  },
+  'observe.confirm.fruiting': {
+    headline: 'The {plant_name} set fruit',
+    note: 'First fruit in {container_label}.',
+  },
+  'observe.confirm.harvest': {
+    headline: 'The {plant_name} is ready to pick',
+    note: 'Seen in {container_label}.',
+  },
+};
+
 function stageObservationTemplate(id: StageObservation): TaskTemplate {
   return {
     id,
@@ -179,6 +206,7 @@ function stageObservationTemplate(id: StageObservation): TaskTemplate {
     measurement_slots: {},
     headline: STAGE_OBSERVATION_HEADLINES[id],
     card_body: '{observation}',
+    diary: STAGE_OBSERVATION_DIARY[id],
     instructions: [
       'Look at the {plant_name} in {container_label}.',
       '{observation}',
