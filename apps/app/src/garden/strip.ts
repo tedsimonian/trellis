@@ -1,3 +1,4 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Container, ContainerKind, GardenSpace, Planting } from '@trellis/domain';
 import { isContainerResting, isResting } from '@trellis/domain';
 
@@ -24,12 +25,12 @@ function leadPlanting(plantings: readonly Planting[]): Planting | null {
   return live.find((planting) => isInTheGround(drawnStateOf(planting))) ?? live[0] ?? null;
 }
 
-function potOf(space: GardenSpace, container: Container, crops: Garden['crops']): StripPot | null {
-  const lead = leadPlanting(
-    space.plantings.filter((planting) => planting.container_id === container.id),
-  );
-  const crop = lead === null ? undefined : crops.get(lead.crop_slug);
-  if (lead === null || crop === undefined) return null;
+function potFrom(
+  space: GardenSpace,
+  container: Container,
+  lead: Planting,
+  crop: CropRecord,
+): StripPot {
   const planned = drawnStateOf(lead) === PLANNED;
   return {
     key: `${space.id}:${container.id}`,
@@ -42,6 +43,14 @@ function potOf(space: GardenSpace, container: Container, crops: Garden['crops'])
     stage: stripStageWord(planned ? null : lead.current_stage_key),
     planned,
   };
+}
+
+function potOf(space: GardenSpace, container: Container, crops: Garden['crops']): StripPot | null {
+  const lead = leadPlanting(
+    space.plantings.filter((planting) => planting.container_id === container.id),
+  );
+  const crop = lead === null ? undefined : crops.get(lead.crop_slug);
+  return lead === null || crop === undefined ? null : potFrom(space, container, lead, crop);
 }
 
 function potsOf(space: GardenSpace, crops: Garden['crops']): readonly StripPot[] {
