@@ -74,7 +74,7 @@ await test('a seed window that has closed falls back to bought plants and names 
 
 await test('bought plants after the hardening run opens start the run the day they arrive', async () => {
   const result = await weekFrom('2027-05-20', '2027-05-22');
-  assert.ok(templatesOf(result).includes(BOUGHT_INSTEAD_WHILE_THE_RUN_STANDS));
+  assert.ok(templatesOf(result).some((id) => id.startsWith(BOUGHT_INSTEAD_WHILE_THE_RUN_STANDS)));
   assert.ok(!templatesOf(result).includes(BOUGHT_INSTEAD));
 });
 
@@ -92,7 +92,7 @@ await test('once bought plants are too late too, the next chance to sow is named
 for (const day of ['2027-05-23', '2027-06-01', '2027-06-20']) {
   await test(`a gardener back on ${day} is still offered bought plants while they can crop`, async () => {
     const result = await weekFrom(day, day);
-    assert.ok(templatesOf(result).includes(BOUGHT_INSTEAD_WHILE_THE_RUN_STANDS));
+    assert.ok(templatesOf(result).some((id) => id.startsWith(BOUGHT_INSTEAD_WHILE_THE_RUN_STANDS)));
     assert.deepEqual(shutNotesOf(result), []);
   });
 }

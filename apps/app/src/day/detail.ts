@@ -21,6 +21,7 @@ import {
   figureRange,
 } from './copy';
 import { spaceIn, type Season } from '../model/season';
+import { batchLine } from './batch';
 import { statusKicker, type StatusKicker } from './card';
 import { isConfirmation } from './confirmation';
 import { windowBar, type WindowBar } from './window';
@@ -142,6 +143,7 @@ export interface TaskDetail {
   readonly task: Task;
   readonly kicker: StatusKicker;
   readonly bar: WindowBar | null;
+  readonly batch: string | null;
   readonly instruction: string;
   readonly figures: readonly TableFigure[];
   readonly technique: TaskTechnique | null;
@@ -181,6 +183,7 @@ export function taskDetail(
     task,
     kicker: statusKicker(task, at),
     bar: barFor(task, at),
+    batch: batchLine(task, season),
     instruction: instructionFrom(task, whyNow),
     figures:
       candidate === null || crop === null

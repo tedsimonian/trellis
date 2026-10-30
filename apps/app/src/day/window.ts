@@ -15,7 +15,13 @@ import {
   weekdayName,
   windowDateOf,
 } from '../model/calendar';
-import { daysPastSentence, deadlineKicker } from './copy';
+import {
+  daysPastSentence,
+  deadlineKicker,
+  WINDOW_OPENS_TODAY,
+  windowFromLabel,
+  windowLastDayLabel,
+} from './copy';
 import { weatherTag } from './weather';
 
 export type WindowFill = 'growth' | 'due' | 'cold';
@@ -68,12 +74,12 @@ export function deadlinePhrase(task: Task, at: Date): string {
 
 function windowStartLabel(task: Task, at: Date): string {
   const start = windowDateOf(task.window_start);
-  if (start === windowDateOf(at)) return 'Today';
-  return `From ${dayAndShortMonth(start)}`;
+  if (start === windowDateOf(at)) return WINDOW_OPENS_TODAY;
+  return windowFromLabel(dayAndShortMonth(start));
 }
 
 function windowEndLabel(task: Task): string {
-  return `Last day ${dayAndShortMonth(lastUsableDate(task))}`;
+  return windowLastDayLabel(dayAndShortMonth(lastUsableDate(task)));
 }
 
 export function windowBar(task: Task, at: Date): WindowBar | null {

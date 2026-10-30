@@ -4,7 +4,14 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, parseIsoDate, readForecast } from '@trellis/domain';
+import {
+  calendarDay,
+  type CalendarDay,
+  forecastSchema,
+  lastUsableDate,
+  parseIsoDate,
+  readForecast,
+} from '@trellis/domain';
 import {
   loadGuardedCell,
   loadSpaceFiles,
@@ -18,8 +25,9 @@ const FALLBACK = 'If you miss this date';
 
 const A_DATE = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d/u;
 
-await test('a shopping card states no date of its own before the fallback line', async () => {
-  const today = calendarDay('2027-02-18');
+async function broccoliShoppingCards(
+  today: CalendarDay,
+): Promise<ReturnType<typeof runDay>['tasks']> {
   const [space] = await loadSpaceFiles(['fixtures/minneapolis-broccoli-alone.yaml']);
   assert.ok(space);
   const recording = readForecast(
@@ -45,10 +53,24 @@ await test('a shopping card states no date of its own before the fallback line',
     unanswered: [],
     releasedThisWeek: 0,
   });
-  const cards = outcome.tasks.filter((task) => task.template_id.startsWith('acquire.'));
+  return outcome.tasks.filter((task) => task.template_id.startsWith('acquire.'));
+}
+
+await test('a shopping card states no date of its own before the fallback line', async () => {
+  const cards = await broccoliShoppingCards(calendarDay('2027-02-18'));
   assert.ok(cards.length > 0);
   for (const card of cards) {
     const [stated = ''] = card.card_body.split(FALLBACK);
     assert.doesNotMatch(stated, A_DATE, card.card_body);
+  }
+});
+
+await test('a shopping card in the last days of the sowing run gives no later date', async () => {
+  const cards = await broccoliShoppingCards(calendarDay('2027-05-24'));
+  assert.ok(cards.length > 0);
+  for (const card of cards) {
+    assert.ok(!card.card_body.includes(FALLBACK), card.card_body);
+    assert.doesNotMatch(card.card_body, A_DATE, card.card_body);
+    assert.equal(String(card.slot_values['needed_by']), lastUsableDate(card));
   }
 });

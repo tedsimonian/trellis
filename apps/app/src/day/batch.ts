@@ -10,7 +10,12 @@ interface Held {
   readonly planting: Planting;
 }
 
-function plantingHeld(season: Season, plantingId: string): Held | null {
+interface Planted {
+  readonly spaces: readonly GardenSpace[];
+  readonly crops: Season['crops'];
+}
+
+function plantingHeld(season: Planted, plantingId: string): Held | null {
   for (const space of season.spaces) {
     const planting = space.plantings.find((held) => held.id === plantingId);
     if (planting !== undefined) return { space, planting };
@@ -25,7 +30,7 @@ function labelOf(held: Held, crops: Season['crops']): string | null {
   return batchRowLabel(crop.common_name, held.planting.started_on, ordinal);
 }
 
-export function batchLine(task: Task, season: Season): string | null {
+export function batchLine(task: Task, season: Planted): string | null {
   if (task.planting_id === null || familyOf(task.template_id) === 'acquire') return null;
   const held = plantingHeld(season, task.planting_id);
   return held === null ? null : labelOf(held, season.crops);

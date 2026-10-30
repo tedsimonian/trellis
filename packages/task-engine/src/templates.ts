@@ -2079,11 +2079,32 @@ function coveredWateringTemplate(template: TaskTemplate, swaps: readonly LineSwa
   };
 }
 
+const LAST_DAY_BODIES: Readonly<Record<string, string>> = {
+  'acquire.seed.sowing_open':
+    "Enough for {plant_count} {plant_count:plant|plants}. The sowing task is already on your list. After this date, it's too late to sow this year.",
+  'acquire.growing_medium.sowing_open':
+    "About {medium_volume} to fill {container_label}. The sowing task waits on it. After this date, it's too late to sow this year.",
+  'acquire.plant.run_open':
+    'This is the last day that leaves {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
+  'acquire.plant.sowing_closed.run_open':
+    "It's too late to sow seed, but a young plant still fits. This is the last day {hardening_days} {hardening_days:day|days} outside still fit.",
+};
+
+export function lastDayTemplateOf(templateId: string): string | null {
+  return LAST_DAY_BODIES[templateId] === undefined ? null : `${templateId}.last_day`;
+}
+
 export const TEMPLATES: readonly TaskTemplate[] = [
   ...AUTHORED_TEMPLATES,
   ...AUTHORED_TEMPLATES.flatMap((template) => {
     const swaps = COVERED_WATERING_SWAPS[template.id];
     return swaps === undefined ? [] : [coveredWateringTemplate(template, swaps)];
+  }),
+  ...AUTHORED_TEMPLATES.flatMap((template) => {
+    const body = LAST_DAY_BODIES[template.id];
+    return body === undefined
+      ? []
+      : [{ ...template, id: `${template.id}.last_day`, card_body: body }];
   }),
 ];
 

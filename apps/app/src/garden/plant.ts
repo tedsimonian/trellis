@@ -10,6 +10,7 @@ import type {
   UnitPreferences,
 } from '@trellis/domain';
 
+import { batchLine } from '../day/batch';
 import { stagesAhead, stagesToPick } from '../store/corrected';
 import { containerRowFor } from './containers';
 import { stageWords } from './copy';
@@ -35,6 +36,11 @@ export interface ComingUp {
   readonly on: CalendarDay;
 }
 
+interface PlantTask {
+  readonly task: Task;
+  readonly batch: string | null;
+}
+
 export interface PlantDetail {
   readonly spaceId: string;
   readonly plantingId: string;
@@ -48,7 +54,7 @@ export interface PlantDetail {
   readonly actions: readonly PlantAction[];
   readonly stages: readonly StageChoice[];
   readonly comingUp: readonly ComingUp[];
-  readonly tasks: readonly Task[];
+  readonly tasks: readonly PlantTask[];
   readonly waiting: WaitingToSow | null;
 }
 
@@ -63,8 +69,10 @@ function containerOf(
   return { containerId, label, caption: row.caption };
 }
 
-function tasksOn(tasks: readonly Task[], plantingId: string): readonly Task[] {
-  return tasks.filter((task) => task.planting_id === plantingId);
+function tasksOn(tasks: readonly Task[], plantingId: string, garden: Garden): readonly PlantTask[] {
+  return tasks
+    .filter((task) => task.planting_id === plantingId)
+    .map((task) => ({ task, batch: batchLine(task, garden) }));
 }
 
 function labelled(stages: readonly StageKey[]): readonly StageChoice[] {
@@ -117,7 +125,7 @@ export function plantDetail(
     actions: plantActionsFor(planting.status, stages.length),
     stages,
     comingUp: context.comingUp,
-    tasks: tasksOn(tasks, plantingId),
+    tasks: tasksOn(tasks, plantingId, garden),
     waiting: waitingToSow(space, garden.crops, context.held, plantingId),
   };
 }
