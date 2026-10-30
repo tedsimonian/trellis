@@ -14,15 +14,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import {
-  FILL,
-  GROWS_IN,
-  NOTHING_CURATED,
-  SPACING,
-  holding,
-  orList,
-  spacingLine,
-} from './copy';
+import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, holding, orList, spacingLine } from './copy';
 import { aboutDeep } from './onboarding-copy';
 import { andList, sentenceCase } from '../model/words';
 
