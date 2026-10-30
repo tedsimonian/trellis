@@ -17,6 +17,7 @@ import {
   type Planting,
   readForecast,
   type Task,
+  timeInvestmentForBand,
   weeklyReleaseCap,
 } from '@trellis/domain';
 import {
@@ -28,9 +29,13 @@ import {
 import {
   heldAfter,
   heldEventsOf,
+  heldKeysOf,
   NOTHING_HELD,
   plantingIdsWateredBy,
+  replaySeason,
   runDay,
+  type SeasonInput,
+  type SeededDay,
   weeklyBudgetRefusal,
   type HeldSince,
 } from '@trellis/task-engine';
@@ -265,4 +270,66 @@ await test('at ten minutes a week a greenhouse tomato is still planted out', asy
         entry.family === 'transplant' && entry.task.planting_id === 'planting-cherry-tomato',
     ),
   );
+});
+
+interface Jump {
+  readonly key: string;
+  readonly since: CalendarDay;
+  readonly on: CalendarDay;
+}
+
+function firstJump(days: readonly SeededDay[]): Jump | undefined {
+  const since = new Map<string, CalendarDay>();
+  for (const day of days) {
+    for (const candidate of day.released) {
+      for (const key of heldKeysOf(candidate, candidate.family)) {
+        const from = since.get(key);
+        if (from !== undefined && from <= daysBeforeOn(day.date, 7)) {
+          return { key, since: from, on: day.date };
+        }
+        since.delete(key);
+      }
+    }
+    for (const key of day.heldByBudget) if (!since.has(key)) since.set(key, day.date);
+  }
+  return undefined;
+}
+
+function daysBeforeOn(date: CalendarDay, days: number): CalendarDay {
+  return calendarDay(formatIsoDate(addDays(parseIsoDate(date), -days)));
+}
+
+function releasesOn(days: readonly SeededDay[], date: CalendarDay, key: string): boolean {
+  return days.some(
+    (day) =>
+      day.date === date &&
+      day.released.some((candidate) => heldKeysOf(candidate, candidate.family).includes(key)),
+  );
+}
+
+await test('a rebuild partway through a hold still jumps the job on the same day', async () => {
+  const spaces = await loadSpaceFiles(['fixtures/minneapolis-nine-crop-greenhouse.yaml']);
+  const [account] = spaces;
+  assert.ok(account);
+  const from = calendarDay('2027-03-01');
+  const { cell: climate } = await loadGuardedCell(account, from);
+  const input: SeasonInput = {
+    spaces,
+    crops,
+    climate,
+    forecast: readForecast(recording),
+    from,
+    timeInvestment: timeInvestmentForBand('ten_minutes'),
+  };
+  const whole = replaySeason(input);
+  const jump = firstJump(whole.days);
+  assert.ok(jump);
+  const midway = daysBeforeOn(jump.on, 3);
+  assert.ok(midway > jump.since);
+  const rebuilt = replaySeason({
+    ...input,
+    from: midway,
+    carried: whole.days.filter((day) => day.date < midway),
+  });
+  assert.ok(releasesOn(rebuilt.days, jump.on, jump.key));
 });

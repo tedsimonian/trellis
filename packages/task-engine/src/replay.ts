@@ -22,7 +22,14 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ForecastReach } from './context.js';
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
-import { heldAfter, heldEventsOf, NOTHING_HELD, type HeldSince } from './held.js';
+import {
+  heldAfter,
+  heldEventsOf,
+  heldKeysOf,
+  NOTHING_HELD,
+  type HeldEvent,
+  type HeldSince,
+} from './held.js';
 import { releasedAgainstTheWeek } from './supply.js';
 import type { SeasonWeather } from './frost-anchor.js';
 import {
@@ -39,6 +46,7 @@ export interface SeededDay {
   readonly date: CalendarDay;
   readonly released: readonly TaskCandidate[];
   readonly held: readonly HeldNote[];
+  readonly heldByBudget: readonly string[];
   readonly withdrawn: readonly TaskCandidate[];
 }
 
@@ -153,6 +161,29 @@ function unitsFor(spaces: readonly GardenSpace[]): UnitPreferences {
   return defaultUnitPreferences(first.location.country);
 }
 
+function eventsOfADay(day: SeededDay): readonly HeldEvent[] {
+  const released = [...day.released, ...day.withdrawn].map(
+    (candidate): HeldEvent => ({
+      keys: heldKeysOf(candidate, candidate.family),
+      outcome: 'released',
+    }),
+  );
+  return [...released, { keys: day.heldByBudget, outcome: 'held' }];
+}
+
+function heldOver(days: readonly SeededDay[]): HeldSince {
+  return days.reduce<HeldSince>(
+    (held, day) => heldAfter(held, eventsOfADay(day), day.date),
+    NOTHING_HELD,
+  );
+}
+
+function stillHeld(events: readonly HeldEvent[], held: HeldSince): readonly string[] {
+  return events.flatMap((event) =>
+    event.outcome === 'held' ? event.keys.filter((key) => held.has(key)) : [],
+  );
+}
+
 function speakableHolds(held: readonly HeldCandidate[]): readonly HeldNote[] {
   return held.flatMap((entry) =>
     entry.note === null ? [] : [{ planting_id: entry.planting_id, reason: entry.note }],
@@ -200,7 +231,7 @@ function replayOf(input: SeasonInput): Replay {
     answered: new Set(input.answered ?? []),
     withdrawn: new Set(carried.flatMap((day) => day.withdrawn.map((candidate) => candidate.id))),
     takenBack: [],
-    held: NOTHING_HELD,
+    held: heldOver(carried),
   };
 }
 
@@ -210,6 +241,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
   const weather = forecastFrom(input.forecast, date);
   const released: TaskCandidate[] = [];
   const held: HeldNote[] = [];
+  const refused: HeldEvent[] = [];
   for (const space of input.spaces) {
     const outcome = runDay({
       at,
@@ -228,7 +260,9 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
       heldSince: replay.held,
     });
-    replay.held = heldAfter(replay.held, heldEventsOf(outcome.judged), date);
+    const events = heldEventsOf(outcome.judged);
+    replay.held = heldAfter(replay.held, events, date);
+    refused.push(...events);
     for (const task of [...outcome.superseded, ...outcome.withdrawn]) {
       withdrawn.add(task.id);
       replay.takenBack.push(task.id);
@@ -237,7 +271,8 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
     released.push(...outcome.released);
     held.push(...speakableHolds(outcome.held));
   }
-  return { date, released, held, withdrawn: [] };
+  const heldByBudget = [...new Set(stillHeld(refused, replay.held))];
+  return { date, released, held, heldByBudget, withdrawn: [] };
 }
 
 export function replaySeason(input: SeasonInput): ReplayedSeason {

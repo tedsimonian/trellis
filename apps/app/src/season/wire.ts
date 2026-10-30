@@ -24,6 +24,7 @@ export function wireOf(input: PlannedWire): WireSeededSeason {
       date: day.date,
       released: day.released.map(toWire),
       held: day.held,
+      heldByBudget: day.heldByBudget,
       withdrawn: day.withdrawn.map(toWire),
     })),
   };

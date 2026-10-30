@@ -2,7 +2,6 @@ import {
   WEEKLY_RELEASE_WINDOW_DAYS,
   addDays,
   diaryLines,
-  formatIsoDate,
   isWatering,
   type Task,
 } from '@trellis/domain';
@@ -20,6 +19,7 @@ import {
 
 import type { z } from 'zod';
 
+import { calendarDayIn } from '../timezone.js';
 import { taskRowSchema, type TaskRow } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
 
@@ -191,6 +191,7 @@ function heldEventOf(
 export async function readHeldSince(
   client: EngineClient,
   spaceId: string,
+  timeZone: string,
   at: Date,
 ): Promise<HeldSince> {
   const from = addDays(at, -HELD_LOOKBACK_DAYS).toISOString();
@@ -225,7 +226,7 @@ export async function readHeldSince(
     .filter((entry) => entry !== null)
     .sort((left, right) => new Date(left.on).getTime() - new Date(right.on).getTime());
   return history.reduce<HeldSince>(
-    (held, { on, event }) => heldAfter(held, [event], formatIsoDate(new Date(on))),
+    (held, { on, event }) => heldAfter(held, [event], calendarDayIn(timeZone, new Date(on))),
     NOTHING_HELD,
   );
 }

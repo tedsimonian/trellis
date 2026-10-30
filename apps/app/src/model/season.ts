@@ -67,6 +67,7 @@ function reviveDay(wire: WireSeededDay): SeededDay {
     date: wire.date,
     released: wire.released.map(reviveCandidate),
     held: wire.held,
+    heldByBudget: wire.heldByBudget,
     withdrawn: wire.withdrawn.map(reviveCandidate),
   };
 }

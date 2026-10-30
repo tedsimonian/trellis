@@ -96,7 +96,7 @@ export async function assemblePass(
       unanswered: await readUnansweredTasks(client, spaceId, at),
       releasedToday: await countReleasedToday(client, spaceId, day.start, day.end),
       releasedThisWeek: await countReleasedThisWeek(client, ownedSpaceIds, at),
-      heldSince: await readHeldSince(client, spaceId, at),
+      heldSince: await readHeldSince(client, spaceId, timezone, at),
     },
   };
 }
