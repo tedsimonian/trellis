@@ -401,16 +401,10 @@ function seedlingHeatHold(context: GenerationContext, crop: CropRecord): HoldDec
   };
 }
 
-function sowingDayHeat(day: ForecastDay): { temperature: number; measure: string } {
-  return day.soil_temperature_c === null
-    ? { temperature: day.temperature_max_c, measure: 'forecast high' }
-    : { temperature: day.soil_temperature_c, measure: 'forecast soil temperature' };
-}
-
 function hottestSowingDay(context: GenerationContext, limit: number): ForecastDay | null {
   let day = todaysForecast(context);
   for (let ahead = 0; day !== undefined && ahead <= HEAT_RUN_LOOKAHEAD_DAYS; ahead += 1) {
-    if (sowingDayHeat(day).temperature >= limit) return day;
+    if (day.temperature_max_c >= limit) return day;
     day = context.forecast.days.dayAfter(day.date);
   }
   return null;
@@ -421,12 +415,10 @@ function tooHotToSowHold(context: GenerationContext, crop: CropRecord): HoldDeci
   if (limit === undefined || !standsInTheOutdoorForecast(context.space.exposure)) return null;
   const day = hottestSowingDay(context, limit);
   if (day === null) return null;
-  const { temperature, measure } = sowingDayHeat(day);
-  const reading = stated(context, temperature, 'C');
   return {
-    reason: `the ${measure} of ${reading} on ${day.date} is at or above the ${stated(context, limit, 'C')} the hottest soil this crop's seed germinates in`,
+    reason: `the forecast high of ${stated(context, day.temperature_max_c, 'C')} on ${day.date} is at or above the ${stated(context, limit, 'C')} the hottest soil this crop's seed germinates in`,
     note: null,
-    said: `it's too hot to sow this now, with a ${measure} of ${reading}`,
+    said: `it's too hot to sow this now, with highs of ${stated(context, day.temperature_max_c, 'C')} forecast`,
   };
 }
 
