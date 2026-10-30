@@ -154,6 +154,8 @@ sowing:
   soil_temp_germination_min_c: 4.4
   # UC: optimum 65 to 85 F, which is 18.3 to 29.4 C.
   soil_temp_germination_optimal_c: { min: 18.3, max: 29.4 }
+  # UC: maximum 95 F for cauliflower seed. 95 F is 35.0 C.
+  soil_temp_germination_max_c: 35.0
   # Utah State: "¼-½ inch deep". A quarter inch is 6.4 mm and a half inch is
   # 12.7 mm.
   sow_depth_mm: { min: 6.4, max: 12.7 }
@@ -188,7 +190,7 @@ sowing:
       url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
       read_on: 2026-08-12
       curator: ted
-      locator: Days to emergence at different soil temperatures, cauliflower row
+      locator: Soil temperature conditions for vegetable seed germination, cauliflower row, and days to emergence
     - tier: 1
       publisher: Colorado State University Extension
       title: 'CMG GardenNotes #720: Vegetable Planting Guide'

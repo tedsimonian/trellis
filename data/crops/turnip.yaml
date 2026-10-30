@@ -126,6 +126,8 @@ sowing:
   # UC: optimum 60 to 95 F, which is 15.6 to 35.0 C. The widest optimum band of
   # any crop in the set, and the reason the seed is up so fast in warm ground.
   soil_temp_germination_optimal_c: { min: 15.6, max: 35.0 }
+  # UC: maximum 105 F for turnip seed. 105 F is 40.6 C.
+  soil_temp_germination_max_c: 40.6
   # Clemson: seed "should be planted only ¼ to ½ inches deep". Its planting chart
   # gives a half inch. A quarter inch is 6.4 mm and a half inch is 12.7 mm.
   sow_depth_mm: { min: 6.4, max: 12.7 }

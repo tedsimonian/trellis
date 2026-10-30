@@ -176,6 +176,7 @@ export const sowingSchema = withProvenance({
   transplant_weeks_relative_to_last_frost: rangeSchema.optional(),
   soil_temp_germination_min_c: z.number().optional(),
   soil_temp_germination_optimal_c: rangeSchema.optional(),
+  soil_temp_germination_max_c: z.number().optional(),
   sow_depth_mm: rangeSchema,
   germination_days: rangeSchema,
   hardening_off_days: rangeSchema.optional(),

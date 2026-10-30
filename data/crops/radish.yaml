@@ -220,6 +220,8 @@ sowing:
   soil_temp_germination_min_c: 4.4
   # Utah State: 55 to 75 F. A band, and never collapsed to a midpoint.
   soil_temp_germination_optimal_c: { min: 12.8, max: 23.9 }
+  # UC: maximum 95 F for radish seed. 95 F is 35.0 C.
+  soil_temp_germination_max_c: 35.0
   # Maryland says a quarter to a half inch, Utah State says a half inch.
   sow_depth_mm: { min: 6.4, max: 12.7 }
   germination_days: { min: 5, max: 10 }
@@ -303,6 +305,13 @@ sowing:
       read_on: 2026-09-22
       curator: ted
       locator: Table 16-1, Intensive vegetable planting guide, Radish row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-10-31
+      curator: ted
+      locator: Soil temperature conditions for vegetable seed germination, radishes row
   conflicts:
     - field: sow_depth_mm
       resolution: widened_range

@@ -155,6 +155,8 @@ sowing:
   # Utah State says seeds germinate best at 55 to 75 F and UC gives an optimum of
   # 65 to 85 F. The range covers both, which is 12.8 to 29.4 C.
   soil_temp_germination_optimal_c: { min: 12.8, max: 29.4 }
+  # UC: maximum 95 F for beet seed. 95 F is 35.0 C.
+  soil_temp_germination_max_c: 35.0
   # Utah State gives a half inch to an inch and Clemson's chart three quarters of
   # an inch. A half inch is 12.7 mm and an inch is 25.4 mm.
   sow_depth_mm: { min: 12.7, max: 25.4 }

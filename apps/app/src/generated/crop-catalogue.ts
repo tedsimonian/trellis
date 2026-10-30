@@ -1291,6 +1291,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.8,
         max: 29.4,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 12.7,
         max: 25.4,
@@ -1838,6 +1839,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 15.6,
         max: 29.4,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 6.4,
         max: 12.7,
@@ -2375,6 +2377,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 18.3,
         max: 29.4,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 25.4,
         max: 25.4,
@@ -2434,7 +2437,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           url: 'https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing',
           read_on: '2026-08-12',
           curator: 'ted',
-          locator: 'Days to emergence at different soil temperatures, Beans Snap row',
+          locator:
+            'Soil temperature conditions for vegetable seed germination, Beans, Snap row, and days to emergence',
         },
         {
           tier: 1,
@@ -2952,6 +2956,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 15.6,
         max: 29.4,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 6.4,
         max: 12.7,
@@ -4595,6 +4600,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.8,
         max: 29.4,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 6.4,
         max: 12.7,
@@ -5103,6 +5109,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 18.3,
         max: 29.4,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 6.4,
         max: 12.7,
@@ -5154,7 +5161,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           url: 'https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing',
           read_on: '2026-08-12',
           curator: 'ted',
-          locator: 'Days to emergence at different soil temperatures, cauliflower row',
+          locator:
+            'Soil temperature conditions for vegetable seed germination, cauliflower row, and days to emergence',
         },
         {
           tier: 1,
@@ -11941,6 +11949,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.8,
         max: 23.9,
       },
+      soil_temp_germination_max_c: 29.4,
       sow_depth_mm: {
         min: 6.4,
         max: 12.7,
@@ -13130,6 +13139,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.8,
         max: 18.3,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 12.7,
         max: 12.7,
@@ -13227,6 +13237,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-09-22',
           curator: 'ted',
           locator: 'Table 16-1, Intensive vegetable planting guide, Mustard row',
+        },
+        {
+          tier: 1,
+          publisher: 'University of California Agriculture and Natural Resources',
+          title: 'Seed Germination Temperature and Timing',
+          url: 'https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing',
+          read_on: '2026-08-12',
+          curator: 'ted',
+          locator: 'Both tables, cabbage row, used as a Brassica stand-in',
         },
       ],
       conflicts: [
@@ -14853,6 +14872,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 18.3,
         max: 23.9,
       },
+      soil_temp_germination_max_c: 29.4,
       sow_depth_mm: {
         min: 12.7,
         max: 12.7,
@@ -15326,6 +15346,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.8,
         max: 23.9,
       },
+      soil_temp_germination_max_c: 29.4,
       sow_depth_mm: {
         min: 12.7,
         max: 25.4,
@@ -15942,6 +15963,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.8,
         max: 23.9,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 6.4,
         max: 12.7,
@@ -16050,6 +16072,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-09-22',
           curator: 'ted',
           locator: 'Table 16-1, Intensive vegetable planting guide, Radish row',
+        },
+        {
+          tier: 1,
+          publisher: 'University of California Agriculture and Natural Resources',
+          title: 'Seed Germination Temperature and Timing',
+          url: 'https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing',
+          read_on: '2026-10-31',
+          curator: 'ted',
+          locator: 'Soil temperature conditions for vegetable seed germination, radishes row',
         },
       ],
       conflicts: [
@@ -16549,6 +16580,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.8,
         max: 23.9,
       },
+      soil_temp_germination_max_c: 23.9,
       sow_depth_mm: {
         min: 12.7,
         max: 12.7,
@@ -20595,6 +20627,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.8,
         max: 29.4,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 12.7,
         max: 12.7,
@@ -21071,6 +21104,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 15.6,
         max: 35,
       },
+      soil_temp_germination_max_c: 40.6,
       sow_depth_mm: {
         min: 6.4,
         max: 12.7,

@@ -131,6 +131,8 @@ sowing:
   soil_temp_germination_min_c: 0.0
   # UC: optimum 65 to 75 F, which is 18.3 to 23.9 C.
   soil_temp_germination_optimal_c: { min: 18.3, max: 23.9 }
+  # UC: maximum 85 F for parsnip seed. 85 F is 29.4 C.
+  soil_temp_germination_max_c: 29.4
   # Clemson: seed "covered to ½ inch deep", which is 12.7 mm.
   sow_depth_mm: { min: 12.7, max: 12.7 }
   # Clemson: "Seeds are slow to germinate and may take 18 to as much as 60 days."

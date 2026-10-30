@@ -250,6 +250,13 @@ function lintBounds(record: CropRecord): LintIssue[] {
     sowing.soil_temp_germination_optimal_c,
     TEMPERATURE_C_BOUND,
   );
+  checkBound(
+    issues,
+    crop,
+    'sowing.soil_temp_germination_max_c',
+    sowing.soil_temp_germination_max_c,
+    TEMPERATURE_C_BOUND,
+  );
   checkRangeBound(
     issues,
     crop,
@@ -985,6 +992,11 @@ function checkFrostSafety(record: CropRecord, push: Push): void {
 }
 
 function checkSoilTempOrder(record: CropRecord, push: Push): void {
+  checkOptimumAboveMinimum(record, push);
+  checkMaximumAboveOptimum(record, push);
+}
+
+function checkOptimumAboveMinimum(record: CropRecord, push: Push): void {
   const { soil_temp_germination_min_c: minimum, soil_temp_germination_optimal_c: optimal } =
     record.sowing;
   if (minimum === undefined || optimal === undefined || optimal.min >= minimum) return;
@@ -992,6 +1004,17 @@ function checkSoilTempOrder(record: CropRecord, push: Push): void {
     'soil-temp-order',
     'sowing.soil_temp_germination_optimal_c',
     `The optimum band starts at ${String(optimal.min)} C, below the stated minimum of ${String(minimum)} C.`,
+  );
+}
+
+function checkMaximumAboveOptimum(record: CropRecord, push: Push): void {
+  const { soil_temp_germination_max_c: maximum, soil_temp_germination_optimal_c: optimal } =
+    record.sowing;
+  if (maximum === undefined || optimal === undefined || maximum >= optimal.max) return;
+  push(
+    'soil-temp-order',
+    'sowing.soil_temp_germination_max_c',
+    `The germination maximum of ${String(maximum)} C is below the top of the optimum band, ${String(optimal.max)} C.`,
   );
 }
 

@@ -2023,6 +2023,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           min: 12.8,
           max: 23.9,
         },
+        soil_temp_germination_max_c: 35,
         sow_depth_mm: {
           min: 6.4,
           max: 12.7,
@@ -2131,6 +2132,15 @@ export const SEEDED_SEASON: WireSeededSeason = {
             read_on: '2026-09-22',
             curator: 'ted',
             locator: 'Table 16-1, Intensive vegetable planting guide, Radish row',
+          },
+          {
+            tier: 1,
+            publisher: 'University of California Agriculture and Natural Resources',
+            title: 'Seed Germination Temperature and Timing',
+            url: 'https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing',
+            read_on: '2026-10-31',
+            curator: 'ted',
+            locator: 'Soil temperature conditions for vegetable seed germination, radishes row',
           },
         ],
         conflicts: [

@@ -193,6 +193,8 @@ sowing:
   # Utah State says seeds germinate best at 55 to 65 F and UC gives an optimum of
   # 65 to 75 F. The range covers both, which is 12.8 to 23.9 C.
   soil_temp_germination_optimal_c: { min: 12.8, max: 23.9 }
+  # UC: maximum 75 F for spinach seed. 75 F is 23.9 C.
+  soil_temp_germination_max_c: 23.9
   # Utah State and Clemson both give a half inch, which is 12.7 mm.
   sow_depth_mm: { min: 12.7, max: 12.7 }
   # Utah State: seeds "require 7-10 days to emerge".
