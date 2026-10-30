@@ -161,7 +161,11 @@ void test('sizing a stored planter recounts the plants not yet sown in it', () =
       {
         id: 's1',
         containers: [pot],
-        plantings: [planting('p1', 'planned'), planting('p2', 'active')],
+        plantings: [
+          planting('p1', 'planned'),
+          planting('p2', 'active'),
+          planting('p3', 'harvested'),
+        ],
       },
     ],
     crops: { radish: CROP_CATALOGUE['radish'] },
@@ -174,9 +178,36 @@ void test('sizing a stored planter recounts the plants not yet sown in it', () =
   const room = plantsPerContainerFor({
     container: containerSchema.parse({ ...pot, ...planterSides('large', 'pot') }),
     crop: CROP_CATALOGUE['radish'],
-    sharing: 2,
+    sharing: 3,
   });
   assert.ok(room > 1);
   assert.equal(planned.quantity, room);
   assert.equal(sown.quantity, 1);
+});
+
+void test('a size edit that leaves the room alone keeps a count the gardener set', () => {
+  const pot = containerSchema.parse({
+    id: 'c1',
+    kind: 'container',
+    type: 'pot',
+    label: 'Pot',
+    depth_cm: 25,
+    ...planterSides('large', 'pot'),
+    quantity: 1,
+  });
+  const planting = {
+    id: 'p1',
+    container_id: 'c1',
+    crop_slug: 'radish',
+    quantity: 3,
+    status: 'planned',
+  } as unknown as Planting;
+  const wire = {
+    spaces: [{ id: 's1', containers: [pot], plantings: [planting] }],
+    crops: { radish: CROP_CATALOGUE['radish'] },
+  } as unknown as WireSeededSeason;
+  const size = containerSizeAfter(pot, 'depth', '12in-24in', units);
+  const [space] = withContainerSize(wire, 's1', 'c1', size).spaces;
+  assert.equal(space?.containers[0]?.depth_cm === pot.depth_cm, false);
+  assert.equal(space?.plantings[0]?.quantity, 3);
 });

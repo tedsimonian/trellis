@@ -14,7 +14,6 @@ import {
   type Location,
   type GrowLight,
   type Planting,
-  type PlantingStatus,
   type PositiveInt,
   type ReadinessMark,
   redrawn,
@@ -192,31 +191,35 @@ export function withContainerSize(
     ...(size.widthBand === null ? {} : { width_band: size.widthBand }),
     ...(size.volumeL === null ? {} : { volume_l: size.volumeL }),
   });
-  return withSpaceRemade(sized, spaceId, (space) => recounted(space, containerId, wire.crops));
+  const before = wire.spaces
+    .find((one) => one.id === spaceId)
+    ?.containers.find((one) => one.id === containerId);
+  if (before === undefined) return sized;
+  return withSpaceRemade(sized, spaceId, (space) =>
+    recounted(space, before, containerId, wire.crops),
+  );
 }
-
-const OVER: readonly PlantingStatus[] = ['harvested', 'failed', 'removed'];
 
 function recounted(
   space: GardenSpace,
+  before: Container,
   containerId: string,
   crops: Readonly<Record<string, CropRecord>>,
 ): GardenSpace {
-  const container = space.containers.find((one) => one.id === containerId);
-  if (container === undefined) return space;
+  const after = space.containers.find((one) => one.id === containerId);
+  if (after === undefined) return space;
   const sharing = space.plantings.filter(
-    (planting) => planting.container_id === containerId && !OVER.includes(planting.status),
+    (planting) => planting.container_id === containerId,
   ).length;
   return {
     ...space,
-    plantings: space.plantings.map((planting) =>
-      planting.container_id === containerId && planting.status === 'planned'
-        ? {
-            ...planting,
-            quantity: plantCountFor({ container, crop: crops[planting.crop_slug], sharing }),
-          }
-        : planting,
-    ),
+    plantings: space.plantings.map((planting) => {
+      if (planting.container_id !== containerId || planting.status !== 'planned') return planting;
+      const crop = crops[planting.crop_slug];
+      const room = plantCountFor({ container: after, crop, sharing });
+      if (room === plantCountFor({ container: before, crop, sharing })) return planting;
+      return { ...planting, quantity: room };
+    }),
   };
 }
 
