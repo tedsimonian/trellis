@@ -162,12 +162,10 @@ function unitsFor(spaces: readonly GardenSpace[]): UnitPreferences {
 }
 
 function eventsOfADay(day: SeededDay): readonly HeldEvent[] {
-  const released = [...day.released, ...day.withdrawn].map(
-    (candidate): HeldEvent => ({
-      keys: heldKeysOf(candidate, candidate.family),
-      outcome: 'released',
-    }),
-  );
+  const released = [...day.released, ...day.withdrawn].map((candidate): HeldEvent => ({
+    keys: heldKeysOf(candidate, candidate.family),
+    outcome: 'released',
+  }));
   return [...released, { keys: day.heldByBudget, outcome: 'held' }];
 }
 
