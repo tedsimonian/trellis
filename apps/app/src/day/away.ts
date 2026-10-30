@@ -160,7 +160,7 @@ function grewIn(season: Season, absence: Absence): readonly string[] {
 }
 
 function passedIn(season: Season, log: AnswerLog, absence: Absence): number {
-  const from = dayBounds(absence.from)?.from.getTime();
+  const from = dayBounds(absence.from)?.to.getTime();
   const to = dayBounds(absence.on)?.from.getTime();
   if (from === undefined || to === undefined) return 0;
   const settled = settledTasks(log);

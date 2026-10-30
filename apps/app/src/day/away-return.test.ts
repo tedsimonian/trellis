@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { calendarDay } from '@trellis/domain';
+
+import type { Season } from '../model/season';
+import { awayFor } from './away';
 import { awayLine } from './copy';
 
 const during = (grew: readonly string[], passed: number) => ({ grew, passed });
@@ -27,13 +31,41 @@ void test('a return counts the jobs that ran out, without blame', () => {
   );
 });
 
-void test('a loss is not followed by nothing needs redoing', () => {
-  const line = awayLine({
-    kind: 'something_ended',
+void test('a loss still names what kept growing, and not that nothing needs redoing', () => {
+  assert.equal(
+    awayLine({
+      kind: 'something_ended',
+      days: 9,
+      lost: { crops: ['basil'], on: '2026-05-10' as never, lastClearNight: null },
+      while: during(['radish'], 0),
+    }),
+    "You've been away 9 days. The radish kept growing. The basil died in the frost on May 10.",
+  );
+});
+
+const job = (id: string, lastDay: string) => ({
+  id,
+  window_end: new Date(Date.parse(`${lastDay}T00:00:00.000Z`) + 86_400_000),
+});
+
+void test('a job whose last day was the day the gardener last opened the app did not run out while away', () => {
+  const openedOn = calendarDay('2026-05-01');
+  const today = calendarDay('2026-05-10');
+  const season = {
+    spaces: [],
+    crops: new Map(),
+    days: [
+      {
+        date: openedOn,
+        released: [job('seen', '2026-05-01'), job('missed', '2026-05-02')],
+        withdrawn: [],
+      },
+    ],
+  } as unknown as Season;
+  const record = { openedOn: today, reported: { from: openedOn, on: today }, checkIn: null };
+  assert.deepEqual(awayFor(season, record, today, []), {
+    kind: 'nothing_ended',
     days: 9,
-    lost: { crops: ['basil'], on: '2026-05-10' as never, lastClearNight: null },
-    while: during(['radish'], 0),
+    while: { grew: [], passed: 1 },
   });
-  assert.equal(line.includes('Nothing needs redoing'), false);
-  assert.equal(line.includes('kept growing'), false);
 });
