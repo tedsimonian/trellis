@@ -199,13 +199,16 @@ const SOWING_ROUTE_SHUT: readonly StruggleKind[] = [
   'sown_outdoors_only',
 ];
 
+export function sowingRouteIsShut(struggle: Struggle | null): boolean {
+  return struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
+}
+
 function sourceWhenSowingMayBeShut(
   crop: CropRecord,
   struggle: Struggle | null,
   exposure: Exposure,
 ): Planting['source'] {
-  const shut = struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
-  return shut && canBeBoughtAsPlants(crop, exposure) ? 'seedling' : 'seed';
+  return sowingRouteIsShut(struggle) && canBeBoughtAsPlants(crop, exposure) ? 'seedling' : 'seed';
 }
 
 export function sourceForPick(

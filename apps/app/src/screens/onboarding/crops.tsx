@@ -379,6 +379,13 @@ function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Prob
   return conditionGroups(report.verdicts, place).problems;
 }
 
+function verdictFor(report: ConditionReport, problems: readonly Problem[]): string {
+  const lacksSowingDates = report.verdicts.some(
+    (verdict) => verdict.struggle?.kind === 'no_sowing_to_stand_behind',
+  );
+  return verdictLine(report.status, problems[0]?.label ?? null, lacksSowingDates);
+}
+
 function Pick({
   row,
   picks,
@@ -401,7 +408,7 @@ function Pick({
       refusal={null}
       room={room?.get(row.crop.slug) ?? null}
       span={seasonSpanFor(row.crop, climate, at, place)}
-      verdict={verdictLine(row.report.status, problems[0]?.label ?? null)}
+      verdict={verdictFor(row.report, problems)}
     />
   );
 }
@@ -646,7 +653,7 @@ function CataloguePick({
       refusal={chosen ? null : refusal}
       room={room}
       span={seasonSpanFor(row.crop, climate, at, place)}
-      verdict={verdictLine(row.report.status, problems[0]?.label ?? null)}
+      verdict={verdictFor(row.report, problems)}
     />
   );
 }

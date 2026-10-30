@@ -75,6 +75,12 @@ export function sowingTimeRanOutNote(on: string): string {
 
 export const STOPPED_PLANNING_A_SOWING = 'I stopped planning a sowing for it.';
 
+export function addedBoughtPlant(cropName: string): string {
+  return `Added the ${cropName}`;
+}
+
+export const WILL_BUY_A_YOUNG_PLANT = "You'll buy a young plant.";
+
 export function choseItAnyway(cropName: string): string {
   return `Chose the ${cropName} anyway`;
 }

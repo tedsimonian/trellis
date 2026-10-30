@@ -564,7 +564,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see a row of small shoots, each with two narrow seed leaves?
+      prompt: Can you see small shoots, each with two narrow seed leaves?
     typical_duration_days: { min: 10, max: 21 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy

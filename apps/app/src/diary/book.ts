@@ -24,6 +24,7 @@ import { drawn } from '../model/drawn';
 import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, seasonPosition, type Season } from '../model/season';
 import { chosenAnyway } from '../garden/chosen-anyway';
+import { sowingRouteIsShut } from '../garden/space';
 import { sowingClosedOn } from '../garden/sowing-closed';
 import {
   answerKey,
@@ -41,7 +42,9 @@ import {
   PLANNED_IT_ANYWAY,
   STOPPED_ASKING_FOR_TASKS,
   STOPPED_PLANNING_A_SOWING,
+  WILL_BUY_A_YOUNG_PLANT,
   answerChangedNote,
+  addedBoughtPlant,
   chapterCount,
   choseItAnyway,
   choseItAnywayNote,
@@ -250,12 +253,15 @@ function chosenAnywayOf(
   const crop = season.crops.get(planting.crop_slug);
   const struggle = chosenAnyway(planting, crop, space, season.climate, units);
   if (crop === undefined || struggle === null) return null;
+  const bought = planting.source === 'seedling' && sowingRouteIsShut(struggle);
   return {
     entry: {
       id: `${planting.id}${CHOSEN_ANYWAY_KEY}`,
       date: planting.stage_entered_on,
-      headline: choseItAnyway(crop.common_name.toLowerCase()),
-      note: choseItAnywayNote(struggle.reason),
+      headline: bought
+        ? addedBoughtPlant(crop.common_name.toLowerCase())
+        : choseItAnyway(crop.common_name.toLowerCase()),
+      note: bought ? WILL_BUY_A_YOUNG_PLANT : choseItAnywayNote(struggle.reason),
       freezing: [],
       place: space.name,
       firstOfYear: false,

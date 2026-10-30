@@ -444,7 +444,9 @@ function spacingSlots(
 }
 
 function partOfPlanters(container: Container, filled: number): string {
-  return `${containerInASentence(container)}: ${String(filled)} of its ${String(container.quantity)} ${containerBaseName(container)}s`;
+  const base = containerBaseName(container);
+  const part = filled === 1 ? `one ${base}` : `${String(filled)} ${base}s`;
+  return `${part} of ${containerInASentence(container)}`;
 }
 
 function hardensOffHere(context: GenerationContext): boolean {
@@ -1663,12 +1665,28 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
+const POT_ON_MINIMUM_LEAD_DAYS = 14;
+
 function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
   // No extension source publishes a lead time from germination to potting on, so the stage decides.
   if (stageWanting(crop, planting, 'pot_on') === null) return;
   if (!wasRaisedUnderCover(crop, planting)) return;
+
+  const plantOut = keepsAnOutdoorSeason(context.space) ? plantOutDate(context, item) : null;
+  if (
+    plantOut !== null &&
+    differenceInDays(passDay(context), plantOut) < POT_ON_MINIMUM_LEAD_DAYS
+  ) {
+    hold(
+      builder,
+      'pot_on',
+      item,
+      `planting out falls on ${formatIsoDate(plantOut)}, less than ${String(POT_ON_MINIMUM_LEAD_DAYS)} days away, so a bigger pot would only be moved again`,
+    );
+    return;
+  }
 
   const bounds = windowFor('pot_on', passDay(context), DAYS_PER_WEEK);
   push(builder, {
@@ -2329,6 +2347,7 @@ function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
+      ripeness_cue: crop.harvest.ripeness_cues[0] ?? '',
       ripeness_detail: ripenessDetail(crop),
     },
     weather_dependent: false,

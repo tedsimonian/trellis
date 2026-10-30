@@ -385,7 +385,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see a line of small shoots along the row, each on its own thick stem?
+      prompt: Can you see small shoots, each on its own thick stem?
     typical_duration_days: { min: 7, max: 14 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: half_hardy

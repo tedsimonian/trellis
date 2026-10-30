@@ -1547,7 +1547,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a line of small red-stemmed shoots along the row?',
+          prompt: 'Can you see small red-stemmed shoots?',
         },
         typical_duration_days: {
           min: 7,
@@ -4831,7 +4831,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a line of fine grassy shoots along the row?',
+          prompt: 'Can you see fine grassy shoots?',
         },
         typical_duration_days: {
           min: 10,
@@ -8077,7 +8077,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a line of small green shoots along the row?',
+          prompt: 'Can you see small green shoots?',
         },
         typical_duration_days: {
           min: 7,
@@ -11618,7 +11618,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a line of small seed leaves along the row?',
+          prompt: 'Can you see small seed leaves?',
         },
         typical_duration_days: {
           min: 8,
@@ -12205,7 +12205,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a fine line of small paired seed leaves along the row?',
+          prompt: 'Can you see small paired seed leaves?',
         },
         typical_duration_days: {
           min: 7,
@@ -13350,7 +13350,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a line of small seed leaves along the row?',
+          prompt: 'Can you see small seed leaves?',
         },
         typical_duration_days: {
           min: 8,
@@ -14599,7 +14599,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a row of small shoots, each with two narrow seed leaves?',
+          prompt: 'Can you see small shoots, each with two narrow seed leaves?',
         },
         typical_duration_days: {
           min: 10,
@@ -15051,7 +15051,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see the first fine seedlings along the row, after weeks of bare soil?',
+          prompt: 'Can you see the first fine seedlings, after weeks of bare soil?',
         },
         typical_duration_days: {
           min: 21,
@@ -15581,7 +15581,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see pale shoots pushing up along the row, each folded over like a hook?',
+          prompt: 'Can you see pale shoots pushing up, each folded over like a hook?',
         },
         typical_duration_days: {
           min: 10,
@@ -16260,7 +16260,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a line of small green shoots along the row?',
+          prompt: 'Can you see small green shoots?',
         },
         typical_duration_days: {
           min: 7,
@@ -16836,7 +16836,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a line of small green shoots along the row?',
+          prompt: 'Can you see small green shoots?',
         },
         typical_duration_days: {
           min: 5,
@@ -17325,7 +17325,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see fine green loops pushing up along the row, like bent grass?',
+          prompt: 'Can you see fine green loops pushing up, like bent grass?',
         },
         typical_duration_days: {
           min: 10,
@@ -20252,7 +20252,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see spikes of grass-like leaves pushing up along the row?',
+          prompt: 'Can you see spikes of grass-like leaves pushing up?',
         },
         typical_duration_days: {
           min: 10,
@@ -20807,7 +20807,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a line of small shoots along the row, each on its own thick stem?',
+          prompt: 'Can you see small shoots, each on its own thick stem?',
         },
         typical_duration_days: {
           min: 7,
@@ -21282,7 +21282,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         stage_key: 'germinated',
         entry_condition: {
           kind: 'user_observation',
-          prompt: 'Can you see a line of small seed leaves along the row?',
+          prompt: 'Can you see small seed leaves?',
         },
         typical_duration_days: {
           min: 8,

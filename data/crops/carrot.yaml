@@ -431,7 +431,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see a line of fine grassy shoots along the row?
+      prompt: Can you see fine grassy shoots?
     typical_duration_days: { min: 10, max: 20 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: half_hardy

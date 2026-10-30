@@ -379,7 +379,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see pale shoots pushing up along the row, each folded over like a hook?
+      prompt: Can you see pale shoots pushing up, each folded over like a hook?
     typical_duration_days: { min: 10, max: 14 }
     water_mm_per_week: 12.7
     frost_tolerance_at_stage: hardy

@@ -361,8 +361,15 @@ export const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
   cannot_grow_here: "Won't grow here",
 };
 
-export function verdictLine(status: CropStatus, problem: string | null): string {
-  return problem === null ? STATUS_LABEL[status] : `${STATUS_LABEL[status]} · ${problem}`;
+export const CANNOT_PLAN_YET = "Can't plan this yet";
+
+export function verdictLine(
+  status: CropStatus,
+  problem: string | null,
+  lacksSowingDates = false,
+): string {
+  const label = lacksSowingDates ? CANNOT_PLAN_YET : STATUS_LABEL[status];
+  return problem === null ? label : `${label} · ${problem}`;
 }
 
 export const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_type'>, string>> = {
@@ -410,7 +417,7 @@ export const DISTINGUISHING_CLAUSE = {
 
   longest: "it's the only one that needs the whole summer",
 
-  sunniest: 'it needs your sunniest spot',
+  sunniest: 'it needs bright light',
 
   succession: "there's still time to sow a second batch",
 } as const;
@@ -494,7 +501,7 @@ export function underCoverWindowShutLine(shutDaysAgo: number): string {
 }
 
 export function noSowingToStandBehindLine(): string {
-  return "I don't have reliable sowing dates for this plant.";
+  return "I don't have reliable sowing dates for it.";
 }
 
 export const CONTAINER_CHOICE_LABEL = {

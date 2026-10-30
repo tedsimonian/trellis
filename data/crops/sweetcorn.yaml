@@ -348,7 +348,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see spikes of grass-like leaves pushing up along the row?
+      prompt: Can you see spikes of grass-like leaves pushing up?
     typical_duration_days: { min: 10, max: 14 }
     water_mm_per_week: 50.8
     frost_tolerance_at_stage: tender

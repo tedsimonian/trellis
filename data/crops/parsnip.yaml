@@ -319,7 +319,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see the first fine seedlings along the row, after weeks of bare soil?
+      prompt: Can you see the first fine seedlings, after weeks of bare soil?
     typical_duration_days: { min: 21, max: 30 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: half_hardy

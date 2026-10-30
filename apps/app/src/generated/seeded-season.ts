@@ -2345,7 +2345,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           stage_key: 'germinated',
           entry_condition: {
             kind: 'user_observation',
-            prompt: 'Can you see a line of small green shoots along the row?',
+            prompt: 'Can you see small green shoots?',
           },
           typical_duration_days: {
             min: 7,
@@ -2689,7 +2689,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             peak_temperature: 28.6,
             onset_temperature: 26.7,
             relief_steps:
-              "Put shade over the plants through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves instead of resting on them.\nWater early in the morning, before the heat arrives. Wet ground stays cooler than dry ground, and a plant short of water suffers much faster in a hot spell.\nPick what's ready now instead of leaving it out through the heat. What you pick today is worth eating. What you leave may not be.",
+              "Put shade over the plants through the afternoon. Use netting on a frame that stands clear of the leaves.\nWater early in the morning, before the heat arrives.\nPick what's ready before the heat.",
           },
           urgency: 4,
           weather_dependent: true,
@@ -2723,7 +2723,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             peak_temperature: 28.6,
             onset_temperature: 26.7,
             relief_steps:
-              "Put shade over the plants through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves instead of resting on them.\nWater early in the morning, before the heat arrives. Wet ground stays cooler than dry ground, and a plant short of water suffers much faster in a hot spell.\nPick what's ready now instead of leaving it out through the heat. What you pick today is worth eating. What you leave may not be.",
+              "Put shade over the plants through the afternoon. Use netting on a frame that stands clear of the leaves.\nWater early in the morning, before the heat arrives.\nPick what's ready before the heat.",
           },
           urgency: 5,
           weather_dependent: true,
@@ -3115,6 +3115,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -3273,6 +3275,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -3437,6 +3441,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -3612,6 +3618,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -3874,6 +3882,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -4083,6 +4093,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -4321,6 +4333,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -4584,6 +4598,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -4820,6 +4836,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -5083,6 +5101,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -5315,6 +5335,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -5527,6 +5549,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -5816,6 +5840,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -6052,6 +6078,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -6290,6 +6318,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -6577,6 +6607,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
@@ -6752,6 +6784,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
+            ripeness_cue:
+              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
             ripeness_detail:
               'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },

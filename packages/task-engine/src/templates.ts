@@ -154,6 +154,15 @@ const STAGE_OBSERVATIONS = [
 
 export type StageObservation = (typeof STAGE_OBSERVATIONS)[number];
 
+const STAGE_OBSERVATION_SUCCESS: Readonly<Record<StageObservation, string>> = {
+  'observe.confirm.germinated': 'You can see the first {plant_name} shoots.',
+  'observe.confirm.seedling': 'You can see the {plant_name} seedlings.',
+  'observe.confirm.vegetative': 'The {plant_name} is growing new leaves.',
+  'observe.confirm.flowering': 'You can see flowers on the {plant_name}.',
+  'observe.confirm.fruiting': 'You can see fruit on the {plant_name}.',
+  'observe.confirm.harvest': 'The {plant_name} is ready to pick.',
+};
+
 const STAGE_OBSERVATION_HEADLINES: Readonly<Record<StageObservation, string>> = {
   'observe.confirm.germinated': 'Look for the first {plant_name} shoots',
   'observe.confirm.seedling': 'Look at the {plant_name} seedlings',
@@ -173,12 +182,12 @@ function stageObservationTemplate(id: StageObservation): TaskTemplate {
     headline: STAGE_OBSERVATION_HEADLINES[id],
     card_body: '{observation}',
     instructions: [
-      'Go and look at the {plant_name} in {container_label}, and answer what you see.',
+      'Look at the {plant_name} in {container_label}.',
       '{observation}',
       'If you see it, say so and the next tasks will start.',
-      "If not, say so. Nothing is wrong. I'll ask again in a few days.",
+      "Not yet? I'll ask again in a few days.",
     ].join('\n'),
-    success_criterion: 'Your tasks match how your plant is really growing.',
+    success_criterion: STAGE_OBSERVATION_SUCCESS[id],
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -257,9 +266,9 @@ const SOWN_IN_A_PLANTER: SowingShape = {
   required: ['plants_per_container'],
   measured: {},
   cardBody:
-    'Sow a few seeds in {container_label}, about {sow_depth} deep, then thin to the strongest {plants_per_container} {plants_per_container:seedling|seedlings} in each planter.',
+    'Sow a few seeds in {container_label}, about {sow_depth} deep. Keep the strongest {plants_per_container} {plants_per_container:seedling|seedlings} in each planter.',
   successCriterion:
-    'The first seedlings break the surface in each planter. A planter where nothing came up is usually seed that went in too deep.',
+    'Seedlings come up in each planter. Bare soil usually means the seed went in too deep.',
 };
 
 const SOW_IN_A_BED: readonly string[] = [
@@ -541,18 +550,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { sow_depth: MILLIMETRES },
     headline: 'Sow another batch of {plant_name}',
     card_body:
-      'One short row in {container_label}, about {sow_depth} deep. The last one went in {days_since_last_sowing} {days_since_last_sowing:day|days} ago.',
+      'Sow a few more {plant_name} seeds in {container_label}, about {sow_depth} deep. The last sowing was {days_since_last_sowing} {days_since_last_sowing:day|days} ago.',
     instructions: [
-      'Sow one short row rather than a whole bed, so the plants arrive a few at a time instead of all at once.',
-      'Make a shallow groove about {sow_depth} deep and sow the seeds thinly along it. Cover them and press the soil down gently.',
-      "Leave what's already growing where it is. This sowing follows on behind it.",
+      'Sow a few seeds about {sow_depth} deep. Cover them and press the soil down gently.',
+      "Leave what's already growing where it is.",
     ].join('\n'),
     diary: {
       headline: 'Sowed another batch of {plant_name}',
-      note: 'One short row in {container_label}, about {sow_depth} deep. The batch before it went in {days_since_last_sowing} {days_since_last_sowing:day|days} earlier.',
+      note: 'A few more seeds in {container_label}, about {sow_depth} deep. The last sowing was {days_since_last_sowing} {days_since_last_sowing:day|days} before.',
     },
-    success_criterion:
-      'A young row comes up behind the one already growing. The bed then has two batches at different sizes.',
+    success_criterion: 'Young plants come up behind the ones already growing.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -917,7 +924,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // No consulted source publishes the pot size a seedling steps through, so none is stated.
     headline: 'Move the {plant_name} to bigger pots',
     card_body:
-      'Move each seedling into a bigger pot, as deep as it was growing before. Then water it well.',
+      'Move the {plant_name} into a bigger pot, as deep as it was growing before. Then water it well.',
     instructions: [
       'The roots have filled the pot. Left there, they circle around it and the plant stops growing.',
       'Water them an hour beforehand. Then tip each one out instead of pulling it up by the stem, so the root ball comes out whole.',
@@ -928,8 +935,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       headline: 'Moved the {plant_name} to bigger pots',
       note: 'Into bigger pots, as deep as before.',
     },
-    success_criterion:
-      "The plants keep growing without a setback, and new leaves come faster than they did in the old pot. Roots showing at the drainage holes again means it's time for the next size up.",
+    success_criterion: 'The plants keep growing without a setback.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -1089,7 +1095,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       headline: 'Picked the {plant_names} before the frost',
       note: 'The last picking from {container_label}, with a low of about {temperature_min} forecast.',
     },
-    success_criterion: 'Nothing worth eating is left on the {plant_names} by dark.',
+    success_criterion: 'Everything worth keeping on the {plant_names} is picked by dark.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -1112,15 +1118,14 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       '{run_days} {run_days:day|days} up to {peak_temperature} are coming. Heat like that makes the {plant_name} in {container_label} flower and turn bitter.',
     instructions: [
       'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
-      "Heat like that makes this plant run to seed. It puts up a flower stalk. The plant stays green and standing, but what you're growing it for turns bitter and woody. It doesn't recover.",
+      'Heat like that sends this plant to seed. It puts up a flower stalk and turns bitter.',
       '{relief_steps}',
     ].join('\n'),
     diary: {
       headline: 'Protected the {plant_name} from the heat',
       note: '{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}, which is what sends this plant to seed.',
     },
-    success_criterion:
-      "No flower stalk comes up through the middle of the plant, and what you're growing it for stays crisp rather than turning bitter and woody.",
+    success_criterion: 'No flower stalk comes up through the middle of the plant.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -1897,8 +1902,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'support_kind', 'plant_count', 'needed_by'],
     measurement_slots: {},
     headline: 'Get a {support_kind} for the {plant_name}',
-    card_body:
-      'One for each of the {plant_count} {plant_count:plant|plants}, by {needed_by}. Put it in when you plant, not once the plant leans.',
+    card_body: 'One per plant, by {needed_by}. Put it in when you plant, not once the plant leans.',
     instructions: [
       "Get one for each plant. That's {plant_count} {plant_count:plant|plants} in this space.",
       'Have them by {needed_by}, before anything goes in the ground.',
@@ -1918,19 +1922,18 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'harvest.pick',
     family: 'harvest',
     work_group: 'harvest',
-    required_slots: ['plant_name', 'container_label', 'ripeness_detail'],
+    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
     measurement_slots: {},
     headline: 'Harvest the {plant_name}',
-    card_body:
-      'The {plant_name} in {container_label} is ready. Go by how it looks, not by the date.',
+    card_body: '{ripeness_cue}',
     instructions: [
-      'Go by how a ready one looks, not by the calendar. For this plant, that means:',
+      'What to look for in the {plant_name} in {container_label}:',
       '{ripeness_detail}',
       "Take what's ready and leave the rest to keep growing.",
     ].join('\n'),
     diary: {
       headline: 'Picked the {plant_name}',
-      note: 'From {container_label}, judged by what a ripe one looks like rather than by the date.',
+      note: 'From {container_label}.',
     },
     success_criterion:
       'What you picked matches the cues above rather than the calendar, and what you leave keeps growing for the next pick.',
@@ -1943,19 +1946,18 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'harvest.cut',
     family: 'harvest',
     work_group: 'harvest',
-    required_slots: ['plant_name', 'container_label', 'ripeness_detail'],
+    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
     measurement_slots: {},
     headline: 'Cut the {plant_name}',
-    card_body:
-      'The {plant_name} in {container_label} is ready to cut. Go by how the flower looks, not by the date.',
+    card_body: '{ripeness_cue}',
     instructions: [
-      'Go by the bloom, not by the calendar. For this plant, that means:',
+      'What to look for in the {plant_name} in {container_label}:',
       '{ripeness_detail}',
       "Cut what's ready and leave anything still in bud.",
     ].join('\n'),
     diary: {
       headline: 'Cut the {plant_name}',
-      note: 'From {container_label}, judged by the bloom rather than by the date on the packet.',
+      note: 'From {container_label}.',
     },
     success_criterion:
       'What you cut matches the cues above rather than a date on the packet, and anything still in bud is left standing.',
@@ -1991,11 +1993,9 @@ export const TEMPLATES: readonly TaskTemplate[] = [
 /** From Penn State Extension and the University of Minnesota, which publish no shade density. */
 const HEAT_RELIEF_STEPS: Readonly<Record<HeatRelief, string>> = {
   shade:
-    'Put shade over the plants through the afternoon. Netting on a frame is enough, as long as it stands clear of the leaves instead of resting on them.',
-  water_timing:
-    'Water early in the morning, before the heat arrives. Wet ground stays cooler than dry ground, and a plant short of water suffers much faster in a hot spell.',
-  harvest_early:
-    "Pick what's ready now instead of leaving it out through the heat. What you pick today is worth eating. What you leave may not be.",
+    'Put shade over the plants through the afternoon. Use netting on a frame that stands clear of the leaves.',
+  water_timing: 'Water early in the morning, before the heat arrives.',
+  harvest_early: "Pick what's ready before the heat.",
 };
 
 const HEAT_RELIEF_ORDER: readonly HeatRelief[] = ['shade', 'water_timing', 'harvest_early'];
