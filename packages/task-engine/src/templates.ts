@@ -1670,7 +1670,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Tap Done when you have it.',
     ].join('\n'),
     diary: {
-      headline: 'Got the {plant_name} seed in',
+      headline: 'Got {plant_name} seeds',
       note: 'Enough for {plant_count} {plant_count:plant|plants}, and it was wanted by {needed_by}.',
     },
     success_criterion:
@@ -1694,7 +1694,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Tap Done when you have it.',
     ].join('\n'),
     diary: {
-      headline: 'Got the {plant_name} seed in',
+      headline: 'Got {plant_name} seeds',
       note: 'Enough for {plant_count} {plant_count:plant|plants}, and you can sow until {needed_by}.',
     },
     success_criterion:
@@ -1718,7 +1718,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Tap Done when you have it.',
     ].join('\n'),
     diary: {
-      headline: 'Got the {plant_name} seed in',
+      headline: 'Got {plant_name} seeds',
       note: 'Enough for {plant_count} {plant_count:plant|plants}, to sow any time.',
     },
     success_criterion:
@@ -1743,7 +1743,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {
-      headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+      headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
       note: '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside still to come before planting.',
     },
     success_criterion:
@@ -1768,7 +1768,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {
-      headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+      headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
       note: '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside still to come before planting.',
     },
     success_criterion:
@@ -1793,7 +1793,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {
-      headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+      headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
       note: '{plant_count} {plant_count:plant|plants}, bought because it was too late to sow seed.',
     },
     success_criterion:
@@ -1818,7 +1818,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {
-      headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+      headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
       note: '{plant_count} {plant_count:plant|plants}, bought because it was too late to sow seed.',
     },
     success_criterion:
@@ -1843,7 +1843,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Tap Done when you have them.',
     ].join('\n'),
     diary: {
-      headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+      headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
       note: '{plant_count} {plant_count:plant|plants}, ready to go straight into their spot.',
     },
     success_criterion: 'The {plant_name} is here, and nothing about it has to wait on the weather.',
@@ -1866,7 +1866,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       "Don't use garden soil in a container. It packs down and the roots can't breathe.",
     ].join('\n'),
     diary: {
-      headline: 'Got the {medium_name} in',
+      headline: 'Got {medium_name}',
       note: 'About {medium_volume} for {container_label}, before anything was sown in.',
     },
     success_criterion:
@@ -1890,7 +1890,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       "Don't use garden soil in a container. It packs down and the roots can't breathe.",
     ].join('\n'),
     diary: {
-      headline: 'Got the {medium_name} in',
+      headline: 'Got {medium_name}',
       note: 'About {medium_volume} for {container_label}, with the sowing still to go in.',
     },
     success_criterion:
@@ -1914,7 +1914,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       "Don't use garden soil in a container. It packs down and the roots can't breathe.",
     ].join('\n'),
     diary: {
-      headline: 'Got the {medium_name} in',
+      headline: 'Got {medium_name}',
       note: 'About {medium_volume} for {container_label}, with the sowing still to go in.',
     },
     success_criterion:
@@ -1937,7 +1937,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Put the support in when you plant. Pushing one in weeks later can damage roots that are already there, and by then the plant is usually leaning.',
     ].join('\n'),
     diary: {
-      headline: 'Got the {plant_name} supports in',
+      headline: 'Got {plant_name} supports',
       note: '{plant_count} {plant_count:plant|plants} to support, ahead of {needed_by}.',
     },
     success_criterion:

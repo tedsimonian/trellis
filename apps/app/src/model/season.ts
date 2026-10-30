@@ -32,6 +32,7 @@ import {
 import { plantCountFor, TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
 
 import { logFailure } from '../crash/log';
+import { wireCard, type AnsweredCards } from './answered-cards';
 import { dayOfYear } from './calendar';
 import {
   type WireCandidate,
@@ -84,6 +85,16 @@ export function candidatesById(season: Season): ReadonlyMap<string, TaskCandidat
     for (const candidate of day.released) byId.set(candidate.id, candidate);
   }
   return byId;
+}
+
+export function cardsOf(season: Season, taskIds: readonly string[]): AnsweredCards {
+  const byId = candidatesById(season);
+  return Object.fromEntries(
+    taskIds.flatMap((id) => {
+      const card = byId.get(id);
+      return card === undefined ? [] : [[id, wireCard(card)] as const];
+    }),
+  );
 }
 
 export function spaceIn(season: Season, spaceId: string): GardenSpace | null {

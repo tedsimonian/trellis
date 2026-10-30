@@ -6,7 +6,7 @@ import { dayOfMonth, longDate, shortWeekdayName } from '../model/calendar';
 import { FROST_WORD } from '../day/copy';
 import { markFreezing } from '../day/frost';
 import { CHANGE_ANSWER, CHANGED_LABEL, FIRST_OF_THE_YEAR, TODAY_LABEL } from './copy';
-import type { DiaryEntry, DiaryFailureEntry } from './book';
+import type { DiaryItem } from './book';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { FrostMarkedText, FrostTag } from '../day/frost-text';
 import { QuietButton } from '../ui/controls';
@@ -111,10 +111,13 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
+    item: {
+      paddingBottom: tokens.space.xs,
+    },
     place: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
-      paddingTop: tokens.space['2xs'],
+      paddingBottom: tokens.space['2xs'],
     },
     today: {
       alignItems: 'center',
@@ -166,86 +169,98 @@ export function DiaryChapter({
   );
 }
 
-function EntryRow({
-  entry,
-  changed,
+function ItemView({
+  item,
   onChange,
 }: {
-  readonly entry: DiaryEntry;
-  readonly changed: string | null;
+  readonly item: DiaryItem;
   readonly onChange: (taskId: string) => void;
 }): React.JSX.Element {
+  const { entry, changed } = item;
   const taskToChange = entry.taskToChange;
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   return (
+    <View style={styles.item}>
+      {entry.firstOfYear ? (
+        <View style={styles.first}>
+          <LeafIcon color={color('status.growth.ink', scheme)} size={BADGE_GLYPH_SIZE} />
+          <Text style={styles.firstLabel}>{FIRST_OF_THE_YEAR}</Text>
+        </View>
+      ) : null}
+      <Text style={[styles.entryHeadline, changed !== null && styles.entryHeadlineFailed]}>
+        {entry.headline}
+      </Text>
+      <FrostMarkedText runs={markFreezing(entry.note, entry.freezing)} style={styles.entryNote} />
+      {entry.freezing.length === 0 ? null : (
+        <View style={styles.entryFrost}>
+          <FrostTag word={FROST_WORD} />
+        </View>
+      )}
+      {changed === null ? null : (
+        <View style={styles.changed}>
+          <Text style={styles.changedLabel}>{CHANGED_LABEL}</Text>
+          <Text style={styles.changedRule}>{changed}</Text>
+        </View>
+      )}
+      {taskToChange === null ? null : (
+        <View style={styles.change}>
+          <QuietButton
+            label={CHANGE_ANSWER}
+            onPress={() => {
+              onChange(taskToChange);
+            }}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function DiaryDayRow({
+  date,
+  showDate,
+  place,
+  items,
+  onChange,
+}: {
+  readonly date: CalendarDay;
+  readonly showDate: boolean;
+  readonly place: string | null;
+  readonly items: readonly DiaryItem[];
+  readonly onChange: (taskId: string) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
     <View style={styles.entry}>
       <View style={styles.margin}>
-        <Text style={styles.marginDay}>{dayOfMonth(entry.date)}</Text>
-        <Text style={styles.marginWeekday}>{shortWeekdayName(entry.date)}</Text>
+        {showDate ? (
+          <>
+            <Text style={styles.marginDay}>{dayOfMonth(date)}</Text>
+            <Text style={styles.marginWeekday}>{shortWeekdayName(date)}</Text>
+          </>
+        ) : null}
       </View>
       <View style={styles.entryBody}>
-        {entry.firstOfYear ? (
-          <View style={styles.first}>
-            <LeafIcon color={color('status.growth.ink', scheme)} size={BADGE_GLYPH_SIZE} />
-            <Text style={styles.firstLabel}>{FIRST_OF_THE_YEAR}</Text>
-          </View>
-        ) : null}
-        <Text style={[styles.entryHeadline, changed !== null && styles.entryHeadlineFailed]}>
-          {entry.headline}
-        </Text>
-        <FrostMarkedText runs={markFreezing(entry.note, entry.freezing)} style={styles.entryNote} />
-        {entry.freezing.length === 0 ? null : (
-          <View style={styles.entryFrost}>
-            <FrostTag word={FROST_WORD} />
-          </View>
-        )}
-        {changed === null ? null : (
-          <View style={styles.changed}>
-            <Text style={styles.changedLabel}>{CHANGED_LABEL}</Text>
-            <Text style={styles.changedRule}>{changed}</Text>
-          </View>
-        )}
-        {entry.place === null ? null : <Text style={styles.place}>{entry.place}</Text>}
-        {taskToChange === null ? null : (
-          <View style={styles.change}>
-            <QuietButton
-              label={CHANGE_ANSWER}
-              onPress={() => {
-                onChange(taskToChange);
-              }}
-            />
-          </View>
-        )}
+        {place === null ? null : <Text style={styles.place}>{place}</Text>}
+        {items.map((item) => (
+          <ItemView item={item} key={item.entry.id} onChange={onChange} />
+        ))}
       </View>
     </View>
   );
 }
 
-export function DiaryEntryRow({
-  entry,
-  onChange,
+export function DiaryTodayMark({
+  date,
+  onLayout,
 }: {
-  readonly entry: DiaryEntry;
-  readonly onChange: (taskId: string) => void;
+  readonly date: CalendarDay;
+  readonly onLayout?: (event: LayoutChangeEvent) => void;
 }): React.JSX.Element {
-  return <EntryRow changed={null} entry={entry} onChange={onChange} />;
-}
-
-export function DiaryFailureRow({
-  entry,
-  onChange,
-}: {
-  readonly entry: DiaryFailureEntry;
-  readonly onChange: (taskId: string) => void;
-}): React.JSX.Element {
-  return <EntryRow changed={entry.changed} entry={entry} onChange={onChange} />;
-}
-
-export function DiaryTodayMark({ date }: { readonly date: CalendarDay }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={styles.today}>
+    <View onLayout={onLayout} style={styles.today}>
       <Text style={styles.todayLabel}>{TODAY_LABEL}</Text>
       <View style={styles.todayRule} />
       <Text style={styles.todayDate}>{longDate(date)}</Text>
