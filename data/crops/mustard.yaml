@@ -137,6 +137,8 @@ sowing:
   hardening_off_days: { min: 14, max: 14 }
   # Utah State: "Seeds germinate best at 55-65°F", which is 12.8 to 18.3 C.
   soil_temp_germination_optimal_c: { min: 12.8, max: 18.3 }
+  # UC's cabbage figure, 95 F or 35.0 C, used as the closest brassica.
+  soil_temp_germination_max_c: 35.0
   # Utah State: "Seeds should be planted ½ inch deep", and Clemson's chart gives
   # the same. Half an inch is 12.7 mm.
   sow_depth_mm: { min: 12.7, max: 12.7 }
@@ -208,6 +210,13 @@ sowing:
       read_on: 2026-09-22
       curator: ted
       locator: Table 16-1, Intensive vegetable planting guide, Mustard row
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-08-12
+      curator: ted
+      locator: Both tables, cabbage row, used as a Brassica stand-in
   conflicts:
     - field: sow_spacing_cm
       resolution: unresolved

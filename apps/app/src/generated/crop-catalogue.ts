@@ -13139,6 +13139,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 12.8,
         max: 18.3,
       },
+      soil_temp_germination_max_c: 35,
       sow_depth_mm: {
         min: 12.7,
         max: 12.7,
@@ -13236,6 +13237,15 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-09-22',
           curator: 'ted',
           locator: 'Table 16-1, Intensive vegetable planting guide, Mustard row',
+        },
+        {
+          tier: 1,
+          publisher: 'University of California Agriculture and Natural Resources',
+          title: 'Seed Germination Temperature and Timing',
+          url: 'https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing',
+          read_on: '2026-08-12',
+          curator: 'ted',
+          locator: 'Both tables, cabbage row, used as a Brassica stand-in',
         },
       ],
       conflicts: [

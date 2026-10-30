@@ -30,9 +30,21 @@ const recording = forecastSchema.parse(
   JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
 );
 const mild = readForecast(recording);
-const hot = readForecast({
+const hotSoil = readForecast({
+  ...recording,
+  days: recording.days.map((day) => ({ ...day, soil_temperature_c: HOT_HIGH_C })),
+});
+const warmAirCoolSoil = readForecast({
   ...recording,
   days: recording.days.map((day) => ({ ...day, temperature_max_c: HOT_HIGH_C })),
+});
+const hotAirNoSoil = readForecast({
+  ...recording,
+  days: recording.days.map((day) => ({
+    ...day,
+    temperature_max_c: HOT_HIGH_C,
+    soil_temperature_c: null,
+  })),
 });
 const crops = indexCropsBySlug(await loadValidatedCrops());
 const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
@@ -83,34 +95,44 @@ const beansSownJune = spaceWith({
 const DIRECT_DAY = calendarDay('2027-05-10');
 const SUCCESSION_DAY = calendarDay('2027-06-25');
 
-void test('a direct sowing is held while the forecast high is above what the seed germinates in', () => {
-  const mildOutcome = runOn(unsownCarrot, DIRECT_DAY, mild);
-  assert.ok(mildOutcome.tasks.some((task) => task.template_id.startsWith('sow.direct')));
+function sows(outcome: ReturnType<typeof runOn>, family: string): boolean {
+  return outcome.tasks.some((task) => task.template_id.startsWith(family));
+}
 
-  const hotOutcome = runOn(unsownCarrot, DIRECT_DAY, hot);
-  assert.equal(
-    hotOutcome.tasks.some((task) => task.template_id.startsWith('sow.direct')),
-    false,
-  );
-  const reasons = hotOutcome.held
-    .filter((held) => held.family === 'sow.direct')
-    .map((held) => held.reason);
+function heldFor(outcome: ReturnType<typeof runOn>, family: string): string[] {
+  return outcome.held.filter((held) => held.family === family).map((held) => held.reason);
+}
+
+void test('a direct sowing is held while the forecast soil is above what the seed germinates in', () => {
+  assert.ok(sows(runOn(unsownCarrot, DIRECT_DAY, mild), 'sow.direct'));
+
+  const outcome = runOn(unsownCarrot, DIRECT_DAY, hotSoil);
+  assert.equal(sows(outcome, 'sow.direct'), false);
+  const reasons = heldFor(outcome, 'sow.direct');
+  assert.equal(reasons.length, 1);
+  assert.match(reasons[0] ?? '', /forecast soil temperature of .* is at or above/);
+});
+
+void test('a direct sowing is not held for a hot afternoon while the forecast soil stays cool', () => {
+  assert.ok(sows(runOn(unsownCarrot, DIRECT_DAY, warmAirCoolSoil), 'sow.direct'));
+});
+
+void test('a direct sowing is held on the forecast high where the forecast has no soil temperature', () => {
+  const outcome = runOn(unsownCarrot, DIRECT_DAY, hotAirNoSoil);
+  assert.equal(sows(outcome, 'sow.direct'), false);
+  const reasons = heldFor(outcome, 'sow.direct');
   assert.equal(reasons.length, 1);
   assert.match(reasons[0] ?? '', /forecast high of .* is at or above/);
 });
 
-void test('the next batch is held while the forecast high is above what the seed germinates in', () => {
-  const mildOutcome = runOn(beansSownJune, SUCCESSION_DAY, mild);
-  assert.ok(mildOutcome.tasks.some((task) => task.template_id.startsWith('sow.succession')));
+void test('the next batch is held while the forecast soil is above what the seed germinates in', () => {
+  assert.ok(sows(runOn(beansSownJune, SUCCESSION_DAY, mild), 'sow.succession'));
 
-  const hotOutcome = runOn(beansSownJune, SUCCESSION_DAY, hot);
-  assert.equal(
-    hotOutcome.tasks.some((task) => task.template_id.startsWith('sow.succession')),
-    false,
-  );
+  const outcome = runOn(beansSownJune, SUCCESSION_DAY, hotSoil);
+  assert.equal(sows(outcome, 'sow.succession'), false);
   assert.ok(
-    hotOutcome.held.some(
-      (held) => held.family === 'sow.succession' && held.reason.includes('forecast high of'),
+    heldFor(outcome, 'sow.succession').some((reason) =>
+      reason.includes('forecast soil temperature of'),
     ),
   );
 });
