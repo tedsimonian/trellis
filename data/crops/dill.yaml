@@ -535,13 +535,16 @@ training: null
 # The heat interrupt never fires for dill until a source publishes a figure.
 heat: null
 
-# No stage carries a duration. Only the span from sowing to harvest is published,
-# and no source splits it between the stages, so each stage after the first is
-# entered by what the gardener sees, and the harvest by the first figure Utah
-# State gives, 6 weeks.
+# Utah State, Wisconsin and Penn State give germination as 7 to 21 days, which is
+# the sown stage. Wisconsin thins seedlings when they are 3 to 4 weeks old, so
+# germinated runs about 7 to 14 days past emergence. Utah State harvests 6 to 8
+# weeks after sowing, which leaves 7 to 21 days for seedling before the
+# vegetative stage. The last two are the curator's reading of those figures, so
+# no source splits them exactly.
 stages:
   - stage_key: sown
     entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 21 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: half_hardy
     # Utah State: one or two irrigations a week once established. The cadence is
@@ -554,6 +557,7 @@ stages:
     entry_condition:
       kind: user_observation
       prompt: Can you see seedlings standing up above the soil?
+    typical_duration_days: { min: 7, max: 14 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: half_hardy
     task_cadence_days: 4
@@ -564,6 +568,7 @@ stages:
     entry_condition:
       kind: user_observation
       prompt: Are the seedlings growing new feathery leaves?
+    typical_duration_days: { min: 7, max: 21 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: half_hardy
     task_cadence_days: 4
