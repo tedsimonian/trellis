@@ -1,4 +1,4 @@
-# 0054 — The weekly budget cannot hold a job back for ever
+# 0056 — The weekly budget cannot hold a job back for ever
 
 A space gets one harvest card a day, naming every crop that is ready. A job the weekly budget has
 held back for seven days is released over the budget.
