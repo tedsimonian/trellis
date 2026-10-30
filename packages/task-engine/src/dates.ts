@@ -266,6 +266,18 @@ export function nextSowWindow(
   return windows.find((window) => !lastDayHasPassed(window.closes, at)) ?? null;
 }
 
+export function lastSowWindowOfTheYear(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  weeks: CuratedRange,
+  place: GrowingPlace,
+): SowWindow {
+  const year = seasonYearFor(crop, climate, at, place);
+  const windows = sowWindowsWhereItGrows(crop, climate, year, weeks, place);
+  return windows[windows.length - 1] ?? allYearIn(year);
+}
+
 export function lastOutdoorSowingWindow(
   crop: CropRecord,
   climate: ClimateCell,

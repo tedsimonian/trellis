@@ -14,7 +14,7 @@ import {
   type SupplyKind,
   type SupportRequired,
 } from '@trellis/domain';
-import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
@@ -23,9 +23,11 @@ import {
   allYearIn,
   hardeningOffOpens,
   indoorSowWindow,
+  lastSowWindowOfTheYear,
   nextSowWindow,
   plantOutDate,
   seasonYearIn,
+  type SowWindow,
   plantingSeasonYearIn,
 } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
@@ -105,15 +107,23 @@ function outdoorStart(context: GenerationContext, item: ResolvedPlanting): Sowin
   const { crop } = item;
   const weeks = directSowingWeeks(crop);
   if (weeks === undefined) return null;
-  const window =
-    nextSowWindow(crop, context.climate, passDay(context), weeks, context.space) ??
-    insistedSowWindow(context, item, weeks);
-  if (window === null) return null;
-  return {
-    on: window.opens,
-    field: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
-    lastChance: window.closes,
-  };
+  const next = nextSowWindow(crop, context.climate, passDay(context), weeks, context.space);
+  if (next !== null) return outdoorStartOf(next, lastOutdoorChance(context, crop, weeks));
+  const insisted = insistedSowWindow(context, item, weeks);
+  return insisted === null ? null : outdoorStartOf(insisted, insisted.closes);
+}
+
+function outdoorStartOf(window: SowWindow, lastChance: Date): SowingStart {
+  return { on: window.opens, field: 'sowing.sow_outdoor_weeks_relative_to_last_frost', lastChance };
+}
+
+function lastOutdoorChance(
+  context: GenerationContext,
+  crop: CropRecord,
+  weeks: CuratedRange,
+): Date {
+  return lastSowWindowOfTheYear(crop, context.climate, passDay(context), weeks, context.space)
+    .closes;
 }
 
 function indoorStart(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
