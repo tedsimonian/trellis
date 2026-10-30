@@ -3,6 +3,7 @@ import type { Task } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Answer } from '../model/job-answer';
+import type { StageLine } from './stage-line';
 import { statusKicker } from './card';
 import { ANSWERED_LABELS } from './copy';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
@@ -17,9 +18,11 @@ const POINTS_DOWN = { transform: [{ rotate: '90deg' }] } as const;
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     answered: {
-      alignItems: 'center',
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
+    },
+    answeredRow: {
+      alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.sm,
       minHeight: tokens.touch.min,
@@ -35,6 +38,19 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
       flexShrink: 0,
+    },
+    stageDetail: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
+    stageLine: {
+      gap: tokens.space['2xs'],
+      paddingBottom: tokens.space.xs,
+      paddingLeft: tokens.space.lg,
+    },
+    stageTitle: {
+      ...textStyle('bodyMedium'),
+      color: color('text.primary', scheme),
     },
     closed: {
       alignItems: 'center',
@@ -102,21 +118,31 @@ export function ClosedTaskRow({
 export function AnsweredTaskRow({
   headline,
   answer,
+  stage,
 }: {
   readonly headline: string;
   readonly answer: Answer;
+  readonly stage: StageLine | null;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   return (
     <View style={styles.answered}>
-      <View style={styles.mark}>
-        {answer === 'done' ? (
-          <CheckIcon color={color('text.muted', scheme)} size={ROW_GLYPH_SIZE} />
-        ) : null}
+      <View style={styles.answeredRow}>
+        <View style={styles.mark}>
+          {answer === 'done' ? (
+            <CheckIcon color={color('text.muted', scheme)} size={ROW_GLYPH_SIZE} />
+          ) : null}
+        </View>
+        <Text style={styles.answeredHeadline}>{headline}</Text>
+        <Text style={styles.answeredLabel}>{ANSWERED_LABELS[answer]}</Text>
       </View>
-      <Text style={styles.answeredHeadline}>{headline}</Text>
-      <Text style={styles.answeredLabel}>{ANSWERED_LABELS[answer]}</Text>
+      {stage === null ? null : (
+        <View style={styles.stageLine}>
+          <Text style={styles.stageTitle}>{stage.title}</Text>
+          {stage.detail === '' ? null : <Text style={styles.stageDetail}>{stage.detail}</Text>}
+        </View>
+      )}
     </View>
   );
 }

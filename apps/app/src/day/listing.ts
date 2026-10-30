@@ -5,6 +5,7 @@ import type { Answers } from '../model/answer-log';
 import { couldNotBeWritten } from '../model/drawn';
 import type { Answer } from '../model/job-answer';
 import { atMostOneUnwritable, DAY_MAX_CARDS } from './day';
+import type { StageLine } from './stage-line';
 
 export interface ListedTask {
   readonly id: string;
@@ -25,6 +26,7 @@ export interface AnsweredRow {
   readonly answer: Answer;
   readonly id: string;
   readonly headline: string;
+  readonly stage: StageLine | null;
 }
 
 export type DayRow = OpenRow | AnsweredRow;
@@ -87,7 +89,7 @@ function rowOf(
   answers: Answers,
 ): DayRow | null {
   const answer = answers[entry.id];
-  if (answer !== undefined) return { answer, id: entry.id, headline: entry.headline };
+  if (answer !== undefined) return { answer, id: entry.id, headline: entry.headline, stage: null };
   const task = byId.get(entry.id);
   return task === undefined ? null : { answer: null, task };
 }
