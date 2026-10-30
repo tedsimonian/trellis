@@ -227,6 +227,10 @@ function quietlyRebuilt(input: ReplanInput): WireSeededSeason {
     : { ...rebuilt.wire, replan: input.wire.replan };
 }
 
+export function retimedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
 export function relocatedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }

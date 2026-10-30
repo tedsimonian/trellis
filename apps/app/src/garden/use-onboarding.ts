@@ -402,6 +402,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       cell,
       crops: plantedCrops(space),
       timeInvestment: answers.timeInvestment,
+      firstGarden: state.kind === 'first-garden',
     });
   };
 

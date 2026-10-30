@@ -32,15 +32,23 @@ export interface GardenToWrite {
   readonly space: GardenSpace;
   readonly cell: ClimateCell;
   readonly crops: ReadonlyMap<string, CropRecord>;
-  readonly timeInvestment?: TimeInvestment;
+  readonly timeInvestment: TimeInvestment | null;
+  readonly firstGarden: boolean;
+}
+
+function weekOf(garden: GardenToWrite): { readonly timeInvestment?: TimeInvestment } {
+  return garden.firstGarden && garden.timeInvestment !== null
+    ? { timeInvestment: garden.timeInvestment }
+    : {};
 }
 
 export async function writeGarden(
   call: CreateGardenCall,
   garden: GardenToWrite,
 ): Promise<GardenWriteOutcome> {
+  const { space, cell, crops } = garden;
   try {
-    const { data, error } = await call(newGarden(garden));
+    const { data, error } = await call(newGarden({ space, cell, crops, ...weekOf(garden) }));
     if (error !== null) return notWritten(error.message);
     return { kind: 'written', minted: mintedFrom(data) };
   } catch (thrown) {

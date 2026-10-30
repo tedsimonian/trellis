@@ -9,6 +9,7 @@ import { readTimeInvestment, writeTimeInvestment } from './time-investment-accou
 export interface TimeInvestmentHandle {
   readonly investment: TimeInvestment;
   readonly ready: boolean;
+  readonly saved: TimeInvestment | null;
   readonly setInvestment: (value: TimeInvestment) => void;
   readonly saveFailed: boolean;
 }
@@ -61,6 +62,7 @@ export function useTimeInvestment(): TimeInvestmentHandle {
   return {
     investment,
     ready,
+    saved: stored,
     saveFailed,
     setInvestment: (value) => {
       setInvestmentState(value);
