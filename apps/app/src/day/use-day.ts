@@ -1,4 +1,5 @@
 import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
+import { useEffect, useState } from 'react';
 
 import type { Reachability, RestNotice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
@@ -15,6 +16,8 @@ import { drawn } from '../model/drawn';
 import { candidatesById, type Season } from '../model/season';
 import { dayScreen, type DayScreen } from './state';
 import { useAway } from './use-away';
+import type { ListedDay, ListedTask } from './listing';
+import { readListedDay, writeListedDay } from './listing-store';
 
 export interface DayHandle {
   readonly screen: DayScreen | null;
@@ -26,6 +29,7 @@ export interface DayHandle {
   readonly checkIn: AwayCheckIn | null;
   readonly checkInOwed: boolean;
   readonly finishCheckIn: () => void;
+  readonly showMore: () => void;
 }
 
 function refusedHeadline(
@@ -50,6 +54,7 @@ interface ReadingInput {
   readonly refusedJob: string | null;
   readonly awayRecord: AwayRecord | null;
   readonly rest: RestNotice;
+  readonly listed: ListedDay | null;
 }
 
 function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'openJobs'> {
@@ -67,10 +72,58 @@ function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'openJobs'> 
     refusedJob,
     away: awayFor(season, input.awayRecord, today),
     rest: input.rest,
+    listed: input.listed,
   });
   return {
     screen,
     openJobs: jobsOn({ season, date: screen.date, today, at: screen.at, units, log }),
+  };
+}
+
+interface Reading {
+  readonly on: CalendarDay;
+  readonly listed: ListedDay | null;
+}
+
+function sameListed(left: readonly ListedTask[], right: readonly ListedTask[]): boolean {
+  return (
+    left.length === right.length &&
+    left.every((task, at) => task.id === right[at]?.id && task.headline === right[at].headline)
+  );
+}
+
+function useListedDay(today: CalendarDay): {
+  readonly ready: boolean;
+  readonly listed: ListedDay | null;
+  readonly keep: (tasks: readonly ListedTask[]) => void;
+  readonly keepIfChanged: (tasks: readonly ListedTask[]) => void;
+} {
+  const [reading, setReading] = useState<Reading | null>(null);
+  const ready = reading?.on === today;
+
+  useEffect(() => {
+    let live = true;
+    void readListedDay(today).then((stored) => {
+      if (live) setReading({ on: today, listed: stored });
+    });
+    return () => {
+      live = false;
+    };
+  }, [today]);
+
+  const listed = ready ? reading.listed : null;
+  const keep = (tasks: readonly ListedTask[]): void => {
+    const next = { date: today, tasks };
+    setReading({ on: today, listed: next });
+    void writeListedDay(next);
+  };
+  return {
+    ready,
+    listed,
+    keep,
+    keepIfChanged: (tasks) => {
+      if (!sameListed(listed?.tasks ?? [], tasks)) keep(tasks);
+    },
   };
 }
 
@@ -80,7 +133,8 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
   const today = deviceDateOf(clock);
   const reachability = useReachability();
   const record = useRecord();
-  const log = record.shown;
+  const listing = useListedDay(today);
+  const log = listing.ready ? record.shown : null;
   const away = useAway(today);
 
   const { refused } = useAnswerSync();
@@ -96,6 +150,12 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
     refusedJob,
     awayRecord: away.record,
     rest,
+    listed: listing.listed,
+  });
+  const screen = reading.screen;
+
+  useEffect(() => {
+    if (screen !== null) listing.keepIfChanged(screen.listed);
   });
 
   return {
@@ -107,5 +167,8 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
     checkIn: awayCheckIn(SEASON, away.record),
     checkInOwed: checkInOwed(away.record),
     finishCheckIn: away.finishCheckIn,
+    showMore: () => {
+      if (screen !== null) listing.keep([...screen.listed, ...screen.more]);
+    },
   };
 }
