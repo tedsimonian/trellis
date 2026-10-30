@@ -111,7 +111,7 @@ const FAMILIES_FUNDED_BY_SUPPLY: Readonly<Record<SupplyKind, readonly TaskFamily
 
 type WeekCard = Pick<TaskCandidate, 'template_id' | 'planting_id'>;
 
-export function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
   const group = TEMPLATES_BY_ID.get(card.template_id)?.work_group;
   const supply = group === undefined ? undefined : SUPPLY_BY_RULE_ID[group];
   if (supply === undefined || card.planting_id === null) return false;
