@@ -7,7 +7,8 @@ import {
 
 import { sunHoursAnswerFor } from '../model/answers';
 import type { GardenFitting } from '../model/season';
-import { GREENHOUSE, SUN_HOURS_LABEL } from './onboarding-copy';
+import { goalAnswered, goalAsked } from './goal';
+import { GREENHOUSE, PURPOSE_LABEL, SUN_HOURS_LABEL, WHAT_TO_GROW } from './onboarding-copy';
 
 import {
   CONTAINERS,
@@ -19,6 +20,7 @@ import {
   GROW_LIGHT,
   HEATER,
   NO,
+  NOT_SAID_YET,
   NOT_FITTED,
   RESTING,
   RESTING_AND_REMOVING,
@@ -38,6 +40,7 @@ export type Fitting = GreenhouseFitting | 'growLight';
 
 export type SettingsRow =
   | { readonly kind: 'sun'; readonly label: string; readonly value: string }
+  | { readonly kind: 'goal'; readonly label: string; readonly value: string }
   | { readonly kind: 'city'; readonly label: string; readonly caption: string }
   | { readonly kind: 'stated'; readonly label: string; readonly value: string }
   | { readonly kind: 'containers'; readonly label: string; readonly value: string }
@@ -80,11 +83,24 @@ function lightRow(space: GardenSpace): SettingsRow {
   };
 }
 
+function goalRows(space: GardenSpace): readonly SettingsRow[] {
+  if (!goalAsked(space)) return [];
+  const answered = goalAnswered(space);
+  return [
+    {
+      kind: 'goal',
+      label: WHAT_TO_GROW,
+      value: answered === null ? NOT_SAID_YET : PURPOSE_LABEL[answered],
+    },
+  ];
+}
+
 function environment(space: GardenSpace): SettingsGroup {
   return {
     heading: ENVIRONMENT,
     rows: [
       lightRow(space),
+      ...goalRows(space),
       { kind: 'city', ...cityRow(space) },
       { kind: 'stated', label: COVER, value: coverRowLabel(space.exposure) },
     ],

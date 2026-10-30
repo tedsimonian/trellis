@@ -14,6 +14,7 @@ const styles = StyleSheet.create({
 
 export interface SettingsActs {
   readonly onSun: () => void;
+  readonly onGoal: () => void;
   readonly onContainers: () => void;
   readonly onSetup: () => void;
   readonly onFitting: (fitting: Fitting, fitted: boolean) => void;
@@ -40,6 +41,7 @@ const ROW_DRAWN: {
   ) => PickRowProps;
 } = {
   sun: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onSun }),
+  goal: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onGoal }),
   city: (row) => ({ label: row.label, caption: row.caption }),
   stated: (row) => ({ label: row.label, value: row.value }),
   containers: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onContainers }),

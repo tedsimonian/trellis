@@ -72,3 +72,21 @@ void test('a stage sent back by an unsowing is what a later sowing is compared a
 
   assert.ok(kindsOf(editsOwed(was, unsown)).includes('stage'));
 });
+
+function spaceWithPurpose(purpose: GardenSpace['purpose']): readonly GardenSpace[] {
+  return [{ ...spaceWith([])[0], purpose } as unknown as GardenSpace];
+}
+
+void test('a changed goal is sent to the account', () => {
+  const edits = owedAfterSending(spaceWithPurpose('food'), spaceWithPurpose('flowers'));
+  assert.deepEqual(edits, [{ kind: 'purpose', spaceId: 's1', purpose: 'flowers' }]);
+});
+
+void test('a goal given to a space that had none is sent to the account', () => {
+  const edits = owedAfterSending(spaceWithPurpose(undefined), spaceWithPurpose('both'));
+  assert.deepEqual(edits, [{ kind: 'purpose', spaceId: 's1', purpose: 'both' }]);
+});
+
+void test('a goal that has not changed is not sent', () => {
+  assert.deepEqual(owedAfterSending(spaceWithPurpose('food'), spaceWithPurpose('food')), []);
+});

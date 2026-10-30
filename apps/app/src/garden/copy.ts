@@ -113,6 +113,8 @@ export const BACK_FROM_CONTAINERS = 'Back';
 
 export const BACK_FROM_SUN = 'Back';
 
+export const BACK_FROM_GOAL = 'Back';
+
 export const BACK_FROM_CONTAINER_ANSWER = 'Back';
 
 export const BACK_FROM_PLANT = 'Back';
