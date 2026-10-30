@@ -38,6 +38,7 @@ export interface GardenWaysOut {
   readonly onAddPlanting: (spaceId: string) => void;
   readonly onAddContainer: (spaceId: string) => void;
   readonly onResume: (spaceId: string) => void;
+  readonly onOpenSetup: (spaceId: string) => void;
 }
 
 function createStyles(scheme: ColorScheme) {
@@ -105,7 +106,8 @@ function OpenSpace({
   readonly waysOut: GardenWaysOut;
   readonly onUp: () => void;
 }): React.JSX.Element {
-  const { onOpenContainer, onOpenPlant, onOpenName, onOpenSettings, onResume } = waysOut;
+  const { onOpenContainer, onOpenPlant, onOpenName, onOpenSettings, onOpenSetup, onResume } =
+    waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   const refused = useEditRefused();
@@ -151,6 +153,7 @@ function OpenSpace({
             onOpenContainer={(containerId) => {
               onOpenContainer(space.spaceId, containerId);
             }}
+            onOpenSetup={onOpenSetup}
             onOpenPlant={(plantingId) => {
               onOpenPlant(space.spaceId, plantingId);
             }}

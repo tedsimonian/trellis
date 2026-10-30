@@ -2,25 +2,20 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   CONTAINER_KIND_NAMES,
   GROWING_MEDIUM_NAMES,
+  depthBands,
+  figureOf,
+  formatMeasurement,
   mediaForContainer,
   readinessMarkFor,
   type Container,
   type GardenSpace,
-  type Measurement,
   type Planting,
   type ReadinessMark,
   type UnitPreferences,
 } from '@trellis/domain';
 
-import {
-  FILL,
-  GROWS_IN,
-  NOTHING_CURATED,
-  SPACING,
-  containerFloors,
-  orList,
-  spacingLine,
-} from './copy';
+import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, orList, spacingLine } from './copy';
+import { aboutDeep } from './onboarding-copy';
 import { andList, sentenceCase } from '../model/words';
 
 const KINDS_ON_THE_CLOSED_LINE = 2;
@@ -40,23 +35,21 @@ export interface ContainerSpec {
   readonly blocks: readonly SpecBlock[];
 }
 
-function centimetres(value: number | undefined): Measurement | null {
-  return value === undefined ? null : { value, unit: 'cm' };
+export function setupDepthCm(floorCm: number, units: UnitPreferences): number {
+  const figures = depthBands(units.length).map(figureOf);
+  return figures.find((figure) => figure >= floorCm) ?? Math.max(...figures);
 }
 
-function litres(value: number | undefined): Measurement | null {
-  return value === undefined ? null : { value, unit: 'l' };
+function depthLine(floorCm: number | undefined, units: UnitPreferences): string | null {
+  if (floorCm === undefined) return null;
+  return aboutDeep(formatMeasurement({ value: setupDepthCm(floorCm, units), unit: 'cm' }, units));
 }
 
 function summaryOf(crop: CropRecord, units: UnitPreferences): string {
   const kinds = crop.suitability.container_kinds
     .slice(0, KINDS_ON_THE_CLOSED_LINE)
     .map((kind) => CONTAINER_KIND_NAMES[kind]);
-  const floors = containerFloors(
-    centimetres(crop.suitability.container_depth_min_cm),
-    litres(crop.suitability.container_volume_min_l),
-    units,
-  );
+  const floors = depthLine(crop.suitability.container_depth_min_cm, units);
   const thing = sentenceCase(orList(kinds));
   return floors === null ? `${thing}.` : `${thing}, ${floors}.`;
 }

@@ -638,6 +638,9 @@ function gardenWaysOut(
     onOpenSettings: (spaceId) => {
       navigation.navigate('Settings', { spaceId });
     },
+    onOpenSetup: (spaceId) => {
+      navigation.navigate('Setup', { spaceId });
+    },
     onOpenSpace: (spaceId) => {
       navigation.navigate('Space', { spaceId });
     },

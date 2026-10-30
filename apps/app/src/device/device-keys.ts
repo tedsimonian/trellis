@@ -35,6 +35,8 @@ export const AWAY_KEY = 'trellis.away.v1';
 
 export const DAY_LIST_KEY = 'trellis.day-list.v1';
 
+export const SETUP_CARD_KEY = 'trellis.setup-card.v1';
+
 export const THEME_CHOICE_KEY = 'trellis.theme-choice.v1';
 
 export const ANALYTICS_INSTALLATION_KEY = 'trellis.installation.v1';
@@ -56,6 +58,7 @@ const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: UNIT_PRESS_KEY, owner: 'gardener' },
   { key: AWAY_KEY, owner: 'gardener' },
   { key: DAY_LIST_KEY, owner: 'gardener' },
+  { key: SETUP_CARD_KEY, owner: 'gardener' },
   { key: THEME_CHOICE_KEY, owner: 'handset' },
   { key: ANALYTICS_INSTALLATION_KEY, owner: 'handset' },
 ];

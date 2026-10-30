@@ -25,6 +25,7 @@ import { plantCount } from '../model/plant-count';
 import { spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
 import { restingBand, type RestingBand } from './resting';
+import { setupCallFor, type SetupCall } from './setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { spaceRung, type SpaceRung } from './scale';
 import { nextDayByPlanting, nextDayBySpace } from './upcoming';
@@ -54,6 +55,7 @@ export interface SpaceView {
   readonly empty: boolean;
   readonly nameRow: NameRow;
   readonly resting: RestingBand | null;
+  readonly setup: SetupCall | null;
 }
 
 export interface GardenScreen {
@@ -157,6 +159,7 @@ function spaceView(
     empty: tally.planted === 0 && tally.planned === 0,
     nameRow: spaceNameRow(space),
     resting: restingBand(space),
+    setup: setupCallFor(space, garden.crops, context.units),
   };
 }
 
