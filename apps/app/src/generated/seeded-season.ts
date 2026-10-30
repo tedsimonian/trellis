@@ -2773,8 +2773,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-cherry-tomato',
           family: 'support',
-          rule_id: 'support.stake',
-          template_id: 'support.stake',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
             support_kind: 'stake',
@@ -3201,8 +3201,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-cherry-tomato',
           family: 'support',
-          rule_id: 'support.stake',
-          template_id: 'support.stake',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
             support_kind: 'stake',
@@ -3750,8 +3750,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-cherry-tomato',
           family: 'support',
-          rule_id: 'support.stake',
-          template_id: 'support.stake',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
             support_kind: 'stake',
@@ -4386,8 +4386,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-cherry-tomato',
           family: 'support',
-          rule_id: 'support.stake',
-          template_id: 'support.stake',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
             support_kind: 'stake',
@@ -4968,8 +4968,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-cherry-tomato',
           family: 'support',
-          rule_id: 'support.stake',
-          template_id: 'support.stake',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
             support_kind: 'stake',
@@ -5681,8 +5681,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-cherry-tomato',
           family: 'support',
-          rule_id: 'support.stake',
-          template_id: 'support.stake',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
             support_kind: 'stake',
@@ -6371,8 +6371,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-cherry-tomato',
           family: 'support',
-          rule_id: 'support.stake',
-          template_id: 'support.stake',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
             support_kind: 'stake',
@@ -6969,8 +6969,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-cherry-tomato',
           family: 'support',
-          rule_id: 'support.stake',
-          template_id: 'support.stake',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
             support_kind: 'stake',

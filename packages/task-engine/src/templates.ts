@@ -966,6 +966,30 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'support.tie',
+    family: 'support',
+    work_group: 'support.stake',
+    required_slots: ['plant_name'],
+    measurement_slots: {},
+    headline: 'Cage or tie the {plant_name}',
+    card_body:
+      'Put a cage around the {plant_name}, or tie it to a support that is already in place.',
+    instructions: [
+      'Put a cage around the {plant_name}, or tie it to a support that is already in place.',
+      "Don't push in a new stake now. It can damage the roots.",
+      "Tie the main stem loosely, in a figure eight, so the tie doesn't cut in as the stem thickens.",
+    ].join('\n'),
+    diary: {
+      headline: 'Caged or tied the {plant_name}',
+      note: 'Caged, or tied loosely to a support already in place.',
+    },
+    success_criterion: 'The plant stands upright in wind rather than hanging off its support.',
+    technique: STAKING,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'prune.pinch.side_shoots',
     family: 'prune.pinch',
     work_group: 'prune.pinch.side_shoots',

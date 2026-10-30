@@ -1733,6 +1733,13 @@ function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
+function supportJobFor(crop: CropRecord, planting: Planting): 'support.stake' | 'support.tie' {
+  if (crop.suitability.support_required !== 'stake') return 'support.stake';
+  const firstStage = crop.stages.findIndex((stage) => stage.actions.includes('support'));
+  const current = crop.stages.findIndex((stage) => stage.stage_key === planting.current_stage_key);
+  return firstStage >= 0 && current > firstStage ? 'support.tie' : 'support.stake';
+}
+
 function ruleSupport(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
@@ -1740,11 +1747,12 @@ function ruleSupport(builder: Builder, item: ResolvedPlanting): void {
   if (crop.suitability.support_required === 'none') return;
 
   const bounds = windowFor('support', passDay(context), DAYS_PER_WEEK);
+  const job = supportJobFor(crop, planting);
   push(builder, {
     planting_id: planting.id,
     family: 'support',
-    rule_id: 'support.stake',
-    template_id: 'support.stake',
+    rule_id: job,
+    template_id: job,
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       support_kind: crop.suitability.support_required,
