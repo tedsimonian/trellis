@@ -459,7 +459,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see a line of small green shoots along the row?
+      prompt: Can you see small green shoots?
     typical_duration_days: { min: 5, max: 10 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy

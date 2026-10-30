@@ -428,7 +428,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see a fine line of small paired seed leaves along the row?
+      prompt: Can you see small paired seed leaves?
     typical_duration_days: { min: 7, max: 12 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: half_hardy

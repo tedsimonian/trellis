@@ -357,7 +357,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see fine green loops pushing up along the row, like bent grass?
+      prompt: Can you see fine green loops pushing up, like bent grass?
     typical_duration_days: { min: 10, max: 14 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy

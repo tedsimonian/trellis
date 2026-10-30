@@ -166,6 +166,14 @@ function isUnmet(verdict: ConditionVerdict): verdict is UnmetVerdict {
   return verdict.mark === 'unmet' && verdict.struggle !== null;
 }
 
+export function lacksOnlySowingDates(report: ConditionReport): boolean {
+  const unmet = report.verdicts.filter(isUnmet);
+  return (
+    unmet.length > 0 &&
+    unmet.every((verdict) => verdict.struggle.kind === 'no_sowing_to_stand_behind')
+  );
+}
+
 export function firstUnmet(report: ConditionReport): Struggle | null {
   return report.verdicts.find(isUnmet)?.struggle ?? null;
 }

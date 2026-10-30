@@ -335,7 +335,7 @@ stages:
   - stage_key: germinated
     entry_condition:
       kind: user_observation
-      prompt: Can you see a line of small seed leaves along the row?
+      prompt: Can you see small seed leaves?
     typical_duration_days: { min: 8, max: 12 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy

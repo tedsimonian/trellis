@@ -60,6 +60,7 @@ import { cropLook } from '../../garden/crop-icon';
 import { CropRow, type Refusal } from '../../garden/crop-row';
 import {
   conditionGroups,
+  lacksOnlySowingDates,
   refusingCondition,
   type ConditionReport,
   type Problem,
@@ -379,6 +380,10 @@ function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Prob
   return conditionGroups(report.verdicts, place).problems;
 }
 
+function verdictFor(report: ConditionReport, problems: readonly Problem[]): string {
+  return verdictLine(report.status, problems[0]?.label ?? null, lacksOnlySowingDates(report));
+}
+
 function Pick({
   row,
   picks,
@@ -401,7 +406,7 @@ function Pick({
       refusal={null}
       room={room?.get(row.crop.slug) ?? null}
       span={seasonSpanFor(row.crop, climate, at, place)}
-      verdict={verdictLine(row.report.status, problems[0]?.label ?? null)}
+      verdict={verdictFor(row.report, problems)}
     />
   );
 }
@@ -646,7 +651,7 @@ function CataloguePick({
       refusal={chosen ? null : refusal}
       room={room}
       span={seasonSpanFor(row.crop, climate, at, place)}
-      verdict={verdictLine(row.report.status, problems[0]?.label ?? null)}
+      verdict={verdictFor(row.report, problems)}
     />
   );
 }
