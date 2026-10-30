@@ -14,7 +14,8 @@ and the app has no way to take a number.
   held while any forecast low in the next seven days is under 10 C. Nights the forecast does not
   reach count as silence, not as cold.
 - **Thermometer read card.** Removed. The `greenhouse.read` family stays in the enum because it is a
-  database type; no rule raises it. A number input is what would bring it back.
+  database type; no rule raises it. A number input is what would bring it back. A released card
+  built from it is cancelled by `supabase/migrations/0086_a_retired_thermometer_card_is_closed.sql`.
 
 ## What it rules out
 
