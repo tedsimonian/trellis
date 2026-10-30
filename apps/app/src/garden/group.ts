@@ -77,6 +77,7 @@ function groupOf(
   if (crop === undefined) return null;
   const state = groupStateOf(planting, where.closedOn);
   const label = plantRowLabel(crop.common_name, state);
+  const sownOn = where.ordinal === NOT_A_BATCH ? undefined : planting.started_on;
   return {
     plantingId: planting.id,
     containerId: planting.container_id,
@@ -84,12 +85,12 @@ function groupOf(
     look: cropLook(crop),
     count: planting.quantity,
     state,
-    stageWord: rowStageWord(planting.current_stage_key, state),
+    stageWord: rowStageWord(planting.current_stage_key, state, sownOn !== undefined),
     shownCount: state === COUNTED ? planting.quantity : null,
     label:
       where.ordinal === NOT_A_BATCH
         ? label
-        : batchRowLabel(label, planting.started_on, where.ordinal),
+        : batchRowLabel(label, sownOn, where.ordinal),
   };
 }
 

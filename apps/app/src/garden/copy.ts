@@ -382,7 +382,12 @@ const STAGE_ON_ROW: Readonly<Record<StageKey, string | null>> = {
   bud_break: 'Growing',
 };
 
-export function rowStageWord(stage: StageKey, state: GroupState): string | null {
+export function rowStageWord(
+  stage: StageKey,
+  state: GroupState,
+  labelSaysSown: boolean,
+): string | null {
+  if (labelSaysSown && stage === 'sown') return null;
   return state === 'sown' || state === 'growing' ? STAGE_ON_ROW[stage] : null;
 }
 
