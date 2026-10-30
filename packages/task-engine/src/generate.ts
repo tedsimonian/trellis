@@ -1737,7 +1737,10 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
 const POT_ON_MINIMUM_LEAD_DAYS = 14;
 
 function potOnHold(context: GenerationContext, item: ResolvedPlanting): string | null {
-  const plantOut = keepsAnOutdoorSeason(context.space) ? plantOutDate(context, item) : null;
+  if (!keepsAnOutdoorSeason(context.space)) {
+    return 'the plants move straight into their own container, so a bigger pot would only be moved again';
+  }
+  const plantOut = plantOutDate(context, item);
   if (plantOut === null) return null;
   if (differenceInDays(passDay(context), plantOut) >= POT_ON_MINIMUM_LEAD_DAYS) return null;
   return `planting out falls on ${formatIsoDate(plantOut)}, less than ${String(POT_ON_MINIMUM_LEAD_DAYS)} days away, so a bigger pot would only be moved again`;
