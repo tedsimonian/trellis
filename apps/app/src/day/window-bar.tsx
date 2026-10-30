@@ -121,13 +121,7 @@ function Hatch({
   );
 }
 
-export function WindowBar({
-  bar,
-  statedAbove = false,
-}: {
-  readonly bar: WindowBarModel;
-  readonly statedAbove?: boolean;
-}): React.JSX.Element {
+export function WindowBar({ bar }: { readonly bar: WindowBarModel }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   // An SVG identifier is document wide and `url(#name)` resolves to the first element carrying it,
@@ -135,6 +129,7 @@ export function WindowBar({
   const instance = useId().replace(NOT_IN_AN_SVG_ID, '');
   const spentWidth = percent(bar.spent);
   const ink = color(STATUS_INK_ROLE[bar.fill], scheme);
+  const muted = color('text.secondary', scheme);
 
   return (
     <View style={styles.wrapper}>
@@ -162,11 +157,10 @@ export function WindowBar({
         )}
         <View style={[styles.notch, { left: spentWidth }]} />
       </View>
-      {statedAbove ? null : (
-        <View style={styles.slack}>
-          <Text style={[styles.legendEnd, { color: ink }]}>{bar.sentence}</Text>
-        </View>
-      )}
+      <View style={styles.slack}>
+        <Text style={[styles.legendEnd, { color: muted }]}>{bar.start}</Text>
+        <Text style={[styles.legendEnd, { color: ink }]}>{bar.end}</Text>
+      </View>
     </View>
   );
 }

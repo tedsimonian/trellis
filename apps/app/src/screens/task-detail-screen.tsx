@@ -37,6 +37,10 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
     },
+    batch: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
     headline: {
       ...textStyle('titleLarge'),
       color: color('text.primary', scheme),
@@ -130,9 +134,10 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
         role={detail.kicker.role}
       />
       <Text style={styles.headline}>{task.headline}</Text>
+      {detail.batch === null ? null : <Text style={styles.batch}>{detail.batch}</Text>}
       {detail.bar === null ? null : (
         <View style={styles.window}>
-          <WindowBar bar={detail.bar} statedAbove />
+          <WindowBar bar={detail.bar} />
         </View>
       )}
       <Text style={styles.instruction}>{detail.instruction}</Text>

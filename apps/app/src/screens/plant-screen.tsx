@@ -89,8 +89,8 @@ function AskingView({
         <Text style={styles.sentence}>{NOTHING_ASKING_FOR_THIS_PLANT}</Text>
       ) : (
         <View style={styles.tasks}>
-          {plant.tasks.map((task) => (
-            <TaskCard at={at} key={task.id} task={task} units={units} />
+          {plant.tasks.map(({ task, batch }) => (
+            <TaskCard at={at} batch={batch} key={task.id} task={task} units={units} />
           ))}
         </View>
       )}

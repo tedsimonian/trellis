@@ -1691,7 +1691,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Get {plant_name} seeds',
     card_body:
-      'Enough for {plant_count} {plant_count:plant|plants}, by {needed_by}. Sowing starts soon after, so order early if they come by mail.',
+      'Enough for {plant_count} {plant_count:plant|plants}. Sowing starts soon after, so order early if they come by mail.',
     instructions: [
       'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
       "Have it by {needed_by}. That's not the sowing date. It's when the sowing task appears, and from then on you can sow.",
@@ -1715,7 +1715,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Get {plant_name} seeds',
     card_body:
-      'Enough for {plant_count} {plant_count:plant|plants}. The sowing task is already on your list, and you can sow until {needed_by}.',
+      'Enough for {plant_count} {plant_count:plant|plants}. The sowing task is already on your list. If you miss this date, you can sow until {needed_by}.',
     instructions: [
       'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
       "The sowing task is already waiting on it. You can sow until {needed_by}. After that, it's too late to sow it this year.",
@@ -1763,7 +1763,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
-      'Have {plant_count:it|them} by {needed_by}. {plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors before you plant {plant_count:it|them}.',
+      '{plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors before you plant {plant_count:it|them}.',
     instructions: [
       'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
       "Have {plant_count:it|them} by {needed_by}. That's not planting day. It's when {plant_count:it|they} {plant_count:starts|start} getting used to the outdoors, an hour at a time, which takes {hardening_days} {hardening_days:day|days} before {plant_count:it|they} {plant_count:goes|go} in the ground.",
@@ -1788,7 +1788,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
-      "Have {plant_count:it|them} by {needed_by}. That's the last day that leaves {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.",
+      'If you miss this date, {needed_by} is the last day that leaves {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
     instructions: [
       'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
       'Have {plant_count:it|them} by {needed_by}. Getting used to the outdoors starts the day {plant_count:it|they} {plant_count:arrives|arrive}, an hour at a time. It takes {hardening_days} {hardening_days:day|days} before {plant_count:it|they} {plant_count:goes|go} in the ground.',
@@ -1813,7 +1813,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
-      "It's too late to sow seed, but a young plant still fits. Have {plant_count:it|them} by {needed_by}, so {hardening_days} {hardening_days:day|days} outside come first.",
+      "It's too late to sow seed, but a young plant still fits. {hardening_days} {hardening_days:day|days} outside come first.",
     instructions: [
       'Buy {plant_count} {plant_name} {plant_count:plant|plants} from a nursery or garden center.',
       "The time to sow seed has passed, but a young plant starts later in the season and can still make it. I'll plan it from the day you have {plant_count:it|them}.",
@@ -1838,7 +1838,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
-      "It's too late to sow seed, but a young plant still fits. Have {plant_count:it|them} by {needed_by}, the last day {hardening_days} {hardening_days:day|days} outside still fit.",
+      "It's too late to sow seed, but a young plant still fits. If you miss this date, {needed_by} is the last day {hardening_days} {hardening_days:day|days} outside still fit.",
     instructions: [
       'Buy {plant_count} {plant_name} {plant_count:plant|plants} from a nursery or garden center.',
       "The time to sow seed has passed, but a young plant starts later in the season and can still make it. I'll plan it from the day you have {plant_count:it|them}.",
@@ -1887,7 +1887,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { medium_volume: LITRES },
     headline: 'Get {medium_name} for the {plant_name}',
     card_body:
-      'About {medium_volume} of {medium_name} to fill {container_label}. Have it by {needed_by}, before you sow.',
+      'About {medium_volume} of {medium_name} to fill {container_label}. Have it before you sow.',
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
       'Have it by {needed_by}, before the first sowing.',
@@ -1911,7 +1911,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { medium_volume: LITRES },
     headline: 'Get {medium_name} for the {plant_name}',
     card_body:
-      'About {medium_volume} to fill {container_label}. The sowing task is waiting on it, and you can sow until {needed_by}.',
+      'About {medium_volume} to fill {container_label}. The sowing task waits on it. If you miss this date, you can sow until {needed_by}.',
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
       "The sowing task is already waiting on it. You can sow until {needed_by}, and nothing goes into {container_label} before it's filled.",
@@ -1958,7 +1958,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'support_kind', 'plant_count', 'needed_by'],
     measurement_slots: {},
     headline: 'Get a {support_kind} for the {plant_name}',
-    card_body: 'One per plant, by {needed_by}. Put it in when you plant, not once the plant leans.',
+    card_body: 'One per plant. Put it in when you plant, not once the plant leans.',
     instructions: [
       "Get one for each plant. That's {plant_count} {plant_count:plant|plants} in this space.",
       'Have them by {needed_by}, before anything goes in the ground.',
@@ -2107,11 +2107,32 @@ function coveredWateringTemplate(template: TaskTemplate, swaps: readonly LineSwa
   };
 }
 
+const LAST_DAY_BODIES: Readonly<Record<string, string>> = {
+  'acquire.seed.sowing_open':
+    "Enough for {plant_count} {plant_count:plant|plants}. The sowing task is already on your list. After this date, it's too late to sow this year.",
+  'acquire.growing_medium.sowing_open':
+    "About {medium_volume} to fill {container_label}. The sowing task waits on it. After this date, it's too late to sow this year.",
+  'acquire.plant.run_open':
+    'Have {plant_count:it|them} by this date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
+  'acquire.plant.sowing_closed.run_open':
+    "It's too late to sow seed, but a young plant still fits. Have {plant_count:it|them} by this date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors.",
+};
+
+export function lastDayTemplateOf(templateId: string): string | null {
+  return LAST_DAY_BODIES[templateId] === undefined ? null : `${templateId}.last_day`;
+}
+
 export const TEMPLATES: readonly TaskTemplate[] = [
   ...AUTHORED_TEMPLATES,
   ...AUTHORED_TEMPLATES.flatMap((template) => {
     const swaps = COVERED_WATERING_SWAPS[template.id];
     return swaps === undefined ? [] : [coveredWateringTemplate(template, swaps)];
+  }),
+  ...AUTHORED_TEMPLATES.flatMap((template) => {
+    const body = LAST_DAY_BODIES[template.id];
+    return body === undefined
+      ? []
+      : [{ ...template, id: `${template.id}.last_day`, card_body: body }];
   }),
 ];
 
