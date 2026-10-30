@@ -2680,7 +2680,7 @@ function acquireIsHeldBack(
   dates: AcquisitionDates,
   label: string,
 ): boolean {
-  return heldByColdNights(builder, need) || acquireIsHeld(builder, need, dates, label);
+  return acquireIsHeld(builder, need, dates, label) || heldByColdNights(builder, need);
 }
 
 function acquireIsHeld(
