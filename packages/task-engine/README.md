@@ -16,6 +16,7 @@ the ones it held, each held one with its reason. The context is plain data, asse
 | `climate`, `forecast`, `forecastReach`                         | The cell's frost dates and hardiness, the days ahead, and how far they reach |
 | `minutesAWeek`                                                 | What the gardener said they can give, or nothing                             |
 | `openTasks`, `unanswered`, `releasedToday`, `releasedThisWeek` | What has already been asked                                                  |
+| `answered`                                                     | The open tasks the gardener has answered, which the open-task cap skips      |
 
 The rules are functions in `generate.ts`, one to a task, in the lists `generateCandidates` walks.
 Their judgments live one to a file: `frost-anchor.ts` anchors a sowing window to a frost date,
