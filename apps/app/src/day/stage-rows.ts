@@ -6,6 +6,7 @@ import { candidatesById, type Season } from '../model/season';
 import type { DayRow } from './listing';
 import {
   nextStepAfter,
+  sowDateOf,
   stageLineOf,
   stageMomentOf,
   type StageCrop,
@@ -31,7 +32,7 @@ function subjectIn(season: Season, plantingId: string): Subject | null {
     .find((one) => one.id === plantingId);
   if (planting === undefined) return null;
   const crop = season.crops.get(planting.crop_slug);
-  return crop === undefined ? null : { crop, sown: planting.started_on ?? null };
+  return crop === undefined ? null : { crop, sown: sowDateOf(planting) };
 }
 
 function isEarlierPick(

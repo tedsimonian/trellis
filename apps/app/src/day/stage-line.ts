@@ -1,5 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { lastUsableDate, type CalendarDay, type TaskCandidate } from '@trellis/domain';
+import {
+  lastUsableDate,
+  type CalendarDay,
+  type Planting,
+  type TaskCandidate,
+} from '@trellis/domain';
 import { stageObservedBy, type SeededDay } from '@trellis/task-engine';
 
 import { addDays, dayAndShortMonth, daysBetween } from '../model/calendar';
@@ -38,6 +43,10 @@ export type StageCrop = Pick<CropRecord, 'common_name'> & {
 export interface NextStep {
   readonly headline: string;
   readonly by: CalendarDay;
+}
+
+export function sowDateOf(planting: Pick<Planting, 'source' | 'started_on'>): CalendarDay | null {
+  return planting.source === 'seed' ? (planting.started_on ?? null) : null;
 }
 
 function momentOfFamily(family: string, firstPick: boolean): StageMoment | null {

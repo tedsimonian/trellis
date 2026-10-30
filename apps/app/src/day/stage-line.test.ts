@@ -7,6 +7,7 @@ import type { SeededDay } from '@trellis/task-engine';
 import { dayAndShortMonth } from '../model/calendar';
 import {
   nextStepAfter,
+  sowDateOf,
   stageLineOf,
   stageMomentOf,
   type StageCrop,
@@ -148,4 +149,27 @@ void test("the next step is the planting's next one-off job after the answer", (
     nextStepAfter(days, 'p1', calendarDay('2027-04-28'), () => 'x'),
     null,
   );
+});
+
+void test('a bought seedling has no sow date, so no Sown line and no days from seed', () => {
+  const started_on = calendarDay('2027-05-10');
+  assert.equal(sowDateOf({ source: 'seed', started_on }), started_on);
+  const sown = sowDateOf({ source: 'seedling', started_on });
+  assert.equal(sown, null);
+  const out = stageLineOf({
+    moment: 'planted-out',
+    crop: tomato,
+    sown,
+    on: calendarDay('2027-05-20'),
+    next: null,
+  });
+  assert.equal(out.detail, `Planted out ${d('2027-05-20')}. First pick about ${d('2027-07-19')}.`);
+  const picked = stageLineOf({
+    moment: 'first-pick',
+    crop: tomato,
+    sown,
+    on: calendarDay('2027-07-20'),
+    next: null,
+  });
+  assert.deepEqual(picked, { title: 'First tomato picked.', detail: '' });
 });
