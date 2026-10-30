@@ -71,7 +71,7 @@ function foodAfterPlantingOut(
   return addDays(sown, Math.round(lead.min * DAYS_PER_WEEK) + min);
 }
 
-function firstFoodOn(
+export function firstFoodOn(
   crop: StageCrop,
   sown: CalendarDay | null,
   plantedOut: CalendarDay | null,

@@ -4,10 +4,12 @@ import type {
   Planting,
   PlantingSource,
   PlantingStatus,
+  StageKey,
   TaskCandidate,
   TaskFamily,
 } from '@trellis/domain';
 
+import { firstFoodOn } from '../day/stage-line';
 import { doneJobsFor, readyAbout } from '../model/planting-jobs';
 import { settledTasks, type AnswerLog } from '../model/answer-log';
 import { addDays, windowDateOf } from '../model/calendar';
@@ -19,15 +21,11 @@ export interface FoodComing {
   readonly on: CalendarDay;
 }
 
-const ANCHOR_FAMILIES: Readonly<Record<string, readonly TaskFamily[]>> = {
-  sowing: ['sow.direct', 'sow.indoor', 'sow.succession'],
-  transplant: ['transplant'],
-};
+const SOWING: readonly TaskFamily[] = ['sow.direct', 'sow.indoor', 'sow.succession'];
 
-const STARTS_AT_ANCHOR: Readonly<Record<string, PlantingSource>> = {
-  sowing: 'seed',
-  transplant: 'seedling',
-};
+const PLANTING_OUT: readonly TaskFamily[] = ['transplant'];
+
+const PAST_ITS_START: readonly StageKey[] = ['flowering', 'fruiting', 'harvest'];
 
 const OVER: readonly PlantingStatus[] = ['failed', 'removed', 'harvested'];
 
@@ -66,23 +64,32 @@ function earliest(days: readonly CalendarDay[]): CalendarDay | null {
   );
 }
 
-function anchorOf(
+function doneOn(
   input: FoodComingInput,
   planting: Planting,
-  crop: CropRecord,
   families: readonly TaskFamily[],
 ): CalendarDay | null {
   const done = doneJobsFor(input.season, input.log, planting.id).filter((job) =>
     families.includes(job.family),
   );
-  const doneOn = earliest(done.map((job) => job.on));
-  if (doneOn !== null) return doneOn;
-  const basis = crop.sowing.days_to_maturity_basis;
-  if (planting.started_on !== undefined && planting.source === STARTS_AT_ANCHOR[basis]) {
-    return planting.started_on;
+  return earliest(done.map((job) => job.on));
+}
+
+function startedAs(planting: Planting, source: PlantingSource): CalendarDay | null {
+  if (planting.source !== source || PAST_ITS_START.includes(planting.current_stage_key)) {
+    return null;
   }
+  return planting.started_on ?? null;
+}
+
+function plannedOn(
+  input: FoodComingInput,
+  planting: Planting,
+  families: readonly TaskFamily[],
+): CalendarDay | null {
   const planned = openCardsFor(input, planting, (candidate) => families.includes(candidate.family));
-  return earliest(planned.map((candidate) => windowDateOf(candidate.window_start)));
+  const first = earliest(planned.map((candidate) => windowDateOf(candidate.window_start)));
+  return first !== null && first < input.today ? input.today : first;
 }
 
 function firstPickStillToCome(input: FoodComingInput, planting: Planting): boolean {
@@ -110,14 +117,12 @@ function readyFrom(input: FoodComingInput, planting: Planting): CalendarDay | nu
   return open || next !== null ? input.today : null;
 }
 
-function pickAfter(
+function stillPickable(
   input: FoodComingInput,
-  anchor: CalendarDay,
+  firstPick: CalendarDay,
   crop: CropRecord,
 ): CalendarDay | null {
-  const firstPick = addDays(anchor, crop.sowing.days_to_maturity.min);
-  const lastPick =
-    firstPick === null ? null : addDays(firstPick, crop.harvest.harvest_window_days.max);
+  const lastPick = addDays(firstPick, crop.harvest.harvest_window_days.max);
   return lastPick === null || lastPick < input.today ? null : firstPick;
 }
 
@@ -135,10 +140,15 @@ function firstPickOf(
   planting: Planting,
   crop: CropRecord,
 ): CalendarDay | null {
-  const families = ANCHOR_FAMILIES[crop.sowing.days_to_maturity_basis];
-  if (families === undefined) return null;
-  const anchor = anchorOf(input, planting, crop, families);
-  return anchor === null ? readyFrom(input, planting) : pickAfter(input, anchor, crop);
+  const sown =
+    doneOn(input, planting, SOWING) ??
+    startedAs(planting, 'seed') ??
+    plannedOn(input, planting, SOWING);
+  const plantedOut = doneOn(input, planting, PLANTING_OUT) ?? startedAs(planting, 'seedling');
+  const firstPick =
+    firstFoodOn(crop, sown, plantedOut) ??
+    firstFoodOn(crop, null, plannedOn(input, planting, PLANTING_OUT));
+  return firstPick === null ? readyFrom(input, planting) : stillPickable(input, firstPick, crop);
 }
 
 function pickIfComing(

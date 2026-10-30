@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { calendarDay } from '@trellis/domain';
+import { calendarDay, type Planting } from '@trellis/domain';
 
 import { SEEDED_SEASON } from '../generated/seeded-season';
 import type { AnswerLog } from '../model/answer-log';
-import { candidatesById, seasonFromWire } from '../model/season';
+import { candidatesById, seasonFromWire, type Season } from '../model/season';
 import { foodComing } from './food-coming';
 
 const TODAY = calendarDay('2026-08-18');
@@ -29,7 +29,7 @@ void test('food is listed once per crop, soonest first', () => {
   const food = foodOn(TODAY);
   assert.deepEqual(
     food.map((item) => item.id),
-    ['cherry-tomato', 'basil', 'radish'],
+    ['cherry-tomato', 'radish', 'basil'],
   );
 });
 
@@ -87,4 +87,34 @@ void test('a crop stays ready once a harvest card has opened, though that card c
 void test('a crop with a check-ready card open today stays listed after its expected last pick', () => {
   const radish = foodOn('2026-09-20').find((item) => item.id === 'radish');
   assert.equal(radish?.on, '2026-09-20');
+});
+
+function seasonWith(change: (planting: Planting) => Planting | null): Season {
+  const season = seasonFromWire(SEEDED_SEASON);
+  const [first, ...rest] = season.spaces;
+  const plantings = first.plantings.flatMap((planting) => change(planting) ?? []);
+  return { ...season, spaces: [{ ...first, plantings }, ...rest] };
+}
+
+function foodIn(season: Season, day: string): ReturnType<typeof foodComing> {
+  return foodComing({ season, log: [], today: calendarDay(day), at: new Date(`${day}T12:00:00Z`) });
+}
+
+void test('a sowing still to do counts its maturity from today, not from a window already open', () => {
+  const season = seasonWith((planting) =>
+    planting.id === 'planting-radish-first' ? null : planting,
+  );
+  const radish = foodIn(season, '2026-08-25').find((item) => item.id === 'radish');
+  assert.equal(radish?.on, '2026-09-19');
+});
+
+void test('a plant added already fruiting is not dated a whole season from the day it was added', () => {
+  const day = '2026-08-10';
+  const season = seasonWith((planting) =>
+    planting.id === 'planting-cherry-tomato'
+      ? { ...planting, source: 'seedling', started_on: calendarDay(day) }
+      : planting,
+  );
+  const tomato = foodIn(season, day).find((item) => item.id === 'cherry-tomato');
+  assert.ok(tomato !== undefined && tomato.on < '2026-09-01');
 });
