@@ -23,6 +23,7 @@ export interface GenerationContext {
   readonly forecastReach: ForecastReach;
   readonly minutesAWeek: number | null;
   readonly openTasks: readonly Task[];
+  readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
   readonly releasedToday: number;
   readonly releasedThisWeek: number;

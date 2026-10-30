@@ -18,9 +18,10 @@ import {
   gardenSpaceSchema,
   parseIsoDate,
   readForecast,
+  TASK_VOLUME_CAPS,
   type Task,
 } from '@trellis/domain';
-import { settlingAnswer, synthesise, type PhoneAnswer } from '@trellis/task-engine';
+import { runDay, settlingAnswer, synthesise, type PhoneAnswer } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { judgeTheDay } from './judge.js';
@@ -129,6 +130,7 @@ function serverDay(
       forecastReach: 'reaches_today',
       minutesAWeek: null,
       openTasks: open,
+      answered: new Set(),
       unanswered: [],
       releasedToday: 0,
       releasedThisWeek: 0,
@@ -260,4 +262,74 @@ await test('a phone answer settles only a task for the same job', () => {
     settlingAnswer(space, pottingMix, [anAnswerOn(pottingMix, 'acquire.seed', 'done')]),
     null,
   );
+});
+
+await test('answered tasks do not count toward the open task cap', () => {
+  const filler = Array.from({ length: TASK_VOLUME_CAPS.maxOpenPerSpace }, (_, index) => ({
+    ...aTaskOf('acquire.seed'),
+    id: `filler-${String(index)}`,
+  }));
+  const dayWith = (date: CalendarDay, answered: ReadonlySet<string>) =>
+    runDay({
+      at: parseIsoDate(date),
+      today: date,
+      units,
+      space,
+      crops,
+      climate,
+      forecast: readForecast(recording),
+      forecastReach: 'reaches_today',
+      minutesAWeek: null,
+      openTasks: filler.map((task) => ({ ...task, window_end: addDays(parseIsoDate(date), 30) })),
+      answered,
+      unanswered: [],
+      releasedThisWeek: 0,
+    });
+  const allAnswered = new Set(filler.map((task) => task.id));
+  const releasedOn = (date: CalendarDay, answered: ReadonlySet<string>) =>
+    dayWith(date, answered).released.length;
+  let date = FIRST_DAY;
+  while (releasedOn(date, allAnswered) <= releasedOn(date, new Set()) && date < '2027-10-01') {
+    date = nextDay(date);
+  }
+  assert.ok(releasedOn(date, allAnswered) > releasedOn(date, new Set()));
+});
+
+await test('tasks answered on the phone do not count toward the server open task cap', () => {
+  const seed = aTaskOf('acquire.seed');
+  const fillerOn = (date: CalendarDay): readonly Task[] =>
+    Array.from({ length: TASK_VOLUME_CAPS.maxOpenPerSpace }, (_, index) => ({
+      ...seed,
+      id: `filler-${String(index)}`,
+      window_start: parseIsoDate(date),
+      window_end: addDays(parseIsoDate(date), 30),
+    }));
+  const waterOn = (date: CalendarDay) => {
+    const filler = fillerOn(date);
+    return judgeTheDay(
+      {
+        at: parseIsoDate(date),
+        today: date,
+        units,
+        space,
+        crops,
+        climate,
+        forecast: readForecast(recording),
+        forecastReach: 'reaches_today',
+        minutesAWeek: null,
+        openTasks: filler,
+        answered: new Set(),
+        unanswered: [],
+        releasedToday: 0,
+        releasedThisWeek: 0,
+      },
+      filler.map((task) => anAnswerOn(task, 'acquire.seed', 'done')),
+      [],
+    ).judged.find((judged) => judged.candidate.template_id.startsWith('water.'));
+  };
+  let date = FIRST_DAY;
+  while (waterOn(date) === undefined && date < '2027-10-01') {
+    date = nextDay(date);
+  }
+  assert.equal(waterOn(date)?.status, 'validated');
 });
