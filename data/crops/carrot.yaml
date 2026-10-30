@@ -203,6 +203,8 @@ sowing:
   # Utah State says seeds germinate best at 55 to 65 F and UC gives an optimum of
   # 65 to 85 F. The range covers both. See the conflict note.
   soil_temp_germination_optimal_c: { min: 12.8, max: 29.4 }
+  # UC: maximum 95 F for carrot seed. 95 F is 35.0 C.
+  soil_temp_germination_max_c: 35.0
   # Utah State gives a quarter inch in the planting section and a quarter to a
   # half inch in the summary, and Clemson's chart gives a quarter inch. A quarter
   # inch is 6.4 mm and a half inch is 12.7 mm.

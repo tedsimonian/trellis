@@ -197,6 +197,8 @@ sowing:
   soil_temp_germination_min_c: 4.4
   # UC: optimum 60 to 85 F. A band, and never collapsed to a midpoint.
   soil_temp_germination_optimal_c: { min: 15.6, max: 29.4 }
+  # UC: maximum 95 F for broccoli seed. 95 F is 35.0 C.
+  soil_temp_germination_max_c: 35.0
   # Utah State and Minnesota both give a quarter to a half inch. A quarter inch
   # is 6.4 mm and a half inch is 12.7 mm.
   sow_depth_mm: { min: 6.4, max: 12.7 }

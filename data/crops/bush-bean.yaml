@@ -149,6 +149,8 @@ sowing:
   # Utah State says 65 to 85 F and UC gives an optimum of 75 to 85 F. The range
   # covers both: 65 F is 18.3 C and 85 F is 29.4 C.
   soil_temp_germination_optimal_c: { min: 18.3, max: 29.4 }
+  # UC: maximum 95 F for snap bean seed. 95 F is 35.0 C.
+  soil_temp_germination_max_c: 35.0
   # Utah State: "1 inch deep", which is 25.4 mm.
   sow_depth_mm: { min: 25.4, max: 25.4 }
   # Utah State says 7 to 10 days. UC's emergence table gives 6.4 days at 86 F,
@@ -192,7 +194,7 @@ sowing:
       url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
       read_on: 2026-08-12
       curator: ted
-      locator: Days to emergence at different soil temperatures, Beans Snap row
+      locator: Soil temperature conditions for vegetable seed germination, Beans, Snap row, and days to emergence
     - tier: 1
       publisher: Iowa State University Extension and Outreach
       title: Fall Planting of Vegetables

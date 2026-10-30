@@ -388,7 +388,7 @@ function seedlingHeat(context: GenerationContext, crop: CropRecord): CropHeat | 
   return heat.stages_at_risk.includes(EMERGES_AS) ? heat : null;
 }
 
-function sowingHeatHold(context: GenerationContext, crop: CropRecord): HoldDecision | null {
+function seedlingHeatHold(context: GenerationContext, crop: CropRecord): HoldDecision | null {
   const heat = seedlingHeat(context, crop);
   if (heat === null) return null;
   const run = firstHeatRun(context.forecast.days, heat);
@@ -399,6 +399,31 @@ function sowingHeatHold(context: GenerationContext, crop: CropRecord): HoldDecis
     note: null,
     said: `a hot spell at or above ${onset} is forecast, and seedlings sown now would suffer in it`,
   };
+}
+
+function hottestSowingDay(context: GenerationContext, limit: number): ForecastDay | null {
+  let day = todaysForecast(context);
+  for (let ahead = 0; day !== undefined && ahead <= HEAT_RUN_LOOKAHEAD_DAYS; ahead += 1) {
+    if (day.temperature_max_c >= limit) return day;
+    day = context.forecast.days.dayAfter(day.date);
+  }
+  return null;
+}
+
+function tooHotToSowHold(context: GenerationContext, crop: CropRecord): HoldDecision | null {
+  const limit = crop.sowing.soil_temp_germination_max_c;
+  if (limit === undefined || !standsInTheOutdoorForecast(context.space.exposure)) return null;
+  const day = hottestSowingDay(context, limit);
+  if (day === null) return null;
+  return {
+    reason: `the forecast high of ${stated(context, day.temperature_max_c, 'C')} on ${day.date} is at or above the ${stated(context, limit, 'C')} the hottest soil this crop's seed germinates in`,
+    note: null,
+    said: `it's too hot to sow this now, with highs of ${stated(context, day.temperature_max_c, 'C')} forecast`,
+  };
+}
+
+function sowingHeatHold(context: GenerationContext, crop: CropRecord): HoldDecision | null {
+  return seedlingHeatHold(context, crop) ?? tooHotToSowHold(context, crop);
 }
 
 function sowingOpensNote(opens: Date, lastSowingOn: CalendarDay | null): HeldReason | null {
@@ -826,6 +851,11 @@ function offerSuccession(builder: Builder, item: ResolvedPlanting, sownOn: Date)
   const reason = successionHold(context, facts);
   if (reason !== null) {
     hold(builder, 'sow.succession', item, reason);
+    return;
+  }
+  const tooHot = sowingHeatHold(context, item.crop);
+  if (tooHot !== null) {
+    hold(builder, 'sow.succession', item, tooHot.reason, { said: tooHot.said });
     return;
   }
   pushSowSuccession(builder, item, facts);

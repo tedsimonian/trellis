@@ -197,6 +197,8 @@ sowing:
   # Utah State says 55 to 65 F and UC gives an optimum of 60 to 75 F. The range
   # covers both: 55 F is 12.8 C and 75 F is 23.9 C.
   soil_temp_germination_optimal_c: { min: 12.8, max: 23.9 }
+  # UC: maximum 85 F for lettuce seed. 85 F is 29.4 C.
+  soil_temp_germination_max_c: 29.4
   # Utah State: a quarter to a half inch, which is 6.4 mm to 12.7 mm.
   sow_depth_mm: { min: 6.4, max: 12.7 }
   # Utah State: "seedlings emerge in 7-10 days".

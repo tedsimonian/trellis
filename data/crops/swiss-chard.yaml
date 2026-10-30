@@ -177,6 +177,8 @@ sowing:
   # Utah State says seeds germinate best at 55 to 75 F and UC gives an optimum of
   # 65 to 85 F. The range covers both.
   soil_temp_germination_optimal_c: { min: 12.8, max: 29.4 }
+  # UC: maximum 95 F for Swiss chard seed. 95 F is 35.0 C.
+  soil_temp_germination_max_c: 35.0
   # Utah State and Maryland both give a half inch, which is 12.7 mm. See the
   # conflict note for Maryland's deeper figure on sandy ground.
   sow_depth_mm: { min: 12.7, max: 12.7 }

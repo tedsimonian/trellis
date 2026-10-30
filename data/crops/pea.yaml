@@ -162,6 +162,8 @@ sowing:
   # Utah State says 55 to 65 F and UC gives an optimum of 65 to 75 F. The range
   # covers both: 55 F is 12.8 C and 75 F is 23.9 C.
   soil_temp_germination_optimal_c: { min: 12.8, max: 23.9 }
+  # UC: maximum 85 F for pea seed. 85 F is 29.4 C.
+  soil_temp_germination_max_c: 29.4
   # Utah State: "Plant seeds ½-1 inch deep". A half inch is 12.7 mm and an inch
   # is 25.4 mm.
   sow_depth_mm: { min: 12.7, max: 25.4 }
