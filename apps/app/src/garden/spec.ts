@@ -14,7 +14,15 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, orList, spacingLine } from './copy';
+import {
+  FILL,
+  GROWS_IN,
+  NOTHING_CURATED,
+  SPACING,
+  holding,
+  orList,
+  spacingLine,
+} from './copy';
 import { aboutDeep } from './onboarding-copy';
 import { andList, sentenceCase } from '../model/words';
 
@@ -49,9 +57,12 @@ function summaryOf(crop: CropRecord, units: UnitPreferences): string {
   const kinds = crop.suitability.container_kinds
     .slice(0, KINDS_ON_THE_CLOSED_LINE)
     .map((kind) => CONTAINER_KIND_NAMES[kind]);
-  const floors = depthLine(crop.suitability.container_depth_min_cm, units);
-  const thing = sentenceCase(orList(kinds));
-  return floors === null ? `${thing}.` : `${thing}, ${floors}.`;
+  const volume = crop.suitability.container_volume_min_l;
+  const floors = [
+    depthLine(crop.suitability.container_depth_min_cm, units),
+    volume === undefined ? null : holding({ value: volume, unit: 'l' }, units),
+  ].filter((part) => part !== null);
+  return [sentenceCase(orList(kinds)), ...floors].join(', ') + '.';
 }
 
 function growsInBlock(crop: CropRecord): SpecBlock {

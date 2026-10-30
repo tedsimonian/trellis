@@ -14,22 +14,24 @@ export interface SetupCardHandle {
   readonly hide: () => void;
 }
 
-export function useSetupCard(today: CalendarDay, wanted: boolean): SetupCardHandle {
+export function useSetupCard(today: CalendarDay, unanswered: readonly string[]): SetupCardHandle {
   const [record, setRecord] = useState<SetupCardRecord | null>(null);
+  const unansweredKey = [...unanswered].sort().join('\n');
 
   useEffect(() => {
-    if (!wanted) return;
+    if (unansweredKey === '') return;
+    const ids = unansweredKey.split('\n');
     let live = true;
     void readSetupCard().then((stored) => {
       if (!live) return;
-      const opened = openingSetupCard(stored, today);
+      const opened = openingSetupCard(stored, ids, today);
       if (opened !== stored) void writeSetupCard(opened);
       setRecord(opened);
     });
     return () => {
       live = false;
     };
-  }, [today, wanted]);
+  }, [today, unansweredKey]);
 
   return {
     onTasks: record !== null && setupCardIsOnTasks(record, today),

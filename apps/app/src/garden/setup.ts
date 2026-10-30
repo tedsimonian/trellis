@@ -42,6 +42,14 @@ export function setupCall(garden: Garden, units: UnitPreferences): SetupCall | n
   return null;
 }
 
+export function unansweredPlantingIds(garden: Garden, units: UnitPreferences): readonly string[] {
+  return garden.spaces.flatMap((space) =>
+    containerSpecs(space, garden.crops, units)
+      .filter((spec) => spec.mark === 'not_said')
+      .map((spec) => spec.plantingId),
+  );
+}
+
 export interface SetupScreen {
   readonly spaceId: string;
   readonly name: string;

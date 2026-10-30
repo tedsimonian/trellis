@@ -23,7 +23,7 @@ import { useRestNotice } from '../garden/use-rest-notice';
 import { gardenOf } from '../garden/garden';
 import { planYearCall, type PlanYearCall } from '../garden/plan-this-year';
 import { useSetupCard } from '../day/use-setup-card';
-import { setupCall, type SetupCall } from '../garden/setup';
+import { setupCall, unansweredPlantingIds, type SetupCall } from '../garden/setup';
 import { SetupCard } from '../garden/setup-card';
 import { useSeasonSheet } from '../season/use-sheet';
 import { usePlanMoved } from '../day/use-plan-moved';
@@ -449,7 +449,7 @@ function TasksDay({
   const screen = day.screen;
   const askAnswers = useRestAskAnswers(onResume);
   const setupOnHand = setupCall(gardenOf(day.season), units);
-  const setupCard = useSetupCard(day.today, setupOnHand !== null);
+  const setupCard = useSetupCard(day.today, unansweredPlantingIds(gardenOf(day.season), units));
   usePlanMoved(noticeOn(screen), day.today, showing);
   useRestOffered(askOn(screen), day.today, showing);
 

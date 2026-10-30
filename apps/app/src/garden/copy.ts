@@ -375,6 +375,10 @@ export const NOTHING_PLANTED = 'Nothing planted yet';
 
 export const NOTHING_PLANTED_SENTENCE = 'Add a plant to get started.';
 
+export function holding(volume: Measurement, units: UnitPreferences): string {
+  return `holding ${formatMeasurement(volume, units)}`;
+}
+
 export function spacingLine(from: Measurement, to: Measurement, units: UnitPreferences): string {
   const low = formatMeasurement(from, units);
   const high = formatMeasurement(to, units);
