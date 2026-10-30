@@ -19,6 +19,8 @@ import type { DayRow } from '../day/listing';
 import { confirmationOf } from '../day/confirmation';
 import { useAnswering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
+import { GardenStrip } from '../garden/garden-strip';
+import { gardenStrip } from '../garden/strip';
 import { useRestNotice } from '../garden/use-rest-notice';
 import { gardenOf } from '../garden/garden';
 import { planYearCall, type PlanYearCall } from '../garden/plan-this-year';
@@ -240,6 +242,7 @@ interface DayViewProps {
   readonly cards: SetupCards;
   readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
+  readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
   readonly askAnswers: RestAskAnswers;
   readonly onMovePlant: (taskId: string) => void;
@@ -376,6 +379,7 @@ function DayView({
   cards,
   onOpenGarden,
   onOpenTask,
+  onOpenPlant,
   onTakeOut,
   askAnswers,
   onMovePlant,
@@ -399,6 +403,7 @@ function DayView({
           units={units}
           weather={screen.weather}
         />
+        <GardenStrip onOpenPlant={onOpenPlant} pots={gardenStrip(gardenOf(day.season))} />
         <DayCount label={screen.countLine} />
         {stage.kind === 'list' ? (
           <ScrollView contentContainerStyle={styles.list}>
@@ -488,6 +493,7 @@ export function TasksScreen(props: {
   readonly onOpenSetup: (spaceId: string) => void;
   readonly onPlanYear: (spaceId: string) => void;
   readonly onOpenTask: (taskId: string) => void;
+  readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
   readonly onResume: (spaceId: string) => void;
   readonly onMovePlant: (taskId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
