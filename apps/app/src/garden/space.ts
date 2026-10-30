@@ -27,11 +27,8 @@ import {
 } from '@trellis/domain';
 
 import {
-  aspectFrom,
   greenhouseFrom,
-  hasWindowFrom,
   IT_IS_ALREADY_FILLED,
-  materialFor,
   sunHoursFrom,
   type AlreadyFilledAnswer,
   type ContainerPlan,
@@ -49,7 +46,6 @@ import {
   MY_GARDEN,
   containerSentence,
   EITHER_KIND,
-  MATERIAL_LABEL,
 } from './onboarding-copy';
 import { sentenceCase } from '../model/words';
 import { struggleFrom } from './facts';
@@ -69,7 +65,7 @@ const ALWAYS_ASKED = ['place', 'exposure', 'timeInvestment'] as const;
 const LIGHT_ASKED: Readonly<Record<Exposure, readonly (keyof OnboardingAnswers)[]>> = {
   outdoor: ['sunHours'],
   greenhouse: ['sunHours'],
-  indoor: ['window', 'growLight'],
+  indoor: ['growLight'],
 };
 
 function greenhouseIsDescribed(answers: OnboardingAnswers): boolean {
@@ -157,11 +153,7 @@ export function objectNoun(kind: ContainerKind, type: ContainerType | null, coun
 
 export function containerSentenceFor(plan: ContainerPlan, units: UnitPreferences): string {
   const depth = depthOf(plan, units);
-  const { material } = materialFor(plan.kind, plan.material);
-  const said = [
-    ...(depth === null ? [] : [aboutDeep(lengthIn(depth.cm, units))]),
-    ...(material === undefined ? [] : [MATERIAL_LABEL[material].toLowerCase()]),
-  ];
+  const said = depth === null ? [] : [aboutDeep(lengthIn(depth.cm, units))];
   return containerSentence(plan.count, objectNoun(plan.kind, plan.type, plan.count), said);
 }
 
@@ -278,19 +270,11 @@ function sunAnswered(answer: SunHoursAnswer | null): { readonly sun_hours_estima
 }
 
 function lightAnswered(answers: CompletedAnswers): {
-  readonly aspect_degrees?: number;
-  readonly has_window?: boolean;
   readonly grow_light: GrowLight;
 } {
   const light = indoorLightAnswered(answers);
   if (light === undefined) return { grow_light: 'none' };
-  const aspect = aspectFrom(light.window);
-  const window = hasWindowFrom(light.window);
-  return {
-    ...(aspect === undefined ? {} : { aspect_degrees: aspect }),
-    ...(window === undefined ? {} : { has_window: window }),
-    grow_light: light.growLight,
-  };
+  return { grow_light: light.growLight };
 }
 
 type PlannedContainer = Parameters<typeof plantCountFor>[0]['container'] & { readonly id: string };
@@ -359,7 +343,6 @@ function containerFrom(
     id,
     kind: plan.kind,
     ...(plan.type === null ? {} : { type: plan.type }),
-    ...materialFor(plan.kind, plan.material),
     ...filledAnswered(plan.kind, plan.alreadyFilled),
     label: containerName(plan, derived),
     ...depthFigures(depth),

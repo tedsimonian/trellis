@@ -16,28 +16,35 @@ import {
   ALREADY_FILLED_ANSWERS,
   GREENHOUSE_HEATED_ANSWERS,
   HOW_FAR_ALONG_ANSWERS,
-  MATERIAL_ANSWERS,
   GROW_LIGHT_ANSWERS,
   SUN_HOURS_ANSWERS,
   THERMOMETER_ANSWERS,
-  WINDOW_ANSWERS,
   type OnboardingAnswers,
 } from '../model/answers';
 import { lineOf } from '../model/steps';
 import type { Cursor } from './flow';
 
-const containerEditSchema = z.strictObject({
-  kind: containerKindSchema.exactOptional(),
-  type: containerTypeSchema.nullable().exactOptional(),
-  material: z.enum(MATERIAL_ANSWERS).nullable().exactOptional(),
-  planterSize: z.enum(PLANTER_SIZES).nullable().exactOptional(),
-  depthBandId: z.string().min(1).nullable().exactOptional(),
-  lengthBandId: z.string().min(1).nullable().exactOptional(),
-  widthBandId: z.string().min(1).nullable().exactOptional(),
-  alreadyFilled: z.enum(ALREADY_FILLED_ANSWERS).nullable().exactOptional(),
-  count: z.number().int().positive().exactOptional(),
-  name: z.string().nullable().exactOptional(),
-});
+function without(key: string): (value: unknown) => unknown {
+  return (value) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).filter(([name]) => name !== key))
+      : value;
+}
+
+const containerEditSchema = z.preprocess(
+  without('material'),
+  z.strictObject({
+    kind: containerKindSchema.exactOptional(),
+    type: containerTypeSchema.nullable().exactOptional(),
+    planterSize: z.enum(PLANTER_SIZES).nullable().exactOptional(),
+    depthBandId: z.string().min(1).nullable().exactOptional(),
+    lengthBandId: z.string().min(1).nullable().exactOptional(),
+    widthBandId: z.string().min(1).nullable().exactOptional(),
+    alreadyFilled: z.enum(ALREADY_FILLED_ANSWERS).nullable().exactOptional(),
+    count: z.number().int().positive().exactOptional(),
+    name: z.string().nullable().exactOptional(),
+  }),
+);
 
 export interface SetupDraft {
   readonly cursor: Cursor;
@@ -51,33 +58,35 @@ const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
     question: z.number().int().nonnegative(),
   }),
   town: z.string(),
-  answers: z.strictObject({
-    place: z.strictObject({ location: locationSchema, climate: climateCellSchema }).nullable(),
-    exposure: exposureSchema.nullable(),
-    greenhouseStructure: greenhouseStructureSchema.nullable(),
-    greenhouseHeated: z.enum(GREENHOUSE_HEATED_ANSWERS).nullable().default(null),
-    greenhouseThermometer: z.enum(THERMOMETER_ANSWERS).nullable().default(null),
-    containerEdits: z.record(z.string(), containerEditSchema),
-    sunHours: z.enum(SUN_HOURS_ANSWERS).nullable(),
-    window: z.enum(WINDOW_ANSWERS).nullable().default(null),
-    growLight: z.enum(GROW_LIGHT_ANSWERS).nullable().default(null),
-    name: z.string().nullable(),
-    timeInvestment: z
-      .strictObject({
-        amount: positiveIntSchema,
-        unit: timeUnitSchema,
-        period: timePeriodSchema,
-      })
-      .nullable(),
-    picks: z.array(z.string().min(1)),
-    routes: z.array(
-      z.strictObject({
-        slug: z.string().min(1),
-        route: z.enum(['under_cover', 'where_it_grows', 'bought_plants']),
-        along: z.enum(HOW_FAR_ALONG_ANSWERS).nullable(),
-      }),
-    ),
-  }),
+  answers: z.preprocess(
+    without('window'),
+    z.strictObject({
+      place: z.strictObject({ location: locationSchema, climate: climateCellSchema }).nullable(),
+      exposure: exposureSchema.nullable(),
+      greenhouseStructure: greenhouseStructureSchema.nullable(),
+      greenhouseHeated: z.enum(GREENHOUSE_HEATED_ANSWERS).nullable().default(null),
+      greenhouseThermometer: z.enum(THERMOMETER_ANSWERS).nullable().default(null),
+      containerEdits: z.record(z.string(), containerEditSchema),
+      sunHours: z.enum(SUN_HOURS_ANSWERS).nullable(),
+      growLight: z.enum(GROW_LIGHT_ANSWERS).nullable().default(null),
+      name: z.string().nullable(),
+      timeInvestment: z
+        .strictObject({
+          amount: positiveIntSchema,
+          unit: timeUnitSchema,
+          period: timePeriodSchema,
+        })
+        .nullable(),
+      picks: z.array(z.string().min(1)),
+      routes: z.array(
+        z.strictObject({
+          slug: z.string().min(1),
+          route: z.enum(['under_cover', 'where_it_grows', 'bought_plants']),
+          along: z.enum(HOW_FAR_ALONG_ANSWERS).nullable(),
+        }),
+      ),
+    }),
+  ),
 });
 
 export function draftFrom(stored: unknown): SetupDraft | null {

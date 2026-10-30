@@ -5,10 +5,9 @@ import {
   type GrowLight,
 } from '@trellis/domain';
 
-import { bearingFromDegrees, sunHoursAnswerFor } from '../model/answers';
+import { sunHoursAnswerFor } from '../model/answers';
 import type { GardenFitting } from '../model/season';
-import { BEARING_WORD, GREENHOUSE, SUN_HOURS_LABEL } from './onboarding-copy';
-import { settingValueLabel } from '../ui/settings';
+import { GREENHOUSE, SUN_HOURS_LABEL } from './onboarding-copy';
 
 import {
   CONTAINERS,
@@ -16,14 +15,11 @@ import {
   COVER,
   coverRowLabel,
   ENVIRONMENT,
-  FACING,
   FITTED,
   GROW_LIGHT,
   HEATER,
   NO,
   NOT_FITTED,
-  NO_WINDOW,
-  NOT_SURE,
   RESTING,
   RESTING_AND_REMOVING,
   SETUP,
@@ -91,15 +87,8 @@ function environment(space: GardenSpace): SettingsGroup {
       lightRow(space),
       { kind: 'city', ...cityRow(space) },
       { kind: 'stated', label: COVER, value: coverRowLabel(space.exposure) },
-      { kind: 'stated', label: FACING, value: facingRowValue(space) },
     ],
   };
-}
-
-function facingRowValue(space: GardenSpace): string {
-  if (space.has_window === false) return NO_WINDOW;
-  const bearing = bearingFromDegrees(space.aspect_degrees);
-  return bearing === null ? NOT_SURE : settingValueLabel(BEARING_WORD[bearing]);
 }
 
 function contents(space: GardenSpace): SettingsGroup {

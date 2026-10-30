@@ -1,11 +1,8 @@
 import {
-  CONTAINER_MATERIAL_VALUES,
   defaultUnitPreferences,
-  isPlot,
   middleOf,
   type ClimateCell,
   type ContainerKind,
-  type ContainerMaterial,
   type ContainerType,
   type Exposure,
   type GreenhouseProfile,
@@ -29,17 +26,6 @@ export type BesideAnswer = (typeof BESIDE_ANSWERS)[number];
 
 export const ABOVE_ANSWERS = ['open_sky', 'tree', 'roof', 'one_end'] as const;
 export type AboveAnswer = (typeof ABOVE_ANSWERS)[number];
-
-export const MATERIAL_ANSWERS = [...CONTAINER_MATERIAL_VALUES, 'not_said'] as const;
-export type MaterialAnswer = (typeof MATERIAL_ANSWERS)[number];
-
-export function materialFor(
-  kind: ContainerKind,
-  answer: MaterialAnswer | null,
-): { readonly material?: ContainerMaterial } {
-  if (isPlot(kind) || answer === null || answer === 'not_said') return {};
-  return { material: answer };
-}
 
 export const ALREADY_FILLED_ANSWERS = ['yes', 'no'] as const;
 export type AlreadyFilledAnswer = (typeof ALREADY_FILLED_ANSWERS)[number];
@@ -73,12 +59,6 @@ export interface GrowingAnswer {
   readonly along: HowFarAlong;
 }
 
-const ASPECT_ANSWERS = ['north', 'east', 'south', 'west', 'not_sure'] as const;
-export type AspectAnswer = (typeof ASPECT_ANSWERS)[number];
-
-export const WINDOW_ANSWERS = ['north', 'east', 'south', 'west', 'no_window', 'not_sure'] as const;
-export type WindowAnswer = (typeof WINDOW_ANSWERS)[number];
-
 export const GROW_LIGHT_ANSWERS = ['yes', 'no'] as const;
 export type GrowLightAnswer = (typeof GROW_LIGHT_ANSWERS)[number];
 
@@ -87,7 +67,6 @@ export interface ContainerPlan {
   readonly slugs: readonly string[];
   readonly kind: ContainerKind;
   readonly type: ContainerType | null;
-  readonly material: MaterialAnswer | null;
   readonly planterSize: PlanterSize | null;
   readonly depthBandId: string | null;
   readonly lengthBandId: string | null;
@@ -107,7 +86,6 @@ export interface OnboardingAnswers {
   readonly greenhouseThermometer: ThermometerAnswer | null;
   readonly containerEdits: Readonly<Record<string, ContainerEdit>>;
   readonly sunHours: SunHoursAnswer | null;
-  readonly window: WindowAnswer | null;
   readonly growLight: GrowLightAnswer | null;
   readonly name: string | null;
   readonly timeInvestment: TimeInvestment | null;
@@ -131,7 +109,6 @@ export const NO_ANSWERS: OnboardingAnswers = {
   greenhouseThermometer: null,
   containerEdits: {},
   sunHours: null,
-  window: null,
   growLight: null,
   name: null,
   timeInvestment: null,
@@ -214,38 +191,8 @@ function answeredGreenhouse(
   };
 }
 
-export type Bearing = Exclude<AspectAnswer, 'not_sure'>;
-
-const BEARING_DEGREES: Readonly<Record<Bearing, number>> = {
-  north: 0,
-  east: 90,
-  south: 180,
-  west: 270,
-};
-
-export function bearingFromDegrees(degrees: number | undefined): Bearing | null {
-  for (const answer of ASPECT_ANSWERS) {
-    if (answer !== 'not_sure' && BEARING_DEGREES[answer] === degrees) return answer;
-  }
-  return null;
-}
-
-function isBearing(answer: WindowAnswer): answer is Bearing {
-  return answer !== 'no_window' && answer !== 'not_sure';
-}
-
-export function aspectFrom(window: WindowAnswer): number | undefined {
-  return isBearing(window) ? BEARING_DEGREES[window] : undefined;
-}
-
-export function hasWindowFrom(window: WindowAnswer): boolean | undefined {
-  if (window === 'not_sure') return undefined;
-  return window !== 'no_window';
-}
-
-export function growLightFrom(growLight: GrowLightAnswer, window: WindowAnswer): GrowLight {
-  if (growLight === 'no') return 'none';
-  return window === 'no_window' ? 'primary' : 'supplemental';
+export function growLightFrom(growLight: GrowLightAnswer): GrowLight {
+  return growLight === 'no' ? 'none' : 'supplemental';
 }
 
 export const SUN_BOUNDARY = {

@@ -11,11 +11,9 @@ import {
 } from '@trellis/domain';
 
 import {
-  materialFor,
   type AlreadyFilledAnswer,
   type AlreadyGrowingAnswer,
   type GrowingAnswer,
-  type MaterialAnswer,
 } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import { questionsFor, typeQuestion, type Question } from './questions';
@@ -24,7 +22,6 @@ import { defaultContainerName, filledAnswered } from './space';
 export interface AddContainerAnswers {
   readonly containerKind: ContainerKind | null;
   readonly containerType: ContainerType | null;
-  readonly material: MaterialAnswer | null;
   readonly count: number | null;
   readonly planterSize: PlanterSize | null;
   readonly lengthBandId: string | null;
@@ -38,7 +35,6 @@ export interface AddContainerAnswers {
 export const NOTHING_SAID: AddContainerAnswers = {
   containerKind: null,
   containerType: null,
-  material: null,
   count: null,
   planterSize: null,
   lengthBandId: null,
@@ -54,7 +50,6 @@ export const CONTAINERS_ASK = 3;
 const ABOUT_THE_CONTAINER = [
   'containerKind',
   'containerType',
-  'material',
   'count',
   'planterSize',
   'lengthBandId',
@@ -123,7 +118,6 @@ export function containerFrom(
     id: nextContainerId(space),
     kind: containerKind,
     ...typeOf(answers.containerType),
-    ...materialFor(containerKind, answers.material),
     label: defaultContainerName(
       { kind: containerKind, type: answers.containerType },
       space.containers.map((container) => container.label),

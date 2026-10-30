@@ -125,7 +125,6 @@ function recommendedFor(group: Group, exposure: Exposure): ContainerPlan {
     slugs: group.slugs,
     kind: kindFor(group.slugs, exposure),
     type: null,
-    material: null,
     planterSize: null,
     depthBandId: group.key === NO_DEPTH_STATED ? null : group.key,
     lengthBandId: null,

@@ -15,7 +15,6 @@ import {
   NOTHING_GROWING_YET,
   nextOn,
   plantCountLabel,
-  spaceAspect,
   spaceMeta,
 } from './copy';
 import { indexFound, type IndexSearch } from './find';
@@ -153,11 +152,7 @@ function spaceView(
   return {
     spaceId: space.id,
     name: space.name,
-    meta: spaceMeta(
-      EXPOSURE_WORDS[space.exposure],
-      spaceAspect(space.aspect_degrees),
-      space.sun_hours_estimate,
-    ),
+    meta: spaceMeta(EXPOSURE_WORDS[space.exposure], space.sun_hours_estimate),
     sections: containerSections(space, plantRows(space, garden, tasks, context)),
     empty: tally.planted === 0 && tally.planned === 0,
     nameRow: spaceNameRow(space),

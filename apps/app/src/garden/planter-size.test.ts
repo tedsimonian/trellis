@@ -29,7 +29,6 @@ function potPlan(size: ContainerPlan['planterSize'], slugs: readonly string[]): 
     slugs,
     kind: 'container',
     type: 'pot',
-    material: null,
     planterSize: size,
     depthBandId: '8in-12in',
     lengthBandId: null,

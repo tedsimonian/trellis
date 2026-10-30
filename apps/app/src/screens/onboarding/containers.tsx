@@ -27,14 +27,12 @@ import {
   HOW_BIG_IS_IT,
   IS_THERE_SOIL_IN_IT_ALREADY,
   KEEP_WHAT_IS_THERE,
-  MATERIAL_LABEL,
   plantPlaceLine,
   plantTotalHeading,
   SAY_MORE_ABOUT_IT,
   SOIL_DEPTH,
   SOME_WILL_STRUGGLE_BODY,
   SOME_WILL_STRUGGLE_NOW,
-  WHAT_IS_IT_MADE_OF,
   WHAT_IS_IT_MOST_LIKE,
   WHAT_IT_GROWS_IN,
   WHAT_THEY_GROW_IN,
@@ -61,11 +59,9 @@ import { containerStruggleFrom } from '../../garden/facts';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import {
   ALREADY_FILLED_ANSWERS,
-  MATERIAL_ANSWERS,
   type AlreadyFilledAnswer,
   type ContainerEdit,
   type ContainerPlan,
-  type MaterialAnswer,
 } from '../../model/answers';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
 import { useClock } from '../../device/use-clock';
@@ -104,7 +100,6 @@ type PlanField = keyof Omit<ContainerEdit, 'count' | 'name'>;
 const FIELD_HEADING: Readonly<Record<PlanField, string>> = {
   kind: WHAT_IT_GROWS_IN,
   type: WHAT_IS_IT_MOST_LIKE,
-  material: WHAT_IS_IT_MADE_OF,
   planterSize: HOW_BIG_IS_IT,
   depthBandId: SOIL_DEPTH,
   lengthBandId: LENGTH,
@@ -115,7 +110,6 @@ const FIELD_HEADING: Readonly<Record<PlanField, string>> = {
 const EDIT_BY_FIELD: Readonly<Record<PlanField, (value: string) => ContainerEdit>> = {
   kind: (value) => ({ kind: value as ContainerKind }),
   type: (value) => ({ type: value as ContainerType }),
-  material: (value) => ({ material: value as MaterialAnswer }),
   planterSize: (value) => ({ planterSize: value as PlanterSize }),
   depthBandId: (value) => ({ depthBandId: value }),
   lengthBandId: (value) => ({ lengthBandId: value }),
@@ -137,7 +131,6 @@ const OPTIONS_BY_FIELD: Readonly<Record<PlanField, Options>> = {
     })),
   type: (_exposure, _units, kind) =>
     CONTAINER_TYPES_BY_KIND[kind].map((value) => ({ value, label: CONTAINER_TYPE_LABEL[value] })),
-  material: () => MATERIAL_ANSWERS.map((value) => ({ value, label: MATERIAL_LABEL[value] })),
   alreadyFilled: () =>
     ALREADY_FILLED_ANSWERS.map((value) => ({ value, label: ALREADY_FILLED_LABEL[value] })),
   planterSize: (_exposure, units) => planterSizeOptions(units),
@@ -167,8 +160,8 @@ function valueOf(plan: ContainerPlan, field: PlanField, options: readonly Choice
 const PLOT_FIELDS: readonly PlanField[] = ['lengthBandId', 'widthBandId', 'alreadyFilled'];
 
 function fieldsOf(plan: ContainerPlan): readonly PlanField[] {
-  if (isPlot(plan.kind)) return ['kind', 'type', 'depthBandId', ...PLOT_FIELDS];
-  return ['kind', 'type', 'depthBandId', 'material'];
+  const shared: readonly PlanField[] = ['kind', 'type', 'depthBandId'];
+  return isPlot(plan.kind) ? [...shared, ...PLOT_FIELDS] : shared;
 }
 
 interface Editing {
