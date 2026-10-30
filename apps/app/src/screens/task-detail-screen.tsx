@@ -132,7 +132,7 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
       <Text style={styles.headline}>{task.headline}</Text>
       {detail.bar === null ? null : (
         <View style={styles.window}>
-          <WindowBar bar={detail.bar} statedAbove />
+          <WindowBar bar={detail.bar} />
         </View>
       )}
       <Text style={styles.instruction}>{detail.instruction}</Text>

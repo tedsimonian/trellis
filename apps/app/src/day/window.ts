@@ -8,7 +8,13 @@ import {
   type WindowClosing,
 } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
-import { daysBetween, longDate, weekdayName, windowDateOf } from '../model/calendar';
+import {
+  dayAndShortMonth,
+  daysBetween,
+  longDate,
+  weekdayName,
+  windowDateOf,
+} from '../model/calendar';
 import { daysPastSentence, deadlineKicker } from './copy';
 import { weatherTag } from './weather';
 
@@ -24,7 +30,8 @@ export interface WindowBar {
   readonly spent: UnitInterval;
   readonly fill: WindowFill;
   readonly closingHatch: UnitInterval | null;
-  readonly sentence: string;
+  readonly start: string;
+  readonly end: string;
 }
 
 function closingHatchShare(task: Task): UnitInterval {
@@ -59,6 +66,16 @@ export function deadlinePhrase(task: Task, at: Date): string {
   );
 }
 
+function windowStartLabel(task: Task, at: Date): string {
+  const start = windowDateOf(task.window_start);
+  if (start === windowDateOf(at)) return 'Today';
+  return `From ${dayAndShortMonth(start)}`;
+}
+
+function windowEndLabel(task: Task): string {
+  return `Last day ${dayAndShortMonth(lastUsableDate(task))}`;
+}
+
 export function windowBar(task: Task, at: Date): WindowBar | null {
   if (taskWindowState(task, at) === 'overdue') return null;
   const spent = spentShare(task, at);
@@ -66,7 +83,8 @@ export function windowBar(task: Task, at: Date): WindowBar | null {
     spent,
     fill: windowFill(task, spent),
     closingHatch: weatherTag(task) === null ? null : closingHatchShare(task),
-    sentence: deadlinePhrase(task, at),
+    start: windowStartLabel(task, at),
+    end: windowEndLabel(task),
   };
 }
 
