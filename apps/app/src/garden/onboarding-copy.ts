@@ -101,6 +101,14 @@ export const WHERE_IT_GROWS = 'Where will it grow?';
 
 export const START_WITH_ONE = 'Pick one for now. You can add more spaces later.';
 
+export const WHAT_TO_GROW = 'What do you want to grow?';
+
+export const PURPOSE_LABEL = {
+  food: 'Food',
+  flowers: 'Flowers',
+  both: 'Both',
+} as const;
+
 export const OUTDOORS = 'Outdoors';
 export const INDOORS = 'Indoors';
 export const GREENHOUSE = 'Greenhouse';

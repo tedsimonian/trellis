@@ -14,6 +14,7 @@ import {
   type Location,
   type PlanterSize,
   type ShadeLevel,
+  type SpacePurpose,
   type TimeInvestment,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -40,6 +41,13 @@ export function materialFor(
   if (isPlot(kind) || answer === null || answer === 'not_said') return {};
   return { material: answer };
 }
+
+export const PURPOSE_ANSWERS = [
+  'food',
+  'flowers',
+  'both',
+] as const satisfies readonly SpacePurpose[];
+export type PurposeAnswer = (typeof PURPOSE_ANSWERS)[number];
 
 export const ALREADY_FILLED_ANSWERS = ['yes', 'no'] as const;
 export type AlreadyFilledAnswer = (typeof ALREADY_FILLED_ANSWERS)[number];
@@ -106,6 +114,7 @@ export interface OnboardingAnswers {
   readonly greenhouseHeated: GreenhouseHeatedAnswer | null;
   readonly greenhouseThermometer: ThermometerAnswer | null;
   readonly containerEdits: Readonly<Record<string, ContainerEdit>>;
+  readonly purpose: PurposeAnswer | null;
   readonly sunHours: SunHoursAnswer | null;
   readonly window: WindowAnswer | null;
   readonly growLight: GrowLightAnswer | null;
@@ -130,6 +139,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   greenhouseHeated: null,
   greenhouseThermometer: null,
   containerEdits: {},
+  purpose: null,
   sunHours: null,
   window: null,
   growLight: null,

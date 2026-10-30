@@ -153,7 +153,15 @@ function orderFor(purpose: SpacePurpose): (a: CatalogueRow, b: CatalogueRow) => 
   const bySpeed = (a: CropRecord, b: CropRecord): number =>
     a.sowing.days_to_maturity.max - b.sowing.days_to_maturity.max;
   const bySlug = (a: CropRecord, b: CropRecord): number => a.slug.localeCompare(b.slug);
-  const keys = purpose === 'trying_it' ? [byEase, bySpeed, bySlug] : [bySpeed, byEase, bySlug];
+  const foodFirst = (a: CropRecord, b: CropRecord): number =>
+    Number(GROWN_FOR[a.crop_category] === 'looking') -
+    Number(GROWN_FOR[b.crop_category] === 'looking');
+  const keys = {
+    trying_it: [byEase, bySpeed, bySlug],
+    food: [bySpeed, byEase, bySlug],
+    flowers: [bySpeed, byEase, bySlug],
+    both: [foodFirst, bySpeed, byEase, bySlug],
+  }[purpose];
   return (a, b) => {
     for (const key of keys) {
       const order = key(a.crop, b.crop);

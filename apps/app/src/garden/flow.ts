@@ -187,6 +187,7 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Time: ({ answers }) => answers.timeInvestment !== null,
   Sun: sunAnswered,
   Plants: () => true,
+  Goal: ({ answers }) => answers.purpose !== null,
   Shortlist: ({ answers, kind }) => kind === 'another-space' || answers.picks.length > 0,
   Route: () => true,
   Name: () => true,

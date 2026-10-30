@@ -59,7 +59,7 @@ export function shortlistFrom(
   return shortlistFor({
     catalogue,
     facts,
-    purpose: 'trying_it',
+    purpose: answers.purpose ?? 'trying_it',
     minutesAWeek: null,
     depthOf: (centimetres) => lengthIn(centimetres, units),
     containerName: EITHER_KIND.one,
