@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  addDays,
+  calendarDay,
+  defaultUnitPreferences,
+  forecastSchema,
+  formatIsoDate,
+  parseIsoDate,
+  readForecast,
+  type GardenSpace,
+} from '@trellis/domain';
+import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { runDay } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+const [bed] = await loadSpaceFiles(['fixtures/minneapolis-succession-bed.yaml']);
+assert.ok(bed);
+const [firstPlanting] = bed.plantings;
+assert.ok(firstPlanting);
+const space: GardenSpace = {
+  ...bed,
+  plantings: [
+    {
+      ...firstPlanting,
+      crop_slug: 'bush-bean',
+      cultivar: undefined,
+      quantity: 12,
+      current_stage_key: 'vegetative',
+      stage_entered_on: '2027-06-15',
+      started_on: '2027-06-01',
+      last_watered_on: '2027-06-10',
+    },
+  ],
+};
+const recording = forecastSchema.parse(
+  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
+);
+const forecast = readForecast({ ...recording, days: [] });
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
+const units = defaultUnitPreferences(bed.location.country);
+
+function successionCardsFrom(first: string, dayCount: number): readonly string[] {
+  const cards: string[] = [];
+  for (let index = 0; index < dayCount; index += 1) {
+    const today = calendarDay(formatIsoDate(addDays(parseIsoDate(calendarDay(first)), index)));
+    const outcome = runDay({
+      at: parseIsoDate(today),
+      today,
+      units,
+      space,
+      crops,
+      climate,
+      forecast,
+      forecastReach: 'stops_short_of_today',
+      minutesAWeek: null,
+      openTasks: [],
+      answered: new Set(),
+      unanswered: [],
+      releasedThisWeek: 0,
+    });
+    if (outcome.tasks.some((task) => task.template_id.startsWith('sow.succession')))
+      cards.push(today);
+  }
+  return cards;
+}
+
+void test('no another-batch sowing card is offered across New Year before the spring window opens', () => {
+  assert.deepEqual(successionCardsFrom('2027-12-20', 90), []);
+});
+
+void test('the next batch is offered once it falls due inside the open window', () => {
+  assert.notDeepEqual(successionCardsFrom('2027-06-15', 45), []);
+});
