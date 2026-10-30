@@ -29,6 +29,7 @@ import {
 import {
   greenhouseFrom,
   IT_IS_ALREADY_FILLED,
+  purposeOf,
   sunHoursFrom,
   type AlreadyFilledAnswer,
   type ContainerPlan,
@@ -371,6 +372,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     containerFrom(plan, `${id}-container-${String(at)}`, units, derived[at] ?? ''),
   );
   const name = spaceName(answers, spaceLabelForPlans(plans));
+  const purpose = purposeOf(answers);
   return gardenSpaceSchema.parse({
     id,
     name,
@@ -378,6 +380,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     placement: PLACEMENT_BY_EXPOSURE[answers.exposure],
     location: answers.place.location,
     ...(answers.exposure === 'indoor' ? {} : sunAnswered(answers.sunHours)),
+    ...(purpose === null ? {} : { purpose }),
     shade_level: 'none',
     ...lightAnswered(answers),
     greenhouse: greenhouseFrom(answers),

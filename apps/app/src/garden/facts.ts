@@ -5,6 +5,7 @@ import type { ContainerFacts } from '@trellis/task-engine';
 import {
   answered,
   greenhouseFrom,
+  purposeOf,
   sunHoursFrom,
   type ContainerPlan,
   type OnboardingAnswers,
@@ -59,7 +60,7 @@ export function shortlistFrom(
   return shortlistFor({
     catalogue,
     facts,
-    purpose: 'trying_it',
+    purpose: purposeOf(answers) ?? 'trying_it',
     minutesAWeek: null,
     depthOf: (centimetres) => lengthIn(centimetres, units),
     containerName: EITHER_KIND.one,

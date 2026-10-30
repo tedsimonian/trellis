@@ -95,6 +95,14 @@ export const WHERE_IT_GROWS = 'Where will it grow?';
 
 export const START_WITH_ONE = 'Pick one for now. You can add more spaces later.';
 
+export const WHAT_TO_GROW = 'What do you want to grow?';
+
+export const PURPOSE_LABEL = {
+  food: 'Food',
+  flowers: 'Flowers',
+  both: 'Both',
+} as const;
+
 export const OUTDOORS = 'Outdoors';
 export const INDOORS = 'Indoors';
 export const GREENHOUSE = 'Greenhouse';
@@ -320,6 +328,16 @@ export const NOTHING_SUITS_BODY =
 
 export const NOTHING_LEFT_TO_SOW = 'Nothing left to sow this year.';
 
+export const NO_FLOWERS_FIT = 'No flowers fit this space';
+
+export const NO_FLOWERS_FIT_BODY = 'Food crops do.';
+
+export const NO_FOOD_FITS = 'No food crops fit this space';
+
+export const NO_FOOD_FITS_BODY = 'Flowers do.';
+
+export const SWITCH_TO_BOTH = 'Switch to Both';
+
 export const NOT_ENOUGH_SUN_FOR_ANY = 'Not much sun here';
 
 export const NOT_ENOUGH_SUN_FOR_ANY_BODY =
@@ -441,6 +459,10 @@ export function plantListReason(
 ): string {
   const reason = `${maturity}. ${leftOff}`;
   return sownWhen === null ? reason : `${reason} ${sownWhen}`;
+}
+
+export function notChosenLine(chosen: 'food' | 'flowers'): string {
+  return `Not suggested: you chose ${chosen}.`;
 }
 
 export function shortlistFullLine(size: number): string {

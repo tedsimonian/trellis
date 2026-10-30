@@ -36,7 +36,7 @@ import {
 import { alongFor, routeFor } from './route';
 import { beginningOf } from './space';
 
-const SHORTLIST_IS_NOT_NARROWED: SpacePurpose = 'trying_it';
+const NOT_SAID: SpacePurpose = 'trying_it';
 
 function containerForCrop(space: GardenSpace, crop: CropRecord): Container | null {
   const suited = space.containers.filter((container) =>
@@ -111,7 +111,7 @@ export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
   return shortlistFor({
     catalogue: input.catalogue,
     facts: factsForSpace(input.space, input.climate, input.today, container),
-    purpose: SHORTLIST_IS_NOT_NARROWED,
+    purpose: input.space.purpose ?? NOT_SAID,
     minutesAWeek: minutesAWeekOf(input.timeInvestment),
     depthOf: (centimetres) => lengthIn(centimetres, input.units),
     containerName: containerNameFor(input.space, container),
