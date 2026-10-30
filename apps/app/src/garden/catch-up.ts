@@ -9,7 +9,6 @@ import {
   writeSpace,
   type AddSpaceCall,
   type CreateGardenCall,
-  type GardenToWrite,
   type GardenWriteOutcome,
 } from './publish';
 
@@ -45,6 +44,7 @@ export interface GardenToCatchUp {
 
 interface MeasuredGarden extends GardenToCatchUp {
   readonly cell: ClimateCell;
+  readonly firstGarden: boolean;
 }
 
 export interface CatchUpOutcome {
@@ -62,10 +62,6 @@ const GARDEN_NOT_CAUGHT_UP = 'a garden on this handset could not be caught up';
 const ACCOUNT_HOLDS_ALIKE = 'the account holds more than one space this one answers to';
 
 const HANDSET_HOLDS_ALIKE = 'this handset holds two spaces that answer to the same description';
-
-function weekOf(timeInvestment: TimeInvestment | null): Pick<GardenToWrite, 'timeInvestment'> {
-  return timeInvestment === null ? {} : { timeInvestment };
-}
 
 interface Settled {
   readonly outcome: SpaceOutcome;
@@ -89,7 +85,8 @@ async function handOne(
     space,
     cell: garden.cell,
     crops: garden.crops,
-    ...weekOf(garden.timeInvestment),
+    timeInvestment: garden.timeInvestment,
+    firstGarden: garden.firstGarden,
   });
 }
 
@@ -171,15 +168,18 @@ async function heldNow(steps: CatchUpSteps): Promise<readonly HeldSpace[]> {
   return heldSpacesFrom(data);
 }
 
-async function runCatchUp(steps: CatchUpSteps, garden: MeasuredGarden): Promise<CatchUpOutcome> {
+async function runCatchUp(
+  steps: CatchUpSteps,
+  garden: Omit<MeasuredGarden, 'firstGarden'>,
+): Promise<CatchUpOutcome> {
   const identities = await steps.readIdentities();
   const outstanding = outstandingSpaces(garden.spaces, identities);
   if (outstanding.length === 0 && owedPlantings(garden.spaces, identities).length === 0) {
     return NOTHING;
   }
   const held = await heldNow(steps);
-  const sent = held.length === 0 ? garden : { ...garden, timeInvestment: null };
-  const filed = await catchUpSpaces(steps, sent, outstanding, identities, held);
+  const measured = { ...garden, firstGarden: held.length === 0 };
+  const filed = await catchUpSpaces(steps, measured, outstanding, identities, held);
   await catchUpPlantings(steps, garden.spaces, { held, crops: garden.crops });
   return filed;
 }
