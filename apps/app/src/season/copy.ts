@@ -13,7 +13,7 @@ export function taskCount(count: number): string {
 }
 
 function tasksLeft(left: number): string {
-  return left <= 0 ? 'nothing left' : `${taskCount(left)} left`;
+  return left <= 0 ? 'nothing left this month' : `${taskCount(left)} this month`;
 }
 
 const GROWING_SEASON_OVER = 'the growing season is over';
