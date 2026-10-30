@@ -1,4 +1,6 @@
-import type { DrawnState } from './stage';
+import type { Planting } from '@trellis/domain';
+
+import { drawnStateOf, type DrawnState } from './stage';
 
 export type StageShape = 'seed' | 'sprout' | 'leafy' | 'fruit' | 'picked';
 
@@ -11,6 +13,7 @@ const SHAPE_BY_STATE: Readonly<Record<DrawnState, StageShape>> = {
   spent: 'picked',
 };
 
-export function shapeOf(state: DrawnState): StageShape {
-  return SHAPE_BY_STATE[state];
+export function shapeOf(planting: Planting): StageShape {
+  const shape = SHAPE_BY_STATE[drawnStateOf(planting)];
+  return shape === 'seed' && planting.source === 'seedling' ? 'sprout' : shape;
 }

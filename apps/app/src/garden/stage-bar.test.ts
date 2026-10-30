@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { Planting } from '@trellis/domain';
 
 import { isReadyToPick, stageBarFor } from './stage-bar';
+import { shapeOf } from './stage-shape';
 
 const planting = (status: Planting['status'], stage: Planting['current_stage_key']): Planting =>
   ({ status, current_stage_key: stage, source: 'seed' }) as unknown as Planting;
@@ -72,4 +73,32 @@ void test('each step has one of the five shapes, and a bought seedling skips the
     'fruit',
     'picked',
   ]);
+});
+
+void test('the lit step shows the same shape the strip draws, and a fruiting plant shows fruit', () => {
+  const stages: readonly Planting['current_stage_key'][] = [
+    'sown',
+    'germinated',
+    'seedling',
+    'establishment',
+    'vegetative',
+    'flowering',
+    'fruiting',
+    'bud_break',
+    'harvest',
+  ];
+  for (const make of [planting, bought]) {
+    for (const stage of stages) {
+      const plant = make('active', stage);
+      const bar = stageBarFor(plant);
+      assert.equal(bar?.shapes[bar.reached - 1], shapeOf(plant), stage);
+    }
+  }
+  assert.equal(shapeOf(planting('active', 'fruiting')), 'fruit');
+});
+
+void test('a bought plant is never drawn as a seed', () => {
+  assert.equal(shapeOf(bought('active', 'sown')), 'sprout');
+  assert.equal(shapeOf(bought('planned', 'sown')), 'sprout');
+  assert.ok(!(stageBarFor(bought('active', 'sown'))?.shapes ?? []).includes('seed'));
 });

@@ -43,7 +43,7 @@ function potFrom(
     count: container.quantity,
     cropName: crop.common_name,
     stage: stripStageWord(planned ? null : lead.current_stage_key),
-    shape: shapeOf(state),
+    shape: shapeOf(lead),
     tint: crop.appearance.crop_part,
     planned,
   };

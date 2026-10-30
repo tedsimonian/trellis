@@ -2,7 +2,7 @@ import type { Planting, StageKey } from '@trellis/domain';
 
 import { STAGE_BAR_STEPS, STAGE_BAR_STEPS_BOUGHT } from './copy';
 import { drawnStateOf } from './stage';
-import type { StageShape } from './stage-shape';
+import { shapeOf, type StageShape } from './stage-shape';
 
 export interface StageBar {
   readonly steps: readonly string[];
@@ -44,7 +44,8 @@ export function stageBarFor(planting: Planting): StageBar | null {
   const phase = PHASE_BY_KEY[planting.current_stage_key];
   if (phase === null) return null;
   const reached = bought ? BOUGHT[phase] : FROM_SEED[phase];
-  return { steps, shapes, reached };
+  const shape = shapeOf(planting);
+  return { steps, shapes: shapes.map((step, at) => (at === reached - 1 ? shape : step)), reached };
 }
 
 export function isReadyToPick(bar: StageBar): boolean {
