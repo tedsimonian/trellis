@@ -191,7 +191,7 @@ export type JobSubject = 'the_planting' | 'the_crop_in_the_container' | 'the_con
 
 export const JOB_SUBJECT_BY_FAMILY: Readonly<Record<TaskFamily, JobSubject>> = {
   'frost.protect': 'the_container',
-  'heat.protect': 'the_crop_in_the_container',
+  'heat.protect': 'the_container',
   'water.outdoor': 'the_crop_in_the_container',
   'water.indoor': 'the_crop_in_the_container',
   'water.greenhouse': 'the_crop_in_the_container',

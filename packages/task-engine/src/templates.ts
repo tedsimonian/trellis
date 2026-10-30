@@ -1216,6 +1216,35 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'heat.protect.mixed',
+    family: 'heat.protect',
+    work_group: 'heat.protect',
+    required_slots: [
+      'plant_names',
+      'container_label',
+      'run_days',
+      'peak_temperature',
+      'onset_temperature',
+      'relief_steps',
+    ],
+    measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
+    headline: 'Protect {plant_names} from heat',
+    card_body:
+      '{run_days} {run_days:day|days} up to {peak_temperature} are coming. The {plant_names} in {container_label} will suffer.',
+    instructions: [
+      'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      '{relief_steps}',
+    ].join('\n'),
+    diary: {
+      headline: 'Protected {plant_names} from heat',
+      note: '{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}.',
+    },
+    success_criterion: 'The plants come through the heat without bolting or dropping flowers.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
     id: 'greenhouse.condition.hold_band',
     family: 'greenhouse.condition',
     work_group: 'greenhouse.condition.hold_band',
