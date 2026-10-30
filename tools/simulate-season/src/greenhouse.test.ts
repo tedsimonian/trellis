@@ -25,6 +25,7 @@ import {
 } from '@trellis/garden-loader';
 import {
   endOfTheGrowingSeason,
+  IN_HAND_LEAD_DAYS,
   nextSowWindow,
   plantingIdsWateredBy,
   replaySeason,
@@ -311,7 +312,7 @@ await test('plants sharing a greenhouse container are watered together on every 
   }
 });
 
-await test('a tender plant is not bought for an unheated greenhouse while the nights stay cold', () => {
+await test('a tender plant for an unheated greenhouse is bought ahead of the warm nights', () => {
   const [first] = growing.plantings;
   assert.ok(first);
   const bought: GardenSpace = {
@@ -328,8 +329,14 @@ await test('a tender plant is not bought for an unheated greenhouse while the ni
       },
     ],
   };
-  const buys = released(bought).filter((candidate) => candidate.family === 'acquire');
-  const plants = buys.filter((candidate) => candidate.template_id.startsWith('acquire.plant'));
-  assert.ok(plants.length > 0);
-  for (const card of plants) assert.ok(lowestNightAhead(card.on) >= 10, card.on);
+  const buy = released(bought).find((candidate) =>
+    candidate.template_id.startsWith('acquire.plant'),
+  );
+  const plantOut = released(growing).find((candidate) => candidate.family === 'transplant');
+  assert.ok(buy && plantOut);
+  assert.ok(lowestNightAhead(buy.on) < 10, buy.on);
+  assert.ok(
+    differenceInDays(parseIsoDate(buy.on), parseIsoDate(plantOut.on)) >= IN_HAND_LEAD_DAYS,
+    `bought on ${buy.on}, planted out on ${plantOut.on}`,
+  );
 });
