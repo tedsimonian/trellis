@@ -30,7 +30,7 @@ import { setupCallFor, type SetupCall } from './setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { spaceRung, type SpaceRung } from './scale';
 import { isReadyToPick, type StageBar } from './stage-bar';
-import { readyAbout } from './timeline';
+import { readyAbout } from '../model/planting-jobs';
 import { nextDayBySpace } from './upcoming';
 
 export interface PlantRow {

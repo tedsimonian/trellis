@@ -2,7 +2,6 @@ import {
   clockStyleOf,
   dateOrderOf,
   dayAndShortMonth as dayAndShortMonthIn,
-  MONTH_SHORT_NAMES,
   shortYear,
   WEEKDAY_NAMES,
   yearOf,
@@ -19,8 +18,6 @@ export const DEVICE_CLOCK_STYLE: ClockStyle = clockStyleOf();
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 const WEEKDAY_LONG = WEEKDAY_NAMES;
-
-const MONTH_SHORT = MONTH_SHORT_NAMES;
 
 const MONTH_NAMES = [
   'January',
@@ -120,12 +117,8 @@ export function daysBetween(from: CalendarDay, to: CalendarDay): number | null {
   return Math.round((end.getTime() - start.getTime()) / MILLISECONDS_PER_DAY);
 }
 
-export function dayOfMonthNumber(date: CalendarDay): number | null {
-  return partsOf(date)?.day ?? null;
-}
-
 export function dayOfMonth(date: CalendarDay): string {
-  const day = dayOfMonthNumber(date);
+  const day = partsOf(date)?.day ?? null;
   return day === null ? date : String(day);
 }
 
@@ -150,8 +143,6 @@ export function crossesAYear(dates: readonly CalendarDay[]): boolean {
 }
 
 export { shortYear, yearOf };
-
-const MONTHS_PER_YEAR = 12;
 
 export function monthKey(date: CalendarDay): MonthKey {
   return date.slice(0, MONTH_KEY_LENGTH) as MonthKey;
@@ -224,26 +215,6 @@ export function nearDayName(date: CalendarDay, from: CalendarDay): string {
   const days = daysBetween(date, from);
   if (days === null) return date;
   return Math.abs(days) < DAYS_PER_WEEK ? weekdayName(date) : dayAndShortMonth(date);
-}
-
-export function shortMonthName(date: string): string {
-  const parts = partsOf(date);
-  return parts === null ? date : (MONTH_SHORT[parts.month - 1] ?? date);
-}
-
-export function monthsApart(from: string, to: string): number | null {
-  const start = partsOf(from);
-  const end = partsOf(to);
-  if (start === null || end === null) return null;
-  return (end.year - start.year) * MONTHS_PER_YEAR + (end.month - start.month);
-}
-
-export function mondayOfWeek(date: CalendarDay): CalendarDay {
-  const instant = utcMidnight(date);
-  if (instant === null) return date;
-  // `getUTCDay` counts from Sunday.
-  const sinceMonday = (instant.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
-  return addDays(date, -sinceMonday) ?? date;
 }
 
 export function dateOfDayOfYear(reference: CalendarDay, day: number): CalendarDay | null {

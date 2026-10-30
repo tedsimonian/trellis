@@ -10,7 +10,7 @@ import { useSeason } from '../store/season';
 import { jobKey } from '../model/job-key';
 import { gardenOf, spaceNamed, type Garden } from './garden';
 import { plantDetail, type PlantDetail } from './plant';
-import { doneJobsFor, readyAbout } from './timeline';
+import { doneJobsFor, readyAbout } from '../model/planting-jobs';
 import { comingUpFor } from './upcoming';
 
 export interface PlantHandle {

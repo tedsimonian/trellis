@@ -19,7 +19,8 @@ import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
 import { plantActionsFor, type PlantAction } from './plant-actions';
 import { waitingToSow, type WaitingToSow } from './sowing-opens';
-import { plantTimeline, type DoneJob, type Timeline } from './timeline';
+import type { DoneJob } from '../model/planting-jobs';
+import { plantTimeline, type Timeline } from './timeline';
 
 export interface PlantContainer {
   readonly containerId: string;
