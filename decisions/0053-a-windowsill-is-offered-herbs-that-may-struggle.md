@@ -14,6 +14,10 @@ grow light. A window alone may not give it enough light." The screen says so in 
 Only herbs are offered. They are the plants the sources name as growing on a bright windowsill.
 Lettuce and the other leaf crops stay in the full plant list under "May struggle".
 
+The herbs are offered only to a gardener growing for food, both, or just trying it. A gardener
+growing flowers is still told there is not enough light. The list is cut to the gardener's list
+size, as any shortlist is.
+
 ## What stays
 
 - A grow light still meets every crop, and the list is as before.
