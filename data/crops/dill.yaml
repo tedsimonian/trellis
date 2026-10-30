@@ -586,7 +586,7 @@ stages:
     recurring: false
     year_index: 1
   - stage_key: harvest
-    # Counted from vegetative entry, which is 21 days after sowing at the soonest.
+    # Counted from vegetative entry.
     entry_condition: { kind: elapsed_days, days: 21 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: half_hardy
