@@ -361,7 +361,7 @@ export const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
   cannot_grow_here: "Won't grow here",
 };
 
-export const CANNOT_PLAN_YET = "Can't plan this yet";
+const CANNOT_PLAN_YET = "Can't plan this yet";
 
 export function verdictLine(
   status: CropStatus,

@@ -1667,6 +1667,13 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
 
 const POT_ON_MINIMUM_LEAD_DAYS = 14;
 
+function potOnHold(context: GenerationContext, item: ResolvedPlanting): string | null {
+  const plantOut = keepsAnOutdoorSeason(context.space) ? plantOutDate(context, item) : null;
+  if (plantOut === null) return null;
+  if (differenceInDays(passDay(context), plantOut) >= POT_ON_MINIMUM_LEAD_DAYS) return null;
+  return `planting out falls on ${formatIsoDate(plantOut)}, less than ${String(POT_ON_MINIMUM_LEAD_DAYS)} days away, so a bigger pot would only be moved again`;
+}
+
 function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
@@ -1674,17 +1681,9 @@ function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
   if (stageWanting(crop, planting, 'pot_on') === null) return;
   if (!wasRaisedUnderCover(crop, planting)) return;
 
-  const plantOut = keepsAnOutdoorSeason(context.space) ? plantOutDate(context, item) : null;
-  if (
-    plantOut !== null &&
-    differenceInDays(passDay(context), plantOut) < POT_ON_MINIMUM_LEAD_DAYS
-  ) {
-    hold(
-      builder,
-      'pot_on',
-      item,
-      `planting out falls on ${formatIsoDate(plantOut)}, less than ${String(POT_ON_MINIMUM_LEAD_DAYS)} days away, so a bigger pot would only be moved again`,
-    );
+  const soon = potOnHold(context, item);
+  if (soon !== null) {
+    hold(builder, 'pot_on', item, soon);
     return;
   }
 
@@ -2331,6 +2330,13 @@ function harvestWindow(crop: CropRecord): { days: number; citable: boolean } {
   return { days: citable ? crop.harvest.harvest_window_days.min : floorDays, citable };
 }
 
+function ripenessSlots(crop: CropRecord): Record<string, SlotValue> {
+  return {
+    ripeness_cue: crop.harvest.ripeness_cues[0] ?? '',
+    ripeness_detail: ripenessDetail(crop),
+  };
+}
+
 function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
@@ -2347,8 +2353,7 @@ function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      ripeness_cue: crop.harvest.ripeness_cues[0] ?? '',
-      ripeness_detail: ripenessDetail(crop),
+      ...ripenessSlots(crop),
     },
     weather_dependent: false,
     window_start: bounds.start,
