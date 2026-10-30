@@ -17,7 +17,7 @@ import {
   type PurposeAnswer,
 } from '../model/answers';
 import { shortlistFrom } from './facts';
-import type { Shortlist } from './shortlist';
+import { shortlistFor, type Shortlist } from './shortlist';
 
 const TODAY = calendarDay('2027-04-20');
 const FOR_EATING: readonly CropCategory[] = [
@@ -156,6 +156,26 @@ void test('a windowsill with no grow light is offered herbs that may struggle', 
     assert.equal(row.struggle?.kind, 'needs_a_grow_light');
     assert.equal(row.report.status, 'will_struggle');
   }
+});
+
+void test('a stored windowsill for flowers with no grow light is not offered herbs', () => {
+  const shortlist = shortlistFor({
+    catalogue: Object.values(CROP_CATALOGUE),
+    facts: {
+      exposure: 'indoor',
+      containers: [],
+      sunHours: undefined,
+      light: { growLight: 'none' },
+      climate: MINNEAPOLIS_CLIMATE,
+      today: new Date(`${TODAY}T12:00:00Z`),
+    },
+    purpose: 'flowers',
+    minutesAWeek: null,
+    depthOf: String,
+    containerName: 'pot',
+  });
+  assert.equal(shortlist.offered.length, 0);
+  assert.equal(shortlist.offeredNothingBecause, 'not_enough_light');
 });
 
 void test('a windowsill with a grow light is offered plants that fit', () => {

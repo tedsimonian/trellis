@@ -343,7 +343,10 @@ function offeredOrHerbs(
   if (emptyFor !== 'not_enough_light') return { offered: asked, offeredNothingBecause: emptyFor };
   const herbs = struggles
     .filter(
-      (row) => row.crop.crop_category === 'herb' && row.struggle?.kind === 'needs_a_grow_light',
+      (row) =>
+        row.crop.crop_category === 'herb' &&
+        row.struggle?.kind === 'needs_a_grow_light' &&
+        eligibleFor(purpose, row.crop),
     )
     .sort(byName)
     .slice(0, size);
