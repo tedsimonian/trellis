@@ -2039,11 +2039,31 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
   ...Object.keys(FINISHED_BODIES).map(finishedTemplate),
 ];
 
-const RAIN_CLAUSE_LINE = '{connective_weather_clause}\n';
-const DRY_DAY_LINE =
-  'A planter dries out faster than a bed, so check it again on the next dry day.';
+type LineSwap = readonly [from: string, to: string];
 
-function coveredWateringTemplate(template: TaskTemplate): TaskTemplate {
+const RAIN_CLAUSE_SWAP: LineSwap = ['{connective_weather_clause}\n', ''];
+
+const COVERED_WATERING_SWAPS: Readonly<Record<string, readonly LineSwap[]>> = {
+  'water.outdoor.dry_spell': [RAIN_CLAUSE_SWAP],
+  'water.outdoor.keep_it_even': [RAIN_CLAUSE_SWAP],
+  'water.outdoor.planter_dry_spell': [
+    RAIN_CLAUSE_SWAP,
+    [
+      'A planter dries out faster than a bed, so check it again on the next dry day.',
+      'Check it again in a day or two.',
+    ],
+  ],
+  'water.outdoor.planter_keep_it_even': [RAIN_CLAUSE_SWAP],
+};
+
+function swapLine(templateId: string, text: string, [from, to]: LineSwap): string {
+  if (!text.includes(from)) {
+    throw new Error(`Template ${templateId} no longer holds the line its covered copy replaces.`);
+  }
+  return text.replace(from, to);
+}
+
+function coveredWateringTemplate(template: TaskTemplate, swaps: readonly LineSwap[]): TaskTemplate {
   const measurementSlots = Object.fromEntries(
     Object.entries(template.measurement_slots).filter(([slot]) => slot !== 'rain_depth'),
   );
@@ -2052,26 +2072,21 @@ function coveredWateringTemplate(template: TaskTemplate): TaskTemplate {
     id: `${template.id}.covered`,
     required_slots: template.required_slots.filter((slot) => slot !== 'rain_depth'),
     measurement_slots: measurementSlots,
-    instructions: template.instructions
-      .replace(RAIN_CLAUSE_LINE, '')
-      .replace(DRY_DAY_LINE, 'Check it again in a day or two.'),
+    instructions: swaps.reduce(
+      (text, swap) => swapLine(template.id, text, swap),
+      template.instructions,
+    ),
     model_writable_slots: [],
     fallback_clauses: {},
   };
 }
 
-const COVERED_WATERING_SOURCES = [
-  'water.outdoor.dry_spell',
-  'water.outdoor.keep_it_even',
-  'water.outdoor.planter_dry_spell',
-  'water.outdoor.planter_keep_it_even',
-] as const;
-
 export const TEMPLATES: readonly TaskTemplate[] = [
   ...AUTHORED_TEMPLATES,
-  ...AUTHORED_TEMPLATES.filter((template) =>
-    (COVERED_WATERING_SOURCES as readonly string[]).includes(template.id),
-  ).map(coveredWateringTemplate),
+  ...AUTHORED_TEMPLATES.flatMap((template) => {
+    const swaps = COVERED_WATERING_SWAPS[template.id];
+    return swaps === undefined ? [] : [coveredWateringTemplate(template, swaps)];
+  }),
 ];
 
 /** From Penn State Extension and the University of Minnesota, which publish no shade density. */
