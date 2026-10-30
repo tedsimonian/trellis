@@ -2,24 +2,20 @@ import type { Exposure } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useEffect, useState } from 'react';
 import { Keyboard, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
-import { CropIcon, cropLook, type CropLook } from '../../garden/crop-icon';
 import {
   MOST_TILES,
   sketchOf,
   type GardenSketch,
   type SketchTile,
 } from '../../garden/garden-sketch';
+import { Plants, VESSEL_WIDTH, Vessel } from '../../garden/pot';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
-import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { WIZARD_GUTTER } from '../../garden/onboarding';
 import { textStyle, useThemed } from '../../ui/theme';
 
 const SCENE_HEIGHT = 58;
-const VESSEL_WIDTH = 46;
-const VESSEL_HEIGHT = 16;
-const PLANT_SIZE = 20;
 const STRIP_PLANT_SIZE = 16;
 const STROKE = 1.2;
 
@@ -44,20 +40,6 @@ function createStyles(scheme: ColorScheme) {
     tile: {
       alignItems: 'center',
       width: VESSEL_WIDTH,
-    },
-    plants: {
-      flexDirection: 'row',
-      marginBottom: -tokens.space['2xs'],
-    },
-    vessel: {
-      alignItems: 'center',
-      height: VESSEL_HEIGHT,
-      justifyContent: 'center',
-      width: VESSEL_WIDTH,
-    },
-    count: {
-      ...textStyle('label'),
-      color: tokens.color.earth.bulb,
     },
     more: {
       ...textStyle('label'),
@@ -86,70 +68,12 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function lookOf(slug: string): CropLook {
-  const record = CROP_CATALOGUE[slug];
-  return record === undefined ? { slug, part: tokens.color.earth.leaf2 } : cropLook(record);
-}
-
-function Plants({
-  slugs,
-  size = PLANT_SIZE,
-}: {
-  readonly slugs: readonly string[];
-  readonly size?: number;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <View style={styles.plants}>
-      {slugs.map((slug) => (
-        <CropIcon key={slug} look={lookOf(slug)} size={size} />
-      ))}
-    </View>
-  );
-}
-
-function Vessel({ tile }: { readonly tile: SketchTile }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const bed = tile.kind === 'plot';
-  return (
-    <View style={styles.vessel}>
-      <Svg
-        height={VESSEL_HEIGHT}
-        style={StyleSheet.absoluteFill}
-        viewBox="0 0 46 16"
-        width={VESSEL_WIDTH}
-      >
-        {bed ? (
-          <Rect
-            fill={tokens.color.earth.soilBed}
-            height={13}
-            rx={3}
-            stroke={tokens.color.earth.soilRim}
-            strokeWidth={STROKE}
-            transform={[{ translateX: 1 }, { translateY: 2 }]}
-            width={44}
-          />
-        ) : (
-          <Path
-            d="M10 2h26l-3 12H13z"
-            fill={tokens.color.earth.terracotta}
-            stroke={tokens.color.earth.soilRim}
-            strokeLinejoin="round"
-            strokeWidth={STROKE}
-          />
-        )}
-      </Svg>
-      {tile.count > 1 ? <Text style={styles.count}>{`×${String(tile.count)}`}</Text> : null}
-    </View>
-  );
-}
-
 function Tile({ tile }: { readonly tile: SketchTile }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.tile}>
       <Plants slugs={tile.plants} />
-      <Vessel tile={tile} />
+      <Vessel count={tile.count} kind={tile.kind} />
     </View>
   );
 }

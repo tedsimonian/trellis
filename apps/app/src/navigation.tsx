@@ -410,6 +410,13 @@ function DayScreenRoute({
       onOpenTask={(taskId) => {
         navigation.navigate('Task', { taskId });
       }}
+      onOpenPlant={(spaceId, plantingId) => {
+        tabs.navigate('Garden', {
+          screen: 'Plant',
+          params: { spaceId, plantingId },
+          initial: false,
+        });
+      }}
       onTakeOut={openRemoval}
       showing={showing}
       units={units.preferences}

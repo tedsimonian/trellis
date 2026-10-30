@@ -207,6 +207,30 @@ const STAGE_WORDS: Readonly<Partial<Record<StageKey, string>>> = {
   harvest: 'Ready to pick',
 };
 
+const STAGE_ON_STRIP: Readonly<Record<StageKey, string>> = {
+  sown: 'Sown',
+  germinated: 'Up',
+  seedling: 'Up',
+  vegetative: 'Growing',
+  flowering: 'Flowering',
+  fruiting: 'Fruiting',
+  harvest: 'Ready',
+  senescence: 'Finishing',
+  establishment: 'Settling in',
+  dormant: 'Resting',
+  bud_break: 'Growing',
+};
+
+const STRIP_PLANNED = 'Planned';
+
+export function stripStageWord(stage: StageKey | null): string {
+  return stage === null ? STRIP_PLANNED : STAGE_ON_STRIP[stage];
+}
+
+export function stripPotLabel(cropName: string, stage: string): string {
+  return `${cropName}, ${stage.toLowerCase()}. Open it.`;
+}
+
 export function stageWords(stage: StageKey): string | null {
   return STAGE_WORDS[stage] ?? null;
 }
