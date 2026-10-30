@@ -198,7 +198,14 @@ function DayList({
     <>
       {rows.map((row) => {
         if (row.answer !== null) {
-          return <AnsweredTaskRow answer={row.answer} headline={row.headline} key={row.id} />;
+          return (
+            <AnsweredTaskRow
+              answer={row.answer}
+              headline={row.headline}
+              key={row.id}
+              stage={row.stage}
+            />
+          );
         }
         const { task } = row;
         if (task.id === open?.id) return <OpenTask key={task.id} task={task} {...opened} />;

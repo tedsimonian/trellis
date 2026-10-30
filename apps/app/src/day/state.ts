@@ -14,6 +14,7 @@ import { instantOn } from '../model/calendar';
 import { dayCountLine } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
 import { listDay, type DayRow, type ListedDay, type ListedTask, type Listing } from './listing';
+import { withStageLines } from './stage-rows';
 import { lastForecastDateBy, weatherOf, type Season } from '../model/season';
 
 export type Stage =
@@ -85,7 +86,11 @@ export function dayScreen(input: DayInput): DayScreen {
   const at = instantOn(today, input.clock);
   const answers = answersOn(input.log, today);
   const stack = buildDay(input.season, today, at, input.units, input.log) ?? emptyStack(today);
-  const listing = listDay(stack.ordered, input.listed, answers);
+  const listed = listDay(stack.ordered, input.listed, answers);
+  const listing = {
+    ...listed,
+    rows: withStageLines(listed.rows, input.season, input.log, input.units),
+  };
   const stage = stageOf(listing);
   return {
     date: today,

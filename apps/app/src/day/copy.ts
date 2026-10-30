@@ -380,3 +380,31 @@ export const ANSWER_SAID: Readonly<
   'not-yet': "I'll ask again later",
   'sow-again': "I'll plan a new sowing",
 };
+
+export const shootsTitle = (name: string): string => `Shoots are up on your ${name}.`;
+
+export const plantedOutTitle = (name: string): string => `Planted out: your ${name}.`;
+
+export const pickedTitle = (name: string): string => `First ${name} picked.`;
+
+export const sownOn = (date: string): string => `Sown ${date}.`;
+
+export const upOn = (date: string): string => `Up ${date}.`;
+
+export const plantedOutOn = (date: string): string => `Planted out ${date}.`;
+
+export const firstPickAbout = (date: string): string => `First pick about ${date}.`;
+
+export const daysFromSeed = (days: number): string =>
+  `${String(days)} ${days === 1 ? 'day' : 'days'} from seed.`;
+
+function startsWithAWord(headline: string): boolean {
+  return /^[A-Z][a-z]/.test(headline);
+}
+
+export function nextStep(headline: string, by: string): string {
+  const step = startsWithAWord(headline)
+    ? `${headline.charAt(0).toLowerCase()}${headline.slice(1)}`
+    : headline;
+  return `Next: ${step} by ${by}.`;
+}
