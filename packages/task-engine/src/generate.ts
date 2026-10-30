@@ -81,6 +81,7 @@ import { observationsDue, type ObservationRequest } from './observe.js';
 import { hardensOffIn, plantOutFields } from './planting-out.js';
 import { wasRaisedUnderCover } from './stage.js';
 import {
+  firstOutdoorSowingWindow,
   hardeningOffOpens,
   type IndoorSowWindow,
   lastOutdoorSowingWindow,
@@ -708,6 +709,8 @@ interface SuccessionFacts {
   readonly due: Date;
   readonly frost: Date;
   readonly maturesInTime: Date;
+  readonly opens: Date;
+  readonly lastSeasonClosed: Date;
   readonly closes: Date;
   readonly intervalDays: number;
 }
@@ -745,6 +748,9 @@ function successionFacts(
     due: addDays(sownOn, interval.max),
     frost,
     maturesInTime,
+    opens: firstOutdoorSowingWindow(crop, context.climate, year, weeks, context.space).opens,
+    lastSeasonClosed: lastOutdoorSowingWindow(crop, context.climate, year - 1, weeks, context.space)
+      .closes,
     closes: earlierOf(maturesInTime, windowCloses),
     intervalDays: interval.max,
   };
@@ -756,10 +762,22 @@ function chainEnd(facts: SuccessionFacts): string {
     : `${formatIsoDate(facts.closes)}, when the outdoor sowing window for this crop closes`;
 }
 
-function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {
+function successionWindowHold(context: GenerationContext, facts: SuccessionFacts): string | null {
   if (lastDayHasPassed(facts.closes, passDay(context))) {
     return `sowing this crop again stopped for the season on ${chainEnd(facts)}`;
   }
+  if (passDay(context).getTime() < facts.opens.getTime()) {
+    return `this year's outdoor sowing window for this crop opens on ${formatIsoDate(facts.opens)}`;
+  }
+  if (facts.sownOn.getTime() <= facts.lastSeasonClosed.getTime()) {
+    return `the last sowing went in before last year's outdoor sowing window closed on ${formatIsoDate(facts.lastSeasonClosed)}`;
+  }
+  return null;
+}
+
+function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {
+  const windowHold = successionWindowHold(context, facts);
+  if (windowHold !== null) return windowHold;
   if (facts.due.getTime() > facts.closes.getTime()) {
     return `the next sowing would fall on ${formatIsoDate(facts.due)}, after ${chainEnd(facts)}`;
   }

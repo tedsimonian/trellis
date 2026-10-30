@@ -290,6 +290,16 @@ export function lastOutdoorSowingWindow(
   return windows[windows.length - 1] ?? frostAnchoredWindow(crop, climate, calendar, year, weeks);
 }
 
+export function firstOutdoorSowingWindow(
+  crop: CropRecord,
+  climate: ClimateCell,
+  year: number,
+  weeks: CuratedRange,
+  place: GrowingPlace,
+): SowWindow {
+  return frostAnchoredWindow(crop, climate, calendarOf(place), year, weeks);
+}
+
 export function plantOutDate(context: GenerationContext, item: ResolvedPlanting): Date | null {
   return plantOutDay(
     item.crop,
