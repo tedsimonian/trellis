@@ -713,7 +713,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
-      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
+      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants}, as deep as they were growing before. Then water them well.',
     instructions: [
       '{connective_weather_clause}',
       'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as it was growing before.',
@@ -722,7 +722,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
+      note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants}, as deep as they were growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
@@ -1346,7 +1346,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
-      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
+      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants}, as deep as they were growing before. Then water them well.',
     instructions: [
       '{connective_weather_clause}',
       "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
@@ -1356,7 +1356,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
+      note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants}, as deep as they were growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
@@ -1586,7 +1586,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
-      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
+      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants}, as deep as they were growing before. Then water them well.',
     instructions: [
       "They're big enough to move to their spot now. Indoors there's no frost to wait for.",
       'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as it was growing before.',
@@ -1594,7 +1594,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
+      note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants}, as deep as they were growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
@@ -1635,7 +1635,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
-      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
+      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants}, as deep as they were growing before. Then water them well.',
     instructions: [
       "They're big enough to move to their spot now. Your greenhouse is heated, so there's no frost to wait for.",
       'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as it was growing before.',
@@ -1643,7 +1643,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label} in the greenhouse, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
+      note: 'Into {container_label} in the greenhouse, {plants_per_container} {plants_per_container:plant|plants}, as deep as they were growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
