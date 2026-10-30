@@ -8,22 +8,22 @@ import {
   type RestAsk,
   type RestNotice,
 } from '../model/notice';
-import { answersOn, type AnswerLog, type Answers } from '../model/answer-log';
+import { answersOn, type AnswerLog } from '../model/answer-log';
 import type { Away } from '../model/away';
-import type { Answer } from '../model/job-answer';
 import { instantOn } from '../model/calendar';
 import { dayCountLine } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
+import { listDay, type DayRow, type ListedDay, type ListedTask, type Listing } from './listing';
 import { lastForecastDateBy, weatherOf, type Season } from '../model/season';
 
-export interface DayRow {
-  readonly task: Task;
-  readonly answer: Answer | null;
-}
-
 export type Stage =
-  | { readonly kind: 'working'; readonly rows: readonly DayRow[]; readonly first: Task }
-  | { readonly kind: 'finished'; readonly done: number; readonly heldBack: number }
+  | {
+      readonly kind: 'list';
+      readonly rows: readonly DayRow[];
+      readonly first: Task | null;
+      readonly allDone: boolean;
+      readonly moreCount: number;
+    }
   | { readonly kind: 'rest' };
 
 export interface DayScreen {
@@ -37,6 +37,8 @@ export interface DayScreen {
   readonly closedSowings: string | null;
   readonly notice: Notice | null;
   readonly ask: RestAsk | null;
+  readonly listed: readonly ListedTask[];
+  readonly more: readonly ListedTask[];
 }
 
 export interface DayInput {
@@ -50,42 +52,32 @@ export interface DayInput {
   readonly refusedJob: string | null;
   readonly away: Away | null;
   readonly rest: RestNotice;
+  readonly listed: ListedDay | null;
 }
 
-function firstOpen(stack: DayStack, answers: Answers): Task | null {
-  return stack.tasks.find((task) => answers[task.id] === undefined) ?? null;
+function openCount(rows: readonly DayRow[]): number {
+  return rows.filter((row) => row.answer === null).length;
 }
 
-function openCount(stack: DayStack, answers: Answers): number {
-  return stack.tasks.filter((task) => answers[task.id] === undefined).length;
+function firstOpen(rows: readonly DayRow[]): Task | null {
+  for (const row of rows) if (row.answer === null) return row.task;
+  return null;
 }
 
-function rowsOf(stack: DayStack, answers: Answers): readonly DayRow[] {
-  return stack.tasks.map((task) => ({ task, answer: answers[task.id] ?? null }));
-}
-
-function doneCount(stack: DayStack, answers: Answers): number {
-  return stack.tasks.filter((task) => answers[task.id] === 'done').length;
-}
-
-function stageOf(stack: DayStack, answers: Answers): Stage {
-  if (stack.tasks.length === 0) return { kind: 'rest' };
-  const first = firstOpen(stack, answers);
-  if (first === null) {
-    return { kind: 'finished', done: doneCount(stack, answers), heldBack: stack.heldBack };
-  }
-  return { kind: 'working', rows: rowsOf(stack, answers), first };
+function stageOf(listing: Listing): Stage {
+  const { rows } = listing;
+  if (rows.length === 0) return { kind: 'rest' };
+  return {
+    kind: 'list',
+    rows,
+    first: firstOpen(rows),
+    allDone: rows.every((row) => row.answer === 'done'),
+    moreCount: listing.more.length,
+  };
 }
 
 function emptyStack(date: CalendarDay): DayStack {
-  return {
-    date,
-    tasks: [],
-    heldBack: 0,
-    next: null,
-    restReason: null,
-    closedSowings: null,
-  };
+  return { date, ordered: [], next: null, restReason: null, closedSowings: null };
 }
 
 export function dayScreen(input: DayInput): DayScreen {
@@ -93,13 +85,18 @@ export function dayScreen(input: DayInput): DayScreen {
   const at = instantOn(today, input.clock);
   const answers = answersOn(input.log, today);
   const stack = buildDay(input.season, today, at, input.units, input.log) ?? emptyStack(today);
-  const stage = stageOf(stack, answers);
+  const listing = listDay(stack.ordered, input.listed, answers);
+  const stage = stageOf(listing);
   return {
     date: today,
     at,
     weather: weatherOf(input.season, today),
     stage,
-    countLine: dayCountLine(openCount(stack, answers), stack.tasks.length),
+    countLine: dayCountLine(
+      openCount(listing.rows),
+      listing.rows.length,
+      stage.kind === 'list' && stage.allDone,
+    ),
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,
     closedSowings: stack.closedSowings,
@@ -113,6 +110,8 @@ export function dayScreen(input: DayInput): DayScreen {
       away: input.away,
     }),
     ask: restAskFor(input.rest),
+    listed: listing.listed,
+    more: listing.more,
   };
 }
 

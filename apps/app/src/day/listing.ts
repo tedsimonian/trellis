@@ -1,0 +1,108 @@
+import { calendarDaySchema, type CalendarDay, type Task } from '@trellis/domain';
+import { z } from 'zod';
+
+import type { Answers } from '../model/answer-log';
+import { couldNotBeWritten } from '../model/drawn';
+import type { Answer } from '../model/job-answer';
+import { atMostOneUnwritable, DAY_MAX_CARDS } from './day';
+
+export interface ListedTask {
+  readonly id: string;
+  readonly headline: string;
+}
+
+export interface ListedDay {
+  readonly date: CalendarDay;
+  readonly tasks: readonly ListedTask[];
+}
+
+export interface OpenRow {
+  readonly answer: null;
+  readonly task: Task;
+}
+
+export interface AnsweredRow {
+  readonly answer: Answer;
+  readonly id: string;
+  readonly headline: string;
+}
+
+export type DayRow = OpenRow | AnsweredRow;
+
+export interface Listing {
+  readonly rows: readonly DayRow[];
+  readonly listed: readonly ListedTask[];
+  readonly more: readonly ListedTask[];
+}
+
+const listedDaySchema = z.object({
+  date: calendarDaySchema,
+  tasks: z.array(z.object({ id: z.string().min(1), headline: z.string() })),
+});
+
+export function listedDayFrom(stored: unknown, today: CalendarDay): ListedDay | null {
+  const parsed = listedDaySchema.safeParse(stored);
+  return parsed.success && parsed.data.date === today ? parsed.data : null;
+}
+
+function listedOf(task: Task): ListedTask {
+  return { id: task.id, headline: task.headline };
+}
+
+function openedFirst(entries: readonly ListedTask[], answers: Answers): number {
+  const at = entries.findIndex((entry) => answers[entry.id] === undefined);
+  return at === -1 ? entries.length : at;
+}
+
+function withWeather(
+  kept: readonly ListedTask[],
+  ordered: readonly Task[],
+  answers: Answers,
+): readonly ListedTask[] {
+  const held = new Set(kept.map((entry) => entry.id));
+  const arrived = ordered
+    .filter(
+      (task) => task.weather_dependent && !held.has(task.id) && answers[task.id] === undefined,
+    )
+    .map(listedOf);
+  const at = openedFirst(kept, answers);
+  return [...kept.slice(0, at), ...arrived, ...kept.slice(at)];
+}
+
+function moreFor(
+  ordered: readonly Task[],
+  listed: readonly ListedTask[],
+  answers: Answers,
+): readonly ListedTask[] {
+  const held = new Set(listed.map((entry) => entry.id));
+  const unwritableListed = ordered.some((task) => held.has(task.id) && couldNotBeWritten(task));
+  const waiting = ordered.filter((task) => !held.has(task.id) && answers[task.id] === undefined);
+  const allowed = unwritableListed ? waiting.filter((task) => !couldNotBeWritten(task)) : waiting;
+  return atMostOneUnwritable(allowed).slice(0, DAY_MAX_CARDS).map(listedOf);
+}
+
+function rowOf(
+  entry: ListedTask,
+  byId: ReadonlyMap<string, Task>,
+  answers: Answers,
+): DayRow | null {
+  const answer = answers[entry.id];
+  if (answer !== undefined) return { answer, id: entry.id, headline: entry.headline };
+  const task = byId.get(entry.id);
+  return task === undefined ? null : { answer: null, task };
+}
+
+export function listDay(
+  ordered: readonly Task[],
+  listedToday: ListedDay | null,
+  answers: Answers,
+): Listing {
+  const stored = listedToday === null ? [] : listedToday.tasks;
+  const byId = new Map(ordered.map((task) => [task.id, task]));
+  const fresh = atMostOneUnwritable(ordered).slice(0, DAY_MAX_CARDS).map(listedOf);
+  const kept = (stored.length === 0 ? fresh : withWeather(stored, ordered, answers)).filter(
+    (entry) => answers[entry.id] !== undefined || byId.has(entry.id),
+  );
+  const rows = kept.flatMap((entry) => rowOf(entry, byId, answers) ?? []);
+  return { rows, listed: kept, more: moreFor(ordered, kept, answers) };
+}

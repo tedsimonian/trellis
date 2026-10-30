@@ -4,11 +4,18 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { nearDayName } from '../model/calendar';
-import { GO_TO_GARDEN, REST_SENTENCE, filedOnLine, finishedSentence } from '../day/copy';
+import {
+  GO_TO_GARDEN,
+  MORE_FOR_TODAY,
+  REST_SENTENCE,
+  filedOnLine,
+  finishedSentence,
+} from '../day/copy';
 import type { NextThing } from '../day/day';
 import type { Season } from '../model/season';
 import type { Removal } from '../model/what-goes';
-import { askOn, noticeOn, type DayRow, type DayScreen, type Stage } from '../day/state';
+import { askOn, noticeOn, type DayScreen, type Stage } from '../day/state';
+import type { DayRow } from '../day/listing';
 import { confirmationOf } from '../day/confirmation';
 import { useAnswering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
@@ -48,6 +55,9 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
     },
+    finished: {
+      paddingTop: tokens.space.lg,
+    },
     footer: {
       gap: tokens.touch.gap,
       paddingBottom: tokens.space.md,
@@ -79,34 +89,17 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function StatementView({
-  stage,
+function RestStatement({
   next,
-  filed,
   restReason,
   closedSowings,
   today,
 }: {
-  readonly stage: Exclude<Stage, { readonly kind: 'working' }>;
   readonly next: NextThing | null;
-  readonly filed: CalendarDay | null;
   readonly today: CalendarDay;
   readonly restReason: string | null;
   readonly closedSowings: string | null;
 }): React.JSX.Element {
-  if (stage.kind === 'finished') {
-    return (
-      <Statement
-        detail={withClosedSowings(
-          filed === null ? null : filedOnLine(nearDayName(filed, today)),
-          closedSowings,
-        )}
-        next={next}
-        sentence={finishedSentence(stage.heldBack)}
-        today={today}
-      />
-    );
-  }
   return (
     <Statement
       detail={withClosedSowings(restReason, closedSowings)}
@@ -181,8 +174,13 @@ function OpenTask({
   );
 }
 
-function openTaskOf(rows: readonly DayRow[], first: Task, chosen: string | null): Task {
-  return rows.find((row) => row.answer === null && row.task.id === chosen)?.task ?? first;
+function openTaskOf(
+  rows: readonly DayRow[],
+  first: Task | null,
+  chosen: string | null,
+): Task | null {
+  const picked = rows.find((row) => row.answer === null && row.task.id === chosen);
+  return picked?.answer === null ? picked.task : first;
 }
 
 function DayList({
@@ -192,14 +190,17 @@ function DayList({
   ...opened
 }: Omit<OpenTaskProps, 'task'> & {
   readonly rows: readonly DayRow[];
-  readonly open: Task;
+  readonly open: Task | null;
   readonly onChoose: (taskId: string) => void;
 }): React.JSX.Element {
   return (
     <>
-      {rows.map(({ task, answer }) => {
-        if (answer !== null) return <AnsweredTaskRow answer={answer} key={task.id} task={task} />;
-        if (task.id === open.id) return <OpenTask key={task.id} task={task} {...opened} />;
+      {rows.map((row) => {
+        if (row.answer !== null) {
+          return <AnsweredTaskRow answer={row.answer} headline={row.headline} key={row.id} />;
+        }
+        const { task } = row;
+        if (task.id === open?.id) return <OpenTask key={task.id} task={task} {...opened} />;
         return (
           <ClosedTaskRow
             at={opened.at}
@@ -296,16 +297,12 @@ function SeasonSlot({
 
 function StillDay({
   screen,
-  stage,
   notice,
-  filed,
   today,
   onOpenGarden,
 }: {
   readonly screen: DayScreen;
-  readonly stage: Exclude<Stage, { readonly kind: 'working' }>;
   readonly notice: React.JSX.Element;
-  readonly filed: CalendarDay | null;
   readonly today: CalendarDay;
   readonly onOpenGarden: () => void;
 }): React.JSX.Element {
@@ -314,20 +311,47 @@ function StillDay({
     <>
       <View style={styles.stage}>
         {notice}
-        <StatementView
+        <RestStatement
           closedSowings={screen.closedSowings}
-          filed={filed}
           next={screen.next}
           restReason={screen.restReason}
-          stage={stage}
           today={today}
         />
       </View>
-      {stage.kind === 'rest' ? (
-        <View style={styles.footer}>
-          <ChoiceButton label={GO_TO_GARDEN} onPress={onOpenGarden} />
+      <View style={styles.footer}>
+        <ChoiceButton label={GO_TO_GARDEN} onPress={onOpenGarden} />
+      </View>
+    </>
+  );
+}
+
+function DayEnd({
+  screen,
+  stage,
+  filed,
+  today,
+  onMore,
+}: {
+  readonly screen: DayScreen;
+  readonly stage: Extract<Stage, { readonly kind: 'list' }>;
+  readonly filed: CalendarDay | null;
+  readonly today: CalendarDay;
+  readonly onMore: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      {stage.moreCount === 0 ? null : <ChoiceButton label={MORE_FOR_TODAY} onPress={onMore} />}
+      {stage.first !== null ? null : (
+        <View style={styles.finished}>
+          <Statement
+            detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
+            next={screen.next}
+            sentence={finishedSentence(stage.rows.length, stage.allDone, stage.moreCount)}
+            today={today}
+          />
         </View>
-      ) : null}
+      )}
     </>
   );
 }
@@ -364,7 +388,7 @@ function DayView({
           weather={screen.weather}
         />
         <DayCount label={screen.countLine} />
-        {stage.kind === 'working' ? (
+        {stage.kind === 'list' ? (
           <ScrollView contentContainerStyle={styles.list}>
             {notice}
             {screen.closedSowings === null ? null : (
@@ -383,16 +407,16 @@ function DayView({
               today={day.today}
               units={units}
             />
+            <DayEnd
+              filed={filed}
+              onMore={day.showMore}
+              screen={screen}
+              stage={stage}
+              today={day.today}
+            />
           </ScrollView>
         ) : (
-          <StillDay
-            filed={filed}
-            notice={notice}
-            onOpenGarden={onOpenGarden}
-            screen={screen}
-            stage={stage}
-            today={day.today}
-          />
+          <StillDay notice={notice} onOpenGarden={onOpenGarden} screen={screen} today={day.today} />
         )}
       </ContentBlock>
       <SeasonSlot

@@ -128,10 +128,13 @@ export function countWordCapitalised(count: number): string {
 
 export const SEASON_CONTROL_LABEL = 'Season';
 
-export function finishedSentence(heldBack: number): string {
-  if (heldBack <= 0) return EVERYTHING_FOR_TODAY;
-  return `${EVERYTHING_FOR_TODAY} ${String(heldBack)} more ${tasksWord(heldBack)} ${heldBack === 1 ? 'is' : 'are'} saved for tomorrow.`;
+export function finishedSentence(total: number, allDone: boolean, more: number): string {
+  if (allDone) return total === 1 ? 'All done.' : `All ${String(total)} done.`;
+  if (more > 0) return total === 1 ? 'Answered.' : `All ${String(total)} answered.`;
+  return EVERYTHING_FOR_TODAY;
 }
+
+export const MORE_FOR_TODAY = 'More for today';
 
 const EVERYTHING_FOR_TODAY = "That's all for today.";
 
@@ -162,13 +165,14 @@ function tasksWord(count: number): string {
   return count === 1 ? 'task' : 'tasks';
 }
 
-function allAnsweredLine(total: number): string {
-  return total === 1 ? ALL_DONE_FOR_TODAY : `All ${String(total)} done`;
+function allAnsweredLine(total: number, allDone: boolean): string {
+  if (allDone) return total === 1 ? ALL_DONE_FOR_TODAY : `All ${String(total)} done`;
+  return total === 1 ? 'Answered' : `All ${String(total)} answered`;
 }
 
-export function dayCountLine(open: number, total: number): string {
+export function dayCountLine(open: number, total: number, allDone: boolean): string {
   if (total <= 0) return NOTHING_TODAY;
-  if (open <= 0) return allAnsweredLine(total);
+  if (open <= 0) return allAnsweredLine(total, allDone);
   return open >= total
     ? `${String(total)} ${tasksWord(total)} today`
     : `${String(open)} of ${String(total)} left`;
