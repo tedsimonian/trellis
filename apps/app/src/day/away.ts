@@ -11,9 +11,10 @@ import {
 import { seasonEndedOn } from '@trellis/task-engine';
 import { z } from 'zod';
 
-import { daysBetween } from '../model/calendar';
+import { dayBounds, daysBetween } from '../model/calendar';
+import { settledTasks, type AnswerLog } from '../model/answer-log';
 import type { Season } from '../model/season';
-import type { Away, AwayCheckIn, AwayLoss } from '../model/away';
+import type { Away, AwayCheckIn, AwayLoss, AwayWhile } from '../model/away';
 
 export interface Absence {
   readonly from: CalendarDay;
@@ -90,6 +91,40 @@ function plantsThatFailed(season: Season): readonly FailedPlanting[] {
   );
 }
 
+function cropNameOf(season: Season, planting: Planting): string | null {
+  return season.crops.get(planting.crop_slug)?.common_name.toLowerCase() ?? null;
+}
+
+function isTold(planting: Planting): boolean {
+  return planting.status === 'active' || planting.status === 'failed';
+}
+
+function cropsInManySpaces(season: Season): ReadonlySet<string> {
+  const seen = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const space of season.spaces) {
+    for (const planting of space.plantings.filter(isTold)) {
+      const name = cropNameOf(season, planting);
+      if (name === null) continue;
+      const first = seen.get(name);
+      if (first === undefined) seen.set(name, space.id);
+      else if (first !== space.id) shared.add(name);
+    }
+  }
+  return shared;
+}
+
+type CropLabel = (space: GardenSpace, planting: Planting) => string | null;
+
+function cropLabelFor(season: Season): CropLabel {
+  const shared = cropsInManySpaces(season);
+  return (space, planting) => {
+    const name = cropNameOf(season, planting);
+    if (name === null) return null;
+    return shared.has(name) ? `${name} in ${space.name}` : name;
+  };
+}
+
 interface LostPlant {
   readonly name: string;
   readonly on: CalendarDay;
@@ -101,17 +136,23 @@ function lostOn(season: Season, failed: FailedPlanting, absence: Absence): Calen
   return on > absence.from && on <= absence.on ? on : null;
 }
 
-function lostPlant(season: Season, failed: FailedPlanting, absence: Absence): readonly LostPlant[] {
-  const { planting } = failed;
-  const crop = season.crops.get(planting.crop_slug);
+function lostPlant(
+  season: Season,
+  label: CropLabel,
+  failed: FailedPlanting,
+  absence: Absence,
+): readonly LostPlant[] {
+  const { space, planting } = failed;
+  const name = label(space, planting);
   const on = lostOn(season, failed, absence);
-  if (crop === undefined || on === null) return [];
+  if (name === null || on === null) return [];
   const lastClearNight = planting.last_clear_night ?? null;
-  return [{ name: crop.common_name.toLowerCase(), on, lastClearNight }];
+  return [{ name, on, lastClearNight }];
 }
 
 function lostPlants(season: Season, absence: Absence): readonly LostPlant[] {
-  return plantsThatFailed(season).flatMap((failed) => lostPlant(season, failed, absence));
+  const label = cropLabelFor(season);
+  return plantsThatFailed(season).flatMap((failed) => lostPlant(season, label, failed, absence));
 }
 
 function onlyOne<TValue>(values: readonly TValue[]): TValue | null {
@@ -148,21 +189,58 @@ function reportedOn(record: AwayRecord | null, today: CalendarDay): Absence | nu
   return reported !== null && reported.on === today ? reported : null;
 }
 
-function awayOf(season: Season, reported: Absence, days: number): Away {
+function grewIn(season: Season, absence: Absence): readonly string[] {
+  const label = cropLabelFor(season);
+  const names = season.spaces.flatMap((space) =>
+    space.plantings
+      .filter((planting) => planting.status === 'active')
+      .filter((planting) => (planting.started_on ?? absence.from) <= absence.from)
+      .flatMap((planting) => label(space, planting) ?? []),
+  );
+  return [...new Set(names)];
+}
+
+function passedIn(season: Season, log: AnswerLog, absence: Absence): number {
+  const from = dayBounds(absence.from)?.to.getTime();
+  const to = dayBounds(absence.on)?.from.getTime();
+  if (from === undefined || to === undefined) return 0;
+  const settled = settledTasks(log);
+  const ids = new Set<string>();
+  for (const day of season.days) {
+    if (day.date > absence.on) continue;
+    const withdrawn = new Set(day.withdrawn.map((candidate) => candidate.id));
+    for (const candidate of day.released) {
+      const end = candidate.window_end.getTime();
+      if (end > from && end <= to && !settled.has(candidate.id) && !withdrawn.has(candidate.id)) {
+        ids.add(candidate.id);
+      }
+    }
+  }
+  return ids.size;
+}
+
+function awayOf(season: Season, log: AnswerLog, reported: Absence, days: number): Away {
   if (seasonHasTurned(season, days)) return { kind: 'season_turned', since: reported.from };
+  const during: AwayWhile = {
+    grew: grewIn(season, reported),
+    passed: passedIn(season, log, reported),
+  };
   const lost = lostIn(season, reported);
-  return lost === null ? { kind: 'nothing_ended', days } : { kind: 'something_ended', days, lost };
+  return lost === null
+    ? { kind: 'nothing_ended', days, while: during }
+    : { kind: 'something_ended', days, lost, while: during };
 }
 
 export function awayFor(
   season: Season,
   record: AwayRecord | null,
   today: CalendarDay,
+  log: AnswerLog,
 ): Away | null {
   const reported = reportedOn(record, today);
   if (reported === null) return null;
   const days = daysBetween(reported.from, today) ?? 0;
-  return days < AWAY_FROM_DAYS ? null : awayOf(season, reported, days);
+  return days < AWAY_FROM_DAYS ? null : awayOf(season, log, reported, days);
 }
 
 export function awayCheckIn(season: Season, record: AwayRecord | null): AwayCheckIn | null {

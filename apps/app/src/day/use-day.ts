@@ -70,7 +70,7 @@ function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'openJobs'> 
     reachability,
     saveFailed,
     refusedJob,
-    away: awayFor(season, input.awayRecord, today),
+    away: awayFor(season, input.awayRecord, today, log),
     rest: input.rest,
     listed: input.listed,
   });

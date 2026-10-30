@@ -18,7 +18,7 @@ export function useRestWhileAway(): void {
   useEffect(() => {
     if (season === null || record === null || acted.current === clock) return;
     acted.current = clock;
-    const beds = bedsRestedWhileAway(awayFor(season, record, today), season.spaces);
+    const beds = bedsRestedWhileAway(awayFor(season, record, today, []), season.spaces);
     if (beds.length === 0) return;
     restWhileAway(
       beds.map((bed) => bed.id),

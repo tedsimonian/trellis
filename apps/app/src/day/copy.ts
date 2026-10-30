@@ -9,10 +9,10 @@ import {
 } from '@trellis/domain';
 import { completionWordsFor } from '@trellis/task-engine';
 
-import type { Away, AwayCheckIn, AwayLoss } from '../model/away';
+import type { Away, AwayCheckIn, AwayLoss, AwayWhile } from '../model/away';
 import type { Answer } from '../model/job-answer';
 import { dayAndMonth, monthName } from '../model/calendar';
-import { andList, countWord } from '../model/words';
+import { andList, countWord, sentenceCase } from '../model/words';
 
 const DATE_FROM_DAYS = 7;
 
@@ -268,8 +268,25 @@ export function awayLine(away: Away): string {
   if (away.kind === 'season_turned') {
     return `${YOU_HAVE_BEEN_AWAY} since ${monthName(away.since)}. ${SEASON_IS_OVER}`;
   }
-  const clause = awayForDays(away.days);
-  return away.kind === 'nothing_ended' ? clause : `${clause} ${lostToFrost(away.lost)}`;
+  const grew = away.while.grew.length > 0 ? [keptGrowing(away.while.grew)] : [];
+  const lost = away.kind === 'something_ended' ? [lostToFrost(away.lost)] : [];
+  const after = afterAwayLines(away.while, away.kind === 'nothing_ended');
+  return [awayForDays(away.days), ...grew, ...lost, ...after].join(' ');
+}
+
+const NOTHING_NEEDS_REDOING = 'Nothing needs redoing.';
+
+function afterAwayLines(during: AwayWhile, nothingEnded: boolean): readonly string[] {
+  if (during.passed > 0) return [passedWhileAway(during.passed)];
+  return nothingEnded ? [NOTHING_NEEDS_REDOING] : [];
+}
+
+function keptGrowing(crops: readonly string[]): string {
+  return `The ${andList(crops)} kept growing.`;
+}
+
+function passedWhileAway(count: number): string {
+  return `${sentenceCase(countWord(count))} ${count === 1 ? 'job' : 'jobs'} ran out while you were away.`;
 }
 
 const TELL_ME_WHAT_IS_GROWING = "Tell me what's still growing.";
