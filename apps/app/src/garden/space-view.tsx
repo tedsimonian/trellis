@@ -5,6 +5,7 @@ import { RESTING_BAND } from '../ui/band-appearance';
 import type { SpaceView } from './screen';
 import { Band } from '../ui/band';
 import { OutlineButton } from '../ui/controls';
+import { SetupCard } from './setup-card';
 import { NothingPlanted } from './nothing-planted';
 import { ContainerSections } from './container-sections';
 
@@ -54,16 +55,21 @@ export function SpaceViewBody({
   onOpenContainer = null,
   onOpenPlant = null,
   onStartAgain = null,
+  onOpenSetup = null,
 }: {
   readonly space: SpaceView;
   readonly onOpenContainer?: ((containerId: string) => void) | null;
   readonly onOpenPlant?: ((plantingId: string) => void) | null;
   readonly onStartAgain?: (() => void) | null;
+  readonly onOpenSetup?: ((spaceId: string) => void) | null;
 }): React.JSX.Element {
   return (
     <View style={styles.body}>
       {space.resting === null ? null : (
         <Band hue={RESTING_BAND.hue} mark={RESTING_BAND.mark} sentence={space.resting.line} />
+      )}
+      {space.setup === null || onOpenSetup === null ? null : (
+        <SetupCard onOpenSetup={onOpenSetup} setup={space.setup} />
       )}
       <RestingControl onStartAgain={onStartAgain} space={space} />
       <PlantsView onOpenContainer={onOpenContainer} onOpenPlant={onOpenPlant} space={space} />

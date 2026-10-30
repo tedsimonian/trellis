@@ -327,6 +327,8 @@ export const NOTHING_OUTSTANDING = 'You have everything these plants need.';
 
 export const SEE_WHAT_YOU_NEED = 'See the list';
 
+export const HIDE_THE_LIST = 'Hide';
+
 export const SAY_WHAT_YOU_HAVE = 'Tell me what you have and what you need.';
 
 export const PLAN_THIS_YEAR = 'Plan this year';
@@ -400,15 +402,8 @@ export const NOTHING_PLANTED = 'Nothing planted yet';
 
 export const NOTHING_PLANTED_SENTENCE = 'Add a plant to get started.';
 
-export function containerFloors(
-  depth: Measurement | null,
-  volume: Measurement | null,
-  units: UnitPreferences,
-): string | null {
-  const parts: string[] = [];
-  if (depth !== null) parts.push(`at least ${formatMeasurement(depth, units)} deep`);
-  if (volume !== null) parts.push(`holding ${formatMeasurement(volume, units)}`);
-  return parts.length === 0 ? null : parts.join(', ');
+export function holding(volume: Measurement, units: UnitPreferences): string {
+  return `holding ${formatMeasurement(volume, units)}`;
 }
 
 export function spacingLine(from: Measurement, to: Measurement, units: UnitPreferences): string {

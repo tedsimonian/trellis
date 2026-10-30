@@ -22,7 +22,8 @@ import { useDay, type DayHandle } from '../day/use-day';
 import { useRestNotice } from '../garden/use-rest-notice';
 import { gardenOf } from '../garden/garden';
 import { planYearCall, type PlanYearCall } from '../garden/plan-this-year';
-import { setupCall, type SetupCall } from '../garden/setup';
+import { useSetupCard } from '../day/use-setup-card';
+import { setupCall, unansweredPlantingIds, type SetupCall } from '../garden/setup';
 import { SetupCard } from '../garden/setup-card';
 import { useSeasonSheet } from '../season/use-sheet';
 import { usePlanMoved } from '../day/use-plan-moved';
@@ -221,6 +222,7 @@ interface SetupCards {
   readonly planYear: PlanYearCall | null;
   readonly onOpenSetup: (spaceId: string) => void;
   readonly onPlanYear: (spaceId: string) => void;
+  readonly onHideSetup: () => void;
 }
 
 interface DayViewProps {
@@ -241,10 +243,13 @@ function SetupCardsView({
   planYear,
   onOpenSetup,
   onPlanYear,
+  onHideSetup,
 }: SetupCards): React.JSX.Element {
   return (
     <>
-      {setup === null ? null : <SetupCard onOpenSetup={onOpenSetup} setup={setup} />}
+      {setup === null ? null : (
+        <SetupCard onHide={onHideSetup} onOpenSetup={onOpenSetup} setup={setup} />
+      )}
       {planYear === null ? null : <SetupCard onOpenSetup={onPlanYear} setup={planYear} />}
     </>
   );
@@ -443,6 +448,8 @@ function TasksDay({
   const sheet = useSeasonSheet(units);
   const screen = day.screen;
   const askAnswers = useRestAskAnswers(onResume);
+  const setupOnHand = setupCall(gardenOf(day.season), units);
+  const setupCard = useSetupCard(day.today, unansweredPlantingIds(gardenOf(day.season), units));
   usePlanMoved(noticeOn(screen), day.today, showing);
   useRestOffered(askOn(screen), day.today, showing);
 
@@ -455,10 +462,11 @@ function TasksDay({
       day={day}
       key={screen.date}
       cards={{
-        setup: setupCall(gardenOf(day.season), units),
+        setup: setupCard.onTasks ? setupOnHand : null,
         planYear: planYearCall(gardenOf(day.season), day.today),
         onOpenSetup: waysOut.onOpenSetup,
         onPlanYear: waysOut.onPlanYear,
+        onHideSetup: setupCard.hide,
       }}
       screen={screen}
       sheet={sheet}
