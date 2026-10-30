@@ -10,10 +10,13 @@ import {
   formatIsoDate,
   type FrostBand,
   type FrostDateBand,
+  type FreezeKilledTolerance,
   type FrostTolerance,
   fromDayOfYear,
   FROST_THRESHOLD_C,
   frostWasAnswered,
+  DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE,
+  KILLING_LOW_C,
   type GrowingPlace,
   MAX_DAY_OF_YEAR,
   parseIsoDate,
@@ -158,14 +161,11 @@ interface Wait {
   readonly average: CalendarDay;
   readonly forecastFrom: CalendarDay;
   readonly awaySince: CalendarDay | null;
+  readonly kills: (day: FrostAnsweredDay) => boolean;
 }
 
-function endsTheSeason(day: ForecastDay, forecastFrom: CalendarDay): boolean {
-  if (!frostWasAnswered(day)) return false;
-  return (
-    day.frost_band === 'high' ||
-    (day.date < forecastFrom && day.temperature_min_c <= FROST_THRESHOLD_C)
-  );
+function endsTheSeason(day: ForecastDay, wait: Wait): boolean {
+  return frostWasAnswered(day) && wait.kills(day);
 }
 
 function lastNightHeard(held: ForecastDay | undefined, wait: Wait): CalendarDay | null {
@@ -189,8 +189,7 @@ function unheardPastTheAverage(
 
 function endsTheWait(held: readonly ForecastDay[], wait: Wait): number {
   return held.findIndex(
-    (day, at) =>
-      endsTheSeason(day, wait.forecastFrom) || unheardPastTheAverage(held[at - 1], day, wait),
+    (day, at) => endsTheSeason(day, wait) || unheardPastTheAverage(held[at - 1], day, wait),
   );
 }
 
@@ -201,26 +200,58 @@ function lastClearBefore(held: readonly ForecastDay[], at: number): ForecastDay 
     .at(-1);
 }
 
+interface Ending {
+  readonly average: CalendarDay;
+  readonly kills: (day: FrostAnsweredDay) => boolean;
+}
+
+function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnEnd {
+  const held = [...season.weather.inDateOrder()].filter(
+    (day) => day.date >= autumnOpensOn(season.climate, year),
+  );
+  const wait: Wait = {
+    average: ending.average,
+    forecastFrom: season.forecastFrom,
+    awaySince: season.awaySince,
+    kills: ending.kills,
+  };
+  const at = endsTheWait(held, wait);
+  const stop = held[at];
+  if (stop !== undefined && endsTheSeason(stop, wait))
+    return { night: stop.date, lastClearNight: null };
+  const clear = lastClearBefore(held, at);
+  if (clear === undefined) return { night: ending.average, lastClearNight: null };
+  return { night: laterOf(nightAfter(clear.date), ending.average), lastClearNight: clear.date };
+}
+
 // Decision 0046: which night ends a tender plant, and what stands in when the weather shows no frost.
 export function firstAutumnFrostNight(
   season: SeasonWeather,
   calendar: Calendar,
   year: number,
 ): AutumnEnd {
-  const opens = autumnOpensOn(season.climate, year);
-  const held = [...season.weather.inDateOrder()].filter((day) => day.date >= opens);
-  const average = formatIsoDate(endOfTheGrowingSeason(season.climate, calendar, year));
-  const at = endsTheWait(held, {
-    average,
-    forecastFrom: season.forecastFrom,
-    awaySince: season.awaySince,
+  return autumnEnd(season, year, {
+    average: formatIsoDate(endOfTheGrowingSeason(season.climate, calendar, year)),
+    kills: (day) =>
+      day.frost_band === 'high' ||
+      (day.date < season.forecastFrom && day.temperature_min_c <= FROST_THRESHOLD_C),
   });
-  const stop = held[at];
-  if (stop !== undefined && endsTheSeason(stop, season.forecastFrom))
-    return { night: stop.date, lastClearNight: null };
-  const clear = lastClearBefore(held, at);
-  if (clear === undefined) return { night: average, lastClearNight: null };
-  return { night: laterOf(nightAfter(clear.date), average), lastClearNight: clear.date };
+}
+
+// Decision 0054: which night ends a frost-tolerant annual, or null where no night is cold enough.
+export function firstKillingFreezeNight(
+  season: SeasonWeather,
+  calendar: Calendar,
+  year: number,
+  tolerance: FreezeKilledTolerance,
+): AutumnEnd | null {
+  const killingLow = KILLING_LOW_C[tolerance];
+  if (season.climate.mean_annual_extreme_min_c > killingLow) return null;
+  const firstFrost = endOfTheGrowingSeason(season.climate, calendar, year);
+  return autumnEnd(season, year, {
+    average: formatIsoDate(addDays(firstFrost, DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE)),
+    kills: (day) => day.temperature_min_c <= killingLow,
+  });
 }
 
 export function usedLateFrostAnchor(

@@ -13,11 +13,13 @@ import {
 } from '@trellis/domain';
 
 import {
+  type AutumnEnd,
   endOfTheGrowingSeason,
   firstAutumnFrostNight,
+  firstKillingFreezeNight,
   type SeasonWeather,
 } from './frost-anchor.js';
-import { endsAtTheAutumnFrost } from './generate.js';
+import { endsAtTheAutumnFrost, hardFreezeToleranceOf } from './generate.js';
 import { advancedPlanting } from './stage.js';
 
 const HARVEST_TAKES_THE_WHOLE_PLANT: Readonly<Record<HarvestMethod, boolean>> = {
@@ -69,6 +71,63 @@ export function seasonEndedOn(
   );
 }
 
+function endedOn(crop: CropRecord, atTheEnd: Planting, end: AutumnEnd): Planting {
+  return {
+    ...atTheEnd,
+    status: statusAtTheEndOfTheSeason(crop, atTheEnd),
+    ended_on: end.night,
+    ...(end.lastClearNight === null ? {} : { last_clear_night: end.lastClearNight }),
+  };
+}
+
+interface Autumn {
+  readonly season: SeasonWeather;
+  readonly on: CalendarDay;
+}
+
+function plantingAfterTheFrost(
+  space: GardenSpace,
+  crop: CropRecord,
+  planting: Planting,
+  when: Autumn,
+): Planting {
+  const end = firstAutumnFrostNight(when.season, calendarOf(space), seasonYearOf(planting));
+  if (when.on <= end.night) return planting;
+  const atTheFrost = advancedPlanting(crop, planting, end.night);
+  if (!endsAtTheAutumnFrost(space, crop, atTheFrost)) return planting;
+  return endedOn(crop, atTheFrost, end);
+}
+
+function startedBefore(planting: Planting, end: AutumnEnd | null): end is AutumnEnd {
+  return end !== null && (planting.started_on ?? planting.stage_entered_on) <= end.night;
+}
+
+function freezeEnding(
+  space: GardenSpace,
+  crop: CropRecord,
+  planting: Planting,
+  season: SeasonWeather,
+): AutumnEnd | null {
+  const tolerance = hardFreezeToleranceOf(space, crop, planting);
+  if (tolerance === null) return null;
+  const end = firstKillingFreezeNight(season, calendarOf(space), seasonYearOf(planting), tolerance);
+  return startedBefore(planting, end) ? end : null;
+}
+
+function plantingAfterTheFreeze(
+  space: GardenSpace,
+  crop: CropRecord,
+  planting: Planting,
+  when: Autumn,
+): Planting {
+  const end = freezeEnding(space, crop, advancedPlanting(crop, planting, when.on), when.season);
+  if (end === null || when.on <= end.night) return planting;
+  const atTheFreeze = advancedPlanting(crop, planting, end.night);
+  return hardFreezeToleranceOf(space, crop, atTheFreeze) === null
+    ? planting
+    : endedOn(crop, atTheFreeze, end);
+}
+
 export function plantingAfterAutumn(
   space: GardenSpace,
   crop: CropRecord,
@@ -76,16 +135,10 @@ export function plantingAfterAutumn(
   season: SeasonWeather,
   on: CalendarDay,
 ): Planting {
-  const end = firstAutumnFrostNight(season, calendarOf(space), seasonYearOf(planting));
-  if (on <= end.night) return planting;
-  const atTheFrost = advancedPlanting(crop, planting, end.night);
-  if (!endsAtTheAutumnFrost(space, crop, atTheFrost)) return planting;
-  return {
-    ...atTheFrost,
-    status: statusAtTheEndOfTheSeason(crop, atTheFrost),
-    ended_on: end.night,
-    ...(end.lastClearNight === null ? {} : { last_clear_night: end.lastClearNight }),
-  };
+  const frosted = plantingAfterTheFrost(space, crop, planting, { season, on });
+  return frosted === planting
+    ? plantingAfterTheFreeze(space, crop, planting, { season, on })
+    : frosted;
 }
 
 function settledPlanting(
