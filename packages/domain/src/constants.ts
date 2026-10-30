@@ -56,6 +56,9 @@ export const VENTED_GREENHOUSE_MINIMUM_RISE_C = 5.6;
 // How far unheated glass moves the frost dates at each end of the season: decisions/0042.
 export const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
 
+// The coldest forecast night a tender plant goes into an unheated greenhouse in: decisions/0051.
+export const COLD_TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
+
 export const GREENHOUSE_SUNNY_DAY_FRACTION = unitInterval(0.5);
 
 /** Extension guidance puts tomato flower drop at 50 hour hot spells, which two days and the night between cover. */

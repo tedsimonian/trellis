@@ -1,23 +1,17 @@
 import {
   GREENHOUSE_SUNNY_DAY_FRACTION,
   VENTED_GREENHOUSE_MINIMUM_RISE_C,
-  WINDOW_BOUNDS_BY_FAMILY,
   type ForecastDay,
   type ForecastDays,
   type GardenSpace,
   type GreenhouseProfile,
-  type GreenhouseReading,
 } from '@trellis/domain';
 import type { CropRecord, GreenhouseTarget } from '@trellis/crop-schema/pure';
-
-const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 
 const READABLE_THERMOMETERS: ReadonlySet<GreenhouseProfile['thermometer']> = new Set([
   'min_max_thermometer',
   'digital_hygrometer',
 ]);
-
-const READING_STALE_HOURS = WINDOW_BOUNDS_BY_FAMILY['greenhouse.read'].minHours;
 
 export function greenhouseProfileOf(space: GardenSpace): GreenhouseProfile | null {
   if (space.exposure !== 'greenhouse') return null;
@@ -70,22 +64,6 @@ export function hasReadableThermometer(profile: GreenhouseProfile): boolean {
   return READABLE_THERMOMETERS.has(profile.thermometer);
 }
 
-export function readingAgeHours(readings: readonly GreenhouseReading[], at: Date): number | null {
-  let newest: number | null = null;
-  for (const reading of readings) {
-    const observed = new Date(reading.observed_at).getTime();
-    if (Number.isNaN(observed)) continue;
-    if (newest === null || observed > newest) newest = observed;
-  }
-  if (newest === null) return null;
-  return (at.getTime() - newest) / MILLISECONDS_PER_HOUR;
-}
-
-export function readingIsDue(readings: readonly GreenhouseReading[], at: Date): boolean {
-  const age = readingAgeHours(readings, at);
-  return age === null || age >= READING_STALE_HOURS;
-}
-
 export function heaterCoversNight(profile: GreenhouseProfile, outdoorMinC: number): boolean {
   if (profile.heating === 'none') return false;
   const setPoint = profile.heater_set_point_c;
@@ -95,4 +73,8 @@ export function heaterCoversNight(profile: GreenhouseProfile, outdoorMinC: numbe
 
 export function ventingIsManual(profile: GreenhouseProfile): boolean {
   return profile.ventilation === 'manual_vents_only';
+}
+
+export function isUnheated(space: GardenSpace): boolean {
+  return space.exposure === 'greenhouse' && (space.greenhouse?.heating ?? 'none') === 'none';
 }
