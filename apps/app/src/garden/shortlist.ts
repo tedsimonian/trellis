@@ -297,7 +297,8 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const fits = fitting
     .map(({ crop, report }) => ({
       crop,
-      reason: onTheShortlist.get(crop.slug) ?? leftOffReason(crop, purpose, offeredCrops, size, facts),
+      reason:
+        onTheShortlist.get(crop.slug) ?? leftOffReason(crop, purpose, offeredCrops, size, facts),
       report,
       struggle: null,
     }))
