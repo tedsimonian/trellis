@@ -274,7 +274,7 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
   }));
   const { daysLeft } = seasonPosition(input.season, input.date);
   const thisMonth = monthKey(input.date);
-  const left = jobs.filter((job) => !job.done && monthKey(job.due) <= thisMonth).length;
+  const left = jobs.filter((job) => !job.done && monthKey(job.due) === thisMonth).length;
   return {
     title: SEASON_TITLE,
     meta: seasonMeta(daysLeft, left),
