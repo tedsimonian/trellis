@@ -91,6 +91,40 @@ function plantsThatFailed(season: Season): readonly FailedPlanting[] {
   );
 }
 
+function cropNameOf(season: Season, planting: Planting): string | null {
+  return season.crops.get(planting.crop_slug)?.common_name.toLowerCase() ?? null;
+}
+
+function isTold(planting: Planting): boolean {
+  return planting.status === 'active' || planting.status === 'failed';
+}
+
+function cropsInManySpaces(season: Season): ReadonlySet<string> {
+  const seen = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const space of season.spaces) {
+    for (const planting of space.plantings.filter(isTold)) {
+      const name = cropNameOf(season, planting);
+      if (name === null) continue;
+      const first = seen.get(name);
+      if (first === undefined) seen.set(name, space.id);
+      else if (first !== space.id) shared.add(name);
+    }
+  }
+  return shared;
+}
+
+type CropLabel = (space: GardenSpace, planting: Planting) => string | null;
+
+function cropLabelFor(season: Season): CropLabel {
+  const shared = cropsInManySpaces(season);
+  return (space, planting) => {
+    const name = cropNameOf(season, planting);
+    if (name === null) return null;
+    return shared.has(name) ? `${name} in ${space.name}` : name;
+  };
+}
+
 interface LostPlant {
   readonly name: string;
   readonly on: CalendarDay;
@@ -102,17 +136,23 @@ function lostOn(season: Season, failed: FailedPlanting, absence: Absence): Calen
   return on > absence.from && on <= absence.on ? on : null;
 }
 
-function lostPlant(season: Season, failed: FailedPlanting, absence: Absence): readonly LostPlant[] {
-  const { planting } = failed;
-  const crop = season.crops.get(planting.crop_slug);
+function lostPlant(
+  season: Season,
+  label: CropLabel,
+  failed: FailedPlanting,
+  absence: Absence,
+): readonly LostPlant[] {
+  const { space, planting } = failed;
+  const name = label(space, planting);
   const on = lostOn(season, failed, absence);
-  if (crop === undefined || on === null) return [];
+  if (name === null || on === null) return [];
   const lastClearNight = planting.last_clear_night ?? null;
-  return [{ name: crop.common_name.toLowerCase(), on, lastClearNight }];
+  return [{ name, on, lastClearNight }];
 }
 
 function lostPlants(season: Season, absence: Absence): readonly LostPlant[] {
-  return plantsThatFailed(season).flatMap((failed) => lostPlant(season, failed, absence));
+  const label = cropLabelFor(season);
+  return plantsThatFailed(season).flatMap((failed) => lostPlant(season, label, failed, absence));
 }
 
 function onlyOne<TValue>(values: readonly TValue[]): TValue | null {
@@ -150,11 +190,12 @@ function reportedOn(record: AwayRecord | null, today: CalendarDay): Absence | nu
 }
 
 function grewIn(season: Season, absence: Absence): readonly string[] {
+  const label = cropLabelFor(season);
   const names = season.spaces.flatMap((space) =>
     space.plantings
       .filter((planting) => planting.status === 'active')
       .filter((planting) => (planting.started_on ?? absence.from) <= absence.from)
-      .flatMap((planting) => season.crops.get(planting.crop_slug)?.common_name.toLowerCase() ?? []),
+      .flatMap((planting) => label(space, planting) ?? []),
   );
   return [...new Set(names)];
 }

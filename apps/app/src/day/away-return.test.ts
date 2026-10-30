@@ -69,3 +69,46 @@ void test('a job whose last day was the day the gardener last opened the app did
     while: { grew: [], passed: 1 },
   });
 });
+
+void test('a crop in two spaces is named by its space when one lived and one was lost', () => {
+  const openedOn = calendarDay('2026-05-01');
+  const today = calendarDay('2026-05-10');
+  const basil = (id: string, container: string, status: string) => ({
+    id,
+    container_id: container,
+    crop_slug: 'basil',
+    status,
+    started_on: '2026-04-20',
+  });
+  const season = {
+    spaces: [
+      {
+        id: 'pot',
+        name: 'the pot',
+        exposure: 'indoor',
+        plantings: [basil('p1', 'c1', 'active')],
+      },
+      {
+        id: 'bed',
+        name: 'the bed',
+        exposure: 'indoor',
+        plantings: [
+          { ...basil('p2', 'c2', 'failed'), ended_on: '2026-05-05' },
+          { ...basil('p3', 'c2', 'active'), crop_slug: 'radish' },
+        ],
+      },
+    ],
+    crops: new Map([
+      ['basil', { common_name: 'Basil' }],
+      ['radish', { common_name: 'Radish' }],
+    ]),
+    days: [],
+  } as unknown as Season;
+  const record = { openedOn: today, reported: { from: openedOn, on: today }, checkIn: null };
+  const away = awayFor(season, record, today, []);
+  assert.ok(away !== null);
+  assert.equal(
+    awayLine(away),
+    "You've been away 9 days. The basil in the pot and radish kept growing. The basil in the bed died in the frost on May 5.",
+  );
+});
