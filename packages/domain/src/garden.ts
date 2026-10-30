@@ -260,7 +260,6 @@ export const greenhouseReadingSchema = z.strictObject({
   observed_at: z.string().min(1),
   source: greenhouseReadingSourceSchema,
 });
-export type GreenhouseReading = z.infer<typeof greenhouseReadingSchema>;
 
 export const supplyMarkSchema = z.strictObject({
   supply: supplyKindSchema,

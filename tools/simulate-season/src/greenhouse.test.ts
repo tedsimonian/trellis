@@ -140,6 +140,51 @@ await test('a greenhouse with no thermometer is quoted no temperature to hold', 
   for (const vent of vents) assert.ok(vent.template_id.endsWith('_unread'));
 });
 
+await test('no greenhouse asks the gardener to read a thermometer', () => {
+  const ever = [growing, fitted({ heating: 'frost_free_heater' }, growing)].flatMap((space) =>
+    released(space).filter((candidate) => candidate.template_id.startsWith('greenhouse.read')),
+  );
+  assert.deepEqual(ever, []);
+});
+
+await test('an unheated greenhouse is told when to vent and given no night target', () => {
+  const cards = released(growing).filter(
+    (candidate) => candidate.family === 'greenhouse.condition',
+  );
+  assert.ok(cards.length > 0);
+  for (const card of cards) {
+    assert.equal(card.template_id, 'greenhouse.condition.vent_above');
+    assert.deepEqual(Object.keys(card.slot_values), ['day_temp_max']);
+  }
+});
+
+await test('a heated greenhouse keeps its day and night targets', () => {
+  const cards = released(fitted({ heating: 'frost_free_heater' }, growing)).filter(
+    (candidate) => candidate.family === 'greenhouse.condition',
+  );
+  assert.ok(cards.length > 0);
+  for (const card of cards) assert.equal(card.template_id, 'greenhouse.condition.hold_band');
+});
+
+function lowestNightAhead(on: string): number {
+  const last = formatIsoDate(addDays(parseIsoDate(on), 6));
+  return Math.min(
+    ...recording.days
+      .filter((day) => day.date >= on && day.date <= last)
+      .map((day) => day.temperature_min_c),
+  );
+}
+
+await test('a tender plant goes into an unheated greenhouse only when the nights allow', () => {
+  const plantOuts = released(growing).filter((candidate) => candidate.family === 'transplant');
+  assert.ok(plantOuts.length > 0);
+  for (const card of plantOuts) assert.ok(lowestNightAhead(card.on) >= 10, card.on);
+  const [first] = plantOuts;
+  assert.ok(first);
+  assert.ok(lowestNightAhead('2027-04-20') < 10);
+  assert.ok(first.on > '2027-04-20');
+});
+
 await test('a greenhouse sowing card states no soil temperature', () => {
   const sowings = released(lettuceSownIn(fitted({ heating: 'none' }))).filter(
     (candidate) => candidate.family === 'sow.direct',

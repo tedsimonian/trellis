@@ -13,6 +13,7 @@ import {
   type ForecastSpan,
   formatIsoDate,
   formatMeasurement,
+  COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
   FROST_BAND_LOOKAHEAD_DAYS,
   FROST_TOLERANCE_VALUES,
   type FrostAnsweredDay,
@@ -126,9 +127,8 @@ import {
   greenhouseProfileOf,
   hasReadableThermometer,
   heaterCoversNight,
+  isUnheated,
   lastDayOfTheVentingSpell,
-  readingAgeHours,
-  readingIsDue,
   ventingIsManual,
   type VentCeiling,
 } from './greenhouse.js';
@@ -1309,7 +1309,29 @@ function transplantHold(
   if (passDay(context).getTime() < plantOut.getTime()) {
     return `the plants go out on ${formatIsoDate(plantOut)}, once the frosts have finished`;
   }
-  return null;
+  return coldNightHold(context, crop, planting);
+}
+
+function isColdTender(crop: CropRecord, planting: Planting): boolean {
+  const tolerance = frostToleranceAtStage(crop, planting);
+  return tolerance === 'tender' || tolerance === 'very_tender';
+}
+
+function coldNightHold(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+): string | null {
+  if (!isUnheated(context.space) || !isColdTender(crop, planting)) return null;
+  const week = context.forecast.days.narrowedTo(
+    context.today,
+    formatIsoDate(addDays(passDay(context), DAYS_PER_WEEK - 1)),
+  );
+  const cold = [...week.inDateOrder()].find(
+    (day) => day.temperature_min_c < COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
+  );
+  if (cold === undefined) return null;
+  return `the forecast low on ${cold.date} is ${stated(context, cold.temperature_min_c, 'C')}, and an unheated greenhouse stays that cold at night, which is too cold for a tender plant to go out`;
 }
 
 function notYetGrownHold(crop: CropRecord, planting: Planting): string | null {
@@ -2277,6 +2299,7 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
   const { crop, planting } = item;
   const target = conditionTargetFor(builder, item);
   if (target === undefined) return;
+  const unheated = isUnheated(context.space);
   const stageDays = stageDaysOf(crop, planting.current_stage_key);
   const bounds = windowFor('greenhouse.condition', passDay(context), stageDays);
 
@@ -2284,15 +2307,17 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
     planting_id: planting.id,
     family: 'greenhouse.condition',
     rule_id: 'greenhouse.condition.hold_band',
-    template_id: 'greenhouse.condition.hold_band',
-    slot_values: {
-      plant_name: crop.common_name.toLowerCase(),
-      day_temp_min: target.air_temp_day_c.min,
-      day_temp_max: target.air_temp_day_c.max,
-      night_temp_min: target.air_temp_night_c.min,
-      night_temp_max: target.air_temp_night_c.max,
-      damage_temp_min: target.damage_temp_min_c,
-    },
+    template_id: unheated ? 'greenhouse.condition.vent_above' : 'greenhouse.condition.hold_band',
+    slot_values: unheated
+      ? { day_temp_max: target.air_temp_day_c.max }
+      : {
+          plant_name: crop.common_name.toLowerCase(),
+          day_temp_min: target.air_temp_day_c.min,
+          day_temp_max: target.air_temp_day_c.max,
+          night_temp_min: target.air_temp_night_c.min,
+          night_temp_max: target.air_temp_night_c.max,
+          damage_temp_min: target.damage_temp_min_c,
+        },
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
@@ -2782,51 +2807,6 @@ function pushOrHoldVent(
   });
 }
 
-function ruleGreenhouseRead(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  const { context } = builder;
-  const profile = greenhouseProfileOf(context.space);
-  if (profile === null || !hasReadableThermometer(profile)) return;
-
-  const speaker = items.find((entry) => entry.planting.status === 'active');
-  if (speaker === undefined) return;
-
-  const readings = context.space.greenhouse_readings;
-  if (!readingIsDue(readings, context.at)) {
-    const age = readingAgeHours(readings, context.at) ?? 0;
-    hold(
-      builder,
-      'greenhouse.read',
-      speaker,
-      `the greenhouse was read ${String(Math.round(age))} hours ago, which is recent enough to still be worth something`,
-    );
-    return;
-  }
-  pushGreenhouseRead(builder, speaker);
-}
-
-function pushGreenhouseRead(builder: Builder, speaker: ResolvedPlanting): void {
-  const { context } = builder;
-  const bounds = windowFor('greenhouse.read', passDay(context), 1);
-  push(builder, {
-    planting_id: speaker.planting.id,
-    family: 'greenhouse.read',
-    rule_id: 'greenhouse.read.min_max',
-    template_id: 'greenhouse.read.min_max',
-    slot_values: { plant_name: speaker.crop.common_name.toLowerCase() },
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    justification: {
-      crop_fields: [],
-      crop_version: speaker.crop.version,
-      weather_rows: [],
-      observations: [],
-      precondition:
-        'the greenhouse still holds no reading fresher than the window one stays useful for',
-    },
-  });
-}
-
 const FINISHED_QUESTION_DAYS = 7;
 
 const FINISHED_TEMPLATE = {
@@ -3084,7 +3064,6 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
   ruleGreenhouseVent,
   ruleAcquire,
   ruleObserveStage,
-  ruleGreenhouseRead,
   (builder) => {
     ruleConfirm(builder);
   },

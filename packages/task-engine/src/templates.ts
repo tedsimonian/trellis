@@ -37,7 +37,6 @@ export type WorkGroup =
   | 'heat.protect'
   | 'greenhouse.condition.hold_band'
   | 'greenhouse.vent'
-  | 'greenhouse.read'
   | 'graft'
   | 'acquire.seed'
   | 'acquire.plant'
@@ -1224,6 +1223,27 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: true,
     fallback_clauses: {},
   },
+  {
+    id: 'greenhouse.condition.vent_above',
+    family: 'greenhouse.condition',
+    work_group: 'greenhouse.condition.hold_band',
+    required_slots: ['day_temp_max'],
+    measurement_slots: { day_temp_max: TEMPERATURE },
+    headline: 'Open the vents above {day_temp_max}',
+    card_body: 'Close them before dark.',
+    instructions: [
+      'Open the vents when the greenhouse goes above {day_temp_max}.',
+      "Close them before dark to hold the day's warmth.",
+    ].join('\n'),
+    diary: {
+      headline: 'Vented the greenhouse',
+      note: 'Opened above {day_temp_max}, closed before dark.',
+    },
+    success_criterion: 'The greenhouse stays at or below {day_temp_max} by day.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
   ...ventTemplates({
     suffix: '',
     required: ['plant_name', 'outdoor_max', 'crop_ceiling'],
@@ -1236,30 +1256,6 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     body: "It'll reach {outdoor_max} outside {when}, with lots of sun. A closed greenhouse gets much hotter.",
     why: 'A closed greenhouse gets much hotter than that, and a hot greenhouse wilts the {plant_name} by the afternoon.',
   }),
-  {
-    id: 'greenhouse.read.min_max',
-    family: 'greenhouse.read',
-    work_group: 'greenhouse.read',
-    required_slots: ['plant_name'],
-    measurement_slots: {},
-    headline: 'Read the greenhouse thermometer',
-    card_body:
-      'Tell me the highest and lowest temperatures since you last reset it. Then reset it.',
-    instructions: [
-      'Check the thermometer in the greenhouse and tell me the highest and lowest it has reached since you last reset it.',
-      'Then reset it, so the next reading starts fresh.',
-      "It's the only way I can tell if the {plant_name} is in the right temperature range. The forecast can't see inside.",
-    ].join('\n'),
-    diary: {
-      headline: 'Read the greenhouse thermometer',
-      note: 'The high and the low since the last reset, and the thermometer reset again.',
-    },
-    success_criterion:
-      'The thermometer shows a single reading again instead of two. That tells you the reset worked.',
-    model_writable_slots: [],
-    safety_critical: true,
-    fallback_clauses: {},
-  },
   {
     id: 'water.indoor.until_it_drains',
     family: 'water.indoor',

@@ -12,7 +12,7 @@ import {
   type Task,
   type TaskCandidate,
 } from '@trellis/domain';
-import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { CropRecord, GreenhouseTarget } from '@trellis/crop-schema/pure';
 
 import { speaksForTheCandidatesDay } from './answered-day.js';
 import { silencingField } from './confidence.js';
@@ -191,6 +191,11 @@ function rejectForSafety(candidate: TaskCandidate, template: TaskTemplate): stri
   return null;
 }
 
+function nightMatches(candidate: TaskCandidate, target: GreenhouseTarget): boolean {
+  const night = numericSlot(candidate.slot_values, 'night_temp_min');
+  return night === undefined || night === target.air_temp_night_c.min;
+}
+
 function rejectForGreenhouseProvenance(candidate: TaskCandidate, crop: CropRecord): string | null {
   if (candidate.family !== 'greenhouse.condition') return null;
   const cited = candidate.justification.crop_fields.find((path) =>
@@ -203,8 +208,7 @@ function rejectForGreenhouseProvenance(candidate: TaskCandidate, crop: CropRecor
   const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
   if (target === undefined) return `the cited greenhouse target ${cited} is not in the crop record`;
   const day = numericSlot(candidate.slot_values, 'day_temp_max');
-  const night = numericSlot(candidate.slot_values, 'night_temp_min');
-  if (day !== target.air_temp_day_c.max || night !== target.air_temp_night_c.min) {
+  if (day !== target.air_temp_day_c.max || !nightMatches(candidate, target)) {
     return 'the greenhouse temperatures in the task do not match the curated target row';
   }
   return null;
