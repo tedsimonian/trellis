@@ -690,7 +690,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           max: 120,
         },
         ripeness_cues: [
-          'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+          'The plant has six to eight leaves on it',
           'Cut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut',
         ],
         overripe_cost:
@@ -2683,7 +2683,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 1.1,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -2715,7 +2714,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
-            rain_depth: 2.3,
           },
           weather_dependent: true,
           window_start: '2026-08-18T00:00:00.000Z',
@@ -2819,7 +2817,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 1.5,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -2848,6 +2845,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -2905,7 +2903,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 1.3,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -2937,7 +2934,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
-            rain_depth: 1.3,
           },
           weather_dependent: true,
           window_start: '2026-08-20T00:00:00.000Z',
@@ -3017,7 +3013,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3049,7 +3044,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
-            rain_depth: 1.2,
           },
           weather_dependent: true,
           window_start: '2026-08-22T00:00:00.000Z',
@@ -3085,7 +3079,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 1.2,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3122,7 +3115,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 1.2,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3154,7 +3146,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
-            rain_depth: 1.2,
           },
           weather_dependent: true,
           window_start: '2026-08-24T00:00:00.000Z',
@@ -3186,10 +3177,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-08-25T00:00:00.000Z',
@@ -3247,7 +3237,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3276,6 +3265,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -3309,7 +3299,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3370,10 +3359,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-08-28T00:00:00.000Z',
@@ -3431,7 +3419,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3512,10 +3499,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-08-31T00:00:00.000Z',
@@ -3563,7 +3549,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3595,7 +3580,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-01T00:00:00.000Z',
@@ -3689,10 +3673,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-03T00:00:00.000Z',
@@ -3743,7 +3726,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3772,6 +3754,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -3821,7 +3804,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3898,7 +3880,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3951,10 +3932,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-06T00:00:00.000Z',
@@ -4028,7 +4008,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4060,7 +4039,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-07T00:00:00.000Z',
@@ -4130,10 +4108,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-09T00:00:00.000Z',
@@ -4158,7 +4135,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4190,7 +4166,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-09T00:00:00.000Z',
@@ -4238,7 +4213,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4317,7 +4291,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4346,6 +4319,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -4419,10 +4393,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-12T00:00:00.000Z',
@@ -4447,7 +4420,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4500,7 +4472,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4532,7 +4503,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-13T00:00:00.000Z',
@@ -4606,7 +4576,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4659,10 +4628,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-15T00:00:00.000Z',
@@ -4687,7 +4655,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4740,7 +4707,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4772,7 +4738,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-16T00:00:00.000Z',
@@ -4820,7 +4785,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4873,10 +4837,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-18T00:00:00.000Z',
@@ -4901,7 +4864,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4980,7 +4942,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5009,6 +4970,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -5061,7 +5023,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-19T00:00:00.000Z',
@@ -5109,7 +5070,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5162,10 +5122,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-21T00:00:00.000Z',
@@ -5190,7 +5149,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5269,7 +5227,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5301,7 +5258,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-22T00:00:00.000Z',
@@ -5349,7 +5305,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5402,10 +5357,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-24T00:00:00.000Z',
@@ -5430,7 +5384,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5483,7 +5436,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5515,7 +5467,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-25T00:00:00.000Z',
@@ -5563,7 +5514,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5616,10 +5566,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-27T00:00:00.000Z',
@@ -5670,7 +5619,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5699,6 +5647,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -5727,7 +5676,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-27T00:00:00.000Z',
@@ -5775,7 +5723,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5852,7 +5799,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5884,7 +5830,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-09-29T00:00:00.000Z',
@@ -5932,10 +5877,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-30T00:00:00.000Z',
@@ -6009,7 +5953,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6041,7 +5984,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-10-01T00:00:00.000Z',
@@ -6135,10 +6077,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-10-03T00:00:00.000Z',
@@ -6163,7 +6104,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6216,7 +6156,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6295,7 +6234,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6324,6 +6262,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -6373,10 +6312,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-10-06T00:00:00.000Z',
@@ -6401,7 +6339,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6454,7 +6391,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6557,7 +6493,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6610,10 +6545,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-10-09T00:00:00.000Z',
@@ -6638,7 +6572,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6691,7 +6624,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6723,7 +6655,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-10-10T00:00:00.000Z',
@@ -6771,7 +6702,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6824,10 +6754,9 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'basil',
             container_label: 'your back raised bed',
-            ripeness_cue:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting',
+            ripeness_cue: 'The plant has six to eight leaves on it',
             ripeness_detail:
-              'The plant has six to eight leaves on it. That is the first cut, about six weeks after planting\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-10-12T00:00:00.000Z',
@@ -6852,7 +6781,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6931,7 +6859,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6960,6 +6887,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -6988,7 +6916,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
-            rain_depth: 0,
           },
           weather_dependent: true,
           window_start: '2026-10-13T00:00:00.000Z',
@@ -7036,7 +6963,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'cherry tomato',
             container_label: 'your grow bags by the fence',
-            rain_depth: 0,
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,

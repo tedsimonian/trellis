@@ -80,7 +80,6 @@ const THINNING: TaskTechnique = {
   method: [
     'Pull the weaker seedling of each close pair and leave the stronger one standing.',
     "Do it when the soil is damp. Pinch or snip each one at soil level instead of pulling, so the roots you keep aren't disturbed.",
-    'It feels wasteful, but crowded seedlings all grow weak.',
   ].join(' '),
 };
 
@@ -223,13 +222,12 @@ function finishedTemplate(id: string): TaskTemplate {
     headline: 'Is the {plant_name} finished?',
     card_body: body,
     instructions: [
-      "Go and look at the {plant_name}, and tell me whether it's done for this year.",
-      "If it's finished, I'll stop planning for it. I'll also ask whether you want it removed from your garden. You can answer those differently. You can keep a finished plant in the ground, for example to save its seeds.",
-      "If there's more to come, say so and I'll leave it alone and stop asking.",
-      "Until you answer, I'll keep asking you to water and pick it.",
+      'Look at the {plant_name}. Is it done for this year?',
+      "If it is, I'll stop planning for it.",
+      "If there's more to come, I'll stop asking.",
     ].join('\n'),
     success_criterion:
-      "The {plant_name} stops asking for water and picking once you say it's done. It keeps asking while you say there's more to come.",
+      "The {plant_name} stops asking for water and picking once you say it's done.",
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -265,9 +263,9 @@ const SOWN_IN_A_PLANTER: SowingShape = {
   required: ['plants_per_container'],
   measured: {},
   cardBody:
-    'Sow a few seeds in {container_label}, about {sow_depth} deep. Keep the strongest {plants_per_container} {plants_per_container:seedling|seedlings} in each planter.',
+    'Sow seeds in {container_label}, about {sow_depth} deep. Later, thin to {plants_per_container} {plants_per_container:seedling|seedlings}.',
   successCriterion:
-    'Seedlings come up in each planter. Bare soil usually means the seed went in too deep.',
+    'Seedlings come up in the planter. Bare soil usually means the seed went in too deep.',
 };
 
 const SOW_IN_A_BED: readonly string[] = [
@@ -277,9 +275,9 @@ const SOW_IN_A_BED: readonly string[] = [
 ];
 
 const SOW_IN_A_PLANTER: readonly string[] = [
-  'Press a few seeds about {sow_depth} deep into damp potting mix in each planter.',
+  'Press the seeds about {sow_depth} deep into damp potting mix.',
   'Cover them and keep the mix damp.',
-  'When the seedlings have their first true leaves, thin to the strongest {plants_per_container} {plants_per_container:seedling|seedlings} in each planter.',
+  'When the seedlings have their first true leaves, thin to the strongest {plants_per_container} {plants_per_container:seedling|seedlings}.',
 ];
 
 const SOW_UNDER_GLASS: readonly string[] = [
@@ -713,16 +711,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
-      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
+      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
     instructions: [
       '{connective_weather_clause}',
-      'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as it was growing before.',
+      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
       'Firm the mix around the roots.',
       'Water until water runs from the bottom.',
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
+      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
@@ -737,17 +735,10 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'water.outdoor.dry_spell',
     family: 'water.outdoor',
     work_group: 'water.outdoor',
-    required_slots: [
-      'plant_name',
-      'container_label',
-      'water_depth',
-      'water_per_area',
-      'rain_depth',
-    ],
+    required_slots: ['plant_name', 'container_label', 'water_depth', 'water_per_area'],
     measurement_slots: {
       water_depth: MILLIMETRES,
       water_per_area: WATER_OVER_AREA,
-      rain_depth: MILLIMETRES,
     },
     headline: 'Water the {plant_name}',
     card_body:
@@ -767,8 +758,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
-      connective_weather_clause:
-        "Only {rain_depth} of rain is forecast over the next few days, which isn't enough for this plant.",
+      connective_weather_clause: "There isn't enough rain in the forecast for this plant.",
     },
   },
   {
@@ -780,13 +770,11 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       'container_label',
       'water_depth',
       'water_per_area',
-      'rain_depth',
       'fault_names',
     ],
     measurement_slots: {
       water_depth: MILLIMETRES,
       water_per_area: WATER_OVER_AREA,
-      rain_depth: MILLIMETRES,
     },
     headline: 'Water the {plant_name}',
     card_body:
@@ -807,16 +795,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
-      connective_weather_clause:
-        "Only {rain_depth} of rain is forecast over the next few days, which isn't enough for this plant.",
+      connective_weather_clause: "There isn't enough rain in the forecast for this plant.",
     },
   },
   {
     id: 'water.outdoor.planter_dry_spell',
     family: 'water.outdoor',
     work_group: 'water.outdoor',
-    required_slots: ['plant_name', 'container_label', 'rain_depth'],
-    measurement_slots: { rain_depth: MILLIMETRES },
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
     headline: 'Water the {plant_name}',
     card_body:
       'Water {container_label} until water runs from the bottom. Aim at the base of the plants, not the leaves.',
@@ -835,16 +822,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
-      connective_weather_clause:
-        "Only {rain_depth} of rain is forecast over the next few days, which isn't enough for this plant.",
+      connective_weather_clause: "There isn't enough rain in the forecast for this plant.",
     },
   },
   {
     id: 'water.outdoor.planter_keep_it_even',
     family: 'water.outdoor',
     work_group: 'water.outdoor',
-    required_slots: ['plant_name', 'container_label', 'rain_depth', 'fault_names'],
-    measurement_slots: { rain_depth: MILLIMETRES },
+    required_slots: ['plant_name', 'container_label', 'fault_names'],
+    measurement_slots: {},
     headline: 'Water the {plant_name}',
     card_body: 'Water {container_label} until it drains. Steady watering prevents {fault_names}.',
     instructions: [
@@ -862,26 +848,23 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
-      connective_weather_clause:
-        "Only {rain_depth} of rain is forecast over the next few days, which isn't enough for this plant.",
+      connective_weather_clause: "There isn't enough rain in the forecast for this plant.",
     },
   },
   {
     id: 'thin.seedlings_planter',
     family: 'thin',
     work_group: 'thin.seedlings',
-    required_slots: ['plant_name', 'plants_per_container'],
+    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
     measurement_slots: {},
     headline: 'Thin the {plant_name} seedlings',
     card_body:
-      'Pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left in each planter.',
-    instructions: [
-      'Pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing in each planter.',
-      'It feels wasteful, but crowded seedlings all grow weak.',
-    ].join('\n'),
+      'In {container_label}, pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left.',
+    instructions:
+      'In {container_label}, pull out the smaller seedlings so the strongest {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing.',
     diary: {
       headline: 'Thinned the {plant_name} seedlings',
-      note: 'The strongest {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing in each planter.',
+      note: 'The strongest {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing in {container_label}.',
     },
     success_criterion:
       "What's left standing has light and room on every side. It thickens up over the next week or two instead of stretching upward.",
@@ -899,10 +882,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     headline: 'Thin the {plant_name} seedlings',
     card_body:
       'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
-    instructions: [
+    instructions:
       'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
-      'It feels wasteful, but crowded seedlings all grow weak.',
-    ].join('\n'),
     diary: {
       headline: 'Thinned the {plant_name} seedlings',
       note: 'The ones left standing are about {spacing} apart.',
@@ -918,23 +899,23 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'pot_on.into_a_bigger_pot',
     family: 'pot_on',
     work_group: 'pot_on',
-    required_slots: ['plant_name'],
+    required_slots: ['plant_name', 'plant_count'],
     measurement_slots: {},
     // No consulted source publishes the pot size a seedling steps through, so none is stated.
-    headline: 'Move the {plant_name} to bigger pots',
+    headline: 'Move the {plant_name} to {plant_count:a bigger pot|bigger pots}',
     card_body:
-      'Move the {plant_name} into a bigger pot, as deep as it was growing before. Then water it well.',
+      'Move the {plant_name} into {plant_count:a bigger pot|bigger pots}, as deep as {plant_count:it was|they were} growing before. Then water {plant_count:it|them} well.',
     instructions: [
       'The roots have filled the pot. Left there, they circle around it and the plant stops growing.',
-      'Water them an hour beforehand. Then tip each one out instead of pulling it up by the stem, so the root ball comes out whole.',
+      'Water {plant_count:it|them} an hour beforehand. Then tip {plant_count:it|each one} out instead of pulling it up by the stem, so the root ball comes out whole.',
       'Set it in the new pot as deep as it was growing before, and fill in around it. Then water it well so the potting mix settles against the roots.',
-      'They stay where they are after this. Moving them to their spot is a separate task later.',
+      'Moving {plant_count:it|them} to {plant_count:its|their} spot is a separate task later.',
     ].join('\n'),
     diary: {
-      headline: 'Moved the {plant_name} to bigger pots',
-      note: 'Into bigger pots, as deep as before.',
+      headline: 'Moved the {plant_name} to {plant_count:a bigger pot|bigger pots}',
+      note: 'Into {plant_count:a bigger pot|bigger pots}, as deep as before.',
     },
-    success_criterion: 'The plants keep growing without a setback.',
+    success_criterion: 'The {plant_name} keeps growing without a setback.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -943,14 +924,14 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     id: 'support.stake',
     family: 'support',
     work_group: 'support.stake',
-    required_slots: ['plant_name', 'support_kind'],
+    required_slots: ['plant_name', 'container_label', 'support_kind'],
     measurement_slots: {},
     headline: 'Put a {support_kind} in for the {plant_name}',
     card_body:
-      'Push the {support_kind} in until it stands firm, a little clear of the stem, then tie the main stem to it loosely.',
+      'Set the {support_kind} in {container_label} so it stands firm, a little clear of the stem, then tie the main stem to it loosely.',
     instructions: [
       // No consulted source publishes a stake depth for a home garden, so none is stated.
-      'Push the {support_kind} into the ground until it stands firm when you pull on the top.',
+      'Set the {support_kind} in {container_label} until it stands firm when you pull on the top.',
       "Set it a little clear of the stem, so you don't drive it through the roots.",
       "Tie the main stem to it loosely, in a figure eight, so the tie doesn't cut in as the stem thickens.",
     ].join('\n'),
@@ -1346,17 +1327,17 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
-      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
+      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
     instructions: [
       '{connective_weather_clause}',
       "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
-      'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as it was growing before.',
+      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
       'Firm the mix around the roots.',
       'Water until water runs from the bottom.',
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
+      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
@@ -1374,8 +1355,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'container_label', 'water_depth', 'water_per_area'],
     measurement_slots: { water_depth: MILLIMETRES, water_per_area: WATER_OVER_AREA },
     headline: 'Water the {plant_name} in the greenhouse',
-    card_body:
-      "Give {container_label} about {water_depth} of water. Rain can't reach these plants, so they rely on you.",
+    card_body: 'Give {container_label} about {water_depth} of water.',
     instructions: [
       'Give {container_label} about {water_depth} of water.',
       "In a bed, that's {water_per_area}.",
@@ -1399,8 +1379,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'container_label'],
     measurement_slots: {},
     headline: 'Water the {plant_name} in the greenhouse',
-    card_body:
-      "Water {container_label} until water runs from the bottom. Rain can't reach these plants, so they rely on you.",
+    card_body: 'Water {container_label} until water runs from the bottom.',
     instructions: [
       'Water the potting mix slowly until water runs out of the bottom of the planter.',
       "Rain outside can't reach these plants, so a wet week outdoors doesn't water them.",
@@ -1586,15 +1565,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
-      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
+      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
     instructions: [
       "They're big enough to move to their spot now. Indoors there's no frost to wait for.",
-      'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as it was growing before.',
+      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
       'Firm the mix around each one and water it well.',
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
+      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
@@ -1635,15 +1614,15 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
-      'Into {container_label}, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before. Then water them well.',
+      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
     instructions: [
       "They're big enough to move to their spot now. Your greenhouse is heated, so there's no frost to wait for.",
-      'Fill each planter with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as it was growing before.',
+      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
       'Firm the mix around each one and water it well.',
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label} in the greenhouse, {plants_per_container} {plants_per_container:plant|plants} in each, as deep as they were growing before.',
+      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label} in the greenhouse, as deep as {plants_per_container:it was|they were} growing before.',
     },
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',

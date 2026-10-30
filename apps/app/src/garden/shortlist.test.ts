@@ -183,3 +183,11 @@ void test('a windowsill with a grow light is offered plants that fit', () => {
   assert.ok(shortlist.offered.length > 0);
   assert.ok(shortlist.offered.every((row) => row.struggle === null));
 });
+
+void test('no offered plant is described as hardy or as needing the whole summer', () => {
+  for (const space of [FULL_SUN, { exposure: 'indoor', growLight: 'yes' } as const]) {
+    for (const row of shortlistOf('food', space).offered) {
+      assert.doesNotMatch(row.reason, /cold night|whole summer/);
+    }
+  }
+});

@@ -405,7 +405,7 @@ harvest:
   # "Basil leaves can be picked about 6 weeks after planting," and "It is best
   # to cut leaves for drying just before flowers open."
   ripeness_cues:
-    - The plant has six to eight leaves on it. That is the first cut, about six weeks after planting
+    - The plant has six to eight leaves on it
     - Cut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut
   overripe_cost: Cut before the flowers open. Leaf quality falls away once the plant is flowering
   confidence: medium

@@ -90,17 +90,14 @@ function sowingCardIn(label: string, seeds: number): string {
 }
 
 void test('a planter with its default name is called one of your pots', () => {
-  assert.match(sowingCardIn('Pot 1', 1), /^Sow a few seeds in one of your pots, /);
-  assert.match(sowingCardIn('Pot', 2), /^Sow a few seeds in each of 2 pots, /);
+  assert.match(sowingCardIn('Pot 1', 1), /^Sow seeds in one of your pots, /);
+  assert.match(sowingCardIn('Pot', 2), /^Sow seeds in each of 2 pots, /);
 });
 
 void test('a planter the gardener named keeps its name', () => {
-  assert.match(
-    sowingCardIn('Balcony pots', 1),
-    /^Sow a few seeds in one pot in your Balcony pots, /,
-  );
+  assert.match(sowingCardIn('Balcony pots', 1), /^Sow seeds in one pot in your Balcony pots, /);
   assert.match(
     sowingCardIn('Balcony pots', 2),
-    /^Sow a few seeds in each of 2 pots in your Balcony pots, /,
+    /^Sow seeds in each of 2 pots in your Balcony pots, /,
   );
 });

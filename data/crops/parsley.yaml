@@ -479,7 +479,7 @@ harvest:
   # one cutting is wanted. 8 inches is 20.3 cm. 1 inch is 25.4 mm and 1 1/4
   # inches is 31.8 mm.
   ripeness_cues:
-    - The plant is about {{20.3 cm}} tall and has a full rosette of leafy stems. That is the first cut
+    - The plant is about {{20.3 cm}} tall and has a full rosette of leafy stems
     - Cut the outside stems first and leave the center ones to keep growing
     - Cut {{25.4 mm}} to {{31.8 mm}} above the crown, or the plant will not grow back for a second cutting
   # Wisconsin: the leaf flavor is not as good in the second season.
