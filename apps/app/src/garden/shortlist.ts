@@ -20,6 +20,7 @@ import {
   DISTINGUISHING_CLAUSE,
   crowdedOutLine,
   maturityClause,
+  notChosenLine,
   plantListReason,
   shortlistFullLine,
   shortlistReason,
@@ -41,6 +42,22 @@ const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
 function eligibleFor(purpose: SpacePurpose, crop: CropRecord): boolean {
   if (purpose === 'both' || purpose === 'trying_it') return true;
   return GROWN_FOR[crop.crop_category] === (purpose === 'food' ? 'eating' : 'looking');
+}
+
+function flowerPlacesIn(size: number): number {
+  return size >= 6 ? 2 : 1;
+}
+
+function offeredFrom(
+  wanted: readonly CatalogueRow[],
+  purpose: SpacePurpose,
+  size: number,
+): readonly CatalogueRow[] {
+  if (purpose !== 'both') return wanted.slice(0, size);
+  const flowers = wanted.filter((row) => GROWN_FOR[row.crop.crop_category] === 'looking');
+  const food = wanted.filter((row) => GROWN_FOR[row.crop.crop_category] === 'eating');
+  const flowerPlaces = Math.min(flowers.length, flowerPlacesIn(size));
+  return [...food.slice(0, size - flowerPlaces), ...flowers].slice(0, size);
 }
 
 const SHORTLIST_SIZE_CURVE: Curve = {
@@ -71,7 +88,15 @@ export interface ShortlistRow {
 export interface Shortlist {
   readonly offered: readonly ShortlistRow[];
   readonly offeredNothingBecause:
-    'nothing_curated' | 'nothing_left_to_sow' | 'not_enough_sun' | 'not_enough_light' | null;
+    | 'nothing_curated'
+    | 'nothing_left_to_sow'
+    | 'not_enough_sun'
+    | 'not_enough_light'
+    | 'no_flowers_fit'
+    | 'no_food_fits'
+    | 'too_late_for_flowers'
+    | 'too_late_for_food'
+    | null;
   readonly fits: readonly ShortlistRow[];
   readonly struggles: readonly ShortlistRow[];
   readonly catalogue: readonly CatalogueRow[];
@@ -266,7 +291,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   }
 
   const wanted = fitting.filter((row) => eligibleFor(purpose, row.crop)).sort(orderFor(purpose));
-  const offeredRows = wanted.slice(0, size);
+  const offeredRows = offeredFrom(wanted, purpose, size);
   const offeredCrops = offeredRows.map((row) => row.crop);
   const reasons = reasonsFor(offeredRows, facts);
   const offered = reasons.map((row) => ({
@@ -280,7 +305,8 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const fits = fitting
     .map(({ crop, report }) => ({
       crop,
-      reason: onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, facts),
+      reason:
+        onTheShortlist.get(crop.slug) ?? leftOffReason(crop, purpose, offeredCrops, size, facts),
       report,
       struggle: null,
     }))
@@ -294,7 +320,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     size,
     place: facts,
     forSpring: seasonIsOver(offered, facts),
-    offeredNothingBecause: emptyBecause(offered, struggles),
+    offeredNothingBecause: emptyBecause(offered, fitting, struggles, purpose),
   };
 }
 
@@ -341,9 +367,19 @@ function everyOneIs(
 
 function emptyBecause(
   offered: readonly ShortlistRow[],
+  fitting: readonly CatalogueRow[],
   struggles: readonly ShortlistRow[],
+  purpose: SpacePurpose,
 ): Shortlist['offeredNothingBecause'] {
   if (offered.length > 0) return null;
+  if (fitting.length > 0 && (purpose === 'flowers' || purpose === 'food')) {
+    const tooLate = everyOneIs(
+      struggles.filter((row) => eligibleFor(purpose, row.crop)),
+      (row) => isOutOfYear(row.struggle),
+    );
+    if (purpose === 'flowers') return tooLate ? 'too_late_for_flowers' : 'no_flowers_fit';
+    return tooLate ? 'too_late_for_food' : 'no_food_fits';
+  }
   const short = SHORT_OF.find(([, kinds, counted]) =>
     everyOneIs(struggles.filter(counted), isShortOf(kinds)),
   );
@@ -354,11 +390,15 @@ function emptyBecause(
 
 function leftOffReason(
   crop: CropRecord,
+  purpose: SpacePurpose,
   offered: readonly CropRecord[],
   size: number,
   facts: SpaceFacts,
 ): string {
-  const leftOff = leftOffClause(crop, offered, size);
+  const leftOff =
+    (purpose === 'food' || purpose === 'flowers') && !eligibleFor(purpose, crop)
+      ? notChosenLine(purpose)
+      : leftOffClause(crop, offered, size);
   return plantListReason(maturityOf(crop), leftOff, sowingWindowFor(crop, facts));
 }
 

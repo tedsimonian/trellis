@@ -449,7 +449,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   space_purpose: {
     description:
-      'What the gardener says a space is for. Nothing in the product asks it now, and the stored answer decides nothing: setting up dropped the question on 7 September 2026, and on 12 September 2026 the Garden tab dropped the last surface that read it to decide anything, so a space written since is left with no purpose at all and no surface in the product calls `set_space_purpose`. The vocabulary is kept because the design system still publishes the rule that a purpose narrows and orders the crop shortlist alongside `crop_category`, and `shortlistFor` still takes one, with both callers passing `trying_it`, which excludes no category. Nothing else could derive it either: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants.',
+      'What the gardener says a space is for. Setting up asks it as food, flowers or both, and records an indoor space as food without asking, because no flower in the catalogue grows indoors. The crop shortlist narrows and orders by it alongside `crop_category`. A space with no stated purpose, which is every space written before the question existed, is read as `trying_it`, which excludes no category. Nothing else could derive it: a south-facing bed suits food and flowers equally well, and the place says nothing about which one this person wants.',
     type: 'string',
     enum: ['food', 'flowers', 'both', 'trying_it'],
   },

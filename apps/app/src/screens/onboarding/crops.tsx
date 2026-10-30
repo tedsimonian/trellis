@@ -29,6 +29,15 @@ import {
   NOTHING_LEFT_TO_SOW,
   NOTHING_SUITS_BODY,
   NOTHING_SUITS_YET,
+  NO_FLOWERS_FIT,
+  NO_FLOWERS_FIT_BODY,
+  NO_FOOD_FITS,
+  NO_FOOD_FITS_BODY,
+  TOO_LATE_FOR_FLOWERS,
+  TOO_LATE_FOR_FLOWERS_BODY,
+  TOO_LATE_FOR_FOOD,
+  TOO_LATE_FOR_FOOD_BODY,
+  CHANGE_YOUR_ANSWER,
   NOT_ENOUGH_LIGHT_FOR_ANY,
   NOT_ENOUGH_LIGHT_FOR_ANY_BODY,
   NOT_ENOUGH_SUN_FOR_ANY,
@@ -223,6 +232,15 @@ const SHORT_OF_LIGHT_SAID = {
   not_enough_light: { title: NOT_ENOUGH_LIGHT_FOR_ANY, body: NOT_ENOUGH_LIGHT_FOR_ANY_BODY },
 } as const;
 
+const OTHER_KIND_SAID: Partial<
+  Record<NonNullable<Shortlist['offeredNothingBecause']>, { title: string; body: string }>
+> = {
+  no_flowers_fit: { title: NO_FLOWERS_FIT, body: NO_FLOWERS_FIT_BODY },
+  no_food_fits: { title: NO_FOOD_FITS, body: NO_FOOD_FITS_BODY },
+  too_late_for_flowers: { title: TOO_LATE_FOR_FLOWERS, body: TOO_LATE_FOR_FLOWERS_BODY },
+  too_late_for_food: { title: TOO_LATE_FOR_FOOD, body: TOO_LATE_FOR_FOOD_BODY },
+};
+
 function EmptyNarrowing({
   shortlist,
   climate,
@@ -233,6 +251,10 @@ function EmptyNarrowing({
   readonly today: CalendarDay;
 }): React.JSX.Element {
   const because = shortlist.offeredNothingBecause;
+  const said = because === null ? undefined : OTHER_KIND_SAID[because];
+  if (said !== undefined) {
+    return <Question body={`${said.body} ${CHANGE_YOUR_ANSWER}`} title={said.title} />;
+  }
   if (because === 'not_enough_sun' || because === 'not_enough_light') {
     const said = SHORT_OF_LIGHT_SAID[because];
     return <Question body={said.body} title={said.title} />;
