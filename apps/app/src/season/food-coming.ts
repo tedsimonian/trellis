@@ -13,7 +13,7 @@ import { firstFoodOn } from '../day/stage-line';
 import { doneJobsFor, readyAbout } from '../model/planting-jobs';
 import { settledTasks, type AnswerLog } from '../model/answer-log';
 import { addDays, windowDateOf } from '../model/calendar';
-import type { Season } from '../model/season';
+import { seasonPosition, type Season } from '../model/season';
 
 export interface FoodComing {
   readonly id: string;
@@ -177,6 +177,7 @@ function soonestPerCrop(picks: readonly FoodComing[]): readonly FoodComing[] {
 }
 
 export function foodComing(input: FoodComingInput): readonly FoodComing[] {
+  if (seasonPosition(input.season, input.today).daysLeft <= 0) return [];
   const picks = input.season.spaces
     .flatMap((space) => space.plantings)
     .flatMap((planting) => pickOf(input, planting) ?? []);

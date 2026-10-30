@@ -66,6 +66,10 @@ void test('a crop leaves the list once its harvest window has passed', () => {
   );
 });
 
+void test('no food is coming once the growing season is over', () => {
+  assert.deepEqual(foodOn('2026-12-01'), []);
+});
+
 void test('a planned sowing whose window closed unsown brings no food', () => {
   const food = foodOn('2026-09-21');
   assert.equal(
