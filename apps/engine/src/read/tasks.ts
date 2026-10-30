@@ -1,4 +1,10 @@
-import { WEEKLY_RELEASE_WINDOW_DAYS, addDays, diaryLines, type Task } from '@trellis/domain';
+import {
+  WEEKLY_RELEASE_WINDOW_DAYS,
+  addDays,
+  diaryLines,
+  isWatering,
+  type Task,
+} from '@trellis/domain';
 import { TEMPLATES_BY_ID, releasedAgainstTheWeek } from '@trellis/task-engine';
 
 import { taskRowSchema, type TaskRow } from '../rows.js';
@@ -77,7 +83,7 @@ export async function readUnansweredTasks(
   return tasksFrom(rows);
 }
 
-const idOnlySchema = taskRowSchema.pick({ id: true });
+const templateOnlySchema = taskRowSchema.pick({ template_id: true });
 const weekCardSchema = taskRowSchema.pick({
   template_id: true,
   planting_id: true,
@@ -95,13 +101,16 @@ export async function countReleasedToday(
     () =>
       client
         .from('tasks')
-        .select('id')
+        .select('template_id')
         .eq('garden_space_id', spaceId)
         .gte('created_at', dayStart.toISOString())
         .lt('created_at', dayEnd.toISOString()),
-    idOnlySchema,
+    templateOnlySchema,
   );
-  return rows.length;
+  return rows.filter((row) => {
+    const family = TEMPLATES_BY_ID.get(row.template_id)?.family;
+    return family === undefined || !isWatering(family);
+  }).length;
 }
 
 export async function countReleasedThisWeek(

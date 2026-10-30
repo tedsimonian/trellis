@@ -150,6 +150,16 @@ export const TASK_VOLUME_CAPS = {
   maxCandidatesPerPass: 4,
 } as const;
 
+const WATERING_FAMILIES: readonly TaskFamily[] = [
+  'water.outdoor',
+  'water.indoor',
+  'water.greenhouse',
+];
+
+export function isWatering(family: TaskFamily): boolean {
+  return WATERING_FAMILIES.includes(family);
+}
+
 export type WithholdingCost =
   | 'a_day'
   | 'a_day_but_the_week_costs_the_plant'
