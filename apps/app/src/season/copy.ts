@@ -1,3 +1,5 @@
+import type { CalendarDay } from '@trellis/domain';
+
 export const SEASON_TITLE = 'This season';
 
 export const CLOSE_THE_SEASON = 'Close';
@@ -38,18 +40,16 @@ export const WHEN_LATE = 'Late';
 
 export const WHEN_TODAY = 'Today';
 
-export function whenByWeekday(weekday: string): string {
-  return `By ${weekday}`;
+export function whenByDate(date: string): string {
+  return `By ${date}`;
 }
 
-export function whenInWeekOf(monday: string): string {
-  return `Week of ${monday}`;
-}
+export const FOOD_COMING = 'Food coming';
 
-export type MonthPart = 'Early' | 'Late';
+const FIRST_PICK_NOW = 'Ready now';
 
-export function whenInPartOfMonth(part: MonthPart, month: string): string {
-  return `${part} ${month}`;
+export function firstPickOn(on: CalendarDay, today: CalendarDay, date: string): string {
+  return on <= today ? FIRST_PICK_NOW : `From about ${date}`;
 }
 
 export function monthRange(first: string, last: string): string {
