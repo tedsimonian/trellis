@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   },
 });
 
-export function lookOf(slug: string): CropLook {
+function lookOf(slug: string): CropLook {
   const record = CROP_CATALOGUE[slug];
   return record === undefined ? { slug, part: tokens.color.earth.leaf2 } : cropLook(record);
 }

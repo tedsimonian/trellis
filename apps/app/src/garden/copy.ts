@@ -219,7 +219,7 @@ const STAGE_ON_STRIP: Readonly<Record<StageKey, string>> = {
   bud_break: 'Growing',
 };
 
-export const STRIP_PLANNED = 'Planned';
+const STRIP_PLANNED = 'Planned';
 
 export function stripStageWord(stage: StageKey | null): string {
   return stage === null ? STRIP_PLANNED : STAGE_ON_STRIP[stage];
