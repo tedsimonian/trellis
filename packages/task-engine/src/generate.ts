@@ -756,13 +756,19 @@ function chainEnd(facts: SuccessionFacts): string {
     : `${formatIsoDate(facts.closes)}, when the outdoor sowing window for this crop closes`;
 }
 
-function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {
+function successionWindowHold(context: GenerationContext, facts: SuccessionFacts): string | null {
   if (lastDayHasPassed(facts.closes, passDay(context))) {
     return `sowing this crop again stopped for the season on ${chainEnd(facts)}`;
   }
   if (passDay(context).getTime() < facts.opens.getTime()) {
     return `this year's outdoor sowing window for this crop opens on ${formatIsoDate(facts.opens)}`;
   }
+  return null;
+}
+
+function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {
+  const windowHold = successionWindowHold(context, facts);
+  if (windowHold !== null) return windowHold;
   if (facts.due.getTime() > facts.closes.getTime()) {
     return `the next sowing would fall on ${formatIsoDate(facts.due)}, after ${chainEnd(facts)}`;
   }
