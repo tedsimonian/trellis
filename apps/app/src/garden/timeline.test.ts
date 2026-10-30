@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { calendarDay } from '@trellis/domain';
 
 import { batchRowLabel, plantRowLabel } from './copy';
-import { plantTimeline, type DoneJob } from './timeline';
+import type { DoneJob } from '../model/planting-jobs';
+import { plantTimeline } from './timeline';
 
 const SOWN = calendarDay('2027-04-17');
 const UP = calendarDay('2027-04-22');

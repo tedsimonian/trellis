@@ -10,18 +10,15 @@ import { batchLine } from '../day/batch';
 import { statusRole, type StatusRole } from '../day/card';
 import {
   crossesAYear,
-  dayOfMonth,
-  dayOfMonthNumber,
+  dayAndShortMonth,
   daysBetween,
-  mondayOfWeek,
   monthKey,
   monthName,
   monthNameWithYear,
-  monthsApart,
-  shortMonthName,
   shortWeekdayName,
   yearOf,
 } from '../model/calendar';
+import { foodComing } from './food-coming';
 import { jobKey } from '../model/job-key';
 import { drawn } from '../model/drawn';
 import { daysLeft } from '../day/window';
@@ -32,21 +29,13 @@ import {
   WHEN_DONE,
   WHEN_LATE,
   WHEN_TODAY,
+  firstPickOn,
   monthRange,
   monthRangeInYear,
   seasonMeta,
   taskCount,
-  whenByWeekday,
-  whenInPartOfMonth,
-  whenInWeekOf,
-  type MonthPart,
+  whenByDate,
 } from './copy';
-
-const WEEKDAY_WITHIN_DAYS = 7;
-
-const WEEK_WITHIN_MONTHS = 1;
-
-const LATE_FROM_DAY_OF_MONTH = 16;
 
 const MONTH_STANDS_ALONE_FROM = 3;
 
@@ -72,9 +61,16 @@ export interface SeasonSheetGroup {
   readonly rows: readonly SeasonSheetRow[];
 }
 
+export interface SeasonSheetFood {
+  readonly id: string;
+  readonly crop: string;
+  readonly when: string;
+}
+
 export interface SeasonSheet {
   readonly title: string;
   readonly meta: string;
+  readonly food: readonly SeasonSheetFood[];
   readonly groups: readonly SeasonSheetGroup[];
 }
 
@@ -138,23 +134,12 @@ function compareJobs(left: Job, right: Job): number {
   return byUrgency === 0 ? left.key.localeCompare(right.key) : byUrgency;
 }
 
-function partOfMonth(date: CalendarDay): MonthPart {
-  return (dayOfMonthNumber(date) ?? 1) >= LATE_FROM_DAY_OF_MONTH ? 'Late' : 'Early';
-}
-
-function distantLabel(due: CalendarDay, date: CalendarDay): string {
-  const months = monthsApart(date, due) ?? 0;
-  if (months <= WEEK_WITHIN_MONTHS) return whenInWeekOf(dayOfMonth(mondayOfWeek(due)));
-  return whenInPartOfMonth(partOfMonth(due), shortMonthName(due));
-}
-
-function whenLabel(job: Job, date: CalendarDay, at: Date): string {
+function whenLabel(job: Job, at: Date): string {
   if (job.done) return WHEN_DONE;
   const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
   if (ahead < 0) return WHEN_LATE;
-  if (ahead < WEEKDAY_WITHIN_DAYS) return whenByWeekday(shortWeekdayName(job.due));
-  return distantLabel(job.due, date);
+  return whenByDate(`${shortWeekdayName(job.due)} ${dayAndShortMonth(job.due)}`);
 }
 
 const UNDIMMED_PAST_DAYS = 7;
@@ -170,7 +155,7 @@ interface RowPlacing {
 }
 
 function rowOf(job: Job, date: CalendarDay, at: Date, placing: RowPlacing): SeasonSheetRow {
-  const when = whenLabel(job, date, at);
+  const when = whenLabel(job, at);
   return {
     id: job.key,
     task: job.governing,
@@ -288,6 +273,16 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
   return {
     title: SEASON_TITLE,
     meta: seasonMeta(daysLeft, left),
+    food: foodComing({
+      season: input.season,
+      log: input.log,
+      today: input.date,
+      at: input.at,
+    }).map((item) => ({
+      id: item.id,
+      crop: item.crop,
+      when: firstPickOn(item.on, input.date, dayAndShortMonth(item.on)),
+    })),
     groups: collapseThinMonths(monthsOf(dated, input.date)),
   };
 }

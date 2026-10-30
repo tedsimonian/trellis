@@ -14,8 +14,8 @@ import {
 import { STATUS_BASE_ROLE, type StatusRole } from '../day/card';
 import { useRailInset } from '../layout/use-width';
 import { ARRIVING, LEAVING, motionDuration } from '../ui/motion';
-import { BACK_TO_THE_SEASON, CLOSE_THE_SEASON } from './copy';
-import type { SeasonSheet, SeasonSheetGroup, SeasonSheetRow } from './sheet';
+import { BACK_TO_THE_SEASON, CLOSE_THE_SEASON, FOOD_COMING } from './copy';
+import type { SeasonSheet, SeasonSheetFood, SeasonSheetGroup, SeasonSheetRow } from './sheet';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { BackControl } from '../ui/app-bar';
 import { ChevronIcon } from '../ui/icons';
@@ -277,6 +277,33 @@ function RowPreview({
   );
 }
 
+function FoodGroup({
+  food,
+}: {
+  readonly food: readonly SeasonSheetFood[];
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (food.length === 0) return null;
+  return (
+    <View>
+      <View style={styles.month}>
+        <Text accessibilityRole="header" style={[styles.monthName, styles.monthNameNow]}>
+          {FOOD_COMING}
+        </Text>
+        <View style={styles.monthRule} />
+      </View>
+      {food.map((item) => (
+        <View key={item.id} style={styles.row}>
+          <View style={styles.rowLine}>
+            <Text style={[styles.sentence, styles.sentenceToday]}>{item.crop}</Text>
+            <Text style={styles.when}>{item.when}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function MonthGroup({
   group,
   onPreview,
@@ -414,9 +441,12 @@ export function SeasonSheetView({
               testID={SEASON_SHEET_BODY_ID}
             >
               {previewing === null ? (
-                sheet.groups.map((group) => (
-                  <MonthGroup group={group} key={group.heading} onPreview={setPreviewing} />
-                ))
+                <>
+                  <FoodGroup food={sheet.food} />
+                  {sheet.groups.map((group) => (
+                    <MonthGroup group={group} key={group.heading} onPreview={setPreviewing} />
+                  ))}
+                </>
               ) : (
                 <RowPreview
                   at={at}
